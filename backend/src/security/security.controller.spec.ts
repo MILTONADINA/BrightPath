@@ -4,14 +4,40 @@ import { SecurityService } from './security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
+// Mock dynamic imports used in enableMfa/verifyMfa
+jest.mock('otplib', () => ({
+  generateSecret: jest.fn().mockReturnValue('MOCKSECRET'),
+  generateURI: jest.fn().mockReturnValue('otpauth://totp/BrightPath:user-1?secret=MOCKSECRET'),
+  verify: jest.fn().mockResolvedValue(true),
+}));
+
+jest.mock('qrcode', () => ({
+  toDataURL: jest.fn().mockResolvedValue('data:image/png;base64,mockQR'),
+}));
+
 describe('SecurityController', () => {
   let controller: SecurityController;
+
+  const mockSecurityService = {
+    executeFetchUserSessions: jest.fn(),
+    executeTerminateSession: jest.fn(),
+    executeTerminateAllOtherSessions: jest.fn(),
+    terminateAllSessions: jest.fn(),
+    fetchSecurityEvents: jest.fn(),
+    logSecurityEvent: jest.fn(),
+    getMFAStatus: jest.fn(),
+    getMFASecret: jest.fn(),
+    enableMFA: jest.fn(),
+    disableMFA: jest.fn(),
+    fetchTrustedDevices: jest.fn(),
+    fetchAuditLogs: jest.fn(),
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [SecurityController],
       providers: [
-        { provide: SecurityService, useValue: {} },
+        { provide: SecurityService, useValue: mockSecurityService },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -23,7 +49,248 @@ describe('SecurityController', () => {
     controller = module.get<SecurityController>(SecurityController);
   });
 
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  // ========== SESSIONS ==========
+
+  describe('getUserSessions', () => {
+    it('should return active sessions for a user', async () => {
+      const sessions = [{ id: 's-1', device: 'Chrome' }];
+      mockSecurityService.executeFetchUserSessions.mockResolvedValue(sessions);
+      const result = await controller.getUserSessions('user-1');
+      expect(result).toEqual(sessions);
+      expect(mockSecurityService.executeFetchUserSessions).toHaveBeenCalledWith('user-1');
+    });
+
+    it('should propagate errors', async () => {
+      mockSecurityService.executeFetchUserSessions.mockRejectedValue(new Error('fail'));
+      await expect(controller.getUserSessions('user-1')).rejects.toThrow('fail');
+    });
+  });
+
+  describe('terminateSession', () => {
+    it('should terminate a session and extract userId from request', async () => {
+      mockSecurityService.executeTerminateSession.mockResolvedValue({ success: true });
+      const req = { user: { sub: 'user-1' } } as any;
+      const result = await controller.terminateSession('session-1', req);
+      expect(result).toEqual({ success: true });
+      expect(mockSecurityService.executeTerminateSession).toHaveBeenCalledWith('session-1', 'user-1');
+    });
+
+    it('should default userId to empty string when sub is missing', async () => {
+      mockSecurityService.executeTerminateSession.mockResolvedValue({ success: true });
+      const req = { user: {} } as any;
+      await controller.terminateSession('session-1', req);
+      expect(mockSecurityService.executeTerminateSession).toHaveBeenCalledWith('session-1', '');
+    });
+  });
+
+  describe('terminateOthers', () => {
+    it('should terminate other sessions for the user', async () => {
+      mockSecurityService.executeTerminateAllOtherSessions.mockResolvedValue({ terminated: 3 });
+      const result = await controller.terminateOthers('user-1', { currentSessionId: 'keep-this' } as any);
+      expect(result).toEqual({ terminated: 3 });
+      expect(mockSecurityService.executeTerminateAllOtherSessions).toHaveBeenCalledWith('user-1', 'keep-this');
+    });
+  });
+
+  describe('terminateMyOtherSessions', () => {
+    it('should terminate other sessions for current user (self-service)', async () => {
+      mockSecurityService.executeTerminateAllOtherSessions.mockResolvedValue({ terminated: 2 });
+      const req = { user: { sub: 'me-1' } } as any;
+      const result = await controller.terminateMyOtherSessions(req, { currentSessionId: 'current' } as any);
+      expect(result).toEqual({ terminated: 2 });
+      expect(mockSecurityService.executeTerminateAllOtherSessions).toHaveBeenCalledWith('me-1', 'current');
+    });
+
+    it('should default to empty userId when sub is missing', async () => {
+      mockSecurityService.executeTerminateAllOtherSessions.mockResolvedValue({ terminated: 0 });
+      const req = { user: {} } as any;
+      await controller.terminateMyOtherSessions(req, { currentSessionId: 'c' } as any);
+      expect(mockSecurityService.executeTerminateAllOtherSessions).toHaveBeenCalledWith('', 'c');
+    });
+  });
+
+  describe('terminateAllMySessions', () => {
+    it('should terminate all sessions for current user', async () => {
+      mockSecurityService.terminateAllSessions.mockResolvedValue({ terminated: 5 });
+      const req = { user: { sub: 'me-1' } } as any;
+      const result = await controller.terminateAllMySessions(req);
+      expect(result).toEqual({ terminated: 5 });
+      expect(mockSecurityService.terminateAllSessions).toHaveBeenCalledWith('me-1');
+    });
+
+    it('should default to empty userId when sub missing', async () => {
+      mockSecurityService.terminateAllSessions.mockResolvedValue({ terminated: 0 });
+      const req = { user: {} } as any;
+      await controller.terminateAllMySessions(req);
+      expect(mockSecurityService.terminateAllSessions).toHaveBeenCalledWith('');
+    });
+  });
+
+  // ========== SECURITY EVENTS ==========
+
+  describe('getSecurityEvents', () => {
+    it('should return security events for a user without limit', async () => {
+      const events = [{ id: 'e-1', event_type: 'login' }];
+      mockSecurityService.fetchSecurityEvents.mockResolvedValue(events);
+      const result = await controller.getSecurityEvents('user-1');
+      expect(result).toEqual(events);
+      expect(mockSecurityService.fetchSecurityEvents).toHaveBeenCalledWith('user-1', undefined);
+    });
+
+    it('should convert and pass limit when provided', async () => {
+      mockSecurityService.fetchSecurityEvents.mockResolvedValue([]);
+      await controller.getSecurityEvents('user-1', 10);
+      expect(mockSecurityService.fetchSecurityEvents).toHaveBeenCalledWith('user-1', 10);
+    });
+  });
+
+  describe('logEvent', () => {
+    it('should log a security event with all fields', async () => {
+      mockSecurityService.logSecurityEvent.mockResolvedValue({ id: 'e-1' });
+      const dto = {
+        tenant_id: 'tenant-1',
+        user_id: 'user-1',
+        event_type: 'login_failure',
+        severity: 'high',
+        description: 'Failed login',
+        ip_address: '1.2.3.4',
+      };
+      const result = await controller.logEvent(dto as any);
+      expect(result).toEqual({ id: 'e-1' });
+      expect(mockSecurityService.logSecurityEvent).toHaveBeenCalledWith({
+        tenant_id: 'tenant-1',
+        user_id: 'user-1',
+        event_type: 'login_failure',
+        severity: 'high',
+        description: 'Failed login',
+        ip_address: '1.2.3.4',
+      });
+    });
+
+    it('should default severity to medium when not provided', async () => {
+      mockSecurityService.logSecurityEvent.mockResolvedValue({ id: 'e-2' });
+      const dto = {
+        tenant_id: 'tenant-1',
+        user_id: 'user-1',
+        event_type: 'password_change',
+        description: 'Changed password',
+        ip_address: '1.2.3.4',
+      };
+      await controller.logEvent(dto as any);
+      expect(mockSecurityService.logSecurityEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ severity: 'medium' }),
+      );
+    });
+  });
+
+  // ========== MFA ==========
+
+  describe('getMfaStatus', () => {
+    it('should return MFA status for a user', async () => {
+      const status = { enabled: true, method: 'totp' };
+      mockSecurityService.getMFAStatus.mockResolvedValue(status);
+      const result = await controller.getMfaStatus('user-1');
+      expect(result).toEqual(status);
+      expect(mockSecurityService.getMFAStatus).toHaveBeenCalledWith('user-1');
+    });
+  });
+
+  describe('enableMfa', () => {
+    it('should enable MFA and return QR code and backup codes', async () => {
+      mockSecurityService.enableMFA.mockResolvedValue(undefined);
+      const result = await controller.enableMfa('user-1', { method: 'totp' } as any);
+      expect(result).toHaveProperty('secret');
+      expect(result).toHaveProperty('qrCode');
+      expect(result).toHaveProperty('backupCodes');
+      expect(result.backupCodes).toHaveLength(10);
+      expect(result).toHaveProperty('message');
+      expect(mockSecurityService.enableMFA).toHaveBeenCalledWith('user-1', 'totp', expect.any(String));
+    });
+
+    it('should default method to totp when not specified', async () => {
+      mockSecurityService.enableMFA.mockResolvedValue(undefined);
+      await controller.enableMfa('user-1', {} as any);
+      expect(mockSecurityService.enableMFA).toHaveBeenCalledWith('user-1', 'totp', expect.any(String));
+    });
+  });
+
+  describe('verifyMfa', () => {
+    it('should return invalid when MFA is not enabled', async () => {
+      mockSecurityService.getMFAStatus.mockResolvedValue({ enabled: false });
+      const result = await controller.verifyMfa('user-1', { code: '123456' } as any);
+      expect(result).toEqual({ valid: false, message: 'MFA not enabled for this user' });
+    });
+
+    it('should return invalid when secret is not found', async () => {
+      mockSecurityService.getMFAStatus.mockResolvedValue({ enabled: true });
+      mockSecurityService.getMFASecret.mockResolvedValue(null);
+      const result = await controller.verifyMfa('user-1', { code: '123456' } as any);
+      expect(result).toEqual({ valid: false, message: 'MFA secret not found' });
+    });
+
+    it('should verify TOTP code when MFA is enabled and secret exists', async () => {
+      mockSecurityService.getMFAStatus.mockResolvedValue({ enabled: true });
+      mockSecurityService.getMFASecret.mockResolvedValue('SECRETKEY');
+      const result = await controller.verifyMfa('user-1', { code: '123456' } as any);
+      expect(result).toHaveProperty('valid');
+    });
+  });
+
+  describe('disableMfa', () => {
+    it('should disable MFA for a user', async () => {
+      mockSecurityService.disableMFA.mockResolvedValue({ success: true });
+      const result = await controller.disableMfa('user-1');
+      expect(result).toEqual({ success: true });
+      expect(mockSecurityService.disableMFA).toHaveBeenCalledWith('user-1');
+    });
+  });
+
+  // ========== DEVICES ==========
+
+  describe('getTrustedDevices', () => {
+    it('should return trusted devices for a user', async () => {
+      const devices = [{ id: 'd-1', name: 'iPhone 15' }];
+      mockSecurityService.fetchTrustedDevices.mockResolvedValue(devices);
+      const result = await controller.getTrustedDevices('user-1');
+      expect(result).toEqual(devices);
+      expect(mockSecurityService.fetchTrustedDevices).toHaveBeenCalledWith('user-1');
+    });
+
+    it('should return empty array when no trusted devices', async () => {
+      mockSecurityService.fetchTrustedDevices.mockResolvedValue([]);
+      const result = await controller.getTrustedDevices('user-1');
+      expect(result).toEqual([]);
+    });
+  });
+
+  // ========== AUDIT LOGS ==========
+
+  describe('getAuditLogs', () => {
+    it('should default limit to 5 when not provided', async () => {
+      mockSecurityService.fetchAuditLogs.mockResolvedValue([]);
+      await controller.getAuditLogs();
+      expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(5);
+    });
+
+    it('should pass custom limit when provided', async () => {
+      mockSecurityService.fetchAuditLogs.mockResolvedValue([]);
+      await controller.getAuditLogs(20);
+      expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(20);
+    });
+
+    it('should return audit log entries', async () => {
+      const logs = [{ id: 'log-1', action: 'login' }];
+      mockSecurityService.fetchAuditLogs.mockResolvedValue(logs);
+      const result = await controller.getAuditLogs(10);
+      expect(result).toEqual(logs);
+    });
   });
 });

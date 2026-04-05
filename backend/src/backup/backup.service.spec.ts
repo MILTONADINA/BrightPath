@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BackupService } from './backup.service';
+import { BadRequestException } from '@nestjs/common';
+import { BackupService, BackupExportResult } from './backup.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('BackupService', () => {
@@ -28,6 +29,39 @@ describe('BackupService', () => {
     payments: {
       findMany: jest.fn().mockResolvedValue([]),
     },
+    departments: {
+      findMany: jest.fn().mockResolvedValue([]),
+      deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      createMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
+    class_sections: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    subjects: {
+      findMany: jest.fn().mockResolvedValue([]),
+      deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      createMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
+    assessments: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    timetables: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    timetable_entries: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    terms: {
+      findMany: jest.fn().mockResolvedValue([]),
+      deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      createMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
+    academic_years: {
+      findMany: jest.fn().mockResolvedValue([]),
+      deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      createMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
+    $transaction: jest.fn((fn) => fn(mockPrismaService)),
   };
 
   beforeEach(async () => {
@@ -56,6 +90,144 @@ describe('BackupService', () => {
       expect(result.tenantId).toBe('tenant-1');
       expect(result.tablesIncluded).toBeDefined();
       expect(Array.isArray(result.tablesIncluded)).toBe(true);
+    });
+
+    it('should include all 14 exportable tables', async () => {
+      const result = await service.getStatus('tenant-1');
+
+      expect(result.tablesIncluded).toHaveLength(14);
+      expect(result.tablesIncluded).toContain('students');
+      expect(result.tablesIncluded).toContain('academic_years');
+    });
+
+    it('should return null lastBackupAt when no backup has been done', async () => {
+      const result = await service.getStatus('tenant-1');
+
+      expect(result.lastBackupAt).toBeNull();
+    });
+
+    it('should estimate size based on record counts', async () => {
+      const result = await service.getStatus('tenant-1');
+
+      // 10 + 5 + 3 + 20 = 38 records * 1024 = 38912 bytes = ~38 KB
+      expect(result.estimatedSize).toBeDefined();
+      expect(typeof result.estimatedSize).toBe('string');
+    });
+  });
+
+  // ========== exportData (createBackup) ==========
+  describe('exportData', () => {
+    it('should export all tables scoped by tenant_id', async () => {
+      const mockStudents = [{ id: 's-1', name: 'Alice', tenant_id: 'tenant-1' }];
+      const mockStaff = [{ id: 'st-1', name: 'Bob', tenant_id: 'tenant-1' }];
+      mockPrismaService.students.findMany.mockResolvedValue(mockStudents);
+      mockPrismaService.staff.findMany.mockResolvedValue(mockStaff);
+
+      const result = await service.exportData('tenant-1');
+
+      expect(result.tenantId).toBe('tenant-1');
+      expect(result.tables.students).toEqual(mockStudents);
+      expect(result.tables.staff).toEqual(mockStaff);
+      expect(result.metadata.version).toBe('1.0.0');
+      expect(result.metadata.tableCount).toBe(14);
+      expect(result.metadata.totalRecords).toBeGreaterThanOrEqual(2);
+      expect(result.exportedAt).toBeDefined();
+    });
+
+    it('should update lastBackupAt after export', async () => {
+      await service.exportData('tenant-1');
+
+      const status = await service.getStatus('tenant-1');
+      expect(status.lastBackupAt).not.toBeNull();
+    });
+
+    it('should include all table categories in export', async () => {
+      const result = await service.exportData('tenant-1');
+
+      expect(result.tables).toHaveProperty('students');
+      expect(result.tables).toHaveProperty('staff');
+      expect(result.tables).toHaveProperty('departments');
+      expect(result.tables).toHaveProperty('class_sections');
+      expect(result.tables).toHaveProperty('subjects');
+      expect(result.tables).toHaveProperty('grades');
+      expect(result.tables).toHaveProperty('assessments');
+      expect(result.tables).toHaveProperty('invoices');
+      expect(result.tables).toHaveProperty('payments');
+      expect(result.tables).toHaveProperty('attendance');
+      expect(result.tables).toHaveProperty('timetables');
+      expect(result.tables).toHaveProperty('timetable_entries');
+      expect(result.tables).toHaveProperty('terms');
+      expect(result.tables).toHaveProperty('academic_years');
+    });
+  });
+
+  // ========== restoreData ==========
+  describe('restoreData', () => {
+    const validBackup: BackupExportResult = {
+      exportedAt: new Date().toISOString(),
+      tenantId: 'tenant-1',
+      tables: {
+        departments: [{ id: 'd-1', name: 'Science' }],
+        academic_years: [{ id: 'ay-1', year: '2026' }],
+        terms: [{ id: 't-1', name: 'Term 1' }],
+        subjects: [{ id: 'sub-1', name: 'Math' }],
+      },
+      metadata: {
+        version: '1.0.0',
+        tableCount: 4,
+        totalRecords: 4,
+      },
+    };
+
+    it('should restore data from valid backup in transaction', async () => {
+      const result = await service.restoreData('tenant-1', validBackup);
+
+      expect(result.success).toBe(true);
+      expect(result.restoredTables).toContain('departments');
+      expect(result.restoredTables).toContain('academic_years');
+      expect(result.restoredTables).toContain('terms');
+      expect(result.restoredTables).toContain('subjects');
+      expect(result.totalRecords).toBe(4);
+    });
+
+    it('should throw BadRequestException for invalid backup format (missing metadata)', async () => {
+      const badBackup = { tables: {}, tenantId: 'tenant-1' } as any;
+
+      await expect(service.restoreData('tenant-1', badBackup)).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+
+    it('should throw BadRequestException for missing version', async () => {
+      const noVersionBackup = {
+        tables: {},
+        metadata: { tableCount: 0, totalRecords: 0 },
+        tenantId: 'tenant-1',
+        exportedAt: new Date().toISOString(),
+      } as any;
+
+      await expect(service.restoreData('tenant-1', noVersionBackup)).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+
+    it('should throw BadRequestException for cross-tenant restore', async () => {
+      const crossTenantBackup = { ...validBackup, tenantId: 'other-tenant' };
+
+      await expect(
+        service.restoreData('tenant-1', crossTenantBackup),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should call deleteMany then createMany for each table', async () => {
+      await service.restoreData('tenant-1', validBackup);
+
+      expect(mockPrismaService.departments.deleteMany).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1' },
+      });
+      expect(mockPrismaService.departments.createMany).toHaveBeenCalled();
+      expect(mockPrismaService.academic_years.deleteMany).toHaveBeenCalled();
+      expect(mockPrismaService.academic_years.createMany).toHaveBeenCalled();
     });
   });
 });

@@ -75,5 +75,414 @@ describe('InsightsService', () => {
 
       expect(result).toEqual(cachedInsights);
     });
+
+    it('should not use expired cache', async () => {
+      const staleInsights = [
+        { category: 'attendance', severity: 'info', title: 'Old', description: 'stale', affectedCount: 0 },
+      ];
+      (service as any).cache.set('tenant-1', {
+        insights: staleInsights,
+        expiresAt: Date.now() - 1000, // expired
+      });
+
+      // Mock gatherTenantData dependencies
+      mockPrismaService.students.count.mockResolvedValue(100);
+      mockPrismaService.attendance_entries = { findMany: jest.fn().mockResolvedValue([]) };
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      mockPrismaService.payments = { findMany: jest.fn().mockResolvedValue([]) };
+      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+
+      // No GEMINI_API_KEY => falls back to buildFallbackFromData
+      mockConfigService.get.mockReturnValue(null);
+
+      const result = await service.getInsights('tenant-1');
+
+      // Should get fresh fallback insights, not the stale cache
+      expect(result).not.toEqual(staleInsights);
+    });
+
+    it('should return stale cache when rate limited', async () => {
+      const staleInsights = [
+        { category: 'finance', severity: 'warning', title: 'Stale', description: 'rate limited', affectedCount: 5 },
+      ];
+      (service as any).cache.set('tenant-1', {
+        insights: staleInsights,
+        expiresAt: Date.now() - 1000, // expired
+      });
+
+      // Exhaust rate limit
+      (service as any).callCounts.set('tenant-1', {
+        count: 10, // MAX_CALLS_PER_HOUR
+        resetAt: Date.now() + 3600_000,
+      });
+
+      const result = await service.getInsights('tenant-1');
+
+      expect(result).toEqual(staleInsights);
+    });
+
+    it('should return empty array when rate limited and no cache exists', async () => {
+      (service as any).callCounts.set('tenant-1', {
+        count: 10,
+        resetAt: Date.now() + 3600_000,
+      });
+
+      const result = await service.getInsights('tenant-1');
+
+      expect(result).toEqual([]);
+    });
+
+    it('should return fallback insights when callGemini throws and no cache', async () => {
+      mockPrismaService.students.count.mockResolvedValue(50);
+      mockPrismaService.attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([
+          { status: 'present', created_at: new Date() },
+          { status: 'absent', created_at: new Date() },
+        ]),
+      };
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      mockPrismaService.payments = { findMany: jest.fn().mockResolvedValue([]) };
+      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+
+      // Force callGemini to throw by providing a key but making import fail
+      mockConfigService.get.mockReturnValue('fake-key');
+
+      // The dynamic import of @google/generative-ai will fail
+      jest.spyOn((service as any).logger, 'error').mockImplementation();
+
+      const result = await service.getInsights('tenant-2');
+
+      // Should return fallback insights (from getFallbackInsights)
+      expect(result.length).toBeGreaterThan(0);
+    });
+
+    it('should cache results after successful generation', async () => {
+      mockPrismaService.students.count.mockResolvedValue(100);
+      mockPrismaService.attendance_entries = { findMany: jest.fn().mockResolvedValue([]) };
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      mockPrismaService.payments = { findMany: jest.fn().mockResolvedValue([]) };
+      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+      mockConfigService.get.mockReturnValue(null); // no API key => fallback
+
+      await service.getInsights('tenant-cache-test');
+
+      const cached = (service as any).cache.get('tenant-cache-test');
+      expect(cached).toBeDefined();
+      expect(cached.expiresAt).toBeGreaterThan(Date.now());
+    });
+  });
+
+  // ============================================
+  // gatherTenantData
+  // ============================================
+  describe('gatherTenantData (via private access)', () => {
+    beforeEach(() => {
+      mockPrismaService.attendance_entries = { findMany: jest.fn() };
+      mockPrismaService.payments = { findMany: jest.fn() };
+    });
+
+    it('should compute attendance rate correctly', async () => {
+      mockPrismaService.students.count.mockResolvedValue(200);
+      mockPrismaService.attendance_entries.findMany.mockResolvedValue([
+        { status: 'present', created_at: new Date() },
+        { status: 'present', created_at: new Date() },
+        { status: 'present', created_at: new Date() },
+        { status: 'absent', created_at: new Date() },
+      ]);
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      mockPrismaService.payments.findMany.mockResolvedValue([]);
+      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+
+      const data = await (service as any).gatherTenantData('tenant-1');
+
+      expect(data.attendanceRate).toBe(75); // 3/(3+1) = 75%
+      expect(data.totalPresent).toBe(3);
+      expect(data.totalAbsent).toBe(1);
+      expect(data.studentCount).toBe(200);
+    });
+
+    it('should compute average score correctly', async () => {
+      mockPrismaService.students.count.mockResolvedValue(10);
+      mockPrismaService.attendance_entries.findMany.mockResolvedValue([]);
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { marks_obtained: 80, max_marks: 100 },
+        { marks_obtained: 60, max_marks: 100 },
+      ]);
+      mockPrismaService.payments.findMany.mockResolvedValue([]);
+      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+
+      const data = await (service as any).gatherTenantData('tenant-1');
+
+      expect(data.avgScore).toBe(70); // (80+60)/2
+      expect(data.gradeCount).toBe(2);
+      expect(data.failingStudents).toBe(0); // both above 50%
+    });
+
+    it('should count failing students (below 50%)', async () => {
+      mockPrismaService.students.count.mockResolvedValue(10);
+      mockPrismaService.attendance_entries.findMany.mockResolvedValue([]);
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { marks_obtained: 30, max_marks: 100 }, // 30% - failing
+        { marks_obtained: 90, max_marks: 100 }, // 90% - passing
+        { marks_obtained: 40, max_marks: 100 }, // 40% - failing
+      ]);
+      mockPrismaService.payments.findMany.mockResolvedValue([]);
+      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+
+      const data = await (service as any).gatherTenantData('tenant-1');
+
+      expect(data.failingStudents).toBe(2);
+    });
+
+    it('should compute finance metrics correctly', async () => {
+      mockPrismaService.students.count.mockResolvedValue(10);
+      mockPrismaService.attendance_entries.findMany.mockResolvedValue([]);
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      mockPrismaService.payments.findMany.mockResolvedValue([]);
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        { total_amount: 10000, amount_paid: 8000, balance: 2000, status: 'partial' },
+        { total_amount: 5000, amount_paid: 0, balance: 5000, status: 'overdue' },
+      ]);
+
+      const data = await (service as any).gatherTenantData('tenant-1');
+
+      expect(data.totalInvoiced).toBe(15000);
+      expect(data.totalCollected).toBe(8000);
+      expect(data.outstanding).toBe(7000);
+      expect(data.collectionRate).toBe(53); // 8000/15000 * 100
+      expect(data.overdueCount).toBe(1);
+    });
+
+    it('should handle zero attendance records gracefully', async () => {
+      mockPrismaService.students.count.mockResolvedValue(0);
+      mockPrismaService.attendance_entries.findMany.mockResolvedValue([]);
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      mockPrismaService.payments.findMany.mockResolvedValue([]);
+      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+
+      const data = await (service as any).gatherTenantData('tenant-1');
+
+      expect(data.attendanceRate).toBe(0);
+      expect(data.avgScore).toBe(0);
+      expect(data.collectionRate).toBe(0);
+    });
+  });
+
+  // ============================================
+  // analyzeAttendance / analyzeGrades / analyzeFinance (via buildFallbackFromData)
+  // ============================================
+  describe('buildFallbackFromData (analysis logic)', () => {
+    it('should flag low attendance with warning when between 70-80%', () => {
+      const insights = (service as any).buildFallbackFromData({
+        attendanceRate: 75,
+        totalAbsent: 50,
+        avgScore: 80,
+        failingStudents: 0,
+        collectionRate: 90,
+        outstanding: 1000,
+        overdueCount: 0,
+      });
+
+      expect(insights).toHaveLength(1);
+      expect(insights[0].category).toBe('attendance');
+      expect(insights[0].severity).toBe('warning');
+    });
+
+    it('should flag low attendance with critical when below 70%', () => {
+      const insights = (service as any).buildFallbackFromData({
+        attendanceRate: 60,
+        totalAbsent: 100,
+        avgScore: 80,
+        failingStudents: 0,
+        collectionRate: 90,
+        outstanding: 500,
+        overdueCount: 0,
+      });
+
+      expect(insights[0].severity).toBe('critical');
+    });
+
+    it('should flag failing students with warning for up to 10', () => {
+      const insights = (service as any).buildFallbackFromData({
+        attendanceRate: 90,
+        totalAbsent: 10,
+        avgScore: 55,
+        failingStudents: 5,
+        collectionRate: 90,
+        outstanding: 500,
+        overdueCount: 0,
+      });
+
+      const academic = insights.find((i: any) => i.category === 'academic');
+      expect(academic).toBeDefined();
+      expect(academic.severity).toBe('warning');
+    });
+
+    it('should flag failing students with critical for more than 10', () => {
+      const insights = (service as any).buildFallbackFromData({
+        attendanceRate: 90,
+        totalAbsent: 5,
+        avgScore: 40,
+        failingStudents: 15,
+        collectionRate: 90,
+        outstanding: 500,
+        overdueCount: 0,
+      });
+
+      const academic = insights.find((i: any) => i.category === 'academic');
+      expect(academic.severity).toBe('critical');
+      expect(academic.affectedCount).toBe(15);
+    });
+
+    it('should flag low collection rate with warning when between 60-80%', () => {
+      const insights = (service as any).buildFallbackFromData({
+        attendanceRate: 90,
+        totalAbsent: 5,
+        avgScore: 80,
+        failingStudents: 0,
+        collectionRate: 70,
+        outstanding: 30000,
+        overdueCount: 3,
+      });
+
+      const finance = insights.find((i: any) => i.category === 'finance');
+      expect(finance).toBeDefined();
+      expect(finance.severity).toBe('warning');
+    });
+
+    it('should flag low collection rate with critical when below 60%', () => {
+      const insights = (service as any).buildFallbackFromData({
+        attendanceRate: 90,
+        totalAbsent: 5,
+        avgScore: 80,
+        failingStudents: 0,
+        collectionRate: 50,
+        outstanding: 50000,
+        overdueCount: 10,
+      });
+
+      const finance = insights.find((i: any) => i.category === 'finance');
+      expect(finance.severity).toBe('critical');
+    });
+
+    it('should return positive info insight when all metrics are healthy', () => {
+      const insights = (service as any).buildFallbackFromData({
+        attendanceRate: 95,
+        totalAbsent: 5,
+        avgScore: 85,
+        failingStudents: 0,
+        collectionRate: 92,
+        outstanding: 800,
+        overdueCount: 0,
+      });
+
+      expect(insights).toHaveLength(1);
+      expect(insights[0].severity).toBe('info');
+      expect(insights[0].title).toContain('on track');
+    });
+
+    it('should return multiple insights when multiple problems exist', () => {
+      const insights = (service as any).buildFallbackFromData({
+        attendanceRate: 60,
+        totalAbsent: 200,
+        avgScore: 40,
+        failingStudents: 20,
+        collectionRate: 40,
+        outstanding: 100000,
+        overdueCount: 50,
+      });
+
+      expect(insights.length).toBeGreaterThanOrEqual(3);
+      const categories = insights.map((i: any) => i.category);
+      expect(categories).toContain('attendance');
+      expect(categories).toContain('academic');
+      expect(categories).toContain('finance');
+    });
+  });
+
+  // ============================================
+  // getCachedInsights
+  // ============================================
+  describe('getCachedInsights (cache behavior)', () => {
+    it('should return cached insights when valid', () => {
+      const insights = [{ category: 'academic', severity: 'info', title: 'Good', description: 'All good', affectedCount: 0 }];
+      (service as any).cache.set('tenant-cache', {
+        insights,
+        expiresAt: Date.now() + 60000,
+      });
+
+      const cached = (service as any).cache.get('tenant-cache');
+      expect(cached.insights).toEqual(insights);
+    });
+
+    it('should treat expired cache as stale', () => {
+      (service as any).cache.set('tenant-stale', {
+        insights: [{ title: 'Stale' }],
+        expiresAt: Date.now() - 1,
+      });
+
+      const cached = (service as any).cache.get('tenant-stale');
+      expect(cached.expiresAt).toBeLessThan(Date.now());
+    });
+  });
+
+  // ============================================
+  // getFallbackInsights
+  // ============================================
+  describe('getFallbackInsights', () => {
+    it('should return a default insight when gatherTenantData also fails', async () => {
+      // Make gatherTenantData throw
+      mockPrismaService.students.count.mockRejectedValue(new Error('DB down'));
+      jest.spyOn((service as any).logger, 'error').mockImplementation();
+
+      const result = await (service as any).getFallbackInsights('tenant-bad');
+
+      expect(result).toHaveLength(1);
+      expect(result[0].title).toBe('Insights unavailable');
+      expect(result[0].severity).toBe('info');
+    });
+
+    it('should return data-based fallback when gatherTenantData succeeds', async () => {
+      mockPrismaService.students.count.mockResolvedValue(10);
+      mockPrismaService.attendance_entries = { findMany: jest.fn().mockResolvedValue([]) };
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      mockPrismaService.payments = { findMany: jest.fn().mockResolvedValue([]) };
+      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+
+      const result = await (service as any).getFallbackInsights('tenant-ok');
+
+      expect(result.length).toBeGreaterThan(0);
+      // Should have insights in known categories (order may vary)
+      const categories = result.map((r: { category: string }) => r.category);
+      expect(categories.some((c: string) => ['academic', 'attendance', 'finance'].includes(c))).toBe(true);
+    });
+  });
+
+  // ============================================
+  // Rate limiting
+  // ============================================
+  describe('checkRateLimit', () => {
+    it('should allow first call for a tenant', () => {
+      const result = (service as any).checkRateLimit('new-tenant');
+      expect(result).toBe(true);
+    });
+
+    it('should allow calls within the limit', () => {
+      (service as any).callCounts.set('tenant-x', { count: 5, resetAt: Date.now() + 3600_000 });
+      const result = (service as any).checkRateLimit('tenant-x');
+      expect(result).toBe(true);
+    });
+
+    it('should deny calls at the limit', () => {
+      (service as any).callCounts.set('tenant-x', { count: 10, resetAt: Date.now() + 3600_000 });
+      const result = (service as any).checkRateLimit('tenant-x');
+      expect(result).toBe(false);
+    });
+
+    it('should reset counter when window expires', () => {
+      (service as any).callCounts.set('tenant-x', { count: 10, resetAt: Date.now() - 1000 });
+      const result = (service as any).checkRateLimit('tenant-x');
+      expect(result).toBe(true);
+    });
   });
 });

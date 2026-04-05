@@ -23,7 +23,7 @@ const config = getConfig();
 // In production, this should be configured via VITE_API_URL
 const isProd = import.meta.env.PROD;
 const baseURL = isProd
-  ? (import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || '/api/v1')
+  ? (import.meta.env.VITE_API_URL || '/api/v1')
   : '/api/v1'; // Versioned API via Vite proxy (Batch 6.4)
 
 if (!baseURL && isProd) {

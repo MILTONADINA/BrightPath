@@ -998,3 +998,52 @@ Trace 4 critical user journeys end-to-end through actual code: School Admin Sign
 - 11/15 attacks DEFENDED out of the box
 - 4/15 VULNERABLE → all FIXED
 - 742/742 backend tests passing
+
+## Synthesis S3 — CROSS-SURFACE CONSISTENCY — 2026-04-05T02:00:00Z
+
+### Baseline at loop start:
+- Files: 8,621
+- Backend: 742/742 tests passing
+
+### Scope:
+Verify all 4 surfaces (portal, marketing, Flutter, backend) agree on roles, colors, URLs, branding, API contracts, email config, copyright.
+
+### Findings (all fixed):
+
+#### CRITICAL — Flutter theme uses blue (#0066CC), not black (#0A0A0A) (fixed)
+- Changed primary from #0066CC to #0A0A0A, secondary from green to neutral gray
+- Now matches portal and marketing black/white design language
+
+#### HIGH — 6 backend roles missing from portal roles.ts (fixed)
+- Added: VENDOR, OWNER, ORG_ADMIN, SCHOOL_ADMIN, FINANCE with matching hierarchy levels
+- TECHNICIAN was already present
+- Portal now mirrors backend's role aliases (school_admin→admin, finance→bursar)
+
+#### MEDIUM — Dual API URL env vars in portal (fixed)
+- Removed VITE_API_BASE_URL fallback from backend-api-client.ts
+- Standardized on VITE_API_URL only
+
+#### MEDIUM — Backend email sends from onboarding@resend.dev (fixed)
+- Changed default from address to noreply@brightpath.app
+- MAIL_FROM env var override preserved for production
+
+#### LOW — Portal lacks copyright footer (fixed)
+- Added semantic <footer> to DashboardLayout with dynamic year
+- Matches marketing site copyright text
+
+### PASS findings:
+- Product name "BrightPath" consistent across all surfaces
+- Cross-surface links (marketing↔portal) correct
+- Same Supabase project (goyccjlekcczyyjipcqx) across all surfaces
+- Same backend API URL (brightpath-1-8lx7.onrender.com) for portal and Flutter
+- InitializeOrgDto fields match between portal and backend
+
+### Verification:
+- Round 1: Grep — Flutter #0A0A0A, 5 roles added, email default, footer element
+- Round 2: 742/742 backend, clean portal compile
+- Round 3: Flutter analyze — 0 issues
+- Last round = 0 issues
+
+### End state:
+- All 4 surfaces aligned on design, roles, URLs, branding
+- 5 consistency fixes applied, 0 remaining

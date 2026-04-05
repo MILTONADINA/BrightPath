@@ -827,3 +827,56 @@ Complete audit of offline-first: Flutter Drift DAOs, sync queue deduplication, c
 - Flutter: 58/58 tests, 5 DAOs, deduplicated queue, verified connectivity
 - Portal: clean compile, consolidated offline files
 - Backend: 742/742 tests
+
+## Loop 16 — DIMENSION P: INTERNATIONALISATION & AFRICAN CONTEXT — 2026-04-05T08:00:00Z
+
+### Baseline at loop start:
+- Files: 8,610
+- Backend: 742/742 tests passing
+
+### Scope:
+Complete i18n audit: 7 languages, 54 countries, currency formatting, RTL support, Flutter localization, hardcoded strings, date/number formatting.
+
+### Findings (all fixed):
+
+#### CRITICAL — 4 languages missing pages namespace (fixed)
+- Created pages.json for ar, ha, yo, am with full translations
+- All 7 languages now have all 5 namespace files (35 total)
+
+#### HIGH — Flutter has no localization setup (fixed)
+- Added flutter_localizations dependency to pubspec.yaml
+- Created 4 ARB files (en, sw, fr, ar) with 35 keys each
+- Created l10n.yaml config
+- Configured localizationsDelegates + supportedLocales in main.dart
+
+#### HIGH — Hardcoded English in MpesaPaymentDialog (fixed)
+- Replaced 20+ hardcoded strings with useTranslation('payments') + t() calls
+- Added all mpesa.* keys to en/payments.json
+
+#### MEDIUM — formatters.ts hardcoded US locale (fixed)
+- formatCurrency and formatPercentage now use navigator.language || 'en-KE'
+- Accept optional locale parameter for override
+
+#### MEDIUM — MUI theme missing RTL direction (fixed)
+- Added `direction: document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr'` to createAppTheme()
+- RTL activates automatically when Arabic language selected
+
+### PASS findings:
+- 54 African countries with code, name, currency, timezone in countryMappings.ts
+- country_presets table with education_system, grading_system, academic year config
+- M-Pesa, Airtel Money, MTN MoMo, Flutterwave, Paystack all supported
+- RTL CSS rules implemented (index.css lines 103-122)
+- useRTL hook detects Arabic and sets document.dir
+- i18n lazy-loading: only English eagerly loaded, others on demand
+- Language detection: localStorage → browser navigator → fallback to English
+
+### Verification:
+- Round 1: 35/35 translation files exist (7 languages × 5 namespaces)
+- Round 2: Portal clean compile, 742/742 backend tests
+- Round 3: Flutter l10n configured, MpesaPaymentDialog i18n, locale-aware formatters, RTL theme
+- Last round = 0 issues
+
+### End state:
+- 7 languages × 5 namespaces = 35 translation files, all complete
+- Flutter: 4 ARB files with localization framework configured
+- Portal: locale-aware formatting, RTL theme, i18n payment dialogs

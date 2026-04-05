@@ -14,6 +14,13 @@
     "academic_structure": "Muundo wa Kitaaluma",
     "success": "Umekamilika!"
   },
+  "generic": {
+    "skip_for_now": "Ruka kwa sasa",
+    "configuration_error": "Kosa la Usanidi",
+    "step_not_configured": "Hatua hii ya uanzishaji haijasanidiwa vizuri. Tafadhali wasiliana na msaada.",
+    "step_id": "Kitambulisho cha Hatua",
+    "config_error_desc": "Hatua zote zinapaswa kupangwa. Hii ni mbadala ambayo haipaswi kufikiwa."
+  },
   "org_basics": {
     "title": "Tuambie kuhusu shule yako",
     "school_name": "Jina la Shule",
@@ -40,7 +47,27 @@
     "annual": "Kila mwaka",
     "save_20": "Okoa 20%",
     "start_trial": "Anza Majaribio ya Siku 30",
-    "select_plan": "Chagua Mpango"
+    "select_plan": "Chagua Mpango",
+    "plans_title": "Chagua Mpango Wako",
+    "plans_subtitle": "Chagua mpango unaofaa mahitaji ya {{entity}} yako. Unaweza kuboresha wakati wowote.",
+    "plans_custom_title": "Jenga Mpango wa Kibinafsi",
+    "plans_flexible_pricing": "Bei Inayobadilika",
+    "plans_feature_specific": "Chagua vipengele maalum",
+    "plans_feature_capacity": "Weka vikomo vya uwezo",
+    "plans_feature_scale": "Panua kadri unavyokua",
+    "plans_custom_badge": "Kwa mahitaji ya kipekee",
+    "plans_error_title": "Imeshindwa kupakia mipango",
+    "plans_error_desc": "Kosa la muunganisho wa hifadhidata. Tafadhali onyesha upya ukurasa au wasiliana na msaada.",
+    "organization": "shirika",
+    "school": "shule",
+    "schools": "shule",
+    "volume_pricing": "Bei ya wingi imetumika",
+    "month_short": "mwezi",
+    "show_less": "Onyesha kidogo",
+    "more_features": "vipengele zaidi",
+    "back": "Rudi",
+    "continue": "Endelea",
+    "processing": "Inachakata..."
   },
   "completion": {
     "congratulations": "Hongera!",

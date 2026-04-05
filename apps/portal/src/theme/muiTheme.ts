@@ -661,6 +661,7 @@ export const createAppTheme = (
 
   return createTheme({
     cssVariables: true, // Enable CSS variables for fast theme switching
+    direction: document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr',
     palette,
     typography,
     shape: {

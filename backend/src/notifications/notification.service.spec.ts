@@ -1,0 +1,611 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { ConfigService } from '@nestjs/config';
+import { NotificationService } from './notification.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { QueueService } from '../queues/queue.service';
+import { RedisService } from '../redis/redis.service';
+
+// Mock firebase-admin to prevent actual initialization
+jest.mock('firebase-admin', () => ({
+  apps: [],
+  initializeApp: jest.fn(),
+  credential: { cert: jest.fn() },
+  messaging: jest.fn(() => ({
+    sendEachForMulticast: jest.fn(),
+  })),
+}));
+
+describe('NotificationService', () => {
+  let service: NotificationService;
+
+  const mockPrismaService = {
+    notifications: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      updateMany: jest.fn(),
+      count: jest.fn(),
+    },
+    notification_preferences: {
+      findUnique: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+    },
+    profiles: {
+      findUnique: jest.fn(),
+    },
+    tenant_settings: {
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+    },
+    grades: {
+      findMany: jest.fn(),
+    },
+  };
+
+  const mockQueueService = {
+    sendEmail: jest.fn(),
+    sendSMS: jest.fn(),
+  };
+
+  const mockRedisService = {
+    publish: jest.fn(),
+  };
+
+  const mockConfigService = {
+    get: jest.fn().mockReturnValue(undefined), // No Firebase creds by default
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        NotificationService,
+        { provide: PrismaService, useValue: mockPrismaService },
+        { provide: QueueService, useValue: mockQueueService },
+        { provide: RedisService, useValue: mockRedisService },
+        { provide: ConfigService, useValue: mockConfigService },
+      ],
+    }).compile();
+
+    service = module.get<NotificationService>(NotificationService);
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
+
+  // =========================================================================
+  // getUserNotifications
+  // =========================================================================
+  describe('getUserNotifications', () => {
+    it('should return mapped notifications for a user', async () => {
+      mockPrismaService.notifications.findMany.mockResolvedValue([
+        {
+          id: 'n1',
+          tenant_id: 'tenant-1',
+          recipient_id: 'user-1',
+          subject: 'Test',
+          body: 'Hello',
+          type: 'info',
+          channel: 'in_app',
+          status: 'sent',
+          metadata: { original_channels: ['push'] },
+          created_at: new Date(),
+          deleted_at: null,
+        },
+      ]);
+
+      const result = await service.getUserNotifications('user-1', 'tenant-1');
+
+      expect(result).toHaveLength(1);
+      expect(result[0].title).toBe('Test');
+      expect(result[0].message).toBe('Hello');
+      expect(result[0].read).toBe(false);
+      expect(result[0].channels).toEqual(['push']);
+    });
+
+    it('should filter unread only when option set', async () => {
+      mockPrismaService.notifications.findMany.mockResolvedValue([]);
+
+      await service.getUserNotifications('user-1', 'tenant-1', { unreadOnly: true });
+
+      expect(mockPrismaService.notifications.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            status: { not: 'read' },
+          }),
+        }),
+      );
+    });
+
+    it('should respect custom limit', async () => {
+      mockPrismaService.notifications.findMany.mockResolvedValue([]);
+
+      await service.getUserNotifications('user-1', 'tenant-1', { limit: 10 });
+
+      expect(mockPrismaService.notifications.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 10 }),
+      );
+    });
+
+    it('should mark notification as read when status is read', async () => {
+      mockPrismaService.notifications.findMany.mockResolvedValue([
+        {
+          id: 'n1',
+          tenant_id: 'tenant-1',
+          recipient_id: 'user-1',
+          subject: 'Read',
+          body: 'Already read',
+          type: 'info',
+          channel: 'in_app',
+          status: 'read',
+          metadata: {},
+          created_at: new Date(),
+          deleted_at: null,
+        },
+      ]);
+
+      const result = await service.getUserNotifications('user-1', 'tenant-1');
+
+      expect(result[0].read).toBe(true);
+    });
+  });
+
+  // =========================================================================
+  // markAsRead
+  // =========================================================================
+  describe('markAsRead', () => {
+    it('should update notification status to read', async () => {
+      mockPrismaService.notifications.findFirst.mockResolvedValue({ id: 'n1' });
+      mockPrismaService.notifications.update.mockResolvedValue({ id: 'n1', status: 'read' });
+
+      await service.markAsRead('n1', 'user-1', 'tenant-1');
+
+      expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
+        where: { id: 'n1' },
+        data: { status: 'read' },
+      });
+    });
+
+    it('should log warning and return silently when notification not found', async () => {
+      mockPrismaService.notifications.findFirst.mockResolvedValue(null);
+
+      await service.markAsRead('bad', 'user-1', 'tenant-1');
+
+      expect(mockPrismaService.notifications.update).not.toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
+  // markAllAsRead
+  // =========================================================================
+  describe('markAllAsRead', () => {
+    it('should update all unread notifications for a user', async () => {
+      mockPrismaService.notifications.updateMany.mockResolvedValue({ count: 5 });
+
+      await service.markAllAsRead('user-1', 'tenant-1');
+
+      expect(mockPrismaService.notifications.updateMany).toHaveBeenCalledWith({
+        where: {
+          recipient_id: 'user-1',
+          tenant_id: 'tenant-1',
+          status: { not: 'read' },
+          deleted_at: null,
+        },
+        data: { status: 'read' },
+      });
+    });
+  });
+
+  // =========================================================================
+  // getUnreadCount
+  // =========================================================================
+  describe('getUnreadCount', () => {
+    it('should return count of unread notifications', async () => {
+      mockPrismaService.notifications.count.mockResolvedValue(7);
+
+      const result = await service.getUnreadCount('user-1', 'tenant-1');
+
+      expect(result).toBe(7);
+      expect(mockPrismaService.notifications.count).toHaveBeenCalledWith({
+        where: {
+          recipient_id: 'user-1',
+          tenant_id: 'tenant-1',
+          status: { not: 'read' },
+          deleted_at: null,
+        },
+      });
+    });
+  });
+
+  // =========================================================================
+  // deleteNotification
+  // =========================================================================
+  describe('deleteNotification', () => {
+    it('should soft-delete a notification', async () => {
+      mockPrismaService.notifications.findFirst.mockResolvedValue({ id: 'n1' });
+      mockPrismaService.notifications.update.mockResolvedValue({ id: 'n1' });
+
+      await service.deleteNotification('n1', 'user-1', 'tenant-1');
+
+      expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
+        where: { id: 'n1' },
+        data: { deleted_at: expect.any(Date) },
+      });
+    });
+
+    it('should log warning and return silently when notification not found', async () => {
+      mockPrismaService.notifications.findFirst.mockResolvedValue(null);
+
+      await service.deleteNotification('bad', 'user-1', 'tenant-1');
+
+      expect(mockPrismaService.notifications.update).not.toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
+  // registerDeviceToken
+  // =========================================================================
+  describe('registerDeviceToken', () => {
+    it('should add token to existing record avoiding duplicates', async () => {
+      mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
+        id: 'ts-1',
+        settings: {
+          tokens: [{ token: 'old-token', platform: 'android', registered_at: '2025-01-01' }],
+        },
+      });
+      mockPrismaService.tenant_settings.update.mockResolvedValue({});
+
+      await service.registerDeviceToken('user-1', 'new-token', 'ios');
+
+      expect(mockPrismaService.tenant_settings.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'ts-1' },
+          data: expect.objectContaining({
+            settings: {
+              tokens: expect.arrayContaining([
+                expect.objectContaining({ token: 'old-token' }),
+                expect.objectContaining({ token: 'new-token', platform: 'ios' }),
+              ]),
+            },
+          }),
+        }),
+      );
+    });
+
+    it('should create new record when no existing tokens', async () => {
+      mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.tenant_settings.create.mockResolvedValue({});
+
+      await service.registerDeviceToken('user-1', 'token-1', 'android');
+
+      expect(mockPrismaService.tenant_settings.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            setting_category: 'device_tokens_user-1',
+            settings: {
+              tokens: [expect.objectContaining({ token: 'token-1', platform: 'android' })],
+            },
+          }),
+        }),
+      );
+    });
+
+    it('should replace duplicate token', async () => {
+      mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
+        id: 'ts-1',
+        settings: {
+          tokens: [{ token: 'dup-token', platform: 'android', registered_at: '2025-01-01' }],
+        },
+      });
+      mockPrismaService.tenant_settings.update.mockResolvedValue({});
+
+      await service.registerDeviceToken('user-1', 'dup-token', 'ios');
+
+      // The old dup-token entry should be filtered out and the new one added
+      const callData = mockPrismaService.tenant_settings.update.mock.calls[0][0].data.settings.tokens;
+      expect(callData).toHaveLength(1);
+      expect(callData[0].platform).toBe('ios');
+    });
+  });
+
+  // =========================================================================
+  // unregisterDeviceToken
+  // =========================================================================
+  describe('unregisterDeviceToken', () => {
+    it('should remove a specific device token', async () => {
+      mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
+        id: 'ts-1',
+        settings: {
+          tokens: [
+            { token: 'keep', platform: 'android', registered_at: '2025-01-01' },
+            { token: 'remove', platform: 'ios', registered_at: '2025-01-01' },
+          ],
+        },
+      });
+      mockPrismaService.tenant_settings.update.mockResolvedValue({});
+
+      await service.unregisterDeviceToken('user-1', 'remove');
+
+      const callData = mockPrismaService.tenant_settings.update.mock.calls[0][0].data.settings.tokens;
+      expect(callData).toHaveLength(1);
+      expect(callData[0].token).toBe('keep');
+    });
+
+    it('should do nothing when no token record exists', async () => {
+      mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
+
+      await service.unregisterDeviceToken('user-1', 'nonexistent');
+
+      expect(mockPrismaService.tenant_settings.update).not.toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
+  // sendNotification
+  // =========================================================================
+  describe('sendNotification', () => {
+    it('should store notification in database and send via push (Redis)', async () => {
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-1',
+        created_at: new Date(),
+      });
+      mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null); // no device tokens
+      mockRedisService.publish.mockResolvedValue(undefined);
+
+      await service.sendNotification({
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+        title: 'Test',
+        message: 'Hello',
+        type: 'info',
+        channels: ['push'],
+      });
+
+      expect(mockPrismaService.notifications.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            recipient_id: 'user-1',
+            subject: 'Test',
+            body: 'Hello',
+            type: 'info',
+          }),
+        }),
+      );
+      expect(mockRedisService.publish).toHaveBeenCalled();
+    });
+
+    it('should skip when all channels are disabled by preferences', async () => {
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue({
+        push_enabled: false,
+        email_enabled: false,
+        sms_enabled: false,
+      });
+
+      await service.sendNotification({
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+        title: 'Test',
+        message: 'Hello',
+        type: 'info',
+        channels: ['push', 'email', 'sms'],
+      });
+
+      expect(mockPrismaService.notifications.create).not.toHaveBeenCalled();
+    });
+
+    it('should filter channels based on user preferences', async () => {
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue({
+        push_enabled: true,
+        email_enabled: false,
+        sms_enabled: false,
+      });
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-1',
+        created_at: new Date(),
+      });
+      mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
+      mockRedisService.publish.mockResolvedValue(undefined);
+
+      await service.sendNotification({
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+        title: 'Test',
+        message: 'Hello',
+        type: 'info',
+        channels: ['push', 'email', 'sms'],
+      });
+
+      // Should store with push channel only
+      expect(mockPrismaService.notifications.create).toHaveBeenCalled();
+    });
+
+    it('should send email notification via queue', async () => {
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-1',
+        created_at: new Date(),
+      });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ email: 'user@example.com' });
+      mockQueueService.sendEmail.mockResolvedValue(undefined);
+
+      await service.sendNotification({
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+        title: 'Email Test',
+        message: 'Check your inbox',
+        type: 'info',
+        channels: ['email'],
+      });
+
+      expect(mockQueueService.sendEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: 'user@example.com',
+          subject: 'Email Test',
+        }),
+      );
+    });
+
+    it('should send SMS notification via queue', async () => {
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-1',
+        created_at: new Date(),
+      });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ phone: '+254700000000' });
+      mockQueueService.sendSMS.mockResolvedValue(undefined);
+
+      await service.sendNotification({
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+        title: 'SMS Test',
+        message: 'Check your phone',
+        type: 'warning',
+        channels: ['sms'],
+      });
+
+      expect(mockQueueService.sendSMS).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: '+254700000000',
+          message: 'SMS Test: Check your phone',
+        }),
+      );
+    });
+  });
+
+  // =========================================================================
+  // getPreferences
+  // =========================================================================
+  describe('getPreferences', () => {
+    it('should return existing preferences', async () => {
+      const prefs = { id: 'p1', user_id: 'user-1', push_enabled: true };
+      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(prefs);
+
+      const result = await service.getPreferences('user-1');
+
+      expect(result).toEqual(prefs);
+    });
+
+    it('should create default preferences when none exist', async () => {
+      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(null);
+      const created = {
+        id: 'p-new',
+        user_id: 'user-1',
+        push_enabled: true,
+        email_enabled: true,
+        sms_enabled: false,
+      };
+      mockPrismaService.notification_preferences.create.mockResolvedValue(created);
+
+      const result = await service.getPreferences('user-1');
+
+      expect(result).toEqual(created);
+      expect(mockPrismaService.notification_preferences.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            user_id: 'user-1',
+            push_enabled: true,
+            email_enabled: true,
+            sms_enabled: false,
+          }),
+        }),
+      );
+    });
+
+    it('should scope by tenantId when provided', async () => {
+      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.create.mockResolvedValue({ id: 'p-new' });
+
+      await service.getPreferences('user-1', 'tenant-1');
+
+      expect(mockPrismaService.notification_preferences.findFirst).toHaveBeenCalledWith({
+        where: expect.objectContaining({ user_id: 'user-1', tenant_id: 'tenant-1' }),
+      });
+    });
+  });
+
+  // =========================================================================
+  // updatePreferences
+  // =========================================================================
+  describe('updatePreferences', () => {
+    it('should update notification preferences', async () => {
+      const existing = { id: 'p1', user_id: 'user-1' };
+      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(existing);
+      const updated = { ...existing, sms_enabled: true };
+      mockPrismaService.notification_preferences.update.mockResolvedValue(updated);
+
+      const result = await service.updatePreferences('user-1', { sms_enabled: true });
+
+      expect(result.sms_enabled).toBe(true);
+      expect(mockPrismaService.notification_preferences.update).toHaveBeenCalledWith({
+        where: { id: 'p1' },
+        data: expect.objectContaining({ sms_enabled: true, updated_at: expect.any(Date) }),
+      });
+    });
+  });
+
+  // =========================================================================
+  // fanOutGradeRelease
+  // =========================================================================
+  describe('fanOutGradeRelease', () => {
+    it('should send notifications to all students with grades', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { student_id: 's1' },
+        { student_id: 's2' },
+      ]);
+      // sendNotification calls
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n-1', created_at: new Date() });
+      mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
+      mockRedisService.publish.mockResolvedValue(undefined);
+
+      const count = await service.fanOutGradeRelease(
+        'tenant-1',
+        'assess-1',
+        'Midterm',
+        'Math',
+        'Form 1A',
+      );
+
+      expect(count).toBe(2);
+    });
+
+    it('should return 0 when no grades found', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+
+      const count = await service.fanOutGradeRelease('tenant-1', 'assess-1', 'Midterm', 'Math', 'Form 1A');
+
+      expect(count).toBe(0);
+    });
+  });
+
+  // =========================================================================
+  // createBulkNotifications
+  // =========================================================================
+  describe('createBulkNotifications', () => {
+    it('should send notifications for each item in the array', async () => {
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n-1', created_at: new Date() });
+      mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
+      mockRedisService.publish.mockResolvedValue(undefined);
+
+      await service.createBulkNotifications([
+        { tenant_id: 'tenant-1', user_id: 'u1', title: 'A', message: 'B' },
+        { tenant_id: 'tenant-1', user_id: 'u2', title: 'C', message: 'D' },
+      ]);
+
+      expect(mockPrismaService.notifications.create).toHaveBeenCalledTimes(2);
+    });
+  });
+});

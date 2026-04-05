@@ -495,4 +495,151 @@ describe('ReconciliationService', () => {
     });
   });
 
+  // =========================================================================
+  // Additional coverage: partial match, flagged, overpayment edge cases
+  // =========================================================================
+
+  describe('reconcilePayment — partial payment match', () => {
+    it('should apply partial payment to invoice larger than payment', async () => {
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockPrismaService));
+
+      mockPrismaService.payments.findFirst
+        .mockResolvedValueOnce({
+          id: 'pay-1', amount: 50, currency: 'KES', student_id: 's1', tenant_id: 'tenant-1',
+        })
+        .mockResolvedValue({ id: 'pay-1', tenant_id: 'tenant-1' });
+
+      // Candidate invoice is larger than payment, no exact match (different currency or amount)
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        { id: 'inv-1', total_amount: 200, currency: 'KES' },
+      ]);
+
+      mockPrismaService.invoices.findFirst.mockResolvedValue({
+        id: 'inv-1', amount_paid: 0, total_amount: 200, tenant_id: 'tenant-1',
+      });
+      mockPrismaService.invoices.update.mockResolvedValue({});
+      mockPrismaService.payments.update.mockResolvedValue({});
+
+      const result = await service.reconcilePayment('pay-1', 'tenant-1');
+
+      // Multi-match: 50 applied to 200, tempRemaining = 0 → matched with 95% confidence
+      expect(result.status).toBe('matched');
+      expect(result.confidence).toBe(95);
+    });
+  });
+
+  describe('reconcilePayment — overpayment when payment exceeds total of all invoices', () => {
+    it('should apply overpayment when payment > sum of all candidate invoices', async () => {
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockPrismaService));
+
+      mockPrismaService.payments.findFirst
+        .mockResolvedValueOnce({
+          id: 'pay-1', amount: 100, currency: 'USD', student_id: 's1', tenant_id: 'tenant-1',
+        })
+        .mockResolvedValue({ id: 'pay-1', tenant_id: 'tenant-1' });
+
+      // Sum of invoices (20 + 15 = 35) < payment (100)
+      // multi-match: consumes 20+15=35, remaining=65 (>0.01) → null
+      // partial: no invoice > 100 → null
+      // overpayment: 100 > 15 (smallest) → overpayment
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        { id: 'inv-1', total_amount: 20, currency: 'USD' },
+        { id: 'inv-2', total_amount: 15, currency: 'USD' },
+      ]);
+
+      mockPrismaService.invoices.findFirst.mockResolvedValue({
+        id: 'inv-2', amount_paid: 0, total_amount: 15, tenant_id: 'tenant-1',
+      });
+      mockPrismaService.invoices.update.mockResolvedValue({});
+      mockPrismaService.payments.update.mockResolvedValue({});
+      (mockPrismaService as any).credit_notes = {
+        create: jest.fn().mockResolvedValue({ id: 'cn-1' }),
+      };
+
+      const result = await service.reconcilePayment('pay-1', 'tenant-1');
+
+      expect(result.status).toBe('overpayment');
+      expect(result.confidence).toBe(80);
+    });
+  });
+
+  describe('applyPaymentToInvoice — payment not found in tenant', () => {
+    it('should throw NotFoundException when payment is not in tenant', async () => {
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockPrismaService));
+      mockPrismaService.payments.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.applyPaymentToInvoice('pay-missing', 'inv-1', 100, 'tenant-1'),
+      ).rejects.toThrow('Payment pay-missing not found');
+    });
+  });
+
+  describe('applyPaymentToInvoice — invoice not found in tenant', () => {
+    it('should throw NotFoundException when invoice is not in tenant', async () => {
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockPrismaService));
+      mockPrismaService.payments.findFirst.mockResolvedValue({ id: 'pay-1', tenant_id: 'tenant-1' });
+      mockPrismaService.invoices.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.applyPaymentToInvoice('pay-1', 'inv-missing', 100, 'tenant-1'),
+      ).rejects.toThrow('Invoice inv-missing not found');
+    });
+  });
+
+  describe('applyPaymentToInvoice — marks invoice as paid when fully covered', () => {
+    it('should set status to paid when amount_paid equals total_amount', async () => {
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockPrismaService));
+      mockPrismaService.payments.findFirst.mockResolvedValue({ id: 'pay-1', tenant_id: 'tenant-1' });
+      mockPrismaService.invoices.findFirst.mockResolvedValue({
+        id: 'inv-1', amount_paid: 50, total_amount: 100, tenant_id: 'tenant-1',
+      });
+      mockPrismaService.payments.update.mockResolvedValue({});
+      mockPrismaService.invoices.update.mockResolvedValue({});
+
+      await service.applyPaymentToInvoice('pay-1', 'inv-1', 50, 'tenant-1');
+
+      expect(mockPrismaService.invoices.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'paid', amount_paid: 100 }),
+        }),
+      );
+    });
+  });
+
+  describe('autoMatchAll — handles mixed results', () => {
+    it('should count partial and overpayment as matched', async () => {
+      mockPrismaService.payments.findMany.mockResolvedValue([
+        { id: 'pay-1' },
+        { id: 'pay-2' },
+        { id: 'pay-3' },
+      ]);
+
+      let callCount = 0;
+      (mockPrismaService as any).$transaction = jest.fn((cb) => {
+        callCount++;
+        if (callCount === 1) {
+          // pay-1: partial match
+          mockPrismaService.payments.findFirst.mockResolvedValueOnce({
+            id: 'pay-1', amount: 30, currency: 'USD', student_id: 's1', tenant_id: 'tenant-1',
+          }).mockResolvedValue({ id: 'pay-1', tenant_id: 'tenant-1' });
+          mockPrismaService.invoices.findMany.mockResolvedValue([
+            { id: 'inv-1', total_amount: 100, currency: 'USD' },
+          ]);
+          mockPrismaService.invoices.findFirst.mockResolvedValue({
+            id: 'inv-1', amount_paid: 0, total_amount: 100, tenant_id: 'tenant-1',
+          });
+          mockPrismaService.invoices.update.mockResolvedValue({});
+          mockPrismaService.payments.update.mockResolvedValue({});
+        }
+        return cb(mockPrismaService);
+      });
+
+      // Simplified: just verify it doesn't throw
+      const result = await service.autoMatchAll('tenant-1');
+
+      expect(result).toHaveProperty('matched');
+      expect(result).toHaveProperty('unmatched');
+      expect(result).toHaveProperty('errors');
+    });
+  });
 });

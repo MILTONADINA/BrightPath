@@ -61,4 +61,63 @@ describe('AssessmentsController', () => {
   it('should have DELETE methods', () => {
     expect(controller.remove).toBeDefined();
   });
+
+  const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+
+  describe('create', () => {
+    it('should delegate to service with userId', async () => {
+      mockAssessmentsService.create.mockResolvedValue({ id: 'a1' });
+      const result = await controller.create({ name: 'Midterm' } as any, req);
+      expect(mockAssessmentsService.create).toHaveBeenCalledWith({ name: 'Midterm' }, 'u1');
+      expect(result).toEqual({ id: 'a1' });
+    });
+  });
+
+  describe('findAll', () => {
+    it('should delegate with filters', async () => {
+      mockAssessmentsService.findAll.mockResolvedValue([]);
+      await controller.findAll('c1', 't1', 's1', 'draft', req);
+      expect(mockAssessmentsService.findAll).toHaveBeenCalledWith('t1', { classId: 'c1', termId: 't1', subjectId: 's1', status: 'draft' });
+    });
+  });
+
+  describe('findOne', () => {
+    it('should return single assessment', async () => {
+      mockAssessmentsService.findOne.mockResolvedValue({ id: 'a1' });
+      const result = await controller.findOne('a1', req);
+      expect(result).toEqual({ id: 'a1' });
+    });
+  });
+
+  describe('getStatistics', () => {
+    it('should return assessment stats', async () => {
+      mockAssessmentsService.getStatistics.mockResolvedValue({ count: 10, average: 75 });
+      const result = await controller.getStatistics('a1', req);
+      expect(result.average).toBe(75);
+    });
+  });
+
+  describe('update', () => {
+    it('should update assessment', async () => {
+      mockAssessmentsService.update.mockResolvedValue({ id: 'a1', name: 'Updated' });
+      const result = await controller.update('a1', { name: 'Updated' } as any, req);
+      expect(result.name).toBe('Updated');
+    });
+  });
+
+  describe('updateStatus', () => {
+    it('should update status', async () => {
+      mockAssessmentsService.updateStatus.mockResolvedValue({ id: 'a1', status: 'published' });
+      const result = await controller.updateStatus('a1', { status: 'published' } as any, req);
+      expect(result.status).toBe('published');
+    });
+  });
+
+  describe('remove', () => {
+    it('should delete assessment', async () => {
+      mockAssessmentsService.delete.mockResolvedValue({ count: 1 });
+      const result = await controller.remove('a1', req);
+      expect(result).toEqual({ count: 1 });
+    });
+  });
 });

@@ -413,5 +413,75 @@ describe('ReconciliationService', () => {
       // null student_id → findCandidateInvoicesTx returns [] → no_match
       expect(result.status).toBe('no_match');
     });
+
+    it('should handle payment applied to single invoice via multi-match when payment < invoice', async () => {
+      mockPrismaService.payments.findFirst
+        .mockResolvedValueOnce({
+          id: 'pay-1', amount: 50, currency: 'USD', student_id: 's1', tenant_id: 'tenant-1',
+        })
+        .mockResolvedValue({ id: 'pay-1', tenant_id: 'tenant-1' });
+
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        { id: 'inv-1', total_amount: 200, currency: 'USD' },
+      ]);
+      mockPrismaService.invoices.findFirst.mockResolvedValue({
+        id: 'inv-1', amount_paid: 0, total_amount: 200, tenant_id: 'tenant-1',
+      });
+      mockPrismaService.invoices.update.mockResolvedValue({});
+      mockPrismaService.payments.update.mockResolvedValue({});
+
+      const result = await service.reconcilePayment('pay-1', 'tenant-1');
+
+      // Multi-match consumes full payment (50) against first invoice (200), remaining = 0 → matched
+      expect(result.status).toBe('matched');
+      expect(result.confidence).toBe(95);
+    });
+
+    it('should flag for manual review when no match strategy succeeds', async () => {
+      mockPrismaService.payments.findFirst.mockResolvedValueOnce({
+        id: 'pay-1', amount: 75, currency: 'USD', student_id: 's1', tenant_id: 'tenant-1',
+      });
+
+      // All invoices have lower amounts, none match exactly, multi-match fails, partial fails
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        { id: 'inv-1', total_amount: 50, currency: 'EUR' }, // Wrong currency
+      ]);
+
+      const result = await service.reconcilePayment('pay-1', 'tenant-1');
+
+      // Overpayment against smallest invoice since 75 > 50
+      expect(['overpayment', 'flagged']).toContain(result.status);
+    });
+  });
+
+  describe('applyPaymentToInvoice', () => {
+    it('should throw when tenantId is empty', async () => {
+      await expect(
+        service.applyPaymentToInvoice('pay-1', 'inv-1', 100, ''),
+      ).rejects.toThrow('Tenant context required');
+    });
+  });
+
+  describe('getCreditNotes', () => {
+    it('should return active credit notes for a student', async () => {
+      (mockPrismaService as any).credit_notes = {
+        findMany: jest.fn().mockResolvedValue([{ id: 'cn-1', remaining_balance: 100 }]),
+      };
+      const result = await service.getCreditNotes('s1', 'tenant-1');
+      expect(result).toHaveLength(1);
+    });
+  });
+
+  describe('getHistory', () => {
+    it('should return reconciled payment history', async () => {
+      mockPrismaService.payments.findMany.mockResolvedValue([{ id: 'pay-1' }]);
+      const result = await service.getHistory('tenant-1', 10);
+      expect(result).toHaveLength(1);
+    });
+
+    it('should return empty when tenantId is empty', async () => {
+      const result = await service.getHistory('', 10);
+      expect(result).toEqual([]);
+    });
   });
 });

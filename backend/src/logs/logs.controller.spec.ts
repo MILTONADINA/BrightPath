@@ -23,7 +23,78 @@ describe('LogsController', () => {
     controller = module.get<LogsController>(LogsController);
   });
 
+  const mockPrisma = {
+    $executeRaw: jest.fn(),
+  };
+
+  beforeEach(async () => {
+    const module2: TestingModule = await Test.createTestingModule({
+      controllers: [LogsController],
+      providers: [{ provide: PrismaService, useValue: mockPrisma }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+
+    controller = module2.get<LogsController>(LogsController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+
+  describe('logError', () => {
+    it('should log error to database', async () => {
+      mockPrisma.$executeRaw.mockResolvedValue(1);
+      const result = await controller.logError(req, {
+        message: 'Test error',
+        stack: 'at line 1',
+        severity: 'error',
+        context: { page: '/dashboard' },
+      } as any);
+      expect(result).toEqual({ success: true });
+      expect(mockPrisma.$executeRaw).toHaveBeenCalled();
+    });
+
+    it('should fallback to console when DB fails', async () => {
+      mockPrisma.$executeRaw.mockRejectedValue(new Error('DB error'));
+      const result = await controller.logError(req, {
+        message: 'Test error',
+      } as any);
+      expect(result.success).toBe(true);
+      expect(result.note).toBe('Logged to console');
+    });
+  });
+
+  describe('logDebug', () => {
+    it('should log debug info and return success', () => {
+      const result = controller.logDebug(req, {
+        message: 'Debug info',
+        level: 'debug',
+        context: { action: 'click' },
+      } as any);
+      expect(result).toEqual({ success: true });
+    });
+
+    it('should handle warn level', () => {
+      const result = controller.logDebug(req, {
+        message: 'Warning info',
+        level: 'warn',
+      } as any);
+      expect(result).toEqual({ success: true });
+    });
+
+    it('should default to debug when no level specified', () => {
+      const result = controller.logDebug(req, {
+        message: 'Default level',
+      } as any);
+      expect(result).toEqual({ success: true });
+    });
   });
 });

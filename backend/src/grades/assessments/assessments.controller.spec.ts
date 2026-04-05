@@ -43,4 +43,71 @@ describe('AssessmentsController', () => {
   it('should be defined', () => {
     expect(controller).toBeDefined();
   });
+
+  const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+
+  describe('create', () => {
+    it('should delegate to gradesService.createAssessment', async () => {
+      mockGradesService.createAssessment.mockResolvedValue({ id: 'a1' });
+      const result = await controller.create({ name: 'Quiz 1' } as any, req);
+      expect(mockGradesService.createAssessment).toHaveBeenCalledWith({ name: 'Quiz 1' }, 'u1');
+      expect(result).toEqual({ id: 'a1' });
+    });
+  });
+
+  describe('findAll', () => {
+    it('should list assessments with filters', async () => {
+      mockGradesService.findAllAssessments.mockResolvedValue([]);
+      await controller.findAll('term1', 'c1', 'sub1', req);
+      expect(mockGradesService.findAllAssessments).toHaveBeenCalledWith('t1', { termId: 'term1', classId: 'c1', subjectId: 'sub1' });
+    });
+  });
+
+  describe('findOne', () => {
+    it('should return assessment by id', async () => {
+      mockGradesService.findAssessmentById.mockResolvedValue({ id: 'a1', name: 'Midterm' });
+      const result = await controller.findOne('a1', req);
+      expect(result).toEqual({ id: 'a1', name: 'Midterm' });
+    });
+  });
+
+  describe('update', () => {
+    it('should update assessment', async () => {
+      mockGradesService.updateAssessment.mockResolvedValue({ id: 'a1', name: 'Updated' });
+      const result = await controller.update('a1', { name: 'Updated' } as any, req);
+      expect(result.name).toBe('Updated');
+    });
+  });
+
+  describe('remove', () => {
+    it('should delete assessment', async () => {
+      mockGradesService.deleteAssessment.mockResolvedValue({ count: 1 });
+      const result = await controller.remove('a1', req);
+      expect(result).toEqual({ count: 1 });
+    });
+  });
+
+  describe('getStatistics', () => {
+    it('should return statistics', async () => {
+      (mockGradesService as any).getAssessmentStatistics = jest.fn().mockResolvedValue({ count: 5 });
+      const result = await controller.getStatistics('a1', req);
+      expect(result).toEqual({ count: 5 });
+    });
+  });
+
+  describe('updateStatus', () => {
+    it('should update status', async () => {
+      (mockGradesService as any).updateAssessmentStatus = jest.fn().mockResolvedValue({ id: 'a1', status: 'published' });
+      const result = await controller.updateStatus('a1', { status: 'published' } as any, req);
+      expect(result.status).toBe('published');
+    });
+  });
+
+  describe('getGrades', () => {
+    it('should return grades for assessment', async () => {
+      (mockGradesService as any).getAssessmentGrades = jest.fn().mockResolvedValue([{ id: 'g1' }]);
+      const result = await controller.getGrades('a1', req);
+      expect(result).toHaveLength(1);
+    });
+  });
 });

@@ -70,4 +70,88 @@ describe('AssetsController', () => {
     expect(controller.deleteCategory).toBeDefined();
     expect(controller.remove).toBeDefined();
   });
+
+  const req: any = { user: { sub: 'u1' } };
+
+  describe('getCategories', () => {
+    it('should delegate to service', async () => {
+      mockAssetsService.getCategories.mockResolvedValue([{ id: 'cat1' }]);
+      const result = await controller.getCategories(req);
+      expect(result).toEqual([{ id: 'cat1' }]);
+    });
+  });
+
+  describe('createCategory', () => {
+    it('should create category', async () => {
+      mockAssetsService.createCategory.mockResolvedValue({ id: 'cat1' });
+      const result = await controller.createCategory({ name: 'Furniture' } as any, req);
+      expect(result).toEqual({ id: 'cat1' });
+    });
+  });
+
+  describe('findAll', () => {
+    it('should list assets with query params', async () => {
+      mockAssetsService.findAll.mockResolvedValue({ data: [], meta: {} });
+      const query: any = { page: '2', limit: '10', search: 'desk' };
+      await controller.findAll(req, query);
+      expect(mockAssetsService.findAll).toHaveBeenCalledWith(expect.objectContaining({
+        userId: 'u1', page: 2, limit: 10, search: 'desk',
+      }));
+    });
+
+    it('should cap limit at 100', async () => {
+      mockAssetsService.findAll.mockResolvedValue({ data: [] });
+      const query: any = { page: '1', limit: '200' };
+      await controller.findAll(req, query);
+      expect(mockAssetsService.findAll).toHaveBeenCalledWith(expect.objectContaining({ limit: 100 }));
+    });
+  });
+
+  describe('findOne', () => {
+    it('should get asset by id', async () => {
+      mockAssetsService.findOne.mockResolvedValue({ id: 'a1' });
+      const result = await controller.findOne('a1', req);
+      expect(result).toEqual({ id: 'a1' });
+    });
+  });
+
+  describe('create', () => {
+    it('should create an asset', async () => {
+      mockAssetsService.create.mockResolvedValue({ id: 'a1' });
+      const result = await controller.create({ name: 'Laptop' } as any, req);
+      expect(result).toEqual({ id: 'a1' });
+    });
+  });
+
+  describe('assignAsset', () => {
+    it('should assign asset to user', async () => {
+      mockAssetsService.assignAsset.mockResolvedValue({ assigned: true });
+      const result = await controller.assignAsset('a1', { assignedTo: 'u2' } as any, req);
+      expect(result).toEqual({ assigned: true });
+    });
+  });
+
+  describe('unassignAsset', () => {
+    it('should unassign asset', async () => {
+      mockAssetsService.unassignAsset.mockResolvedValue({ unassigned: true });
+      const result = await controller.unassignAsset('a1', req);
+      expect(result).toEqual({ unassigned: true });
+    });
+  });
+
+  describe('transferAssets', () => {
+    it('should transfer assets', async () => {
+      mockAssetsService.transferAssets.mockResolvedValue({ transferred: 2 });
+      const result = await controller.transferAssets({ transfers: [] } as any, req);
+      expect(result).toEqual({ transferred: 2 });
+    });
+  });
+
+  describe('getStats', () => {
+    it('should return stats', async () => {
+      mockAssetsService.getStats.mockResolvedValue({ total: 50 });
+      const result = await controller.getStats(req);
+      expect(result).toEqual({ total: 50 });
+    });
+  });
 });

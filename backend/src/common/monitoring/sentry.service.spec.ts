@@ -37,5 +37,180 @@ describe('SentryService', () => {
       expect((service as any).initialised).toBe(false);
       delete process.env.SENTRY_DSN;
     });
+
+    it('should not initialize sentry when DSN starts with <', async () => {
+      process.env.SENTRY_DSN = '<your-dsn-here>';
+
+      await service.init();
+
+      expect((service as any).initialised).toBe(false);
+      delete process.env.SENTRY_DSN;
+    });
+
+    it('should report isInitialised as false when not configured', async () => {
+      delete process.env.SENTRY_DSN;
+      await service.init();
+
+      expect(service.isInitialised).toBe(false);
+    });
+  });
+
+  // =========================================================================
+  // captureException — uninitialised
+  // =========================================================================
+
+  describe('captureException', () => {
+    it('should not throw when sentry is not initialised', () => {
+      expect(() => service.captureException(new Error('test'))).not.toThrow();
+    });
+
+    it('should not throw with extras when sentry is not initialised', () => {
+      expect(() =>
+        service.captureException(new Error('test'), { userId: 'u1' }),
+      ).not.toThrow();
+    });
+  });
+
+  // =========================================================================
+  // captureException — with mock sentry
+  // =========================================================================
+
+  describe('captureException — initialised', () => {
+    let mockSentry: Record<string, jest.Mock>;
+
+    beforeEach(() => {
+      mockSentry = {
+        captureException: jest.fn(),
+        withScope: jest.fn((cb) => cb({ setExtras: jest.fn() })),
+      };
+      (service as any).sentry = mockSentry;
+      (service as any).initialised = true;
+    });
+
+    afterEach(() => {
+      (service as any).sentry = null;
+      (service as any).initialised = false;
+    });
+
+    it('should call sentry.captureException without extras', () => {
+      const err = new Error('something broke');
+      service.captureException(err);
+
+      expect(mockSentry.captureException).toHaveBeenCalledWith(err);
+    });
+
+    it('should call withScope when extras are provided', () => {
+      const err = new Error('with context');
+      service.captureException(err, { tenantId: 't1', route: '/api/test' });
+
+      expect(mockSentry.withScope).toHaveBeenCalled();
+    });
+
+    it('should not call withScope when extras is empty', () => {
+      service.captureException(new Error('no extras'), {});
+
+      expect(mockSentry.withScope).not.toHaveBeenCalled();
+      expect(mockSentry.captureException).toHaveBeenCalled();
+    });
+
+    it('should swallow errors from sentry itself', () => {
+      mockSentry.captureException.mockImplementation(() => {
+        throw new Error('sentry broke');
+      });
+
+      expect(() => service.captureException(new Error('test'))).not.toThrow();
+    });
+  });
+
+  // =========================================================================
+  // setUser / clearUser
+  // =========================================================================
+
+  describe('setUser', () => {
+    it('should not throw when sentry is not initialised', () => {
+      expect(() => service.setUser('user-1', 'tenant-1')).not.toThrow();
+    });
+
+    it('should call sentry.setUser and setTag when initialised', () => {
+      const mockSentry = {
+        setUser: jest.fn(),
+        setTag: jest.fn(),
+      };
+      (service as any).sentry = mockSentry;
+      (service as any).initialised = true;
+
+      service.setUser('user-1', 'tenant-1');
+
+      expect(mockSentry.setUser).toHaveBeenCalledWith({ id: 'user-1' });
+      expect(mockSentry.setTag).toHaveBeenCalledWith('tenant_id', 'tenant-1');
+
+      (service as any).sentry = null;
+      (service as any).initialised = false;
+    });
+
+    it('should swallow errors from sentry.setUser', () => {
+      const mockSentry = {
+        setUser: jest.fn().mockImplementation(() => {
+          throw new Error('sentry error');
+        }),
+        setTag: jest.fn(),
+      };
+      (service as any).sentry = mockSentry;
+      (service as any).initialised = true;
+
+      expect(() => service.setUser('u1', 't1')).not.toThrow();
+
+      (service as any).sentry = null;
+      (service as any).initialised = false;
+    });
+  });
+
+  describe('clearUser', () => {
+    it('should not throw when sentry is not initialised', () => {
+      expect(() => service.clearUser()).not.toThrow();
+    });
+
+    it('should call sentry.setUser(null) when initialised', () => {
+      const mockSentry = { setUser: jest.fn() };
+      (service as any).sentry = mockSentry;
+      (service as any).initialised = true;
+
+      service.clearUser();
+
+      expect(mockSentry.setUser).toHaveBeenCalledWith(null);
+
+      (service as any).sentry = null;
+      (service as any).initialised = false;
+    });
+
+    it('should swallow errors from sentry.setUser(null)', () => {
+      const mockSentry = {
+        setUser: jest.fn().mockImplementation(() => {
+          throw new Error('sentry error');
+        }),
+      };
+      (service as any).sentry = mockSentry;
+      (service as any).initialised = true;
+
+      expect(() => service.clearUser()).not.toThrow();
+
+      (service as any).sentry = null;
+      (service as any).initialised = false;
+    });
+  });
+
+  // =========================================================================
+  // onModuleInit
+  // =========================================================================
+
+  describe('onModuleInit', () => {
+    it('should call init on module initialization', async () => {
+      const initSpy = jest.spyOn(service, 'init').mockResolvedValue();
+
+      await service.onModuleInit();
+
+      expect(initSpy).toHaveBeenCalled();
+      initSpy.mockRestore();
+    });
   });
 });

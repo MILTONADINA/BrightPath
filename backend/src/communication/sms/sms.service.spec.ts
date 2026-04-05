@@ -35,14 +35,362 @@ describe('SmsService', () => {
   });
 
   describe('sendSms', () => {
-    it('should return error results when AT client is not configured', async () => {
+    it('should simulate sending when AT client is not configured', async () => {
       const results = await service.sendSms(
         [{ phone: '+254700000000', name: 'Test' }],
         'Hello world',
       );
 
-      // Without AT credentials, SMS should fail or simulate
       expect(Array.isArray(results)).toBe(true);
+      expect(results).toHaveLength(1);
+      expect(results[0].success).toBe(true);
+      expect(results[0].messageId).toMatch(/^mock-/);
+      expect(results[0].cost).toBe('0.50 KES');
+    });
+
+    it('should handle multiple recipients in simulation mode', async () => {
+      const results = await service.sendSms(
+        [
+          { phone: '+254700000001', name: 'Alice' },
+          { phone: '+254700000002', name: 'Bob' },
+          { phone: '+254700000003', name: 'Charlie' },
+        ],
+        'Bulk message',
+      );
+
+      expect(results).toHaveLength(3);
+      results.forEach((r) => {
+        expect(r.success).toBe(true);
+      });
+    });
+
+    it('should log to broadcast_logs when tenantId is provided', async () => {
+      mockPrismaService.broadcast_logs.create.mockResolvedValue({});
+
+      await service.sendSms(
+        [{ phone: '+254700000000' }],
+        'Logged SMS',
+        undefined,
+        'tenant-1',
+      );
+
+      expect(mockPrismaService.broadcast_logs.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            broadcast_type: 'sms',
+            sent_count: 1,
+          }),
+        }),
+      );
+    });
+
+    it('should not log when tenantId is not provided', async () => {
+      await service.sendSms(
+        [{ phone: '+254700000000' }],
+        'No log SMS',
+      );
+
+      expect(mockPrismaService.broadcast_logs.create).not.toHaveBeenCalled();
+    });
+
+    it('should handle empty recipients array', async () => {
+      const results = await service.sendSms([], 'No one to send to');
+
+      expect(results).toHaveLength(0);
+    });
+
+    it('should handle database logging failure gracefully', async () => {
+      mockPrismaService.broadcast_logs.create.mockRejectedValue(new Error('DB down'));
+
+      const results = await service.sendSms(
+        [{ phone: '+254700000000' }],
+        'Log fail SMS',
+        undefined,
+        'tenant-1',
+      );
+
+      // SMS should still succeed even if logging fails
+      expect(results).toHaveLength(1);
+      expect(results[0].success).toBe(true);
+    });
+  });
+
+  describe('sendSms with Africa\'s Talking client', () => {
+    let atService: SmsService;
+
+    beforeEach(async () => {
+      // We don't actually set AT env vars because that would require the real module
+      // Instead we'll mock the private client directly
+      const module: TestingModule = await Test.createTestingModule({
+        providers: [
+          SmsService,
+          { provide: PrismaService, useValue: mockPrismaService },
+        ],
+      }).compile();
+
+      atService = module.get<SmsService>(SmsService);
+    });
+
+    it('should return success when AT API sends successfully', async () => {
+      const mockSmsSend = jest.fn().mockResolvedValue({
+        SMSMessageData: { Message: 'Sent to 1/1' },
+      });
+      (atService as any).africastalking = { SMS: { send: mockSmsSend } };
+
+      const results = await atService.sendSms(
+        [{ phone: '+254712345678', name: 'Test' }],
+        'Hello from AT',
+      );
+
+      expect(results).toHaveLength(1);
+      expect(results[0].success).toBe(true);
+      expect(results[0].messageId).toBe('Sent to 1/1');
+      expect(results[0].cost).toBe('Real Cost');
+    });
+
+    it('should return failure when AT API throws', async () => {
+      const mockSmsSend = jest.fn().mockRejectedValue(new Error('Insufficient balance'));
+      (atService as any).africastalking = { SMS: { send: mockSmsSend } };
+
+      const results = await atService.sendSms(
+        [{ phone: '+254712345678' }],
+        'Fail SMS',
+      );
+
+      expect(results).toHaveLength(1);
+      expect(results[0].success).toBe(false);
+      expect(results[0].error).toBe('Insufficient balance');
+    });
+
+    it('should log failed SMS with error when tenantId is provided', async () => {
+      const mockSmsSend = jest.fn().mockRejectedValue(new Error('API error'));
+      (atService as any).africastalking = { SMS: { send: mockSmsSend } };
+      mockPrismaService.broadcast_logs.create.mockResolvedValue({});
+
+      await atService.sendSms(
+        [{ phone: '+254712345678' }],
+        'Error SMS',
+        undefined,
+        'tenant-1',
+      );
+
+      expect(mockPrismaService.broadcast_logs.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            sent_count: 0,
+          }),
+        }),
+      );
+    });
+
+    it('should handle partial failure across multiple recipients', async () => {
+      const mockSmsSend = jest.fn()
+        .mockResolvedValueOnce({ SMSMessageData: { Message: 'OK' } })
+        .mockRejectedValueOnce(new Error('Invalid number'));
+      (atService as any).africastalking = { SMS: { send: mockSmsSend } };
+
+      const results = await atService.sendSms(
+        [
+          { phone: '+254712345678', name: 'Good' },
+          { phone: 'invalid', name: 'Bad' },
+        ],
+        'Partial fail',
+      );
+
+      expect(results).toHaveLength(2);
+      expect(results[0].success).toBe(true);
+      expect(results[1].success).toBe(false);
+    });
+
+    it('should use custom senderId when provided', async () => {
+      const mockSmsSend = jest.fn().mockResolvedValue({
+        SMSMessageData: { Message: 'OK' },
+      });
+      (atService as any).africastalking = { SMS: { send: mockSmsSend } };
+
+      await atService.sendSms(
+        [{ phone: '+254712345678' }],
+        'Custom sender',
+        'BRIGHTPATH',
+      );
+
+      expect(mockSmsSend).toHaveBeenCalledWith(
+        expect.objectContaining({ from: 'BRIGHTPATH' }),
+      );
+    });
+  });
+
+  describe('sendBulkSms', () => {
+    it('should fetch all parent phones for all_parents type', async () => {
+      mockPrismaService.guardians = {
+        findMany: jest.fn().mockResolvedValue([
+          { phone_primary: '+254700000001', first_name: 'Alice', last_name: 'K' },
+          { phone_primary: '+254700000002', first_name: 'Bob', last_name: 'M' },
+        ]),
+      };
+
+      const result = await service.sendBulkSms('all_parents', 'Hello parents', 'tenant-1');
+
+      expect(result.sent).toBe(2);
+      expect(result.failed).toBe(0);
+    });
+
+    it('should fetch class parent phones for class type', async () => {
+      mockPrismaService.student_enrollments = {
+        findMany: jest.fn().mockResolvedValue([
+          { student_id: 'student-1' },
+        ]),
+      };
+      mockPrismaService.student_guardians = {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            guardians: {
+              phone_primary: '+254700000001',
+              first_name: 'Parent',
+              last_name: 'One',
+              sms_opt_in: true,
+            },
+          },
+        ]),
+      };
+
+      const result = await service.sendBulkSms('class', 'Class message', 'tenant-1', ['class-1']);
+
+      expect(result.sent).toBe(1);
+      expect(result.failed).toBe(0);
+    });
+
+    it('should return 0 sent/failed for class type without filterIds', async () => {
+      const result = await service.sendBulkSms('class', 'No filter', 'tenant-1');
+
+      expect(result.sent).toBe(0);
+      expect(result.failed).toBe(0);
+    });
+
+    it('should fetch grade level parent phones for grade_level type', async () => {
+      mockPrismaService.student_enrollments = {
+        findMany: jest.fn().mockResolvedValue([
+          { student_id: 'student-1' },
+        ]),
+      };
+      mockPrismaService.student_guardians = {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            guardians: {
+              phone_primary: '+254700000005',
+              first_name: 'Grade',
+              last_name: 'Parent',
+              sms_opt_in: true,
+            },
+          },
+        ]),
+      };
+
+      const result = await service.sendBulkSms('grade_level', 'Grade msg', 'tenant-1', ['grade-1']);
+
+      expect(result.sent).toBe(1);
+      expect(result.failed).toBe(0);
+    });
+
+    it('should return 0 sent/failed for grade_level type without filterIds', async () => {
+      const result = await service.sendBulkSms('grade_level', 'No filter', 'tenant-1');
+
+      expect(result.sent).toBe(0);
+      expect(result.failed).toBe(0);
+    });
+
+    it('should return 0 sent/failed for custom type (empty recipients)', async () => {
+      const result = await service.sendBulkSms('custom', 'Custom msg', 'tenant-1');
+
+      expect(result.sent).toBe(0);
+      expect(result.failed).toBe(0);
+    });
+
+    it('should deduplicate recipients by phone for class type', async () => {
+      mockPrismaService.student_enrollments = {
+        findMany: jest.fn().mockResolvedValue([
+          { student_id: 'student-1' },
+          { student_id: 'student-2' },
+        ]),
+      };
+      mockPrismaService.student_guardians = {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            guardians: {
+              phone_primary: '+254700000001',
+              first_name: 'Same',
+              last_name: 'Parent',
+              sms_opt_in: true,
+            },
+          },
+          {
+            guardians: {
+              phone_primary: '+254700000001',
+              first_name: 'Same',
+              last_name: 'Parent',
+              sms_opt_in: true,
+            },
+          },
+        ]),
+      };
+
+      const result = await service.sendBulkSms('class', 'Dedup test', 'tenant-1', ['class-1']);
+
+      // Should deduplicate to 1 recipient
+      expect(result.sent).toBe(1);
+    });
+
+    it('should exclude guardians who opted out of SMS', async () => {
+      mockPrismaService.student_enrollments = {
+        findMany: jest.fn().mockResolvedValue([
+          { student_id: 'student-1' },
+        ]),
+      };
+      mockPrismaService.student_guardians = {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            guardians: {
+              phone_primary: '+254700000001',
+              first_name: 'Opted',
+              last_name: 'Out',
+              sms_opt_in: false,
+            },
+          },
+        ]),
+      };
+
+      const result = await service.sendBulkSms('class', 'Opt out test', 'tenant-1', ['class-1']);
+
+      expect(result.sent).toBe(0);
+    });
+  });
+
+  describe('logSms (via sendSms)', () => {
+    it('should log sent SMS with correct data structure', async () => {
+      mockPrismaService.broadcast_logs.create.mockResolvedValue({});
+
+      await service.sendSms(
+        [{ phone: '+254700000000' }],
+        'Test log structure',
+        undefined,
+        'tenant-1',
+      );
+
+      expect(mockPrismaService.broadcast_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          broadcast_type: 'sms',
+          subject: 'SMS Notification',
+          content: 'Test log structure',
+          recipient_count: 1,
+          sent_count: 1,
+          delivered_count: 1,
+          channels: ['sms'],
+          initiated_by: '00000000-0000-0000-0000-000000000000',
+        }),
+      });
     });
   });
 });

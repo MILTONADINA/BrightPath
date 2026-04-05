@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { NotFoundException } from '@nestjs/common';
 import { DisciplinaryService } from './disciplinary.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -12,6 +13,7 @@ describe('DisciplinaryService', () => {
       create: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
+      deleteMany: jest.fn(),
       count: jest.fn(),
       groupBy: jest.fn(),
     },
@@ -93,6 +95,460 @@ describe('DisciplinaryService', () => {
 
       expect(result.totalIncidents).toBe(50);
       expect(result.activeSanctions).toBe(5);
+    });
+  });
+
+  describe('createIncident', () => {
+    it('should create a behavior incident with student include', async () => {
+      const incidentData = {
+        tenant_id: 'tenant-1',
+        student_id: 'student-1',
+        incident_type: 'Late Arrival',
+        severity: 'low',
+        incident_date: new Date(),
+        reported_by: 'teacher-1',
+        status: 'open',
+      };
+      const mockCreated = {
+        id: 'incident-1',
+        ...incidentData,
+        students: { id: 'student-1', first_name: 'Ayo', last_name: 'K', admission_number: 'ADM001' },
+      };
+      mockPrismaService.behavior_incidents.create.mockResolvedValue(mockCreated);
+
+      const result = await service.createIncident(incidentData as any);
+
+      expect(result.id).toBe('incident-1');
+      expect(result.students.first_name).toBe('Ayo');
+      expect(mockPrismaService.behavior_incidents.create).toHaveBeenCalledWith({
+        data: incidentData,
+        include: expect.objectContaining({
+          students: expect.any(Object),
+        }),
+      });
+    });
+  });
+
+  describe('findAllIncidents - filters', () => {
+    it('should filter by studentId', async () => {
+      mockPrismaService.behavior_incidents.findMany.mockResolvedValue([]);
+
+      await service.findAllIncidents('tenant-1', { studentId: 'student-1' });
+
+      expect(mockPrismaService.behavior_incidents.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ student_id: 'student-1' }),
+        }),
+      );
+    });
+
+    it('should filter by severity', async () => {
+      mockPrismaService.behavior_incidents.findMany.mockResolvedValue([]);
+
+      await service.findAllIncidents('tenant-1', { severity: 'high' });
+
+      expect(mockPrismaService.behavior_incidents.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ severity: 'high' }),
+        }),
+      );
+    });
+
+    it('should filter by status', async () => {
+      mockPrismaService.behavior_incidents.findMany.mockResolvedValue([]);
+
+      await service.findAllIncidents('tenant-1', { status: 'resolved' });
+
+      expect(mockPrismaService.behavior_incidents.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ status: 'resolved' }),
+        }),
+      );
+    });
+
+    it('should filter by incidentType', async () => {
+      mockPrismaService.behavior_incidents.findMany.mockResolvedValue([]);
+
+      await service.findAllIncidents('tenant-1', { incidentType: 'Fighting' });
+
+      expect(mockPrismaService.behavior_incidents.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ incident_type: 'Fighting' }),
+        }),
+      );
+    });
+
+    it('should filter by date range', async () => {
+      mockPrismaService.behavior_incidents.findMany.mockResolvedValue([]);
+      const fromDate = new Date('2026-01-01');
+      const toDate = new Date('2026-03-31');
+
+      await service.findAllIncidents('tenant-1', { fromDate, toDate });
+
+      expect(mockPrismaService.behavior_incidents.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            incident_date: { gte: fromDate, lte: toDate },
+          }),
+        }),
+      );
+    });
+
+    it('should filter by fromDate only', async () => {
+      mockPrismaService.behavior_incidents.findMany.mockResolvedValue([]);
+      const fromDate = new Date('2026-01-01');
+
+      await service.findAllIncidents('tenant-1', { fromDate });
+
+      expect(mockPrismaService.behavior_incidents.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            incident_date: { gte: fromDate },
+          }),
+        }),
+      );
+    });
+
+    it('should return incidents with discipline_actions included', async () => {
+      const mockIncidents = [
+        {
+          id: 'i-1',
+          incident_type: 'Theft',
+          students: { id: 's-1', first_name: 'A', last_name: 'B', admission_number: 'ADM001' },
+          discipline_actions: [{ id: 'da-1', action_type: 'detention' }],
+        },
+      ];
+      mockPrismaService.behavior_incidents.findMany.mockResolvedValue(mockIncidents);
+
+      const result = await service.findAllIncidents('tenant-1');
+
+      expect(result[0].discipline_actions).toHaveLength(1);
+    });
+  });
+
+  describe('findIncidentById', () => {
+    it('should return incident with all relations', async () => {
+      const mockIncident = {
+        id: 'i-1',
+        tenant_id: 'tenant-1',
+        students: { id: 's-1', first_name: 'A', last_name: 'B', admission_number: 'ADM001' },
+        discipline_actions: [],
+        disciplinary_hearings: [],
+        disciplinary_sanctions: [],
+      };
+      mockPrismaService.behavior_incidents.findFirst.mockResolvedValue(mockIncident);
+
+      const result = await service.findIncidentById('i-1', 'tenant-1');
+
+      expect(result.id).toBe('i-1');
+      expect(result.disciplinary_sanctions).toEqual([]);
+    });
+
+    it('should throw NotFoundException when incident not found', async () => {
+      mockPrismaService.behavior_incidents.findFirst.mockResolvedValue(null);
+
+      await expect(service.findIncidentById('bad-id', 'tenant-1')).rejects.toThrow(NotFoundException);
+    });
+
+    it('should throw with descriptive message', async () => {
+      mockPrismaService.behavior_incidents.findFirst.mockResolvedValue(null);
+
+      await expect(service.findIncidentById('bad-id', 'tenant-1')).rejects.toThrow('Incident not found');
+    });
+  });
+
+  describe('updateIncident', () => {
+    it('should update incident after verifying it exists', async () => {
+      const mockIncident = {
+        id: 'i-1',
+        tenant_id: 'tenant-1',
+        students: {},
+        discipline_actions: [],
+        disciplinary_hearings: [],
+        disciplinary_sanctions: [],
+      };
+      mockPrismaService.behavior_incidents.findFirst.mockResolvedValue(mockIncident);
+      mockPrismaService.behavior_incidents.update.mockResolvedValue({ id: 'i-1', severity: 'high' });
+
+      const result = await service.updateIncident('i-1', 'tenant-1', { severity: 'high' } as any);
+
+      expect(result.severity).toBe('high');
+      expect(mockPrismaService.behavior_incidents.update).toHaveBeenCalledWith({
+        where: { id: 'i-1' },
+        data: expect.objectContaining({ severity: 'high', updated_at: expect.any(Date) }),
+      });
+    });
+
+    it('should throw NotFoundException when updating nonexistent incident', async () => {
+      mockPrismaService.behavior_incidents.findFirst.mockResolvedValue(null);
+
+      await expect(service.updateIncident('bad-id', 'tenant-1', {} as any)).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('deleteIncident', () => {
+    it('should delete incident after verifying it exists', async () => {
+      const mockIncident = {
+        id: 'i-1',
+        tenant_id: 'tenant-1',
+        students: {},
+        discipline_actions: [],
+        disciplinary_hearings: [],
+        disciplinary_sanctions: [],
+      };
+      mockPrismaService.behavior_incidents.findFirst.mockResolvedValue(mockIncident);
+      (mockPrismaService.behavior_incidents as any).deleteMany = jest.fn().mockResolvedValue({ count: 1 });
+
+      const result = await service.deleteIncident('i-1', 'tenant-1');
+
+      expect(result.count).toBe(1);
+      expect((mockPrismaService.behavior_incidents as any).deleteMany).toHaveBeenCalledWith({
+        where: { id: 'i-1', tenant_id: 'tenant-1' },
+      });
+    });
+
+    it('should throw NotFoundException when deleting nonexistent incident', async () => {
+      mockPrismaService.behavior_incidents.findFirst.mockResolvedValue(null);
+
+      await expect(service.deleteIncident('bad-id', 'tenant-1')).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('createSanction', () => {
+    it('should create a disciplinary sanction', async () => {
+      const sanctionData = {
+        tenant_id: 'tenant-1',
+        student_id: 'student-1',
+        incident_id: 'incident-1',
+        sanction_type: 'suspension',
+        status: 'active',
+        start_date: new Date(),
+        imposed_by: 'principal-1',
+      };
+      const mockCreated = { id: 'sanction-1', ...sanctionData };
+      mockPrismaService.disciplinary_sanctions.create.mockResolvedValue(mockCreated);
+
+      const result = await service.createSanction(sanctionData as any);
+
+      expect(result.id).toBe('sanction-1');
+      expect(mockPrismaService.disciplinary_sanctions.create).toHaveBeenCalledWith({
+        data: sanctionData,
+      });
+    });
+  });
+
+  describe('findSanctions', () => {
+    it('should return all sanctions for a tenant', async () => {
+      const mockSanctions = [
+        {
+          id: 'sanction-1',
+          sanction_type: 'suspension',
+          students: { id: 's-1', first_name: 'A', last_name: 'B', admission_number: 'ADM001' },
+          behavior_incidents: {},
+        },
+      ];
+      mockPrismaService.disciplinary_sanctions.findMany.mockResolvedValue(mockSanctions);
+
+      const result = await service.findSanctions('tenant-1');
+
+      expect(result).toHaveLength(1);
+      expect(mockPrismaService.disciplinary_sanctions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1' },
+        }),
+      );
+    });
+
+    it('should filter by studentId', async () => {
+      mockPrismaService.disciplinary_sanctions.findMany.mockResolvedValue([]);
+
+      await service.findSanctions('tenant-1', { studentId: 'student-1' });
+
+      expect(mockPrismaService.disciplinary_sanctions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ student_id: 'student-1' }),
+        }),
+      );
+    });
+
+    it('should filter by incidentId', async () => {
+      mockPrismaService.disciplinary_sanctions.findMany.mockResolvedValue([]);
+
+      await service.findSanctions('tenant-1', { incidentId: 'incident-1' });
+
+      expect(mockPrismaService.disciplinary_sanctions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ incident_id: 'incident-1' }),
+        }),
+      );
+    });
+
+    it('should filter by sanction type', async () => {
+      mockPrismaService.disciplinary_sanctions.findMany.mockResolvedValue([]);
+
+      await service.findSanctions('tenant-1', { type: 'expulsion' });
+
+      expect(mockPrismaService.disciplinary_sanctions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ sanction_type: 'expulsion' }),
+        }),
+      );
+    });
+
+    it('should filter by status', async () => {
+      mockPrismaService.disciplinary_sanctions.findMany.mockResolvedValue([]);
+
+      await service.findSanctions('tenant-1', { status: 'completed' });
+
+      expect(mockPrismaService.disciplinary_sanctions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ status: 'completed' }),
+        }),
+      );
+    });
+
+    it('should filter active sanctions with OR condition for end_date', async () => {
+      mockPrismaService.disciplinary_sanctions.findMany.mockResolvedValue([]);
+
+      await service.findSanctions('tenant-1', { active: true });
+
+      expect(mockPrismaService.disciplinary_sanctions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            status: 'active',
+            OR: [{ end_date: null }, { end_date: { gte: expect.any(Date) } }],
+          }),
+        }),
+      );
+    });
+
+    it('should order by start_date desc', async () => {
+      mockPrismaService.disciplinary_sanctions.findMany.mockResolvedValue([]);
+
+      await service.findSanctions('tenant-1');
+
+      expect(mockPrismaService.disciplinary_sanctions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          orderBy: { start_date: 'desc' },
+        }),
+      );
+    });
+  });
+
+  describe('updateSanction', () => {
+    it('should update sanction after verifying it exists', async () => {
+      mockPrismaService.disciplinary_sanctions.findFirst.mockResolvedValue({ id: 's-1', tenant_id: 'tenant-1' });
+      mockPrismaService.disciplinary_sanctions.update.mockResolvedValue({ id: 's-1', notes: 'Updated' });
+
+      const result = await service.updateSanction('s-1', 'tenant-1', { notes: 'Updated' } as any);
+
+      expect(result.notes).toBe('Updated');
+      expect(mockPrismaService.disciplinary_sanctions.update).toHaveBeenCalledWith({
+        where: { id: 's-1' },
+        data: expect.objectContaining({ notes: 'Updated', updated_at: expect.any(Date) }),
+      });
+    });
+
+    it('should throw NotFoundException when sanction not found', async () => {
+      mockPrismaService.disciplinary_sanctions.findFirst.mockResolvedValue(null);
+
+      await expect(service.updateSanction('bad-id', 'tenant-1', {} as any)).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('completeSanction', () => {
+    it('should mark sanction as completed with end_date', async () => {
+      mockPrismaService.disciplinary_sanctions.findFirst.mockResolvedValue({ id: 's-1', tenant_id: 'tenant-1' });
+      mockPrismaService.disciplinary_sanctions.update.mockResolvedValue({ id: 's-1', status: 'completed' });
+
+      const result = await service.completeSanction('s-1', 'tenant-1', 'Student reformed');
+
+      expect(result.status).toBe('completed');
+      expect(mockPrismaService.disciplinary_sanctions.update).toHaveBeenCalledWith({
+        where: { id: 's-1' },
+        data: {
+          status: 'completed',
+          end_date: expect.any(Date),
+          notes: 'Student reformed',
+        },
+      });
+    });
+
+    it('should throw NotFoundException when sanction not found', async () => {
+      mockPrismaService.disciplinary_sanctions.findFirst.mockResolvedValue(null);
+
+      await expect(service.completeSanction('bad-id', 'tenant-1')).rejects.toThrow(NotFoundException);
+    });
+
+    it('should work without notes', async () => {
+      mockPrismaService.disciplinary_sanctions.findFirst.mockResolvedValue({ id: 's-1', tenant_id: 'tenant-1' });
+      mockPrismaService.disciplinary_sanctions.update.mockResolvedValue({ id: 's-1', status: 'completed' });
+
+      await service.completeSanction('s-1', 'tenant-1');
+
+      expect(mockPrismaService.disciplinary_sanctions.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ notes: undefined }),
+        }),
+      );
+    });
+  });
+
+  describe('createAction', () => {
+    it('should create a discipline action', async () => {
+      const actionData = {
+        tenant_id: 'tenant-1',
+        incident_id: 'incident-1',
+        action_type: 'detention',
+        assigned_to: 'teacher-1',
+      };
+      mockPrismaService.discipline_actions.create.mockResolvedValue({ id: 'da-1', ...actionData });
+
+      const result = await service.createAction(actionData as any);
+
+      expect(result.id).toBe('da-1');
+    });
+  });
+
+  describe('updateAction', () => {
+    it('should update action after verifying it exists', async () => {
+      mockPrismaService.discipline_actions.findFirst.mockResolvedValue({ id: 'da-1', tenant_id: 'tenant-1' });
+      mockPrismaService.discipline_actions.update.mockResolvedValue({ id: 'da-1', notes: 'Updated' });
+
+      const result = await service.updateAction('da-1', 'tenant-1', { notes: 'Updated' } as any);
+
+      expect(result.notes).toBe('Updated');
+    });
+
+    it('should throw NotFoundException when action not found', async () => {
+      mockPrismaService.discipline_actions.findFirst.mockResolvedValue(null);
+
+      await expect(service.updateAction('bad-id', 'tenant-1', {} as any)).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('completeAction', () => {
+    it('should mark action as completed', async () => {
+      mockPrismaService.discipline_actions.findFirst.mockResolvedValue({ id: 'da-1', tenant_id: 'tenant-1' });
+      mockPrismaService.discipline_actions.update.mockResolvedValue({ id: 'da-1', completed: true });
+
+      const result = await service.completeAction('da-1', 'tenant-1', 'Done');
+
+      expect(result.completed).toBe(true);
+      expect(mockPrismaService.discipline_actions.update).toHaveBeenCalledWith({
+        where: { id: 'da-1' },
+        data: {
+          completed: true,
+          completion_date: expect.any(Date),
+          notes: 'Done',
+        },
+      });
+    });
+
+    it('should throw NotFoundException when action not found', async () => {
+      mockPrismaService.discipline_actions.findFirst.mockResolvedValue(null);
+
+      await expect(service.completeAction('bad-id', 'tenant-1')).rejects.toThrow(NotFoundException);
     });
   });
 });

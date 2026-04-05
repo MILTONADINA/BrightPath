@@ -7,13 +7,14 @@ import { AuditService } from '../audit/audit.service';
 describe('EnrollmentsService', () => {
   let service: EnrollmentsService;
 
-  const mockPrismaService = {
+  const mockPrismaService: any = {
     student_enrollments: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       create: jest.fn(),
       createMany: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       delete: jest.fn(),
       deleteMany: jest.fn(),
       count: jest.fn(),
@@ -21,6 +22,7 @@ describe('EnrollmentsService', () => {
     class_sections: {
       findFirst: jest.fn(),
     },
+    $transaction: jest.fn((fn: any) => fn(mockPrismaService)),
   };
 
   beforeEach(async () => {
@@ -252,6 +254,301 @@ describe('EnrollmentsService', () => {
           ]),
         }),
       );
+    });
+  });
+
+  describe('promote', () => {
+    it('should promote all enrolled students from one class to another', async () => {
+      const mockEnrollments = [
+        { id: 'enroll-1', student_id: 'student-1', tenant_id: 'tenant-1', grade_level_id: 'grade-1' },
+        { id: 'enroll-2', student_id: 'student-2', tenant_id: 'tenant-1', grade_level_id: 'grade-1' },
+      ];
+
+      const mockTx = {
+        student_enrollments: {
+          updateMany: jest.fn().mockResolvedValue({ count: 2 }),
+          createMany: jest.fn().mockResolvedValue({ count: 2 }),
+          findMany: jest.fn().mockResolvedValue([
+            { id: 'new-enroll-1', student_id: 'student-1' },
+            { id: 'new-enroll-2', student_id: 'student-2' },
+          ]),
+          update: jest.fn().mockResolvedValue({}),
+        },
+      };
+
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue(mockEnrollments);
+      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+
+      const result = await service.promote(
+        'tenant-1',
+        'from-class',
+        'to-class',
+        'grade-2',
+        'year-2',
+      );
+
+      expect(result.promoted).toBe(2);
+      expect(result.failed).toBe(0);
+    });
+
+    it('should return 0 promoted when no enrolled students exist', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+
+      const result = await service.promote(
+        'tenant-1',
+        'empty-class',
+        'to-class',
+        'grade-2',
+        'year-2',
+      );
+
+      expect(result).toEqual({ promoted: 0, failed: 0 });
+    });
+  });
+
+  describe('batchPromote', () => {
+    it('should promote specific enrollment IDs', async () => {
+      const mockTx = {
+        student_enrollments: {
+          findMany: jest.fn()
+            .mockResolvedValueOnce([
+              { id: 'enroll-1', student_id: 'student-1', tenant_id: 'tenant-1' },
+            ])
+            .mockResolvedValueOnce([
+              { id: 'new-enroll-1', student_id: 'student-1' },
+            ]),
+          createMany: jest.fn().mockResolvedValue({ count: 1 }),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+          update: jest.fn().mockResolvedValue({}),
+        },
+      };
+
+      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+
+      const results = await service.batchPromote(
+        'tenant-1',
+        ['enroll-1'],
+        'to-class',
+        'grade-2',
+        'year-2',
+      );
+
+      expect(results).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ enrollmentId: 'enroll-1', success: true }),
+        ]),
+      );
+    });
+
+    it('should return empty array when no enrollment IDs provided', async () => {
+      const results = await service.batchPromote('tenant-1', [], 'to-class', 'grade-2', 'year-2');
+
+      expect(results).toEqual([]);
+    });
+
+    it('should mark not-found enrollments as failed', async () => {
+      const mockTx = {
+        student_enrollments: {
+          findMany: jest.fn()
+            .mockResolvedValueOnce([]) // No enrollments found
+            .mockResolvedValueOnce([]),
+          createMany: jest.fn().mockResolvedValue({ count: 0 }),
+          updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+          update: jest.fn().mockResolvedValue({}),
+        },
+      };
+
+      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+
+      const results = await service.batchPromote(
+        'tenant-1',
+        ['nonexistent-1', 'nonexistent-2'],
+        'to-class',
+        'grade-2',
+        'year-2',
+      );
+
+      expect(results).toHaveLength(2);
+      results.forEach((r: any) => {
+        expect(r.success).toBe(false);
+        expect(r.error).toBe('Not found');
+      });
+    });
+  });
+
+  describe('bulkEnrollStudents', () => {
+    it('should batch enroll students and return enrolled/failed lists', async () => {
+      const mockTx = {
+        student_enrollments: {
+          createMany: jest.fn().mockResolvedValue({ count: 2 }),
+          findMany: jest.fn().mockResolvedValue([
+            { id: 'enroll-1', student_id: 'student-1' },
+            { id: 'enroll-2', student_id: 'student-2' },
+          ]),
+        },
+      };
+
+      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+
+      const result = await service.bulkEnrollStudents(
+        ['student-1', 'student-2'],
+        'class-1',
+        'grade-1',
+        'year-1',
+        'tenant-1',
+      );
+
+      expect(result.enrolled).toHaveLength(2);
+      expect(result.failed).toHaveLength(0);
+    });
+
+    it('should report students that failed to enroll', async () => {
+      const mockTx = {
+        student_enrollments: {
+          createMany: jest.fn().mockResolvedValue({ count: 1 }),
+          findMany: jest.fn().mockResolvedValue([
+            { id: 'enroll-1', student_id: 'student-1' },
+            // student-2 not created (e.g., duplicate)
+          ]),
+        },
+      };
+
+      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+
+      const result = await service.bulkEnrollStudents(
+        ['student-1', 'student-2'],
+        'class-1',
+        'grade-1',
+        'year-1',
+        'tenant-1',
+      );
+
+      expect(result.enrolled).toHaveLength(1);
+      expect(result.failed).toEqual(['student-2']);
+    });
+
+    it('should use skipDuplicates option', async () => {
+      const mockTx = {
+        student_enrollments: {
+          createMany: jest.fn().mockResolvedValue({ count: 1 }),
+          findMany: jest.fn().mockResolvedValue([
+            { id: 'enroll-1', student_id: 'student-1' },
+          ]),
+        },
+      };
+
+      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+
+      await service.bulkEnrollStudents(
+        ['student-1'],
+        'class-1',
+        'grade-1',
+        'year-1',
+        'tenant-1',
+      );
+
+      expect(mockTx.student_enrollments.createMany).toHaveBeenCalledWith(
+        expect.objectContaining({ skipDuplicates: true }),
+      );
+    });
+  });
+
+  describe('create - additional edge cases', () => {
+    it('should use provided enrollment_date when specified', async () => {
+      const createData = {
+        student_id: 'student-1',
+        class_section_id: 'class-1',
+        grade_level_id: 'grade-1',
+        academic_year_id: 'year-1',
+        tenant_id: 'tenant-1',
+        enrollment_date: '2026-01-15',
+      };
+      mockPrismaService.student_enrollments.create.mockResolvedValue({ id: 'e-1', ...createData });
+
+      await service.create(createData);
+
+      expect(mockPrismaService.student_enrollments.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            enrollment_date: new Date('2026-01-15'),
+          }),
+        }),
+      );
+    });
+
+    it('should default enrollment_date to now when not provided', async () => {
+      const createData = {
+        student_id: 'student-1',
+        class_section_id: 'class-1',
+        grade_level_id: 'grade-1',
+        academic_year_id: 'year-1',
+        tenant_id: 'tenant-1',
+      };
+      mockPrismaService.student_enrollments.create.mockResolvedValue({ id: 'e-2', ...createData });
+
+      await service.create(createData);
+
+      expect(mockPrismaService.student_enrollments.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            enrollment_date: expect.any(Date),
+          }),
+        }),
+      );
+    });
+  });
+
+  describe('findAll - pagination', () => {
+    it('should use default page=1, limit=25 when not specified', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+      mockPrismaService.student_enrollments.count.mockResolvedValue(0);
+
+      const result = await service.findAll('tenant-1');
+
+      expect(result.meta.page).toBe(1);
+      expect(result.meta.limit).toBe(25);
+      expect(mockPrismaService.student_enrollments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ skip: 0, take: 25 }),
+      );
+    });
+
+    it('should apply custom pagination', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+      mockPrismaService.student_enrollments.count.mockResolvedValue(50);
+
+      const result = await service.findAll('tenant-1', { page: 3, limit: 10 });
+
+      expect(result.meta.page).toBe(3);
+      expect(result.meta.limit).toBe(10);
+      expect(result.meta.hasMore).toBe(true);
+      expect(mockPrismaService.student_enrollments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ skip: 20, take: 10 }),
+      );
+    });
+
+    it('should set hasMore=false when on last page', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+      mockPrismaService.student_enrollments.count.mockResolvedValue(5);
+
+      const result = await service.findAll('tenant-1', { page: 1, limit: 25 });
+
+      expect(result.meta.hasMore).toBe(false);
+    });
+  });
+
+  describe('findOne - not found', () => {
+    it('should throw NotFoundException with descriptive message', async () => {
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue(null);
+
+      await expect(service.findOne('tenant-1', 'bad-id')).rejects.toThrow('Enrollment not found');
+    });
+  });
+
+  describe('delete - ownership verification', () => {
+    it('should throw NotFoundException when deleting enrollment from wrong tenant', async () => {
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue(null);
+
+      await expect(service.delete('wrong-tenant', 'enroll-1')).rejects.toThrow(NotFoundException);
     });
   });
 });

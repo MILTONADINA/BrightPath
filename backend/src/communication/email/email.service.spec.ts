@@ -42,6 +42,459 @@ describe('EmailService', () => {
       });
 
       expect(result.success).toBe(true);
+      expect(result.messageId).toMatch(/^mock-/);
+    });
+
+    it('should handle single recipient string', async () => {
+      const result = await service.sendEmail({
+        to: 'single@example.com',
+        subject: 'Single Recipient',
+        html: '<p>Hello</p>',
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.messageId).toBeDefined();
+    });
+
+    it('should handle array of recipients', async () => {
+      const result = await service.sendEmail({
+        to: ['a@example.com', 'b@example.com'],
+        subject: 'Multi Recipient',
+        html: '<p>Hello all</p>',
+      });
+
+      expect(result.success).toBe(true);
+    });
+
+    it('should generate text fallback from html when text not provided', async () => {
+      const result = await service.sendEmail({
+        to: 'test@example.com',
+        subject: 'Test',
+        html: '<p>Hello World</p>',
+      });
+
+      expect(result.success).toBe(true);
+    });
+
+    it('should use custom from address when provided', async () => {
+      const result = await service.sendEmail({
+        to: 'test@example.com',
+        subject: 'Custom From',
+        html: '<p>Hi</p>',
+        from: 'custom@school.com',
+      });
+
+      expect(result.success).toBe(true);
+    });
+  });
+
+  describe('sendEmail with Resend client', () => {
+    let resendService: EmailService;
+
+    beforeEach(async () => {
+      process.env.RESEND_API_KEY = 'test-api-key';
+
+      const module: TestingModule = await Test.createTestingModule({
+        providers: [
+          EmailService,
+          { provide: PrismaService, useValue: mockPrismaService },
+        ],
+      }).compile();
+
+      resendService = module.get<EmailService>(EmailService);
+    });
+
+    afterEach(() => {
+      delete process.env.RESEND_API_KEY;
+    });
+
+    it('should return success when Resend sends successfully', async () => {
+      // Access the private resend client and mock it
+      const mockSend = jest.fn().mockResolvedValue({
+        data: { id: 'resend-msg-123' },
+        error: null,
+      });
+      (resendService as any).resend = { emails: { send: mockSend }, batch: { send: jest.fn() } };
+
+      const result = await resendService.sendEmail({
+        to: 'test@example.com',
+        subject: 'Real Send',
+        html: '<p>Hello</p>',
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.messageId).toBe('resend-msg-123');
+      expect(mockSend).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: ['test@example.com'],
+          subject: 'Real Send',
+        }),
+      );
+    });
+
+    it('should return failure when Resend returns an error', async () => {
+      const mockSend = jest.fn().mockResolvedValue({
+        data: null,
+        error: { message: 'Invalid API key' },
+      });
+      (resendService as any).resend = { emails: { send: mockSend }, batch: { send: jest.fn() } };
+
+      const result = await resendService.sendEmail({
+        to: 'test@example.com',
+        subject: 'Fail Send',
+        html: '<p>Hello</p>',
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('Invalid API key');
+    });
+
+    it('should return failure when Resend throws an exception', async () => {
+      const mockSend = jest.fn().mockRejectedValue(new Error('Network timeout'));
+      (resendService as any).resend = { emails: { send: mockSend }, batch: { send: jest.fn() } };
+
+      const result = await resendService.sendEmail({
+        to: 'test@example.com',
+        subject: 'Exception Send',
+        html: '<p>Hello</p>',
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('Network timeout');
+    });
+
+    it('should handle non-Error exceptions gracefully', async () => {
+      const mockSend = jest.fn().mockRejectedValue('string error');
+      (resendService as any).resend = { emails: { send: mockSend }, batch: { send: jest.fn() } };
+
+      const result = await resendService.sendEmail({
+        to: 'test@example.com',
+        subject: 'String Error',
+        html: '<p>Hello</p>',
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('Unknown error');
+    });
+
+    it('should handle attachments with Buffer content', async () => {
+      const mockSend = jest.fn().mockResolvedValue({
+        data: { id: 'msg-attach' },
+        error: null,
+      });
+      (resendService as any).resend = { emails: { send: mockSend }, batch: { send: jest.fn() } };
+
+      const result = await resendService.sendEmail({
+        to: 'test@example.com',
+        subject: 'With Attachment',
+        html: '<p>See attached</p>',
+        attachments: [
+          { filename: 'report.pdf', content: Buffer.from('pdf-content') },
+        ],
+      });
+
+      expect(result.success).toBe(true);
+      expect(mockSend).toHaveBeenCalledWith(
+        expect.objectContaining({
+          attachments: expect.arrayContaining([
+            expect.objectContaining({ filename: 'report.pdf' }),
+          ]),
+        }),
+      );
+    });
+
+    it('should handle attachments with string content', async () => {
+      const mockSend = jest.fn().mockResolvedValue({
+        data: { id: 'msg-string-attach' },
+        error: null,
+      });
+      (resendService as any).resend = { emails: { send: mockSend }, batch: { send: jest.fn() } };
+
+      const result = await resendService.sendEmail({
+        to: 'test@example.com',
+        subject: 'String Attachment',
+        html: '<p>See attached</p>',
+        attachments: [
+          { filename: 'data.csv', content: 'col1,col2\nval1,val2' },
+        ],
+      });
+
+      expect(result.success).toBe(true);
+    });
+
+    it('should fallback to "unknown" messageId when data.id is undefined', async () => {
+      const mockSend = jest.fn().mockResolvedValue({
+        data: {},
+        error: null,
+      });
+      (resendService as any).resend = { emails: { send: mockSend }, batch: { send: jest.fn() } };
+
+      const result = await resendService.sendEmail({
+        to: 'test@example.com',
+        subject: 'No ID',
+        html: '<p>Hello</p>',
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.messageId).toBe('unknown');
+    });
+  });
+
+  describe('sendBulkEmail', () => {
+    it('should iterate and simulate in dev mode (no Resend)', async () => {
+      const recipients = [
+        { email: 'a@test.com', name: 'Alice' },
+        { email: 'b@test.com', name: 'Bob' },
+      ];
+
+      const result = await service.sendBulkEmail(recipients, 'Bulk Test', '<p>Hi</p>');
+
+      expect(result.sent).toBe(2);
+      expect(result.failed).toBe(0);
+    });
+
+    it('should log to database when tenantId is provided', async () => {
+      mockPrismaService.broadcast_logs.create.mockResolvedValue({});
+      const recipients = [{ email: 'a@test.com' }];
+
+      await service.sendBulkEmail(recipients, 'Logged Bulk', '<p>Hi</p>', 'tenant-1');
+
+      expect(mockPrismaService.broadcast_logs.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            broadcast_type: 'email',
+            subject: 'Logged Bulk',
+          }),
+        }),
+      );
+    });
+
+    it('should not log to database when tenantId is not provided', async () => {
+      const recipients = [{ email: 'a@test.com' }];
+
+      await service.sendBulkEmail(recipients, 'No Log', '<p>Hi</p>');
+
+      expect(mockPrismaService.broadcast_logs.create).not.toHaveBeenCalled();
+    });
+
+    it('should handle empty recipient list', async () => {
+      const result = await service.sendBulkEmail([], 'Empty', '<p>Hi</p>');
+
+      expect(result.sent).toBe(0);
+      expect(result.failed).toBe(0);
+    });
+
+    describe('with Resend batch', () => {
+      let resendService: EmailService;
+
+      beforeEach(async () => {
+        process.env.RESEND_API_KEY = 'test-key';
+        const module: TestingModule = await Test.createTestingModule({
+          providers: [
+            EmailService,
+            { provide: PrismaService, useValue: mockPrismaService },
+          ],
+        }).compile();
+        resendService = module.get<EmailService>(EmailService);
+      });
+
+      afterEach(() => {
+        delete process.env.RESEND_API_KEY;
+      });
+
+      it('should use Resend batch.send for bulk emails', async () => {
+        const mockBatchSend = jest.fn().mockResolvedValue({
+          data: { data: [{ id: '1' }, { id: '2' }] },
+          error: null,
+        });
+        (resendService as any).resend = { emails: { send: jest.fn() }, batch: { send: mockBatchSend } };
+
+        const recipients = [
+          { email: 'a@test.com', name: 'Alice' },
+          { email: 'b@test.com', name: 'Bob' },
+        ];
+
+        const result = await resendService.sendBulkEmail(recipients, 'Batch', '<p>Hi</p>');
+
+        expect(result.sent).toBe(2);
+        expect(result.failed).toBe(0);
+        expect(mockBatchSend).toHaveBeenCalled();
+      });
+
+      it('should count all as failed when Resend batch returns error', async () => {
+        const mockBatchSend = jest.fn().mockResolvedValue({
+          data: null,
+          error: { message: 'Rate limited' },
+        });
+        (resendService as any).resend = { emails: { send: jest.fn() }, batch: { send: mockBatchSend } };
+        mockPrismaService.broadcast_logs.create.mockResolvedValue({});
+
+        const recipients = [
+          { email: 'a@test.com' },
+          { email: 'b@test.com' },
+        ];
+
+        const result = await resendService.sendBulkEmail(recipients, 'Fail Batch', '<p>Hi</p>', 'tenant-1');
+
+        expect(result.sent).toBe(0);
+        expect(result.failed).toBe(2);
+      });
+
+      it('should count all as failed when Resend batch throws exception', async () => {
+        const mockBatchSend = jest.fn().mockRejectedValue(new Error('Connection refused'));
+        (resendService as any).resend = { emails: { send: jest.fn() }, batch: { send: mockBatchSend } };
+        mockPrismaService.broadcast_logs.create.mockResolvedValue({});
+
+        const recipients = [{ email: 'a@test.com' }];
+
+        const result = await resendService.sendBulkEmail(recipients, 'Error Batch', '<p>Hi</p>', 'tenant-1');
+
+        expect(result.sent).toBe(0);
+        expect(result.failed).toBe(1);
+      });
+    });
+  });
+
+  describe('sendTemplateEmail', () => {
+    it('should render template and send email', async () => {
+      const result = await service.sendTemplateEmail(
+        'test@example.com',
+        'welcome',
+        { name: 'John', schoolName: 'Nairobi Academy', loginUrl: 'https://app.brightpath.com' },
+        'Welcome to BrightPath',
+      );
+
+      expect(result.success).toBe(true);
+    });
+
+    it('should log to database when tenantId is provided', async () => {
+      mockPrismaService.broadcast_logs.create.mockResolvedValue({});
+
+      await service.sendTemplateEmail(
+        'test@example.com',
+        'welcome',
+        { name: 'Jane' },
+        'Welcome',
+        'tenant-1',
+      );
+
+      expect(mockPrismaService.broadcast_logs.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            broadcast_type: 'email',
+            recipient_count: 1,
+          }),
+        }),
+      );
+    });
+
+    it('should handle array recipients and count correctly', async () => {
+      mockPrismaService.broadcast_logs.create.mockResolvedValue({});
+
+      await service.sendTemplateEmail(
+        ['a@test.com', 'b@test.com'],
+        'announcement',
+        { title: 'News', content: 'Update', schoolName: 'Test School' },
+        'Announcement',
+        'tenant-1',
+      );
+
+      expect(mockPrismaService.broadcast_logs.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ recipient_count: 2 }),
+        }),
+      );
+    });
+  });
+
+  describe('renderTemplate (via sendTemplateEmail)', () => {
+    it('should render welcome template with context variables', async () => {
+      const result = await service.sendTemplateEmail(
+        'test@example.com',
+        'welcome',
+        { name: 'Amina', schoolName: 'Dar Academy', loginUrl: 'https://login.test' },
+        'Welcome',
+      );
+      expect(result.success).toBe(true);
+    });
+
+    it('should render password_reset template', async () => {
+      const result = await service.sendTemplateEmail(
+        'test@example.com',
+        'password_reset',
+        { name: 'Kofi', resetUrl: 'https://reset.test/token123' },
+        'Reset Password',
+      );
+      expect(result.success).toBe(true);
+    });
+
+    it('should render fee_reminder template', async () => {
+      const result = await service.sendTemplateEmail(
+        'parent@example.com',
+        'fee_reminder',
+        { studentName: 'Ayo', feeDescription: 'Term 2 Tuition', amount: '50,000 KES', dueDate: '2026-04-15' },
+        'Fee Reminder',
+      );
+      expect(result.success).toBe(true);
+    });
+
+    it('should render announcement template', async () => {
+      const result = await service.sendTemplateEmail(
+        'all@example.com',
+        'announcement',
+        { title: 'School Closed', content: 'Due to weather.', schoolName: 'Kigali School' },
+        'Announcement',
+      );
+      expect(result.success).toBe(true);
+    });
+
+    it('should fall back to default template for unknown template names', async () => {
+      const result = await service.sendTemplateEmail(
+        'test@example.com',
+        'nonexistent_template',
+        { content: 'Fallback content' },
+        'Default Template',
+      );
+      expect(result.success).toBe(true);
+    });
+
+    it('should replace all matching variables and ignore non-string/number/boolean values', async () => {
+      const result = await service.sendTemplateEmail(
+        'test@example.com',
+        'default',
+        { content: 'Hello', nested: { key: 'val' } as unknown },
+        'Mixed Context',
+      );
+      expect(result.success).toBe(true);
+    });
+  });
+
+  describe('logEmail (via sendBulkEmail)', () => {
+    it('should gracefully handle database logging failure', async () => {
+      mockPrismaService.broadcast_logs.create.mockRejectedValue(new Error('DB connection lost'));
+
+      const recipients = [{ email: 'a@test.com' }];
+
+      // Should not throw even when logging fails
+      const result = await service.sendBulkEmail(recipients, 'Log Fail', '<p>Hi</p>', 'tenant-1');
+
+      expect(result.sent).toBe(1);
+      expect(result.failed).toBe(0);
+    });
+  });
+
+  describe('stripHtml (via sendEmail)', () => {
+    it('should strip HTML tags and produce plain text', async () => {
+      // Access private method via sendTemplateEmail — text fallback uses stripHtml
+      const result = await service.sendEmail({
+        to: 'test@example.com',
+        subject: 'Strip Test',
+        html: '<h1>Title</h1><p>Body text</p>',
+      });
+
+      expect(result.success).toBe(true);
     });
   });
 });

@@ -19,3 +19,4 @@
 | 15 | O — Offline-First Flutter + PWA Verification | 2026-04-05T06:00Z | 14 | 0 | 4 DAOs created, queue dedup, connectivity ping, 3 legacy files consolidated | COMPLETE |
 | 16 | P — Internationalisation & African Context | 2026-04-05T08:00Z | 18 | 0 | 4 missing translation files, Flutter l10n setup, MpesaPaymentDialog i18n, formatters locale-aware, RTL theme | COMPLETE |
 | S1 | Synthesis — Full User Journey Simulation | 2026-04-05T00:30Z | 10 | 0 | 54 country presets, invitation email check, role-based redirect, attendance route, polling timeout, 3 test fixes | COMPLETE |
+| S2 | Synthesis — Adversarial User Testing | 2026-04-05T01:00Z | 8 | 0 | 15 attacks tested: parent IDOR fixed, impersonation escalation+TTL fixed, financial throttling added | COMPLETE |

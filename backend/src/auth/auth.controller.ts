@@ -19,7 +19,7 @@ import { SkipSubscription } from '../common/decorators/skip-subscription.decorat
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
 import { Roles, UserRole } from './roles.decorator';
-import { isValidRole } from './app-roles';
+import { isValidRole, getRoleLevel } from './app-roles';
 import { Public } from './public.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecurityService } from '../security/security.service';
@@ -398,9 +398,43 @@ export class AuthController {
         throw new ForbiddenException('Cannot impersonate user from different tenant');
       }
 
+      // --- Role escalation check ---
+      // Fetch impersonator's roles
+      const impersonatorRoles = await this.prisma.$queryRaw<Array<{ role: string }>>`
+        SELECT role FROM user_roles WHERE user_id = ${adminId}
+      `;
+      // Fetch target user's roles
+      const targetRoles = await this.prisma.$queryRaw<Array<{ role: string }>>`
+        SELECT role FROM user_roles WHERE user_id = ${data.targetUserId}
+      `;
+
+      // Determine highest authority (lowest level number) for each user
+      const impersonatorLevel = Math.min(
+        ...impersonatorRoles.map((r) => getRoleLevel(r.role)),
+        Infinity,
+      );
+      const targetLevel = Math.min(
+        ...targetRoles.map((r) => getRoleLevel(r.role)),
+        Infinity,
+      );
+
+      // Block if target has equal or higher authority than impersonator
+      if (targetLevel <= impersonatorLevel) {
+        this.logger.warn(
+          `Impersonation blocked: admin ${adminId} (level ${impersonatorLevel}) ` +
+          `attempted to impersonate ${data.targetUserId} (level ${targetLevel})`,
+        );
+        throw new ForbiddenException(
+          'Cannot impersonate a user with equal or higher authority than your own role',
+        );
+      }
+
+      // --- Session timeout: expires 1 hour from now ---
+      const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+
       const result = await this.prisma.$queryRaw<Array<{ id: string }>>`
-        INSERT INTO impersonation_logs (admin_id, target_user_id, reason, started_at, tenant_id, created_at)
-        VALUES (${adminId}, ${data.targetUserId}, ${data.reason}, NOW(), ${tenantId}, NOW())
+        INSERT INTO impersonation_logs (admin_id, target_user_id, reason, started_at, expires_at, tenant_id, created_at)
+        VALUES (${adminId}, ${data.targetUserId}, ${data.reason}, NOW(), ${expiresAt}, ${tenantId}, NOW())
         RETURNING id
       `;
 
@@ -411,6 +445,7 @@ export class AuthController {
           admin_id: adminId,
           target_user_id: data.targetUserId,
           started_at: new Date(),
+          expires_at: expiresAt,
         },
         token: `impersonation_${sessionId}`,
       };
@@ -430,6 +465,17 @@ export class AuthController {
     @Body() _data: EndImpersonationDto,
   ) {
     try {
+      // Check if session has expired
+      const session = await this.prisma.$queryRaw<Array<{ expires_at: Date | null; ended_at: Date | null }>>`
+        SELECT expires_at, ended_at FROM impersonation_logs WHERE id = ${sessionId} LIMIT 1
+      `;
+      if (session?.[0]?.expires_at && new Date(session[0].expires_at) < new Date()) {
+        return { success: false, error: 'Impersonation session has already expired' };
+      }
+      if (session?.[0]?.ended_at) {
+        return { success: false, error: 'Impersonation session has already ended' };
+      }
+
       await this.prisma.$executeRaw`
         UPDATE impersonation_logs SET ended_at = NOW() WHERE id = ${sessionId}
       `;
@@ -449,12 +495,27 @@ export class AuthController {
     @Body() data: LogImpersonationActionDto,
   ) {
     try {
+      // Validate session is still active and not expired
+      const session = await this.prisma.$queryRaw<Array<{ expires_at: Date | null; ended_at: Date | null }>>`
+        SELECT expires_at, ended_at FROM impersonation_logs WHERE id = ${sessionId} LIMIT 1
+      `;
+      if (!session?.[0]) {
+        throw new ForbiddenException('Impersonation session not found');
+      }
+      if (session[0].ended_at) {
+        throw new ForbiddenException('Impersonation session has already ended');
+      }
+      if (session[0].expires_at && new Date(session[0].expires_at) < new Date()) {
+        throw new ForbiddenException('Impersonation session has expired');
+      }
+
       await this.prisma.$executeRaw`
         INSERT INTO audit_logs (user_id, action, details, tenant_id, created_at)
         VALUES (${sessionId}, ${'impersonation.' + data.action}, ${JSON.stringify({ details: data.details })}::jsonb, '', NOW())
       `;
       return { success: true };
     } catch (error) {
+      if (error instanceof ForbiddenException) throw error;
       this.logger.error('logImpersonationAction failed', (error as Error)?.message || error);
       return { success: false, error: 'Failed to log impersonation action' };
     }

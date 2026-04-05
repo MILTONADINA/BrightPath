@@ -13,6 +13,7 @@ import {
   ParseUUIDPipe,
   BadRequestException,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { FeeStructuresService } from './finance/fee-structures.service';
@@ -298,6 +299,7 @@ export class FinanceController {
 
   // Payments
   @Post('payments')
+  @Throttle({ long: { ttl: 60000, limit: 5 } })
   @ApiOperation({ summary: 'Record a payment' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   createPayment(
@@ -460,6 +462,7 @@ export class FinanceController {
   // ── Refunds ───────────────────────────────────────────────────────────
 
   @Post('refunds')
+  @Throttle({ long: { ttl: 60000, limit: 3 } })
   @ApiOperation({ summary: 'Request a refund for a payment' })
   @ApiResponse({ status: 201, description: 'Refund request created' })
   @ApiResponse({ status: 400, description: 'Invalid refund amount or payment' })
@@ -509,6 +512,7 @@ export class FinanceController {
   }
 
   @Post('refunds/:id/approve')
+  @Throttle({ long: { ttl: 60000, limit: 10 } })
   @ApiOperation({ summary: 'Approve a pending refund' })
   @ApiResponse({ status: 200, description: 'Refund approved' })
   @ApiResponse({ status: 400, description: 'Refund is not in pending status' })
@@ -541,6 +545,7 @@ export class FinanceController {
   }
 
   @Post('refunds/:id/process')
+  @Throttle({ long: { ttl: 60000, limit: 5 } })
   @ApiOperation({ summary: 'Process an approved refund' })
   @ApiResponse({ status: 200, description: 'Refund processed' })
   @ApiResponse({ status: 400, description: 'Refund is not in approved status' })

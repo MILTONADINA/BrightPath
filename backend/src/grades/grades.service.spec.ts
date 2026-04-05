@@ -12,10 +12,13 @@ describe('GradesService', () => {
       findFirst: jest.fn(),
       findUnique: jest.fn(),
       create: jest.fn(),
+      createMany: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       upsert: jest.fn(),
       count: jest.fn(),
       aggregate: jest.fn(),
+      deleteMany: jest.fn(),
     },
     gradebook_entries: {
       findMany: jest.fn(),
@@ -24,13 +27,26 @@ describe('GradesService', () => {
     },
     students: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
     },
     subjects: {
       findMany: jest.fn(),
     },
     assessments: {
       findFirst: jest.fn(),
+      findMany: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      deleteMany: jest.fn(),
     },
+    grading_systems: {
+      findFirst: jest.fn(),
+    },
+    terms: {
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+    },
+    $transaction: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -51,5 +67,829 @@ describe('GradesService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  // ===== GRADES CRUD =====
+
+  describe('create', () => {
+    const createDto = {
+      tenant_id: 'tenant-1',
+      student_id: 'student-1',
+      subject_id: 'subject-1',
+      assessment_id: 'assessment-1',
+      class_id: 'class-1',
+      term_id: 'term-1',
+      marks_obtained: 80,
+      max_marks: 100,
+      letter_grade: undefined as string | undefined,
+      points: 4,
+      remarks: 'Good work',
+    };
+
+    it('should create a grade and auto-calculate letter grade', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({ max_marks: 100 });
+      const mockGrade = { id: 'grade-1', ...createDto, letter_grade: 'B' };
+      mockPrismaService.grades.create.mockResolvedValue(mockGrade);
+
+      const result = await service.create(createDto, 'user-1');
+
+      expect(result).toEqual(mockGrade);
+      expect(mockPrismaService.assessments.findFirst).toHaveBeenCalledWith({
+        where: { id: 'assessment-1', tenant_id: 'tenant-1' },
+        select: { max_marks: true },
+      });
+      expect(mockPrismaService.grades.create).toHaveBeenCalled();
+    });
+
+    it('should throw DomainException when marks exceed assessment max', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({ max_marks: 50 });
+
+      await expect(service.create({ ...createDto, marks_obtained: 60 }, 'user-1'))
+        .rejects.toThrow('Marks obtained (60) cannot exceed assessment max marks (50)');
+    });
+
+    it('should use explicit letter_grade when provided', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({ max_marks: 100 });
+      mockPrismaService.grades.create.mockResolvedValue({ id: 'grade-1', letter_grade: 'A+' });
+
+      await service.create({ ...createDto, letter_grade: 'A+' }, 'user-1');
+
+      const createCall = mockPrismaService.grades.create.mock.calls[0][0];
+      expect(createCall.data.letter_grade).toBe('A+');
+    });
+
+    it('should handle missing assessment gracefully', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue(null);
+      mockPrismaService.grades.create.mockResolvedValue({ id: 'grade-1' });
+
+      await service.create(createDto, 'user-1');
+
+      expect(mockPrismaService.grades.create).toHaveBeenCalled();
+    });
+  });
+
+  describe('createBulk', () => {
+    it('should create multiple grades', async () => {
+      const grades = [
+        { tenant_id: 't1', student_id: 's1', subject_id: 'sub1', assessment_id: 'a1', class_id: 'c1', term_id: 'term1', marks_obtained: 80, max_marks: 100 },
+        { tenant_id: 't1', student_id: 's2', subject_id: 'sub1', assessment_id: 'a1', class_id: 'c1', term_id: 'term1', marks_obtained: 70, max_marks: 100 },
+      ];
+      mockPrismaService.assessments.findMany.mockResolvedValue([{ id: 'a1', max_marks: 100 }]);
+      (mockPrismaService as any).grades.createMany = jest.fn().mockResolvedValue({ count: 2 });
+
+      const result = await service.createBulk(grades as any, 'user-1');
+
+      expect(result).toEqual({ count: 2 });
+    });
+
+    it('should throw when any grade exceeds assessment max', async () => {
+      const grades = [
+        { tenant_id: 't1', student_id: 's1', subject_id: 'sub1', assessment_id: 'a1', class_id: 'c1', term_id: 'term1', marks_obtained: 150, max_marks: 100 },
+      ];
+      mockPrismaService.assessments.findMany.mockResolvedValue([{ id: 'a1', max_marks: 100 }]);
+
+      await expect(service.createBulk(grades as any, 'user-1'))
+        .rejects.toThrow('Marks obtained (150) exceeds assessment max (100)');
+    });
+  });
+
+  describe('findAll', () => {
+    it('should return paginated grades with default pagination', async () => {
+      const mockData = [{ id: 'g1' }, { id: 'g2' }];
+      mockPrismaService.grades.findMany.mockResolvedValue(mockData);
+      mockPrismaService.grades.count.mockResolvedValue(2);
+
+      const result = await service.findAll('tenant-1');
+
+      expect(result.data).toEqual(mockData);
+      expect(result.meta).toEqual({ total: 2, page: 1, limit: 25, hasMore: false });
+    });
+
+    it('should apply all filters', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      mockPrismaService.grades.count.mockResolvedValue(0);
+
+      await service.findAll('tenant-1', {
+        studentId: 's1',
+        subjectId: 'sub1',
+        classId: 'c1',
+        termId: 't1',
+        assessmentId: 'a1',
+        page: 2,
+        limit: 10,
+      });
+
+      const findCall = mockPrismaService.grades.findMany.mock.calls[0][0];
+      expect(findCall.where).toEqual({
+        tenant_id: 'tenant-1',
+        student_id: 's1',
+        subject_id: 'sub1',
+        class_section_id: 'c1',
+        term_id: 't1',
+        assessment_id: 'a1',
+      });
+      expect(findCall.skip).toBe(10);
+      expect(findCall.take).toBe(10);
+    });
+
+    it('should report hasMore correctly when more pages exist', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([{ id: 'g1' }]);
+      mockPrismaService.grades.count.mockResolvedValue(50);
+
+      const result = await service.findAll('tenant-1', { page: 1, limit: 10 });
+
+      expect(result.meta.hasMore).toBe(true);
+    });
+  });
+
+  describe('findByStudent', () => {
+    it('should return grades for a student', async () => {
+      const mockGrades = [{ id: 'g1', student_id: 's1' }];
+      mockPrismaService.grades.findMany.mockResolvedValue(mockGrades);
+
+      const result = await service.findByStudent('s1', 'tenant-1');
+
+      expect(result).toEqual(mockGrades);
+      const call = mockPrismaService.grades.findMany.mock.calls[0][0];
+      expect(call.where.student_id).toBe('s1');
+      expect(call.where.tenant_id).toBe('tenant-1');
+    });
+
+    it('should filter by termId when provided', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+
+      await service.findByStudent('s1', 'tenant-1', 'term-1');
+
+      const call = mockPrismaService.grades.findMany.mock.calls[0][0];
+      expect(call.where.term_id).toBe('term-1');
+    });
+  });
+
+  describe('update', () => {
+    it('should update an existing grade', async () => {
+      mockPrismaService.grades.findFirst.mockResolvedValue({ id: 'g1', tenant_id: 'tenant-1' });
+      const updated = { id: 'g1', marks_obtained: 90 };
+      mockPrismaService.grades.update.mockResolvedValue(updated);
+
+      const result = await service.update('g1', 'tenant-1', { marks_obtained: 90 });
+
+      expect(result).toEqual(updated);
+    });
+
+    it('should throw DomainException when grade not found', async () => {
+      mockPrismaService.grades.findFirst.mockResolvedValue(null);
+
+      await expect(service.update('nonexistent', 'tenant-1', { marks_obtained: 90 }))
+        .rejects.toThrow('Grade with ID nonexistent not found');
+    });
+  });
+
+  describe('publish', () => {
+    it('should publish a grade by setting verified_by', async () => {
+      mockPrismaService.grades.findFirst.mockResolvedValue({ id: 'g1' });
+      mockPrismaService.grades.update.mockResolvedValue({ id: 'g1', verified_by: 'user-1' });
+
+      const result = await service.publish('g1', 'tenant-1', 'user-1');
+
+      expect(result.verified_by).toBe('user-1');
+    });
+
+    it('should throw when grade not found', async () => {
+      mockPrismaService.grades.findFirst.mockResolvedValue(null);
+
+      await expect(service.publish('nonexistent', 'tenant-1', 'user-1'))
+        .rejects.toThrow('Grade with ID nonexistent not found');
+    });
+  });
+
+  describe('publishBulk', () => {
+    it('should bulk-publish grades', async () => {
+      (mockPrismaService.grades as any).updateMany = jest.fn().mockResolvedValue({ count: 3 });
+
+      const result = await service.publishBulk(['g1', 'g2', 'g3'], 'tenant-1', 'user-1');
+
+      expect(result).toEqual({ count: 3 });
+    });
+  });
+
+  describe('remove', () => {
+    it('should delete a grade', async () => {
+      mockPrismaService.grades.findFirst.mockResolvedValue({ id: 'g1' });
+      (mockPrismaService.grades as any).deleteMany = jest.fn().mockResolvedValue({ count: 1 });
+
+      const result = await service.remove('g1', 'tenant-1');
+
+      expect(result).toEqual({ count: 1 });
+    });
+
+    it('should throw when grade not found', async () => {
+      mockPrismaService.grades.findFirst.mockResolvedValue(null);
+
+      await expect(service.remove('nonexistent', 'tenant-1'))
+        .rejects.toThrow('Grade with ID nonexistent not found');
+    });
+  });
+
+  describe('upsert', () => {
+    const dto = {
+      tenant_id: 'tenant-1',
+      student_id: 's1',
+      subject_id: 'sub1',
+      assessment_id: 'a1',
+      class_id: 'c1',
+      term_id: 'term1',
+      marks_obtained: 85,
+      max_marks: 100,
+      letter_grade: 'B',
+      points: 3,
+      remarks: 'OK',
+    };
+
+    it('should update an existing grade in transaction', async () => {
+      const mockTx = {
+        grades: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'existing-1' }),
+          update: jest.fn().mockResolvedValue({ id: 'existing-1', marks_obtained: 85 }),
+          create: jest.fn(),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest.fn().mockImplementation(async (fn) => fn(mockTx));
+
+      const result = await service.upsert(dto, 'user-1');
+
+      expect(mockTx.grades.update).toHaveBeenCalled();
+      expect(mockTx.grades.create).not.toHaveBeenCalled();
+      expect(result.id).toBe('existing-1');
+    });
+
+    it('should create a new grade when none exists in transaction', async () => {
+      const mockTx = {
+        grades: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          update: jest.fn(),
+          create: jest.fn().mockResolvedValue({ id: 'new-1', marks_obtained: 85 }),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest.fn().mockImplementation(async (fn) => fn(mockTx));
+
+      const result = await service.upsert(dto, 'user-1');
+
+      expect(mockTx.grades.create).toHaveBeenCalled();
+      expect(mockTx.grades.update).not.toHaveBeenCalled();
+      expect(result.id).toBe('new-1');
+    });
+  });
+
+  describe('bulkUpsert', () => {
+    it('should run upsert for each grade in a transaction', async () => {
+      const dtos = [
+        { tenant_id: 't1', student_id: 's1', subject_id: 'sub1', assessment_id: 'a1', class_id: 'c1', term_id: 'term1', marks_obtained: 80, max_marks: 100, letter_grade: 'B' },
+      ];
+      mockPrismaService.grades.upsert.mockResolvedValue({ id: 'g1' });
+      (mockPrismaService as any).$transaction = jest.fn().mockResolvedValue([{ id: 'g1' }]);
+
+      const result = await service.bulkUpsert(dtos as any, 'user-1');
+
+      expect(result).toEqual([{ id: 'g1' }]);
+    });
+  });
+
+  describe('getGradeStatistics', () => {
+    it('should return correct statistics', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { marks_obtained: 80, max_marks: 100 },
+        { marks_obtained: 60, max_marks: 100 },
+        { marks_obtained: 40, max_marks: 100 },
+      ]);
+
+      const result = await service.getGradeStatistics('tenant-1', 'class-1', 'sub-1', 'a1');
+
+      expect(result.count).toBe(3);
+      expect(result.average).toBe(60);
+      expect(result.passRate).toBe(67); // 2 out of 3 >= 50%
+    });
+
+    it('should return zeros when no grades exist', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+
+      const result = await service.getGradeStatistics('tenant-1', 'class-1', 'sub-1', 'a1');
+
+      expect(result).toEqual({ count: 0, average: 0, passRate: 0 });
+    });
+  });
+
+  describe('calculateStudentAverage', () => {
+    it('should calculate weighted average and letter grade', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { marks_obtained: 80, max_marks: 100 },
+        { marks_obtained: 60, max_marks: 100 },
+      ]);
+      (mockPrismaService as any).grading_systems = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+
+      const result = await service.calculateStudentAverage('s1', 'sub1', 'term1', 'tenant-1');
+
+      expect(result.average).toBe(70);
+      expect(result.totalWeight).toBe(2);
+      expect(result.letterGrade).toBe('C');
+    });
+
+    it('should return zeros when no grades exist', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+
+      const result = await service.calculateStudentAverage('s1', 'sub1', 'term1', 'tenant-1');
+
+      expect(result).toEqual({ average: 0, totalWeight: 0, letterGrade: 'N/A' });
+    });
+
+    it('should skip grades with max_marks <= 0', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { marks_obtained: 80, max_marks: 100 },
+        { marks_obtained: 0, max_marks: 0 },
+      ]);
+      (mockPrismaService as any).grading_systems = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+
+      const result = await service.calculateStudentAverage('s1', 'sub1', 'term1', 'tenant-1');
+
+      expect(result.average).toBe(80);
+      expect(result.totalWeight).toBe(1);
+    });
+  });
+
+  describe('setupGradingSystems', () => {
+    it('should delete existing and create new grading systems', async () => {
+      const mockTx = {
+        grading_systems: {
+          deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+          createMany: jest.fn().mockResolvedValue({ count: 2 }),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest.fn().mockImplementation(async (fn) => fn(mockTx));
+
+      const dto = {
+        grading_systems: [
+          { system_type: 'letter', is_active: true, is_default: true },
+          { system_type: 'percentage', is_active: true, is_default: false },
+        ],
+      };
+
+      const result = await service.setupGradingSystems(dto as any, 'tenant-1', 'user-1');
+
+      expect(result).toEqual({ success: true });
+      expect(mockTx.grading_systems.deleteMany).toHaveBeenCalled();
+      expect(mockTx.grading_systems.createMany).toHaveBeenCalled();
+    });
+
+    it('should handle empty grading systems array', async () => {
+      const mockTx = {
+        grading_systems: {
+          deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+          createMany: jest.fn(),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest.fn().mockImplementation(async (fn) => fn(mockTx));
+
+      const result = await service.setupGradingSystems({ grading_systems: [] } as any, 'tenant-1', 'user-1');
+
+      expect(result).toEqual({ success: true });
+      expect(mockTx.grading_systems.createMany).not.toHaveBeenCalled();
+    });
+  });
+
+  // ===== ASSESSMENTS =====
+
+  describe('createAssessment', () => {
+    it('should create an assessment', async () => {
+      const dto = {
+        tenant_id: 'tenant-1',
+        name: 'Midterm Exam',
+        type: 'exam',
+        weight: 30,
+        max_marks: 100,
+        due_date: '2026-04-15',
+        status: 'draft',
+        subject_id: 'sub1',
+        class_section_id: 'cs1',
+        term_id: 'term1',
+      };
+      const mockAssessment = { id: 'a1', ...dto };
+      (mockPrismaService.assessments as any).create = jest.fn().mockResolvedValue(mockAssessment);
+
+      const result = await service.createAssessment(dto as any, 'user-1');
+
+      expect(result.id).toBe('a1');
+    });
+
+    it('should default type to exam when not provided', async () => {
+      const dto = { tenant_id: 'tenant-1', name: 'Quiz', weight: 10, max_marks: 20 };
+      (mockPrismaService.assessments as any).create = jest.fn().mockResolvedValue({ id: 'a1' });
+
+      await service.createAssessment(dto as any, 'user-1');
+
+      const createCall = (mockPrismaService.assessments as any).create.mock.calls[0][0];
+      expect(createCall.data.type).toBe('exam');
+    });
+  });
+
+  describe('findAllAssessments', () => {
+    it('should return assessments for tenant', async () => {
+      const mockAssessments = [{ id: 'a1' }, { id: 'a2' }];
+      (mockPrismaService.assessments as any).findMany = jest.fn().mockResolvedValue(mockAssessments);
+
+      const result = await service.findAllAssessments('tenant-1');
+
+      expect(result).toHaveLength(2);
+    });
+
+    it('should apply filters', async () => {
+      (mockPrismaService.assessments as any).findMany = jest.fn().mockResolvedValue([]);
+
+      await service.findAllAssessments('tenant-1', { termId: 't1', classId: 'c1', subjectId: 's1' });
+
+      const call = (mockPrismaService.assessments as any).findMany.mock.calls[0][0];
+      expect(call.where.term_id).toBe('t1');
+      expect(call.where.class_section_id).toBe('c1');
+      expect(call.where.subject_id).toBe('s1');
+    });
+  });
+
+  describe('findAssessmentById', () => {
+    it('should return assessment when found', async () => {
+      const mockAssessment = { id: 'a1', name: 'Midterm' };
+      mockPrismaService.assessments.findFirst.mockResolvedValue(mockAssessment);
+
+      const result = await service.findAssessmentById('a1', 'tenant-1');
+
+      expect(result).toEqual(mockAssessment);
+    });
+
+    it('should throw DomainException when not found', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue(null);
+
+      await expect(service.findAssessmentById('nonexistent', 'tenant-1'))
+        .rejects.toThrow('Assessment nonexistent not found');
+    });
+  });
+
+  describe('updateAssessment', () => {
+    it('should update assessment fields', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+      (mockPrismaService.assessments as any).update = jest.fn().mockResolvedValue({ id: 'a1', name: 'Updated' });
+
+      const result = await service.updateAssessment('a1', 'tenant-1', { name: 'Updated' } as any);
+
+      expect(result.name).toBe('Updated');
+    });
+
+    it('should throw when assessment not found', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue(null);
+
+      await expect(service.updateAssessment('nonexistent', 'tenant-1', {} as any))
+        .rejects.toThrow('Assessment nonexistent not found');
+    });
+  });
+
+  describe('deleteAssessment', () => {
+    it('should delete an assessment', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+      (mockPrismaService.assessments as any).deleteMany = jest.fn().mockResolvedValue({ count: 1 });
+
+      const result = await service.deleteAssessment('a1', 'tenant-1');
+
+      expect(result).toEqual({ count: 1 });
+    });
+
+    it('should throw when assessment not found', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue(null);
+
+      await expect(service.deleteAssessment('nonexistent', 'tenant-1'))
+        .rejects.toThrow('Assessment nonexistent not found');
+    });
+  });
+
+  describe('getAssessmentStatistics', () => {
+    it('should return statistics for an assessment', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { marks_obtained: 80 },
+        { marks_obtained: 60 },
+        { marks_obtained: 30 },
+      ]);
+      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1', max_marks: 100 });
+
+      const result = await service.getAssessmentStatistics('a1', 'tenant-1');
+
+      expect(result.count).toBe(3);
+      expect(result.highest).toBe(80);
+      expect(result.lowest).toBe(30);
+      expect(result.passRate).toBeGreaterThan(0);
+    });
+
+    it('should return zeros when no grades', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+
+      const result = await service.getAssessmentStatistics('a1', 'tenant-1');
+
+      expect(result).toEqual({ count: 0, average: 0, highest: 0, lowest: 0, passRate: 0 });
+    });
+  });
+
+  describe('updateAssessmentStatus', () => {
+    it('should update the status of an assessment', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+      (mockPrismaService.assessments as any).update = jest.fn().mockResolvedValue({ id: 'a1', status: 'published' });
+
+      const result = await service.updateAssessmentStatus('a1', 'tenant-1', 'published');
+
+      expect(result.status).toBe('published');
+    });
+  });
+
+  describe('getAssessmentGrades', () => {
+    it('should return grades for an assessment', async () => {
+      const mockGrades = [{ id: 'g1', students: { first_name: 'John' } }];
+      mockPrismaService.grades.findMany.mockResolvedValue(mockGrades);
+
+      const result = await service.getAssessmentGrades('a1', 'tenant-1');
+
+      expect(result).toEqual(mockGrades);
+    });
+  });
+
+  describe('getAssessmentDetailWithStats', () => {
+    it('should return assessment with stats', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1', name: 'Midterm' });
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { marks_obtained: 70 },
+      ]);
+
+      const result = await service.getAssessmentDetailWithStats('a1', 'tenant-1');
+
+      expect(result.id).toBe('a1');
+      expect(result.grade_count).toBe(1);
+    });
+  });
+
+  describe('verifyAssessmentAsHOD', () => {
+    it('should set status to verified when approved', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+      (mockPrismaService.assessments as any).update = jest.fn().mockResolvedValue({ id: 'a1', status: 'verified' });
+
+      const result = await service.verifyAssessmentAsHOD('a1', true, 'Looks good', 'user-1', 'tenant-1');
+
+      expect(result.status).toBe('verified');
+    });
+
+    it('should revert to draft when rejected', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+      (mockPrismaService.assessments as any).update = jest.fn().mockResolvedValue({ id: 'a1', status: 'draft' });
+
+      const result = await service.verifyAssessmentAsHOD('a1', false, 'Needs revision', 'user-1', 'tenant-1');
+
+      expect(result.status).toBe('draft');
+    });
+
+    it('should throw when assessment not found', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue(null);
+
+      await expect(service.verifyAssessmentAsHOD('nonexistent', true, '', 'u1', 't1'))
+        .rejects.toThrow('Assessment nonexistent not found');
+    });
+  });
+
+  describe('verifyAssessmentAsExamOfficer', () => {
+    it('should set status to released when approved', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+      (mockPrismaService.assessments as any).update = jest.fn().mockResolvedValue({ id: 'a1', status: 'released' });
+
+      const result = await service.verifyAssessmentAsExamOfficer('a1', true, 'OK', 'user-1', 'tenant-1');
+
+      expect(result.status).toBe('released');
+    });
+
+    it('should return null when not approved', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+
+      const result = await service.verifyAssessmentAsExamOfficer('a1', false, 'No', 'user-1', 'tenant-1');
+
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('releaseGrades', () => {
+    it('should set assessment status to released', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+      (mockPrismaService.assessments as any).update = jest.fn().mockResolvedValue({ id: 'a1', status: 'released' });
+
+      const result = await service.releaseGrades('a1', 'tenant-1');
+
+      expect(result.status).toBe('released');
+    });
+
+    it('should throw when assessment not found', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue(null);
+
+      await expect(service.releaseGrades('nonexistent', 'tenant-1'))
+        .rejects.toThrow('Assessment nonexistent not found');
+    });
+  });
+
+  describe('rejectAssessment', () => {
+    it('should revert assessment to draft', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+      (mockPrismaService.assessments as any).update = jest.fn().mockResolvedValue({ id: 'a1', status: 'draft' });
+
+      const result = await service.rejectAssessment('a1', 'Needs work', 'tenant-1');
+
+      expect(result.status).toBe('draft');
+    });
+  });
+
+  describe('importGrades', () => {
+    it('should import grades and return counts', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        subject_id: 'sub1',
+        class_section_id: 'cs1',
+        term_id: 'term1',
+        max_marks: 100,
+      });
+      (mockPrismaService as any).grading_systems = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+      // Mock upsert via $transaction
+      const mockTx = {
+        grades: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          create: jest.fn().mockResolvedValue({ id: 'g1' }),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest.fn().mockImplementation(async (fn) => fn(mockTx));
+
+      const grades = [
+        { student_id: 's1', score: 80 },
+        { student_id: 's2', score: 70 },
+      ];
+
+      const result = await service.importGrades('a1', grades, 'tenant-1', 'user-1');
+
+      expect(result.success).toBe(true);
+      expect(result.imported_count).toBe(2);
+      expect(result.error_count).toBe(0);
+    });
+
+    it('should count errors and continue on failure', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        subject_id: 'sub1',
+        class_section_id: 'cs1',
+        term_id: 'term1',
+        max_marks: 100,
+      });
+      (mockPrismaService as any).grading_systems = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+      (mockPrismaService as any).$transaction = jest.fn()
+        .mockRejectedValueOnce(new Error('DB error'))
+        .mockImplementation(async (fn) => fn({
+          grades: {
+            findFirst: jest.fn().mockResolvedValue(null),
+            create: jest.fn().mockResolvedValue({ id: 'g2' }),
+          },
+        }));
+
+      const grades = [
+        { student_id: 's1', score: 80 },
+        { student_id: 's2', score: 70 },
+      ];
+
+      const result = await service.importGrades('a1', grades, 'tenant-1', 'user-1');
+
+      expect(result.error_count).toBe(1);
+      expect(result.imported_count).toBe(1);
+      expect(result.errors).toHaveLength(1);
+    });
+  });
+
+  // ===== REPORTS =====
+
+  describe('generateReportCard', () => {
+    it('should generate a report card', async () => {
+      (mockPrismaService as any).students = {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 's1',
+          first_name: 'John',
+          last_name: 'Doe',
+          admission_number: 'A001',
+          student_enrollments: [{ class_sections: { id: 'cs1', name: 'Grade 10A' } }],
+        }),
+      };
+      (mockPrismaService as any).terms = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'term1', name: 'Term 1' }),
+        findMany: jest.fn(),
+      };
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        {
+          subject_id: 'sub1',
+          marks_obtained: 80,
+          max_marks: 100,
+          subjects: { id: 'sub1', name: 'Math', code: 'MAT' },
+          assessments: { id: 'a1', name: 'Midterm', type: 'exam', max_marks: 100 },
+        },
+      ]);
+      (mockPrismaService as any).grading_systems = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+
+      const result = await service.generateReportCard('s1', 'term1', 'tenant-1');
+
+      expect(result.student.id).toBe('s1');
+      expect(result.subjects).toHaveLength(1);
+      expect(result.subjects[0].percentage).toBe(80);
+      expect(result.summary.subjectsCount).toBe(1);
+    });
+
+    it('should throw when student not found', async () => {
+      (mockPrismaService as any).students = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+
+      await expect(service.generateReportCard('nonexistent', 'term1', 'tenant-1'))
+        .rejects.toThrow('Student not found');
+    });
+  });
+
+  describe('generateTranscript', () => {
+    it('should generate a transcript across terms', async () => {
+      (mockPrismaService as any).students = {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 's1',
+          first_name: 'John',
+          last_name: 'Doe',
+          student_enrollments: [{ class_sections: { id: 'cs1', name: 'Grade 10' } }],
+        }),
+      };
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        {
+          term_id: 'term1',
+          subject_id: 'sub1',
+          marks_obtained: 80,
+          max_marks: 100,
+          subjects: { name: 'Math', code: 'MAT' },
+          assessments: { name: 'Final' },
+        },
+      ]);
+      (mockPrismaService as any).terms = {
+        findFirst: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([
+          { id: 'term1', name: 'Term 1', start_date: new Date('2026-01-01') },
+        ]),
+      };
+      (mockPrismaService as any).grading_systems = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+
+      const result = await service.generateTranscript('s1', 'tenant-1');
+
+      expect(result.student.id).toBe('s1');
+      expect(result.history).toHaveLength(1);
+      expect(result.history[0].termName).toBe('Term 1');
+      expect(result.cumulativeAverage).toBe(80);
+    });
+
+    it('should throw when student not found', async () => {
+      (mockPrismaService as any).students = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+
+      await expect(service.generateTranscript('nonexistent', 'tenant-1'))
+        .rejects.toThrow('Student not found');
+    });
+
+    it('should return empty history when student has no grades', async () => {
+      (mockPrismaService as any).students = {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 's1',
+          first_name: 'Jane',
+          last_name: 'Doe',
+          student_enrollments: [],
+        }),
+      };
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      (mockPrismaService as any).terms = {
+        findFirst: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
+      };
+      (mockPrismaService as any).grading_systems = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+
+      const result = await service.generateTranscript('s1', 'tenant-1');
+
+      expect(result.history).toHaveLength(0);
+      expect(result.cumulativeAverage).toBe(0);
+    });
   });
 });

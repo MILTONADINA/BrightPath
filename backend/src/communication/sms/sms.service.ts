@@ -193,6 +193,7 @@ export class SmsService {
       select: {
         student_id: true,
       },
+      take: 1000,
     });
 
     // Get guardians for these students
@@ -241,6 +242,7 @@ export class SmsService {
       select: {
         student_id: true,
       },
+      take: 1000,
     });
 
     // Get guardians for these students

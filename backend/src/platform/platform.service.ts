@@ -97,10 +97,13 @@ export class PlatformService {
     // Fetch plan definitions
     const plans = await this.prisma.plan_definitions.findMany({
       orderBy: { monthly_price: 'asc' },
+      take: 100,
     });
 
     // Fetch entitlements
-    const entitlements = await this.prisma.plan_entitlements.findMany();
+    const entitlements = await this.prisma.plan_entitlements.findMany({
+      take: 500,
+    });
 
     // Transform to PlanTemplate format
     return plans.map((plan) => {

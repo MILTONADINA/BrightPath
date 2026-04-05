@@ -124,6 +124,7 @@ export class CalendarService {
         ...(filters?.type ? { event_type: filters.type } : {}),
       },
       orderBy: { start_date: 'asc' },
+      take: 200,
     });
 
     return rows.map((row) => this.rowToEvent(row));

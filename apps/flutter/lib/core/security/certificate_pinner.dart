@@ -98,12 +98,12 @@ class CertificatePinner {
 
   /// Primary certificate fingerprint — brightpath-1-8lx7.onrender.com
   static const String _primaryPin =
-      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='; // placeholder
+      'T4eoRdbfIYF3G9IOGamqR3Vgye2bNLHQTSCOY8u3y5w='; // Render leaf cert — generated 2026-04-05
 
   /// Backup pin — used during certificate rotation to ensure continuity.
   /// Generate from the next certificate before rolling the primary.
   static const String _backupPin =
-      'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB='; // placeholder
+      'kIdp6NNEd8wsugYyyIYFsi1ylMCED3hZbSR8ZFsa/A4='; // Render intermediate CA — generated 2026-04-05
 
   /// Sentinel prefix that identifies an unset placeholder pin.
   /// Both placeholders consist entirely of a single repeated ASCII character

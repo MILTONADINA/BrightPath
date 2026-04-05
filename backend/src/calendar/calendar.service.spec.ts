@@ -88,6 +88,7 @@ describe('CalendarService', () => {
           end_date: { lte: new Date('2025-01-31') },
         },
         orderBy: { start_date: 'asc' },
+        take: 200,
       });
     });
   });

@@ -41,6 +41,7 @@ export class AssetsService {
     return this.prisma.asset_categories.findMany({
       where: { tenant_id: tenantId },
       orderBy: { category_name: 'asc' },
+      take: 200,
     });
   }
 
@@ -336,6 +337,7 @@ export class AssetsService {
     const categoryNames = await this.prisma.asset_categories.findMany({
       where: { tenant_id: tenantId },
       select: { id: true, category_name: true },
+      take: 200,
     });
 
     const categoriesWithCounts = byCategory.map((item) => {

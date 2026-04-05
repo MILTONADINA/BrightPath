@@ -370,6 +370,7 @@ export class TimetableService {
         OR: bookedConditions,
       },
       select: { period_number: true, start_time: true, end_time: true },
+      take: 200,
     });
 
     // Collect booked period numbers

@@ -254,6 +254,7 @@ export class GradesService {
         term_id: termId,
         tenant_id: tenantId,
       },
+      take: 100,
     });
 
     if (grades.length === 0) {
@@ -455,6 +456,7 @@ export class GradesService {
         assessment_id: assessmentId,
       },
       select: { marks_obtained: true, max_marks: true },
+      take: 500,
     });
 
     if (grades.length === 0) {
@@ -623,6 +625,7 @@ export class GradesService {
     // Using prisma aggregation
     const grades = await this.prisma.grades.findMany({
       where: { assessment_id: id, tenant_id: tenantId },
+      take: 500,
     });
 
     if (!grades.length) {

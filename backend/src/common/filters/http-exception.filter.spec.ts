@@ -1,0 +1,360 @@
+import { HttpException, HttpStatus, BadRequestException, NotFoundException, ForbiddenException, InternalServerErrorException } from '@nestjs/common';
+import { HttpExceptionFilter } from './http-exception.filter';
+import { DomainException } from '../errors/domain.exception';
+import { ErrorCode } from '../errors/error-codes';
+import { SentryService } from '../monitoring/sentry.service';
+
+describe('HttpExceptionFilter', () => {
+  let filter: HttpExceptionFilter;
+  let mockSentryService: Partial<SentryService>;
+  let mockResponse: { status: jest.Mock; json: jest.Mock };
+  let mockRequest: { url: string; method: string };
+  let mockHost: any;
+
+  beforeEach(() => {
+    mockSentryService = {
+      captureException: jest.fn(),
+    };
+
+    mockResponse = {
+      status: jest.fn().mockReturnThis(),
+      json: jest.fn(),
+    };
+
+    mockRequest = {
+      url: '/api/test',
+      method: 'GET',
+    };
+
+    mockHost = {
+      switchToHttp: jest.fn().mockReturnValue({
+        getResponse: () => mockResponse,
+        getRequest: () => mockRequest,
+      }),
+    };
+
+    filter = new HttpExceptionFilter(mockSentryService as SentryService);
+  });
+
+  // =========================================================================
+  // DomainException handling
+  // =========================================================================
+
+  describe('DomainException', () => {
+    it('should format DomainException with structured error code', () => {
+      const exception = new DomainException(
+        ErrorCode.STUDENT_NOT_FOUND,
+        'Student with ID "abc" not found',
+        { studentId: 'abc' },
+      );
+
+      filter.catch(exception, mockHost);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(404);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          success: false,
+          data: null,
+          error: expect.objectContaining({
+            code: 'STUDENT.NOT_FOUND',
+            message: 'Student with ID "abc" not found',
+            details: { studentId: 'abc' },
+          }),
+        }),
+      );
+    });
+
+    it('should handle DomainException without details', () => {
+      const exception = new DomainException(
+        ErrorCode.QUOTA_EXCEEDED,
+        'Quota exceeded',
+      );
+
+      filter.catch(exception, mockHost);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(403);
+      const body = mockResponse.json.mock.calls[0][0];
+      expect(body.error.details).toBeUndefined();
+    });
+  });
+
+  // =========================================================================
+  // HttpException handling
+  // =========================================================================
+
+  describe('HttpException', () => {
+    it('should handle string response exceptions', () => {
+      const exception = new HttpException('Not found', HttpStatus.NOT_FOUND);
+
+      filter.catch(exception, mockHost);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(404);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          error: expect.objectContaining({
+            code: 'NOT_FOUND',
+            message: 'Not found',
+          }),
+        }),
+      );
+    });
+
+    it('should handle object response exceptions', () => {
+      const exception = new BadRequestException('Invalid input');
+
+      filter.catch(exception, mockHost);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          error: expect.objectContaining({
+            code: 'BAD_REQUEST',
+          }),
+        }),
+      );
+    });
+
+    it('should handle NestJS NotFoundException', () => {
+      const exception = new NotFoundException('Resource not found');
+
+      filter.catch(exception, mockHost);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(404);
+    });
+
+    it('should handle ForbiddenException', () => {
+      const exception = new ForbiddenException('Access denied');
+
+      filter.catch(exception, mockHost);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(403);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          error: expect.objectContaining({ code: 'FORBIDDEN' }),
+        }),
+      );
+    });
+  });
+
+  // =========================================================================
+  // Validation errors (class-validator)
+  // =========================================================================
+
+  describe('Validation errors', () => {
+    it('should handle array message (class-validator ValidationPipe)', () => {
+      const exception = new BadRequestException({
+        message: ['name must be a string', 'email must be valid'],
+        error: 'Bad Request',
+      });
+
+      filter.catch(exception, mockHost);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      const body = mockResponse.json.mock.calls[0][0];
+      expect(body.error.code).toBe('VALIDATION.FAILED');
+      expect(body.error.message).toBe('Validation failed');
+      expect(body.error.errors).toEqual({
+        validation: ['name must be a string', 'email must be valid'],
+      });
+    });
+
+    it('should handle structured validation errors with errors array', () => {
+      const exception = new BadRequestException({
+        message: 'Validation failed',
+        errors: ['name is required', 'age must be positive'],
+      });
+
+      filter.catch(exception, mockHost);
+
+      const body = mockResponse.json.mock.calls[0][0];
+      expect(body.error.code).toBe('VALIDATION.FAILED');
+      expect(body.error.errors).toEqual({
+        fields: ['name is required', 'age must be positive'],
+      });
+    });
+  });
+
+  // =========================================================================
+  // Plain Error (non-HttpException)
+  // =========================================================================
+
+  describe('Plain Error', () => {
+    it('should handle plain Error with 500 status', () => {
+      const exception = new Error('Something unexpected happened');
+
+      filter.catch(exception, mockHost);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(500);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          error: expect.objectContaining({
+            message: 'Something unexpected happened',
+          }),
+        }),
+      );
+    });
+
+    it('should handle non-Error thrown values', () => {
+      filter.catch('string error', mockHost);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(500);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          error: expect.objectContaining({
+            code: 'INTERNAL_SERVER_ERROR',
+            message: 'An unexpected error occurred',
+          }),
+        }),
+      );
+    });
+
+    it('should handle null/undefined thrown values', () => {
+      filter.catch(null, mockHost);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(500);
+    });
+  });
+
+  // =========================================================================
+  // Sentry integration
+  // =========================================================================
+
+  describe('Sentry integration', () => {
+    it('should forward 5xx errors to Sentry', () => {
+      const exception = new InternalServerErrorException('DB down');
+
+      filter.catch(exception, mockHost);
+
+      expect(mockSentryService.captureException).toHaveBeenCalledWith(
+        exception,
+        {
+          url: '/api/test',
+          method: 'GET',
+          statusCode: 500,
+        },
+      );
+    });
+
+    it('should NOT forward 4xx errors to Sentry', () => {
+      const exception = new NotFoundException('Not found');
+
+      filter.catch(exception, mockHost);
+
+      expect(mockSentryService.captureException).not.toHaveBeenCalled();
+    });
+
+    it('should forward plain Error (500) to Sentry', () => {
+      const exception = new Error('crash');
+
+      filter.catch(exception, mockHost);
+
+      expect(mockSentryService.captureException).toHaveBeenCalledWith(
+        exception,
+        expect.objectContaining({ statusCode: 500 }),
+      );
+    });
+
+    it('should work without Sentry service (optional dependency)', () => {
+      const filterWithoutSentry = new HttpExceptionFilter();
+
+      expect(() =>
+        filterWithoutSentry.catch(new Error('crash'), mockHost),
+      ).not.toThrow();
+    });
+  });
+
+  // =========================================================================
+  // Production mode
+  // =========================================================================
+
+  describe('production mode', () => {
+    const origEnv = process.env.NODE_ENV;
+
+    afterEach(() => {
+      process.env.NODE_ENV = origEnv;
+    });
+
+    it('should mask internal error details in production', () => {
+      process.env.NODE_ENV = 'production';
+
+      const exception = new Error('Sensitive DB error details');
+
+      filter.catch(exception, mockHost);
+
+      const body = mockResponse.json.mock.calls[0][0];
+      expect(body.error.message).toBe(
+        'An unexpected error occurred. Please try again later.',
+      );
+    });
+
+    it('should NOT mask 4xx errors in production', () => {
+      process.env.NODE_ENV = 'production';
+
+      const exception = new BadRequestException('Invalid input');
+
+      filter.catch(exception, mockHost);
+
+      const body = mockResponse.json.mock.calls[0][0];
+      expect(body.error.message).not.toBe(
+        'An unexpected error occurred. Please try again later.',
+      );
+    });
+  });
+
+  // =========================================================================
+  // Response shape
+  // =========================================================================
+
+  describe('response shape', () => {
+    it('should always include meta with timestamp, path, and method', () => {
+      filter.catch(new NotFoundException('test'), mockHost);
+
+      const body = mockResponse.json.mock.calls[0][0];
+      expect(body.meta).toBeDefined();
+      expect(body.meta.path).toBe('/api/test');
+      expect(body.meta.method).toBe('GET');
+      expect(body.meta.timestamp).toBeDefined();
+      // Verify timestamp is valid ISO string
+      expect(new Date(body.meta.timestamp).toISOString()).toBe(body.meta.timestamp);
+    });
+
+    it('should always set success to false and data to null', () => {
+      filter.catch(new BadRequestException('test'), mockHost);
+
+      const body = mockResponse.json.mock.calls[0][0];
+      expect(body.success).toBe(false);
+      expect(body.data).toBeNull();
+    });
+  });
+
+  // =========================================================================
+  // httpStatusToCode mapping
+  // =========================================================================
+
+  describe('httpStatusToCode', () => {
+    it.each([
+      [400, 'BAD_REQUEST'],
+      [401, 'UNAUTHORIZED'],
+      [403, 'FORBIDDEN'],
+      [404, 'NOT_FOUND'],
+      [409, 'CONFLICT'],
+      [429, 'TOO_MANY_REQUESTS'],
+    ])('should map HTTP %d to code %s', (status, expectedCode) => {
+      const exception = new HttpException('test', status);
+
+      filter.catch(exception, mockHost);
+
+      const body = mockResponse.json.mock.calls[0][0];
+      expect(body.error.code).toBe(expectedCode);
+    });
+
+    it('should map unknown status codes to UNKNOWN_ERROR', () => {
+      const exception = new HttpException('test', 418);
+
+      filter.catch(exception, mockHost);
+
+      const body = mockResponse.json.mock.calls[0][0];
+      expect(body.error.code).toBe('UNKNOWN_ERROR');
+    });
+  });
+});

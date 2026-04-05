@@ -6,11 +6,16 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 describe('ConsentsController', () => {
   let controller: ConsentsController;
 
+  const mockPrisma: Record<string, jest.Mock> = {
+    $queryRaw: jest.fn(),
+    $executeRaw: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ConsentsController],
       providers: [
-        { provide: PrismaService, useValue: {} },
+        { provide: PrismaService, useValue: mockPrisma },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -18,9 +23,162 @@ describe('ConsentsController', () => {
       .compile();
 
     controller = module.get<ConsentsController>(ConsentsController);
+    jest.clearAllMocks();
   });
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  // =========================================================================
+  // checkConsent
+  // =========================================================================
+
+  describe('checkConsent', () => {
+    it('should return opted_in true when consent record exists', async () => {
+      mockPrisma.$queryRaw = jest.fn().mockResolvedValueOnce([{ id: 'consent-1' }]);
+
+      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+      const result = await controller.checkConsent(req, 'analytics');
+
+      expect(result).toEqual({ opted_in: true });
+    });
+
+    it('should return opted_in false when no consent record exists', async () => {
+      mockPrisma.$queryRaw = jest.fn().mockResolvedValueOnce([]);
+
+      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+      const result = await controller.checkConsent(req, 'analytics');
+
+      expect(result).toEqual({ opted_in: false });
+    });
+
+    it('should return opted_in false on database error', async () => {
+      mockPrisma.$queryRaw = jest.fn().mockRejectedValueOnce(new Error('DB down'));
+
+      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+      const result = await controller.checkConsent(req, 'analytics');
+
+      expect(result).toEqual({ opted_in: false });
+    });
+  });
+
+  // =========================================================================
+  // grantConsent
+  // =========================================================================
+
+  describe('grantConsent', () => {
+    it('should grant consent successfully', async () => {
+      mockPrisma.$executeRaw = jest.fn().mockResolvedValueOnce(1);
+
+      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+      const result = await controller.grantConsent(req, { type: 'analytics', version: '2.0' });
+
+      expect(result).toEqual({ success: true });
+      expect(mockPrisma.$executeRaw).toHaveBeenCalled();
+    });
+
+    it('should use default version 1.0 when not provided', async () => {
+      mockPrisma.$executeRaw = jest.fn().mockResolvedValueOnce(1);
+
+      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+      const result = await controller.grantConsent(req, { type: 'marketing' });
+
+      expect(result).toEqual({ success: true });
+    });
+
+    it('should use empty string for tenant_id when not present', async () => {
+      mockPrisma.$executeRaw = jest.fn().mockResolvedValueOnce(1);
+
+      const req = { user: { sub: 'user-1' } } as any;
+      const result = await controller.grantConsent(req, { type: 'analytics' });
+
+      expect(result).toEqual({ success: true });
+    });
+
+    it('should return success false on database error', async () => {
+      mockPrisma.$executeRaw = jest.fn().mockRejectedValueOnce(new Error('DB error'));
+
+      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+      const result = await controller.grantConsent(req, { type: 'analytics' });
+
+      expect(result).toEqual({ success: false });
+    });
+  });
+
+  // =========================================================================
+  // revokeConsent
+  // =========================================================================
+
+  describe('revokeConsent', () => {
+    it('should revoke consent successfully', async () => {
+      mockPrisma.$executeRaw = jest.fn().mockResolvedValueOnce(1);
+
+      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+      const result = await controller.revokeConsent(req, { type: 'analytics' });
+
+      expect(result).toEqual({ success: true });
+    });
+
+    it('should return success false on database error', async () => {
+      mockPrisma.$executeRaw = jest.fn().mockRejectedValueOnce(new Error('DB error'));
+
+      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+      const result = await controller.revokeConsent(req, { type: 'analytics' });
+
+      expect(result).toEqual({ success: false });
+    });
+  });
+
+  // =========================================================================
+  // batchCheckConsents
+  // =========================================================================
+
+  describe('batchCheckConsents', () => {
+    it('should return opt-in status for multiple users', async () => {
+      mockPrisma.$queryRaw = jest.fn().mockResolvedValueOnce([
+        { user_id: 'user-1' },
+        { user_id: 'user-3' },
+      ]);
+
+      const req = { user: { sub: 'admin-1', tenant_id: 'tenant-1' } } as any;
+      const result = await controller.batchCheckConsents(req, {
+        userIds: ['user-1', 'user-2', 'user-3'],
+        type: 'analytics',
+      });
+
+      expect(result).toEqual([
+        { user_id: 'user-1', opted_in: true },
+        { user_id: 'user-2', opted_in: false },
+        { user_id: 'user-3', opted_in: true },
+      ]);
+    });
+
+    it('should return all false on database error', async () => {
+      mockPrisma.$queryRaw = jest.fn().mockRejectedValueOnce(new Error('DB error'));
+
+      const req = { user: { sub: 'admin-1', tenant_id: 'tenant-1' } } as any;
+      const result = await controller.batchCheckConsents(req, {
+        userIds: ['user-1', 'user-2'],
+        type: 'analytics',
+      });
+
+      expect(result).toEqual([
+        { user_id: 'user-1', opted_in: false },
+        { user_id: 'user-2', opted_in: false },
+      ]);
+    });
+
+    it('should handle empty user list', async () => {
+      mockPrisma.$queryRaw = jest.fn().mockResolvedValueOnce([]);
+
+      const req = { user: { sub: 'admin-1', tenant_id: 'tenant-1' } } as any;
+      const result = await controller.batchCheckConsents(req, {
+        userIds: [],
+        type: 'analytics',
+      });
+
+      expect(result).toEqual([]);
+    });
   });
 });

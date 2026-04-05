@@ -303,5 +303,134 @@ describe('FeatureFlagsService', () => {
       // Just test it doesn't throw
       service.clearCache();
     });
+
+    it('should expire cached entries after TTL', async () => {
+      // Prime cache
+      mockPrisma.$queryRaw.mockResolvedValueOnce([{ enabled: true }]);
+      await service.isEnabled('ttl-flag', 'tenant-1');
+
+      // Advance time past TTL (60 seconds)
+      const origNow = Date.now;
+      Date.now = jest.fn().mockReturnValue(origNow() + 61_000);
+
+      // Should hit DB again after TTL
+      mockPrisma.$queryRaw.mockResolvedValueOnce([{ enabled: false }]);
+      const result = await service.isEnabled('ttl-flag', 'tenant-1');
+
+      expect(result).toBe(false);
+      // Restore
+      Date.now = origNow;
+    });
+
+    it('should evict oldest entry when cache exceeds max size', async () => {
+      // Access internal cache via the service
+      const cacheMap = (service as any).cache as Map<string, unknown>;
+
+      // Fill cache to max - 1 (we can't realistically fill 10000, so test eviction logic)
+      // Set MAX_CACHE_SIZE entries
+      for (let i = 0; i < 10_000; i++) {
+        cacheMap.set(`evict-key-${i}`, { enabled: true, fetchedAt: Date.now() });
+      }
+      expect(cacheMap.size).toBe(10_000);
+
+      // Next isEnabled should trigger eviction of oldest entry
+      mockPrisma.$queryRaw.mockResolvedValueOnce([{ enabled: true }]);
+      await service.isEnabled('new-flag-after-eviction', 'tenant-x');
+
+      // Cache should not exceed max
+      expect(cacheMap.size).toBeLessThanOrEqual(10_000);
+    });
+
+    it('should invalidate tenant-specific and global entries on setTenantOverride', async () => {
+      // Prime cache for global and tenant
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        { key: 'override-flag', is_enabled: true, default_enabled: true },
+      ]);
+      await service.isEnabled('override-flag'); // global cache
+
+      mockPrisma.$queryRaw.mockResolvedValueOnce([{ enabled: true }]);
+      await service.isEnabled('override-flag', 'tenant-1'); // tenant cache
+
+      // setTenantOverride should invalidate both
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        { key: 'override-flag', name: 'Override Flag', is_enabled: true },
+      ]);
+      mockPrisma.$executeRaw.mockResolvedValueOnce(1);
+      await service.setTenantOverride('tenant-1', 'override-flag', false);
+
+      // Next calls should hit DB again
+      mockPrisma.$queryRaw.mockResolvedValueOnce([{ enabled: false }]);
+      const result = await service.isEnabled('override-flag', 'tenant-1');
+      expect(result).toBe(false);
+    });
+  });
+
+  // =========================================================================
+  // getAllFlags — edge cases
+  // =========================================================================
+
+  describe('getAllFlags — edge cases', () => {
+    it('should handle flags with null default_enabled by falling back to is_enabled', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        {
+          key: 'legacy-flag',
+          name: 'Legacy',
+          description: null,
+          is_enabled: true,
+          default_enabled: null,
+        },
+      ]);
+
+      const result = await service.getAllFlags();
+
+      expect(result[0].enabled).toBe(true);
+      expect(result[0].default_enabled).toBe(true);
+    });
+
+    it('should handle tenant with no overrides', async () => {
+      mockPrisma.$queryRaw
+        .mockResolvedValueOnce([
+          { key: 'f1', name: 'F1', description: null, is_enabled: true, default_enabled: true },
+        ])
+        .mockResolvedValueOnce([]); // no overrides
+
+      const result = await service.getAllFlags('tenant-no-overrides');
+
+      expect(result[0].has_override).toBe(false);
+      expect(result[0].enabled).toBe(true);
+    });
+  });
+
+  // =========================================================================
+  // setFlag — edge cases
+  // =========================================================================
+
+  describe('setFlag — edge cases', () => {
+    it('should preserve existing name/description when not provided in dto', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        {
+          key: 'partial-update',
+          name: 'Original Name',
+          description: 'Original Desc',
+          is_enabled: false,
+          default_enabled: false,
+        },
+      ]);
+      mockPrisma.$executeRaw.mockResolvedValueOnce(1);
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        {
+          key: 'partial-update',
+          name: 'Original Name',
+          description: 'Original Desc',
+          is_enabled: true,
+          default_enabled: true,
+        },
+      ]);
+
+      const result = await service.setFlag('partial-update', { default_enabled: true });
+
+      expect(result?.name).toBe('Original Name');
+      expect(result?.description).toBe('Original Desc');
+    });
   });
 });

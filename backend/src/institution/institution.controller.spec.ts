@@ -6,18 +6,89 @@ import { JssService } from './services/jss.service';
 import { SecondaryService } from './services/secondary.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 
 describe('InstitutionController', () => {
   let controller: InstitutionController;
+
+  const mockPrePrimaryService = {
+    findAll: jest.fn(),
+    create: jest.fn(),
+    getStats: jest.fn(),
+    getActiveStudents: jest.fn(),
+    getMilestones: jest.fn(),
+    getMilestoneProgress: jest.fn(),
+    recordMilestoneProgress: jest.fn(),
+    getDailyReports: jest.fn(),
+    createDailyReport: jest.fn(),
+    recordFeedingLog: jest.fn(),
+    getFeedingLogs: jest.fn(),
+    recordNapLog: jest.fn(),
+    getToiletLogs: jest.fn(),
+    recordToiletLog: jest.fn(),
+  };
+
+  const mockPrimaryService = {
+    findAllModules: jest.fn(),
+    getProgress: jest.fn(),
+    updateProgress: jest.fn(),
+    getStats: jest.fn(),
+    getReadingLevels: jest.fn(),
+    recordReadingAssessment: jest.fn(),
+  };
+
+  const mockJssService = {
+    findAllAssessments: jest.fn(),
+    createAssessment: jest.fn(),
+    getSubjectPathways: jest.fn(),
+    getScores: jest.fn(),
+    recordScore: jest.fn(),
+    findAllCareerActivities: jest.fn(),
+    createCareerActivity: jest.fn(),
+    getCareerInterests: jest.fn(),
+    recordCareerInterest: jest.fn(),
+    getClubs: jest.fn(),
+    getClubMemberships: jest.fn(),
+    joinClub: jest.fn(),
+    createClub: jest.fn(),
+    updateClub: jest.fn(),
+    deleteClub: jest.fn(),
+    leaveClub: jest.fn(),
+  };
+
+  const mockSecondaryService = {
+    getFormStreams: jest.fn(),
+    getFormRankings: jest.fn(),
+    getSubjectCombinations: jest.fn(),
+    createSubjectCombination: jest.fn(),
+    getPrefectBoard: jest.fn(),
+    appointPrefect: jest.fn(),
+    removePrefect: jest.fn(),
+    getPrefectDutyRoster: jest.fn(),
+    getUniversityApplications: jest.fn(),
+    createUniversityApplication: jest.fn(),
+    updateUniversityApplication: jest.fn(),
+    getCareerAssessments: jest.fn(),
+    createCareerAssessment: jest.fn(),
+    assignPrefectDuty: jest.fn(),
+    getStudentSubjectRegistrations: jest.fn(),
+    registerSubjectCombination: jest.fn(),
+    withdrawSubjectCombination: jest.fn(),
+  };
+
+  const mockReq = (overrides: Partial<{ sub: string; tenant_id: string }> = {}) =>
+    ({
+      user: { sub: 'user-1', tenant_id: 'tenant-1', ...overrides },
+    }) as unknown as AuthenticatedRequest;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [InstitutionController],
       providers: [
-        { provide: PrePrimaryService, useValue: {} },
-        { provide: PrimaryService, useValue: {} },
-        { provide: JssService, useValue: {} },
-        { provide: SecondaryService, useValue: {} },
+        { provide: PrePrimaryService, useValue: mockPrePrimaryService },
+        { provide: PrimaryService, useValue: mockPrimaryService },
+        { provide: JssService, useValue: mockJssService },
+        { provide: SecondaryService, useValue: mockSecondaryService },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -29,7 +100,437 @@ describe('InstitutionController', () => {
     controller = module.get<InstitutionController>(InstitutionController);
   });
 
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  // ========== Pre-Primary ==========
+  describe('getPrePrimaryAssessments', () => {
+    it('should call service with user sub and optional studentId', () => {
+      controller.getPrePrimaryAssessments(mockReq(), 's1');
+      expect(mockPrePrimaryService.findAll).toHaveBeenCalledWith('user-1', 's1');
+    });
+
+    it('should pass undefined when studentId not provided', () => {
+      controller.getPrePrimaryAssessments(mockReq());
+      expect(mockPrePrimaryService.findAll).toHaveBeenCalledWith('user-1', undefined);
+    });
+  });
+
+  describe('createPrePrimaryAssessment', () => {
+    it('should call service with user sub and data', () => {
+      const data = { student_id: 's1', activity: 'Painting' } as any;
+      controller.createPrePrimaryAssessment(mockReq(), data);
+      expect(mockPrePrimaryService.create).toHaveBeenCalledWith('user-1', data);
+    });
+  });
+
+  describe('getPrePrimaryStats', () => {
+    it('should call service with user sub', () => {
+      controller.getPrePrimaryStats(mockReq());
+      expect(mockPrePrimaryService.getStats).toHaveBeenCalledWith('user-1');
+    });
+  });
+
+  describe('getActivePrePrimaryStudents', () => {
+    it('should call service with user sub', () => {
+      controller.getActivePrePrimaryStudents(mockReq());
+      expect(mockPrePrimaryService.getActiveStudents).toHaveBeenCalledWith('user-1');
+    });
+  });
+
+  describe('getDevelopmentalMilestones', () => {
+    it('should call service with user sub and optional domain', () => {
+      controller.getDevelopmentalMilestones(mockReq(), 'motor');
+      expect(mockPrePrimaryService.getMilestones).toHaveBeenCalledWith('user-1', 'motor');
+    });
+  });
+
+  describe('getChildMilestoneProgress', () => {
+    it('should call service with user sub and studentId', () => {
+      controller.getChildMilestoneProgress(mockReq(), 's1');
+      expect(mockPrePrimaryService.getMilestoneProgress).toHaveBeenCalledWith('user-1', 's1');
+    });
+  });
+
+  describe('recordMilestoneProgress', () => {
+    it('should call service with user sub and data', () => {
+      const data = { student_id: 's1', milestone_id: 'm1' } as any;
+      controller.recordMilestoneProgress(mockReq(), data);
+      expect(mockPrePrimaryService.recordMilestoneProgress).toHaveBeenCalledWith('user-1', data);
+    });
+  });
+
+  describe('getDailyActivityReports', () => {
+    it('should call service with user sub, studentId, and date', () => {
+      controller.getDailyActivityReports(mockReq(), 's1', '2024-06-01');
+      expect(mockPrePrimaryService.getDailyReports).toHaveBeenCalledWith('user-1', 's1', '2024-06-01');
+    });
+  });
+
+  describe('createDailyActivityReport', () => {
+    it('should call service with user sub and data', () => {
+      const data = { student_id: 's1', date: '2024-06-01' } as any;
+      controller.createDailyActivityReport(mockReq(), data);
+      expect(mockPrePrimaryService.createDailyReport).toHaveBeenCalledWith('user-1', data);
+    });
+  });
+
+  describe('recordFeedingLog', () => {
+    it('should call service with user sub and data', () => {
+      const data = { student_id: 's1', meal_type: 'lunch' } as any;
+      controller.recordFeedingLog(mockReq(), data);
+      expect(mockPrePrimaryService.recordFeedingLog).toHaveBeenCalledWith('user-1', data);
+    });
+  });
+
+  describe('getFeedingLogs', () => {
+    it('should call service with user sub and studentId', () => {
+      controller.getFeedingLogs(mockReq(), 's1');
+      expect(mockPrePrimaryService.getFeedingLogs).toHaveBeenCalledWith('user-1', 's1');
+    });
+  });
+
+  describe('recordNapLog', () => {
+    it('should call service with user sub and data', () => {
+      const data = { student_id: 's1', start_time: '13:00' } as any;
+      controller.recordNapLog(mockReq(), data);
+      expect(mockPrePrimaryService.recordNapLog).toHaveBeenCalledWith('user-1', data);
+    });
+  });
+
+  describe('getToiletTrainingLogs', () => {
+    it('should call service with user sub, studentId, and date range', () => {
+      controller.getToiletTrainingLogs(mockReq(), 's1', '2024-01-01', '2024-12-31');
+      expect(mockPrePrimaryService.getToiletLogs).toHaveBeenCalledWith('user-1', 's1', '2024-01-01', '2024-12-31');
+    });
+  });
+
+  describe('recordToiletTrainingLog', () => {
+    it('should call service with user sub and data', () => {
+      const data = { student_id: 's1', type: 'independent' } as any;
+      controller.recordToiletTrainingLog(mockReq(), data);
+      expect(mockPrePrimaryService.recordToiletLog).toHaveBeenCalledWith('user-1', data);
+    });
+  });
+
+  // ========== Primary (KCPE) ==========
+  describe('getKCPEModules', () => {
+    it('should call service with user sub and optional subject', () => {
+      controller.getKCPEModules(mockReq(), 'math');
+      expect(mockPrimaryService.findAllModules).toHaveBeenCalledWith('user-1', 'math');
+    });
+  });
+
+  describe('getKCPEProgress', () => {
+    it('should call service with user sub and optional studentId', () => {
+      controller.getKCPEProgress(mockReq(), 's1');
+      expect(mockPrimaryService.getProgress).toHaveBeenCalledWith('user-1', 's1');
+    });
+  });
+
+  describe('updateKCPEProgress', () => {
+    it('should call service with user sub and data', () => {
+      const data = { module_id: 'm1', score: 85 } as any;
+      controller.updateKCPEProgress(mockReq(), data);
+      expect(mockPrimaryService.updateProgress).toHaveBeenCalledWith('user-1', data);
+    });
+  });
+
+  describe('getKCPEStats', () => {
+    it('should call service with user sub', () => {
+      controller.getKCPEStats(mockReq());
+      expect(mockPrimaryService.getStats).toHaveBeenCalledWith('user-1');
+    });
+  });
+
+  describe('getReadingLevels', () => {
+    it('should call service with user sub and optional classId', () => {
+      controller.getReadingLevels(mockReq(), 'c1');
+      expect(mockPrimaryService.getReadingLevels).toHaveBeenCalledWith('user-1', 'c1');
+    });
+  });
+
+  describe('recordReadingAssessment', () => {
+    it('should call service with user sub and data', () => {
+      const data = { student_id: 's1', level: 3 } as any;
+      controller.recordReadingAssessment(mockReq(), data);
+      expect(mockPrimaryService.recordReadingAssessment).toHaveBeenCalledWith('user-1', data);
+    });
+  });
+
+  // ========== JSS ==========
+  describe('getJSSAssessments', () => {
+    it('should call service with user sub and optional subject', () => {
+      controller.getJSSAssessments(mockReq(), 'science');
+      expect(mockJssService.findAllAssessments).toHaveBeenCalledWith('user-1', 'science');
+    });
+  });
+
+  describe('createJSSAssessment', () => {
+    it('should call service with user sub and data', () => {
+      const data = { title: 'Lab Work', subject: 'science' } as any;
+      controller.createJSSAssessment(mockReq(), data);
+      expect(mockJssService.createAssessment).toHaveBeenCalledWith('user-1', data);
+    });
+  });
+
+  describe('getSubjectPathways', () => {
+    it('should call service with user sub', () => {
+      controller.getSubjectPathways(mockReq());
+      expect(mockJssService.getSubjectPathways).toHaveBeenCalledWith('user-1');
+    });
+  });
+
+  describe('getJSSScores', () => {
+    it('should call service with user sub, assessmentId, and studentId', () => {
+      controller.getJSSScores(mockReq(), 'a1', 's1');
+      expect(mockJssService.getScores).toHaveBeenCalledWith('user-1', 'a1', 's1');
+    });
+  });
+
+  describe('recordJSSScore', () => {
+    it('should call service with user sub and data', () => {
+      const data = { assessment_id: 'a1', student_id: 's1', score: 75 } as any;
+      controller.recordJSSScore(mockReq(), data);
+      expect(mockJssService.recordScore).toHaveBeenCalledWith('user-1', data);
+    });
+  });
+
+  describe('getCareerActivities', () => {
+    it('should call service with user sub and optional category', () => {
+      controller.getCareerActivities(mockReq(), 'STEM');
+      expect(mockJssService.findAllCareerActivities).toHaveBeenCalledWith('user-1', 'STEM');
+    });
+  });
+
+  describe('createCareerActivity', () => {
+    it('should call service with user sub and data', () => {
+      const data = { title: 'Career Day', category: 'STEM' } as any;
+      controller.createCareerActivity(mockReq(), data);
+      expect(mockJssService.createCareerActivity).toHaveBeenCalledWith('user-1', data);
+    });
+  });
+
+  describe('getCareerInterests', () => {
+    it('should call service with user sub and optional studentId', () => {
+      controller.getCareerInterests(mockReq(), 's1');
+      expect(mockJssService.getCareerInterests).toHaveBeenCalledWith('user-1', 's1');
+    });
+  });
+
+  describe('recordCareerInterest', () => {
+    it('should call service with user sub and data', () => {
+      const data = { student_id: 's1', interest: 'Engineering' } as any;
+      controller.recordCareerInterest(mockReq(), data);
+      expect(mockJssService.recordCareerInterest).toHaveBeenCalledWith('user-1', data);
+    });
+  });
+
+  // ========== Clubs ==========
+  describe('getStudentClubs', () => {
+    it('should call service with user sub and optional category', () => {
+      controller.getStudentClubs(mockReq(), 'sports');
+      expect(mockJssService.getClubs).toHaveBeenCalledWith('user-1', 'sports');
+    });
+  });
+
+  describe('getClubMemberships', () => {
+    it('should call service with user sub, clubId, and studentId', () => {
+      controller.getClubMemberships(mockReq(), 'club1', 's1');
+      expect(mockJssService.getClubMemberships).toHaveBeenCalledWith('user-1', 'club1', 's1');
+    });
+  });
+
+  describe('joinClub', () => {
+    it('should call service with user sub and data', () => {
+      const data = { club_id: 'club1', student_id: 's1' } as any;
+      controller.joinClub(mockReq(), data);
+      expect(mockJssService.joinClub).toHaveBeenCalledWith('user-1', data);
+    });
+  });
+
+  describe('createClub', () => {
+    it('should call service with user sub and data', () => {
+      const data = { name: 'Chess Club', category: 'academic' } as any;
+      controller.createClub(mockReq(), data);
+      expect(mockJssService.createClub).toHaveBeenCalledWith('user-1', data);
+    });
+  });
+
+  describe('updateClub', () => {
+    it('should call service with user sub, id, and data', () => {
+      const data = { name: 'Updated Club' } as any;
+      controller.updateClub(mockReq(), 'club1', data);
+      expect(mockJssService.updateClub).toHaveBeenCalledWith('user-1', 'club1', data);
+    });
+  });
+
+  describe('deleteClub', () => {
+    it('should call service with user sub and id', () => {
+      controller.deleteClub(mockReq(), 'club1');
+      expect(mockJssService.deleteClub).toHaveBeenCalledWith('user-1', 'club1');
+    });
+  });
+
+  describe('leaveClub', () => {
+    it('should call service with user sub and data', () => {
+      const data = { club_id: 'club1', student_id: 's1' } as any;
+      controller.leaveClub(mockReq(), data);
+      expect(mockJssService.leaveClub).toHaveBeenCalledWith('user-1', data);
+    });
+  });
+
+  // ========== Secondary ==========
+  describe('getFormStreams', () => {
+    it('should call service with user sub', () => {
+      controller.getFormStreams(mockReq());
+      expect(mockSecondaryService.getFormStreams).toHaveBeenCalledWith('user-1');
+    });
+  });
+
+  describe('getFormRankings', () => {
+    it('should call service with user sub and all filter params', () => {
+      controller.getFormRankings(mockReq(), 'ay1', 2, 3, 'A');
+      expect(mockSecondaryService.getFormRankings).toHaveBeenCalledWith('user-1', 3, 'A', 2, 'ay1');
+    });
+
+    it('should pass undefined for optional params when not provided', () => {
+      controller.getFormRankings(mockReq());
+      expect(mockSecondaryService.getFormRankings).toHaveBeenCalledWith(
+        'user-1', undefined, undefined, undefined, undefined,
+      );
+    });
+  });
+
+  describe('getSubjectCombinations', () => {
+    it('should call service with user sub', () => {
+      controller.getSubjectCombinations(mockReq());
+      expect(mockSecondaryService.getSubjectCombinations).toHaveBeenCalledWith('user-1');
+    });
+  });
+
+  describe('createSubjectCombination', () => {
+    it('should call service with user sub and data', () => {
+      const data = { name: 'Science Track', subjects: ['phy', 'chem'] } as any;
+      controller.createSubjectCombination(mockReq(), data);
+      expect(mockSecondaryService.createSubjectCombination).toHaveBeenCalledWith('user-1', data);
+    });
+  });
+
+  describe('getPrefectBoard', () => {
+    it('should call service with user sub', () => {
+      controller.getPrefectBoard(mockReq());
+      expect(mockSecondaryService.getPrefectBoard).toHaveBeenCalledWith('user-1');
+    });
+  });
+
+  describe('appointPrefect', () => {
+    it('should call service with user sub and data', () => {
+      const data = { student_id: 's1', position: 'Head Prefect' } as any;
+      controller.appointPrefect(mockReq(), data);
+      expect(mockSecondaryService.appointPrefect).toHaveBeenCalledWith('user-1', data);
+    });
+  });
+
+  describe('removePrefect', () => {
+    it('should call service with user sub and id', () => {
+      controller.removePrefect(mockReq(), 'p1');
+      expect(mockSecondaryService.removePrefect).toHaveBeenCalledWith('user-1', 'p1');
+    });
+  });
+
+  describe('getPrefectDutyRoster', () => {
+    it('should call service with user sub', () => {
+      controller.getPrefectDutyRoster(mockReq());
+      expect(mockSecondaryService.getPrefectDutyRoster).toHaveBeenCalledWith('user-1');
+    });
+  });
+
+  describe('getUniversityApplications', () => {
+    it('should call service with user sub, studentId, and status', () => {
+      controller.getUniversityApplications(mockReq(), 's1', 'pending');
+      expect(mockSecondaryService.getUniversityApplications).toHaveBeenCalledWith('user-1', 's1', 'pending');
+    });
+  });
+
+  describe('createUniversityApplication', () => {
+    it('should call service with user sub and data', () => {
+      const data = { student_id: 's1', university: 'UoN' } as any;
+      controller.createUniversityApplication(mockReq(), data);
+      expect(mockSecondaryService.createUniversityApplication).toHaveBeenCalledWith('user-1', data);
+    });
+  });
+
+  describe('updateUniversityApplication', () => {
+    it('should call service with user sub, id, and data', () => {
+      const data = { status: 'accepted' } as any;
+      controller.updateUniversityApplication(mockReq(), 'ua1', data);
+      expect(mockSecondaryService.updateUniversityApplication).toHaveBeenCalledWith('user-1', 'ua1', data);
+    });
+  });
+
+  describe('getCareerAssessments', () => {
+    it('should call service with user sub and studentId', () => {
+      controller.getCareerAssessments(mockReq(), 's1');
+      expect(mockSecondaryService.getCareerAssessments).toHaveBeenCalledWith('user-1', 's1');
+    });
+  });
+
+  describe('createCareerAssessment', () => {
+    it('should call service with user sub and data', () => {
+      const data = { student_id: 's1', type: 'aptitude' } as any;
+      controller.createCareerAssessment(mockReq(), data);
+      expect(mockSecondaryService.createCareerAssessment).toHaveBeenCalledWith('user-1', data);
+    });
+  });
+
+  describe('assignPrefectDuty', () => {
+    it('should call service with user sub and data', () => {
+      const data = { prefect_id: 'p1', duty: 'Assembly' } as any;
+      controller.assignPrefectDuty(mockReq(), data);
+      expect(mockSecondaryService.assignPrefectDuty).toHaveBeenCalledWith('user-1', data);
+    });
+  });
+
+  // ========== Course Registration ==========
+  describe('getStudentSubjectRegistrations', () => {
+    it('should call service with user sub and optional studentId', () => {
+      controller.getStudentSubjectRegistrations(mockReq(), 's1');
+      expect(mockSecondaryService.getStudentSubjectRegistrations).toHaveBeenCalledWith('user-1', 's1');
+    });
+  });
+
+  describe('registerSubjectCombination', () => {
+    it('should call service with user sub and data', () => {
+      const data = { student_id: 's1', combination_id: 'c1' } as any;
+      controller.registerSubjectCombination(mockReq(), data);
+      expect(mockSecondaryService.registerSubjectCombination).toHaveBeenCalledWith('user-1', data);
+    });
+  });
+
+  describe('withdrawSubjectCombination', () => {
+    it('should call service with user sub and data', () => {
+      const data = { student_id: 's1', combination_id: 'c1' } as any;
+      controller.withdrawSubjectCombination(mockReq(), data);
+      expect(mockSecondaryService.withdrawSubjectCombination).toHaveBeenCalledWith('user-1', data);
+    });
+  });
+
+  // ========== Error propagation ==========
+  describe('error propagation', () => {
+    it('should propagate errors from pre-primary service', async () => {
+      mockPrePrimaryService.findAll.mockRejectedValue(new Error('DB error'));
+      await expect(controller.getPrePrimaryAssessments(mockReq())).rejects.toThrow('DB error');
+    });
+
+    it('should propagate errors from secondary service', async () => {
+      mockSecondaryService.getFormStreams.mockRejectedValue(new Error('Unauthorized'));
+      await expect(controller.getFormStreams(mockReq())).rejects.toThrow('Unauthorized');
+    });
   });
 });

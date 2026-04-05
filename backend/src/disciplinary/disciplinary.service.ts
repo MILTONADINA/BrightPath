@@ -332,6 +332,7 @@ export class DisciplinaryService {
           tenant_id: tenantId,
           status: 'active',
         },
+        take: 100,
       }),
       this.prisma.counseling_sessions.count({
         where: { student_id: studentId, tenant_id: tenantId },

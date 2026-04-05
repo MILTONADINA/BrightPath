@@ -50,6 +50,7 @@ export class ParentsService {
     const links = await this.prisma.student_guardians.findMany({
       where: { guardian_id: parentId, tenant_id: tenantId },
       include: { students: true },
+      take: 100,
     });
     return links.map((l) => ({
       id: l.student_id,
@@ -190,6 +191,7 @@ export class ParentsService {
         subjects: { select: { name: true } },
       },
       distinct: ['teacher_id', 'subject_id'],
+      take: 200,
     });
 
     // Batch-fetch all unique teacher IDs in a single query

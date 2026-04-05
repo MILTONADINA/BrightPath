@@ -168,6 +168,7 @@ export class MessagesService {
         left_at: null, // Only active participations
       },
       select: { conversation_id: true },
+      take: 100,
     });
 
     const conversationIds = participations.map((p) => p.conversation_id);
@@ -455,6 +456,7 @@ export class MessagesService {
     const participants = await this.prisma.conversation_participants.findMany({
       where: { conversation_id: conversationId, tenant_id: tenantId },
       select: { user_id: true },
+      take: 100,
     });
 
     const recipientIds = participants

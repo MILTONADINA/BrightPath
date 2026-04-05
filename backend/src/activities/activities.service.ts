@@ -374,6 +374,7 @@ export class ActivitiesService {
 
     const houses = await this.prisma.houses.findMany({
       where: { tenant_id: tenantId },
+      take: 100,
     });
 
     const leaderboard = houses.map((house) => ({
@@ -402,6 +403,7 @@ export class ActivitiesService {
       this.prisma.activity_participation.findMany({
         where: { student_id: studentId, tenant_id: tenantId, status: 'active' },
         include: { extra_curricular_activities: true },
+        take: 100,
       }),
       // Note: is_active filter will work after migration 20250101000009 is applied
       this.prisma.student_house_assignments.findFirst({

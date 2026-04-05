@@ -94,6 +94,7 @@ export class AssessmentsService {
     const grades = await this.prisma.grades.findMany({
       where: { assessment_id: assessmentId, tenant_id: tenantId },
       select: { marks_obtained: true, max_marks: true },
+      take: 500,
     });
 
     if (grades.length === 0) {

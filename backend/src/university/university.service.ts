@@ -61,6 +61,7 @@ export class UniversityService {
         },
       },
       orderBy: { faculty_name: 'asc' },
+      take: 100,
     });
 
     return faculties.map((f) => ({
@@ -380,6 +381,7 @@ export class UniversityService {
     return this.prisma.departments.findMany({
       where: { tenant_id: tenantId },
       select: { id: true, name: true, code: true, is_active: true },
+      take: 100,
     });
   }
 
@@ -411,6 +413,7 @@ export class UniversityService {
           select: { course_enrollments: true },
         },
       },
+      take: 100,
     });
 
     const myCourses = sections.length;
@@ -477,6 +480,7 @@ export class UniversityService {
           },
         },
       },
+      take: 100,
     });
   }
 
@@ -567,6 +571,7 @@ export class UniversityService {
         faculty_code: true,
         is_active: true,
       },
+      take: 100,
     });
     return faculties.map((f) => ({
       id: f.id,
@@ -677,6 +682,7 @@ export class UniversityService {
         },
       },
       orderBy: { name: 'asc' },
+      take: 100,
     });
 
     return departments.map((d) => ({
@@ -944,6 +950,7 @@ export class UniversityService {
       where: { tenant_id: tenantId, is_active: true },
       select: { id: true, faculty_name: true },
       orderBy: { faculty_name: 'asc' },
+      take: 100,
     });
 
     return faculties.map((f) => ({

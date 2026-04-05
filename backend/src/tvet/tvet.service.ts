@@ -359,6 +359,7 @@ export class TvetService {
       where: whereClause,
       include: { competency_units: true },
       orderBy: { assessment_date: 'desc' },
+      take: 500,
     });
 
     // Get all units for the program
@@ -367,6 +368,7 @@ export class TvetService {
         tenant_id: tenantId,
         ...(programId && { program_id: programId }),
       },
+      take: 200,
     });
 
     // Calculate progress
@@ -548,6 +550,7 @@ export class TvetService {
       where: { tenant_id: tenantId, assessor_id: userId },
       select: { unit_id: true },
       distinct: ['unit_id'],
+      take: 200,
     });
 
     const unitIds = assessments.map((a) => a.unit_id);
@@ -556,6 +559,7 @@ export class TvetService {
     return this.prisma.competency_units.findMany({
       where: { id: { in: unitIds } },
       include: { programs: true },
+      take: 200,
     });
   }
 
@@ -592,6 +596,7 @@ export class TvetService {
     const assessments = await this.prisma.competency_assessments.findMany({
       where: { tenant_id: tenantId },
       select: { unit_id: true, overall_result: true },
+      take: 500,
     });
 
     const rates: Record<string, { total: number; passed: number }> = {};

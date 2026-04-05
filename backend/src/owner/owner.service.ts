@@ -151,6 +151,7 @@ export class OwnerService {
     const orgs = await this.prisma.organizations.findMany({
       where: { tenant_id: tenantId },
       select: { id: true },
+      take: 100,
     });
     const orgIds = orgs.map((o) => o.id);
     return this.prisma.tenants.findMany({
@@ -383,6 +384,7 @@ export class OwnerService {
         principal_id: true,
       },
       orderBy: { name: 'asc' },
+      take: 100,
     });
 
     // Batch-fetch counts and principals instead of N+1 queries per school
@@ -446,12 +448,14 @@ export class OwnerService {
     const schools = await this.prisma.schools.findMany({
       where: { tenant_id: tenantId },
       select: { id: true, name: true, organization_id: true },
+      take: 100,
     });
 
     // Single query for all invoices scoped to tenant, then group in memory
     const allInvoices = await this.prisma.invoices.findMany({
       where: { tenant_id: tenantId },
       select: { total_amount: true, amount_paid: true, organization_id: true },
+      take: 500,
     });
 
     // Group invoice totals by organization_id
@@ -534,6 +538,7 @@ export class OwnerService {
           enrollment_date: { gte: sixMonthsAgo },
         },
         select: { enrollment_date: true },
+        take: 500,
       }),
       this.prisma.invoices.findMany({
         where: {
@@ -541,6 +546,7 @@ export class OwnerService {
           created_at: { gte: sixMonthsAgo },
         },
         select: { amount_paid: true, created_at: true },
+        take: 500,
       }),
     ]);
 
@@ -606,6 +612,7 @@ export class OwnerService {
         organization_id: true,
       },
       orderBy: { name: 'asc' },
+      take: 100,
     });
 
     const result = await Promise.all(

@@ -142,6 +142,7 @@ export class ReportCardsService {
       include: {
         students: { select: { id: true, first_name: true, last_name: true } },
       },
+      take: 500,
     });
 
     const results: { studentId: string; pdfBuffer: Buffer }[] = [];

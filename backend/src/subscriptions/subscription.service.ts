@@ -188,6 +188,7 @@ export class SubscriptionService {
           tenant_id: true,
           current_period_end: true,
         },
+        take: 500,
       });
 
     for (const sub of pastDueSubscriptions) {

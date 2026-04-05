@@ -629,6 +629,7 @@ export class NotificationService implements OnModuleInit {
     const grades = await this.prisma.grades.findMany({
       where: { assessment_id: assessmentId, tenant_id: tenantId },
       select: { student_id: true },
+      take: 1000,
     });
 
     if (!grades.length) return 0;

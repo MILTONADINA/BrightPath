@@ -273,6 +273,7 @@ export class InvoicesService {
     const grades = await this.prisma.grade_levels.findMany({
       where: { tenant_id: user.tenant_id },
       select: { id: true, name: true },
+      take: 200,
     });
     const gradeMap = new Map(grades.map((g) => [g.id, g.name]));
 

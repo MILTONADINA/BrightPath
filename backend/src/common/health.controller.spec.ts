@@ -197,5 +197,83 @@ describe('HealthController', () => {
       const result = await controller.checkIntegrations(mockReq);
       expect(result.integrations[0].configured).toBe(false);
     });
+
+    it('should mark mpesa as sandbox when environment is sandbox', async () => {
+      mockPrisma.mpesa_settings = { findFirst: jest.fn().mockResolvedValue({ environment: 'sandbox' }) };
+      const result = await controller.checkIntegrations(mockReq);
+      expect(result.integrations[0].sandbox).toBe(true);
+      expect(result.integrations[0].configured).toBe(false);
+    });
+
+    it('should handle request without tenant_id', async () => {
+      const noTenantReq = { user: { sub: 'user-1' } } as any;
+      const result = await controller.checkIntegrations(noTenantReq);
+      expect(result.integrations).toHaveLength(3);
+    });
+  });
+
+  // ── Performance Check ──────────────────────────────────────────────
+  describe('checkPerformance', () => {
+    it('should count slow queries (>1000ms)', async () => {
+      // Mock fast queries
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+      const result = await controller.checkPerformance(mockReq);
+      expect(result).toHaveProperty('slowQueries');
+      expect(result).toHaveProperty('totalChecked', 3);
+    });
+
+    it('should handle request without tenant_id', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+      const noTenantReq = { user: { sub: 'user-1' } } as any;
+      const result = await controller.checkPerformance(noTenantReq);
+      expect(result.totalChecked).toBe(3);
+    });
+  });
+
+  // ── Database Health — function check failure ───────────────────────
+  describe('getDatabaseHealth — function check failure', () => {
+    it('should mark function as non-existing when check throws', async () => {
+      // First call succeeds (SELECT 1), subsequent calls throw
+      mockPrisma.$queryRaw
+        .mockResolvedValueOnce([{ '?column?': 1 }]) // connectivity check
+        .mockRejectedValueOnce(new Error('function not found'))
+        .mockRejectedValueOnce(new Error('function not found'))
+        .mockRejectedValueOnce(new Error('function not found'));
+
+      const result = await controller.getDatabaseHealth();
+
+      expect(result.connectivity).toBe('connected');
+      expect(result.functions.some((f: any) => !f.executable)).toBe(true);
+    });
+  });
+
+  // ── Data Integrity — no tenant_id ──────────────────────────────────
+  describe('checkDataIntegrity — no tenant_id', () => {
+    it('should query without tenant_id filter when not provided', async () => {
+      mockPrisma.students.count.mockResolvedValue(0);
+      mockPrisma.invoices.count.mockResolvedValue(0);
+      const noTenantReq = { user: { sub: 'user-1' } } as any;
+
+      const result = await controller.checkDataIntegrity(noTenantReq);
+
+      expect(result).toEqual({ orphanedStudents: 0, invalidInvoices: 0 });
+    });
+  });
+
+  // ── RLS Check — partial failures ───────────────────────────────────
+  describe('checkRlsPolicies — partial failures', () => {
+    it('should count mixed pass/fail correctly', async () => {
+      mockPrisma.$queryRaw
+        .mockResolvedValueOnce([]) // profiles
+        .mockResolvedValueOnce([]) // students
+        .mockRejectedValueOnce(new Error('denied')) // invoices
+        .mockResolvedValueOnce([]) // payments
+        .mockRejectedValueOnce(new Error('denied')); // grades
+
+      const result = await controller.checkRlsPolicies();
+
+      expect(result.passed).toBe(3);
+      expect(result.failed).toBe(2);
+    });
   });
 });

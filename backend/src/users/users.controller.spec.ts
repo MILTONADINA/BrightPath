@@ -48,4 +48,148 @@ describe('UsersController', () => {
   it('should be defined', () => {
     expect(controller).toBeDefined();
   });
+
+  const mockUser = { sub: 'user-1', tenant_id: 'tenant-1' };
+  const mockUserNoTenant = { sub: 'user-1' };
+
+  describe('getMyProfile', () => {
+    it('should call usersService.getProfile with user sub', async () => {
+      mockUsersService.getProfile.mockResolvedValue({ id: 'user-1', full_name: 'John' });
+      const result = await controller.getMyProfile(mockUser);
+      expect(mockUsersService.getProfile).toHaveBeenCalledWith('user-1');
+      expect(result.full_name).toBe('John');
+    });
+  });
+
+  describe('updateMyProfile', () => {
+    it('should call usersService.updateProfile with user sub and data', async () => {
+      mockUsersService.updateProfile.mockResolvedValue({ id: 'user-1', full_name: 'Updated' });
+      const result = await controller.updateMyProfile(mockUser, { full_name: 'Updated' } as any);
+      expect(mockUsersService.updateProfile).toHaveBeenCalledWith('user-1', expect.objectContaining({ full_name: 'Updated' }));
+      expect(result.full_name).toBe('Updated');
+    });
+  });
+
+  describe('updateMyConsents', () => {
+    it('should call usersService.updateProfileConsents', async () => {
+      mockUsersService.updateProfileConsents = jest.fn().mockResolvedValue({});
+      await controller.updateMyConsents(mockUser, { consents: { marketing: true } } as any);
+      expect(mockUsersService.updateProfileConsents).toHaveBeenCalledWith('user-1', { marketing: true });
+    });
+  });
+
+  describe('markOnboardingComplete', () => {
+    it('should call usersService.markOnboardingComplete', async () => {
+      mockUsersService.markOnboardingComplete = jest.fn().mockResolvedValue({ success: true });
+      const result = await controller.markOnboardingComplete(mockUser);
+      expect(mockUsersService.markOnboardingComplete).toHaveBeenCalledWith('user-1');
+      expect(result).toEqual({ success: true });
+    });
+  });
+
+  describe('getPasswordStatus', () => {
+    it('should return must_change_password false', () => {
+      const result = controller.getPasswordStatus(mockUser);
+      expect(result).toEqual({ must_change_password: false });
+    });
+  });
+
+  describe('markPasswordChanged', () => {
+    it('should validate password and terminate other sessions', async () => {
+      const mockSecurity = (controller as any).securityService;
+      const result = await controller.markPasswordChanged(mockUser, { newPassword: 'StrongP@ss1!', currentSessionId: 'sess-1' });
+      expect(mockSecurity.executeTerminateAllOtherSessions).toHaveBeenCalledWith('user-1', 'sess-1');
+      expect(result).toEqual({ success: true });
+    });
+
+    it('should throw BadRequestException for weak password', async () => {
+      await expect(controller.markPasswordChanged(mockUser, { newPassword: 'short' })).rejects.toThrow('Password does not meet policy requirements');
+    });
+
+    it('should terminate all sessions when no currentSessionId', async () => {
+      const mockSecurity = (controller as any).securityService;
+      await controller.markPasswordChanged(mockUser, {});
+      expect(mockSecurity.terminateAllSessions).toHaveBeenCalledWith('user-1');
+    });
+  });
+
+  describe('getProfilesWithRoles', () => {
+    it('should call usersService.getProfilesWithRoles with tenant_id', async () => {
+      mockUsersService.getProfilesWithRoles = jest.fn().mockResolvedValue([]);
+      const result = await controller.getProfilesWithRoles(mockUser);
+      expect(mockUsersService.getProfilesWithRoles).toHaveBeenCalledWith('tenant-1');
+      expect(result).toEqual([]);
+    });
+
+    it('should throw BadRequestException when tenant_id is missing', async () => {
+      await expect(controller.getProfilesWithRoles(mockUserNoTenant as any)).rejects.toThrow('Tenant ID not found');
+    });
+  });
+
+  describe('getAccessibilityPreferences', () => {
+    it('should return default accessibility preferences', () => {
+      const result = controller.getAccessibilityPreferences(mockUser);
+      expect(result).toEqual({
+        high_contrast: false,
+        reduce_motion: false,
+        large_text: false,
+        screen_reader_optimized: false,
+      });
+    });
+  });
+
+  describe('updateAccessibilityPreferences', () => {
+    it('should return submitted preferences', () => {
+      const result = controller.updateAccessibilityPreferences(mockUser, { high_contrast: true } as any);
+      expect(result.high_contrast).toBe(true);
+      expect(result.reduce_motion).toBe(false);
+    });
+  });
+
+  describe('create', () => {
+    it('should call usersService.create with tenant_id and data', () => {
+      mockUsersService.create.mockResolvedValue({ id: 'new-user' });
+      controller.create(mockUser, { full_name: 'New User' } as any);
+      expect(mockUsersService.create).toHaveBeenCalledWith('tenant-1', expect.any(Object));
+    });
+  });
+
+  describe('findAll', () => {
+    it('should call usersService.findAll with tenant_id', () => {
+      mockUsersService.findAll.mockResolvedValue([]);
+      controller.findAll(mockUser);
+      expect(mockUsersService.findAll).toHaveBeenCalledWith('tenant-1');
+    });
+  });
+
+  describe('findOne', () => {
+    it('should call usersService.findOne with tenant_id and id', () => {
+      mockUsersService.findOne.mockResolvedValue({ id: 'user-2' });
+      controller.findOne(mockUser, 'user-2');
+      expect(mockUsersService.findOne).toHaveBeenCalledWith('tenant-1', 'user-2');
+    });
+  });
+
+  describe('getLocalePreference', () => {
+    it('should return default locale', () => {
+      const result = controller.getLocalePreference('user-1');
+      expect(result).toEqual({ locale: 'en', timezone: 'Africa/Nairobi' });
+    });
+  });
+
+  describe('update', () => {
+    it('should call usersService.update with tenant_id, id, and data', () => {
+      mockUsersService.update.mockResolvedValue({ id: 'user-2', full_name: 'Updated' });
+      controller.update(mockUser, 'user-2', { full_name: 'Updated' } as any);
+      expect(mockUsersService.update).toHaveBeenCalledWith('tenant-1', 'user-2', expect.any(Object));
+    });
+  });
+
+  describe('remove', () => {
+    it('should call usersService.remove with tenant_id and id', () => {
+      mockUsersService.remove.mockResolvedValue({ deleted: true });
+      controller.remove(mockUser, 'user-2');
+      expect(mockUsersService.remove).toHaveBeenCalledWith('tenant-1', 'user-2');
+    });
+  });
 });

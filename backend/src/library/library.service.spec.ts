@@ -496,4 +496,187 @@ describe('LibraryService', () => {
       ).rejects.toThrow(NotFoundException);
     });
   });
+
+  // ========== cancelReservation ==========
+  describe('cancelReservation', () => {
+    it('should cancel an active reservation', async () => {
+      mockPrismaService.library_reservations.findFirst.mockResolvedValue({ id: 'res-1', status: 'active' });
+      mockPrismaService.library_reservations.update.mockResolvedValue({ id: 'res-1', status: 'cancelled' });
+
+      const result = await service.cancelReservation('res-1', 'tenant-1');
+
+      expect(result.status).toBe('cancelled');
+      expect(mockPrismaService.library_reservations.update).toHaveBeenCalledWith({
+        where: { id: 'res-1' },
+        data: { status: 'cancelled' },
+      });
+    });
+
+    it('should throw NotFoundException when reservation not found', async () => {
+      mockPrismaService.library_reservations.findFirst.mockResolvedValue(null);
+
+      await expect(service.cancelReservation('bad-id', 'tenant-1')).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  // ========== payFine ==========
+  describe('payFine', () => {
+    it('should pay a pending fine', async () => {
+      mockPrismaService.library_fines.findFirst.mockResolvedValue({ id: 'f-1', status: 'pending' });
+      mockPrismaService.library_fines.update.mockResolvedValue({ id: 'f-1', status: 'paid', paid_date: new Date() });
+
+      const result = await service.payFine('f-1', 'tenant-1');
+
+      expect(result.status).toBe('paid');
+    });
+
+    it('should throw NotFoundException when fine not found', async () => {
+      mockPrismaService.library_fines.findFirst.mockResolvedValue(null);
+
+      await expect(service.payFine('bad-id', 'tenant-1')).rejects.toThrow(NotFoundException);
+    });
+
+    it('should throw BadRequestException when fine is not pending', async () => {
+      mockPrismaService.library_fines.findFirst.mockResolvedValue({ id: 'f-1', status: 'paid' });
+
+      await expect(service.payFine('f-1', 'tenant-1')).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  // ========== waiveFine ==========
+  describe('waiveFine', () => {
+    it('should waive a fine with reason', async () => {
+      mockPrismaService.library_fines.findFirst.mockResolvedValue({ id: 'f-1', status: 'pending' });
+      mockPrismaService.library_fines.update.mockResolvedValue({ id: 'f-1', status: 'waived', waived_reason: 'Lost record' });
+
+      const result = await service.waiveFine('f-1', 'tenant-1', 'Lost record');
+
+      expect(result.status).toBe('waived');
+    });
+
+    it('should throw NotFoundException when fine not found', async () => {
+      mockPrismaService.library_fines.findFirst.mockResolvedValue(null);
+
+      await expect(service.waiveFine('bad-id', 'tenant-1', 'reason')).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  // ========== findBorrowings ==========
+  describe('findBorrowings', () => {
+    it('should return borrowings for a tenant', async () => {
+      mockPrismaService.library_borrowings.findMany.mockResolvedValue([{ id: 'bor-1' }]);
+
+      const result = await service.findBorrowings('tenant-1');
+
+      expect(result).toHaveLength(1);
+    });
+
+    it('should filter by borrowerId', async () => {
+      mockPrismaService.library_borrowings.findMany.mockResolvedValue([]);
+
+      await service.findBorrowings('tenant-1', { borrowerId: 'b-1' });
+
+      expect(mockPrismaService.library_borrowings.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expect.objectContaining({ borrower_id: 'b-1' }) }),
+      );
+    });
+
+    it('should filter by status=borrowed (returned_date is null)', async () => {
+      mockPrismaService.library_borrowings.findMany.mockResolvedValue([]);
+
+      await service.findBorrowings('tenant-1', { status: 'borrowed' });
+
+      expect(mockPrismaService.library_borrowings.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expect.objectContaining({ returned_date: null }) }),
+      );
+    });
+
+    it('should filter by status=returned (returned_date is not null)', async () => {
+      mockPrismaService.library_borrowings.findMany.mockResolvedValue([]);
+
+      await service.findBorrowings('tenant-1', { status: 'returned' });
+
+      expect(mockPrismaService.library_borrowings.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expect.objectContaining({ returned_date: { not: null } }) }),
+      );
+    });
+
+    it('should filter by status=overdue', async () => {
+      mockPrismaService.library_borrowings.findMany.mockResolvedValue([]);
+
+      await service.findBorrowings('tenant-1', { status: 'overdue' });
+
+      expect(mockPrismaService.library_borrowings.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            returned_date: null,
+            due_date: expect.objectContaining({ lt: expect.any(Date) }),
+          }),
+        }),
+      );
+    });
+
+    it('should filter by bookId', async () => {
+      mockPrismaService.library_borrowings.findMany.mockResolvedValue([]);
+
+      await service.findBorrowings('tenant-1', { bookId: 'b-1' });
+
+      expect(mockPrismaService.library_borrowings.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expect.objectContaining({ book_id: 'b-1' }) }),
+      );
+    });
+  });
+
+  // ========== borrowBook — book not found ==========
+  describe('borrowBook — book not found', () => {
+    it('should throw NotFoundException when book does not exist', async () => {
+      mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
+        const txMock = {
+          ...mockPrismaService,
+          library_books: { ...mockPrismaService.library_books, findFirst: jest.fn().mockResolvedValue(null) },
+        };
+        return cb(txMock);
+      });
+
+      await expect(
+        service.borrowBook({
+          bookId: 'nonexistent',
+          borrowerId: 's-1',
+          borrowerType: 'student',
+          tenantId: 'tenant-1',
+          dueDate: new Date(),
+          issuedBy: 'lib-1',
+        }),
+      ).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  // ========== borrowBook — race condition (updateMany returns 0) ==========
+  describe('borrowBook — race condition', () => {
+    it('should throw BadRequestException when atomic decrement returns count=0', async () => {
+      mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
+        const txMock = {
+          library_books: {
+            findFirst: jest.fn().mockResolvedValue({ id: 'b-1', available_copies: 1 }),
+            updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+          },
+          library_borrowings: {
+            findFirst: jest.fn().mockResolvedValue(null),
+          },
+        };
+        return cb(txMock);
+      });
+
+      await expect(
+        service.borrowBook({
+          bookId: 'b-1',
+          borrowerId: 's-1',
+          borrowerType: 'student',
+          tenantId: 'tenant-1',
+          dueDate: new Date(),
+          issuedBy: 'lib-1',
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+  });
 });

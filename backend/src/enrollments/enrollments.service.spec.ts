@@ -551,4 +551,107 @@ describe('EnrollmentsService', () => {
       await expect(service.delete('wrong-tenant', 'enroll-1')).rejects.toThrow(NotFoundException);
     });
   });
+
+  describe('findByStudent', () => {
+    it('should return enrollments for a specific student', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([{ id: 'e-1' }]);
+
+      const result = await service.findByStudent('tenant-1', 'student-1');
+
+      expect(result).toHaveLength(1);
+      expect(mockPrismaService.student_enrollments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { student_id: 'student-1', tenant_id: 'tenant-1' },
+        }),
+      );
+    });
+  });
+
+  describe('findByClass', () => {
+    it('should return enrollments for a class section', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+
+      await service.findByClass('tenant-1', 'cs-1');
+
+      expect(mockPrismaService.student_enrollments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { class_section_id: 'cs-1', status: 'enrolled', tenant_id: 'tenant-1' },
+        }),
+      );
+    });
+  });
+
+  describe('getClassStats', () => {
+    it('should return class enrollment statistics', async () => {
+      mockPrismaService.student_enrollments.count
+        .mockResolvedValueOnce(30) // total
+        .mockResolvedValueOnce(25) // active
+        .mockResolvedValueOnce(3)  // pending
+        .mockResolvedValueOnce(2); // withdrawn
+      mockPrismaService.class_sections.findFirst.mockResolvedValue({ capacity: 40 });
+
+      const result = await service.getClassStats('tenant-1', 'cs-1');
+
+      expect(result).toEqual({ total: 30, active: 25, pending: 3, withdrawn: 2, capacity: 40 });
+    });
+  });
+
+  describe('getActiveCount', () => {
+    it('should return count of enrolled students', async () => {
+      mockPrismaService.student_enrollments.count.mockResolvedValue(20);
+
+      const result = await service.getActiveCount('tenant-1', 'cs-1');
+
+      expect(result).toBe(20);
+    });
+  });
+
+  describe('complete', () => {
+    it('should set status to completed with completion_date', async () => {
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({ id: 'e-1', tenant_id: 'tenant-1' });
+      mockPrismaService.student_enrollments.update.mockResolvedValue({ id: 'e-1', status: 'completed' });
+
+      const result = await service.complete('tenant-1', 'e-1');
+
+      expect(result.status).toBe('completed');
+      expect(mockPrismaService.student_enrollments.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'completed', completion_date: expect.any(Date) }),
+        }),
+      );
+    });
+  });
+
+  describe('checkExisting', () => {
+    it('should return enrollment when it exists', async () => {
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({ id: 'e-1' });
+
+      const result = await service.checkExisting('tenant-1', 's-1', 'cs-1', 'ay-1');
+
+      expect(result).toEqual({ id: 'e-1' });
+    });
+
+    it('should return null when no matching enrollment', async () => {
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue(null);
+
+      const result = await service.checkExisting('tenant-1', 's-1', 'cs-1', 'ay-1');
+
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('batchWithdraw', () => {
+    it('should withdraw multiple enrollments and report results', async () => {
+      mockPrismaService.student_enrollments.findFirst
+        .mockResolvedValueOnce({ id: 'e-1', tenant_id: 'tenant-1' })
+        .mockResolvedValueOnce(null); // second not found
+      mockPrismaService.student_enrollments.update.mockResolvedValue({ status: 'withdrawn' });
+
+      const results = await service.batchWithdraw('tenant-1', ['e-1', 'e-2'], 'Moved away');
+
+      expect(results).toHaveLength(2);
+      expect(results[0].success).toBe(true);
+      expect(results[1].success).toBe(false);
+    });
+  });
 });

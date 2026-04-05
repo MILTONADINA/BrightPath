@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 /// BrightPath Material 3 theme — derived from shared design tokens
 /// Matches web MUI theme for visual consistency across surfaces
 class BrightPathTheme {
-  static const _primaryColor = Color(0xFF0066CC);
-  static const _secondaryColor = Color(0xFF00A86B);
+  static const _primaryColor = Color(0xFF0A0A0A);
+  static const _secondaryColor = Color(0xFF525252);
   static const _errorColor = Color(0xFFDC143C);
   static const _warningColor = Color(0xFFFF8C00); // ignore: unused_field
 

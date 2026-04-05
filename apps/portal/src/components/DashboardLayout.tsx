@@ -169,6 +169,19 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             <Box sx={{ mx: 'auto', width: '100%', display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 3 }, maxWidth: { xs: 'calc(100vw - 5rem)', md: 'calc(100vw - 8rem)' } }}>
               {children}
             </Box>
+
+            {/* Copyright Footer */}
+            <Box
+              component="footer"
+              sx={{
+                py: 2,
+                textAlign: 'center',
+                color: 'text.secondary',
+                typography: 'body2',
+              }}
+            >
+              © {new Date().getFullYear()} BrightPath. All rights reserved.
+            </Box>
           </Box>
 
           {/* Notifications Sheet */}

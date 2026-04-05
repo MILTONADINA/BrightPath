@@ -131,4 +131,57 @@ describe('AssessmentsService', () => {
     await service.delete('a1', tenantId);
     expect(mockPrisma.assessments.deleteMany).toHaveBeenCalledWith({ where: { id: 'a1', tenant_id: tenantId } });
   });
+
+  // =========================================================================
+  // Additional coverage: create, findGrades, updateStatus, update verified
+  // =========================================================================
+
+  it('create should use default max_marks and status when not provided', async () => {
+    mockPrisma.assessments.create.mockResolvedValue({ id: 'a-new' });
+    await service.create({ tenant_id: tenantId, name: 'Test' } as any, 'u1');
+    expect(mockPrisma.assessments.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ max_marks: 100, status: 'draft' }),
+      }),
+    );
+  });
+
+  it('findGrades should query grades by assessment and tenant', async () => {
+    mockPrisma.grades.findMany.mockResolvedValue([]);
+    await service.findGrades('a1', tenantId);
+    expect(mockPrisma.grades.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { assessment_id: 'a1', tenant_id: tenantId },
+      }),
+    );
+  });
+
+  it('updateStatus should throw NotFoundException for missing assessment', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue(null);
+    await expect(service.updateStatus('a1', tenantId, 'verified', 'u1')).rejects.toThrow(NotFoundException);
+  });
+
+  it('updateStatus should set workflow_status for verified status', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+    mockPrisma.assessments.update.mockResolvedValue({ id: 'a1', status: 'verified' });
+    await service.updateStatus('a1', tenantId, 'verified', 'u1');
+    expect(mockPrisma.assessments.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'verified', workflow_status: 'verified' }),
+      }),
+    );
+  });
+
+  it('updateStatus should not set workflow_status for draft status', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+    mockPrisma.assessments.update.mockResolvedValue({ id: 'a1' });
+    await service.updateStatus('a1', tenantId, 'draft', 'u1');
+    const callData = mockPrisma.assessments.update.mock.calls[0][0].data;
+    expect(callData.workflow_status).toBeUndefined();
+  });
+
+  it('update should throw BadRequestException for verified assessment', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({ id: 'a1', status: 'verified' });
+    await expect(service.update('a1', tenantId, { name: 'Updated' } as any)).rejects.toThrow(BadRequestException);
+  });
 });

@@ -946,4 +946,11 @@ describe('PlatformService', () => {
       expect(result).toEqual([]);
     });
   });
+
+  describe('instance', () => {
+    it('should be defined', () => {
+      expect(service).toBeDefined();
+    });
+  });
+
 });

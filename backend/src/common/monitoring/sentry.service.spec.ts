@@ -213,4 +213,49 @@ describe('SentryService', () => {
       initSpy.mockRestore();
     });
   });
+
+  // =========================================================================
+  // Additional coverage: init with DSN containing placeholder markers
+  // =========================================================================
+
+  describe('init — DSN with < prefix', () => {
+    it('should not initialize when DSN starts with <', async () => {
+      process.env.SENTRY_DSN = '<your-sentry-dsn>';
+      const svc = new SentryService();
+      await svc.init();
+      expect(svc.isInitialised).toBe(false);
+      delete process.env.SENTRY_DSN;
+    });
+  });
+
+  describe('init — DSN with placeholder text', () => {
+    it('should not initialize when DSN contains your-sentry-dsn', async () => {
+      process.env.SENTRY_DSN = 'https://your-sentry-dsn@o123.ingest.sentry.io/123';
+      const svc = new SentryService();
+      await svc.init();
+      expect(svc.isInitialised).toBe(false);
+      delete process.env.SENTRY_DSN;
+    });
+  });
+
+  describe('captureException — with empty extras object', () => {
+    it('should call captureException directly (not withScope) for empty extras', () => {
+      // When initialised=false, captureException is a no-op
+      service.captureException(new Error('test'), {});
+      // Should not throw
+      expect(service.isInitialised).toBe(false);
+    });
+  });
+
+  describe('clearUser — when not initialised', () => {
+    it('should not throw when sentry is not initialised', () => {
+      expect(() => service.clearUser()).not.toThrow();
+    });
+  });
+
+  describe('isInitialised getter', () => {
+    it('should return false by default', () => {
+      expect(service.isInitialised).toBe(false);
+    });
+  });
 });

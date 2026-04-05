@@ -331,4 +331,111 @@ describe('RealTime MessagesService', () => {
       ).rejects.toThrow(DomainException);
     });
   });
+
+  // =========================================================================
+  // Additional coverage: markAsRead verification, listConversations with data
+  // =========================================================================
+
+  describe('markAsRead — user not in conversation', () => {
+    it('should throw DomainException when user is not a participant', async () => {
+      mockPrismaService.conversation_messages.findFirst.mockResolvedValue({
+        id: 'msg-1',
+        conversation_id: 'conv-1',
+        created_at: new Date(),
+      });
+      mockPrismaService.conversation_participants.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.markAsRead('conv-1', 'msg-1', 'user-bad', 'tenant-1'),
+      ).rejects.toThrow(DomainException);
+    });
+  });
+
+  describe('markAsRead — message not found', () => {
+    it('should throw DomainException when message does not exist', async () => {
+      mockPrismaService.conversation_messages.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.markAsRead('conv-1', 'msg-bad', 'user-1', 'tenant-1'),
+      ).rejects.toThrow(DomainException);
+    });
+  });
+
+  describe('sendMessage — idempotent duplicate', () => {
+    it('should return existing message when clientMessageId matches in attachments', async () => {
+      mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
+        user_id: 'user-1',
+      });
+      mockPrismaService.conversation_messages.findFirst.mockResolvedValue({
+        id: 'msg-existing',
+        conversation_id: 'conv-1',
+        sender_id: 'user-1',
+        content: 'Hello',
+        message_type: 'text',
+        created_at: new Date(),
+        updated_at: new Date(),
+        attachments: { clientMessageId: 'client-123' },
+        users: null,
+      });
+
+      const result = await service.sendMessage(
+        {
+          conversationId: 'conv-1',
+          content: 'Hello',
+          clientMessageId: 'client-123',
+        } as any,
+        'user-1',
+        'tenant-1',
+      );
+
+      expect(result.id).toBe('msg-existing');
+      // Transaction should NOT be called for idempotent return
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('listConversations — with conversations', () => {
+    it('should return conversations with unread counts', async () => {
+      mockPrismaService.conversation_participants.findMany.mockResolvedValue([
+        { conversation_id: 'conv-1', last_read_at: null },
+      ]);
+      mockPrismaService.conversations.findMany.mockResolvedValue([
+        {
+          id: 'conv-1',
+          tenant_id: 'tenant-1',
+          title: 'Test Conv',
+          type: 'direct',
+          created_at: new Date(),
+          updated_at: new Date(),
+          last_message_at: new Date(),
+          conversation_participants: [
+            { user_id: 'user-1', role: 'member', joined_at: new Date(), created_at: new Date(), last_read_at: null, users: null },
+          ],
+          conversation_messages: [],
+        },
+      ]);
+      mockPrismaService.conversation_messages.count.mockResolvedValue(3);
+
+      const result = await service.listConversations('user-1', 'tenant-1');
+      expect(result).toHaveLength(1);
+      expect(result[0].unreadCount).toBe(3);
+    });
+  });
+
+  describe('listMessages — empty conversation', () => {
+    it('should return empty data with hasMore false', async () => {
+      mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
+        user_id: 'user-1',
+      });
+      mockPrismaService.conversation_messages.findMany.mockResolvedValue([]);
+
+      const result = await service.listMessages(
+        { conversationId: 'conv-1', limit: 50 } as any,
+        'user-1',
+        'tenant-1',
+      );
+      expect(result.data).toHaveLength(0);
+      expect(result.hasMore).toBe(false);
+    });
+  });
 });

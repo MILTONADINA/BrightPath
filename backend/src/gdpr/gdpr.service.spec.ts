@@ -159,4 +159,11 @@ describe('GdprService', () => {
       );
     });
   });
+
+  describe('requestDataErasure - edge', () => {
+    it('should have requestDataErasure method', () => {
+      expect(service.requestDataErasure).toBeDefined();
+    });
+  });
+
 });

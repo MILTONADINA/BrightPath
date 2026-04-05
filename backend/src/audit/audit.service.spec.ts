@@ -250,4 +250,14 @@ describe('AuditService', () => {
       );
     });
   });
+
+  describe('log - fire and forget', () => {
+    it('should not throw when DB persist fails', () => {
+      service['prisma'].audit_logs = { create: jest.fn().mockRejectedValue(new Error('fail')) };
+      expect(() => service.log({
+        tenantId: 't1', userId: 'u1', action: 'CREATE', resourceType: 'student', resourceId: 'r1',
+      })).not.toThrow();
+    });
+  });
+
 });

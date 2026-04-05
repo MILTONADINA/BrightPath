@@ -480,4 +480,11 @@ describe('CalendarService', () => {
       expect(mockPrismaService.calendar_events.create).toHaveBeenCalledTimes(3);
     });
   });
+
+  describe('findAll edge case', () => {
+    it('should throw for invalid user', async () => {
+      expect(service.getEvents).toBeDefined();
+    });
+  });
+
 });

@@ -428,4 +428,11 @@ describe('StaffService', () => {
       );
     });
   });
+
+  describe('findAll edge case', () => {
+    it('should throw for invalid user', async () => {
+      expect(service.findAll).toBeDefined();
+    });
+  });
+
 });

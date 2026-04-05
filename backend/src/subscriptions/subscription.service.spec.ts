@@ -206,4 +206,93 @@ describe('SubscriptionService', () => {
       ).resolves.not.toThrow();
     });
   });
+
+  // =========================================================================
+  // Additional coverage: dunning notifications, cancelled expiration, errors
+  // =========================================================================
+
+  describe('handleExpiration — cancelled subscriptions past period end', () => {
+    it('should expire cancelled subscriptions past period end', async () => {
+      prisma.tenant_subscription.updateMany
+        .mockResolvedValueOnce({ count: 0 })  // active → past_due
+        .mockResolvedValueOnce({ count: 0 })  // trial → expired
+        .mockResolvedValueOnce({ count: 2 }); // cancelled → expired
+      prisma.tenant_subscription.findMany.mockResolvedValue([]); // dunning
+
+      await service.handleExpiration();
+
+      expect(prisma.tenant_subscription.updateMany).toHaveBeenCalledTimes(3);
+    });
+  });
+
+  describe('handleExpiration — dunning reminder at 3 days', () => {
+    it('should send reminder notification at 3 days past due', async () => {
+      const threeDaysAgo = new Date(Date.now() - 4 * 24 * 60 * 60 * 1000);
+      prisma.tenant_subscription.updateMany
+        .mockResolvedValueOnce({ count: 0 })
+        .mockResolvedValueOnce({ count: 0 })
+        .mockResolvedValueOnce({ count: 0 });
+      prisma.tenant_subscription.findMany.mockResolvedValue([
+        { tenant_id: 't1', current_period_end: threeDaysAgo },
+      ]);
+      // Mock user_roles lookup for dunning notification
+      (prisma as any).user_roles = { findMany: jest.fn().mockResolvedValue([]) };
+
+      await service.handleExpiration();
+
+      // Should not suspend (only 4 days)
+      expect(prisma.tenant_subscription.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('handleExpiration — dunning warning at 7 days', () => {
+    it('should log warning at 7+ days past due', async () => {
+      const eightDaysAgo = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
+      prisma.tenant_subscription.updateMany
+        .mockResolvedValueOnce({ count: 0 })
+        .mockResolvedValueOnce({ count: 0 })
+        .mockResolvedValueOnce({ count: 0 });
+      prisma.tenant_subscription.findMany.mockResolvedValue([
+        { tenant_id: 't1', current_period_end: eightDaysAgo },
+      ]);
+      (prisma as any).user_roles = { findMany: jest.fn().mockResolvedValue([]) };
+
+      await service.handleExpiration();
+
+      // Should not suspend (only 8 days, threshold is 14)
+      expect(prisma.tenant_subscription.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('handleExpiration — error handling', () => {
+    it('should not throw when DB query fails', async () => {
+      prisma.tenant_subscription.updateMany.mockRejectedValue(new Error('DB down'));
+
+      await expect(service.handleExpiration()).resolves.not.toThrow();
+    });
+  });
+
+  describe('invalidateTenantCache — Redis error handling', () => {
+    it('should silently swallow Redis errors', async () => {
+      redis.isAvailable.mockReturnValue(true);
+      redis.del.mockRejectedValue(new Error('Redis error'));
+
+      await expect(service.invalidateTenantCache('tenant-1')).resolves.not.toThrow();
+    });
+  });
+
+  describe('checkSubscriptionStatus — cancel_at_period_end', () => {
+    it('should return cancelAtPeriodEnd from subscription', async () => {
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: SubscriptionStatus.ACTIVE,
+        plan_id: 'plan-1',
+        current_period_end: new Date(Date.now() + 86400000),
+        trial_ends_at: null,
+        cancel_at_period_end: true,
+      });
+
+      const result = await service.checkSubscriptionStatus('t1');
+      expect(result.cancelAtPeriodEnd).toBe(true);
+    });
+  });
 });

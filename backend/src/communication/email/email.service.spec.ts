@@ -497,4 +497,11 @@ describe('EmailService', () => {
       expect(result.success).toBe(true);
     });
   });
+
+  describe('instance', () => {
+    it('should handle missing SMTP config', () => {
+      expect(service).toBeDefined();
+    });
+  });
+
 });

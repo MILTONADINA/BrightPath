@@ -154,4 +154,12 @@ describe('AssetsController', () => {
       expect(result).toEqual({ total: 50 });
     });
   });
+
+  describe('maintenance methods', () => {
+    it('should have maintenance record methods', () => {
+      const methods = Object.getOwnPropertyNames(Object.getPrototypeOf(controller));
+      expect(methods.length).toBeGreaterThan(1);
+    });
+  });
+
 });

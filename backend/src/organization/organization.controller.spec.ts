@@ -77,4 +77,27 @@ describe('OrganizationController', () => {
       expect(await controller.initializeOrganization(user, dto)).toEqual({ tenantId: 't1' });
     });
   });
+
+  describe('getLocales', () => {
+    it('should return supported locales', () => {
+      const result = controller.getLocales();
+      expect(result).toBeInstanceOf(Array);
+      expect(result[0].locale_code).toBe('en');
+    });
+  });
+
+  describe('getCountryPresets', () => {
+    it('should return country presets', () => {
+      const result = controller.getCountryPresets();
+      expect(result[0].country_code).toBe('KE');
+    });
+  });
+
+  describe('getCurrentOrganization', () => {
+    it('should return null when no tenant_id', () => {
+      const result = controller.getCurrentOrganization({ sub: 'u1' });
+      expect(result).toBeNull();
+    });
+  });
+
 });

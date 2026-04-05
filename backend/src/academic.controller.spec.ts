@@ -240,4 +240,88 @@ describe('AcademicController', () => {
       expect(mockCoursesService.remove).toHaveBeenCalledWith('c-1', 'tenant-1');
     });
   });
+
+  // =========================================================================
+  // Additional coverage: untested endpoints
+  // =========================================================================
+
+  describe('removeTerm', () => {
+    it('should delegate to termsService.remove', () => {
+      mockTermsService.remove.mockResolvedValue({ count: 1 });
+      controller.removeTerm('t-1', mockReq);
+      expect(mockTermsService.remove).toHaveBeenCalledWith('t-1', 'tenant-1');
+    });
+  });
+
+  describe('findOneGradeLevel', () => {
+    it('should delegate to gradeLevelsService.findOne', () => {
+      mockGradeLevelsService.findOne.mockResolvedValue({ id: 'gl-1' });
+      controller.findOneGradeLevel('gl-1', mockReq);
+      expect(mockGradeLevelsService.findOne).toHaveBeenCalledWith('gl-1', 'tenant-1');
+    });
+  });
+
+  describe('updateGradeLevel', () => {
+    it('should delegate to gradeLevelsService.update', () => {
+      mockGradeLevelsService.update.mockResolvedValue({ id: 'gl-1' });
+      controller.updateGradeLevel('gl-1', { name: 'Updated' } as any, mockReq);
+      expect(mockGradeLevelsService.update).toHaveBeenCalledWith('gl-1', 'tenant-1', expect.any(Object));
+    });
+  });
+
+  describe('removeGradeLevel', () => {
+    it('should delegate to gradeLevelsService.remove', () => {
+      mockGradeLevelsService.remove.mockResolvedValue({ count: 1 });
+      controller.removeGradeLevel('gl-1', mockReq);
+      expect(mockGradeLevelsService.remove).toHaveBeenCalledWith('gl-1', 'tenant-1');
+    });
+  });
+
+  describe('findAllPrograms', () => {
+    it('should delegate to programsService.findAll', () => {
+      mockProgramsService.findAll.mockResolvedValue([]);
+      controller.findAllPrograms(mockReq);
+      expect(mockProgramsService.findAll).toHaveBeenCalledWith('user-1');
+    });
+  });
+
+  describe('findOneProgram', () => {
+    it('should delegate to programsService.findOne', () => {
+      mockProgramsService.findOne.mockResolvedValue({ id: 'p-1' });
+      controller.findOneProgram('p-1', mockReq);
+      expect(mockProgramsService.findOne).toHaveBeenCalledWith('p-1', 'tenant-1');
+    });
+  });
+
+  describe('updateProgram', () => {
+    it('should delegate to programsService.update', () => {
+      mockProgramsService.update.mockResolvedValue({ id: 'p-1' });
+      controller.updateProgram('p-1', { name: 'Updated' } as any, mockReq);
+      expect(mockProgramsService.update).toHaveBeenCalledWith('p-1', 'tenant-1', expect.any(Object));
+    });
+  });
+
+  describe('removeProgram', () => {
+    it('should delegate to programsService.remove', () => {
+      mockProgramsService.remove.mockResolvedValue({ count: 1 });
+      controller.removeProgram('p-1', mockReq);
+      expect(mockProgramsService.remove).toHaveBeenCalledWith('p-1', 'tenant-1');
+    });
+  });
+
+  describe('findOneCourse', () => {
+    it('should delegate to coursesService.findOne', () => {
+      mockCoursesService.findOne.mockResolvedValue({ id: 'c-1' });
+      controller.findOneCourse('c-1', mockReq);
+      expect(mockCoursesService.findOne).toHaveBeenCalledWith('c-1', 'tenant-1');
+    });
+  });
+
+  describe('updateTerm', () => {
+    it('should delegate to termsService.update', () => {
+      mockTermsService.update.mockResolvedValue({ id: 't-1' });
+      controller.updateTerm('t-1', { name: 'Updated' } as any, mockReq);
+      expect(mockTermsService.update).toHaveBeenCalledWith('t-1', 'tenant-1', expect.any(Object));
+    });
+  });
 });

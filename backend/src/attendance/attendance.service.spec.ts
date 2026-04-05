@@ -610,5 +610,25 @@ describe('AttendanceService', () => {
       expect(result[0].absent).toBe(1);
       expect(result[0].attendanceRate).toBe(50);
     });
+
+    it('should default to 7 days when days param not provided', async () => {
+      mockUserProfile('tenant-1');
+      mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
+
+      const result = await service.getTrends('user-1');
+
+      expect(result).toHaveLength(7);
+    });
+
+    it('should return 0 attendance rate for days with no records', async () => {
+      mockUserProfile('tenant-1');
+      mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
+
+      const result = await service.getTrends('user-1', 2);
+
+      expect(result[0].attendanceRate).toBe(0);
+      expect(result[0].present).toBe(0);
+      expect(result[0].absent).toBe(0);
+    });
   });
 });

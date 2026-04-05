@@ -401,4 +401,19 @@ describe('ClassesService', () => {
       expect(result).toBeNull();
     });
   });
+
+  describe('getStudentCount', () => {
+    it('should return count from raw query', async () => {
+      service['prisma'].$queryRaw = jest.fn().mockResolvedValue([{ count: 15 }]);
+      const result = await service.getStudentCount('c1', 't1');
+      expect(result).toBe(15);
+    });
+
+    it('should return 0 on error', async () => {
+      service['prisma'].$queryRaw = jest.fn().mockRejectedValue(new Error('fail'));
+      const result = await service.getStudentCount('c1', 't1');
+      expect(result).toBe(0);
+    });
+  });
+
 });

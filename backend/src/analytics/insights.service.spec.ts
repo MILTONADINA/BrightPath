@@ -485,4 +485,12 @@ describe('InsightsService', () => {
       expect(result).toBe(true);
     });
   });
+
+  describe('rate limiting', () => {
+    it('should allow first request', () => {
+      const result = service['checkRateLimit']('t-new');
+      expect(result).toBe(true);
+    });
+  });
+
 });

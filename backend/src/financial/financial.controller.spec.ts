@@ -118,4 +118,28 @@ describe('FinancialController', () => {
       expect(result).toEqual({ total: 100000 });
     });
   });
+
+  describe('findOneInvoice', () => {
+    it('should return invoice by id', async () => {
+      mockFinancialService.findOneInvoice = jest.fn().mockResolvedValue({ id: 'inv-1' });
+      const result = await controller.findOneInvoice(req, 'inv-1');
+      expect(result).toEqual({ id: 'inv-1' });
+    });
+  });
+
+  describe('updateInvoice', () => {
+    it('should update invoice', async () => {
+      mockFinancialService.updateInvoice = jest.fn().mockResolvedValue({ updated: true });
+      const result = await controller.updateInvoice(req, 'inv-1', { status: 'paid' });
+      expect(mockFinancialService.updateInvoice).toHaveBeenCalled();
+    });
+  });
+
+  describe('findAllPayments', () => {
+    it('should list payments', async () => {
+      mockFinancialService.findAllPayments = jest.fn().mockResolvedValue([]);
+      const result = await controller.findAllPayments(req);
+      expect(mockFinancialService.findAllPayments).toHaveBeenCalled();
+    });
+  });
 });

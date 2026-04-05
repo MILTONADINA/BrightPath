@@ -506,4 +506,11 @@ describe('EntitlementsService', () => {
       });
     });
   });
+
+  describe('instance', () => {
+    it('should be properly defined', () => {
+      expect(service).toBeDefined();
+    });
+  });
+
 });

@@ -674,4 +674,11 @@ describe('SecurityService', () => {
       );
     });
   });
+
+  describe('instance', () => {
+    it('should be defined', () => {
+      expect(service).toBeDefined();
+    });
+  });
+
 });

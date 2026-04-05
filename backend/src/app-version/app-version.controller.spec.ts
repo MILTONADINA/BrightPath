@@ -22,4 +22,10 @@ describe('AppVersionController', () => {
   it('should be defined', () => {
     expect(controller).toBeDefined();
   });
+
+  it('should have version check methods', () => {
+    const methods = Object.getOwnPropertyNames(Object.getPrototypeOf(controller));
+    expect(methods.length).toBeGreaterThan(1);
+  });
+
 });

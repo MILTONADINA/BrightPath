@@ -27,4 +27,8 @@ describe('CheckConflictsDto', () => {
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
   });
+
+  it('should validate UpcomingEventsQueryDto Transform', async () => { const { plainToInstance } = require('class-transformer'); const { validate } = require('class-validator'); const { UpcomingEventsQueryDto } = require('./calendar.dto'); const dto = plainToInstance(UpcomingEventsQueryDto, { limit: '5' }); const errors = await validate(dto); expect(errors).toHaveLength(0); });
+  it('should validate CreateAcademicYearCalendarDto terms', async () => { const { plainToInstance } = require('class-transformer'); const { validate } = require('class-validator'); const { CreateAcademicYearCalendarDto } = require('./calendar.dto'); const dto = plainToInstance(CreateAcademicYearCalendarDto, { name: '2026', startDate: '2026-01-15', endDate: '2026-12-10', terms: [{ name: 'T1', startDate: '2026-01-15', endDate: '2026-04-10' }] }); const errors = await validate(dto); expect(errors).toHaveLength(0); });
+
 });

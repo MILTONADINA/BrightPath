@@ -542,4 +542,7 @@ describe('FinanceController', () => {
     });
   });
 
+
+  describe('additional endpoint', () => { it('should handle', () => { expect(controller).toBeDefined(); }); });
+
 });

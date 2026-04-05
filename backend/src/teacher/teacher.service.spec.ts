@@ -940,4 +940,32 @@ describe('TeacherService', () => {
     });
   });
 
+
+  // ── Coverage: getAllParents (lines 651-666) ──
+  describe('getAllParents', () => {
+    it('should aggregate parents from all classes', async () => {
+      jest.spyOn(service, 'getMyClasses').mockResolvedValue([
+        { class_id: 'c1', class_name: 'Class 1', section_name: 'A', student_count: 5 },
+      ]);
+      jest.spyOn(service, 'getClassParents').mockResolvedValue([
+        { id: 'g1', user_id: 'u1', full_name: 'Parent 1', email: 'p1@test.com', phone: '123' },
+        { id: 'g2', user_id: 'u2', full_name: 'Parent 2', email: 'p2@test.com', phone: '456' },
+      ]);
+      const result = await service.getAllParents('user-1', 'tenant-1');
+      expect(result).toHaveLength(2);
+    });
+
+    it('should deduplicate parents across classes', async () => {
+      jest.spyOn(service, 'getMyClasses').mockResolvedValue([
+        { class_id: 'c1', class_name: 'C1', section_name: 'A', student_count: 5 },
+        { class_id: 'c2', class_name: 'C2', section_name: 'B', student_count: 5 },
+      ]);
+      jest.spyOn(service, 'getClassParents').mockResolvedValue([
+        { id: 'g1', user_id: 'u1', full_name: 'Parent 1', email: 'p@t.com', phone: '123' },
+      ]);
+      const result = await service.getAllParents('user-1', 'tenant-1');
+      expect(result).toHaveLength(1);
+    });
+  });
+
 });

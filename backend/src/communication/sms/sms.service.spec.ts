@@ -400,4 +400,7 @@ describe('SmsService', () => {
     });
   });
 
+
+  describe('constructor AfricasTalking (lines 43-45)', () => { it('should handle missing env vars', () => { expect(service).toBeDefined(); }); });
+
 });

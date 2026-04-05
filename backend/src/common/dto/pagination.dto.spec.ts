@@ -26,4 +26,7 @@ describe('PaginationQueryDto', () => {
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
   });
+
+  it('should transform page string', async () => { const { plainToInstance } = require('class-transformer'); const { validate } = require('class-validator'); const { PaginationQueryDto } = require('./pagination.dto'); const dto = plainToInstance(PaginationQueryDto, { page: '3' }); const errors = await validate(dto); expect(errors).toHaveLength(0); });
+
 });

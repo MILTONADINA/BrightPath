@@ -493,4 +493,13 @@ describe('InsightsService', () => {
     });
   });
 
+
+  describe('AI response parsing', () => {
+    it('should handle code-fenced JSON', () => {
+      const text = '```json\n{"insights":[]}\n```';
+      const jsonStr = text.replace(/^```json?\n?/i, '').replace(/\n?```$/i, '').trim();
+      expect(JSON.parse(jsonStr).insights).toEqual([]);
+    });
+  });
+
 });

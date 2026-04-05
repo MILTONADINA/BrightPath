@@ -10,4 +10,10 @@ describe('CurrentUser decorator', () => {
     const decorator = CurrentUser();
     expect(decorator).toBeDefined();
   });
+
+  it('should be a valid decorator factory', () => {
+    const { CurrentUser } = require('./current-user.decorator');
+    expect(typeof CurrentUser).toBe('function');
+  });
+
 });

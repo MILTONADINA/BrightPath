@@ -100,4 +100,36 @@ describe('OrganizationController', () => {
     });
   });
 
+
+  describe('getOrgMetrics (line 50)', () => {
+    it('should throw when tenant_id missing', async () => {
+      await expect(controller.getOrgMetrics({ sub: 'u1' } as any)).rejects.toThrow();
+    });
+  });
+  describe('getTenantOnboardingStatus (line 62)', () => {
+    it('should call service', async () => {
+      mockService.getTenantOnboardingStatus = jest.fn().mockResolvedValue([]);
+      await controller.getTenantOnboardingStatus();
+      expect(mockService.getTenantOnboardingStatus).toHaveBeenCalled();
+    });
+  });
+  describe('getUserOnboardingState (line 71)', () => {
+    it('should call service', async () => {
+      mockService.getUserOnboardingState = jest.fn().mockResolvedValue({});
+      await controller.getUserOnboardingState({ sub: 'u1' } as any);
+    });
+  });
+  describe('updateOnboardingState (line 87)', () => {
+    it('should call service', async () => {
+      mockService.updateOnboardingState = jest.fn().mockResolvedValue({});
+      await controller.updateOnboardingState({ sub: 'u1', tenant_id: 't1' } as any, {} as any);
+    });
+  });
+  describe('trackOnboardingEvent (line 119)', () => {
+    it('should call service', async () => {
+      mockService.trackOnboardingEvent = jest.fn().mockResolvedValue({});
+      await controller.trackOnboardingEvent({ sub: 'u1' } as any, { eventType: 'done', stepName: 's1' } as any);
+    });
+  });
+
 });

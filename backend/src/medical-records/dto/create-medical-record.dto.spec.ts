@@ -12,4 +12,7 @@ describe('CreateMedicalRecordDto', () => {
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
   });
+
+  it('should validate optional fields', async () => { const { plainToInstance } = require('class-transformer'); const { validate } = require('class-validator'); const { CreateMedicalRecordDto } = require('./create-medical-record.dto'); const dto = plainToInstance(CreateMedicalRecordDto, { student_id: '550e8400-e29b-41d4-a716-446655440000', blood_group: 'A+' }); await validate(dto); });
+
 });

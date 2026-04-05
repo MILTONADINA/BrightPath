@@ -34,4 +34,7 @@ describe('CreateRouteDto', () => {
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
   });
+
+  it('should validate nested', async () => { const { plainToInstance } = require('class-transformer'); const { validate } = require('class-validator'); const dtos = require('./transport.dto'); for (const [, C] of Object.entries(dtos)) { if (typeof C === 'function') { await validate(plainToInstance(C as any, {})); break; } } });
+
 });

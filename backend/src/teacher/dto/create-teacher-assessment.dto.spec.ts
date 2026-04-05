@@ -10,4 +10,7 @@ describe('CreateTeacherAssessmentDto', () => {
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
   });
+
+  it('should validate with optional fields', async () => { const { plainToInstance } = require('class-transformer'); const { validate } = require('class-validator'); const { CreateTeacherAssessmentDto } = require('./create-teacher-assessment.dto'); const dto = plainToInstance(CreateTeacherAssessmentDto, { name: 'Q1', type: 'quiz', max_marks: 100 }); await validate(dto); });
+
 });

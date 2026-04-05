@@ -382,4 +382,7 @@ describe('ReportCardsService', () => {
     });
   });
 
+
+  describe('PDF catch block (line 315)', () => { it('should reject on error', async () => { mockPrismaService.students.findFirst.mockResolvedValue(null); await expect(service.generateReportCard('bad', 't1', 'tn1')).rejects.toThrow(); }); });
+
 });

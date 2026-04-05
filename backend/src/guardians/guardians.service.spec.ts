@@ -372,4 +372,7 @@ describe('GuardiansService', () => {
       );
     });
   });
+
+  describe('linkToStudent not found (line 157)', () => { it('should throw', async () => { jest.spyOn(service, 'findOne').mockResolvedValue(null); await expect(service.linkToStudent({ guardian_id: 'g1', student_id: 's1', tenant_id: 't1', relationship: 'parent' })).rejects.toThrow(); }); });
+
 });

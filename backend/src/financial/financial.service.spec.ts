@@ -58,4 +58,954 @@ describe('FinancialService', () => {
   it('should be defined', () => {
     expect(service).toBeDefined();
   });
+
+  // ===========================================================================
+  // FEE STRUCTURES
+  // ===========================================================================
+
+  describe('createFeeStructure', () => {
+    it('should create a fee structure with all fields', async () => {
+      const created = { id: 'fs-1', tenant_id: 't1', name: 'Tuition' };
+      mockPrismaService.fee_structures.create.mockResolvedValue(created);
+
+      const result = await service.createFeeStructure('t1', {
+        academic_year_id: 'ay-1',
+        name: 'Tuition',
+        category: 'tuition',
+        amount: 50000,
+        billing_frequency: 'termly',
+        grade_level_id: 'gl-1',
+        is_mandatory: true,
+        is_active: true,
+      });
+
+      expect(result).toEqual(created);
+      expect(mockPrismaService.fee_structures.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 't1',
+          name: 'Tuition',
+          category: 'tuition',
+          amount: 50000,
+          billing_frequency: 'termly',
+          grade_level_id: 'gl-1',
+          is_mandatory: true,
+          is_active: true,
+          academic_year_id: 'ay-1',
+        }),
+      });
+    });
+
+    it('should default billing_frequency to empty string when not provided', async () => {
+      mockPrismaService.fee_structures.create.mockResolvedValue({ id: 'fs-2' });
+
+      await service.createFeeStructure('t1', {
+        academic_year_id: 'ay-1',
+        name: 'Lab Fee',
+        category: 'lab',
+        amount: 5000,
+      });
+
+      expect(mockPrismaService.fee_structures.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          billing_frequency: '',
+          is_mandatory: true,
+          is_active: true,
+        }),
+      });
+    });
+
+    it('should respect is_mandatory=false', async () => {
+      mockPrismaService.fee_structures.create.mockResolvedValue({ id: 'fs-3' });
+
+      await service.createFeeStructure('t1', {
+        academic_year_id: 'ay-1',
+        name: 'Sports Fee',
+        category: 'sports',
+        amount: 2000,
+        is_mandatory: false,
+        is_active: false,
+      });
+
+      expect(mockPrismaService.fee_structures.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          is_mandatory: false,
+          is_active: false,
+        }),
+      });
+    });
+  });
+
+  describe('findAllFeeStructures', () => {
+    it('should return active fee structures for a tenant', async () => {
+      const structures = [{ id: 'fs-1' }, { id: 'fs-2' }];
+      mockPrismaService.fee_structures.findMany.mockResolvedValue(structures);
+
+      const result = await service.findAllFeeStructures('t1');
+
+      expect(result).toEqual(structures);
+      expect(mockPrismaService.fee_structures.findMany).toHaveBeenCalledWith({
+        where: { tenant_id: 't1', is_active: true },
+        take: 100,
+        orderBy: { created_at: 'desc' },
+        include: { grade_levels: true, academic_years: true },
+      });
+    });
+  });
+
+  describe('updateFeeStructure', () => {
+    it('should update fee structure scoped by tenant', async () => {
+      mockPrismaService.fee_structures.updateMany = jest.fn().mockResolvedValue({ count: 1 });
+
+      await service.updateFeeStructure('t1', 'fs-1', { name: 'Updated' });
+
+      expect(mockPrismaService.fee_structures.updateMany).toHaveBeenCalledWith({
+        where: { id: 'fs-1', tenant_id: 't1' },
+        data: expect.objectContaining({ name: 'Updated', updated_at: expect.any(Date) }),
+      });
+    });
+  });
+
+  describe('deleteFeeStructure', () => {
+    it('should soft-delete by setting is_active to false', async () => {
+      mockPrismaService.fee_structures.updateMany = jest.fn().mockResolvedValue({ count: 1 });
+
+      await service.deleteFeeStructure('t1', 'fs-1');
+
+      expect(mockPrismaService.fee_structures.updateMany).toHaveBeenCalledWith({
+        where: { id: 'fs-1', tenant_id: 't1' },
+        data: { is_active: false, updated_at: expect.any(Date) },
+      });
+    });
+  });
+
+  // ===========================================================================
+  // INVOICES
+  // ===========================================================================
+
+  describe('createInvoice', () => {
+    it('should create an invoice with items and calculate total', async () => {
+      const items = [
+        { description: 'Tuition', quantity: 1, unit_price: 50000, fee_structure_id: 'fs-1' },
+        { description: 'Lab Fee', quantity: 2, unit_price: 2500 },
+      ];
+      const invoiceResult = { id: 'inv-1', total_amount: 55000, invoiceItems: items };
+      mockPrismaService.invoices.create.mockResolvedValue(invoiceResult);
+
+      const result = await service.createInvoice('t1', 'user-1', {
+        student_id: 'stu-1',
+        academic_year_id: 'ay-1',
+        term_id: 'term-1',
+        due_date: '2026-06-01',
+        items,
+      });
+
+      expect(result).toEqual(invoiceResult);
+      expect(mockPrismaService.invoices.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 't1',
+          student_id: 'stu-1',
+          total_amount: 55000,
+          balance: 55000,
+          status: 'issued',
+          created_by: 'user-1',
+          invoiceItems: {
+            create: expect.arrayContaining([
+              expect.objectContaining({
+                tenant_id: 't1',
+                description: 'Tuition',
+                quantity: 1,
+                unit_price: 50000,
+                amount: 50000,
+              }),
+            ]),
+          },
+        }),
+        include: { invoiceItems: true },
+      });
+    });
+
+    it('should handle empty items array with zero total', async () => {
+      mockPrismaService.invoices.create.mockResolvedValue({ id: 'inv-2', total_amount: 0 });
+
+      await service.createInvoice('t1', 'user-1', {
+        student_id: 'stu-1',
+        academic_year_id: 'ay-1',
+        term_id: 'term-1',
+        due_date: '2026-06-01',
+      });
+
+      expect(mockPrismaService.invoices.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          total_amount: 0,
+          balance: 0,
+          invoiceItems: { create: [] },
+        }),
+        include: { invoiceItems: true },
+      });
+    });
+  });
+
+  describe('findAllInvoices', () => {
+    it('should return invoices for a tenant with no filters', async () => {
+      const invoices = [{ id: 'inv-1' }];
+      mockPrismaService.invoices.findMany.mockResolvedValue(invoices);
+
+      const result = await service.findAllInvoices('t1', {});
+
+      expect(result).toEqual(invoices);
+      expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith({
+        where: { tenant_id: 't1' },
+        take: 100,
+        orderBy: { created_at: 'desc' },
+        include: {
+          students: { include: { profiles: true } },
+          invoiceItems: true,
+        },
+      });
+    });
+
+    it('should filter by studentId and status', async () => {
+      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+
+      await service.findAllInvoices('t1', { studentId: 'stu-1', status: 'paid' });
+
+      expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith({
+        where: { tenant_id: 't1', student_id: 'stu-1', status: 'paid' },
+        take: 100,
+        orderBy: { created_at: 'desc' },
+        include: expect.any(Object),
+      });
+    });
+  });
+
+  describe('findOneInvoice', () => {
+    it('should find a single invoice by id and tenant', async () => {
+      const inv = { id: 'inv-1', tenant_id: 't1' };
+      mockPrismaService.invoices.findFirst.mockResolvedValue(inv);
+
+      const result = await service.findOneInvoice('t1', 'inv-1');
+
+      expect(result).toEqual(inv);
+      expect(mockPrismaService.invoices.findFirst).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: 't1' },
+        include: {
+          students: { include: { profiles: true } },
+          invoiceItems: true,
+        },
+      });
+    });
+  });
+
+  describe('updateInvoice', () => {
+    it('should update invoice scoped by tenant', async () => {
+      mockPrismaService.invoices.updateMany = jest.fn().mockResolvedValue({ count: 1 });
+
+      await service.updateInvoice('t1', 'inv-1', { status: 'paid' });
+
+      expect(mockPrismaService.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: 't1' },
+        data: expect.objectContaining({ status: 'paid', updated_at: expect.any(Date) }),
+      });
+    });
+  });
+
+  // ===========================================================================
+  // PAYMENTS
+  // ===========================================================================
+
+  describe('recordPayment', () => {
+    it('should create a payment without invoice linkage', async () => {
+      const paymentResult = { id: 'pay-1', amount: 10000 };
+      const mockTx = {
+        payments: { create: jest.fn().mockResolvedValue(paymentResult) },
+        invoices: { findFirst: jest.fn(), update: jest.fn() },
+      };
+      mockPrismaService.invoices.findFirst = jest.fn();
+      (mockPrismaService as any).$transaction = jest.fn((cb: Function) => cb(mockTx));
+
+      const result = await service.recordPayment('t1', 'user-1', {
+        student_id: 'stu-1',
+        amount: 10000,
+        payment_method: 'cash',
+        payment_date: '2026-04-01',
+      });
+
+      expect(result).toEqual(paymentResult);
+      expect(mockTx.payments.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 't1',
+          amount: 10000,
+          payment_method: 'cash',
+          status: 'completed',
+          processed_by: 'user-1',
+        }),
+      });
+      expect(mockTx.invoices.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('should update invoice balance when invoice_id provided and fully paid', async () => {
+      const paymentResult = { id: 'pay-2', amount: 50000 };
+      const invoice = { id: 'inv-1', amount_paid: 0, total_amount: 50000 };
+      const mockTx = {
+        payments: { create: jest.fn().mockResolvedValue(paymentResult) },
+        invoices: {
+          findFirst: jest.fn().mockResolvedValue(invoice),
+          update: jest.fn().mockResolvedValue({}),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((cb: Function) => cb(mockTx));
+
+      await service.recordPayment('t1', 'user-1', {
+        student_id: 'stu-1',
+        amount: 50000,
+        payment_method: 'mpesa',
+        payment_date: '2026-04-01',
+        invoice_id: 'inv-1',
+      });
+
+      expect(mockTx.invoices.update).toHaveBeenCalledWith({
+        where: { id: 'inv-1' },
+        data: { amount_paid: 50000, status: 'paid' },
+      });
+    });
+
+    it('should set invoice status to partial when not fully paid', async () => {
+      const paymentResult = { id: 'pay-3', amount: 10000 };
+      const invoice = { id: 'inv-1', amount_paid: 0, total_amount: 50000 };
+      const mockTx = {
+        payments: { create: jest.fn().mockResolvedValue(paymentResult) },
+        invoices: {
+          findFirst: jest.fn().mockResolvedValue(invoice),
+          update: jest.fn().mockResolvedValue({}),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((cb: Function) => cb(mockTx));
+
+      await service.recordPayment('t1', 'user-1', {
+        student_id: 'stu-1',
+        amount: 10000,
+        payment_method: 'cash',
+        payment_date: '2026-04-01',
+        invoice_id: 'inv-1',
+      });
+
+      expect(mockTx.invoices.update).toHaveBeenCalledWith({
+        where: { id: 'inv-1' },
+        data: { amount_paid: 10000, status: 'partial' },
+      });
+    });
+
+    it('should not update invoice if invoice not found', async () => {
+      const paymentResult = { id: 'pay-4' };
+      const mockTx = {
+        payments: { create: jest.fn().mockResolvedValue(paymentResult) },
+        invoices: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          update: jest.fn(),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((cb: Function) => cb(mockTx));
+
+      await service.recordPayment('t1', 'user-1', {
+        student_id: 'stu-1',
+        amount: 10000,
+        payment_method: 'cash',
+        payment_date: '2026-04-01',
+        invoice_id: 'inv-missing',
+      });
+
+      expect(mockTx.invoices.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('findAllPayments', () => {
+    it('should return payments for a tenant', async () => {
+      const payments = [{ id: 'pay-1' }];
+      mockPrismaService.payments.findMany.mockResolvedValue(payments);
+
+      const result = await service.findAllPayments('t1', {});
+
+      expect(result).toEqual(payments);
+      expect(mockPrismaService.payments.findMany).toHaveBeenCalledWith({
+        where: { tenant_id: 't1' },
+        take: 100,
+        orderBy: { payment_date: 'desc' },
+        include: {
+          students: { include: { profiles: true } },
+          invoices: true,
+        },
+      });
+    });
+
+    it('should filter by studentId', async () => {
+      mockPrismaService.payments.findMany.mockResolvedValue([]);
+
+      await service.findAllPayments('t1', { studentId: 'stu-1' });
+
+      expect(mockPrismaService.payments.findMany).toHaveBeenCalledWith({
+        where: { tenant_id: 't1', student_id: 'stu-1' },
+        take: 100,
+        orderBy: { payment_date: 'desc' },
+        include: expect.any(Object),
+      });
+    });
+  });
+
+  describe('getReceipt', () => {
+    it('should find a payment by id and tenant', async () => {
+      const receipt = { id: 'pay-1' };
+      mockPrismaService.payments.findMany.mockResolvedValue(receipt);
+      mockPrismaService.payments.findFirst = jest.fn().mockResolvedValue(receipt);
+
+      const result = await service.getReceipt('t1', 'pay-1');
+
+      expect(result).toEqual(receipt);
+    });
+  });
+
+  // ===========================================================================
+  // STATS
+  // ===========================================================================
+
+  describe('getFeeStats', () => {
+    it('should return aggregated fee statistics', async () => {
+      mockPrismaService.invoices.aggregate.mockResolvedValue({
+        _sum: { total_amount: 100000 },
+      });
+      mockPrismaService.payments.aggregate.mockResolvedValue({
+        _sum: { amount: 60000 },
+      });
+      mockPrismaService.invoices.groupBy = jest.fn().mockResolvedValue([
+        { status: 'paid', _count: { id: 5 } },
+        { status: 'issued', _count: { id: 3 } },
+        { status: 'overdue', _count: { id: 2 } },
+      ]);
+
+      const result = await service.getFeeStats('t1');
+
+      expect(result).toEqual({
+        totalInvoiced: 100000,
+        totalCollected: 60000,
+        totalPending: 40000,
+        totalInvoices: 10,
+        paidCount: 5,
+        pendingCount: 3,
+        overdueCount: 2,
+      });
+    });
+
+    it('should handle zero totals', async () => {
+      mockPrismaService.invoices.aggregate.mockResolvedValue({
+        _sum: { total_amount: null },
+      });
+      mockPrismaService.payments.aggregate.mockResolvedValue({
+        _sum: { amount: null },
+      });
+      mockPrismaService.invoices.groupBy = jest.fn().mockResolvedValue([]);
+
+      const result = await service.getFeeStats('t1');
+
+      expect(result).toEqual({
+        totalInvoiced: 0,
+        totalCollected: 0,
+        totalPending: 0,
+        totalInvoices: 0,
+        paidCount: 0,
+        pendingCount: 0,
+        overdueCount: 0,
+      });
+    });
+
+    it('should clamp totalPending to zero when collected exceeds invoiced', async () => {
+      mockPrismaService.invoices.aggregate.mockResolvedValue({
+        _sum: { total_amount: 50000 },
+      });
+      mockPrismaService.payments.aggregate.mockResolvedValue({
+        _sum: { amount: 60000 },
+      });
+      mockPrismaService.invoices.groupBy = jest.fn().mockResolvedValue([]);
+
+      const result = await service.getFeeStats('t1');
+
+      expect(result.totalPending).toBe(0);
+    });
+  });
+
+  // ===========================================================================
+  // M-PESA
+  // ===========================================================================
+
+  describe('initiateMpesaPayment', () => {
+    describe('simulation mode (no credentials)', () => {
+      it('should return a simulation response and create a pending payment', async () => {
+        mockPrismaService.payments.create.mockResolvedValue({ id: 'pay-sim' });
+
+        const result = await service.initiateMpesaPayment('t1', 'user-1', {
+          phone_number: '254712345678',
+          amount: 1000,
+          student_id: 'stu-1',
+          invoice_id: 'inv-1',
+        });
+
+        expect(result.success).toBe(true);
+        expect(result.simulation).toBe(true);
+        expect(result.checkout_request_id).toMatch(/^sim_/);
+        expect(result.message).toContain('simulated');
+
+        expect(mockPrismaService.payments.create).toHaveBeenCalledWith({
+          data: expect.objectContaining({
+            tenant_id: 't1',
+            amount: 1000,
+            payment_method: 'mpesa',
+            status: 'pending',
+            student_id: 'stu-1',
+            invoice_id: 'inv-1',
+            processed_by: 'user-1',
+          }),
+        });
+      });
+
+      it('should use default account_reference and transaction_desc', async () => {
+        mockPrismaService.payments.create.mockResolvedValue({ id: 'pay-sim2' });
+
+        const result = await service.initiateMpesaPayment('t1', 'user-1', {
+          phone_number: '254712345678',
+          amount: 500,
+          student_id: 'stu-1',
+        });
+
+        expect(result.success).toBe(true);
+        expect(result.simulation).toBe(true);
+      });
+    });
+
+    describe('live mode (with credentials)', () => {
+      let liveService: FinancialService;
+      let livePrisma: any;
+
+      beforeEach(async () => {
+        livePrisma = {
+          payments: { create: jest.fn().mockResolvedValue({ id: 'pay-live' }) },
+          invoices: { findFirst: jest.fn() },
+          fee_structures: { findMany: jest.fn(), create: jest.fn(), update: jest.fn() },
+          students: { findFirst: jest.fn() },
+        };
+
+        const module: TestingModule = await Test.createTestingModule({
+          providers: [
+            FinancialService,
+            { provide: PrismaService, useValue: livePrisma },
+            {
+              provide: ConfigService,
+              useValue: {
+                get: jest.fn((key: string) => {
+                  const config: Record<string, string> = {
+                    MPESA_CONSUMER_KEY: 'test-key',
+                    MPESA_CONSUMER_SECRET: 'test-secret',
+                    MPESA_PASSKEY: 'test-passkey',
+                    MPESA_SHORTCODE: '174379',
+                    MPESA_CALLBACK_URL: 'https://example.com/callback',
+                    MPESA_ENVIRONMENT: 'sandbox',
+                  };
+                  return config[key];
+                }),
+              },
+            },
+          ],
+        }).compile();
+
+        liveService = module.get<FinancialService>(FinancialService);
+      });
+
+      it('should call Daraja STK Push API and return success', async () => {
+        const mockOAuthResponse = {
+          ok: true,
+          json: jest.fn().mockResolvedValue({ access_token: 'mock-token' }),
+          text: jest.fn(),
+        };
+        const mockStkResponse = {
+          ok: true,
+          json: jest.fn().mockResolvedValue({
+            MerchantRequestID: 'merch-123',
+            CheckoutRequestID: 'checkout-456',
+            ResponseCode: '0',
+            ResponseDescription: 'Success',
+            CustomerMessage: 'Enter your PIN',
+          }),
+          text: jest.fn(),
+        };
+
+        const fetchSpy = jest
+          .spyOn(global, 'fetch')
+          .mockResolvedValueOnce(mockOAuthResponse as any)
+          .mockResolvedValueOnce(mockStkResponse as any);
+
+        const result = await liveService.initiateMpesaPayment('t1', 'user-1', {
+          phone_number: '254712345678',
+          amount: 1000,
+          student_id: 'stu-1',
+          account_reference: 'INV-001',
+          transaction_desc: 'Tuition Payment',
+        });
+
+        expect(result.success).toBe(true);
+        expect(result.simulation).toBe(false);
+        expect(result.checkout_request_id).toBe('checkout-456');
+        expect(result.merchant_request_id).toBe('merch-123');
+        expect(result.message).toBe('Enter your PIN');
+
+        expect(livePrisma.payments.create).toHaveBeenCalledWith({
+          data: expect.objectContaining({
+            payment_method: 'mpesa',
+            status: 'pending',
+            payment_reference: 'checkout-456',
+          }),
+        });
+
+        fetchSpy.mockRestore();
+      });
+
+      it('should throw when OAuth token request fails', async () => {
+        const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValueOnce({
+          ok: false,
+          status: 401,
+          text: jest.fn().mockResolvedValue('Unauthorized'),
+        } as any);
+
+        await expect(
+          liveService.initiateMpesaPayment('t1', 'user-1', {
+            phone_number: '254712345678',
+            amount: 1000,
+            student_id: 'stu-1',
+          }),
+        ).rejects.toThrow('M-Pesa OAuth token request failed (401): Unauthorized');
+
+        fetchSpy.mockRestore();
+      });
+
+      it('should throw when STK Push request fails', async () => {
+        const fetchSpy = jest
+          .spyOn(global, 'fetch')
+          .mockResolvedValueOnce({
+            ok: true,
+            json: jest.fn().mockResolvedValue({ access_token: 'token' }),
+          } as any)
+          .mockResolvedValueOnce({
+            ok: false,
+            status: 500,
+            text: jest.fn().mockResolvedValue('Server Error'),
+          } as any);
+
+        await expect(
+          liveService.initiateMpesaPayment('t1', 'user-1', {
+            phone_number: '254712345678',
+            amount: 1000,
+            student_id: 'stu-1',
+          }),
+        ).rejects.toThrow('M-Pesa STK Push request failed (500): Server Error');
+
+        fetchSpy.mockRestore();
+      });
+
+      it('should throw when STK Push ResponseCode is non-zero', async () => {
+        const fetchSpy = jest
+          .spyOn(global, 'fetch')
+          .mockResolvedValueOnce({
+            ok: true,
+            json: jest.fn().mockResolvedValue({ access_token: 'token' }),
+          } as any)
+          .mockResolvedValueOnce({
+            ok: true,
+            json: jest.fn().mockResolvedValue({
+              ResponseCode: '1',
+              ResponseDescription: 'Insufficient funds',
+            }),
+          } as any);
+
+        await expect(
+          liveService.initiateMpesaPayment('t1', 'user-1', {
+            phone_number: '254712345678',
+            amount: 1000,
+            student_id: 'stu-1',
+          }),
+        ).rejects.toThrow('M-Pesa STK Push rejected: Insufficient funds');
+
+        fetchSpy.mockRestore();
+      });
+    });
+  });
+
+  describe('checkMpesaStatus', () => {
+    it('should return NOT_FOUND when no payment matches', async () => {
+      mockPrismaService.payments.findFirst = jest.fn().mockResolvedValue(null);
+
+      const result = await service.checkMpesaStatus('t1', 'checkout-999');
+
+      expect(result).toEqual({ status: 'NOT_FOUND', checkoutRequestId: 'checkout-999' });
+    });
+
+    it('should return local payment state when no credentials (simulation)', async () => {
+      const payment = {
+        id: 'pay-1',
+        status: 'pending',
+        payment_reference: 'sim_abc',
+        amount: 1000,
+        currency: 'KES',
+        receipt_number: 'SIM-ABC',
+        updated_at: new Date('2026-04-01'),
+        metadata: null,
+        invoice_id: null,
+      };
+      mockPrismaService.payments.findFirst = jest.fn().mockResolvedValue(payment);
+
+      const result = await service.checkMpesaStatus('t1', 'sim_abc');
+
+      expect(result).toEqual({
+        id: 'pay-1',
+        status: 'pending',
+        checkoutRequestId: 'sim_abc',
+        amount: 1000,
+        currency: 'KES',
+        receipt_number: 'SIM-ABC',
+        updated_at: payment.updated_at,
+      });
+    });
+
+    describe('with live credentials', () => {
+      let liveService: FinancialService;
+      let livePrisma: any;
+
+      beforeEach(async () => {
+        livePrisma = {
+          payments: {
+            findFirst: jest.fn(),
+            create: jest.fn(),
+            update: jest.fn(),
+          },
+          invoices: { findFirst: jest.fn(), update: jest.fn() },
+          fee_structures: { findMany: jest.fn(), create: jest.fn(), update: jest.fn() },
+          students: { findFirst: jest.fn() },
+        };
+
+        const module: TestingModule = await Test.createTestingModule({
+          providers: [
+            FinancialService,
+            { provide: PrismaService, useValue: livePrisma },
+            {
+              provide: ConfigService,
+              useValue: {
+                get: jest.fn((key: string) => {
+                  const config: Record<string, string> = {
+                    MPESA_CONSUMER_KEY: 'test-key',
+                    MPESA_CONSUMER_SECRET: 'test-secret',
+                    MPESA_PASSKEY: 'test-passkey',
+                    MPESA_SHORTCODE: '174379',
+                    MPESA_ENVIRONMENT: 'sandbox',
+                  };
+                  return config[key];
+                }),
+              },
+            },
+          ],
+        }).compile();
+
+        liveService = module.get<FinancialService>(FinancialService);
+      });
+
+      it('should query Daraja and update payment to completed', async () => {
+        const payment = {
+          id: 'pay-1',
+          status: 'pending',
+          payment_reference: 'checkout-123',
+          amount: 1000,
+          currency: 'KES',
+          receipt_number: 'MPE-ABC',
+          updated_at: new Date(),
+          metadata: null,
+          invoice_id: null,
+        };
+        livePrisma.payments.findFirst.mockResolvedValue(payment);
+
+        const fetchSpy = jest
+          .spyOn(global, 'fetch')
+          .mockResolvedValueOnce({
+            ok: true,
+            json: jest.fn().mockResolvedValue({ access_token: 'token' }),
+          } as any)
+          .mockResolvedValueOnce({
+            ok: true,
+            json: jest.fn().mockResolvedValue({
+              ResultCode: '0',
+              ResultDesc: 'The service request is processed successfully.',
+            }),
+          } as any);
+
+        const result = await liveService.checkMpesaStatus('t1', 'checkout-123');
+
+        expect(result.status).toBe('completed');
+        expect(livePrisma.payments.update).toHaveBeenCalledWith({
+          where: { id: 'pay-1' },
+          data: expect.objectContaining({ status: 'completed' }),
+        });
+
+        fetchSpy.mockRestore();
+      });
+
+      it('should update invoice balance when payment completes with invoice_id', async () => {
+        const payment = {
+          id: 'pay-1',
+          status: 'pending',
+          payment_reference: 'checkout-123',
+          amount: 5000,
+          currency: 'KES',
+          receipt_number: 'MPE-ABC',
+          updated_at: new Date(),
+          metadata: null,
+          invoice_id: 'inv-1',
+        };
+        const invoice = { id: 'inv-1', amount_paid: 0, total_amount: 5000 };
+        livePrisma.payments.findFirst.mockResolvedValue(payment);
+        livePrisma.invoices.findFirst.mockResolvedValue(invoice);
+
+        const fetchSpy = jest
+          .spyOn(global, 'fetch')
+          .mockResolvedValueOnce({
+            ok: true,
+            json: jest.fn().mockResolvedValue({ access_token: 'token' }),
+          } as any)
+          .mockResolvedValueOnce({
+            ok: true,
+            json: jest.fn().mockResolvedValue({ ResultCode: '0', ResultDesc: 'OK' }),
+          } as any);
+
+        await liveService.checkMpesaStatus('t1', 'checkout-123');
+
+        expect(livePrisma.invoices.update).toHaveBeenCalledWith({
+          where: { id: 'inv-1' },
+          data: expect.objectContaining({ amount_paid: 5000, status: 'paid' }),
+        });
+
+        fetchSpy.mockRestore();
+      });
+
+      it('should set invoice to partial when not fully paid', async () => {
+        const payment = {
+          id: 'pay-1',
+          status: 'pending',
+          payment_reference: 'checkout-123',
+          amount: 2000,
+          currency: 'KES',
+          receipt_number: 'MPE-ABC',
+          updated_at: new Date(),
+          metadata: null,
+          invoice_id: 'inv-1',
+        };
+        const invoice = { id: 'inv-1', amount_paid: 0, total_amount: 10000 };
+        livePrisma.payments.findFirst.mockResolvedValue(payment);
+        livePrisma.invoices.findFirst.mockResolvedValue(invoice);
+
+        const fetchSpy = jest
+          .spyOn(global, 'fetch')
+          .mockResolvedValueOnce({
+            ok: true,
+            json: jest.fn().mockResolvedValue({ access_token: 'token' }),
+          } as any)
+          .mockResolvedValueOnce({
+            ok: true,
+            json: jest.fn().mockResolvedValue({ ResultCode: '0', ResultDesc: 'OK' }),
+          } as any);
+
+        await liveService.checkMpesaStatus('t1', 'checkout-123');
+
+        expect(livePrisma.invoices.update).toHaveBeenCalledWith({
+          where: { id: 'inv-1' },
+          data: expect.objectContaining({ amount_paid: 2000, status: 'partial' }),
+        });
+
+        fetchSpy.mockRestore();
+      });
+
+      it('should mark payment as failed when ResultCode is non-zero', async () => {
+        const payment = {
+          id: 'pay-1',
+          status: 'pending',
+          payment_reference: 'checkout-123',
+          amount: 1000,
+          currency: 'KES',
+          receipt_number: 'MPE-ABC',
+          updated_at: new Date(),
+          metadata: null,
+          invoice_id: null,
+        };
+        livePrisma.payments.findFirst.mockResolvedValue(payment);
+
+        const fetchSpy = jest
+          .spyOn(global, 'fetch')
+          .mockResolvedValueOnce({
+            ok: true,
+            json: jest.fn().mockResolvedValue({ access_token: 'token' }),
+          } as any)
+          .mockResolvedValueOnce({
+            ok: true,
+            json: jest.fn().mockResolvedValue({ ResultCode: '1032', ResultDesc: 'Cancelled' }),
+          } as any);
+
+        const result = await liveService.checkMpesaStatus('t1', 'checkout-123');
+
+        expect(result.status).toBe('failed');
+        expect(livePrisma.payments.update).toHaveBeenCalledWith({
+          where: { id: 'pay-1' },
+          data: expect.objectContaining({ status: 'failed' }),
+        });
+
+        fetchSpy.mockRestore();
+      });
+
+      it('should fall through to local state when Daraja query fails', async () => {
+        const payment = {
+          id: 'pay-1',
+          status: 'pending',
+          payment_reference: 'checkout-123',
+          amount: 1000,
+          currency: 'KES',
+          receipt_number: 'MPE-ABC',
+          updated_at: new Date(),
+          metadata: null,
+          invoice_id: null,
+        };
+        livePrisma.payments.findFirst.mockResolvedValue(payment);
+
+        const fetchSpy = jest
+          .spyOn(global, 'fetch')
+          .mockRejectedValueOnce(new Error('Network error'));
+
+        const result = await liveService.checkMpesaStatus('t1', 'checkout-123');
+
+        expect(result.status).toBe('pending');
+        expect(livePrisma.payments.update).not.toHaveBeenCalled();
+
+        fetchSpy.mockRestore();
+      });
+
+      it('should return local state when payment is already completed', async () => {
+        const payment = {
+          id: 'pay-1',
+          status: 'completed',
+          payment_reference: 'checkout-123',
+          amount: 1000,
+          currency: 'KES',
+          receipt_number: 'MPE-ABC',
+          updated_at: new Date(),
+          metadata: null,
+          invoice_id: null,
+        };
+        livePrisma.payments.findFirst.mockResolvedValue(payment);
+
+        const result = await liveService.checkMpesaStatus('t1', 'checkout-123');
+
+        expect(result.status).toBe('completed');
+        // Should NOT call fetch since payment is not pending
+      });
+    });
+  });
 });

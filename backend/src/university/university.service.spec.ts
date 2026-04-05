@@ -1,0 +1,628 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { UniversityService } from './university.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { NotFoundException, ConflictException } from '@nestjs/common';
+
+describe('UniversityService', () => {
+  let service: UniversityService;
+
+  const mockPrismaService = {
+    students: { count: jest.fn(), findMany: jest.fn() },
+    staff: { count: jest.fn(), findMany: jest.fn() },
+    faculties: {
+      count: jest.fn(),
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      deleteMany: jest.fn(),
+    },
+    departments: { count: jest.fn(), findMany: jest.fn() },
+    programs: { count: jest.fn() },
+    courses: { count: jest.fn(), findMany: jest.fn() },
+    organizations: { findFirst: jest.fn() },
+    announcements: { findMany: jest.fn() },
+    course_sections: { findMany: jest.fn() },
+    course_enrollments: { count: jest.fn() },
+    timetable_entries: { count: jest.fn() },
+    student_enrollments: { count: jest.fn() },
+    transcript_requests: { count: jest.fn(), findMany: jest.fn() },
+    research_projects: { count: jest.fn(), findMany: jest.fn() },
+    thesis_submissions: { count: jest.fn(), findMany: jest.fn() },
+    academic_departments: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      deleteMany: jest.fn(),
+    },
+    academic_programs: { count: jest.fn() },
+    university_courses: { count: jest.fn() },
+    profiles: { findUnique: jest.fn() },
+  };
+
+  const TENANT = 'tenant-1';
+  const ID = 'uuid-1';
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        UniversityService,
+        { provide: PrismaService, useValue: mockPrismaService },
+      ],
+    }).compile();
+
+    service = module.get<UniversityService>(UniversityService);
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
+
+  // =========================================================================
+  // getFaculties
+  // =========================================================================
+  describe('getFaculties', () => {
+    it('should return mapped faculties with dean info', async () => {
+      const raw = [
+        {
+          id: '1',
+          faculty_name: 'Engineering',
+          faculty_code: 'ENG',
+          is_active: true,
+          dean_id: 'd1',
+          description: 'desc',
+          established_year: 2000,
+          created_at: new Date(),
+          updated_at: new Date(),
+          staff: { users: { first_name: 'John', last_name: 'Doe' } },
+        },
+      ];
+      mockPrismaService.faculties.findMany.mockResolvedValue(raw);
+
+      const result = await service.getFaculties(TENANT);
+
+      expect(result).toHaveLength(1);
+      expect(result[0].name).toBe('Engineering');
+      expect(result[0].code).toBe('ENG');
+      expect(result[0].dean).toEqual({ first_name: 'John', last_name: 'Doe' });
+    });
+
+    it('should return null dean when staff.users is absent', async () => {
+      const raw = [
+        {
+          id: '1',
+          faculty_name: 'Arts',
+          faculty_code: 'ART',
+          is_active: true,
+          dean_id: null,
+          description: null,
+          established_year: null,
+          created_at: new Date(),
+          updated_at: new Date(),
+          staff: null,
+        },
+      ];
+      mockPrismaService.faculties.findMany.mockResolvedValue(raw);
+
+      const result = await service.getFaculties(TENANT);
+
+      expect(result[0].dean).toBeNull();
+    });
+  });
+
+  // =========================================================================
+  // createFaculty
+  // =========================================================================
+  describe('createFaculty', () => {
+    const dto = {
+      faculty_name: ' Engineering ',
+      faculty_code: 'ENG',
+      dean_id: 'dean-1',
+      description: ' Some desc ',
+      established_year: 2005,
+    };
+
+    it('should create a faculty successfully', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValue({ id: 'org-1' });
+      mockPrismaService.faculties.findFirst.mockResolvedValue(null); // no dup
+      const created = {
+        id: 'new-1',
+        faculty_name: 'Engineering',
+        faculty_code: 'ENG',
+        is_active: true,
+        dean_id: 'dean-1',
+        description: 'Some desc',
+        established_year: 2005,
+        created_at: new Date(),
+        updated_at: new Date(),
+      };
+      mockPrismaService.faculties.create.mockResolvedValue(created);
+
+      const result = await service.createFaculty(TENANT, dto);
+
+      expect(result.name).toBe('Engineering');
+      expect(result.dean).toBeNull();
+      expect(mockPrismaService.faculties.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            tenant_id: TENANT,
+            organization_id: 'org-1',
+            faculty_code: 'ENG',
+          }),
+        }),
+      );
+    });
+
+    it('should throw NotFoundException when no organization found', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+
+      await expect(service.createFaculty(TENANT, dto)).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('should throw ConflictException for duplicate code', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValue({ id: 'org-1' });
+      mockPrismaService.faculties.findFirst.mockResolvedValue({ id: 'dup' });
+
+      await expect(service.createFaculty(TENANT, dto)).rejects.toThrow(
+        ConflictException,
+      );
+    });
+
+    it('should handle optional fields being absent', async () => {
+      const minDto = { faculty_name: 'Law', faculty_code: 'LAW' };
+      mockPrismaService.organizations.findFirst.mockResolvedValue({ id: 'org-1' });
+      mockPrismaService.faculties.findFirst.mockResolvedValue(null);
+      mockPrismaService.faculties.create.mockResolvedValue({
+        id: 'new-2',
+        faculty_name: 'Law',
+        faculty_code: 'LAW',
+        is_active: true,
+        dean_id: null,
+        description: null,
+        established_year: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+
+      const result = await service.createFaculty(TENANT, minDto as any);
+
+      expect(result.dean_id).toBeNull();
+      expect(result.description).toBeNull();
+    });
+  });
+
+  // =========================================================================
+  // updateFaculty
+  // =========================================================================
+  describe('updateFaculty', () => {
+    const existingFaculty = {
+      id: ID,
+      tenant_id: TENANT,
+      organization_id: 'org-1',
+      faculty_code: 'ENG',
+    };
+
+    it('should update a faculty without code change', async () => {
+      mockPrismaService.faculties.findFirst.mockResolvedValue(existingFaculty);
+      const updated = {
+        id: ID,
+        faculty_name: 'Engineering Updated',
+        faculty_code: 'ENG',
+        is_active: true,
+        dean_id: null,
+        description: null,
+        established_year: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+        staff: null,
+      };
+      mockPrismaService.faculties.update.mockResolvedValue(updated);
+
+      const result = await service.updateFaculty(TENANT, ID, {
+        faculty_name: 'Engineering Updated',
+      });
+
+      expect(result.name).toBe('Engineering Updated');
+      expect(result.dean).toBeNull();
+    });
+
+    it('should throw NotFoundException for non-existent faculty', async () => {
+      mockPrismaService.faculties.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateFaculty(TENANT, ID, { faculty_name: 'New' }),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('should throw ConflictException when updating to duplicate code', async () => {
+      mockPrismaService.faculties.findFirst
+        .mockResolvedValueOnce(existingFaculty) // exists check
+        .mockResolvedValueOnce({ id: 'other' }); // dup check
+
+      await expect(
+        service.updateFaculty(TENANT, ID, { faculty_code: 'SCI' }),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it('should allow updating code when no duplicate exists', async () => {
+      mockPrismaService.faculties.findFirst
+        .mockResolvedValueOnce(existingFaculty)
+        .mockResolvedValueOnce(null); // no dup
+      const updated = {
+        id: ID,
+        faculty_name: 'Engineering',
+        faculty_code: 'SCI',
+        is_active: true,
+        dean_id: null,
+        description: null,
+        established_year: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+        staff: { users: { first_name: 'Jane', last_name: 'Smith' } },
+      };
+      mockPrismaService.faculties.update.mockResolvedValue(updated);
+
+      const result = await service.updateFaculty(TENANT, ID, {
+        faculty_code: 'SCI',
+      });
+
+      expect(result.code).toBe('SCI');
+      expect(result.dean).toEqual({ first_name: 'Jane', last_name: 'Smith' });
+    });
+
+    it('should skip duplicate check when code is unchanged', async () => {
+      mockPrismaService.faculties.findFirst.mockResolvedValue(existingFaculty);
+      const updated = {
+        id: ID,
+        faculty_name: 'Engineering',
+        faculty_code: 'ENG',
+        is_active: true,
+        dean_id: null,
+        description: null,
+        established_year: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+        staff: null,
+      };
+      mockPrismaService.faculties.update.mockResolvedValue(updated);
+
+      await service.updateFaculty(TENANT, ID, { faculty_code: 'ENG' });
+
+      // findFirst called only once (for existence), not twice (no dup check)
+      expect(mockPrismaService.faculties.findFirst).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  // =========================================================================
+  // deleteFaculty
+  // =========================================================================
+  describe('deleteFaculty', () => {
+    it('should delete a faculty with no departments', async () => {
+      mockPrismaService.faculties.findFirst.mockResolvedValue({
+        id: ID,
+        academic_departments: [],
+      });
+      mockPrismaService.faculties.deleteMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.deleteFaculty(TENANT, ID);
+
+      expect(result.success).toBe(true);
+      expect(mockPrismaService.faculties.deleteMany).toHaveBeenCalledWith({
+        where: { id: ID, tenant_id: TENANT },
+      });
+    });
+
+    it('should throw NotFoundException when faculty not found', async () => {
+      mockPrismaService.faculties.findFirst.mockResolvedValue(null);
+
+      await expect(service.deleteFaculty(TENANT, ID)).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('should throw ConflictException when faculty has departments', async () => {
+      mockPrismaService.faculties.findFirst.mockResolvedValue({
+        id: ID,
+        academic_departments: [{ id: 'dept-1' }],
+      });
+
+      await expect(service.deleteFaculty(TENANT, ID)).rejects.toThrow(
+        ConflictException,
+      );
+    });
+  });
+
+  // =========================================================================
+  // getDepartments
+  // =========================================================================
+  describe('getDepartments', () => {
+    it('should return mapped departments with faculty and chair', async () => {
+      const raw = [
+        {
+          id: 'd1',
+          name: 'Computer Science',
+          code: 'CS',
+          description: 'desc',
+          faculty_id: 'f1',
+          chair_id: 'c1',
+          is_active: true,
+          created_at: new Date(),
+          updated_at: new Date(),
+          faculties: { faculty_name: 'Engineering' },
+          users_academic_departments_chair_idTousers: {
+            first_name: 'Alice',
+            last_name: 'Bob',
+          },
+        },
+      ];
+      mockPrismaService.academic_departments.findMany.mockResolvedValue(raw);
+
+      const result = await service.getDepartments(TENANT);
+
+      expect(result).toHaveLength(1);
+      expect(result[0].name).toBe('Computer Science');
+      expect(result[0].faculty).toEqual({ name: 'Engineering' });
+      expect(result[0].chair).toEqual({ first_name: 'Alice', last_name: 'Bob' });
+    });
+
+    it('should handle null faculty and chair', async () => {
+      const raw = [
+        {
+          id: 'd2',
+          name: 'Physics',
+          code: 'PHY',
+          description: null,
+          faculty_id: null,
+          chair_id: null,
+          is_active: true,
+          created_at: new Date(),
+          updated_at: new Date(),
+          faculties: null,
+          users_academic_departments_chair_idTousers: null,
+        },
+      ];
+      mockPrismaService.academic_departments.findMany.mockResolvedValue(raw);
+
+      const result = await service.getDepartments(TENANT);
+
+      expect(result[0].faculty).toBeNull();
+      expect(result[0].chair).toBeNull();
+    });
+  });
+
+  // =========================================================================
+  // createDepartment
+  // =========================================================================
+  describe('createDepartment', () => {
+    const deptData = {
+      name: ' Computer Science ',
+      code: 'cs',
+      faculty_id: 'f1',
+      description: ' CS dept ',
+      chair_id: 'c1',
+    };
+
+    it('should create a department successfully', async () => {
+      mockPrismaService.faculties.findFirst.mockResolvedValue({ id: 'f1' });
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue(null);
+      const created = {
+        id: 'new-d1',
+        name: 'Computer Science',
+        code: 'CS',
+        description: 'CS dept',
+        faculty_id: 'f1',
+        chair_id: 'c1',
+        is_active: true,
+        created_at: new Date(),
+        updated_at: new Date(),
+        faculties: { faculty_name: 'Engineering' },
+      };
+      mockPrismaService.academic_departments.create.mockResolvedValue(created);
+
+      const result = await service.createDepartment(TENANT, deptData);
+
+      expect(result.name).toBe('Computer Science');
+      expect(result.code).toBe('CS');
+      expect(result.faculty).toEqual({ name: 'Engineering' });
+      expect(result.chair).toBeNull(); // always null on create
+    });
+
+    it('should throw NotFoundException when faculty does not exist', async () => {
+      mockPrismaService.faculties.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createDepartment(TENANT, deptData),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('should throw ConflictException for duplicate code', async () => {
+      mockPrismaService.faculties.findFirst.mockResolvedValue({ id: 'f1' });
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue({
+        id: 'dup',
+      });
+
+      await expect(
+        service.createDepartment(TENANT, deptData),
+      ).rejects.toThrow(ConflictException);
+    });
+  });
+
+  // =========================================================================
+  // updateDepartment
+  // =========================================================================
+  describe('updateDepartment', () => {
+    const existing = { id: ID, tenant_id: TENANT, code: 'CS' };
+
+    it('should update a department successfully', async () => {
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue(existing);
+      const updated = {
+        id: ID,
+        name: 'CS Updated',
+        code: 'CS',
+        description: null,
+        faculty_id: 'f1',
+        chair_id: null,
+        is_active: true,
+        created_at: new Date(),
+        updated_at: new Date(),
+        faculties: { faculty_name: 'Engineering' },
+        users_academic_departments_chair_idTousers: null,
+      };
+      mockPrismaService.academic_departments.update.mockResolvedValue(updated);
+
+      const result = await service.updateDepartment(TENANT, ID, {
+        name: 'CS Updated',
+      });
+
+      expect(result.name).toBe('CS Updated');
+      expect(result.chair).toBeNull();
+    });
+
+    it('should throw NotFoundException for non-existent department', async () => {
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateDepartment(TENANT, ID, { name: 'X' }),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('should verify faculty when faculty_id is provided', async () => {
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue(existing);
+      mockPrismaService.faculties.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateDepartment(TENANT, ID, { faculty_id: 'bad-f' }),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('should throw ConflictException for duplicate code on update', async () => {
+      mockPrismaService.academic_departments.findFirst
+        .mockResolvedValueOnce(existing) // exists
+        .mockResolvedValueOnce({ id: 'dup' }); // dup check
+
+      await expect(
+        service.updateDepartment(TENANT, ID, { code: 'PHY' }),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it('should skip code dup check when code unchanged', async () => {
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue(existing);
+      const updated = {
+        ...existing,
+        name: 'Same',
+        description: null,
+        faculty_id: 'f1',
+        chair_id: null,
+        is_active: true,
+        created_at: new Date(),
+        updated_at: new Date(),
+        faculties: null,
+        users_academic_departments_chair_idTousers: null,
+      };
+      mockPrismaService.academic_departments.update.mockResolvedValue(updated);
+
+      await service.updateDepartment(TENANT, ID, { code: 'CS' });
+
+      // findFirst called once for exist check, not twice for dup
+      expect(mockPrismaService.academic_departments.findFirst).toHaveBeenCalledTimes(1);
+    });
+
+    it('should update with chair info returned', async () => {
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue(existing);
+      const updated = {
+        id: ID,
+        name: 'CS',
+        code: 'CS',
+        description: null,
+        faculty_id: 'f1',
+        chair_id: 'c1',
+        is_active: true,
+        created_at: new Date(),
+        updated_at: new Date(),
+        faculties: { faculty_name: 'Engineering' },
+        users_academic_departments_chair_idTousers: {
+          first_name: 'Jane',
+          last_name: 'Doe',
+        },
+      };
+      mockPrismaService.academic_departments.update.mockResolvedValue(updated);
+
+      const result = await service.updateDepartment(TENANT, ID, {
+        chair_id: 'c1',
+      });
+
+      expect(result.chair).toEqual({ first_name: 'Jane', last_name: 'Doe' });
+    });
+  });
+
+  // =========================================================================
+  // deleteDepartment
+  // =========================================================================
+  describe('deleteDepartment', () => {
+    it('should delete a department with no programs or courses', async () => {
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue({
+        id: ID,
+      });
+      mockPrismaService.academic_programs.count.mockResolvedValue(0);
+      mockPrismaService.university_courses.count.mockResolvedValue(0);
+      mockPrismaService.academic_departments.deleteMany.mockResolvedValue({
+        count: 1,
+      });
+
+      const result = await service.deleteDepartment(TENANT, ID);
+
+      expect(result.success).toBe(true);
+    });
+
+    it('should throw NotFoundException for non-existent department', async () => {
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue(null);
+
+      await expect(service.deleteDepartment(TENANT, ID)).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('should throw ConflictException when programs exist', async () => {
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue({
+        id: ID,
+      });
+      mockPrismaService.academic_programs.count.mockResolvedValue(3);
+      mockPrismaService.university_courses.count.mockResolvedValue(0);
+
+      await expect(service.deleteDepartment(TENANT, ID)).rejects.toThrow(
+        ConflictException,
+      );
+    });
+
+    it('should throw ConflictException when courses exist', async () => {
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue({
+        id: ID,
+      });
+      mockPrismaService.academic_programs.count.mockResolvedValue(0);
+      mockPrismaService.university_courses.count.mockResolvedValue(5);
+
+      await expect(service.deleteDepartment(TENANT, ID)).rejects.toThrow(
+        ConflictException,
+      );
+    });
+
+    it('should throw ConflictException when both programs and courses exist', async () => {
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue({
+        id: ID,
+      });
+      mockPrismaService.academic_programs.count.mockResolvedValue(2);
+      mockPrismaService.university_courses.count.mockResolvedValue(3);
+
+      await expect(service.deleteDepartment(TENANT, ID)).rejects.toThrow(
+        ConflictException,
+      );
+    });
+  });
+});

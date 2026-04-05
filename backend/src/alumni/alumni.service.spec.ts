@@ -110,4 +110,276 @@ describe('AlumniService', () => {
       expect(result.activeAlumni).toBe(75);
     });
   });
+
+  describe('createAlumni', () => {
+    it('should create an alumni record', async () => {
+      const data = { student_id: 'stu-1', graduation_year: 2024, tenant_id: 'tenant-1' };
+      const mockAlumni = { id: 'alumni-1', ...data };
+      mockPrismaService.alumni.create.mockResolvedValue(mockAlumni);
+
+      const result = await service.createAlumni(data as any);
+
+      expect(result.id).toBe('alumni-1');
+      expect(mockPrismaService.alumni.create).toHaveBeenCalledWith({ data });
+    });
+  });
+
+  describe('findAlumniById', () => {
+    it('should return alumni with all includes', async () => {
+      const mockAlumni = {
+        id: 'alumni-1',
+        tenant_id: 'tenant-1',
+        students: {},
+        alumni_employment: [],
+        alumni_contributions: [],
+        alumni_event_registrations: [],
+      };
+      mockPrismaService.alumni.findFirst.mockResolvedValue(mockAlumni);
+
+      const result = await service.findAlumniById('alumni-1', 'tenant-1');
+
+      expect(result).toEqual(mockAlumni);
+    });
+
+    it('should throw NotFoundException when alumni not found', async () => {
+      mockPrismaService.alumni.findFirst.mockResolvedValue(null);
+
+      await expect(service.findAlumniById('bad-id', 'tenant-1')).rejects.toThrow('Alumni not found');
+    });
+  });
+
+  describe('updateAlumni', () => {
+    it('should update alumni after verifying existence', async () => {
+      const mockAlumni = { id: 'alumni-1', tenant_id: 'tenant-1', students: {}, alumni_employment: [], alumni_contributions: [], alumni_event_registrations: [] };
+      mockPrismaService.alumni.findFirst.mockResolvedValue(mockAlumni);
+      mockPrismaService.alumni.update.mockResolvedValue({ ...mockAlumni, current_email: 'new@email.com' });
+
+      const result = await service.updateAlumni('alumni-1', 'tenant-1', { current_email: 'new@email.com' });
+
+      expect(result.current_email).toBe('new@email.com');
+      expect(mockPrismaService.alumni.update).toHaveBeenCalledWith({
+        where: { id: 'alumni-1' },
+        data: expect.objectContaining({ current_email: 'new@email.com', updated_at: expect.any(Date) }),
+      });
+    });
+
+    it('should throw NotFoundException when alumni to update not found', async () => {
+      mockPrismaService.alumni.findFirst.mockResolvedValue(null);
+
+      await expect(service.updateAlumni('bad-id', 'tenant-1', {})).rejects.toThrow('Alumni not found');
+    });
+  });
+
+  describe('deleteAlumni', () => {
+    it('should delete alumni after verifying existence', async () => {
+      const mockAlumni = { id: 'alumni-1', tenant_id: 'tenant-1', students: {}, alumni_employment: [], alumni_contributions: [], alumni_event_registrations: [] };
+      mockPrismaService.alumni.findFirst.mockResolvedValue(mockAlumni);
+      (mockPrismaService.alumni as any).deleteMany = jest.fn().mockResolvedValue({ count: 1 });
+
+      const result = await service.deleteAlumni('alumni-1', 'tenant-1');
+
+      expect(result.count).toBe(1);
+    });
+
+    it('should throw NotFoundException when alumni to delete not found', async () => {
+      mockPrismaService.alumni.findFirst.mockResolvedValue(null);
+
+      await expect(service.deleteAlumni('bad-id', 'tenant-1')).rejects.toThrow('Alumni not found');
+    });
+  });
+
+  describe('addEmployment', () => {
+    it('should add employment record after verifying alumni tenant', async () => {
+      mockPrismaService.alumni.findFirst.mockResolvedValue({ id: 'alumni-1', tenant_id: 'tenant-1' });
+      const empData = { alumni_id: 'alumni-1', company_name: 'Acme Corp', position: 'Engineer', start_date: new Date() };
+      const mockEmp = { id: 'emp-1', ...empData };
+      mockPrismaService.alumni_employment.create.mockResolvedValue(mockEmp);
+
+      const result = await service.addEmployment('tenant-1', empData as any);
+
+      expect(result.id).toBe('emp-1');
+    });
+
+    it('should throw NotFoundException when alumni not in tenant', async () => {
+      mockPrismaService.alumni.findFirst.mockResolvedValue(null);
+
+      await expect(service.addEmployment('tenant-1', { alumni_id: 'bad-id' } as any)).rejects.toThrow('Alumni not found');
+    });
+  });
+
+  describe('deleteEmployment', () => {
+    it('should delete employment after verifying tenant ownership', async () => {
+      (mockPrismaService.alumni_employment as any).findFirst = jest.fn().mockResolvedValue({ id: 'emp-1' });
+      (mockPrismaService.alumni_employment as any).deleteMany = jest.fn().mockResolvedValue({ count: 1 });
+
+      const result = await service.deleteEmployment('emp-1', 'tenant-1');
+
+      expect(result.count).toBe(1);
+    });
+
+    it('should throw NotFoundException when employment record not found', async () => {
+      (mockPrismaService.alumni_employment as any).findFirst = jest.fn().mockResolvedValue(null);
+
+      await expect(service.deleteEmployment('bad-id', 'tenant-1')).rejects.toThrow('Employment record not found');
+    });
+  });
+
+  describe('createEvent', () => {
+    it('should create an alumni event', async () => {
+      const eventData = { title: 'Reunion 2025', event_date: new Date('2025-12-01'), tenant_id: 'tenant-1' };
+      const mockEvent = { id: 'event-1', ...eventData };
+      mockPrismaService.alumni_events.create.mockResolvedValue(mockEvent);
+
+      const result = await service.createEvent(eventData as any);
+
+      expect(result.id).toBe('event-1');
+      expect(mockPrismaService.alumni_events.create).toHaveBeenCalledWith({ data: eventData });
+    });
+  });
+
+  describe('findAllEvents', () => {
+    it('should return all events for tenant', async () => {
+      const mockEvents = [
+        { id: 'ev-1', title: 'Reunion', _count: { alumni_event_registrations: 10 } },
+      ];
+      mockPrismaService.alumni_events.findMany.mockResolvedValue(mockEvents);
+
+      const result = await service.findAllEvents('tenant-1');
+
+      expect(result).toHaveLength(1);
+    });
+
+    it('should filter upcoming events', async () => {
+      mockPrismaService.alumni_events.findMany.mockResolvedValue([]);
+
+      await service.findAllEvents('tenant-1', { upcoming: true });
+
+      expect(mockPrismaService.alumni_events.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            event_date: { gte: expect.any(Date) },
+          }),
+        }),
+      );
+    });
+  });
+
+  describe('findEventById', () => {
+    it('should return event with registrations', async () => {
+      const mockEvent = { id: 'ev-1', tenant_id: 'tenant-1', alumni_event_registrations: [] };
+      mockPrismaService.alumni_events.findFirst.mockResolvedValue(mockEvent);
+
+      const result = await service.findEventById('ev-1', 'tenant-1');
+
+      expect(result).toEqual(mockEvent);
+    });
+
+    it('should throw NotFoundException when event not found', async () => {
+      mockPrismaService.alumni_events.findFirst.mockResolvedValue(null);
+
+      await expect(service.findEventById('bad-id', 'tenant-1')).rejects.toThrow('Event not found');
+    });
+  });
+
+  describe('registerForEvent', () => {
+    it('should register alumni for event', async () => {
+      mockPrismaService.alumni.findFirst.mockResolvedValue({ id: 'alumni-1', tenant_id: 'tenant-1' });
+      mockPrismaService.alumni_events.findFirst.mockResolvedValue({ id: 'ev-1', tenant_id: 'tenant-1' });
+      mockPrismaService.alumni_event_registrations.findFirst.mockResolvedValue(null);
+      mockPrismaService.alumni_event_registrations.create.mockResolvedValue({
+        id: 'reg-1',
+        alumni_id: 'alumni-1',
+        event_id: 'ev-1',
+        attendance_status: 'registered',
+      });
+
+      const result = await service.registerForEvent('alumni-1', 'ev-1', 'tenant-1');
+
+      expect(result.attendance_status).toBe('registered');
+    });
+
+    it('should throw NotFoundException when alumni not found', async () => {
+      mockPrismaService.alumni.findFirst.mockResolvedValue(null);
+
+      await expect(service.registerForEvent('bad-alumni', 'ev-1', 'tenant-1')).rejects.toThrow('Alumni not found');
+    });
+
+    it('should throw NotFoundException when event not found', async () => {
+      mockPrismaService.alumni.findFirst.mockResolvedValue({ id: 'alumni-1', tenant_id: 'tenant-1' });
+      mockPrismaService.alumni_events.findFirst.mockResolvedValue(null);
+
+      await expect(service.registerForEvent('alumni-1', 'bad-ev', 'tenant-1')).rejects.toThrow('Event not found');
+    });
+
+    it('should throw BadRequestException when already registered', async () => {
+      mockPrismaService.alumni.findFirst.mockResolvedValue({ id: 'alumni-1', tenant_id: 'tenant-1' });
+      mockPrismaService.alumni_events.findFirst.mockResolvedValue({ id: 'ev-1', tenant_id: 'tenant-1' });
+      mockPrismaService.alumni_event_registrations.findFirst.mockResolvedValue({ id: 'reg-existing' });
+
+      await expect(service.registerForEvent('alumni-1', 'ev-1', 'tenant-1')).rejects.toThrow('Already registered');
+    });
+  });
+
+  describe('convertToAlumni', () => {
+    it('should convert a student to alumni', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1', tenant_id: 'tenant-1' });
+      mockPrismaService.alumni.findFirst.mockResolvedValue(null);
+      mockPrismaService.alumni.create.mockResolvedValue({
+        id: 'alumni-new',
+        student_id: 'stu-1',
+        graduation_year: 2025,
+      });
+
+      const result = await service.convertToAlumni('stu-1', 'tenant-1', 2025);
+
+      expect(result.graduation_year).toBe(2025);
+    });
+
+    it('should throw NotFoundException when student not found', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(service.convertToAlumni('bad-stu', 'tenant-1', 2025)).rejects.toThrow('Student not found');
+    });
+
+    it('should throw BadRequestException when already converted', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrismaService.alumni.findFirst.mockResolvedValue({ id: 'alumni-exists' });
+
+      await expect(service.convertToAlumni('stu-1', 'tenant-1', 2025)).rejects.toThrow('already converted');
+    });
+  });
+
+  describe('updateEvent', () => {
+    it('should update event after verifying existence', async () => {
+      mockPrismaService.alumni_events.findFirst.mockResolvedValue({ id: 'ev-1', tenant_id: 'tenant-1', alumni_event_registrations: [] });
+      mockPrismaService.alumni_events.update.mockResolvedValue({ id: 'ev-1', title: 'Updated Reunion' });
+
+      const result = await service.updateEvent('ev-1', 'tenant-1', { title: 'Updated Reunion' });
+
+      expect(result.title).toBe('Updated Reunion');
+    });
+
+    it('should throw NotFoundException when event to update not found', async () => {
+      mockPrismaService.alumni_events.findFirst.mockResolvedValue(null);
+
+      await expect(service.updateEvent('bad-id', 'tenant-1', { title: 'X' })).rejects.toThrow('Event not found');
+    });
+  });
+
+  describe('deleteEvent', () => {
+    it('should delete event after verifying existence', async () => {
+      mockPrismaService.alumni_events.findFirst.mockResolvedValue({ id: 'ev-1', tenant_id: 'tenant-1', alumni_event_registrations: [] });
+      (mockPrismaService.alumni_events as any).deleteMany = jest.fn().mockResolvedValue({ count: 1 });
+
+      const result = await service.deleteEvent('ev-1', 'tenant-1');
+
+      expect(result.count).toBe(1);
+    });
+
+    it('should throw NotFoundException when event to delete not found', async () => {
+      mockPrismaService.alumni_events.findFirst.mockResolvedValue(null);
+
+      await expect(service.deleteEvent('bad-id', 'tenant-1')).rejects.toThrow('Event not found');
+    });
+  });
 });

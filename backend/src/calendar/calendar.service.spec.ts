@@ -112,5 +112,372 @@ describe('CalendarService', () => {
       expect(ical).toContain('END:VCALENDAR');
       expect(ical).toContain('Test Event');
     });
+
+    it('should include description and location when present', async () => {
+      const events = [
+        {
+          id: '2',
+          tenantId: 'tenant-1',
+          title: 'Staff Meeting',
+          description: 'Quarterly review',
+          location: 'Room 201',
+          startDate: new Date('2025-03-01T14:00:00'),
+          endDate: new Date('2025-03-01T15:00:00'),
+          type: 'meeting' as const,
+        },
+      ];
+
+      const ical = await service.exportToICal(events);
+
+      expect(ical).toContain('DESCRIPTION:Quarterly review');
+      expect(ical).toContain('LOCATION:Room 201');
+    });
+
+    it('should handle empty events array', async () => {
+      const ical = await service.exportToICal([]);
+
+      expect(ical).toContain('BEGIN:VCALENDAR');
+      expect(ical).toContain('END:VCALENDAR');
+      expect(ical).not.toContain('BEGIN:VEVENT');
+    });
+
+    it('should include PRODID for BrightPath', async () => {
+      const ical = await service.exportToICal([]);
+
+      expect(ical).toContain('PRODID:-//BrightPath//SchoolHub//EN');
+    });
+  });
+
+  describe('createEvent', () => {
+    it('should create a calendar event and return mapped result', async () => {
+      const mockRow = {
+        id: 'ev-1',
+        tenant_id: 'tenant-1',
+        title: 'Parent-Teacher Meeting',
+        description: 'End of term meeting',
+        start_date: new Date('2025-06-01T09:00:00'),
+        end_date: new Date('2025-06-01T12:00:00'),
+        event_type: 'meeting',
+        location: 'Main Hall',
+        is_recurring: false,
+        recurrence_pattern: null,
+        created_by: 'user-1',
+        meeting_url: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+      };
+      mockPrismaService.calendar_events.create.mockResolvedValue(mockRow);
+
+      const result = await service.createEvent({
+        tenantId: 'tenant-1',
+        title: 'Parent-Teacher Meeting',
+        description: 'End of term meeting',
+        startDate: new Date('2025-06-01T09:00:00'),
+        endDate: new Date('2025-06-01T12:00:00'),
+        type: 'meeting',
+        location: 'Main Hall',
+        metadata: { created_by: 'user-1' },
+      });
+
+      expect(result.id).toBe('ev-1');
+      expect(result.title).toBe('Parent-Teacher Meeting');
+      expect(result.type).toBe('meeting');
+      expect(result.location).toBe('Main Hall');
+    });
+
+    it('should create recurring event with recurrence pattern', async () => {
+      const mockRow = {
+        id: 'ev-2',
+        tenant_id: 'tenant-1',
+        title: 'Weekly Assembly',
+        description: null,
+        start_date: new Date('2025-01-06T08:00:00'),
+        end_date: new Date('2025-01-06T09:00:00'),
+        event_type: 'event',
+        location: null,
+        is_recurring: true,
+        recurrence_pattern: { frequency: 'weekly', interval: 1 },
+        created_by: null,
+        meeting_url: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+      };
+      mockPrismaService.calendar_events.create.mockResolvedValue(mockRow);
+
+      const result = await service.createEvent({
+        tenantId: 'tenant-1',
+        title: 'Weekly Assembly',
+        startDate: new Date('2025-01-06T08:00:00'),
+        endDate: new Date('2025-01-06T09:00:00'),
+        type: 'event',
+        recurrence: { frequency: 'weekly', interval: 1 },
+      });
+
+      expect(result.recurrence).toEqual({ frequency: 'weekly', interval: 1 });
+    });
+
+    it('should throw BadRequestException when Prisma create fails', async () => {
+      mockPrismaService.calendar_events.create.mockRejectedValue(new Error('DB constraint violation'));
+
+      await expect(
+        service.createEvent({
+          tenantId: 'tenant-1',
+          title: 'Bad Event',
+          startDate: new Date(),
+          endDate: new Date(),
+          type: 'meeting',
+        }),
+      ).rejects.toThrow('Failed to create calendar event');
+    });
+  });
+
+  describe('getEvents (with filters)', () => {
+    it('should filter events by type', async () => {
+      mockPrismaService.calendar_events.findMany.mockResolvedValue([]);
+
+      await service.getEvents(
+        'tenant-1',
+        new Date('2025-01-01'),
+        new Date('2025-12-31'),
+        { type: 'holiday' },
+      );
+
+      expect(mockPrismaService.calendar_events.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ event_type: 'holiday' }),
+        }),
+      );
+    });
+
+    it('should return empty array when no events in range', async () => {
+      mockPrismaService.calendar_events.findMany.mockResolvedValue([]);
+
+      const result = await service.getEvents(
+        'tenant-1',
+        new Date('2030-01-01'),
+        new Date('2030-12-31'),
+      );
+
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('getUpcomingEvents', () => {
+    it('should return limited number of upcoming events', async () => {
+      const mockRows = Array.from({ length: 5 }, (_, i) => ({
+        id: `ev-${i}`,
+        tenant_id: 'tenant-1',
+        title: `Event ${i}`,
+        description: null,
+        start_date: new Date(Date.now() + i * 86400000),
+        end_date: new Date(Date.now() + i * 86400000 + 3600000),
+        event_type: 'event',
+        location: null,
+        is_recurring: false,
+        recurrence_pattern: null,
+        created_by: null,
+        meeting_url: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+      }));
+      mockPrismaService.calendar_events.findMany.mockResolvedValue(mockRows);
+
+      const result = await service.getUpcomingEvents('tenant-1', undefined, 3);
+
+      expect(result).toHaveLength(3);
+    });
+
+    it('should default to 10 events when no limit specified', async () => {
+      const mockRows = Array.from({ length: 15 }, (_, i) => ({
+        id: `ev-${i}`,
+        tenant_id: 'tenant-1',
+        title: `Event ${i}`,
+        description: null,
+        start_date: new Date(Date.now() + i * 86400000),
+        end_date: new Date(Date.now() + i * 86400000 + 3600000),
+        event_type: 'event',
+        location: null,
+        is_recurring: false,
+        recurrence_pattern: null,
+        created_by: null,
+        meeting_url: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+      }));
+      mockPrismaService.calendar_events.findMany.mockResolvedValue(mockRows);
+
+      const result = await service.getUpcomingEvents('tenant-1');
+
+      expect(result).toHaveLength(10);
+    });
+  });
+
+  describe('updateEvent', () => {
+    it('should update event fields and return mapped result', async () => {
+      const mockRow = {
+        id: 'ev-1',
+        tenant_id: 'tenant-1',
+        title: 'Updated Title',
+        description: 'New description',
+        start_date: new Date('2025-06-01T09:00:00'),
+        end_date: new Date('2025-06-01T12:00:00'),
+        event_type: 'meeting',
+        location: 'Room 101',
+        is_recurring: false,
+        recurrence_pattern: null,
+        created_by: 'user-1',
+        meeting_url: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+      };
+      mockPrismaService.calendar_events.update.mockResolvedValue(mockRow);
+
+      const result = await service.updateEvent('ev-1', 'tenant-1', {
+        title: 'Updated Title',
+        description: 'New description',
+        location: 'Room 101',
+      });
+
+      expect(result.title).toBe('Updated Title');
+      expect(result.location).toBe('Room 101');
+    });
+
+    it('should throw NotFoundException when event to update not found', async () => {
+      mockPrismaService.calendar_events.update.mockRejectedValue(
+        new Error('Record not found'),
+      );
+
+      await expect(
+        service.updateEvent('bad-id', 'tenant-1', { title: 'X' }),
+      ).rejects.toThrow('Failed to update calendar event');
+    });
+
+    it('should update recurrence pattern and set is_recurring', async () => {
+      const mockRow = {
+        id: 'ev-1',
+        tenant_id: 'tenant-1',
+        title: 'Recurring',
+        description: null,
+        start_date: new Date(),
+        end_date: new Date(),
+        event_type: 'meeting',
+        location: null,
+        is_recurring: true,
+        recurrence_pattern: { frequency: 'monthly', interval: 1 },
+        created_by: null,
+        meeting_url: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+      };
+      mockPrismaService.calendar_events.update.mockResolvedValue(mockRow);
+
+      await service.updateEvent('ev-1', 'tenant-1', {
+        recurrence: { frequency: 'monthly', interval: 1 },
+      });
+
+      expect(mockPrismaService.calendar_events.update).toHaveBeenCalledWith({
+        where: { id: 'ev-1', tenant_id: 'tenant-1' },
+        data: expect.objectContaining({
+          is_recurring: true,
+        }),
+      });
+    });
+  });
+
+  describe('deleteEvent', () => {
+    it('should delete a calendar event', async () => {
+      mockPrismaService.calendar_events.delete.mockResolvedValue({});
+
+      await expect(service.deleteEvent('ev-1', 'tenant-1')).resolves.toBeUndefined();
+
+      expect(mockPrismaService.calendar_events.delete).toHaveBeenCalledWith({
+        where: { id: 'ev-1', tenant_id: 'tenant-1' },
+      });
+    });
+
+    it('should throw NotFoundException when event to delete not found', async () => {
+      mockPrismaService.calendar_events.delete.mockRejectedValue(
+        new Error('Record not found'),
+      );
+
+      await expect(service.deleteEvent('bad-id', 'tenant-1')).rejects.toThrow(
+        'Failed to delete calendar event',
+      );
+    });
+  });
+
+  describe('checkConflicts', () => {
+    it('should return empty when no events have matching attendees', async () => {
+      const mockRows = [
+        {
+          id: 'ev-1',
+          tenant_id: 'tenant-1',
+          title: 'Meeting',
+          description: null,
+          start_date: new Date('2025-06-01T09:00:00'),
+          end_date: new Date('2025-06-01T10:00:00'),
+          event_type: 'meeting',
+          location: null,
+          is_recurring: false,
+          recurrence_pattern: null,
+          created_by: null,
+          meeting_url: null,
+          created_at: new Date(),
+          updated_at: new Date(),
+        },
+      ];
+      mockPrismaService.calendar_events.findMany.mockResolvedValue(mockRows);
+
+      const result = await service.checkConflicts(
+        'tenant-1',
+        new Date('2025-06-01'),
+        new Date('2025-06-02'),
+        ['user-99'],
+      );
+
+      // No attendees on the event, so no conflicts
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('createAcademicYearCalendar', () => {
+    it('should create events for terms and holidays', async () => {
+      let callCount = 0;
+      mockPrismaService.calendar_events.create.mockImplementation(async () => {
+        callCount++;
+        return {
+          id: `ev-${callCount}`,
+          tenant_id: 'tenant-1',
+          title: `Event ${callCount}`,
+          description: 'desc',
+          start_date: new Date(),
+          end_date: new Date(),
+          event_type: callCount <= 2 ? 'academic' : 'holiday',
+          location: null,
+          is_recurring: false,
+          recurrence_pattern: null,
+          created_by: '00000000-0000-0000-0000-000000000000',
+          meeting_url: null,
+          created_at: new Date(),
+          updated_at: new Date(),
+        };
+      });
+
+      const result = await service.createAcademicYearCalendar('tenant-1', {
+        name: '2025/2026',
+        startDate: new Date('2025-09-01'),
+        endDate: new Date('2026-07-31'),
+        terms: [
+          { name: 'Term 1', startDate: new Date('2025-09-01'), endDate: new Date('2025-12-15') },
+          { name: 'Term 2', startDate: new Date('2026-01-06'), endDate: new Date('2026-04-10') },
+        ],
+        holidays: [
+          { name: 'Christmas Break', startDate: new Date('2025-12-16'), endDate: new Date('2026-01-05') },
+        ],
+      });
+
+      expect(result).toHaveLength(3); // 2 terms + 1 holiday
+      expect(mockPrismaService.calendar_events.create).toHaveBeenCalledTimes(3);
+    });
   });
 });

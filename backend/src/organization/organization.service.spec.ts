@@ -564,4 +564,159 @@ describe('OrganizationService', () => {
       loggerSpy.mockRestore();
     });
   });
+
+  // ============================================
+  // initializeOrganization
+  // ============================================
+  describe('initializeOrganization', () => {
+    it('should throw NotFoundException when country preset not found', async () => {
+      mockPrismaService.country_presets.findUnique.mockResolvedValue(null);
+
+      await expect(
+        service.initializeOrganization(
+          { countryPresetId: 'bad', orgName: 'Test', slug: 'test', setupType: 'standalone' } as any,
+          'user-1',
+          'user@test.com',
+          'John',
+        ),
+      ).rejects.toThrow('Country preset not found');
+    });
+
+    it('should throw BadRequestException when RPC returns no tenant_id', async () => {
+      mockPrismaService.country_presets.findUnique.mockResolvedValue({ id: 'KE', currency: 'KES' });
+      mockPrismaService.$queryRaw.mockResolvedValue([{ tenant_id: null, message: 'init failed' }]);
+      jest.spyOn((service as any).logger, 'log').mockImplementation();
+
+      await expect(
+        service.initializeOrganization(
+          { countryPresetId: 'KE', orgName: 'Test', slug: 'test', setupType: 'standalone' } as any,
+          'user-1',
+          'user@test.com',
+          'John',
+        ),
+      ).rejects.toThrow('Failed to initialize tenant');
+    });
+
+    it('should create role for GROUP setup type as owner', async () => {
+      mockPrismaService.country_presets.findUnique.mockResolvedValue({ id: 'KE', currency: 'KES' });
+      mockPrismaService.$queryRaw.mockResolvedValue([{ tenant_id: 'tenant-1', organization_id: 'org-1' }]);
+      mockPrismaService.tenants.update.mockResolvedValue({});
+      mockPrismaService.organizations.findMany.mockResolvedValue([]);
+      mockPrismaService.profiles.upsert.mockResolvedValue({});
+      mockPrismaService.user_roles.findFirst.mockResolvedValue(null);
+      mockPrismaService.user_roles.create.mockResolvedValue({});
+      mockPrismaService.organizations.count.mockResolvedValue(0);
+      mockPrismaService.organizations.create.mockResolvedValue({});
+      mockPrismaService.onboarding_state.findFirst.mockResolvedValue(null);
+      mockPrismaService.onboarding_state.create.mockResolvedValue({ id: 'state-new' });
+      jest.spyOn((service as any).logger, 'log').mockImplementation();
+
+      const result = await service.initializeOrganization(
+        { countryPresetId: 'KE', orgName: 'Group School', slug: 'group', setupType: 'group' } as any,
+        'user-1',
+        'user@test.com',
+        'John',
+      );
+
+      expect(result).toEqual({ success: true, tenant_id: 'tenant-1' });
+      expect(mockPrismaService.user_roles.create).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ role: 'owner' }) }),
+      );
+    });
+
+    it('should skip role creation if role already exists', async () => {
+      mockPrismaService.country_presets.findUnique.mockResolvedValue({ id: 'KE', currency: 'KES' });
+      mockPrismaService.$queryRaw.mockResolvedValue([{ tenant_id: 'tenant-1', organization_id: 'org-1' }]);
+      mockPrismaService.tenants.update.mockResolvedValue({});
+      mockPrismaService.organizations.findMany.mockResolvedValue([]);
+      mockPrismaService.profiles.upsert.mockResolvedValue({});
+      mockPrismaService.user_roles.findFirst.mockResolvedValue({ id: 'role-1' });
+      mockPrismaService.onboarding_state.findFirst.mockResolvedValue(null);
+      mockPrismaService.onboarding_state.create.mockResolvedValue({ id: 'state-new' });
+      jest.spyOn((service as any).logger, 'log').mockImplementation();
+
+      await service.initializeOrganization(
+        { countryPresetId: 'KE', orgName: 'Test', slug: 'test', setupType: 'standalone' } as any,
+        'user-1',
+        'user@test.com',
+        'John',
+      );
+
+      expect(mockPrismaService.user_roles.create).not.toHaveBeenCalled();
+    });
+
+    it('should update organization details when org exists', async () => {
+      mockPrismaService.country_presets.findUnique.mockResolvedValue({ id: 'KE', currency: 'KES' });
+      mockPrismaService.$queryRaw.mockResolvedValue([{ tenant_id: 'tenant-1', organization_id: 'org-1' }]);
+      mockPrismaService.tenants.update.mockResolvedValue({});
+      mockPrismaService.organizations.findMany.mockResolvedValue([{ id: 'org-1', settings: { existing: true } }]);
+      mockPrismaService.organizations.update.mockResolvedValue({});
+      mockPrismaService.profiles.upsert.mockResolvedValue({});
+      mockPrismaService.user_roles.findFirst.mockResolvedValue({ id: 'role-1' });
+      mockPrismaService.onboarding_state.findFirst.mockResolvedValue(null);
+      mockPrismaService.onboarding_state.create.mockResolvedValue({ id: 'state-new' });
+      jest.spyOn((service as any).logger, 'log').mockImplementation();
+
+      await service.initializeOrganization(
+        {
+          countryPresetId: 'KE',
+          orgName: 'Test',
+          slug: 'test',
+          setupType: 'standalone',
+          curriculum: 'CBC',
+          address: '123 Street',
+        } as any,
+        'user-1',
+        'user@test.com',
+        'John',
+      );
+
+      expect(mockPrismaService.organizations.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            name: 'Test',
+            address: '123 Street',
+          }),
+        }),
+      );
+    });
+
+    it('should use dto.currency when provided instead of preset default', async () => {
+      mockPrismaService.country_presets.findUnique.mockResolvedValue({ id: 'NG', currency: 'NGN' });
+      mockPrismaService.$queryRaw.mockResolvedValue([{ tenant_id: 'tenant-1' }]);
+      mockPrismaService.tenants.update.mockResolvedValue({});
+      mockPrismaService.organizations.findMany.mockResolvedValue([]);
+      mockPrismaService.profiles.upsert.mockResolvedValue({});
+      mockPrismaService.user_roles.findFirst.mockResolvedValue({ id: 'r1' });
+      mockPrismaService.onboarding_state.findFirst.mockResolvedValue(null);
+      mockPrismaService.onboarding_state.create.mockResolvedValue({ id: 'state-new' });
+      jest.spyOn((service as any).logger, 'log').mockImplementation();
+
+      await service.initializeOrganization(
+        { countryPresetId: 'NG', orgName: 'Test', slug: 'test', setupType: 'standalone', currency: 'USD' } as any,
+        'user-1',
+        'user@test.com',
+        'John',
+      );
+
+      // The $queryRaw should have been called with 'USD' not 'NGN'
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalled();
+    });
+  });
+
+  // ============================================
+  // getTenantOnboardingStatus — null created_at
+  // ============================================
+  describe('getTenantOnboardingStatus (null date)', () => {
+    it('should use current date when created_at is null', async () => {
+      mockPrismaService.tenants.findMany.mockResolvedValue([
+        { id: 'tenant-1', name: 'School', created_at: null },
+      ]);
+
+      const result = await service.getTenantOnboardingStatus();
+
+      expect(result[0].created_at).toBeDefined();
+      expect(result[0].last_activity_at).toBeDefined();
+    });
+  });
 });

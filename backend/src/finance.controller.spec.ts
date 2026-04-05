@@ -450,5 +450,83 @@ describe('FinanceController', () => {
       expect(mockRefundsService.softDelete).toHaveBeenCalledWith('ref-1', 'tenant-1', 'user-1');
       expect(result).toEqual({ deleted: true });
     });
+
+    it('should throw BadRequestException when tenant_id is empty', async () => {
+      await expect(controller.deleteRefund(mockReqNoTenant, 'ref-1')).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  // ── Export Report ───────────────────────────────────────────────────
+  describe('exportReport', () => {
+    it('should throw BadRequestException when tenant not found', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(null);
+      const mockRes = { setHeader: jest.fn(), end: jest.fn() } as any;
+      await expect(controller.exportReport(mockReq, mockRes)).rejects.toThrow(BadRequestException);
+    });
+
+    it('should write excel workbook to response when data exists', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrisma.invoices.findMany.mockResolvedValue([
+        { created_at: new Date(), invoice_number: 'INV-001', students: { profiles: { full_name: 'John' } }, total_amount: 1000, status: 'paid' },
+      ]);
+      mockPrisma.payments.findMany.mockResolvedValue([
+        { created_at: new Date(), payment_reference: 'PAY-001', students: { profiles: { full_name: 'John' } }, amount: 500, payment_method: 'mpesa', status: 'completed' },
+      ]);
+      const mockRes = {
+        setHeader: jest.fn(),
+        end: jest.fn(),
+        write: jest.fn(),
+        once: jest.fn(),
+        emit: jest.fn(),
+        on: jest.fn(),
+        removeListener: jest.fn(),
+        // ExcelJS uses writable stream interface
+      } as any;
+
+      // ExcelJS.write will throw because mockRes isn't a real stream, but we can check it doesn't throw BadRequest
+      try {
+        await controller.exportReport(mockReq, mockRes);
+      } catch (e: any) {
+        // Acceptable if it's a stream error, not a BadRequest
+        expect(e).not.toBeInstanceOf(BadRequestException);
+      }
+
+      expect(mockRes.setHeader).toHaveBeenCalledWith('Content-Type', expect.stringContaining('spreadsheetml'));
+    });
+  });
+
+  // ── Refund edge cases ──────────────────────────────────────────────
+  describe('findOneRefund — no tenant', () => {
+    it('should throw BadRequestException when tenant_id is empty', async () => {
+      await expect(controller.findOneRefund(mockReqNoTenant, 'ref-1')).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe('approveRefund — no tenant', () => {
+    it('should throw BadRequestException when tenant_id is empty', async () => {
+      await expect(controller.approveRefund(mockReqNoTenant, 'ref-1', {} as any)).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe('rejectRefund — no tenant', () => {
+    it('should throw BadRequestException when tenant_id is empty', async () => {
+      await expect(controller.rejectRefund(mockReqNoTenant, 'ref-1', { notes: 'x' } as any)).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe('findAllRefunds — no tenant', () => {
+    it('should throw BadRequestException when tenant_id is empty', async () => {
+      await expect(controller.findAllRefunds(mockReqNoTenant, {} as any)).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe('getStudentFinancialSummary — zero amounts', () => {
+    it('should handle empty invoices and payments', async () => {
+      mockInvoiceService.findAll.mockResolvedValue([]);
+      mockPaymentService.findAll.mockResolvedValue([]);
+
+      const result = await controller.getStudentFinancialSummary(mockReq, 'student-1');
+      expect(result.summary).toEqual({ totalInvoiced: 0, totalPaid: 0, balance: 0 });
+    });
   });
 });

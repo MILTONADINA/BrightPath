@@ -51,5 +51,153 @@ describe('ItSupportService', () => {
         }),
       );
     });
+
+    it('should count open and critical tickets', async () => {
+      const today = new Date();
+      mockPrismaService.tenant_settings.findMany.mockResolvedValue([
+        { settings: { status: 'open', priority: 'critical' } },
+        { settings: { status: 'in_progress', priority: 'normal' } },
+        { settings: { status: 'resolved', resolved_at: today.toISOString(), priority: 'low' } },
+      ]);
+      mockPrismaService.tenant_settings.count.mockResolvedValue(5);
+
+      const result = await service.getStats('tenant-1');
+
+      expect(result.openTickets).toBe(2);
+      expect(result.criticalIssues).toBe(1);
+      expect(result.activeDevices).toBe(5);
+    });
+  });
+
+  describe('findTickets', () => {
+    it('should return formatted tickets', async () => {
+      mockPrismaService.tenant_settings.findMany.mockResolvedValue([
+        {
+          id: 'ts-1',
+          tenant_id: 'tenant-1',
+          settings: { title: 'Printer broken', description: 'Desc', category: 'hardware', priority: 'high', status: 'open', requested_by: 'user-1' },
+          created_at: new Date('2026-01-01'),
+          updated_at: new Date('2026-01-02'),
+        },
+      ]);
+
+      const result = await service.findTickets('tenant-1', 50);
+
+      expect(result).toHaveLength(1);
+      expect(result[0].title).toBe('Printer broken');
+      expect(result[0].priority).toBe('high');
+    });
+
+    it('should handle empty ticket data gracefully', async () => {
+      mockPrismaService.tenant_settings.findMany.mockResolvedValue([
+        { id: 'ts-1', tenant_id: 'tenant-1', settings: {}, created_at: null, updated_at: null },
+      ]);
+
+      const result = await service.findTickets('tenant-1', 10);
+
+      expect(result[0].title).toBe('');
+      expect(result[0].status).toBe('open');
+    });
+  });
+
+  describe('createTicket', () => {
+    it('should create a new ticket', async () => {
+      mockPrismaService.tenant_settings.create.mockResolvedValue({
+        id: 'ts-1',
+        tenant_id: 'tenant-1',
+        created_at: new Date(),
+      });
+
+      const result = await service.createTicket('tenant-1', 'user-1', {
+        title: 'New ticket',
+        category: 'software',
+        priority: 'normal',
+      });
+
+      expect(result.id).toBe('ts-1');
+      expect(result.status).toBe('open');
+    });
+
+    it('should use requested_by from data when provided', async () => {
+      mockPrismaService.tenant_settings.create.mockResolvedValue({ id: 'ts-1', created_at: new Date() });
+
+      await service.createTicket('tenant-1', 'user-1', {
+        title: 'Ticket',
+        category: 'network',
+        priority: 'high',
+        requested_by: 'other-user',
+      });
+
+      expect(mockPrismaService.tenant_settings.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            settings: expect.objectContaining({ requested_by: 'other-user' }),
+          }),
+        }),
+      );
+    });
+  });
+
+  describe('updateTicketStatus', () => {
+    it('should update ticket status', async () => {
+      mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
+        id: 'ts-1',
+        settings: { title: 'Test', status: 'open' },
+      });
+      mockPrismaService.tenant_settings.update.mockResolvedValue({ id: 'ts-1' });
+
+      const result = await service.updateTicketStatus('ts-1', 'in_progress', 'tenant-1');
+
+      expect(result.status).toBe('in_progress');
+    });
+
+    it('should set resolved_at when status is resolved', async () => {
+      mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
+        id: 'ts-1',
+        settings: { title: 'Test', status: 'open' },
+      });
+      mockPrismaService.tenant_settings.update.mockResolvedValue({ id: 'ts-1' });
+
+      const result = await service.updateTicketStatus('ts-1', 'resolved', 'tenant-1');
+
+      expect(result.resolved_at).toBeDefined();
+    });
+
+    it('should throw NotFoundException when ticket not found', async () => {
+      mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
+
+      await expect(service.updateTicketStatus('bad-id', 'resolved', 'tenant-1')).rejects.toThrow('Ticket not found');
+    });
+
+    it('should throw ForbiddenException when tenantId is empty', async () => {
+      await expect(service.updateTicketStatus('ts-1', 'resolved', '')).rejects.toThrow('Tenant context required');
+    });
+  });
+
+  describe('findDevices', () => {
+    it('should return formatted devices', async () => {
+      mockPrismaService.tenant_settings.findMany.mockResolvedValue([
+        {
+          id: 'dev-1',
+          tenant_id: 'tenant-1',
+          settings: { name: 'Laptop', type: 'computer', status: 'active', asset_tag: 'AT-001' },
+          created_at: new Date(),
+        },
+      ]);
+
+      const result = await service.findDevices('tenant-1');
+
+      expect(result).toHaveLength(1);
+      expect(result[0].name).toBe('Laptop');
+      expect(result[0].type).toBe('computer');
+    });
+
+    it('should return empty array when no devices', async () => {
+      mockPrismaService.tenant_settings.findMany.mockResolvedValue([]);
+
+      const result = await service.findDevices('tenant-1');
+
+      expect(result).toEqual([]);
+    });
   });
 });

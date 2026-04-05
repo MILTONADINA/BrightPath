@@ -551,4 +551,270 @@ describe('DisciplinaryService', () => {
       await expect(service.completeAction('bad-id', 'tenant-1')).rejects.toThrow(NotFoundException);
     });
   });
+
+  // =========================================================================
+  // scheduleHearing
+  // =========================================================================
+  describe('scheduleHearing', () => {
+    it('should create a disciplinary hearing', async () => {
+      const data = {
+        tenant_id: 'tenant-1',
+        incident_id: 'i-1',
+        hearing_date: new Date(),
+        decision: 'pending',
+      };
+      const created = { id: 'h-1', ...data };
+      mockPrismaService.disciplinary_hearings.create.mockResolvedValue(created);
+
+      const result = await service.scheduleHearing(data as any);
+
+      expect(result.id).toBe('h-1');
+      expect(mockPrismaService.disciplinary_hearings.create).toHaveBeenCalledWith({ data });
+    });
+  });
+
+  // =========================================================================
+  // findHearings
+  // =========================================================================
+  describe('findHearings', () => {
+    beforeEach(() => {
+      mockPrismaService.disciplinary_hearings.findMany.mockResolvedValue([]);
+    });
+
+    it('should return hearings for a tenant', async () => {
+      await service.findHearings('tenant-1');
+
+      expect(mockPrismaService.disciplinary_hearings.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1' },
+        }),
+      );
+    });
+
+    it('should filter by incidentId', async () => {
+      await service.findHearings('tenant-1', { incidentId: 'i-1' });
+
+      expect(mockPrismaService.disciplinary_hearings.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ incident_id: 'i-1' }),
+        }),
+      );
+    });
+
+    it('should filter upcoming hearings', async () => {
+      await service.findHearings('tenant-1', { upcoming: true });
+
+      expect(mockPrismaService.disciplinary_hearings.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            hearing_date: { gte: expect.any(Date) },
+            decision: 'pending',
+          }),
+        }),
+      );
+    });
+  });
+
+  // =========================================================================
+  // updateHearing
+  // =========================================================================
+  describe('updateHearing', () => {
+    it('should update hearing after verifying existence', async () => {
+      mockPrismaService.disciplinary_hearings.findFirst.mockResolvedValue({ id: 'h-1' });
+      mockPrismaService.disciplinary_hearings.update.mockResolvedValue({ id: 'h-1', decision: 'guilty' });
+
+      const result = await service.updateHearing('h-1', 'tenant-1', { decision: 'guilty' } as any);
+
+      expect(result.decision).toBe('guilty');
+    });
+
+    it('should throw NotFoundException when hearing not found', async () => {
+      mockPrismaService.disciplinary_hearings.findFirst.mockResolvedValue(null);
+
+      await expect(service.updateHearing('bad', 'tenant-1', {} as any)).rejects.toThrow('Hearing not found');
+    });
+  });
+
+  // =========================================================================
+  // recordHearingOutcome
+  // =========================================================================
+  describe('recordHearingOutcome', () => {
+    it('should record outcome for a hearing', async () => {
+      mockPrismaService.disciplinary_hearings.findFirst.mockResolvedValue({ id: 'h-1' });
+      mockPrismaService.disciplinary_hearings.update.mockResolvedValue({
+        id: 'h-1',
+        decision: 'guilty',
+        decision_rationale: 'Evidence clear',
+      });
+
+      const result = await service.recordHearingOutcome('h-1', 'tenant-1', {
+        decision: 'guilty',
+        notes: 'Evidence clear',
+      });
+
+      expect(result.decision).toBe('guilty');
+      expect(mockPrismaService.disciplinary_hearings.update).toHaveBeenCalledWith({
+        where: { id: 'h-1' },
+        data: expect.objectContaining({
+          decision: 'guilty',
+          decision_rationale: 'Evidence clear',
+        }),
+      });
+    });
+
+    it('should throw NotFoundException when hearing not found', async () => {
+      mockPrismaService.disciplinary_hearings.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.recordHearingOutcome('bad', 'tenant-1', { decision: 'guilty', notes: 'x' }),
+      ).rejects.toThrow('Hearing not found');
+    });
+  });
+
+  // =========================================================================
+  // createCounselingSession
+  // =========================================================================
+  describe('createCounselingSession', () => {
+    it('should create a counseling session', async () => {
+      const data = { tenant_id: 'tenant-1', student_id: 's-1', counselor_id: 'c-1', session_type: 'individual' };
+      (mockPrismaService.counseling_sessions as any).findFirst = jest.fn();
+      mockPrismaService.counseling_sessions.create.mockResolvedValue({ id: 'cs-1', ...data });
+
+      const result = await service.createCounselingSession(data as any);
+
+      expect(result.id).toBe('cs-1');
+    });
+  });
+
+  // =========================================================================
+  // findCounselingSessions
+  // =========================================================================
+  describe('findCounselingSessions', () => {
+    beforeEach(() => {
+      mockPrismaService.counseling_sessions.findMany.mockResolvedValue([]);
+    });
+
+    it('should return counseling sessions for a tenant', async () => {
+      await service.findCounselingSessions('tenant-1');
+
+      expect(mockPrismaService.counseling_sessions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1' },
+        }),
+      );
+    });
+
+    it('should filter by studentId', async () => {
+      await service.findCounselingSessions('tenant-1', { studentId: 's-1' });
+
+      expect(mockPrismaService.counseling_sessions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ student_id: 's-1' }),
+        }),
+      );
+    });
+
+    it('should filter by counselorId', async () => {
+      await service.findCounselingSessions('tenant-1', { counselorId: 'c-1' });
+
+      expect(mockPrismaService.counseling_sessions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ counselor_id: 'c-1' }),
+        }),
+      );
+    });
+
+    it('should filter by session type', async () => {
+      await service.findCounselingSessions('tenant-1', { type: 'group' });
+
+      expect(mockPrismaService.counseling_sessions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ session_type: 'group' }),
+        }),
+      );
+    });
+
+    it('should filter by date range', async () => {
+      const fromDate = new Date('2026-01-01');
+      const toDate = new Date('2026-06-30');
+
+      await service.findCounselingSessions('tenant-1', { fromDate, toDate });
+
+      expect(mockPrismaService.counseling_sessions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            session_date: { gte: fromDate, lte: toDate },
+          }),
+        }),
+      );
+    });
+  });
+
+  // =========================================================================
+  // updateCounselingSession
+  // =========================================================================
+  describe('updateCounselingSession', () => {
+    it('should update session after verifying existence', async () => {
+      (mockPrismaService.counseling_sessions as any).findFirst = jest.fn().mockResolvedValue({ id: 'cs-1' });
+      mockPrismaService.counseling_sessions.update.mockResolvedValue({ id: 'cs-1', notes: 'Updated' });
+
+      const result = await service.updateCounselingSession('cs-1', 'tenant-1', { notes: 'Updated' } as any);
+
+      expect(result.notes).toBe('Updated');
+    });
+
+    it('should throw NotFoundException when session not found', async () => {
+      (mockPrismaService.counseling_sessions as any).findFirst = jest.fn().mockResolvedValue(null);
+
+      await expect(service.updateCounselingSession('bad', 'tenant-1', {} as any)).rejects.toThrow('Counseling session not found');
+    });
+  });
+
+  // =========================================================================
+  // getStudentBehaviorSummary
+  // =========================================================================
+  describe('getStudentBehaviorSummary', () => {
+    it('should return a behavior summary for a student', async () => {
+      mockPrismaService.behavior_incidents.findMany.mockResolvedValue([{ id: 'i-1' }, { id: 'i-2' }]);
+      mockPrismaService.disciplinary_sanctions.findMany.mockResolvedValue([{ id: 's-1' }]);
+      mockPrismaService.counseling_sessions.count.mockResolvedValue(3);
+      mockPrismaService.behavior_incidents.groupBy
+        .mockResolvedValueOnce([{ incident_type: 'Late', _count: 5 }])
+        .mockResolvedValueOnce([{ severity: 'low', _count: 3 }]);
+
+      const result = await service.getStudentBehaviorSummary('s-1', 'tenant-1');
+
+      expect(result.totalIncidents).toBe(2);
+      expect(result.activeSanctions).toHaveLength(1);
+      expect(result.totalCounselingSessions).toBe(3);
+      expect(result.incidentsByType).toHaveLength(1);
+      expect(result.incidentsBySeverity).toHaveLength(1);
+    });
+  });
+
+  // =========================================================================
+  // getDisciplinaryStats — with date range
+  // =========================================================================
+  describe('getDisciplinaryStats — with date range', () => {
+    it('should pass date filter when provided', async () => {
+      const from = new Date('2026-01-01');
+      const to = new Date('2026-03-31');
+      mockPrismaService.behavior_incidents.count.mockResolvedValue(10);
+      mockPrismaService.behavior_incidents.groupBy.mockResolvedValue([]);
+      mockPrismaService.disciplinary_sanctions.count.mockResolvedValue(2);
+      mockPrismaService.disciplinary_hearings.count.mockResolvedValue(1);
+      mockPrismaService.behavior_incidents.findMany.mockResolvedValue([]);
+
+      const result = await service.getDisciplinaryStats('tenant-1', { from, to });
+
+      expect(result.totalIncidents).toBe(10);
+      expect(mockPrismaService.behavior_incidents.count).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            incident_date: { gte: from, lte: to },
+          }),
+        }),
+      );
+    });
+  });
 });

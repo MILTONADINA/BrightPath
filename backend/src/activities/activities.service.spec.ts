@@ -414,4 +414,533 @@ describe('ActivitiesService', () => {
       expect(result[0].totalPoints).toBe(0);
     });
   });
+
+  // =========================================================================
+  // findSessions
+  // =========================================================================
+  describe('findSessions', () => {
+    it('should return sessions for tenant with no filters', async () => {
+      mockPrismaService.activity_sessions.findMany.mockResolvedValue([{ id: 's1' }]);
+
+      const result = await service.findSessions('tenant-1');
+
+      expect(result).toHaveLength(1);
+      expect(mockPrismaService.activity_sessions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1' },
+        }),
+      );
+    });
+
+    it('should filter by activityId', async () => {
+      mockPrismaService.activity_sessions.findMany.mockResolvedValue([]);
+
+      await service.findSessions('tenant-1', { activityId: 'a1' });
+
+      expect(mockPrismaService.activity_sessions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ activity_id: 'a1' }),
+        }),
+      );
+    });
+
+    it('should filter upcoming sessions', async () => {
+      mockPrismaService.activity_sessions.findMany.mockResolvedValue([]);
+
+      await service.findSessions('tenant-1', { upcoming: true });
+
+      expect(mockPrismaService.activity_sessions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            session_date: { gte: expect.any(Date) },
+          }),
+        }),
+      );
+    });
+
+    it('should filter by date range', async () => {
+      mockPrismaService.activity_sessions.findMany.mockResolvedValue([]);
+      const from = new Date('2024-01-01');
+      const to = new Date('2024-12-31');
+
+      await service.findSessions('tenant-1', { fromDate: from, toDate: to });
+
+      expect(mockPrismaService.activity_sessions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            session_date: { gte: from, lte: to },
+          }),
+        }),
+      );
+    });
+
+    it('should filter by fromDate only', async () => {
+      mockPrismaService.activity_sessions.findMany.mockResolvedValue([]);
+      const from = new Date('2024-06-01');
+
+      await service.findSessions('tenant-1', { fromDate: from });
+
+      expect(mockPrismaService.activity_sessions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            session_date: { gte: from },
+          }),
+        }),
+      );
+    });
+  });
+
+  // =========================================================================
+  // updateSession
+  // =========================================================================
+  describe('updateSession', () => {
+    it('should update session after verifying existence', async () => {
+      const session = { id: 's1', tenant_id: 'tenant-1' };
+      (mockPrismaService.activity_sessions as any).findFirst = jest.fn().mockResolvedValue(session);
+      mockPrismaService.activity_sessions.update.mockResolvedValue({ id: 's1', outcome: 'good' });
+
+      const result = await service.updateSession('s1', 'tenant-1', { outcome: 'good' } as any);
+
+      expect(result.outcome).toBe('good');
+    });
+
+    it('should throw NotFoundException for missing session', async () => {
+      (mockPrismaService.activity_sessions as any).findFirst = jest.fn().mockResolvedValue(null);
+
+      await expect(service.updateSession('bad', 'tenant-1', {} as any)).rejects.toThrow('Session not found');
+    });
+  });
+
+  // =========================================================================
+  // cancelSession
+  // =========================================================================
+  describe('cancelSession', () => {
+    it('should cancel session with reason in outcome', async () => {
+      (mockPrismaService.activity_sessions as any).findFirst = jest.fn().mockResolvedValue({ id: 's1' });
+      mockPrismaService.activity_sessions.update.mockResolvedValue({ id: 's1', outcome: 'CANCELLED: Rain' });
+
+      const result = await service.cancelSession('s1', 'tenant-1', 'Rain');
+
+      expect(result.outcome).toContain('CANCELLED');
+      expect(mockPrismaService.activity_sessions.update).toHaveBeenCalledWith({
+        where: { id: 's1' },
+        data: { outcome: 'CANCELLED: Rain' },
+      });
+    });
+
+    it('should throw NotFoundException when session not found', async () => {
+      (mockPrismaService.activity_sessions as any).findFirst = jest.fn().mockResolvedValue(null);
+
+      await expect(service.cancelSession('bad', 'tenant-1', 'reason')).rejects.toThrow('Session not found');
+    });
+  });
+
+  // =========================================================================
+  // recordSessionAttendance
+  // =========================================================================
+  describe('recordSessionAttendance', () => {
+    it('should record attendance and update session', async () => {
+      (mockPrismaService.activity_sessions as any).findFirst = jest.fn().mockResolvedValue({ id: 's1' });
+      mockPrismaService.activity_sessions.update.mockResolvedValue({
+        id: 's1',
+        attendance_taken: true,
+        outcome: 'Attendance: 3/5 present',
+      });
+
+      const attendees = [
+        { studentId: 's1', present: true },
+        { studentId: 's2', present: false },
+        { studentId: 's3', present: true },
+        { studentId: 's4', present: false },
+        { studentId: 's5', present: true },
+      ];
+      const result = await service.recordSessionAttendance('s1', 'tenant-1', attendees);
+
+      expect(result.attendance_taken).toBe(true);
+      expect(mockPrismaService.activity_sessions.update).toHaveBeenCalledWith({
+        where: { id: 's1' },
+        data: {
+          attendance_taken: true,
+          outcome: 'Attendance: 3/5 present',
+        },
+      });
+    });
+
+    it('should throw NotFoundException when session not found', async () => {
+      (mockPrismaService.activity_sessions as any).findFirst = jest.fn().mockResolvedValue(null);
+
+      await expect(
+        service.recordSessionAttendance('bad', 'tenant-1', []),
+      ).rejects.toThrow('Session not found');
+    });
+  });
+
+  // =========================================================================
+  // enrollStudent
+  // =========================================================================
+  describe('enrollStudent', () => {
+    it('should throw if student is already enrolled', async () => {
+      mockPrismaService.activity_participation.findFirst.mockResolvedValue({ id: 'p1' });
+
+      await expect(
+        service.enrollStudent({ studentId: 's1', activityId: 'a1', tenantId: 'tenant-1' }),
+      ).rejects.toThrow('Student already enrolled');
+    });
+
+    it('should throw if no current academic year and none provided', async () => {
+      mockPrismaService.activity_participation.findFirst.mockResolvedValue(null);
+      mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.enrollStudent({ studentId: 's1', activityId: 'a1', tenantId: 'tenant-1' }),
+      ).rejects.toThrow('No current academic year');
+    });
+
+    it('should enroll student with auto-resolved academic year', async () => {
+      mockPrismaService.activity_participation.findFirst.mockResolvedValue(null);
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({ id: 'ay1' });
+      mockPrismaService.activity_participation.create.mockResolvedValue({
+        id: 'p1',
+        student_id: 's1',
+        activity_id: 'a1',
+      });
+
+      const result = await service.enrollStudent({
+        studentId: 's1',
+        activityId: 'a1',
+        tenantId: 'tenant-1',
+      });
+
+      expect(result.id).toBe('p1');
+      expect(mockPrismaService.activity_participation.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          academic_year_id: 'ay1',
+          role: 'member',
+          status: 'active',
+        }),
+      });
+    });
+
+    it('should use provided academicYearId', async () => {
+      mockPrismaService.activity_participation.findFirst.mockResolvedValue(null);
+      mockPrismaService.activity_participation.create.mockResolvedValue({ id: 'p1' });
+
+      await service.enrollStudent({
+        studentId: 's1',
+        activityId: 'a1',
+        tenantId: 'tenant-1',
+        academicYearId: 'provided-ay',
+      });
+
+      expect(mockPrismaService.activity_participation.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ academic_year_id: 'provided-ay' }),
+      });
+    });
+
+    it('should use provided role', async () => {
+      mockPrismaService.activity_participation.findFirst.mockResolvedValue(null);
+      mockPrismaService.activity_participation.create.mockResolvedValue({ id: 'p1' });
+
+      await service.enrollStudent({
+        studentId: 's1',
+        activityId: 'a1',
+        tenantId: 'tenant-1',
+        academicYearId: 'ay1',
+        role: 'captain',
+      });
+
+      expect(mockPrismaService.activity_participation.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ role: 'captain' }),
+      });
+    });
+  });
+
+  // =========================================================================
+  // unenrollStudent
+  // =========================================================================
+  describe('unenrollStudent', () => {
+    it('should unenroll student by setting inactive', async () => {
+      mockPrismaService.activity_participation.findFirst.mockResolvedValue({ id: 'p1' });
+      mockPrismaService.activity_participation.update.mockResolvedValue({
+        id: 'p1',
+        status: 'inactive',
+      });
+
+      const result = await service.unenrollStudent('p1', 'tenant-1');
+
+      expect(result.status).toBe('inactive');
+      expect(mockPrismaService.activity_participation.update).toHaveBeenCalledWith({
+        where: { id: 'p1' },
+        data: expect.objectContaining({ status: 'inactive' }),
+      });
+    });
+
+    it('should throw NotFoundException when record not found', async () => {
+      mockPrismaService.activity_participation.findFirst.mockResolvedValue(null);
+
+      await expect(service.unenrollStudent('bad', 'tenant-1')).rejects.toThrow('Participation record not found');
+    });
+  });
+
+  // =========================================================================
+  // updateParticipation
+  // =========================================================================
+  describe('updateParticipation', () => {
+    it('should update participation record', async () => {
+      mockPrismaService.activity_participation.findFirst.mockResolvedValue({ id: 'p1' });
+      mockPrismaService.activity_participation.update.mockResolvedValue({ id: 'p1', role: 'leader' });
+
+      const result = await service.updateParticipation('p1', 'tenant-1', { role: 'leader' } as any);
+
+      expect(result.role).toBe('leader');
+    });
+
+    it('should throw NotFoundException when not found', async () => {
+      mockPrismaService.activity_participation.findFirst.mockResolvedValue(null);
+
+      await expect(service.updateParticipation('bad', 'tenant-1', {} as any)).rejects.toThrow('Participation record not found');
+    });
+  });
+
+  // =========================================================================
+  // Houses
+  // =========================================================================
+  describe('findHouses', () => {
+    it('should return houses for tenant', async () => {
+      mockPrismaService.houses.findMany.mockResolvedValue([{ id: 'h1', name: 'Red' }]);
+
+      const result = await service.findHouses('tenant-1');
+
+      expect(result).toHaveLength(1);
+    });
+  });
+
+  describe('createHouse', () => {
+    it('should create a house', async () => {
+      mockPrismaService.houses.create.mockResolvedValue({ id: 'h1', name: 'Blue' });
+
+      const result = await service.createHouse({ name: 'Blue', tenant_id: 'tenant-1' } as any);
+
+      expect(result.name).toBe('Blue');
+    });
+  });
+
+  describe('updateHouse', () => {
+    it('should update house', async () => {
+      (mockPrismaService.houses as any).findFirst = jest.fn().mockResolvedValue({ id: 'h1' });
+      mockPrismaService.houses.update.mockResolvedValue({ id: 'h1', name: 'Green' });
+
+      const result = await service.updateHouse('h1', 'tenant-1', { name: 'Green' } as any);
+
+      expect(result.name).toBe('Green');
+    });
+
+    it('should throw NotFoundException for missing house', async () => {
+      (mockPrismaService.houses as any).findFirst = jest.fn().mockResolvedValue(null);
+
+      await expect(service.updateHouse('bad', 'tenant-1', {} as any)).rejects.toThrow('House not found');
+    });
+  });
+
+  // =========================================================================
+  // assignStudentToHouse
+  // =========================================================================
+  describe('assignStudentToHouse', () => {
+    it('should upsert student house assignment', async () => {
+      mockPrismaService.student_house_assignments.upsert.mockResolvedValue({ student_id: 's1', house_id: 'h1' });
+
+      const result = await service.assignStudentToHouse({
+        studentId: 's1',
+        houseId: 'h1',
+        academicYearId: 'ay1',
+        tenantId: 'tenant-1',
+      });
+
+      expect(result.house_id).toBe('h1');
+      expect(mockPrismaService.student_house_assignments.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            student_id_academic_year_id: { student_id: 's1', academic_year_id: 'ay1' },
+          },
+        }),
+      );
+    });
+  });
+
+  // =========================================================================
+  // House Points
+  // =========================================================================
+  describe('awardHousePoints', () => {
+    it('should create positive points', async () => {
+      mockPrismaService.house_points.create.mockResolvedValue({ id: 'hp1', points: 10 });
+
+      const result = await service.awardHousePoints({ house_id: 'h1', points: 10, tenant_id: 'tenant-1' } as any);
+
+      expect(result.points).toBe(10);
+    });
+  });
+
+  describe('deductHousePoints', () => {
+    it('should create negative points', async () => {
+      mockPrismaService.house_points.create.mockResolvedValue({ id: 'hp1', points: -5 });
+
+      await service.deductHousePoints({ house_id: 'h1', points: 5, tenant_id: 'tenant-1' } as any);
+
+      expect(mockPrismaService.house_points.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ points: -5 }),
+      });
+    });
+  });
+
+  describe('getHousePointsHistory', () => {
+    it('should return points history for a house', async () => {
+      mockPrismaService.house_points.findMany.mockResolvedValue([{ id: 'hp1' }]);
+
+      const result = await service.getHousePointsHistory('h1', 'tenant-1');
+
+      expect(result).toHaveLength(1);
+    });
+  });
+
+  // =========================================================================
+  // getStudentActivities
+  // =========================================================================
+  describe('getStudentActivities', () => {
+    it('should return activities and house for student', async () => {
+      mockPrismaService.activity_participation.findMany.mockResolvedValue([
+        { id: 'p1', role: 'member', joined_date: new Date(), extra_curricular_activities: { id: 'a1', activity_name: 'Chess' } },
+      ]);
+      mockPrismaService.student_house_assignments.findFirst.mockResolvedValue({
+        houses: { id: 'h1', name: 'Red' },
+      });
+
+      const result = await service.getStudentActivities('s1', 'tenant-1');
+
+      expect(result.activities).toHaveLength(1);
+      expect(result.activities[0].role).toBe('member');
+      expect(result.house).toEqual({ id: 'h1', name: 'Red' });
+    });
+
+    it('should return null house when no assignment', async () => {
+      mockPrismaService.activity_participation.findMany.mockResolvedValue([]);
+      mockPrismaService.student_house_assignments.findFirst.mockResolvedValue(null);
+
+      const result = await service.getStudentActivities('s1', 'tenant-1');
+
+      expect(result.house).toBeUndefined();
+    });
+  });
+
+  // =========================================================================
+  // Sports
+  // =========================================================================
+  describe('getSportsStats', () => {
+    it('should return sports statistics', async () => {
+      mockPrismaService.sports_teams.count.mockResolvedValue(5);
+      mockPrismaService.sports_team_members.count.mockResolvedValue(50);
+      mockPrismaService.sports_events.count.mockResolvedValue(3);
+
+      const result = await service.getSportsStats('tenant-1');
+
+      expect(result.teams).toBe(5);
+      expect(result.athletes).toBe(50);
+      expect(result.upcomingEvents).toBe(3);
+      expect(result.recentWins).toBe(0);
+    });
+  });
+
+  describe('getSportsTeams', () => {
+    it('should return teams with members', async () => {
+      mockPrismaService.sports_teams.findMany.mockResolvedValue([{ id: 'st1', sport: 'Football' }]);
+
+      const result = await service.getSportsTeams('tenant-1');
+
+      expect(result).toHaveLength(1);
+    });
+  });
+
+  describe('createSportsTeam', () => {
+    it('should create a sports team', async () => {
+      mockPrismaService.sports_teams.create.mockResolvedValue({ id: 'st1', sport: 'Football' });
+
+      const result = await service.createSportsTeam('tenant-1', { name: 'Eagles', sport: 'Football' });
+
+      expect(result.sport).toBe('Football');
+      expect(mockPrismaService.sports_teams.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ tenant_id: 'tenant-1', name: 'Eagles', sport: 'Football' }),
+      });
+    });
+  });
+
+  describe('getSportsEvents', () => {
+    it('should return events without filters', async () => {
+      mockPrismaService.sports_events.findMany.mockResolvedValue([{ id: 'se1' }]);
+
+      const result = await service.getSportsEvents('tenant-1');
+
+      expect(result).toHaveLength(1);
+      expect(mockPrismaService.sports_events.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          orderBy: { event_date: 'desc' },
+          take: 15,
+        }),
+      );
+    });
+
+    it('should filter upcoming events', async () => {
+      mockPrismaService.sports_events.findMany.mockResolvedValue([]);
+
+      await service.getSportsEvents('tenant-1', { upcoming: true, limit: 5 });
+
+      expect(mockPrismaService.sports_events.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            event_date: { gte: expect.any(Date) },
+          }),
+          orderBy: { event_date: 'asc' },
+          take: 5,
+        }),
+      );
+    });
+  });
+
+  describe('createSportsEvent', () => {
+    it('should create a sports event', async () => {
+      mockPrismaService.sports_events.create.mockResolvedValue({ id: 'se1' });
+
+      const result = await service.createSportsEvent('tenant-1', {
+        name: 'Match vs Rivals',
+        sport: 'Football',
+        event_date: '2024-06-15',
+        opponent: 'Rivals FC',
+        location: 'Stadium',
+      });
+
+      expect(result.id).toBe('se1');
+      expect(mockPrismaService.sports_events.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          sport: 'Football',
+          opponent: 'Rivals FC',
+        }),
+      });
+    });
+  });
+
+  describe('updateSportsEvent', () => {
+    it('should update event result and score', async () => {
+      (mockPrismaService.sports_events as any).findFirst = jest.fn().mockResolvedValue({ id: 'se1' });
+      mockPrismaService.sports_events.update.mockResolvedValue({ id: 'se1', result: 'win', score: '3-1' });
+
+      const result = await service.updateSportsEvent('se1', 'tenant-1', { result: 'win', score: '3-1' });
+
+      expect(result.result).toBe('win');
+    });
+
+    it('should throw NotFoundException for missing event', async () => {
+      (mockPrismaService.sports_events as any).findFirst = jest.fn().mockResolvedValue(null);
+
+      await expect(service.updateSportsEvent('bad', 'tenant-1', {})).rejects.toThrow('Sports event not found');
+    });
+  });
 });

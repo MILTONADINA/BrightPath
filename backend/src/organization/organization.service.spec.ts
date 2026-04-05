@@ -471,6 +471,26 @@ describe('OrganizationService', () => {
         }),
       );
     });
+
+    it('should handle metadata being null on existing state', async () => {
+      mockPrismaService.onboarding_state.findFirst.mockResolvedValue({
+        id: 'state-1',
+        metadata: null,
+      });
+      mockPrismaService.onboarding_state.update.mockResolvedValue({ id: 'state-1' });
+
+      await service.updateOnboardingState('user-1', {
+        metadata: { newKey: 'value' },
+      });
+
+      expect(mockPrismaService.onboarding_state.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            metadata: { newKey: 'value' },
+          }),
+        }),
+      );
+    });
   });
 
   // ============================================

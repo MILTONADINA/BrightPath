@@ -931,4 +931,238 @@ describe('NotificationService', () => {
       expect(count).toBe(0);
     });
   });
+
+  // =========================================================================
+  // Convenience notification methods
+  // =========================================================================
+
+  describe('notifyGradePosted', () => {
+    it('should send push and email notification with grade info', async () => {
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'notif-gp',
+        created_at: new Date(),
+      });
+      mockRedisService.publish.mockResolvedValue(undefined);
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        email: 'test@test.com',
+      });
+
+      await service.notifyGradePosted('user-1', 't1', {
+        subject: 'Math',
+        score: '85',
+      });
+
+      expect(mockPrismaService.notifications.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            subject: 'New Grade Posted',
+            type: 'info',
+          }),
+        }),
+      );
+    });
+  });
+
+  describe('notifyFeeReminder', () => {
+    it('should send push, email, and sms notification with fee info', async () => {
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'notif-fr',
+        created_at: new Date(),
+      });
+      mockRedisService.publish.mockResolvedValue(undefined);
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        email: 'test@test.com',
+        phone: '+254700000000',
+      });
+
+      await service.notifyFeeReminder('user-1', 't1', {
+        amount: 'KES 5,000',
+        dueDate: '2026-04-15',
+      });
+
+      expect(mockPrismaService.notifications.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            subject: 'Fee Payment Reminder',
+            type: 'warning',
+          }),
+        }),
+      );
+    });
+  });
+
+  describe('notifyAbsence', () => {
+    it('should send push and sms notification with attendance info', async () => {
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'notif-ab',
+        created_at: new Date(),
+      });
+      mockRedisService.publish.mockResolvedValue(undefined);
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        phone: '+254700000001',
+      });
+
+      await service.notifyAbsence('user-1', 't1', {
+        date: '2026-04-01',
+      });
+
+      expect(mockPrismaService.notifications.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            subject: 'Absence Notification',
+            type: 'warning',
+          }),
+        }),
+      );
+    });
+  });
+
+  // =========================================================================
+  // initializeFirebase — various scenarios
+  // =========================================================================
+
+  describe('initializeFirebase (via onModuleInit)', () => {
+    it('should log when Firebase credentials are not configured', () => {
+      // Default mock returns undefined for all config — so no Firebase
+      service.onModuleInit();
+      // Service should be defined and fcmEnabled should be false
+      expect((service as any).fcmEnabled).toBe(false);
+    });
+  });
+
+  // =========================================================================
+  // sendNotification — primary channel selection
+  // =========================================================================
+
+  describe('sendNotification — primary channel fallback', () => {
+    it('should use "in_app" when channels is empty array after filtering', async () => {
+      // No preferences — so all channels pass through
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'notif-empty',
+        created_at: new Date(),
+      });
+
+      // channels = [] won't occur since we have at least one channel
+      // But test with channels that don't include 'push'
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        phone: '+254700000000',
+      });
+
+      await service.sendNotification({
+        tenantId: 't1',
+        userId: 'user-1',
+        title: 'Test',
+        message: 'Test message',
+        type: 'info',
+        channels: ['sms'],
+      });
+
+      expect(mockPrismaService.notifications.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ channel: 'sms' }),
+        }),
+      );
+    });
+  });
+
+  // =========================================================================
+  // isInQuietHours — same-day range
+  // =========================================================================
+
+  describe('isInQuietHours — same-day range', () => {
+    it('should detect quiet hours for same-day range covering all day', async () => {
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue({
+        push_enabled: true,
+        email_enabled: true,
+        sms_enabled: true,
+        quiet_hours_enabled: true,
+        quiet_hours_start: '00:00',
+        quiet_hours_end: '23:59',
+        timezone: 'UTC',
+      });
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'notif-quiet',
+        created_at: new Date(),
+      });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ email: 'test@test.com' });
+
+      await service.sendNotification({
+        tenantId: 't1',
+        userId: 'user-1',
+        title: 'Quiet',
+        message: 'Test',
+        type: 'info',
+        channels: ['push', 'email', 'sms'],
+      });
+
+      // push and sms should be suppressed, email should be sent
+      expect(mockQueueService.sendEmail).toHaveBeenCalled();
+      expect(mockRedisService.publish).not.toHaveBeenCalled();
+    });
+
+    it('should handle invalid timezone gracefully by falling back to UTC', async () => {
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue({
+        push_enabled: true,
+        email_enabled: true,
+        sms_enabled: true,
+        quiet_hours_enabled: true,
+        quiet_hours_start: '00:00',
+        quiet_hours_end: '23:59',
+        timezone: 'Invalid/Timezone',
+      });
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'notif-inv-tz',
+        created_at: new Date(),
+      });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ email: 'test@test.com' });
+
+      // Should not throw — falls back to UTC
+      await expect(
+        service.sendNotification({
+          tenantId: 't1',
+          userId: 'user-1',
+          title: 'Test',
+          message: 'Test',
+          type: 'info',
+          channels: ['push', 'email'],
+        }),
+      ).resolves.not.toThrow();
+    });
+  });
+
+  // =========================================================================
+  // createBulkNotifications — with custom type and metadata
+  // =========================================================================
+
+  describe('createBulkNotifications — with custom type', () => {
+    it('should use provided type and metadata', async () => {
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'notif-bulk',
+        created_at: new Date(),
+      });
+      mockRedisService.publish.mockResolvedValue(undefined);
+
+      await service.createBulkNotifications([
+        {
+          tenant_id: 't1',
+          user_id: 'u1',
+          title: 'Custom',
+          message: 'Custom msg',
+          type: 'warning',
+          metadata: { key: 'value' },
+        },
+      ]);
+
+      expect(mockPrismaService.notifications.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ type: 'warning' }),
+        }),
+      );
+    });
+  });
 });

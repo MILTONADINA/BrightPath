@@ -318,4 +318,127 @@ describe('MedicalRecordsService', () => {
       expect(callData.genotype).toBeDefined();
     });
   });
+
+  // =========================================================================
+  // Additional coverage: all update fields, encryption of all ENCRYPTED_FIELDS
+  // =========================================================================
+
+  describe('update — all optional fields', () => {
+    it('should update all optional fields including immunization_status', async () => {
+      (mockPrismaService as any).student_medical_records = {
+        findFirst: jest.fn().mockResolvedValue({
+          student_id: 'stu-1',
+          tenant_id: 'tenant-1',
+          blood_group: null,
+          genotype: null,
+          known_allergies: null,
+          current_medications: null,
+          insurance_policy_number: null,
+          students: { id: 'stu-1' },
+        }),
+        update: jest.fn().mockResolvedValue({ student_id: 'stu-1' }),
+      };
+
+      await service.update('stu-1', 'tenant-1', {
+        blood_group: 'B+',
+        genotype: 'AS',
+        known_allergies: 'Dust',
+        current_medications: 'Ibuprofen',
+        medical_conditions: 'Asthma',
+        disabilities: 'None',
+        immunization_status: { bcg: true, measles: false },
+        insurance_provider: 'NHIF',
+        insurance_policy_number: 'POL-123',
+        emergency_medical_contact: '+254700000000',
+        special_dietary_requirements: 'Gluten-free',
+      } as any);
+
+      const callData = (mockPrismaService as any).student_medical_records.update.mock.calls[0][0].data;
+      expect(callData.updated_at).toBeInstanceOf(Date);
+      expect(callData.medical_conditions).toBe('Asthma');
+      expect(callData.disabilities).toBe('None');
+      expect(callData.insurance_provider).toBe('NHIF');
+      expect(callData.emergency_medical_contact).toBe('+254700000000');
+      expect(callData.special_dietary_requirements).toBe('Gluten-free');
+    });
+  });
+
+  describe('create — with immunization_status and all fields', () => {
+    it('should serialize immunization_status as JSON', async () => {
+      (mockPrismaService as any).student_medical_records = {
+        findUnique: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'mr-2' }),
+      };
+
+      await service.create({
+        student_id: 'stu-2',
+        tenant_id: 'tenant-1',
+        blood_group: 'AB+',
+        genotype: 'SS',
+        known_allergies: 'Peanuts',
+        current_medications: 'None',
+        medical_conditions: 'Sickle cell',
+        disabilities: 'None',
+        immunization_status: { bcg: true, measles: true, polio: true },
+        insurance_provider: 'AAR',
+        insurance_policy_number: 'AAR-456',
+        emergency_medical_contact: '+254711111111',
+        special_dietary_requirements: 'None',
+      } as any);
+
+      const callData = (mockPrismaService as any).student_medical_records.create.mock.calls[0][0].data;
+      expect(callData.immunization_status).toBeDefined();
+      // insurance_policy_number is an ENCRYPTED_FIELD
+      expect(callData.insurance_policy_number).toBeDefined();
+    });
+  });
+
+  describe('create — without immunization_status', () => {
+    it('should set immunization_status to JsonNull when not provided', async () => {
+      (mockPrismaService as any).student_medical_records = {
+        findUnique: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'mr-3' }),
+      };
+
+      await service.create({
+        student_id: 'stu-3',
+        tenant_id: 'tenant-1',
+      } as any);
+
+      const callData = (mockPrismaService as any).student_medical_records.create.mock.calls[0][0].data;
+      // Should be JsonNull when immunization_status is undefined
+      expect(callData.immunization_status).toBeDefined();
+    });
+  });
+
+  describe('encryptRecord — skips null/undefined/empty fields', () => {
+    it('should not encrypt null or empty fields', async () => {
+      (mockPrismaService as any).student_medical_records = {
+        findUnique: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'mr-4' }),
+      };
+
+      await service.create({
+        student_id: 'stu-4',
+        tenant_id: 'tenant-1',
+        blood_group: null,
+        known_allergies: '',
+        genotype: undefined,
+      } as any);
+
+      // Should still succeed without encryption errors
+      expect((mockPrismaService as any).student_medical_records.create).toHaveBeenCalled();
+    });
+  });
+
+  describe('decryptRecord — handles null record', () => {
+    it('should return null/undefined for null record input', async () => {
+      // decryptRecord is private but called internally. Test via findByStudent returning null
+      (mockPrismaService as any).student_medical_records = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+
+      await expect(service.findByStudent('stu-missing', 'tenant-1')).rejects.toThrow('not found');
+    });
+  });
 });

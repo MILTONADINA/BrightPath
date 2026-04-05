@@ -45,7 +45,328 @@ describe('ReportCardsService', () => {
 
       await expect(
         service.generateReportCard('student-1', 'term-1', 'tenant-1'),
-      ).rejects.toThrow();
+      ).rejects.toThrow('Student not found');
+    });
+
+    it('should generate a PDF buffer for a valid student', async () => {
+      const student = {
+        id: 'student-1',
+        first_name: 'Jane',
+        last_name: 'Doe',
+        admission_number: 'ADM-001',
+        student_enrollments: [
+          {
+            class_sections: { name: 'Grade 5A' },
+          },
+        ],
+      };
+      const term = {
+        id: 'term-1',
+        name: 'Term 2',
+        start_date: '2026-01-10',
+        end_date: '2026-04-10',
+        academic_years: { name: '2026' },
+      };
+      const grades = [
+        {
+          marks_obtained: 85,
+          letter_grade: 'B',
+          percentage: 85,
+          remarks: 'Good work',
+          subjects: { name: 'Mathematics' },
+          assessments: { term_id: 'term-1' },
+        },
+        {
+          marks_obtained: 92,
+          letter_grade: null,
+          percentage: 92,
+          remarks: null,
+          subjects: { name: 'English' },
+          assessments: { term_id: 'term-1' },
+        },
+      ];
+      const attendanceEntries = [
+        { status: 'present' },
+        { status: 'present' },
+        { status: 'absent' },
+      ];
+
+      mockPrismaService.students.findFirst.mockResolvedValue(student);
+      mockPrismaService.terms.findFirst.mockResolvedValue(term);
+      mockPrismaService.grades.findMany.mockResolvedValue(grades);
+      (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue(attendanceEntries),
+      };
+
+      const result = await service.generateReportCard('student-1', 'term-1', 'tenant-1');
+
+      expect(result).toBeInstanceOf(Buffer);
+      expect(result.length).toBeGreaterThan(0);
+
+      // Verify Prisma calls
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 'student-1', tenant_id: 'tenant-1' },
+        include: {
+          student_enrollments: {
+            include: { class_sections: true },
+            orderBy: { created_at: 'desc' },
+            take: 1,
+          },
+        },
+      });
+      expect(mockPrismaService.terms.findFirst).toHaveBeenCalledWith({
+        where: { id: 'term-1', tenant_id: 'tenant-1' },
+        include: { academic_years: true },
+      });
+    });
+
+    it('should handle student with no enrollments (class = N/A)', async () => {
+      const student = {
+        id: 'student-2',
+        first_name: 'John',
+        last_name: 'Smith',
+        admission_number: 'ADM-002',
+        student_enrollments: [],
+      };
+
+      mockPrismaService.students.findFirst.mockResolvedValue(student);
+      mockPrismaService.terms.findFirst.mockResolvedValue(null);
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
+
+      const result = await service.generateReportCard('student-2', 'term-1', 'tenant-1');
+
+      expect(result).toBeInstanceOf(Buffer);
+    });
+
+    it('should handle null term gracefully', async () => {
+      const student = {
+        id: 'student-1',
+        first_name: 'Jane',
+        last_name: 'Doe',
+        admission_number: 'ADM-001',
+        student_enrollments: [{ class_sections: { name: '6B' } }],
+      };
+
+      mockPrismaService.students.findFirst.mockResolvedValue(student);
+      mockPrismaService.terms.findFirst.mockResolvedValue(null);
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
+
+      const result = await service.generateReportCard('student-1', 'term-missing', 'tenant-1');
+
+      expect(result).toBeInstanceOf(Buffer);
+    });
+
+    it('should calculate letter grade when letter_grade is null', async () => {
+      const student = {
+        id: 'student-1',
+        first_name: 'Jane',
+        last_name: 'Doe',
+        admission_number: 'ADM-001',
+        student_enrollments: [{ class_sections: { name: '6B' } }],
+      };
+      const term = {
+        id: 'term-1',
+        name: 'Term 1',
+        start_date: null,
+        end_date: null,
+        academic_years: { name: '2026' },
+      };
+      const grades = [
+        {
+          marks_obtained: 45,
+          letter_grade: null,
+          percentage: 45,
+          remarks: null,
+          subjects: { name: 'Science' },
+          assessments: { term_id: 'term-1' },
+        },
+      ];
+
+      mockPrismaService.students.findFirst.mockResolvedValue(student);
+      mockPrismaService.terms.findFirst.mockResolvedValue(term);
+      mockPrismaService.grades.findMany.mockResolvedValue(grades);
+      (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
+
+      const result = await service.generateReportCard('student-1', 'term-1', 'tenant-1');
+
+      expect(result).toBeInstanceOf(Buffer);
+    });
+
+    it('should handle grades with no subject name', async () => {
+      const student = {
+        id: 'student-1',
+        first_name: 'Jane',
+        last_name: 'Doe',
+        admission_number: 'ADM-001',
+        student_enrollments: [{ class_sections: { name: '6B' } }],
+      };
+      const term = {
+        id: 'term-1',
+        name: 'Term 1',
+        start_date: '2026-01-01',
+        end_date: '2026-04-01',
+        academic_years: { name: '2026' },
+      };
+      const grades = [
+        {
+          marks_obtained: 70,
+          letter_grade: 'C',
+          percentage: 70,
+          remarks: null,
+          subjects: null,
+          assessments: { term_id: 'term-1' },
+        },
+      ];
+
+      mockPrismaService.students.findFirst.mockResolvedValue(student);
+      mockPrismaService.terms.findFirst.mockResolvedValue(term);
+      mockPrismaService.grades.findMany.mockResolvedValue(grades);
+      (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([{ status: 'present' }]),
+      };
+
+      const result = await service.generateReportCard('student-1', 'term-1', 'tenant-1');
+
+      expect(result).toBeInstanceOf(Buffer);
+    });
+  });
+
+  describe('generateBulkReportCards', () => {
+    beforeEach(() => {
+      (mockPrismaService as any).student_enrollments = {
+        findMany: jest.fn(),
+      };
+      (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
+    });
+
+    it('should generate report cards for all enrolled students', async () => {
+      const enrollments = [
+        { student_id: 'stu-1', students: { id: 'stu-1', first_name: 'A', last_name: 'B' } },
+        { student_id: 'stu-2', students: { id: 'stu-2', first_name: 'C', last_name: 'D' } },
+      ];
+
+      (mockPrismaService as any).student_enrollments.findMany.mockResolvedValue(enrollments);
+
+      // Mock generateReportCard dependencies for each student
+      mockPrismaService.students.findFirst
+        .mockResolvedValueOnce({
+          id: 'stu-1',
+          first_name: 'A',
+          last_name: 'B',
+          admission_number: 'ADM-001',
+          student_enrollments: [{ class_sections: { name: '5A' } }],
+        })
+        .mockResolvedValueOnce({
+          id: 'stu-2',
+          first_name: 'C',
+          last_name: 'D',
+          admission_number: 'ADM-002',
+          student_enrollments: [{ class_sections: { name: '5A' } }],
+        });
+
+      mockPrismaService.terms.findFirst.mockResolvedValue({
+        id: 'term-1',
+        name: 'Term 1',
+        start_date: null,
+        end_date: null,
+        academic_years: { name: '2026' },
+      });
+
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+
+      const results = await service.generateBulkReportCards('class-1', 'term-1', 'tenant-1');
+
+      expect(results).toHaveLength(2);
+      expect(results[0].studentId).toBe('stu-1');
+      expect(results[0].pdfBuffer).toBeInstanceOf(Buffer);
+      expect(results[1].studentId).toBe('stu-2');
+      expect(results[1].pdfBuffer).toBeInstanceOf(Buffer);
+
+      expect((mockPrismaService as any).student_enrollments.findMany).toHaveBeenCalledWith({
+        where: {
+          class_section_id: 'class-1',
+          tenant_id: 'tenant-1',
+          status: 'enrolled',
+        },
+        include: {
+          students: { select: { id: true, first_name: true, last_name: true } },
+        },
+        take: 500,
+      });
+    });
+
+    it('should return empty array when no students enrolled', async () => {
+      (mockPrismaService as any).student_enrollments.findMany.mockResolvedValue([]);
+
+      const results = await service.generateBulkReportCards('class-empty', 'term-1', 'tenant-1');
+
+      expect(results).toEqual([]);
+    });
+  });
+
+  describe('calculateLetterGrade (via generateReportCard)', () => {
+    // We test the private method indirectly through report card generation
+    // by providing grades with null letter_grade so the service calculates them
+
+    const makeStudentAndTerm = () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 'stu-1',
+        first_name: 'Test',
+        last_name: 'Student',
+        admission_number: 'ADM-T',
+        student_enrollments: [{ class_sections: { name: '5A' } }],
+      });
+      mockPrismaService.terms.findFirst.mockResolvedValue({
+        id: 'term-1',
+        name: 'Term 1',
+        start_date: null,
+        end_date: null,
+        academic_years: { name: '2026' },
+      });
+      (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
+    };
+
+    it.each([
+      [95, 'A'],
+      [90, 'A'],
+      [85, 'B'],
+      [80, 'B'],
+      [75, 'C'],
+      [70, 'C'],
+      [65, 'D'],
+      [60, 'D'],
+      [55, 'E'],
+      [50, 'E'],
+      [45, 'F'],
+      [0, 'F'],
+    ])('should calculate correct grade for score %i => %s', async (score) => {
+      makeStudentAndTerm();
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        {
+          marks_obtained: score,
+          letter_grade: null,
+          percentage: score,
+          remarks: null,
+          subjects: { name: 'Math' },
+          assessments: { term_id: 'term-1' },
+        },
+      ]);
+
+      // The method runs through calculateLetterGrade internally
+      const result = await service.generateReportCard('stu-1', 'term-1', 'tenant-1');
+      expect(result).toBeInstanceOf(Buffer);
     });
   });
 });

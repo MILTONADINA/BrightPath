@@ -8,12 +8,68 @@ import { RolesGuard } from '../auth/roles.guard';
 describe('ExportController', () => {
   let controller: ExportController;
 
+  const mockExportService = {
+    exportStudents: jest.fn(),
+    exportGrades: jest.fn(),
+  };
+
+  // Chainable Supabase query builder
+  const createChainableQuery = (returnValue: { data: any; error: any }) => {
+    const chain: any = {
+      select: jest.fn().mockReturnThis(),
+      eq: jest.fn().mockReturnThis(),
+      is: jest.fn().mockResolvedValue(returnValue),
+    };
+    chain.select.mockReturnValue(chain);
+    chain.eq.mockReturnValue(chain);
+    chain.is.mockReturnValue(Promise.resolve(returnValue));
+    return chain;
+  };
+
+  const mockStudentsData = [
+    {
+      admission_number: 'ADM001',
+      first_name: 'John',
+      last_name: 'Doe',
+      current_status: 'active',
+      profiles: { full_name: 'John Doe', email: 'john@test.com', phone: '123', date_of_birth: '2010-01-01', gender: 'male' },
+      student_enrollments: [{ status: 'enrolled', enrollment_date: '2026-01-01', grade_levels: { name: 'Grade 5' } }],
+    },
+  ];
+
+  const mockStaffData = [
+    {
+      employee_number: 'EMP001',
+      hire_date: '2020-01-01',
+      profiles: { full_name: 'Jane Smith', email: 'jane@test.com', phone: '456' },
+      user_roles: [{ role: 'teacher' }],
+    },
+  ];
+
+  let mockFromFn: jest.Mock;
+
+  const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+  const mockRes = {
+    setHeader: jest.fn(),
+    send: jest.fn(),
+    status: jest.fn().mockReturnThis(),
+    json: jest.fn(),
+  } as any;
+
   beforeEach(async () => {
+    mockFromFn = jest.fn();
+
+    const mockSupabase = {
+      getClient: jest.fn().mockReturnValue({
+        from: mockFromFn,
+      }),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ExportController],
       providers: [
-        { provide: DataExportService, useValue: {} },
-        { provide: SupabaseService, useValue: {} },
+        { provide: DataExportService, useValue: mockExportService },
+        { provide: SupabaseService, useValue: mockSupabase },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -25,7 +81,184 @@ describe('ExportController', () => {
     controller = module.get<ExportController>(ExportController);
   });
 
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  // ── getStudentsJson ─────────────────────────────────────────────────
+
+  describe('getStudentsJson', () => {
+    it('should return mapped student data', async () => {
+      mockFromFn.mockReturnValue(createChainableQuery({ data: mockStudentsData, error: null }));
+
+      const result = await controller.getStudentsJson(mockReq);
+      expect(result).toHaveLength(1);
+      expect(result[0]).toEqual(expect.objectContaining({
+        admission_number: 'ADM001',
+        full_name: 'John Doe',
+        email: 'john@test.com',
+        status: 'active',
+        grade_level: 'Grade 5',
+      }));
+    });
+
+    it('should return empty array when no students found', async () => {
+      mockFromFn.mockReturnValue(createChainableQuery({ data: [], error: null }));
+
+      const result = await controller.getStudentsJson(mockReq);
+      expect(result).toEqual([]);
+    });
+
+    it('should throw when supabase returns error', async () => {
+      mockFromFn.mockReturnValue(createChainableQuery({ data: null, error: new Error('DB error') }));
+
+      await expect(controller.getStudentsJson(mockReq)).rejects.toThrow();
+    });
+  });
+
+  // ── getStaffJson ────────────────────────────────────────────────────
+
+  describe('getStaffJson', () => {
+    it('should return mapped staff data', async () => {
+      // Staff query chain doesn't use .is(), it resolves after .eq()
+      const staffChain: any = {
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockResolvedValue({ data: mockStaffData, error: null }),
+      };
+      mockFromFn.mockReturnValue(staffChain);
+
+      const result = await controller.getStaffJson(mockReq);
+      expect(result).toHaveLength(1);
+      expect(result[0]).toEqual(expect.objectContaining({
+        full_name: 'Jane Smith',
+        email: 'jane@test.com',
+        employee_number: 'EMP001',
+        role: 'teacher',
+      }));
+    });
+
+    it('should throw when supabase returns error', async () => {
+      const staffChain: any = {
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockResolvedValue({ data: null, error: new Error('DB error') }),
+      };
+      mockFromFn.mockReturnValue(staffChain);
+
+      await expect(controller.getStaffJson(mockReq)).rejects.toThrow();
+    });
+  });
+
+  // ── exportStudents ──────────────────────────────────────────────────
+
+  describe('exportStudents', () => {
+    it('should export students in requested format and set response headers', async () => {
+      const studentsRaw = [{
+        admission_number: 'ADM001',
+        first_name: 'John',
+        last_name: 'Doe',
+        current_status: 'active',
+        profiles: { full_name: 'John Doe' },
+        student_enrollments: [
+          { id: 'e-1', status: 'enrolled', enrollment_date: '2026-01-01', class_sections: { name: 'A' }, grade_levels: { name: 'Grade 5' } },
+        ],
+      }];
+      mockFromFn.mockReturnValue(createChainableQuery({ data: studentsRaw, error: null }));
+      mockExportService.exportStudents.mockResolvedValue({
+        data: Buffer.from('csv-content'),
+        mimeType: 'text/csv',
+        extension: 'csv',
+      });
+
+      await controller.exportStudents('csv', mockReq, mockRes);
+
+      expect(mockExportService.exportStudents).toHaveBeenCalledWith(
+        expect.arrayContaining([expect.objectContaining({ admission_number: 'ADM001' })]),
+        'csv',
+      );
+      expect(mockRes.setHeader).toHaveBeenCalledWith('Content-Type', 'text/csv');
+      expect(mockRes.send).toHaveBeenCalled();
+    });
+
+    it('should return 500 when supabase query fails', async () => {
+      mockFromFn.mockReturnValue(createChainableQuery({ data: null, error: { message: 'Query failed' } }));
+
+      await controller.exportStudents('excel', mockReq, mockRes);
+
+      expect(mockRes.status).toHaveBeenCalledWith(500);
+      expect(mockRes.json).toHaveBeenCalledWith({ error: 'Query failed' });
+    });
+  });
+
+  // ── exportGrades ────────────────────────────────────────────────────
+
+  describe('exportGrades', () => {
+    it('should export grades in requested format and set response headers', async () => {
+      const gradesRaw = [{
+        marks_obtained: 85,
+        grade: 'A',
+        teacher_name: 'Mr. Smith',
+        remarks: 'Good work',
+        subjects: { name: 'Mathematics' },
+      }];
+
+      // Grades query uses eq() chaining (no .is()), resolves at the end
+      const gradesChain: any = {
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockReturnThis(),
+      };
+      // After the last .eq(), it resolves
+      gradesChain.eq.mockReturnThis();
+      // Override: make the chain awaitable by implementing then
+      gradesChain[Symbol.for('jest.asymmetricMatch')] = undefined;
+      // Simpler approach: make the last .eq return a promise
+      let eqCallCount = 0;
+      gradesChain.eq = jest.fn().mockImplementation(() => {
+        eqCallCount++;
+        if (eqCallCount >= 2) {
+          return Promise.resolve({ data: gradesRaw, error: null });
+        }
+        return gradesChain;
+      });
+      mockFromFn.mockReturnValue(gradesChain);
+
+      mockExportService.exportGrades.mockResolvedValue({
+        data: Buffer.from('pdf-content'),
+        mimeType: 'application/pdf',
+        extension: 'pdf',
+      });
+
+      await controller.exportGrades('pdf', 'student-1', 'term-1', mockRes);
+
+      expect(mockExportService.exportGrades).toHaveBeenCalledWith(
+        expect.arrayContaining([expect.objectContaining({ subject_name: 'Mathematics', score: 85 })]),
+        'pdf',
+      );
+      expect(mockRes.setHeader).toHaveBeenCalledWith('Content-Type', 'application/pdf');
+      expect(mockRes.send).toHaveBeenCalled();
+    });
+
+    it('should return 500 when supabase query fails', async () => {
+      let eqCount = 0;
+      const gradesChain: any = {
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockImplementation(() => {
+          eqCount++;
+          if (eqCount >= 2) {
+            return Promise.resolve({ data: null, error: { message: 'Grade query failed' } });
+          }
+          return gradesChain;
+        }),
+      };
+      mockFromFn.mockReturnValue(gradesChain);
+
+      await controller.exportGrades('csv', 'student-1', 'term-1', mockRes);
+
+      expect(mockRes.status).toHaveBeenCalledWith(500);
+      expect(mockRes.json).toHaveBeenCalledWith({ error: 'Grade query failed' });
+    });
   });
 });

@@ -18,10 +18,13 @@ import { PERMISSIONS, type Permission } from './permissions';
 
 export const ROLES = {
     // Platform/System Roles (Level 0-5)
+    VENDOR: 'vendor', // Platform vendor (metrics access, no school data)
     PLATFORM_ADMIN: 'platform_admin',
 
-    // School Governance (Level 10) - Board members, owners
-    SCHOOL_OWNER: 'school_owner',
+    // School Governance (Level 10-14) - Board members, owners
+    OWNER: 'owner', // Tenant owner
+    SCHOOL_OWNER: 'school_owner', // School/institution owner (alias for OWNER)
+    ORG_ADMIN: 'org_admin', // Organization-level admin (school groups)
 
     // ============================================
     // SECONDARY SCHOOL ROLES
@@ -41,7 +44,9 @@ export const ROLES = {
 
     // Administrative Staff (Level 35-40)
     ADMIN: 'admin', // School administrator / Secretary
+    SCHOOL_ADMIN: 'school_admin', // Alias for admin
     BURSAR: 'bursar', // Finance Officer / Accountant
+    FINANCE: 'finance', // Finance role (alias for bursar)
     EXAM_OFFICER: 'exam_officer', // Examination coordination
 
     // Teaching Staff (Level 40-45)
@@ -147,6 +152,16 @@ export interface RoleDefinition {
  * Complete role definitions with permissions
  */
 export const ROLE_DEFINITIONS: Record<Role, RoleDefinition> = {
+    [ROLES.VENDOR]: {
+        name: ROLES.VENDOR,
+        displayName: 'Platform Vendor',
+        description: 'Platform vendor with metrics access, no school data',
+        level: 1,
+        type: 'system',
+        color: 'gray',
+        permissions: [PERMISSIONS.AUDIT_VIEW],
+    },
+
     [ROLES.PLATFORM_ADMIN]: {
         name: ROLES.PLATFORM_ADMIN,
         displayName: 'Platform Administrator',
@@ -155,6 +170,33 @@ export const ROLE_DEFINITIONS: Record<Role, RoleDefinition> = {
         type: 'system',
         color: 'red',
         permissions: [PERMISSIONS.SYSTEM_MANAGE],
+    },
+
+    [ROLES.OWNER]: {
+        name: ROLES.OWNER,
+        displayName: 'Tenant Owner',
+        description: 'Tenant owner with full access',
+        level: 10,
+        type: 'school',
+        color: 'purple',
+        assignableBy: [ROLES.PLATFORM_ADMIN],
+        permissions: [
+            PERMISSIONS.STUDENTS_MANAGE,
+            PERMISSIONS.STAFF_MANAGE,
+            PERMISSIONS.USERS_MANAGE,
+            PERMISSIONS.FEES_MANAGE,
+            PERMISSIONS.PAYMENTS_MANAGE,
+            PERMISSIONS.GRADES_MANAGE,
+            PERMISSIONS.ATTENDANCE_CREATE,
+            PERMISSIONS.ATTENDANCE_UPDATE,
+            PERMISSIONS.REPORTS_MANAGE,
+            PERMISSIONS.SETTINGS_MANAGE,
+            PERMISSIONS.ANNOUNCEMENTS_CREATE,
+            PERMISSIONS.TIMETABLE_CREATE,
+            PERMISSIONS.LIBRARY_VIEW,
+            PERMISSIONS.TRANSPORT_VIEW,
+            PERMISSIONS.AUDIT_VIEW,
+        ],
     },
 
     [ROLES.SCHOOL_OWNER]: {
@@ -180,6 +222,27 @@ export const ROLE_DEFINITIONS: Record<Role, RoleDefinition> = {
             PERMISSIONS.TIMETABLE_CREATE,
             PERMISSIONS.LIBRARY_VIEW,
             PERMISSIONS.TRANSPORT_VIEW,
+            PERMISSIONS.AUDIT_VIEW,
+        ],
+    },
+
+    [ROLES.ORG_ADMIN]: {
+        name: ROLES.ORG_ADMIN,
+        displayName: 'Organization Admin',
+        description: 'Organization-level admin for school groups',
+        level: 12,
+        type: 'school',
+        color: 'indigo',
+        assignableBy: [ROLES.OWNER, ROLES.SCHOOL_OWNER, ROLES.PLATFORM_ADMIN],
+        permissions: [
+            PERMISSIONS.STUDENTS_MANAGE,
+            PERMISSIONS.STAFF_MANAGE,
+            PERMISSIONS.USERS_MANAGE,
+            PERMISSIONS.FEES_VIEW,
+            PERMISSIONS.PAYMENTS_VIEW,
+            PERMISSIONS.REPORTS_MANAGE,
+            PERMISSIONS.SETTINGS_VIEW,
+            PERMISSIONS.ANNOUNCEMENTS_CREATE,
             PERMISSIONS.AUDIT_VIEW,
         ],
     },
@@ -396,10 +459,52 @@ export const ROLE_DEFINITIONS: Record<Role, RoleDefinition> = {
         ],
     },
 
+    [ROLES.SCHOOL_ADMIN]: {
+        name: ROLES.SCHOOL_ADMIN,
+        displayName: 'School Administrator',
+        description: 'School administrator (alias for admin)',
+        level: 35,
+        type: 'school',
+        color: 'indigo',
+        assignableBy: [ROLES.PRINCIPAL, ROLES.DEPUTY_PRINCIPAL],
+        permissions: [
+            PERMISSIONS.STUDENTS_VIEW,
+            PERMISSIONS.STUDENTS_CREATE,
+            PERMISSIONS.STUDENTS_UPDATE,
+            PERMISSIONS.STAFF_VIEW,
+            PERMISSIONS.USERS_VIEW,
+            PERMISSIONS.USERS_CREATE,
+            PERMISSIONS.FEES_VIEW,
+            PERMISSIONS.PAYMENTS_VIEW,
+            PERMISSIONS.REPORTS_VIEW,
+            PERMISSIONS.SETTINGS_VIEW,
+            PERMISSIONS.ANNOUNCEMENTS_VIEW,
+            PERMISSIONS.ANNOUNCEMENTS_CREATE,
+            PERMISSIONS.TIMETABLE_VIEW,
+        ],
+    },
+
     [ROLES.BURSAR]: {
         name: ROLES.BURSAR,
         displayName: 'Bursar / Finance Officer',
         description: 'Financial management and fee collection',
+        level: 35,
+        type: 'school',
+        color: 'green',
+        assignableBy: [ROLES.PRINCIPAL, ROLES.DEPUTY_PRINCIPAL, ROLES.SCHOOL_OWNER],
+        permissions: [
+            PERMISSIONS.STUDENTS_VIEW,
+            PERMISSIONS.FEES_MANAGE,
+            PERMISSIONS.PAYMENTS_MANAGE,
+            PERMISSIONS.REPORTS_VIEW,
+            PERMISSIONS.REPORTS_CREATE,
+        ],
+    },
+
+    [ROLES.FINANCE]: {
+        name: ROLES.FINANCE,
+        displayName: 'Finance Officer',
+        description: 'Finance role (alias for bursar)',
         level: 35,
         type: 'school',
         color: 'green',

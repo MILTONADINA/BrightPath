@@ -654,4 +654,60 @@ describe('EnrollmentsService', () => {
       expect(results[1].success).toBe(false);
     });
   });
+
+  // =========================================================================
+  // Additional coverage: transfer, findByStudentDetailed, findByClassDetailed
+  // =========================================================================
+
+  describe('transfer', () => {
+    it('should withdraw from old class and enroll in new class', async () => {
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({
+        id: 'e-1', tenant_id: 'tenant-1', student_id: 'stu-1',
+      });
+      const txMock = {
+        student_enrollments: {
+          update: jest.fn().mockResolvedValue({ status: 'transferred' }),
+          create: jest.fn().mockResolvedValue({ id: 'e-new', status: 'enrolled' }),
+        },
+      };
+      mockPrismaService.$transaction.mockImplementation(async (fn: any) => fn(txMock));
+
+      const result = await service.transfer('tenant-1', 'e-1', 'new-class-1', 'Transfer reason');
+      expect(txMock.student_enrollments.update).toHaveBeenCalled();
+      expect(txMock.student_enrollments.create).toHaveBeenCalled();
+      expect(result).toBeDefined();
+    });
+  });
+
+  describe('findByStudentDetailed', () => {
+    it('should return detailed enrollments for a student', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([
+        { id: 'e-1', student_id: 'stu-1' },
+      ]);
+
+      const result = await service.findByStudentDetailed('tenant-1', 'stu-1');
+      expect(mockPrismaService.student_enrollments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ student_id: 'stu-1', tenant_id: 'tenant-1' }),
+        }),
+      );
+      expect(result).toHaveLength(1);
+    });
+  });
+
+  describe('findByClassDetailed', () => {
+    it('should return detailed enrollments for a class section', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([
+        { id: 'e-1', class_section_id: 'cs-1' },
+      ]);
+
+      const result = await service.findByClassDetailed('tenant-1', 'cs-1');
+      expect(mockPrismaService.student_enrollments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ class_section_id: 'cs-1', tenant_id: 'tenant-1' }),
+        }),
+      );
+      expect(result).toHaveLength(1);
+    });
+  });
 });

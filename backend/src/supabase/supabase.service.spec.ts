@@ -1,0 +1,51 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { ConfigService } from '@nestjs/config';
+import { SupabaseService } from './supabase.service';
+
+jest.mock('@supabase/supabase-js', () => ({
+  createClient: jest.fn().mockReturnValue({ auth: {} }),
+}));
+
+describe('SupabaseService', () => {
+  let service: SupabaseService;
+  let configService: ConfigService;
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        SupabaseService,
+        { provide: ConfigService, useValue: { get: jest.fn() } },
+      ],
+    }).compile();
+
+    service = module.get<SupabaseService>(SupabaseService);
+    configService = module.get<ConfigService>(ConfigService);
+  });
+
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
+
+  it('should initialize client on module init', () => {
+    (configService.get).mockReturnValue(undefined);
+    service.onModuleInit();
+    expect(service.getClient()).toBeDefined();
+  });
+
+  it('should use SUPABASE_URL when available', () => {
+    (configService.get)
+      .mockReturnValueOnce('https://custom.supabase.co')
+      .mockReturnValueOnce(undefined)
+      .mockReturnValueOnce(undefined)
+      .mockReturnValueOnce('service-role-key');
+    service.onModuleInit();
+    expect(service.getClient()).toBeDefined();
+  });
+
+  it('should warn when service role key missing', () => {
+    const warnSpy = jest.spyOn(service.logger, 'warn');
+    (configService.get).mockReturnValue(undefined);
+    service.onModuleInit();
+    expect(warnSpy).toHaveBeenCalled();
+  });
+});

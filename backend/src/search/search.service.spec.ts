@@ -258,4 +258,12 @@ describe('SearchService', () => {
       await service.onModuleInit();
     });
   });
+
+  describe('healthCheck', () => {
+    it('should return boolean', async () => {
+      const result = await service.healthCheck();
+      expect(typeof result).toBe('boolean');
+    });
+  });
+
 });

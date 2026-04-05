@@ -26,4 +26,10 @@ describe('AnnouncementsController', () => {
   it('should be defined', () => {
     expect(controller).toBeDefined();
   });
+
+  it('should have CRUD methods defined', () => {
+    expect(controller.findAll).toBeDefined();
+    expect(controller.create).toBeDefined();
+  });
+
 });

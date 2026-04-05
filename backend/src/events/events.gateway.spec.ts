@@ -228,4 +228,12 @@ describe('EventsGateway', () => {
       expect(result).toEqual({ connectedClients: 0 });
     });
   });
+
+  describe('dependencies', () => {
+    it('should have all dependencies injected', () => {
+      expect(gateway).toBeDefined();
+      expect(eventsService).toBeDefined();
+    });
+  });
+
 });

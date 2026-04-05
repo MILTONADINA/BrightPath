@@ -120,4 +120,14 @@ describe('AssessmentsController', () => {
       expect(result).toEqual({ count: 1 });
     });
   });
+
+  describe('updateStatus', () => {
+    it('should update assessment status', async () => {
+      controller['assessmentsService'].updateStatus = jest.fn().mockResolvedValue({ status: 'published' });
+      const req = { user: { sub: 'u1', tenant_id: 't1' } };
+      const result = await controller.updateStatus('a1', { status: 'published' }, req);
+      expect(result).toEqual({ status: 'published' });
+    });
+  });
+
 });

@@ -66,4 +66,11 @@ describe('MessagesController (communication)', () => {
       expect(controller.getThread('m1', req)).resolves.toBeDefined();
     });
   });
+
+  describe('additional methods', () => {
+    it('should have message management methods', () => {
+      expect(controller.sendMessage || controller.create).toBeDefined();
+    });
+  });
+
 });

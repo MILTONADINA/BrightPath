@@ -988,4 +988,46 @@ describe('GradesService', () => {
       expect(result.cumulativeAverage).toBeGreaterThan(0);
     });
   });
+
+  // =========================================================================
+  // Additional coverage: edge cases in grade operations
+  // =========================================================================
+
+  describe('getAssessmentStatistics — with grades', () => {
+    it('should calculate correct stats with varying max_marks', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { marks_obtained: 90, max_marks: 100 },
+        { marks_obtained: 20, max_marks: 100 },
+      ]);
+      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1', max_marks: 100 });
+
+      const result = await service.getAssessmentStatistics('a1', 'tenant-1');
+
+      expect(result.count).toBe(2);
+      expect(result.highest).toBe(90);
+      expect(result.lowest).toBe(20);
+      expect(result.passRate).toBe(50);
+    });
+  });
+
+  describe('updateAssessmentStatus — not found', () => {
+    it('should throw NotFoundException for missing assessment', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue(null);
+      await expect(service.updateAssessmentStatus('a-missing', 'tenant-1', 'published')).rejects.toThrow();
+    });
+  });
+
+  describe('deleteAssessment — not found', () => {
+    it('should throw NotFoundException for missing assessment', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue(null);
+      await expect(service.deleteAssessment('a-missing', 'tenant-1')).rejects.toThrow();
+    });
+  });
+
+  describe('findAssessmentById — not found', () => {
+    it('should throw NotFoundException for missing assessment', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue(null);
+      await expect(service.findAssessmentById('a-missing', 'tenant-1')).rejects.toThrow();
+    });
+  });
 });

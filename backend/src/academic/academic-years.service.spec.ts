@@ -63,4 +63,12 @@ describe('AcademicYearsService', () => {
       await expect(service.findAll('user-1')).rejects.toThrow();
     });
   });
+
+  describe('remove', () => {
+    it('should throw when year not found', async () => {
+      service['prisma'].academic_years = { findFirst: jest.fn().mockResolvedValue(null), deleteMany: jest.fn() };
+      await expect(service.remove('bad-id', 't1')).rejects.toThrow();
+    });
+  });
+
 });

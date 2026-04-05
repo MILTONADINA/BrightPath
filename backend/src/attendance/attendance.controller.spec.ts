@@ -116,4 +116,21 @@ describe('AttendanceController', () => {
       expect(mockAttendanceService.getTrends).toHaveBeenCalledWith('u1', 14);
     });
   });
+
+  describe('getTeacherStats', () => {
+    it('should delegate teacher stats', async () => {
+      mockAttendanceService.getTeacherStats = jest.fn().mockResolvedValue({ classes: 3 });
+      await controller.getTeacherStats(req, 'teacher-1');
+      expect(mockAttendanceService.getTeacherStats).toHaveBeenCalledWith('u1', 'teacher-1');
+    });
+  });
+
+  describe('updateRecord', () => {
+    it('should update attendance record', async () => {
+      mockAttendanceService.updateRecord = jest.fn().mockResolvedValue({ updated: true });
+      const result = await controller.updateRecord('r1', req, { status: 'present' });
+      expect(mockAttendanceService.updateRecord).toHaveBeenCalled();
+    });
+  });
+
 });

@@ -595,4 +595,43 @@ describe('SecondaryService', () => {
       expect(result).toEqual([]);
     });
   });
+
+  // =========================================================================
+  // Additional coverage: error paths and edge cases
+  // =========================================================================
+
+  describe('getCareerAssessments — no tenant', () => {
+    it('should throw ForbiddenException when profile has no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ id: userId, tenant_id: null });
+      await expect(service.getCareerAssessments(userId, 's1')).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('createCareerAssessment — no tenant', () => {
+    it('should throw ForbiddenException when profile has no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ id: userId, tenant_id: null });
+      await expect(service.createCareerAssessment(userId, { student_id: 's1' } as any)).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('getStudentSubjectRegistrations — no tenant', () => {
+    it('should throw ForbiddenException when profile has no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ id: userId, tenant_id: null });
+      await expect(service.getStudentSubjectRegistrations(userId)).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('registerSubjectCombination — no tenant', () => {
+    it('should throw ForbiddenException when profile has no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ id: userId, tenant_id: null });
+      await expect(service.registerSubjectCombination(userId, { combination_id: 'c1' } as any)).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('withdrawSubjectCombination — no tenant', () => {
+    it('should throw ForbiddenException when profile has no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ id: userId, tenant_id: null });
+      await expect(service.withdrawSubjectCombination(userId, { registration_id: 'r1' } as any)).rejects.toThrow(ForbiddenException);
+    });
+  });
 });

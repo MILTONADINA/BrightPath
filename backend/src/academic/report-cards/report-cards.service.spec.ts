@@ -369,4 +369,17 @@ describe('ReportCardsService', () => {
       expect(result).toBeInstanceOf(Buffer);
     });
   });
+
+  describe('calculateLetterGrade', () => {
+    it('should return correct grades for boundary values', () => {
+      const calc = service['calculateLetterGrade'].bind(service);
+      expect(calc(90)).toBe('A');
+      expect(calc(80)).toBe('B');
+      expect(calc(70)).toBe('C');
+      expect(calc(60)).toBe('D');
+      expect(calc(50)).toBe('E');
+      expect(calc(49)).toBe('F');
+    });
+  });
+
 });

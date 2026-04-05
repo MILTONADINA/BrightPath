@@ -230,4 +230,12 @@ describe('BackupService', () => {
       expect(mockPrismaService.academic_years.createMany).toHaveBeenCalled();
     });
   });
+
+  describe('formatBytes', () => {
+    it('should format 0 bytes correctly', () => {
+      const result = service['formatBytes'](0);
+      expect(result).toBe('0 B');
+    });
+  });
+
 });

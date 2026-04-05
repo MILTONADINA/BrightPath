@@ -63,4 +63,68 @@ describe('SupabaseStrategy', () => {
     expect(result.userId).toBe('user-123');
     expect(result.tenant_id).toBeNull();
   });
+
+  // =========================================================================
+  // Additional coverage: missing sub, locked accounts, auto-unlock
+  // =========================================================================
+
+  it('should throw UnauthorizedException when sub is missing', async () => {
+    await expect(strategy.validate({ email: 'test@example.com' }))
+      .rejects.toThrow('Invalid token: missing user ID');
+  });
+
+  it('should throw UnauthorizedException for locked account within 30 min', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({
+      tenant_id: 'tenant-1',
+      status: 'locked',
+      updated_at: new Date(), // just locked
+    });
+
+    await expect(strategy.validate({ sub: 'user-123', email: 'test@example.com', role: 'authenticated' }))
+      .rejects.toThrow('Account is locked');
+  });
+
+  it('should auto-unlock account after 30 minutes', async () => {
+    const thirtyOneMinutesAgo = new Date(Date.now() - 31 * 60 * 1000);
+    mockPrisma.profiles.findUnique.mockResolvedValue({
+      tenant_id: 'tenant-1',
+      status: 'locked',
+      updated_at: thirtyOneMinutesAgo,
+    });
+    (mockPrisma.profiles as any).update = jest.fn().mockResolvedValue({});
+
+    const result = await strategy.validate({ sub: 'user-123', email: 'test@example.com', role: 'authenticated' });
+
+    expect(result.userId).toBe('user-123');
+    expect((mockPrisma.profiles as any).update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { status: 'active' } }),
+    );
+  });
+
+  it('should return null tenant_id when profile does not exist', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue(null);
+
+    const result = await strategy.validate({ sub: 'user-999', email: 'test@example.com', role: 'authenticated' });
+
+    expect(result.tenant_id).toBeNull();
+  });
+
+  it('should include appMetadata and userMetadata in return', async () => {
+    const result = await strategy.validate({
+      sub: 'user-123',
+      email: 'test@example.com',
+      role: 'authenticated',
+      app_metadata: { provider: 'google' },
+      user_metadata: { name: 'Test' },
+    });
+
+    expect(result.appMetadata).toEqual({ provider: 'google' });
+    expect(result.userMetadata).toEqual({ name: 'Test' });
+  });
+
+  it('should throw when SUPABASE_JWT_SECRET is not set', () => {
+    delete process.env.SUPABASE_JWT_SECRET;
+    expect(() => new SupabaseStrategy(mockPrisma as any)).toThrow('SUPABASE_JWT_SECRET');
+    process.env.SUPABASE_JWT_SECRET = 'test-secret'; // restore
+  });
 });

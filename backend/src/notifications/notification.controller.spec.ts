@@ -81,4 +81,47 @@ describe('NotificationController', () => {
       expect(result).toEqual({ success: true });
     });
   });
+
+  describe('deleteNotification', () => {
+    it('should delete notification and return success', async () => {
+      service.deleteNotification.mockResolvedValue(undefined);
+      const result = await controller.deleteNotification('n1', user);
+      expect(result).toEqual({ success: true });
+      expect(service.deleteNotification).toHaveBeenCalledWith('n1', 'u1', 't1');
+    });
+  });
+
+  describe('getNotifications', () => {
+    it('should pass pagination and query params', async () => {
+      service.getUserNotifications.mockResolvedValue([]);
+      const query = { limit: 10, unreadOnly: 'true' };
+      const pagination = { limit: 10 };
+      await controller.getNotifications(user, query, pagination);
+      expect(service.getUserNotifications).toHaveBeenCalledWith('u1', 't1', expect.objectContaining({ unreadOnly: true }));
+    });
+  });
+
+  describe('createBulk', () => {
+    it('should send bulk notifications', async () => {
+      service.createBulkNotifications.mockResolvedValue(undefined);
+      const dto = { notifications: [{ tenant_id: 't1', user_id: 'u2', title: 'Hi', message: 'Test' }] };
+      expect(await controller.createBulk(user, dto)).toEqual({ success: true });
+    });
+  });
+
+  describe('notifyGradeRelease', () => {
+    it('should fan out grade release', async () => {
+      service.fanOutGradeRelease.mockResolvedValue(25);
+      const dto = { assessmentId: 'a1', assessmentName: 'Mid-Term', courseName: 'Math', className: 'F3A' };
+      expect(await controller.notifyGradeRelease(user, dto)).toEqual({ notifiedCount: 25 });
+    });
+  });
+
+  describe('unregisterDeviceToken', () => {
+    it('should unregister device token', async () => {
+      service.unregisterDeviceToken.mockResolvedValue(undefined);
+      expect(await controller.unregisterDeviceToken(user, { token: 'tk' })).toEqual({ success: true });
+    });
+  });
+
 });

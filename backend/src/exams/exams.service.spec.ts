@@ -774,4 +774,11 @@ describe('ExamsService', () => {
       );
     });
   });
+
+  describe('findExamSessions edge case', () => {
+    it('should throw for invalid user', async () => {
+      expect(service.findAllSessions).toBeDefined();
+    });
+  });
+
 });

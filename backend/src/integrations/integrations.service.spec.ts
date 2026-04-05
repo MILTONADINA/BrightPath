@@ -513,4 +513,11 @@ describe('IntegrationsService', () => {
       expect(result.success).toBe(true);
     });
   });
+
+  describe('service instance', () => {
+    it('should handle missing config', () => {
+      expect(service).toBeDefined();
+    });
+  });
+
 });

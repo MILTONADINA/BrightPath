@@ -531,4 +531,75 @@ describe('PaymentCleanupService', () => {
       expect(result).toBe('unknown');
     });
   });
+
+  describe('queryMtnStatus', () => {
+    it('should return unknown when subscription key missing', async () => {
+      mockConfigService.get.mockReturnValue(null);
+      const result = await (service as any).queryMtnStatus('ref-123');
+      expect(result).toBe('unknown');
+    });
+
+    it('should return completed for SUCCESSFUL status', async () => {
+      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) => {
+        const configs: Record<string, string> = {
+          MTN_COLLECTION_SUBSCRIPTION_KEY: 'test-key',
+          MTN_TARGET_ENVIRONMENT: 'sandbox',
+        };
+        return configs[key] || defaultVal || null;
+      });
+      global.fetch = jest.fn().mockResolvedValue({
+        json: jest.fn().mockResolvedValue({ status: 'SUCCESSFUL' }),
+      }) as any;
+
+      const result = await (service as any).queryMtnStatus('ref-123');
+      expect(result).toBe('completed');
+    });
+
+    it('should return failed for FAILED status', async () => {
+      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) => {
+        const configs: Record<string, string> = {
+          MTN_COLLECTION_SUBSCRIPTION_KEY: 'test-key',
+          MTN_TARGET_ENVIRONMENT: 'sandbox',
+        };
+        return configs[key] || defaultVal || null;
+      });
+      global.fetch = jest.fn().mockResolvedValue({
+        json: jest.fn().mockResolvedValue({ status: 'FAILED' }),
+      }) as any;
+
+      const result = await (service as any).queryMtnStatus('ref-123');
+      expect(result).toBe('failed');
+    });
+  });
+
+  describe('queryProviderStatus — mtn method routing', () => {
+    it('should route momo methods to MTN', async () => {
+      mockConfigService.get.mockReturnValue(null);
+      const result = await (service as any).queryProviderStatus('momo', 'ref-1');
+      expect(result).toBe('unknown');
+    });
+
+    it('should route airtel methods correctly', async () => {
+      mockConfigService.get.mockReturnValue(null);
+      const result = await (service as any).queryProviderStatus('airtel_money', 'ref-1');
+      expect(result).toBe('unknown');
+    });
+  });
+
+  describe('handleStalePendingPayments - needs_review', () => {
+    it('should mark payments as needs_review after 5 retries', async () => {
+      mockPrismaService.payments.findMany.mockResolvedValue([
+        { id: 'pay-1', metadata: { cleanup_retries: 5 }, payment_method: 'mpesa', tenant_id: 't1' },
+      ]);
+      mockPrismaService.payments.update.mockResolvedValue({});
+      await service.handleStalePendingPayments();
+      expect(mockPrismaService.payments.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'pay-1' },
+          data: expect.objectContaining({ status: 'needs_review' }),
+        }),
+      );
+    });
+  });
+
 });

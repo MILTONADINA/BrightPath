@@ -179,4 +179,11 @@ describe('OnboardingController', () => {
       expect(result).toEqual({ step: 3 });
     });
   });
+
+  describe('instance', () => {
+    it('should be defined', () => {
+      expect(controller).toBeDefined();
+    });
+  });
+
 });

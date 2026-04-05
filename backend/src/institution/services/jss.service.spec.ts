@@ -521,4 +521,52 @@ describe('JssService', () => {
       expect(result).toEqual([]);
     });
   });
+
+  // =========================================================================
+  // Additional coverage: edge cases for tenant checks, career interest defaults
+  // =========================================================================
+
+  describe('getScores — no tenant', () => {
+    it('should throw ForbiddenException when profile has no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ id: userId, tenant_id: null });
+      await expect(service.getScores(userId)).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('recordScore — no tenant', () => {
+    it('should throw ForbiddenException when profile has no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ id: userId, tenant_id: null });
+      await expect(service.recordScore(userId, { assessment_id: 'a1', student_id: 's1', score: 90 } as any)).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('findAllCareerActivities — no tenant', () => {
+    it('should throw ForbiddenException when profile has no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ id: userId, tenant_id: null });
+      await expect(service.findAllCareerActivities(userId)).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('createCareerActivity — no tenant', () => {
+    it('should throw ForbiddenException when profile has no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ id: userId, tenant_id: null });
+      await expect(service.createCareerActivity(userId, { name: 'act' } as any)).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('recordCareerInterest — defaults student_id to userId', () => {
+    it('should use userId as student_id when not provided in data', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      (mockPrisma as any).$executeRaw = jest.fn().mockResolvedValue(1);
+      const result = await service.recordCareerInterest(userId, { interest: 'Engineering' } as any);
+      expect(result.success).toBe(true);
+    });
+  });
+
+  describe('getClubMemberships — no tenant', () => {
+    it('should throw ForbiddenException when profile has no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ id: userId, tenant_id: null });
+      await expect(service.getClubMemberships(userId)).rejects.toThrow(ForbiddenException);
+    });
+  });
 });

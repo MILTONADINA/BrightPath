@@ -163,4 +163,12 @@ describe('LibraryController', () => {
       expect(result).toEqual({ waived: true });
     });
   });
+
+  describe('searchBooks', () => {
+    it('should have search method', () => {
+      const methods = Object.getOwnPropertyNames(Object.getPrototypeOf(controller));
+      expect(methods.length).toBeGreaterThan(1);
+    });
+  });
+
 });

@@ -41,4 +41,51 @@ describe('EventsService', () => {
       });
     });
   });
+
+  describe('unsubscribe', () => {
+    it('should remove client from tracking', () => {
+      service.subscribe('c1', 'u1', 't1');
+      expect(service.getClientCount()).toBe(1);
+      service.unsubscribe('c1');
+      expect(service.getClientCount()).toBe(0);
+    });
+  });
+
+  describe('emitNotification', () => {
+    it('should emit new_notification event', (done) => {
+      const obs = service.subscribe('c2', 'u2', 't2');
+      obs.subscribe((event) => {
+        const parsed = JSON.parse(event.data);
+        expect(parsed.type).toBe('new_notification');
+        done();
+      });
+      service.emitNotification('t2', 'u2', { id: 'n1' });
+    });
+  });
+
+  describe('emitMessage', () => {
+    it('should emit new_message event', (done) => {
+      const obs = service.subscribe('c3', 'u3', 't3');
+      obs.subscribe((event) => {
+        const parsed = JSON.parse(event.data);
+        expect(parsed.type).toBe('new_message');
+        done();
+      });
+      service.emitMessage('t3', 'u3', { id: 'm1' });
+    });
+  });
+
+  describe('tenant isolation', () => {
+    it('should not deliver events to different tenant', (done) => {
+      const obs = service.subscribe('c4', 'u4', 'tenant-A');
+      let received = false;
+      obs.subscribe(() => { received = true; });
+      service.emit({ type: 'new_notification', tenantId: 'tenant-B', data: {} });
+      setTimeout(() => {
+        expect(received).toBe(false);
+        done();
+      }, 50);
+    });
+  });
+
 });

@@ -124,4 +124,13 @@ describe('app-roles', () => {
       expect(hasAuthorityOver('teacher', 'admin')).toBe(false);
     });
   });
+
+  describe('normalizeRole edge cases', () => {
+    it('should handle null/undefined', () => {
+      const { normalizeRole } = require('./app-roles');
+      expect(normalizeRole(undefined)).toBeFalsy();
+      expect(normalizeRole(null)).toBeFalsy();
+    });
+  });
+
 });

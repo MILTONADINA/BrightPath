@@ -261,4 +261,11 @@ describe('ExportController', () => {
       expect(mockRes.json).toHaveBeenCalledWith({ error: 'Grade query failed' });
     });
   });
+
+  describe('export endpoint', () => {
+    it('should have export method', () => {
+      expect(controller.exportStudents).toBeDefined();
+    });
+  });
+
 });

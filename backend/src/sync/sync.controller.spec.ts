@@ -168,4 +168,31 @@ describe('SyncController', () => {
       await expect(controller.syncTable(mockReq, 'invoices', data)).rejects.toThrow(BadRequestException);
     });
   });
+
+  describe('queryTableSafe - subjects and staff', () => {
+    it('should query subjects table', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ id: 'subj-1' }]);
+      const result = await controller.getOfflinePack(mockReq, { tables: ['subjects'] });
+      expect(result.data.subjects).toEqual([{ id: 'subj-1' }]);
+    });
+
+    it('should query staff table', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ id: 'staff-1' }]);
+      const result = await controller.getOfflinePack(mockReq, { tables: ['staff'] });
+      expect(result.data.staff).toEqual([{ id: 'staff-1' }]);
+    });
+  });
+
+  describe('syncRecordDelete - all tables', () => {
+    it('should soft-delete students', async () => {
+      mockPrisma.$executeRaw.mockResolvedValue(1);
+      expect(await controller.syncRecordDelete(mockReq, 'students', 'id1')).toEqual({ success: true });
+    });
+
+    it('should soft-delete classes', async () => {
+      mockPrisma.$executeRaw.mockResolvedValue(1);
+      expect(await controller.syncRecordDelete(mockReq, 'classes', 'id1')).toEqual({ success: true });
+    });
+  });
+
 });

@@ -4,9 +4,9 @@
 
 | Command | Description |
 |---------|-------------|
-| `npm run dev` | Start development server (port 5173) |
-| `npm run build` | Production build to `/dist` |
-| `npm run preview` | Preview production build locally |
+| `pnpm run dev` | Start development server (port 5173) |
+| `pnpm run build` | Production build to `/dist` |
+| `pnpm run preview` | Preview production build locally |
 
 ---
 
@@ -14,10 +14,10 @@
 
 | Command | Description |
 |---------|-------------|
-| `npm run lint` | Run ESLint on all files |
-| `npm run lint:fix` | Auto-fix lint issues |
-| `npm run typecheck` | TypeScript type checking |
-| `npm run format` | Format code with Prettier |
+| `pnpm run lint` | Run ESLint on all files |
+| `pnpm run lint:fix` | Auto-fix lint issues |
+| `pnpm run typecheck` | TypeScript type checking |
+| `pnpm run format` | Format code with Prettier |
 
 ---
 
@@ -25,11 +25,11 @@
 
 | Command | Description |
 |---------|-------------|
-| `npm test` | Run unit tests (Vitest) |
-| `npm run test:watch` | Run tests in watch mode |
-| `npm run test:coverage` | Run tests with coverage |
-| `npm run test:e2e` | Run E2E tests (Playwright) |
-| `npm run test:e2e:ui` | Run E2E with UI |
+| `pnpm test` | Run unit tests (Vitest) |
+| `pnpm run test:watch` | Run tests in watch mode |
+| `pnpm run test:coverage` | Run tests with coverage |
+| `pnpm run test:e2e` | Run E2E tests (Playwright) |
+| `pnpm run test:e2e:ui` | Run E2E with UI |
 
 ---
 
@@ -37,10 +37,10 @@
 
 | Command | Description |
 |---------|-------------|
-| `npm run db:push` | Push migrations to Supabase |
-| `npm run db:seed` | Seed database with test data |
-| `npm run db:reset` | Reset database |
-| `npm run db:generate-types` | Generate TypeScript types |
+| `pnpm run db:push` | Push migrations to Supabase |
+| `pnpm run db:seed` | Seed database with test data |
+| `pnpm run db:reset` | Reset database |
+| `pnpm run db:generate-types` | Generate TypeScript types |
 
 ---
 
@@ -58,9 +58,9 @@
 
 | Command | Description |
 |---------|-------------|
-| `npm run ci:lint` | CI lint check |
-| `npm run ci:test` | CI test run |
-| `npm run ci:build` | CI production build |
+| `pnpm run ci:lint` | CI lint check |
+| `pnpm run ci:test` | CI test run |
+| `pnpm run ci:build` | CI production build |
 
 ---
 
@@ -68,9 +68,9 @@
 
 | Command | Description |
 |---------|-------------|
-| `npm run analyze` | Bundle size analysis |
-| `npm run audit` | Security audit |
-| `npm run clean` | Clean build artifacts |
+| `pnpm run analyze` | Bundle size analysis |
+| `pnpm run audit` | Security audit |
+| `pnpm run clean` | Clean build artifacts |
 
 ---
 
@@ -78,11 +78,11 @@
 
 ```bash
 # Full dev workflow
-npm run lint && npm run typecheck && npm test && npm run build
+pnpm run lint && pnpm run typecheck && pnpm test && pnpm run build
 
 # Quick check
-npm run lint && npm run typecheck
+pnpm run lint && pnpm run typecheck
 
 # Fresh start
-npm run clean && npm install && npm run dev
+pnpm run clean && pnpm install && pnpm run dev
 ```

@@ -25,15 +25,15 @@ Before testing, start all services:
 # Terminal 1: Backend
 cd D:/BrightPath/backend
 cp .env.example .env  # if .env doesn't exist
-npm run start:dev
+pnpm run start:dev
 
 # Terminal 2: Frontend
 cd D:/BrightPath
-npm run dev
+pnpm --filter portal dev
 
 # Terminal 3: Marketing site
 cd D:/BrightPath/apps/marketing
-npm run dev
+pnpm --filter marketing dev
 ```
 
 Wait for all services to be running before proceeding.
@@ -256,7 +256,7 @@ Run the backend test suite:
 
 ```bash
 cd D:/BrightPath/backend
-npm test
+pnpm test
 ```
 
 **Report:**
@@ -268,7 +268,7 @@ npm test
 
 ```bash
 cd D:/BrightPath
-npm run build
+pnpm run build
 ```
 
 **Report:**

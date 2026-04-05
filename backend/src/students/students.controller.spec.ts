@@ -9,22 +9,32 @@ describe('StudentsController', () => {
   let controller: StudentsController;
 
   const mockStudentsService = {
+    create: jest.fn(),
     findAll: jest.fn(),
     findOne: jest.fn(),
-    create: jest.fn(),
     update: jest.fn(),
+    updateStatus: jest.fn(),
     remove: jest.fn(),
+    getStats: jest.fn(),
+    getCertificates: jest.fn(),
+    getAchievements: jest.fn(),
+    getCounselingSessions: jest.fn(),
+    getCoursesCount: jest.fn(),
     createCounselingSession: jest.fn(),
+    getByProfile: jest.fn(),
+    getByProfileWithEnrollments: jest.fn(),
+    getStudentIdByProfile: jest.fn(),
+    bulkImport: jest.fn(),
   };
+
+  const mockReqSub = (sub = 'user-1', tenantId = 'tenant-1') =>
+    ({ user: { sub, tenant_id: tenantId } }) as any;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [StudentsController],
       providers: [
-        {
-          provide: StudentsService,
-          useValue: mockStudentsService,
-        },
+        { provide: StudentsService, useValue: mockStudentsService },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -46,18 +56,219 @@ describe('StudentsController', () => {
     expect(controller).toBeDefined();
   });
 
+  // ========== CREATE ==========
+  describe('create', () => {
+    it('should call service with data and user sub', () => {
+      const data = { first_name: 'John', last_name: 'Doe' } as any;
+      controller.create(data, mockReqSub());
+      expect(mockStudentsService.create).toHaveBeenCalledWith(data, 'user-1');
+    });
+  });
+
+  // ========== FIND ALL ==========
   describe('findAll', () => {
-    it('should return students list', async () => {
-      const mockResult = { data: [], meta: { total: 0 } };
-      mockStudentsService.findAll.mockResolvedValue(mockResult);
+    it('should call service with userId, search, status, classId, and pagination defaults', async () => {
+      mockStudentsService.findAll.mockResolvedValue({ data: [], meta: { total: 0 } });
+      const result = await controller.findAll(mockReqSub(), {}, 'John', 'active', 'c1');
+      expect(mockStudentsService.findAll).toHaveBeenCalledWith({
+        userId: 'user-1',
+        search: 'John',
+        status: 'active',
+        classId: 'c1',
+        page: 1,
+        limit: 25,
+      });
+      expect(result).toEqual({ data: [], meta: { total: 0 } });
+    });
 
-      const req = { user: { sub: 'user-1' } } as { user: { sub: string } };
-      const result = await controller.findAll(
-        req as unknown as Parameters<typeof controller.findAll>[0],
-        {},
+    it('should use provided pagination values', async () => {
+      mockStudentsService.findAll.mockResolvedValue({ data: [] });
+      await controller.findAll(mockReqSub(), { page: 3, limit: 50 } as any);
+      expect(mockStudentsService.findAll).toHaveBeenCalledWith(
+        expect.objectContaining({ page: 3, limit: 50 }),
       );
+    });
 
-      expect(result).toEqual(mockResult);
+    it('should pass undefined for optional filters when not provided', async () => {
+      mockStudentsService.findAll.mockResolvedValue({ data: [] });
+      await controller.findAll(mockReqSub(), {});
+      expect(mockStudentsService.findAll).toHaveBeenCalledWith({
+        userId: 'user-1',
+        search: undefined,
+        status: undefined,
+        classId: undefined,
+        page: 1,
+        limit: 25,
+      });
+    });
+  });
+
+  // ========== STATS ==========
+  describe('getStats', () => {
+    it('should call service with user sub', () => {
+      mockStudentsService.getStats.mockResolvedValue({ total: 100 });
+      controller.getStats(mockReqSub());
+      expect(mockStudentsService.getStats).toHaveBeenCalledWith('user-1');
+    });
+  });
+
+  // ========== FIND ONE ==========
+  describe('findOne', () => {
+    it('should call service with id and user sub', () => {
+      mockStudentsService.findOne.mockResolvedValue({ id: 's1' });
+      controller.findOne('s1', mockReqSub());
+      expect(mockStudentsService.findOne).toHaveBeenCalledWith('s1', 'user-1');
+    });
+  });
+
+  // ========== UPDATE ==========
+  describe('update', () => {
+    it('should call service with id, data, and user sub', () => {
+      const data = { first_name: 'Jane' } as any;
+      controller.update('s1', data, mockReqSub());
+      expect(mockStudentsService.update).toHaveBeenCalledWith('s1', data, 'user-1');
+    });
+  });
+
+  // ========== UPDATE STATUS ==========
+  describe('updateStatus', () => {
+    it('should call service with id, status value, and user sub', () => {
+      const dto = { status: 'graduated' } as any;
+      controller.updateStatus('s1', dto, mockReqSub());
+      expect(mockStudentsService.updateStatus).toHaveBeenCalledWith('s1', 'graduated', 'user-1');
+    });
+  });
+
+  // ========== REMOVE ==========
+  describe('remove', () => {
+    it('should call service with id and user sub', () => {
+      controller.remove('s1', mockReqSub());
+      expect(mockStudentsService.remove).toHaveBeenCalledWith('s1', 'user-1');
+    });
+  });
+
+  // ========== CERTIFICATES ==========
+  describe('getCertificates', () => {
+    it('should call service with id and tenant_id', () => {
+      mockStudentsService.getCertificates.mockResolvedValue([]);
+      controller.getCertificates('s1', mockReqSub());
+      expect(mockStudentsService.getCertificates).toHaveBeenCalledWith('s1', 'tenant-1');
+    });
+
+    it('should default tenant_id to empty string when missing', () => {
+      const req = { user: {} } as any;
+      controller.getCertificates('s1', req);
+      expect(mockStudentsService.getCertificates).toHaveBeenCalledWith('s1', '');
+    });
+  });
+
+  // ========== ACHIEVEMENTS ==========
+  describe('getAchievements', () => {
+    it('should call service with id and tenant_id', () => {
+      mockStudentsService.getAchievements.mockResolvedValue([]);
+      controller.getAchievements('s1', mockReqSub());
+      expect(mockStudentsService.getAchievements).toHaveBeenCalledWith('s1', 'tenant-1');
+    });
+  });
+
+  // ========== COUNSELING SESSIONS ==========
+  describe('getCounselingSessions', () => {
+    it('should call service with tenant_id, studentId, and counselorId', () => {
+      mockStudentsService.getCounselingSessions.mockResolvedValue([]);
+      controller.getCounselingSessions(mockReqSub(), 's1', 'c1');
+      expect(mockStudentsService.getCounselingSessions).toHaveBeenCalledWith('tenant-1', 's1', 'c1');
+    });
+
+    it('should pass undefined when optional params not provided', () => {
+      controller.getCounselingSessions(mockReqSub());
+      expect(mockStudentsService.getCounselingSessions).toHaveBeenCalledWith('tenant-1', undefined, undefined);
+    });
+  });
+
+  // ========== COURSES COUNT ==========
+  describe('getCoursesCount', () => {
+    it('should call service with id and tenant_id', () => {
+      mockStudentsService.getCoursesCount.mockResolvedValue({ count: 5 });
+      controller.getCoursesCount('s1', mockReqSub());
+      expect(mockStudentsService.getCoursesCount).toHaveBeenCalledWith('s1', 'tenant-1');
+    });
+  });
+
+  // ========== CREATE COUNSELING SESSION ==========
+  describe('createCounselingSession', () => {
+    it('should call service with data and user sub', () => {
+      const data = { student_id: 's1', notes: 'Initial session' } as any;
+      const req = { user: { sub: 'user-1' } } as any;
+      controller.createCounselingSession(data, req);
+      expect(mockStudentsService.createCounselingSession).toHaveBeenCalledWith(data, 'user-1');
+    });
+  });
+
+  // ========== PROFILE ENDPOINTS ==========
+  describe('getByProfile', () => {
+    it('should call service with profileId and tenant_id', () => {
+      mockStudentsService.getByProfile.mockResolvedValue({ id: 's1' });
+      controller.getByProfile('profile-1', mockReqSub());
+      expect(mockStudentsService.getByProfile).toHaveBeenCalledWith('profile-1', 'tenant-1');
+    });
+  });
+
+  describe('getByProfileWithEnrollments', () => {
+    it('should call service with profileId and tenant_id', () => {
+      mockStudentsService.getByProfileWithEnrollments.mockResolvedValue({ id: 's1', enrollments: [] });
+      controller.getByProfileWithEnrollments('profile-1', mockReqSub());
+      expect(mockStudentsService.getByProfileWithEnrollments).toHaveBeenCalledWith('profile-1', 'tenant-1');
+    });
+  });
+
+  describe('getStudentIdByProfile', () => {
+    it('should call service with profileId and tenant_id', () => {
+      mockStudentsService.getStudentIdByProfile.mockResolvedValue({ id: 's1' });
+      controller.getStudentIdByProfile('profile-1', mockReqSub());
+      expect(mockStudentsService.getStudentIdByProfile).toHaveBeenCalledWith('profile-1', 'tenant-1');
+    });
+  });
+
+  // ========== BULK IMPORT ==========
+  describe('bulkImportStudents', () => {
+    it('should call service with students array, tenant_id, and user sub', () => {
+      const dto = { students: [{ first_name: 'A' }, { first_name: 'B' }] } as any;
+      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+      controller.bulkImportStudents(dto, req);
+      expect(mockStudentsService.bulkImport).toHaveBeenCalledWith(dto.students, 'tenant-1', 'user-1');
+    });
+
+    it('should default tenant_id to empty string when missing', () => {
+      const dto = { students: [] } as any;
+      const req = { user: { sub: 'user-1' } } as any;
+      controller.bulkImportStudents(dto, req);
+      expect(mockStudentsService.bulkImport).toHaveBeenCalledWith([], '', 'user-1');
+    });
+  });
+
+  // ========== Error propagation ==========
+  describe('error propagation', () => {
+    it('should propagate errors from findOne', async () => {
+      mockStudentsService.findOne.mockRejectedValue(new Error('Not found'));
+      await expect(controller.findOne('bad-id', mockReqSub())).rejects.toThrow('Not found');
+    });
+
+    it('should propagate errors from create', async () => {
+      mockStudentsService.create.mockRejectedValue(new Error('Duplicate'));
+      await expect(controller.create({} as any, mockReqSub())).rejects.toThrow('Duplicate');
+    });
+
+    it('should propagate errors from remove', async () => {
+      mockStudentsService.remove.mockRejectedValue(new Error('Forbidden'));
+      await expect(controller.remove('s1', mockReqSub())).rejects.toThrow('Forbidden');
+    });
+
+    it('should propagate errors from bulkImport', async () => {
+      mockStudentsService.bulkImport.mockRejectedValue(new Error('Too many records'));
+      const dto = { students: [] } as any;
+      await expect(
+        controller.bulkImportStudents(dto, { user: { sub: 'u1', tenant_id: 't1' } } as any),
+      ).rejects.toThrow('Too many records');
     });
   });
 });

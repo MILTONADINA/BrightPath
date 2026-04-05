@@ -95,4 +95,72 @@ describe('LibraryController', () => {
       expect(controller.getStats(req)).resolves.toEqual({ totalBooks: 100 });
     });
   });
+
+  describe('createBook', () => {
+    it('should create book with tenant_id from request', async () => {
+      service.createBook.mockResolvedValue({ id: 'b1', title: 'Test' });
+      const dto: any = { title: 'Test', author: 'Author', isbn: '123' };
+      const result = await controller.createBook(dto, req);
+      expect(result).toEqual({ id: 'b1', title: 'Test' });
+      expect(service.createBook).toHaveBeenCalledWith(expect.objectContaining({ tenant_id: 't1' }));
+    });
+
+    it('should throw when tenant_id is missing', () => {
+      const noTenantReq: any = { user: { tenant_id: '', sub: 'u1' } };
+      const dto: any = { title: 'Test' };
+      expect(() => controller.createBook(dto, noTenantReq)).toThrow('Tenant ID is required');
+    });
+  });
+
+  describe('findBook', () => {
+    it('should get book by id', async () => {
+      service.findBookById.mockResolvedValue({ id: 'b1' });
+      const result = await controller.findBook('b1', req);
+      expect(result).toEqual({ id: 'b1' });
+      expect(service.findBookById).toHaveBeenCalledWith('b1', 't1');
+    });
+  });
+
+  describe('updateBook', () => {
+    it('should update a book', async () => {
+      service.updateBook.mockResolvedValue({ id: 'b1', title: 'Updated' });
+      const result = await controller.updateBook('b1', { title: 'Updated' } as any, req);
+      expect(result.title).toBe('Updated');
+    });
+  });
+
+  describe('findBorrowings', () => {
+    it('should list borrowings with filters', async () => {
+      service.findBorrowings.mockResolvedValue([]);
+      const result = await controller.findBorrowings(req, 'borrower1', undefined, 'borrowed');
+      expect(service.findBorrowings).toHaveBeenCalledWith('t1', { borrowerId: 'borrower1', bookId: undefined, status: 'borrowed' });
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('cancelReservation', () => {
+    it('should cancel a reservation', async () => {
+      service.cancelReservation.mockResolvedValue({ cancelled: true });
+      const result = await controller.cancelReservation('r1', req);
+      expect(result).toEqual({ cancelled: true });
+    });
+  });
+
+  describe('findFines', () => {
+    it('should list fines with filters', async () => {
+      service.findFines.mockResolvedValue([]);
+      const result = await controller.findFines(req, 's1', 'pending');
+      expect(service.findFines).toHaveBeenCalledWith('t1', { studentId: 's1', status: 'pending' });
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('waiveFine', () => {
+    it('should waive a fine with reason', async () => {
+      service.waiveFine.mockResolvedValue({ waived: true });
+      const result = await controller.waiveFine('f1', { reason: 'Hardship' } as any, req);
+      expect(service.waiveFine).toHaveBeenCalledWith('f1', 't1', 'Hardship');
+      expect(result).toEqual({ waived: true });
+    });
+  });
 });

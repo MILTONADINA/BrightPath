@@ -146,6 +146,114 @@ describe('RolesGuard', () => {
       expect(mockPrismaService.user_roles.findMany).toHaveBeenCalled();
     });
   });
+
+  describe('canActivate - SkipRoles', () => {
+    it('should allow access when @SkipRoles is set', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
+        if (key === SKIP_ROLES_KEY) return true;
+        return [APP_ROLES.ADMIN];
+      });
+
+      const context = createMockExecutionContext({ sub: 'user-1' });
+      const result = await guard.canActivate(context);
+
+      expect(result).toBe(true);
+      expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('canActivate - insufficient roles', () => {
+    it('should throw ForbiddenException when user lacks required role', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
+        if (key === SKIP_ROLES_KEY) return undefined;
+        return [APP_ROLES.ADMIN];
+      });
+
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'student', tenant_id: 'tenant-1' },
+      ]);
+
+      const context = createMockExecutionContext({ sub: 'user-1' });
+
+      await expect(guard.canActivate(context)).rejects.toThrow('Insufficient permissions');
+    });
+  });
+
+  describe('canActivate - no roles assigned', () => {
+    it('should throw when user has no roles at all', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
+        if (key === SKIP_ROLES_KEY) return undefined;
+        return [APP_ROLES.ADMIN];
+      });
+
+      mockPrismaService.user_roles.findMany.mockResolvedValue([]);
+      mockPrismaService.user_roles.findFirst.mockResolvedValue(null);
+
+      const context = createMockExecutionContext({ sub: 'user-1' });
+
+      await expect(guard.canActivate(context)).rejects.toThrow('No roles assigned');
+    });
+
+    it('should throw tenant-specific error when user has roles in other tenant', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
+        if (key === SKIP_ROLES_KEY) return undefined;
+        return [APP_ROLES.ADMIN];
+      });
+
+      mockPrismaService.user_roles.findMany.mockResolvedValue([]);
+      mockPrismaService.user_roles.findFirst.mockResolvedValue({ tenant_id: 'other-tenant' });
+
+      const context = createMockExecutionContext({ sub: 'user-1' });
+
+      await expect(guard.canActivate(context)).rejects.toThrow('do not have permission');
+    });
+  });
+
+  describe('canActivate - tenant spoofing prevention', () => {
+    it('should throw when X-Tenant-ID header mismatches JWT tenant', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
+        if (key === SKIP_ROLES_KEY) return undefined;
+        return [APP_ROLES.ADMIN];
+      });
+
+      const context = {
+        switchToHttp: () => ({
+          getRequest: () => ({
+            user: { sub: 'user-1', tenant_id: 'tenant-1' },
+            headers: { 'x-tenant-id': 'evil-tenant' },
+            query: {},
+            body: {},
+          }),
+        }),
+        getHandler: () => ({}),
+        getClass: () => ({}),
+      } as any;
+
+      await expect(guard.canActivate(context)).rejects.toThrow('Tenant context mismatch');
+    });
+  });
+
+  describe('getTenantId extraction', () => {
+    it('should extract tenant from query param', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
+        if (key === SKIP_ROLES_KEY) return undefined;
+        return [APP_ROLES.ADMIN];
+      });
+
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', tenant_id: 'query-tenant' },
+      ]);
+
+      const context = createMockExecutionContext(
+        { sub: 'user-1' },
+        {},
+        { tenant_id: 'query-tenant' },
+      );
+
+      const result = await guard.canActivate(context);
+      expect(result).toBe(true);
+    });
+  });
 });
 
 function createMockExecutionContext(

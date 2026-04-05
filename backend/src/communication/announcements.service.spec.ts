@@ -64,4 +64,74 @@ describe('AnnouncementsService', () => {
       ).rejects.toThrow();
     });
   });
+
+  describe('findAll', () => {
+    it('should return paginated announcements', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.announcements.findMany.mockResolvedValue([{ id: 'ann-1' }]);
+      mockPrismaService.announcements.count.mockResolvedValue(1);
+
+      const result = await service.findAll('user-1');
+
+      expect(result.data).toHaveLength(1);
+      expect(result.meta.total).toBe(1);
+      expect(result.meta.page).toBe(1);
+      expect(result.meta.hasMore).toBe(false);
+    });
+
+    it('should filter by target audience', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.announcements.findMany.mockResolvedValue([]);
+      mockPrismaService.announcements.count.mockResolvedValue(0);
+
+      await service.findAll('user-1', 1, 25, 'parents');
+
+      expect(mockPrismaService.announcements.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ target_audience: 'parents' }),
+        }),
+      );
+    });
+
+    it('should throw if user has no tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+      await expect(service.findAll('user-1')).rejects.toThrow();
+    });
+  });
+
+  describe('findOne', () => {
+    it('should return announcement by id', async () => {
+      mockPrismaService.announcements.findFirst.mockResolvedValue({ id: 'ann-1', title: 'Test' });
+      const result = await service.findOne('ann-1', 'tenant-1');
+      expect(result.title).toBe('Test');
+    });
+
+    it('should throw when not found', async () => {
+      mockPrismaService.announcements.findFirst.mockResolvedValue(null);
+      await expect(service.findOne('bad', 'tenant-1')).rejects.toThrow('Announcement not found');
+    });
+  });
+
+  describe('update', () => {
+    it('should update an announcement', async () => {
+      mockPrismaService.announcements.findFirst.mockResolvedValue({ id: 'ann-1' });
+      mockPrismaService.announcements.update.mockResolvedValue({ id: 'ann-1', title: 'Updated' });
+      const result = await service.update('ann-1', { title: 'Updated' } as any, 'tenant-1');
+      expect(result.title).toBe('Updated');
+    });
+  });
+
+  describe('remove', () => {
+    it('should delete an announcement', async () => {
+      mockPrismaService.announcements.findFirst.mockResolvedValue({ id: 'ann-1' });
+      (mockPrismaService.announcements as any).deleteMany = jest.fn().mockResolvedValue({ count: 1 });
+      const result = await service.remove('ann-1', 'tenant-1');
+      expect(result).toEqual({ count: 1 });
+    });
+
+    it('should throw when announcement not found', async () => {
+      mockPrismaService.announcements.findFirst.mockResolvedValue(null);
+      await expect(service.remove('bad', 'tenant-1')).rejects.toThrow('Announcement not found');
+    });
+  });
 });

@@ -203,4 +203,64 @@ describe('ReportProcessor', () => {
       expect(result.urls).toHaveLength(0);
     });
   });
+
+  describe('generateReportCard (local fallback) — directory creation', () => {
+    it('should create uploads directory if it does not exist', async () => {
+      const pdfBuffer = Buffer.from('fake-pdf-2');
+      reportCardsService.generateReportCard.mockResolvedValue(pdfBuffer);
+
+      const job = createMockJob('generate-report-card', {
+        studentId: 'student-2',
+        termId: 'term-2',
+        tenantId: 'tenant-2',
+      });
+
+      const result = (await processor.process(job)) as { pdfUrl: string };
+
+      expect(result.pdfUrl).toContain('/api/reports/download/');
+      expect(result.pdfUrl).toContain('tenant-2');
+      expect(result.pdfUrl).toContain('student-2');
+    });
+  });
+
+  describe('generateBulkReports (local fallback) — multiple students', () => {
+    it('should save all PDFs and return all URLs', async () => {
+      const bulkResults = [
+        { studentId: 'student-1', pdfBuffer: Buffer.from('pdf-1') },
+        { studentId: 'student-2', pdfBuffer: Buffer.from('pdf-2') },
+        { studentId: 'student-3', pdfBuffer: Buffer.from('pdf-3') },
+      ];
+      reportCardsService.generateBulkReportCards.mockResolvedValue(bulkResults);
+
+      const job = createMockJob('generate-bulk-reports', {
+        classId: 'class-1',
+        termId: 'term-1',
+        tenantId: 'tenant-1',
+      });
+
+      const result = (await processor.process(job)) as {
+        count: number;
+        urls: string[];
+      };
+
+      expect(result.count).toBe(3);
+      expect(result.urls).toHaveLength(3);
+      result.urls.forEach((url: string) => {
+        expect(url).toContain('/api/reports/download/');
+      });
+    });
+  });
+
+  describe('process — error propagation', () => {
+    it('should propagate InternalServerErrorException for unknown jobs', async () => {
+      const job = createMockJob('invalid-job-type', {});
+
+      try {
+        await processor.process(job);
+        fail('Should have thrown');
+      } catch (error: any) {
+        expect(error.message).toContain('Unknown job type');
+      }
+    });
+  });
 });

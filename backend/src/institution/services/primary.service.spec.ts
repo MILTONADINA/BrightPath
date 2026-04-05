@@ -78,4 +78,90 @@ describe('PrimaryService', () => {
       expect.objectContaining({ data: expect.objectContaining({ tenant_id: tenantId }) })
     );
   });
+
+  describe('findAllModules — subject filter', () => {
+    it('should filter by subject when provided', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.kcpe_prep_modules.findMany.mockResolvedValue([]);
+      await service.findAllModules(userId, 'Mathematics');
+      expect(mockPrisma.kcpe_prep_modules.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expect.objectContaining({ subject: 'Mathematics' }) }),
+      );
+    });
+
+    it('should not filter when subject is "All Subjects"', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.kcpe_prep_modules.findMany.mockResolvedValue([]);
+      await service.findAllModules(userId, 'All Subjects');
+      const call = mockPrisma.kcpe_prep_modules.findMany.mock.calls[0][0];
+      expect(call.where.subject).toBeUndefined();
+    });
+  });
+
+  describe('getProgress — with studentId', () => {
+    it('should filter by studentId when provided', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.kcpe_student_progress.findMany.mockResolvedValue([]);
+      await service.getProgress(userId, 'student-2');
+      expect(mockPrisma.kcpe_student_progress.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expect.objectContaining({ student_id: 'student-2' }) }),
+      );
+    });
+
+    it('should throw when profile has no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ id: userId, tenant_id: null });
+      await expect(service.getProgress(userId)).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('updateProgress', () => {
+    it('should upsert student progress', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      (mockPrisma.kcpe_student_progress as any).upsert = jest.fn().mockResolvedValue({ id: 'prog-1' });
+
+      const result = await service.updateProgress(userId, {
+        moduleId: 'mod-1',
+        score: 85,
+      });
+
+      expect(result).toEqual({ id: 'prog-1' });
+    });
+
+    it('should throw when profile has no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ id: userId, tenant_id: null });
+      await expect(service.updateProgress(userId, {})).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('getStats — throws without tenant', () => {
+    it('should throw ForbiddenException when no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ id: userId, tenant_id: null });
+      await expect(service.getStats(userId)).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('getReadingLevels — throws without tenant', () => {
+    it('should throw ForbiddenException when no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ id: userId, tenant_id: null });
+      await expect(service.getReadingLevels(userId)).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('recordReadingAssessment — fallback staff id', () => {
+    it('should use userId when no staff record found', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.staff.findFirst.mockResolvedValue(null);
+      mockPrisma.reading_levels.create.mockResolvedValue({ id: 'rl-1' });
+
+      await service.recordReadingAssessment(userId, {
+        studentId: 's1', date: '2026-04-01', level: 'B', fluency: 120, accuracy: 95,
+      });
+
+      expect(mockPrisma.reading_levels.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ assessed_by: userId }),
+        }),
+      );
+    });
+  });
 });

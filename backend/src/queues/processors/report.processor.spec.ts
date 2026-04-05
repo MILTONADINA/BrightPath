@@ -315,4 +315,174 @@ describe('ReportProcessor', () => {
       expect(result.pdfUrl).toContain('term-xyz');
     });
   });
+
+  // ==========================================================================
+  // Coverage: Supabase initialized path (line 42)
+  // ==========================================================================
+  describe('constructor — with Supabase credentials', () => {
+    it('should initialize supabase client when env vars are present', async () => {
+      const { createClient } = require('@supabase/supabase-js');
+
+      const origUrl = process.env.SUPABASE_URL;
+      const origKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      process.env.SUPABASE_URL = 'https://test.supabase.co';
+      process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key';
+
+      const mockStorage = {
+        from: jest.fn().mockReturnValue({
+          upload: jest.fn().mockResolvedValue({ error: null }),
+          getPublicUrl: jest.fn().mockReturnValue({ data: { publicUrl: 'https://test.supabase.co/storage/v1/reports/file.pdf' } }),
+        }),
+      };
+      createClient.mockReturnValue({ storage: mockStorage });
+
+      const module2: TestingModule = await Test.createTestingModule({
+        providers: [
+          ReportProcessor,
+          { provide: ReportCardsService, useValue: mockReportCardsService },
+        ],
+      }).compile();
+
+      const proc = module2.get<ReportProcessor>(ReportProcessor);
+
+      // Test generateReportCard with Supabase
+      const pdfBuffer = Buffer.from('pdf-data');
+      mockReportCardsService.generateReportCard.mockResolvedValue(pdfBuffer);
+
+      const job = createMockJob('generate-report-card', {
+        studentId: 's1', termId: 't1', tenantId: 'ten1',
+      });
+
+      const result = await proc.process(job) as { pdfUrl: string };
+      expect(result.pdfUrl).toContain('test.supabase.co');
+
+      process.env.SUPABASE_URL = origUrl;
+      process.env.SUPABASE_SERVICE_ROLE_KEY = origKey;
+    });
+  });
+
+  // ==========================================================================
+  // Coverage: Supabase upload error path (lines 96-98)
+  // ==========================================================================
+  describe('generateReportCard — Supabase upload error', () => {
+    it('should throw when Supabase upload fails', async () => {
+      const { createClient } = require('@supabase/supabase-js');
+
+      const origUrl = process.env.SUPABASE_URL;
+      const origKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      process.env.SUPABASE_URL = 'https://test.supabase.co';
+      process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key';
+
+      const mockStorage = {
+        from: jest.fn().mockReturnValue({
+          upload: jest.fn().mockResolvedValue({ error: { message: 'Upload failed' } }),
+          getPublicUrl: jest.fn(),
+        }),
+      };
+      createClient.mockReturnValue({ storage: mockStorage });
+
+      const module2: TestingModule = await Test.createTestingModule({
+        providers: [
+          ReportProcessor,
+          { provide: ReportCardsService, useValue: mockReportCardsService },
+        ],
+      }).compile();
+
+      const proc = module2.get<ReportProcessor>(ReportProcessor);
+      mockReportCardsService.generateReportCard.mockResolvedValue(Buffer.from('pdf'));
+
+      const job = createMockJob('generate-report-card', {
+        studentId: 's1', termId: 't1', tenantId: 'ten1',
+      });
+
+      await expect(proc.process(job)).rejects.toThrow('Storage upload failed');
+
+      process.env.SUPABASE_URL = origUrl;
+      process.env.SUPABASE_SERVICE_ROLE_KEY = origKey;
+    });
+  });
+
+  // ==========================================================================
+  // Coverage: process — unknown job type (line 64/65)
+  // ==========================================================================
+  describe('process — unknown job type', () => {
+    it('should throw InternalServerErrorException for unknown job names', async () => {
+      const job = createMockJob('unknown-job', {});
+      await expect(processor.process(job)).rejects.toThrow(InternalServerErrorException);
+    });
+  });
+
+  // ==========================================================================
+  // Coverage: generateBulkReports with Supabase (lines 151-169)
+  // ==========================================================================
+  describe('generateBulkReports — with Supabase', () => {
+    it('should upload bulk reports to Supabase and handle errors per student', async () => {
+      const { createClient } = require('@supabase/supabase-js');
+
+      const origUrl = process.env.SUPABASE_URL;
+      const origKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      process.env.SUPABASE_URL = 'https://test.supabase.co';
+      process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key';
+
+      let uploadCallCount = 0;
+      const mockStorage = {
+        from: jest.fn().mockReturnValue({
+          upload: jest.fn().mockImplementation(() => {
+            uploadCallCount++;
+            if (uploadCallCount === 1) return Promise.resolve({ error: null });
+            return Promise.resolve({ error: { message: 'Quota exceeded' } });
+          }),
+          getPublicUrl: jest.fn().mockReturnValue({ data: { publicUrl: 'https://test.supabase.co/report.pdf' } }),
+        }),
+      };
+      createClient.mockReturnValue({ storage: mockStorage });
+
+      const module2: TestingModule = await Test.createTestingModule({
+        providers: [
+          ReportProcessor,
+          { provide: ReportCardsService, useValue: mockReportCardsService },
+        ],
+      }).compile();
+
+      const proc = module2.get<ReportProcessor>(ReportProcessor);
+
+      mockReportCardsService.generateBulkReportCards.mockResolvedValue([
+        { studentId: 's1', pdfBuffer: Buffer.from('pdf1') },
+        { studentId: 's2', pdfBuffer: Buffer.from('pdf2') },
+      ]);
+
+      const job = createMockJob('generate-bulk-reports', {
+        classId: 'c1', termId: 't1', tenantId: 'ten1',
+      });
+
+      const result = await proc.process(job) as { count: number; urls: string[] };
+      expect(result.count).toBe(1);
+      expect(result.urls).toHaveLength(1);
+
+      process.env.SUPABASE_URL = origUrl;
+      process.env.SUPABASE_SERVICE_ROLE_KEY = origKey;
+    });
+  });
+
+  // ==========================================================================
+  // Coverage: generateBulkReports — local fallback (line 177)
+  // ==========================================================================
+  describe('generateBulkReports — local fallback', () => {
+    it('should save bulk reports locally when no Supabase', async () => {
+      // Force supabase to null for local fallback path
+      (processor as any).supabase = null;
+
+      mockReportCardsService.generateBulkReportCards.mockResolvedValue([
+        { studentId: 's1', pdfBuffer: Buffer.from('pdf1') },
+      ]);
+
+      const job = createMockJob('generate-bulk-reports', {
+        classId: 'c1', termId: 't1', tenantId: 'ten1',
+      });
+
+      const result = await processor.process(job) as { count: number; urls: string[] };
+      expect(result.count).toBe(1);
+      expect(result.urls[0]).toContain('/api/reports/download/');
+    });
+  });
 });

@@ -625,4 +625,394 @@ describe('UniversityService', () => {
       );
     });
   });
+
+  // =========================================================================
+  // getVCStats
+  // =========================================================================
+  describe('getVCStats', () => {
+    it('should return all VC dashboard stats', async () => {
+      mockPrismaService.students.count.mockResolvedValue(500);
+      mockPrismaService.staff.count.mockResolvedValue(50);
+      mockPrismaService.faculties.count.mockResolvedValue(5);
+      mockPrismaService.departments.count.mockResolvedValue(15);
+      mockPrismaService.programs.count.mockResolvedValue(20);
+      mockPrismaService.courses.count.mockResolvedValue(100);
+
+      const result = await service.getVCStats(TENANT);
+
+      expect(result.students).toBe(500);
+      expect(result.staff).toBe(50);
+      expect(result.faculties).toBe(5);
+      expect(result.departments).toBe(15);
+      expect(result.programs).toBe(20);
+      expect(result.courses).toBe(100);
+    });
+  });
+
+  // =========================================================================
+  // getFacultyById
+  // =========================================================================
+  describe('getFacultyById', () => {
+    it('should return mapped faculty with dean', async () => {
+      const raw = {
+        id: '1',
+        faculty_name: 'Science',
+        faculty_code: 'SCI',
+        is_active: true,
+        dean_id: 'd1',
+        description: 'desc',
+        established_year: 2000,
+        created_at: new Date(),
+        updated_at: new Date(),
+        staff: { users: { first_name: 'Jane', last_name: 'Doe' } },
+      };
+      mockPrismaService.faculties.findFirst.mockResolvedValue(raw);
+
+      const result = await service.getFacultyById(TENANT, '1');
+
+      expect(result.name).toBe('Science');
+      expect(result.dean).toEqual({ first_name: 'Jane', last_name: 'Doe' });
+    });
+
+    it('should throw NotFoundException when faculty not found', async () => {
+      mockPrismaService.faculties.findFirst.mockResolvedValue(null);
+
+      await expect(service.getFacultyById(TENANT, 'bad')).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  // =========================================================================
+  // getPotentialDeans
+  // =========================================================================
+  describe('getPotentialDeans', () => {
+    it('should return mapped staff list', async () => {
+      mockPrismaService.staff.findMany.mockResolvedValue([
+        { id: 's1', users: { first_name: 'Alice', last_name: 'Brown' } },
+        { id: 's2', users: null },
+      ]);
+
+      const result = await service.getPotentialDeans(TENANT);
+
+      expect(result).toHaveLength(2);
+      expect(result[0]).toEqual({ id: 's1', first_name: 'Alice', last_name: 'Brown' });
+      expect(result[1]).toEqual({ id: 's2', first_name: '', last_name: '' });
+    });
+  });
+
+  // =========================================================================
+  // getVCAnnouncements
+  // =========================================================================
+  describe('getVCAnnouncements', () => {
+    it('should return announcements for the tenant', async () => {
+      const announcements = [{ id: 'a1', title: 'Welcome' }];
+      mockPrismaService.announcements.findMany.mockResolvedValue(announcements);
+
+      const result = await service.getVCAnnouncements(TENANT);
+
+      expect(result).toEqual(announcements);
+    });
+  });
+
+  // =========================================================================
+  // getDeanStats
+  // =========================================================================
+  describe('getDeanStats', () => {
+    it('should return dean dashboard stats', async () => {
+      mockPrismaService.departments.count.mockResolvedValue(5);
+      mockPrismaService.staff.count.mockResolvedValue(20);
+      mockPrismaService.students.count.mockResolvedValue(200);
+      mockPrismaService.courses.count.mockResolvedValue(40);
+
+      const result = await service.getDeanStats(TENANT);
+
+      expect(result.departments).toBe(5);
+      expect(result.lecturers).toBe(20);
+      expect(result.students).toBe(200);
+      expect(result.courses).toBe(40);
+    });
+  });
+
+  // =========================================================================
+  // getDeanDepartments
+  // =========================================================================
+  describe('getDeanDepartments', () => {
+    it('should return department list', async () => {
+      const depts = [{ id: 'd1', name: 'CS', code: 'CS', is_active: true }];
+      mockPrismaService.departments.findMany.mockResolvedValue(depts);
+
+      const result = await service.getDeanDepartments(TENANT);
+
+      expect(result).toEqual(depts);
+    });
+  });
+
+  // =========================================================================
+  // getDeanCourseSections
+  // =========================================================================
+  describe('getDeanCourseSections', () => {
+    it('should return course sections', async () => {
+      mockPrismaService.course_sections.findMany.mockResolvedValue([
+        { id: 'cs1', university_courses: { name: 'Algo', code: 'CS101' }, users: { email: 'prof@uni.edu' } },
+      ]);
+
+      const result = await service.getDeanCourseSections(TENANT);
+
+      expect(result).toHaveLength(1);
+      expect(result[0].university_courses.name).toBe('Algo');
+    });
+  });
+
+  // =========================================================================
+  // getLecturerStats
+  // =========================================================================
+  describe('getLecturerStats', () => {
+    it('should return lecturer stats', async () => {
+      mockPrismaService.course_sections.findMany.mockResolvedValue([
+        { id: 'cs1', _count: { course_enrollments: 30 } },
+        { id: 'cs2', _count: { course_enrollments: 25 } },
+      ]);
+      mockPrismaService.course_enrollments.count.mockResolvedValue(5);
+      mockPrismaService.timetable_entries.count.mockResolvedValue(3);
+
+      const result = await service.getLecturerStats(TENANT, 'user-1');
+
+      expect(result.myCourses).toBe(2);
+      expect(result.totalStudents).toBe(55);
+      expect(result.pendingGrades).toBe(5);
+      expect(result.upcomingClasses).toBe(3);
+    });
+  });
+
+  // =========================================================================
+  // getLecturerCourses
+  // =========================================================================
+  describe('getLecturerCourses', () => {
+    it('should return lecturer courses with enrollments', async () => {
+      mockPrismaService.course_sections.findMany.mockResolvedValue([
+        { id: 'cs1', university_courses: { name: 'Algo', code: 'CS101', credits: 3 }, course_enrollments: [] },
+      ]);
+
+      const result = await service.getLecturerCourses(TENANT, 'user-1');
+
+      expect(result).toHaveLength(1);
+    });
+  });
+
+  // =========================================================================
+  // getRegistrarStats
+  // =========================================================================
+  describe('getRegistrarStats', () => {
+    it('should return registrar stats', async () => {
+      mockPrismaService.students.count.mockResolvedValue(1000);
+      mockPrismaService.student_enrollments.count.mockResolvedValue(800);
+      mockPrismaService.transcript_requests.count.mockResolvedValue(10);
+
+      const result = await service.getRegistrarStats(TENANT);
+
+      expect(result.totalStudents).toBe(1000);
+      expect(result.activeEnrollments).toBe(800);
+      expect(result.transcriptRequests).toBe(10);
+    });
+  });
+
+  // =========================================================================
+  // getRecentStudents
+  // =========================================================================
+  describe('getRecentStudents', () => {
+    it('should return mapped recent students', async () => {
+      mockPrismaService.students.findMany.mockResolvedValue([
+        { id: 's1', first_name: 'Ayo', last_name: 'K', admission_number: 'ADM001', current_status: 'active', created_at: new Date() },
+      ]);
+
+      const result = await service.getRecentStudents(TENANT);
+
+      expect(result).toHaveLength(1);
+      expect(result[0].status).toBe('active');
+    });
+  });
+
+  // =========================================================================
+  // getTranscriptRequests
+  // =========================================================================
+  describe('getTranscriptRequests', () => {
+    it('should return transcript requests with includes', async () => {
+      mockPrismaService.transcript_requests.findMany.mockResolvedValue([
+        { id: 'tr1', students: { first_name: 'A' }, users_transcript_requests_requested_byTousers: { email: 'a@b.com' } },
+      ]);
+
+      const result = await service.getTranscriptRequests(TENANT);
+
+      expect(result).toHaveLength(1);
+    });
+  });
+
+  // =========================================================================
+  // getDVCStats
+  // =========================================================================
+  describe('getDVCStats', () => {
+    it('should return DVC stats', async () => {
+      mockPrismaService.faculties.count.mockResolvedValue(5);
+      mockPrismaService.departments.count.mockResolvedValue(15);
+      mockPrismaService.research_projects.count.mockResolvedValue(10);
+      mockPrismaService.thesis_submissions.count.mockResolvedValue(20);
+
+      const result = await service.getDVCStats(TENANT);
+
+      expect(result.faculties).toBe(5);
+      expect(result.researchProjects).toBe(10);
+      expect(result.thesisSubmissions).toBe(20);
+    });
+  });
+
+  // =========================================================================
+  // getResearchProjects
+  // =========================================================================
+  describe('getResearchProjects', () => {
+    it('should return mapped research projects', async () => {
+      mockPrismaService.research_projects.findMany.mockResolvedValue([
+        { id: 'rp1', title: 'AI Research', status: 'ongoing', proposal_date: new Date('2025-01-01'), submission_date: new Date('2025-12-31') },
+      ]);
+
+      const result = await service.getResearchProjects(TENANT);
+
+      expect(result).toHaveLength(1);
+      expect(result[0].title).toBe('AI Research');
+      expect(result[0].start_date).toEqual(new Date('2025-01-01'));
+      expect(result[0].end_date).toEqual(new Date('2025-12-31'));
+      expect(result[0].funding_amount).toBe(0);
+    });
+  });
+
+  // =========================================================================
+  // getThesisSubmissions
+  // =========================================================================
+  describe('getThesisSubmissions', () => {
+    it('should return thesis submissions with includes', async () => {
+      mockPrismaService.thesis_submissions.findMany.mockResolvedValue([
+        { id: 'ts1', students: { first_name: 'X', last_name: 'Y' }, academic_programs: { name: 'MSc CS' } },
+      ]);
+
+      const result = await service.getThesisSubmissions(TENANT);
+
+      expect(result).toHaveLength(1);
+      expect(result[0].students.first_name).toBe('X');
+    });
+  });
+
+  // =========================================================================
+  // getDVCFaculties
+  // =========================================================================
+  describe('getDVCFaculties', () => {
+    it('should return simplified faculty list', async () => {
+      mockPrismaService.faculties.findMany.mockResolvedValue([
+        { id: 'f1', faculty_name: 'Engineering', faculty_code: 'ENG', is_active: true },
+      ]);
+
+      const result = await service.getDVCFaculties(TENANT);
+
+      expect(result[0]).toEqual({ id: 'f1', name: 'Engineering', code: 'ENG', is_active: true });
+    });
+  });
+
+  // =========================================================================
+  // getDeptChairStats
+  // =========================================================================
+  describe('getDeptChairStats', () => {
+    it('should return department chair stats', async () => {
+      mockPrismaService.courses.count.mockResolvedValue(30);
+      mockPrismaService.staff.count.mockResolvedValue(10);
+      mockPrismaService.students.count.mockResolvedValue(150);
+
+      const result = await service.getDeptChairStats(TENANT);
+
+      expect(result.courses).toBe(30);
+      expect(result.sections).toBe(0); // stub
+      expect(result.staff).toBe(10);
+      expect(result.students).toBe(150);
+    });
+  });
+
+  // =========================================================================
+  // getDeptCourses
+  // =========================================================================
+  describe('getDeptCourses', () => {
+    it('should return mapped department courses', async () => {
+      mockPrismaService.courses.findMany.mockResolvedValue([
+        { id: 'c1', course_code: 'CS101', course_name: 'Intro to CS', credit_hours: 3, is_active: true },
+      ]);
+
+      const result = await service.getDeptCourses(TENANT);
+
+      expect(result[0]).toEqual({ id: 'c1', code: 'CS101', name: 'Intro to CS', credits: 3, is_active: true });
+    });
+  });
+
+  // =========================================================================
+  // getDeptStaff
+  // =========================================================================
+  describe('getDeptStaff', () => {
+    it('should return department staff', async () => {
+      mockPrismaService.staff.findMany.mockResolvedValue([
+        { id: 's1', user_id: 'u1', users: { email: 'prof@uni.edu' } },
+      ]);
+
+      const result = await service.getDeptStaff(TENANT);
+
+      expect(result).toHaveLength(1);
+      expect(result[0].users.email).toBe('prof@uni.edu');
+    });
+  });
+
+  // =========================================================================
+  // getDepartmentById
+  // =========================================================================
+  describe('getDepartmentById', () => {
+    it('should return mapped department when found', async () => {
+      const raw = {
+        id: 'd1',
+        name: 'CS',
+        code: 'CS',
+        description: 'Computer Science',
+        faculty_id: 'f1',
+        chair_id: 'c1',
+        is_active: true,
+        created_at: new Date(),
+        updated_at: new Date(),
+        faculties: { faculty_name: 'Engineering' },
+        users_academic_departments_chair_idTousers: { first_name: 'Jane', last_name: 'Doe' },
+      };
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue(raw);
+
+      const result = await service.getDepartmentById(TENANT, 'd1');
+
+      expect(result.name).toBe('CS');
+      expect(result.faculty).toEqual({ name: 'Engineering' });
+      expect(result.chair).toEqual({ first_name: 'Jane', last_name: 'Doe' });
+    });
+
+    it('should throw NotFoundException when department not found', async () => {
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue(null);
+
+      await expect(service.getDepartmentById(TENANT, 'bad')).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  // =========================================================================
+  // getFacultiesSimple
+  // =========================================================================
+  describe('getFacultiesSimple', () => {
+    it('should return id and name only', async () => {
+      mockPrismaService.faculties.findMany.mockResolvedValue([
+        { id: 'f1', faculty_name: 'Engineering' },
+        { id: 'f2', faculty_name: 'Science' },
+      ]);
+
+      const result = await service.getFacultiesSimple(TENANT);
+
+      expect(result).toEqual([
+        { id: 'f1', name: 'Engineering' },
+        { id: 'f2', name: 'Science' },
+      ]);
+    });
+  });
 });

@@ -147,4 +147,396 @@ describe('PaymentsService', () => {
     const result = await service.verifyReceiptUniqueness('REC-001', tenantId);
     expect(result).toBe(false);
   });
+
+  // =========================================================================
+  // reconcile — invoice update with partial/paid logic
+  // =========================================================================
+  describe('reconcile — invoice status transitions', () => {
+    it('should set invoice to paid when fully paid', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findFirst.mockResolvedValue({
+        id: 'p1',
+        status: 'pending',
+        amount: 10000,
+        invoices: { id: 'inv-1', amount_paid: 0, total_amount: 10000 },
+      });
+      mockPrisma.payments.update.mockResolvedValue({});
+      mockPrisma.invoices.update.mockResolvedValue({});
+
+      const result = await service.reconcile(userId, 'p1', 'REC-001');
+
+      expect(result).toEqual({ success: true });
+      expect(mockPrisma.invoices.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ amount_paid: 10000, status: 'paid' }),
+        }),
+      );
+    });
+
+    it('should set invoice to partial when not fully paid', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findFirst.mockResolvedValue({
+        id: 'p1',
+        status: 'pending',
+        amount: 3000,
+        invoices: { id: 'inv-1', amount_paid: 2000, total_amount: 10000 },
+      });
+      mockPrisma.payments.update.mockResolvedValue({});
+      mockPrisma.invoices.update.mockResolvedValue({});
+
+      await service.reconcile(userId, 'p1', 'REC-002');
+
+      expect(mockPrisma.invoices.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ amount_paid: 5000, status: 'partial' }),
+        }),
+      );
+    });
+
+    it('should throw ForbiddenException when user has no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+
+      await expect(service.reconcile(userId, 'p1', 'REC')).rejects.toThrow('User does not have a tenant assigned');
+    });
+  });
+
+  // =========================================================================
+  // create — overpayment guard and receipt uniqueness
+  // =========================================================================
+  describe('create — overpayment and receipt guards', () => {
+    it('should reject overpayment when amount exceeds outstanding balance', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.invoices.findFirst.mockResolvedValue({
+        id: 'inv-1',
+        amount_paid: 8000,
+        total_amount: 10000,
+        deleted_at: null,
+      });
+
+      await expect(
+        service.create(userId, { invoice_id: 'inv-1', amount: 5000 } as any),
+      ).rejects.toThrow('exceeds outstanding balance');
+    });
+
+    it('should reject duplicate receipt_number', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      // No invoice guard (no invoice_id)
+      mockPrisma.payments.findFirst
+        .mockResolvedValueOnce({ id: 'existing-receipt' }); // receipt check
+
+      await expect(
+        service.create(userId, { receipt_number: 'DUP-001', amount: 1000 } as any),
+      ).rejects.toThrow('Duplicate receipt');
+    });
+
+    it('should allow payment when invoice not found throws NotFoundException', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.invoices.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create(userId, { invoice_id: 'bad-inv', amount: 1000 } as any),
+      ).rejects.toThrow('Invoice not found');
+    });
+  });
+
+  // =========================================================================
+  // findOne
+  // =========================================================================
+  describe('findOne', () => {
+    it('should return payment by id scoped to tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findUnique.mockResolvedValue({ id: 'p1' });
+
+      const result = await service.findOne(userId, 'p1');
+
+      expect(result).toEqual({ id: 'p1' });
+      expect(mockPrisma.payments.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'p1', tenant_id: tenantId },
+        }),
+      );
+    });
+
+    it('should return null when user has no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+
+      const result = await service.findOne(userId, 'p1');
+
+      expect(result).toBeNull();
+    });
+  });
+
+  // =========================================================================
+  // update
+  // =========================================================================
+  describe('update', () => {
+    it('should update payment scoped to tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.update.mockResolvedValue({ id: 'p1', status: 'completed' });
+
+      const result = await service.update(userId, 'p1', { status: 'completed' } as any);
+
+      expect(result.status).toBe('completed');
+    });
+
+    it('should throw ForbiddenException when no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+
+      await expect(service.update(userId, 'p1', {} as any)).rejects.toThrow('User does not have a tenant assigned');
+    });
+  });
+
+  // =========================================================================
+  // findRecent
+  // =========================================================================
+  describe('findRecent', () => {
+    it('should return recent payments', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findMany.mockResolvedValue([{ id: 'p1' }]);
+
+      const result = await service.findRecent(userId, 5);
+
+      expect(result).toHaveLength(1);
+      expect(mockPrisma.payments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 5 }),
+      );
+    });
+
+    it('should return empty when no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+
+      const result = await service.findRecent(userId, 5);
+
+      expect(result).toEqual([]);
+    });
+  });
+
+  // =========================================================================
+  // findUnmatched
+  // =========================================================================
+  describe('findUnmatched', () => {
+    it('should return unmatched payments', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findMany.mockResolvedValue([{ id: 'p1', status: 'pending' }]);
+
+      const result = await service.findUnmatched(userId);
+
+      expect(result).toHaveLength(1);
+    });
+
+    it('should return empty when no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+
+      const result = await service.findUnmatched(userId);
+
+      expect(result).toEqual([]);
+    });
+  });
+
+  // =========================================================================
+  // getPaymentsByMethod
+  // =========================================================================
+  describe('getPaymentsByMethod', () => {
+    it('should group payments by method', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.groupBy.mockResolvedValue([
+        { payment_method: 'mpesa', _sum: { amount: 50000 } },
+        { payment_method: 'bank', _sum: { amount: 30000 } },
+      ]);
+
+      const result = await service.getPaymentsByMethod(userId);
+
+      expect(result).toHaveLength(2);
+      expect(result[0].method).toBe('mpesa');
+      expect(result[0].amount).toBe(50000);
+    });
+
+    it('should return empty when no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+
+      const result = await service.getPaymentsByMethod(userId);
+
+      expect(result).toEqual([]);
+    });
+
+    it('should handle date range filters', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.groupBy.mockResolvedValue([]);
+
+      await service.getPaymentsByMethod(userId, '2024-01-01', '2024-12-31');
+
+      expect(mockPrisma.payments.groupBy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            created_at: expect.objectContaining({
+              gte: expect.any(Date),
+              lte: expect.any(Date),
+            }),
+          }),
+        }),
+      );
+    });
+
+    it('should handle null amount sum', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.groupBy.mockResolvedValue([
+        { payment_method: 'cash', _sum: { amount: null } },
+      ]);
+
+      const result = await service.getPaymentsByMethod(userId);
+
+      expect(result[0].amount).toBe(0);
+    });
+  });
+
+  // =========================================================================
+  // findAll — additional filter branches
+  // =========================================================================
+  describe('findAll — filter branches', () => {
+    it('should filter by single status', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findMany.mockResolvedValue([]);
+
+      await service.findAll(userId, undefined, 'completed');
+
+      expect(mockPrisma.payments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ status: 'completed' }),
+        }),
+      );
+    });
+
+    it('should filter by comma-separated method', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findMany.mockResolvedValue([]);
+
+      await service.findAll(userId, undefined, undefined, 'mpesa,bank');
+
+      expect(mockPrisma.payments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            payment_method: { in: ['mpesa', 'bank'] },
+          }),
+        }),
+      );
+    });
+
+    it('should filter by single method', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findMany.mockResolvedValue([]);
+
+      await service.findAll(userId, undefined, undefined, 'cash');
+
+      expect(mockPrisma.payments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ payment_method: 'cash' }),
+        }),
+      );
+    });
+
+    it('should filter by studentId', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findMany.mockResolvedValue([]);
+
+      await service.findAll(userId, 'student-1');
+
+      expect(mockPrisma.payments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ student_id: 'student-1' }),
+        }),
+      );
+    });
+  });
+
+  // =========================================================================
+  // createPaymentPlan — installment calculation
+  // =========================================================================
+  describe('createPaymentPlan', () => {
+    it('should create payment plan with monthly installments', async () => {
+      mockPrisma.payment_plans.create.mockResolvedValue({ id: 'pp1' });
+      mockPrisma.payment_installments.create.mockResolvedValue({});
+
+      const result = await service.createPaymentPlan(tenantId, {
+        studentId: 's1',
+        totalAmount: 10000,
+        installmentsCount: 4,
+        frequency: 'monthly',
+        startDate: '2024-01-15',
+        currency: 'KES',
+      });
+
+      expect(result.id).toBe('pp1');
+      expect(mockPrisma.payment_plans.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: tenantId,
+          student_id: 's1',
+          total_amount: 10000,
+          installments_count: 4,
+          frequency: 'monthly',
+          status: 'active',
+        }),
+      });
+      // 4 installments should be created
+      expect(mockPrisma.payment_installments.create).toHaveBeenCalledTimes(4);
+    });
+
+    it('should handle uneven installment amounts (last gets remainder)', async () => {
+      mockPrisma.payment_plans.create.mockResolvedValue({ id: 'pp1' });
+      const createCalls: any[] = [];
+      mockPrisma.payment_installments.create.mockImplementation((args: any) => {
+        createCalls.push(args);
+        return {};
+      });
+
+      await service.createPaymentPlan(tenantId, {
+        studentId: 's1',
+        totalAmount: 100,
+        installmentsCount: 3,
+        frequency: 'monthly',
+        startDate: '2024-01-01',
+        currency: 'KES',
+      });
+
+      // 100 / 3 = 33.33... cents: base = 3333 cents, last = 10000 - 3333*2 = 3334 cents
+      const amounts = createCalls.map((c) => c.data.amount);
+      // base = 33.33, last = 33.34
+      expect(amounts[0]).toBeCloseTo(33.33, 2);
+      expect(amounts[2]).toBeCloseTo(33.34, 2);
+      // Sum should equal total
+      const sum = amounts.reduce((a: number, b: number) => a + b, 0);
+      expect(Math.round(sum * 100) / 100).toBe(100);
+    });
+
+    it('should create weekly installments', async () => {
+      mockPrisma.payment_plans.create.mockResolvedValue({ id: 'pp1' });
+      mockPrisma.payment_installments.create.mockResolvedValue({});
+
+      await service.createPaymentPlan(tenantId, {
+        studentId: 's1',
+        totalAmount: 5000,
+        installmentsCount: 2,
+        frequency: 'weekly',
+        startDate: '2024-01-01',
+        currency: 'KES',
+      });
+
+      expect(mockPrisma.payment_installments.create).toHaveBeenCalledTimes(2);
+    });
+
+    it('should create termly installments', async () => {
+      mockPrisma.payment_plans.create.mockResolvedValue({ id: 'pp1' });
+      mockPrisma.payment_installments.create.mockResolvedValue({});
+
+      await service.createPaymentPlan(tenantId, {
+        studentId: 's1',
+        totalAmount: 12000,
+        installmentsCount: 3,
+        frequency: 'termly',
+        startDate: '2024-01-01',
+        currency: 'KES',
+      });
+
+      expect(mockPrisma.payment_installments.create).toHaveBeenCalledTimes(3);
+    });
+  });
 });

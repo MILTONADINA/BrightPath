@@ -382,4 +382,180 @@ describe('AlumniService', () => {
       await expect(service.deleteEvent('bad-id', 'tenant-1')).rejects.toThrow('Event not found');
     });
   });
+
+  // =========================================================================
+  // addContribution
+  // =========================================================================
+  describe('addContribution', () => {
+    it('should create a contribution record', async () => {
+      const data = { alumni_id: 'alumni-1', tenant_id: 'tenant-1', amount: 1000, contribution_type: 'donation', contribution_date: new Date() };
+      mockPrismaService.alumni_contributions.create.mockResolvedValue({ id: 'cont-1', ...data });
+
+      const result = await service.addContribution(data as any);
+
+      expect(result.id).toBe('cont-1');
+      expect(mockPrismaService.alumni_contributions.create).toHaveBeenCalledWith({ data });
+    });
+  });
+
+  // =========================================================================
+  // findContributions
+  // =========================================================================
+  describe('findContributions', () => {
+    beforeEach(() => {
+      mockPrismaService.alumni_contributions.findMany.mockResolvedValue([]);
+    });
+
+    it('should return contributions for a tenant', async () => {
+      await service.findContributions('tenant-1');
+
+      expect(mockPrismaService.alumni_contributions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { tenant_id: 'tenant-1' } }),
+      );
+    });
+
+    it('should filter by alumniId', async () => {
+      await service.findContributions('tenant-1', { alumniId: 'alumni-1' });
+
+      expect(mockPrismaService.alumni_contributions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ alumni_id: 'alumni-1' }),
+        }),
+      );
+    });
+
+    it('should filter by type', async () => {
+      await service.findContributions('tenant-1', { type: 'donation' });
+
+      expect(mockPrismaService.alumni_contributions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ contribution_type: 'donation' }),
+        }),
+      );
+    });
+
+    it('should filter by date range', async () => {
+      const fromDate = new Date('2025-01-01');
+      const toDate = new Date('2025-12-31');
+
+      await service.findContributions('tenant-1', { fromDate, toDate });
+
+      expect(mockPrismaService.alumni_contributions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            contribution_date: { gte: fromDate, lte: toDate },
+          }),
+        }),
+      );
+    });
+  });
+
+  // =========================================================================
+  // updateEmployment
+  // =========================================================================
+  describe('updateEmployment', () => {
+    it('should update employment after verifying ownership', async () => {
+      (mockPrismaService.alumni_employment as any).findFirst = jest.fn().mockResolvedValue({ id: 'emp-1' });
+      mockPrismaService.alumni_employment.update.mockResolvedValue({ id: 'emp-1', position: 'Senior Engineer' });
+
+      const result = await service.updateEmployment('emp-1', 'tenant-1', { position: 'Senior Engineer' } as any);
+
+      expect(result.position).toBe('Senior Engineer');
+    });
+
+    it('should throw NotFoundException when employment record not found', async () => {
+      (mockPrismaService.alumni_employment as any).findFirst = jest.fn().mockResolvedValue(null);
+
+      await expect(service.updateEmployment('bad', 'tenant-1', {} as any)).rejects.toThrow('Employment record not found');
+    });
+  });
+
+  // =========================================================================
+  // cancelEventRegistration
+  // =========================================================================
+  describe('cancelEventRegistration', () => {
+    it('should cancel event registration', async () => {
+      mockPrismaService.alumni_event_registrations.findFirst.mockResolvedValue({ id: 'reg-1' });
+      mockPrismaService.alumni_event_registrations.update.mockResolvedValue({
+        id: 'reg-1',
+        attendance_status: 'cancelled',
+      });
+
+      const result = await service.cancelEventRegistration('reg-1', 'tenant-1');
+
+      expect(result.attendance_status).toBe('cancelled');
+    });
+
+    it('should throw NotFoundException when registration not found', async () => {
+      mockPrismaService.alumni_event_registrations.findFirst.mockResolvedValue(null);
+
+      await expect(service.cancelEventRegistration('bad', 'tenant-1')).rejects.toThrow('Registration not found');
+    });
+  });
+
+  // =========================================================================
+  // markAttendance
+  // =========================================================================
+  describe('markAttendance', () => {
+    it('should mark attendance as attended', async () => {
+      mockPrismaService.alumni_event_registrations.findFirst.mockResolvedValue({ id: 'reg-1' });
+      mockPrismaService.alumni_event_registrations.update.mockResolvedValue({
+        id: 'reg-1',
+        attendance_status: 'attended',
+      });
+
+      const result = await service.markAttendance('reg-1', 'tenant-1');
+
+      expect(result.attendance_status).toBe('attended');
+    });
+
+    it('should throw NotFoundException when registration not found', async () => {
+      mockPrismaService.alumni_event_registrations.findFirst.mockResolvedValue(null);
+
+      await expect(service.markAttendance('bad', 'tenant-1')).rejects.toThrow('Registration not found');
+    });
+  });
+
+  // =========================================================================
+  // findAllAlumni — search filter
+  // =========================================================================
+  describe('findAllAlumni — search', () => {
+    it('should filter by search using email OR', async () => {
+      mockPrismaService.alumni.findMany.mockResolvedValue([]);
+
+      await service.findAllAlumni('tenant-1', { search: 'john' });
+
+      expect(mockPrismaService.alumni.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            OR: [
+              { current_email: { contains: 'john', mode: 'insensitive' } },
+            ],
+          }),
+        }),
+      );
+    });
+  });
+
+  // =========================================================================
+  // getAlumniStats — additional assertions
+  // =========================================================================
+  describe('getAlumniStats — contribution totals', () => {
+    it('should return zero contribution amount when no contributions', async () => {
+      mockPrismaService.alumni.count
+        .mockResolvedValueOnce(50)
+        .mockResolvedValueOnce(40);
+      mockPrismaService.alumni_contributions.aggregate.mockResolvedValue({
+        _sum: { amount: null },
+        _count: 0,
+      });
+      mockPrismaService.alumni_events.count.mockResolvedValue(0);
+      mockPrismaService.alumni.groupBy.mockResolvedValue([]);
+
+      const result = await service.getAlumniStats('tenant-1');
+
+      expect(result.totalContributionAmount).toBe(0);
+      expect(result.totalContributions).toBe(0);
+    });
+  });
 });

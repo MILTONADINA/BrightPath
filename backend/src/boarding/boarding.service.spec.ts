@@ -515,4 +515,236 @@ describe('BoardingService', () => {
       ).rejects.toThrow('Exeat request not found');
     });
   });
+
+  // =========================================================================
+  // createExeatRequest
+  // =========================================================================
+  describe('createExeatRequest', () => {
+    it('should create an exeat request', async () => {
+      const data = { student_id: 's1', tenant_id: 'tenant-1', reason: 'Family', leave_start: new Date() };
+      const created = { id: 'exeat-1', ...data };
+      mockPrismaService.exeat_requests.create.mockResolvedValue(created);
+
+      const result = await service.createExeatRequest(data as any);
+
+      expect(result).toEqual(created);
+      expect(mockPrismaService.exeat_requests.create).toHaveBeenCalledWith({ data });
+    });
+  });
+
+  // =========================================================================
+  // recordExeatReturn
+  // =========================================================================
+  describe('recordExeatReturn', () => {
+    it('should record return for an approved exeat', async () => {
+      mockPrismaService.exeat_requests.findFirst.mockResolvedValue({ id: 'e1', status: 'approved' });
+      const returned = { id: 'e1', status: 'returned', sign_in_time: new Date() };
+      mockPrismaService.exeat_requests.update.mockResolvedValue(returned);
+
+      const result = await service.recordExeatReturn('e1', 'tenant-1');
+
+      expect(result.status).toBe('returned');
+      expect(mockPrismaService.exeat_requests.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'returned', sign_in_time: expect.any(Date) }),
+        }),
+      );
+    });
+
+    it('should throw NotFoundException when request not found', async () => {
+      mockPrismaService.exeat_requests.findFirst.mockResolvedValue(null);
+
+      await expect(service.recordExeatReturn('bad', 'tenant-1')).rejects.toThrow('Exeat request not found');
+    });
+
+    it('should throw BadRequestException when exeat was not approved', async () => {
+      mockPrismaService.exeat_requests.findFirst.mockResolvedValue({ id: 'e1', status: 'pending' });
+
+      await expect(service.recordExeatReturn('e1', 'tenant-1')).rejects.toThrow('Exeat was not approved');
+    });
+  });
+
+  // =========================================================================
+  // createMessBill
+  // =========================================================================
+  describe('createMessBill', () => {
+    it('should create a mess bill', async () => {
+      const data = { tenant_id: 'tenant-1', hostel_allocation_id: 'ha-1', amount: 5000, billing_period_start: new Date() };
+      const created = { id: 'mb-1', ...data };
+      mockPrismaService.mess_bills.create.mockResolvedValue(created);
+
+      const result = await service.createMessBill(data as any);
+
+      expect(result).toEqual(created);
+      expect(mockPrismaService.mess_bills.create).toHaveBeenCalledWith({ data });
+    });
+  });
+
+  // =========================================================================
+  // findMessBills
+  // =========================================================================
+  describe('findMessBills', () => {
+    beforeEach(() => {
+      mockPrismaService.mess_bills.findMany.mockResolvedValue([]);
+    });
+
+    it('should return all mess bills for a tenant', async () => {
+      await service.findMessBills('tenant-1');
+
+      expect(mockPrismaService.mess_bills.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { tenant_id: 'tenant-1' } }),
+      );
+    });
+
+    it('should filter by hostel allocation id', async () => {
+      await service.findMessBills('tenant-1', { hostelAllocationId: 'ha-1' });
+
+      expect(mockPrismaService.mess_bills.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ hostel_allocation_id: 'ha-1' }),
+        }),
+      );
+    });
+
+    it('should filter by payment status', async () => {
+      await service.findMessBills('tenant-1', { status: 'paid' });
+
+      expect(mockPrismaService.mess_bills.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ payment_status: 'paid' }),
+        }),
+      );
+    });
+  });
+
+  // =========================================================================
+  // updateMessBill
+  // =========================================================================
+  describe('updateMessBill', () => {
+    it('should update a mess bill after verifying existence', async () => {
+      (mockPrismaService.mess_bills as any).findFirst = jest.fn().mockResolvedValue({ id: 'mb-1' });
+      mockPrismaService.mess_bills.update.mockResolvedValue({ id: 'mb-1', payment_status: 'paid' });
+
+      const result = await service.updateMessBill('mb-1', { payment_status: 'paid' } as any, 'tenant-1');
+
+      expect(result.payment_status).toBe('paid');
+    });
+
+    it('should throw NotFoundException when mess bill not found', async () => {
+      (mockPrismaService.mess_bills as any).findFirst = jest.fn().mockResolvedValue(null);
+
+      await expect(service.updateMessBill('bad', {} as any, 'tenant-1')).rejects.toThrow('Mess bill not found');
+    });
+
+    it('should throw NotFoundException when no tenant context', async () => {
+      await expect(service.updateMessBill('mb-1', {} as any, '')).rejects.toThrow('Tenant context required');
+    });
+  });
+
+  // =========================================================================
+  // endBedAllocation
+  // =========================================================================
+  describe('endBedAllocation', () => {
+    it('should end a bed allocation', async () => {
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue({ id: 'ba-1' });
+      mockPrismaService.bed_allocations.update.mockResolvedValue({ id: 'ba-1', status: 'vacated' });
+
+      const result = await service.endBedAllocation('ba-1', 'tenant-1', new Date());
+
+      expect(result.status).toBe('vacated');
+    });
+
+    it('should throw NotFoundException when allocation not found', async () => {
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+
+      await expect(service.endBedAllocation('bad', 'tenant-1', new Date())).rejects.toThrow('Allocation not found');
+    });
+  });
+
+  // =========================================================================
+  // findBedAllocations
+  // =========================================================================
+  describe('findBedAllocations', () => {
+    beforeEach(() => {
+      mockPrismaService.bed_allocations.findMany.mockResolvedValue([]);
+    });
+
+    it('should return allocations for a tenant', async () => {
+      await service.findBedAllocations('tenant-1');
+
+      expect(mockPrismaService.bed_allocations.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { tenant_id: 'tenant-1' } }),
+      );
+    });
+
+    it('should filter by roomId', async () => {
+      await service.findBedAllocations('tenant-1', { roomId: 'r1' });
+
+      expect(mockPrismaService.bed_allocations.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ dormitory_room_id: 'r1' }),
+        }),
+      );
+    });
+
+    it('should filter by studentId', async () => {
+      await service.findBedAllocations('tenant-1', { studentId: 's1' });
+
+      expect(mockPrismaService.bed_allocations.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ student_id: 's1' }),
+        }),
+      );
+    });
+
+    it('should filter by status', async () => {
+      await service.findBedAllocations('tenant-1', { status: 'active' });
+
+      expect(mockPrismaService.bed_allocations.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ status: 'active' }),
+        }),
+      );
+    });
+  });
+
+  // =========================================================================
+  // updateRoom
+  // =========================================================================
+  describe('updateRoom', () => {
+    it('should update room after verifying ownership', async () => {
+      (mockPrismaService.dormitory_rooms as any).findFirst = jest.fn().mockResolvedValue({ id: 'r1' });
+      mockPrismaService.dormitory_rooms.update.mockResolvedValue({ id: 'r1', room_number: '102' });
+
+      const result = await service.updateRoom('r1', 'tenant-1', { room_number: '102' } as any);
+
+      expect(result.room_number).toBe('102');
+    });
+
+    it('should throw NotFoundException when room not found', async () => {
+      (mockPrismaService.dormitory_rooms as any).findFirst = jest.fn().mockResolvedValue(null);
+
+      await expect(service.updateRoom('bad', 'tenant-1', {} as any)).rejects.toThrow('Room not found');
+    });
+  });
+
+  // =========================================================================
+  // deleteRoom
+  // =========================================================================
+  describe('deleteRoom', () => {
+    it('should delete room after verifying ownership', async () => {
+      (mockPrismaService.dormitory_rooms as any).findFirst = jest.fn().mockResolvedValue({ id: 'r1' });
+      (mockPrismaService.dormitory_rooms as any).deleteMany = jest.fn().mockResolvedValue({ count: 1 });
+
+      const result = await service.deleteRoom('r1', 'tenant-1');
+
+      expect(result.count).toBe(1);
+    });
+
+    it('should throw NotFoundException when room not found', async () => {
+      (mockPrismaService.dormitory_rooms as any).findFirst = jest.fn().mockResolvedValue(null);
+
+      await expect(service.deleteRoom('bad', 'tenant-1')).rejects.toThrow('Room not found');
+    });
+  });
 });

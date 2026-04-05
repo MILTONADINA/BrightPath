@@ -918,4 +918,26 @@ describe('TeacherService', () => {
       expect(result).toBe(28);
     });
   });
+
+  describe('getGradeStatus', () => {
+    it('should return graded vs total', async () => {
+      service['prisma'] = {
+        student_enrollments: { count: jest.fn().mockResolvedValue(30) },
+        grades: { count: jest.fn().mockResolvedValue(25) },
+      };
+      const result = await service.getGradeStatus('c1', 's1', 't1');
+      expect(result).toEqual({ graded: 25, total: 30 });
+    });
+  });
+
+  describe('getClassStudentCount', () => {
+    it('should return enrollment count', async () => {
+      service['prisma'] = {
+        student_enrollments: { count: jest.fn().mockResolvedValue(28) },
+      };
+      const result = await service.getClassStudentCount('c1', 't1');
+      expect(result).toBe(28);
+    });
+  });
+
 });

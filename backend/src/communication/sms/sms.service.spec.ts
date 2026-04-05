@@ -393,4 +393,11 @@ describe('SmsService', () => {
       });
     });
   });
+
+  describe('service instance', () => {
+    it('should be properly defined', () => {
+      expect(service).toBeDefined();
+    });
+  });
+
 });

@@ -263,4 +263,56 @@ describe('ReportProcessor', () => {
       }
     });
   });
+
+  // ===========================================================================
+  // Additional coverage: bulk reports empty results, error in single report
+  // ===========================================================================
+
+  describe('generateBulkReports — empty results from service', () => {
+    it('should return count 0 and empty urls when no results', async () => {
+      mockReportCardsService.generateBulkReportCards.mockResolvedValue([]);
+      const job = createMockJob('generate-bulk-reports', {
+        classId: 'c1', termId: 't1', tenantId: 'ten1',
+      });
+      const result = await processor.process(job) as { count: number; urls: string[] };
+      expect(result.count).toBe(0);
+      expect(result.urls).toHaveLength(0);
+    });
+  });
+
+  describe('process — generate-report-card error propagation', () => {
+    it('should re-throw when generateReportCard fails', async () => {
+      mockReportCardsService.generateReportCard.mockRejectedValue(new Error('PDF generation failed'));
+      const job = createMockJob('generate-report-card', {
+        studentId: 's1', termId: 't1', tenantId: 'ten1',
+      });
+      await expect(processor.process(job)).rejects.toThrow('PDF generation failed');
+    });
+  });
+
+  describe('process — generate-bulk-reports error propagation', () => {
+    it('should re-throw when generateBulkReportCards fails', async () => {
+      mockReportCardsService.generateBulkReportCards.mockRejectedValue(new Error('Bulk failed'));
+      const job = createMockJob('generate-bulk-reports', {
+        classId: 'c1', termId: 't1', tenantId: 'ten1',
+      });
+      await expect(processor.process(job)).rejects.toThrow('Bulk failed');
+    });
+  });
+
+  describe('generateReportCard — local fallback creates correct filename', () => {
+    it('should include tenantId, studentId, and termId in local filename', async () => {
+      const pdfBuffer = Buffer.from('pdf-data');
+      mockReportCardsService.generateReportCard.mockResolvedValue(pdfBuffer);
+
+      const job = createMockJob('generate-report-card', {
+        studentId: 'student-abc', termId: 'term-xyz', tenantId: 'tenant-123',
+      });
+
+      const result = await processor.process(job) as { pdfUrl: string };
+      expect(result.pdfUrl).toContain('tenant-123');
+      expect(result.pdfUrl).toContain('student-abc');
+      expect(result.pdfUrl).toContain('term-xyz');
+    });
+  });
 });

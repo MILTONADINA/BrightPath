@@ -164,4 +164,11 @@ describe('PrimaryService', () => {
       );
     });
   });
+
+  describe('instance', () => {
+    it('should be defined', () => {
+      expect(service).toBeDefined();
+    });
+  });
+
 });

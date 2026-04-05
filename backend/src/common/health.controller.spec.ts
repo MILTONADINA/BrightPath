@@ -276,4 +276,14 @@ describe('HealthController', () => {
       expect(result.failed).toBe(2);
     });
   });
+
+  describe('checkIntegrations', () => {
+    it('should return integration status', async () => {
+      controller['prisma'] = { mpesa_settings: { findFirst: jest.fn().mockResolvedValue(null) } };
+      const req = { user: { sub: 'u1', tenant_id: 't1' } };
+      const result = await controller.checkIntegrations(req);
+      expect(result.integrations).toBeInstanceOf(Array);
+    });
+  });
+
 });

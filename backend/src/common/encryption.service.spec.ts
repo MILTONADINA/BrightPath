@@ -99,4 +99,12 @@ describe('EncryptionService', () => {
       expect(decrypted).toBe(value);
     });
   });
+
+  describe('encryptIfPresent', () => {
+    it('should return undefined for undefined input', () => {
+      const result = service.encryptIfPresent(undefined);
+      expect(result).toBeFalsy();
+    });
+  });
+
 });

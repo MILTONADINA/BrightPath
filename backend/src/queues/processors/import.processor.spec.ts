@@ -219,4 +219,11 @@ describe('ImportProcessor', () => {
       expect(job.updateProgress).toHaveBeenCalledTimes(3);
     });
   });
+
+  describe('processor instance', () => {
+    it('should be properly defined', () => {
+      expect(processor).toBeDefined();
+    });
+  });
+
 });

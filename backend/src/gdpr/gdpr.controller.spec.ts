@@ -26,4 +26,64 @@ describe('GdprController', () => {
   it('should be defined', () => {
     expect(controller).toBeDefined();
   });
+
+  describe('endpoints', () => {
+    let ctrl: GdprController;
+    const mockService = {
+      findConsentsByUser: jest.fn().mockResolvedValue([{ id: 'c1' }]),
+      upsertConsent: jest.fn().mockResolvedValue({ id: 'c1' }),
+      updateConsent: jest.fn().mockResolvedValue({ id: 'c1' }),
+      requestDataExport: jest.fn().mockResolvedValue({ requestId: 'r1' }),
+      requestDataErasure: jest.fn().mockResolvedValue({ requestId: 'r2' }),
+    };
+
+    const req = { user: { sub: 'u1', tenant_id: 't1' } } as any;
+
+    beforeEach(async () => {
+      const mod = await Test.createTestingModule({
+        controllers: [GdprController],
+        providers: [{ provide: GdprService, useValue: mockService }],
+      })
+        .overrideGuard(SupabaseGuard).useValue({ canActivate: () => true })
+        .overrideGuard(RolesGuard).useValue({ canActivate: () => true })
+        .compile();
+      ctrl = mod.get<GdprController>(GdprController);
+      jest.clearAllMocks();
+    });
+
+    it('findConsentsByUser should pass userId and tenantId', async () => {
+      await ctrl.findConsentsByUser('u2', req);
+      expect(mockService.findConsentsByUser).toHaveBeenCalledWith('u2', 't1');
+    });
+
+    it('createConsent should delegate to upsertConsent', async () => {
+      await ctrl.createConsent({ userId: 'u2', consentType: 'marketing', granted: true } as any, req);
+      expect(mockService.upsertConsent).toHaveBeenCalledWith('u2', 'marketing', true, 't1');
+    });
+
+    it('updateConsent should pass consentId and granted', async () => {
+      await ctrl.updateConsent('c1', { granted: false } as any, req);
+      expect(mockService.updateConsent).toHaveBeenCalledWith('c1', false, 't1');
+    });
+
+    it('requestDataExport should pass userId and format', async () => {
+      await ctrl.requestDataExport({ userId: 'u2', format: 'csv' } as any, req);
+      expect(mockService.requestDataExport).toHaveBeenCalledWith('u2', 'csv', 't1');
+    });
+
+    it('requestDataExport should default format to json', async () => {
+      await ctrl.requestDataExport({ userId: 'u2' } as any, req);
+      expect(mockService.requestDataExport).toHaveBeenCalledWith('u2', 'json', 't1');
+    });
+
+    it('requestDataErasure should pass userId and reason', async () => {
+      await ctrl.requestDataErasure({ userId: 'u2', reason: 'GDPR request' } as any, req);
+      expect(mockService.requestDataErasure).toHaveBeenCalledWith('u2', 'GDPR request', 't1');
+    });
+
+    it('requestDataErasure should default reason to null', async () => {
+      await ctrl.requestDataErasure({ userId: 'u2' } as any, req);
+      expect(mockService.requestDataErasure).toHaveBeenCalledWith('u2', null, 't1');
+    });
+  });
 });

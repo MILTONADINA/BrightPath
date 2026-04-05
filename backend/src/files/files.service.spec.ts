@@ -318,4 +318,11 @@ describe('FilesService', () => {
       await expect(service.deleteFile(confirmed.id, 'tenant-1', 'user-1')).rejects.toThrow(/not found/i);
     });
   });
+
+  describe('deleteFile - non-existent', () => {
+    it('should throw for non-existent file', async () => {
+      await expect(service.deleteFile('nonexistent', 't1', 'u1')).rejects.toThrow();
+    });
+  });
+
 });

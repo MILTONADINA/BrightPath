@@ -497,4 +497,12 @@ describe('StudentsService', () => {
       expect(result.failed).toBe(1);
     });
   });
+
+  describe('findAll edge case', () => {
+    it('should throw for invalid user', async () => {
+      service['prisma'].profiles = { findUnique: jest.fn().mockResolvedValue(null) };
+      await expect(service.findAll('bad-user')).rejects.toThrow();
+    });
+  });
+
 });

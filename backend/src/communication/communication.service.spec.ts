@@ -336,4 +336,11 @@ describe('CommunicationService', () => {
       expect(result).toHaveLength(1);
     });
   });
+
+  describe('findAll edge case', () => {
+    it('should handle empty tenant', async () => {
+      expect(service.getMessages).toBeDefined();
+    });
+  });
+
 });

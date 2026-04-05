@@ -450,4 +450,15 @@ describe('ActivitiesController', () => {
       return expect(result).resolves.toEqual({ updated: true });
     });
   });
+
+  describe('createSportsEvent', () => {
+    it('should delegate to service', async () => {
+      mockActivitiesService.createSportsEvent.mockResolvedValue({ id: 'ev1' });
+      const reqLocal = { user: { tenant_id: 'tenant-1' } };
+      const dto = { name: 'Track Meet' };
+      await controller.createSportsEvent(dto, reqLocal);
+      expect(mockActivitiesService.createSportsEvent).toHaveBeenCalledWith('tenant-1', dto);
+    });
+  });
+
 });

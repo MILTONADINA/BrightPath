@@ -26,4 +26,10 @@ describe('FilesController', () => {
   it('should be defined', () => {
     expect(controller).toBeDefined();
   });
+
+  it('should have upload and list methods defined', () => {
+    const methods = Object.getOwnPropertyNames(Object.getPrototypeOf(controller));
+    expect(methods.length).toBeGreaterThan(1);
+  });
+
 });

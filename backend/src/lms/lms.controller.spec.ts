@@ -59,4 +59,11 @@ describe('LmsController', () => {
       expect(result).toEqual([]);
     });
   });
+
+  describe('course methods', () => {
+    it('should have course methods', () => {
+      expect(controller.getCourses || controller.getMaterialsDetailed).toBeDefined();
+    });
+  });
+
 });

@@ -719,4 +719,13 @@ describe('OrganizationService', () => {
       expect(result[0].last_activity_at).toBeDefined();
     });
   });
+
+  describe('getOrganizationById edge case', () => {
+    it('should return null for missing org', async () => {
+      service['prisma'].tenants = { findUnique: jest.fn().mockResolvedValue(null) };
+      const result = await service.getOrganizationById('bad-id');
+      expect(result).toBeNull();
+    });
+  });
+
 });

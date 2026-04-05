@@ -26,4 +26,67 @@ describe('AiController', () => {
   it('should be defined', () => {
     expect(controller).toBeDefined();
   });
+
+  describe('endpoints', () => {
+    let ctrl: AiController;
+    const mockService = {
+      getSettings: jest.fn().mockResolvedValue({ enabled: true }),
+      ensureSettings: jest.fn().mockResolvedValue({ enabled: true }),
+      updateSettings: jest.fn().mockResolvedValue(undefined),
+      suggestMessage: jest.fn().mockReturnValue({ suggestion: 'Hello' }),
+      generateHomework: jest.fn().mockReturnValue({ homework: 'Q1' }),
+      translate: jest.fn().mockReturnValue({ translated: 'Bonjour' }),
+    };
+
+    const req = { user: { sub: 'u1', tenant_id: 't1' } } as any;
+
+    beforeEach(async () => {
+      const mod = await Test.createTestingModule({
+        controllers: [AiController],
+        providers: [{ provide: AiService, useValue: mockService }],
+      })
+        .overrideGuard(SupabaseGuard).useValue({ canActivate: () => true })
+        .overrideGuard(RolesGuard).useValue({ canActivate: () => true })
+        .compile();
+      ctrl = mod.get<AiController>(AiController);
+      jest.clearAllMocks();
+    });
+
+    it('getSettings should pass tenant_id from request', async () => {
+      await ctrl.getSettings(req);
+      expect(mockService.getSettings).toHaveBeenCalledWith('t1');
+    });
+
+    it('ensureSettings should pass tenant_id from request', async () => {
+      await ctrl.ensureSettings(req);
+      expect(mockService.ensureSettings).toHaveBeenCalledWith('t1');
+    });
+
+    it('updateSettings should delegate with tenant_id and return success', async () => {
+      const result = await ctrl.updateSettings({ enabled: false } as any, req);
+      expect(mockService.updateSettings).toHaveBeenCalledWith('t1', { enabled: false });
+      expect(result).toEqual({ success: true });
+    });
+
+    it('suggestMessage should delegate to service', () => {
+      ctrl.suggestMessage({ context: 'ctx', recipientType: 'parent', messageType: 'reminder' } as any);
+      expect(mockService.suggestMessage).toHaveBeenCalledWith('ctx', 'parent', 'reminder');
+    });
+
+    it('generateHomework should delegate to service', () => {
+      const dto = { subject: 'Math', level: 'Grade 5' } as any;
+      ctrl.generateHomework(dto);
+      expect(mockService.generateHomework).toHaveBeenCalledWith(dto);
+    });
+
+    it('translate should delegate with text, from, to', () => {
+      ctrl.translate({ text: 'Hello', from: 'en', to: 'fr' } as any);
+      expect(mockService.translate).toHaveBeenCalledWith('Hello', 'en', 'fr');
+    });
+
+    it('getSettings should default tenant_id to empty string when missing', async () => {
+      await ctrl.getSettings({ user: {} } as any);
+      expect(mockService.getSettings).toHaveBeenCalledWith('');
+    });
+  });
 });

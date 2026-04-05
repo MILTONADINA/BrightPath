@@ -1,0 +1,29 @@
+import { validate } from 'class-validator';
+import { plainToInstance } from 'class-transformer';
+import { PaginationQueryDto } from './pagination.dto';
+
+describe('PaginationQueryDto', () => {
+  it('should pass with valid defaults', async () => {
+    const dto = plainToInstance(PaginationQueryDto, {});
+    const errors = await validate(dto);
+    expect(errors).toHaveLength(0);
+  });
+
+  it('should fail when limit exceeds 100', async () => {
+    const dto = plainToInstance(PaginationQueryDto, { limit: 200 });
+    const errors = await validate(dto);
+    expect(errors.length).toBeGreaterThan(0);
+  });
+
+  it('should fail with invalid sort format', async () => {
+    const dto = plainToInstance(PaginationQueryDto, { sort: 'bad_format' });
+    const errors = await validate(dto);
+    expect(errors.length).toBeGreaterThan(0);
+  });
+
+  it('should pass with valid sort', async () => {
+    const dto = plainToInstance(PaginationQueryDto, { sort: 'name:asc' });
+    const errors = await validate(dto);
+    expect(errors).toHaveLength(0);
+  });
+});

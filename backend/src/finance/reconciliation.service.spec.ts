@@ -484,4 +484,15 @@ describe('ReconciliationService', () => {
       expect(result).toEqual([]);
     });
   });
+
+  describe('getHistory - limit parameter', () => {
+    it('should respect the limit param', async () => {
+      mockPrismaService.payments.findMany.mockResolvedValue([]);
+      await service.getHistory('tenant-1', 5);
+      expect(mockPrismaService.payments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 5 }),
+      );
+    });
+  });
+
 });

@@ -410,4 +410,11 @@ describe('LabService', () => {
       expect(result.lowStock).toBe(5);
     });
   });
+
+  describe('instance', () => {
+    it('should be defined', () => {
+      expect(service).toBeDefined();
+    });
+  });
+
 });

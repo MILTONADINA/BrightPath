@@ -31,4 +31,26 @@ describe('ReportCardsController', () => {
   it('should be defined', () => {
     expect(controller).toBeDefined();
   });
+
+  describe('generateBulkReportCards', () => {
+    it('should offload to queue and return jobId', async () => {
+      const mockSvc = { generateReportCard: jest.fn() };
+      const mockQueue = { generateBulkReportCards: jest.fn().mockResolvedValue({ id: 'job-1' }) };
+      const mod = await Test.createTestingModule({
+        controllers: [ReportCardsController],
+        providers: [
+          { provide: ReportCardsService, useValue: mockSvc },
+          { provide: QueueService, useValue: mockQueue },
+        ],
+      })
+        .overrideGuard(SupabaseGuard).useValue({ canActivate: () => true })
+        .overrideGuard(RolesGuard).useValue({ canActivate: () => true })
+        .overrideGuard(ParentChildGuard).useValue({ canActivate: () => true })
+        .compile();
+      const ctrl = mod.get(ReportCardsController);
+      const req = { user: { sub: 'u1', tenant_id: 't1' } };
+      const result = await ctrl.generateBulkReportCards('c1', 'term-1', req);
+      expect(result).toEqual({ message: 'Bulk report generation started', jobId: 'job-1' });
+    });
+  });
 });

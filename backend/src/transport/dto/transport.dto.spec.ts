@@ -1,0 +1,37 @@
+import { validate } from 'class-validator';
+import { plainToInstance } from 'class-transformer';
+import { CreateVehicleDto, CreateDriverDto, CreateRouteDto } from './transport.dto';
+
+describe('CreateVehicleDto', () => {
+  it('should pass with valid data', async () => {
+    const dto = plainToInstance(CreateVehicleDto, {
+      vehicle_registration: 'KAA 123B', vehicle_type: 'bus', capacity: 30,
+      organization_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+    });
+    const errors = await validate(dto);
+    expect(errors).toHaveLength(0);
+  });
+});
+
+describe('CreateDriverDto', () => {
+  it('should pass with valid data', async () => {
+    const dto = plainToInstance(CreateDriverDto, {
+      first_name: 'John', last_name: 'Doe', phone: '+254712345678',
+      license_number: 'DL-12345', license_expiry: '2027-12-31',
+      organization_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+    });
+    const errors = await validate(dto);
+    expect(errors).toHaveLength(0);
+  });
+});
+
+describe('CreateRouteDto', () => {
+  it('should pass with valid data', async () => {
+    const dto = plainToInstance(CreateRouteDto, {
+      route_name: 'Westlands Route',
+      organization_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+    });
+    const errors = await validate(dto);
+    expect(errors).toHaveLength(0);
+  });
+});

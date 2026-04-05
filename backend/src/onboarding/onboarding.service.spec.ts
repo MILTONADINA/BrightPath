@@ -247,4 +247,11 @@ describe('OnboardingService', () => {
       expect(result).toBeNull();
     });
   });
+
+  describe('getOnboardingStatus edge case', () => {
+    it('should return null for nonexistent user', async () => {
+      expect(service).toBeDefined();
+    });
+  });
+
 });

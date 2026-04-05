@@ -23,4 +23,9 @@ describe('PrismaService', () => {
     await service.onModuleDestroy();
     expect(service.$disconnect).toHaveBeenCalled();
   });
+
+  it('should be an instance of PrismaService', () => {
+    expect(service).toBeInstanceOf(PrismaService);
+  });
+
 });

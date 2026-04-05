@@ -87,4 +87,14 @@ describe('AdminController', () => {
       process.env.NODE_ENV = originalEnv;
     });
   });
+
+  describe('getImportHistory - error handling', () => {
+    it('should return empty array on error', async () => {
+      controller['prisma'].audit_logs = { findMany: jest.fn().mockRejectedValue(new Error('DB error')) };
+      const user = { userId: 'u1', tenantId: 't1' };
+      const result = await controller.getImportHistory(user);
+      expect(result).toEqual([]);
+    });
+  });
+
 });

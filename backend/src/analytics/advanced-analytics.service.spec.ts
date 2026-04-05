@@ -525,4 +525,13 @@ describe('AdvancedAnalyticsService', () => {
       expect(result!.overview.collectionRate).toBe(0);
     });
   });
+
+  describe('getPerformanceTrends - no tenant', () => {
+    it('should return empty when user has no tenant', async () => {
+      service['prisma'].profiles = { findUnique: jest.fn().mockResolvedValue(null) };
+      const result = await service.getPerformanceTrends('bad-user');
+      expect(result).toEqual([]);
+    });
+  });
+
 });

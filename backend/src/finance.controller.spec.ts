@@ -529,4 +529,17 @@ describe('FinanceController', () => {
       expect(result.summary).toEqual({ totalInvoiced: 0, totalPaid: 0, balance: 0 });
     });
   });
+
+  describe('deleteRefund', () => {
+    it('should soft-delete a refund', async () => {
+      mockRefundsService.softDelete = jest.fn().mockResolvedValue({ deleted: true });
+      const result = await controller.deleteRefund(mockReq, 'ref-1');
+      expect(mockRefundsService.softDelete).toHaveBeenCalledWith('ref-1', 'tenant-1', 'user-1');
+    });
+
+    it('should throw when tenant missing', async () => {
+      await expect(controller.deleteRefund(mockReqNoTenant, 'ref-1')).rejects.toThrow(BadRequestException);
+    });
+  });
+
 });

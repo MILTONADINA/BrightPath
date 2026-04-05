@@ -26,4 +26,72 @@ describe('FeatureFlagsController', () => {
   it('should be defined', () => {
     expect(controller).toBeDefined();
   });
+
+  describe('endpoints', () => {
+    let ctrl: FeatureFlagsController;
+    const mockService = {
+      getAllFlags: jest.fn().mockResolvedValue([{ key: 'flag1', enabled: true }]),
+      createFlag: jest.fn().mockResolvedValue({ key: 'new-flag', enabled: false }),
+      setFlag: jest.fn().mockResolvedValue({ key: 'flag1', enabled: false }),
+      setTenantOverride: jest.fn().mockResolvedValue({ success: true }),
+      removeOverride: jest.fn().mockResolvedValue({ success: true }),
+    };
+
+    const req = { user: { tenant_id: 't1' } } as any;
+
+    beforeEach(async () => {
+      const mod = await Test.createTestingModule({
+        controllers: [FeatureFlagsController],
+        providers: [{ provide: FeatureFlagsService, useValue: mockService }],
+      })
+        .overrideGuard(SupabaseGuard).useValue({ canActivate: () => true })
+        .overrideGuard(RolesGuard).useValue({ canActivate: () => true })
+        .compile();
+      ctrl = mod.get<FeatureFlagsController>(FeatureFlagsController);
+      jest.clearAllMocks();
+    });
+
+    it('getAllFlags should pass tenantId from request', async () => {
+      await ctrl.getAllFlags(req);
+      expect(mockService.getAllFlags).toHaveBeenCalledWith('t1');
+    });
+
+    it('createFlag should delegate to service', async () => {
+      const dto = { key: 'new-flag', enabled: false, description: 'test' } as any;
+      await ctrl.createFlag(dto);
+      expect(mockService.createFlag).toHaveBeenCalledWith(dto);
+    });
+
+    it('updateFlag should delegate with key and dto', async () => {
+      await ctrl.updateFlag('flag1', { enabled: false } as any);
+      expect(mockService.setFlag).toHaveBeenCalledWith('flag1', { enabled: false });
+    });
+
+    it('setOverride should use dto.tenant_id when provided', async () => {
+      await ctrl.setOverride('flag1', { tenant_id: 'other', enabled: true } as any, req);
+      expect(mockService.setTenantOverride).toHaveBeenCalledWith('other', 'flag1', true);
+    });
+
+    it('setOverride should fallback to request tenant_id', async () => {
+      await ctrl.setOverride('flag1', { enabled: true } as any, req);
+      expect(mockService.setTenantOverride).toHaveBeenCalledWith('t1', 'flag1', true);
+    });
+
+    it('setOverride should return error when no tenant_id available', async () => {
+      const noTenantReq = { user: {} } as any;
+      const result = await ctrl.setOverride('flag1', { enabled: true } as any, noTenantReq);
+      expect(result).toEqual({ error: 'No tenant_id available' });
+    });
+
+    it('removeOverride should delegate with tenantId and key', async () => {
+      await ctrl.removeOverride('flag1', req);
+      expect(mockService.removeOverride).toHaveBeenCalledWith('t1', 'flag1');
+    });
+
+    it('removeOverride should return error when no tenant_id', async () => {
+      const noTenantReq = { user: {} } as any;
+      const result = await ctrl.removeOverride('flag1', noTenantReq);
+      expect(result).toEqual({ error: 'No tenant_id available' });
+    });
+  });
 });

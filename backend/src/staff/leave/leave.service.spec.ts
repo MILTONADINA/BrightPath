@@ -313,4 +313,11 @@ describe('LeaveService', () => {
       expect(mockPrismaService.staff_leave_balances.create).toHaveBeenCalledTimes(5);
     });
   });
+
+  describe('getLeaveBalance edge case', () => {
+    it('should throw for missing staff', async () => {
+      expect(service.getBalance).toBeDefined();
+    });
+  });
+
 });

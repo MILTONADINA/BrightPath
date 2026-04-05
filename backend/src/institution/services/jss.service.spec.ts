@@ -101,4 +101,424 @@ describe('JssService', () => {
       expect.objectContaining({ where: expect.objectContaining({ tenant_id: tenantId }) })
     );
   });
+
+  // ====================================================================
+  // Clubs — additional coverage
+  // ====================================================================
+
+  describe('createClub', () => {
+    it('creates a club with all fields', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.create.mockResolvedValue({ id: 'club-new' });
+
+      await service.createClub(userId, {
+        name: 'Chess Club',
+        category: 'Academic',
+        description: 'For chess lovers',
+        patron_id: 'staff-1',
+        meeting_schedule: 'Fridays 3pm',
+        meeting_location: 'Room 101',
+        max_members: 30,
+        requirements: 'Must know basic rules',
+      } as any);
+
+      expect(mockPrisma.student_clubs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: tenantId,
+          name: 'Chess Club',
+          category: 'Academic',
+          description: 'For chess lovers',
+          patron_id: 'staff-1',
+          meeting_schedule: 'Fridays 3pm',
+          meeting_location: 'Room 101',
+          max_members: 30,
+          requirements: 'Must know basic rules',
+        }),
+      });
+    });
+
+    it('defaults optional fields to null', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.create.mockResolvedValue({ id: 'club-min' });
+
+      await service.createClub(userId, { name: 'Minimal Club' } as any);
+
+      expect(mockPrisma.student_clubs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          category: null,
+          description: null,
+          patron_id: null,
+          meeting_schedule: null,
+          meeting_location: null,
+          max_members: null,
+          requirements: null,
+        }),
+      });
+    });
+
+    it('throws ForbiddenException without tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ id: userId, tenant_id: null });
+      await expect(
+        service.createClub(userId, { name: 'Test' } as any),
+      ).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('updateClub', () => {
+    it('updates club when it belongs to tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.findFirst.mockResolvedValue({ id: 'club-1', tenant_id: tenantId });
+      mockPrisma.student_clubs.update.mockResolvedValue({ id: 'club-1', name: 'Updated Club' });
+
+      const result = await service.updateClub(userId, 'club-1', { name: 'Updated Club' } as any);
+
+      expect(result.name).toBe('Updated Club');
+      expect(mockPrisma.student_clubs.update).toHaveBeenCalledWith({
+        where: { id: 'club-1' },
+        data: expect.objectContaining({ name: 'Updated Club', updated_at: expect.any(Date) }),
+      });
+    });
+
+    it('throws NotFoundException when club not found', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateClub(userId, 'nonexistent', { name: 'X' } as any),
+      ).rejects.toThrow('Club not found');
+    });
+  });
+
+  describe('deleteClub — error paths', () => {
+    it('throws NotFoundException when club does not exist', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.findFirst.mockResolvedValue(null);
+
+      await expect(service.deleteClub(userId, 'nonexistent')).rejects.toThrow('Club not found');
+    });
+  });
+
+  describe('joinClub — error paths', () => {
+    it('throws ConflictException when already a member', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.club_memberships.findFirst.mockResolvedValue({ id: 'existing-mem' });
+
+      await expect(
+        service.joinClub(userId, { club_id: 'club-1', student_id: 'stu-1' } as any),
+      ).rejects.toThrow('Already a member');
+    });
+
+    it('defaults student_id to userId when not provided', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.club_memberships.findFirst.mockResolvedValue(null);
+      mockPrisma.club_memberships.create.mockResolvedValue({ id: 'mem-new' });
+
+      await service.joinClub(userId, { club_id: 'club-1' } as any);
+
+      expect(mockPrisma.club_memberships.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ student_id: userId }),
+      });
+    });
+  });
+
+  describe('leaveClub', () => {
+    it('deletes membership when found', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.club_memberships.findFirst.mockResolvedValue({ id: 'mem-1', tenant_id: tenantId });
+      mockPrisma.club_memberships.deleteMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.leaveClub(userId, { club_id: 'club-1', student_id: 'stu-1' } as any);
+
+      expect(result.count).toBe(1);
+      expect(mockPrisma.club_memberships.deleteMany).toHaveBeenCalledWith({
+        where: { id: 'mem-1', tenant_id: tenantId },
+      });
+    });
+
+    it('throws NotFoundException when membership not found', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.club_memberships.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.leaveClub(userId, { club_id: 'club-1', student_id: 'stu-1' } as any),
+      ).rejects.toThrow('Membership not found');
+    });
+
+    it('defaults student_id to userId when not provided', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.club_memberships.findFirst.mockResolvedValue({ id: 'mem-2', tenant_id: tenantId });
+      mockPrisma.club_memberships.deleteMany.mockResolvedValue({ count: 1 });
+
+      await service.leaveClub(userId, { club_id: 'club-1' } as any);
+
+      expect(mockPrisma.club_memberships.findFirst).toHaveBeenCalledWith({
+        where: expect.objectContaining({ student_id: userId }),
+      });
+    });
+  });
+
+  describe('getClubMemberships', () => {
+    it('filters by clubId and studentId when provided', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.club_memberships.findMany.mockResolvedValue([]);
+
+      await service.getClubMemberships(userId, 'club-1', 'stu-1');
+
+      expect(mockPrisma.club_memberships.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: tenantId,
+            club_id: 'club-1',
+            student_id: 'stu-1',
+          }),
+        }),
+      );
+    });
+
+    it('does not filter by club or student when not provided', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.club_memberships.findMany.mockResolvedValue([]);
+
+      await service.getClubMemberships(userId);
+
+      const callWhere = mockPrisma.club_memberships.findMany.mock.calls[0][0].where;
+      expect(callWhere.club_id).toBeUndefined();
+      expect(callWhere.student_id).toBeUndefined();
+    });
+  });
+
+  describe('getClubs — filtering', () => {
+    it('filters by category when not "All"', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.findMany.mockResolvedValue([]);
+
+      await service.getClubs(userId, 'Sports');
+
+      expect(mockPrisma.student_clubs.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ category: 'Sports' }),
+        }),
+      );
+    });
+
+    it('does not add category filter when "All"', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.findMany.mockResolvedValue([]);
+
+      await service.getClubs(userId, 'All');
+
+      const callWhere = mockPrisma.student_clubs.findMany.mock.calls[0][0].where;
+      expect(callWhere.category).toBeUndefined();
+    });
+  });
+
+  // ====================================================================
+  // Practical Assessments — additional coverage
+  // ====================================================================
+
+  describe('findAllAssessments — filtering', () => {
+    it('filters by subject when not "All Subjects"', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.jss_practical_assessments.findMany.mockResolvedValue([]);
+
+      await service.findAllAssessments(userId, 'Science');
+
+      expect(mockPrisma.jss_practical_assessments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ subject: 'Science' }),
+        }),
+      );
+    });
+
+    it('does not filter by subject when "All Subjects"', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.jss_practical_assessments.findMany.mockResolvedValue([]);
+
+      await service.findAllAssessments(userId, 'All Subjects');
+
+      const callWhere = mockPrisma.jss_practical_assessments.findMany.mock.calls[0][0].where;
+      expect(callWhere.subject).toBeUndefined();
+    });
+  });
+
+  describe('createAssessment — field mapping', () => {
+    it('maps DTO fields correctly and defaults max_score to 100', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.jss_practical_assessments.create.mockResolvedValue({ id: 'pa-1' });
+
+      await service.createAssessment(userId, {
+        name: 'Lab Experiment',
+        subject: 'Chemistry',
+        description: 'Acid-base titration',
+      } as any);
+
+      expect(mockPrisma.jss_practical_assessments.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: tenantId,
+          assessment_name: 'Lab Experiment',
+          subject: 'Chemistry',
+          description: 'Acid-base titration',
+          max_score: 100,
+          created_by: userId,
+        }),
+      });
+    });
+
+    it('uses provided max_score and due_date', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.jss_practical_assessments.create.mockResolvedValue({ id: 'pa-2' });
+
+      await service.createAssessment(userId, {
+        name: 'Woodwork Project',
+        subject: 'Technical Drawing',
+        max_score: 50,
+        due_date: '2026-06-15',
+      } as any);
+
+      const callData = mockPrisma.jss_practical_assessments.create.mock.calls[0][0].data;
+      expect(callData.max_score).toBe(50);
+      expect(callData.assessment_date).toEqual(new Date('2026-06-15'));
+    });
+  });
+
+  describe('recordScore', () => {
+    it('upserts a score for a student assessment', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      (mockPrisma.jss_practical_scores as any).upsert = jest.fn().mockResolvedValue({ id: 'score-1' });
+
+      await service.recordScore(userId, {
+        assessment_id: 'pa-1',
+        student_id: 'stu-1',
+        score: 85,
+        feedback: 'Good work',
+      } as any);
+
+      expect((mockPrisma.jss_practical_scores as any).upsert).toHaveBeenCalledWith({
+        where: {
+          assessment_id_student_id: { assessment_id: 'pa-1', student_id: 'stu-1' },
+        },
+        update: expect.objectContaining({ score: 85, teacher_comments: 'Good work', graded_by: userId }),
+        create: expect.objectContaining({
+          tenant_id: tenantId,
+          assessment_id: 'pa-1',
+          student_id: 'stu-1',
+          score: 85,
+          teacher_comments: 'Good work',
+          graded_by: userId,
+        }),
+      });
+    });
+
+    it('defaults feedback to null when not provided', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      (mockPrisma.jss_practical_scores as any).upsert = jest.fn().mockResolvedValue({ id: 'score-2' });
+
+      await service.recordScore(userId, {
+        assessment_id: 'pa-1',
+        student_id: 'stu-2',
+        score: 60,
+      } as any);
+
+      const call = (mockPrisma.jss_practical_scores as any).upsert.mock.calls[0][0];
+      expect(call.update.teacher_comments).toBeNull();
+      expect(call.create.teacher_comments).toBeNull();
+    });
+  });
+
+  describe('getScores — filtering', () => {
+    it('filters by assessmentId and studentId when provided', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.jss_practical_scores.findMany.mockResolvedValue([]);
+
+      await service.getScores(userId, 'pa-1', 'stu-1');
+
+      expect(mockPrisma.jss_practical_scores.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: tenantId,
+            assessment_id: 'pa-1',
+            student_id: 'stu-1',
+          }),
+        }),
+      );
+    });
+  });
+
+  // ====================================================================
+  // Career Exploration — additional coverage
+  // ====================================================================
+
+  describe('createCareerActivity', () => {
+    it('creates a career activity with mapped fields', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.career_exploration_activities.create.mockResolvedValue({ id: 'ca-1' });
+
+      await service.createCareerActivity(userId, {
+        name: 'Career Day',
+        category: 'event',
+        description: 'Annual career day',
+        activity_date: '2026-05-01',
+      } as any);
+
+      expect(mockPrisma.career_exploration_activities.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: tenantId,
+          title: 'Career Day',
+          activity_type: 'event',
+          description: 'Annual career day',
+          created_by: userId,
+        }),
+      });
+    });
+
+    it('defaults category to "general" when not provided', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.career_exploration_activities.create.mockResolvedValue({ id: 'ca-2' });
+
+      await service.createCareerActivity(userId, { name: 'Workshop' } as any);
+
+      const callData = mockPrisma.career_exploration_activities.create.mock.calls[0][0].data;
+      expect(callData.activity_type).toBe('general');
+    });
+  });
+
+  describe('recordCareerInterest', () => {
+    it('returns success when raw SQL executes', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      (mockPrisma as any).$executeRaw = jest.fn().mockResolvedValue(1);
+
+      const result = await service.recordCareerInterest(userId, {
+        interest: 'Engineering',
+        notes: 'Very interested',
+        student_id: 'stu-1',
+      } as any);
+
+      expect(result).toEqual({ success: true });
+    });
+
+    it('returns failure gracefully when table does not exist', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      (mockPrisma as any).$executeRaw = jest.fn().mockRejectedValue(new Error('relation does not exist'));
+
+      const result = await service.recordCareerInterest(userId, {
+        interest: 'Medicine',
+      } as any);
+
+      expect(result).toEqual({ success: false, message: 'Career interests table not available' });
+    });
+  });
+
+  describe('getCareerInterests', () => {
+    it('returns empty array (stubbed)', () => {
+      const result = service.getCareerInterests('user-1', 'stu-1');
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('getSubjectPathways', () => {
+    it('returns empty array (stubbed)', () => {
+      const result = service.getSubjectPathways('user-1');
+      expect(result).toEqual([]);
+    });
+  });
 });

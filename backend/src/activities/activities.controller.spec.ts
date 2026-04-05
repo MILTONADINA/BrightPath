@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException } from '@nestjs/common';
 import { ActivitiesController } from './activities.controller';
 import { ActivitiesService } from './activities.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -39,6 +40,9 @@ describe('ActivitiesController', () => {
     createSportsEvent: jest.fn(),
     updateSportsEvent: jest.fn(),
   };
+
+  const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+  const mockReqNoTenant = { user: { sub: 'user-1', tenant_id: '' } } as any;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -88,5 +92,362 @@ describe('ActivitiesController', () => {
   it('should have DELETE methods', () => {
     expect(controller.deleteActivity).toBeDefined();
     expect(controller.unenrollStudent).toBeDefined();
+  });
+
+  // ── Activities CRUD ─────────────────────────────────────────────────
+
+  describe('createActivity', () => {
+    it('should call service.createActivity with dto enriched with tenant_id', () => {
+      const dto = { name: 'Chess Club', category: 'academic' } as any;
+      mockActivitiesService.createActivity.mockResolvedValue({ id: 'act-1' });
+      const result = controller.createActivity(dto, mockReq);
+      expect(mockActivitiesService.createActivity).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Chess Club', tenant_id: 'tenant-1' }),
+      );
+      return expect(result).resolves.toEqual({ id: 'act-1' });
+    });
+
+    it('should throw BadRequestException when tenant_id is empty', () => {
+      const dto = { name: 'Chess Club' } as any;
+      expect(() => controller.createActivity(dto, mockReqNoTenant)).toThrow(BadRequestException);
+    });
+  });
+
+  describe('findAllActivities', () => {
+    it('should call service.findAllActivities with tenant, query, page, and limit', () => {
+      mockActivitiesService.findAllActivities.mockResolvedValue([]);
+      const query = { category: 'sports' } as any;
+      const pagination = { page: 2, limit: 10 } as any;
+      const result = controller.findAllActivities(mockReq, query, pagination);
+      expect(mockActivitiesService.findAllActivities).toHaveBeenCalledWith('tenant-1', query, 2, 10);
+      return expect(result).resolves.toEqual([]);
+    });
+  });
+
+  describe('findActivity', () => {
+    it('should call service.findActivityById with id and tenant', () => {
+      mockActivitiesService.findActivityById.mockResolvedValue({ id: 'act-1' });
+      const result = controller.findActivity('act-1', mockReq);
+      expect(mockActivitiesService.findActivityById).toHaveBeenCalledWith('act-1', 'tenant-1');
+      return expect(result).resolves.toEqual({ id: 'act-1' });
+    });
+  });
+
+  describe('updateActivity', () => {
+    it('should call service.updateActivity with id, tenant, and dto', () => {
+      const dto = { name: 'Updated Club' } as any;
+      mockActivitiesService.updateActivity.mockResolvedValue({ id: 'act-1', name: 'Updated Club' });
+      const result = controller.updateActivity('act-1', dto, mockReq);
+      expect(mockActivitiesService.updateActivity).toHaveBeenCalledWith('act-1', 'tenant-1', expect.objectContaining({ name: 'Updated Club' }));
+      return expect(result).resolves.toEqual({ id: 'act-1', name: 'Updated Club' });
+    });
+  });
+
+  describe('deleteActivity', () => {
+    it('should call service.deleteActivity with id and tenant', () => {
+      mockActivitiesService.deleteActivity.mockResolvedValue({ deleted: true });
+      const result = controller.deleteActivity('act-1', mockReq);
+      expect(mockActivitiesService.deleteActivity).toHaveBeenCalledWith('act-1', 'tenant-1');
+      return expect(result).resolves.toEqual({ deleted: true });
+    });
+  });
+
+  // ── Participation ───────────────────────────────────────────────────
+
+  describe('enrollStudent', () => {
+    it('should call service.enrollStudent with dto enriched with activityId and tenantId', () => {
+      const dto = { student_id: 's-1' } as any;
+      mockActivitiesService.enrollStudent.mockResolvedValue({ id: 'part-1' });
+      const result = controller.enrollStudent('act-1', dto, mockReq);
+      expect(mockActivitiesService.enrollStudent).toHaveBeenCalledWith(
+        expect.objectContaining({ student_id: 's-1', activityId: 'act-1', tenantId: 'tenant-1' }),
+      );
+      return expect(result).resolves.toEqual({ id: 'part-1' });
+    });
+  });
+
+  describe('unenrollStudent', () => {
+    it('should call service.unenrollStudent with id and tenant', () => {
+      mockActivitiesService.unenrollStudent.mockResolvedValue({ removed: true });
+      const result = controller.unenrollStudent('part-1', mockReq);
+      expect(mockActivitiesService.unenrollStudent).toHaveBeenCalledWith('part-1', 'tenant-1');
+      return expect(result).resolves.toEqual({ removed: true });
+    });
+  });
+
+  describe('updateParticipation', () => {
+    it('should call service.updateParticipation with id, tenant, and dto', () => {
+      const dto = { role: 'captain' } as any;
+      mockActivitiesService.updateParticipation.mockResolvedValue({ updated: true });
+      const result = controller.updateParticipation('part-1', dto, mockReq);
+      expect(mockActivitiesService.updateParticipation).toHaveBeenCalledWith('part-1', 'tenant-1', expect.objectContaining({ role: 'captain' }));
+      return expect(result).resolves.toEqual({ updated: true });
+    });
+  });
+
+  describe('findParticipation', () => {
+    it('should call service.findParticipation with tenant and query', () => {
+      const query = { activityId: 'act-1' } as any;
+      mockActivitiesService.findParticipation.mockResolvedValue([]);
+      const result = controller.findParticipation(mockReq, query);
+      expect(mockActivitiesService.findParticipation).toHaveBeenCalledWith('tenant-1', query);
+      return expect(result).resolves.toEqual([]);
+    });
+  });
+
+  // ── Sessions ────────────────────────────────────────────────────────
+
+  describe('createSession', () => {
+    it('should call service.createSession with dto enriched with activity_id and tenant_id', () => {
+      const dto = { date: '2026-04-10', location: 'Field A' } as any;
+      mockActivitiesService.createSession.mockResolvedValue({ id: 'sess-1' });
+      const result = controller.createSession('act-1', dto, mockReq);
+      expect(mockActivitiesService.createSession).toHaveBeenCalledWith(
+        expect.objectContaining({ activity_id: 'act-1', tenant_id: 'tenant-1' }),
+      );
+      return expect(result).resolves.toEqual({ id: 'sess-1' });
+    });
+
+    it('should throw BadRequestException when tenant_id is empty', () => {
+      const dto = { date: '2026-04-10' } as any;
+      expect(() => controller.createSession('act-1', dto, mockReqNoTenant)).toThrow(BadRequestException);
+    });
+  });
+
+  describe('findSessions', () => {
+    it('should call service.findSessions with tenant and parsed query', () => {
+      const query = { activityId: 'act-1', upcoming: 'true' } as any;
+      mockActivitiesService.findSessions.mockResolvedValue([]);
+      const result = controller.findSessions(mockReq, query);
+      expect(mockActivitiesService.findSessions).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
+        activityId: 'act-1',
+        upcoming: true,
+      }));
+      return expect(result).resolves.toEqual([]);
+    });
+  });
+
+  describe('updateSession', () => {
+    it('should call service.updateSession with id, tenant, and dto', () => {
+      const dto = { location: 'Field B' } as any;
+      mockActivitiesService.updateSession.mockResolvedValue({ updated: true });
+      const result = controller.updateSession('sess-1', dto, mockReq);
+      expect(mockActivitiesService.updateSession).toHaveBeenCalledWith('sess-1', 'tenant-1', expect.objectContaining({ location: 'Field B' }));
+      return expect(result).resolves.toEqual({ updated: true });
+    });
+  });
+
+  describe('cancelSession', () => {
+    it('should call service.cancelSession with id, tenant, and reason', () => {
+      const dto = { reason: 'Rain' } as any;
+      mockActivitiesService.cancelSession.mockResolvedValue({ cancelled: true });
+      const result = controller.cancelSession('sess-1', dto, mockReq);
+      expect(mockActivitiesService.cancelSession).toHaveBeenCalledWith('sess-1', 'tenant-1', 'Rain');
+      return expect(result).resolves.toEqual({ cancelled: true });
+    });
+  });
+
+  describe('recordSessionAttendance', () => {
+    it('should call service.recordSessionAttendance with id, tenant, and attendees', () => {
+      const dto = { attendees: [{ student_id: 's-1', present: true }] } as any;
+      mockActivitiesService.recordSessionAttendance.mockResolvedValue({ recorded: true });
+      const result = controller.recordSessionAttendance('sess-1', dto, mockReq);
+      expect(mockActivitiesService.recordSessionAttendance).toHaveBeenCalledWith('sess-1', 'tenant-1', dto.attendees);
+      return expect(result).resolves.toEqual({ recorded: true });
+    });
+  });
+
+  // ── Houses ──────────────────────────────────────────────────────────
+
+  describe('findHouses', () => {
+    it('should call service.findHouses with tenant', () => {
+      mockActivitiesService.findHouses.mockResolvedValue([]);
+      const result = controller.findHouses(mockReq);
+      expect(mockActivitiesService.findHouses).toHaveBeenCalledWith('tenant-1');
+      return expect(result).resolves.toEqual([]);
+    });
+  });
+
+  describe('createHouse', () => {
+    it('should call service.createHouse with dto enriched with tenant_id', () => {
+      const dto = { name: 'Eagles', color: 'blue' } as any;
+      mockActivitiesService.createHouse.mockResolvedValue({ id: 'house-1' });
+      const result = controller.createHouse(dto, mockReq);
+      expect(mockActivitiesService.createHouse).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Eagles', tenant_id: 'tenant-1' }),
+      );
+      return expect(result).resolves.toEqual({ id: 'house-1' });
+    });
+  });
+
+  describe('updateHouse', () => {
+    it('should call service.updateHouse with id, tenant, and dto', () => {
+      const dto = { color: 'red' } as any;
+      mockActivitiesService.updateHouse.mockResolvedValue({ updated: true });
+      const result = controller.updateHouse('house-1', dto, mockReq);
+      expect(mockActivitiesService.updateHouse).toHaveBeenCalledWith('house-1', 'tenant-1', expect.objectContaining({ color: 'red' }));
+      return expect(result).resolves.toEqual({ updated: true });
+    });
+  });
+
+  describe('assignStudentToHouse', () => {
+    it('should call service.assignStudentToHouse with dto enriched with tenantId', () => {
+      const dto = { student_id: 's-1', house_id: 'house-1', academic_year_id: 'ay-1' } as any;
+      mockActivitiesService.assignStudentToHouse.mockResolvedValue({ assigned: true });
+      const result = controller.assignStudentToHouse(dto, mockReq);
+      expect(mockActivitiesService.assignStudentToHouse).toHaveBeenCalledWith(
+        expect.objectContaining({ student_id: 's-1', tenantId: 'tenant-1' }),
+      );
+      return expect(result).resolves.toEqual({ assigned: true });
+    });
+  });
+
+  // ── House Points ────────────────────────────────────────────────────
+
+  describe('awardHousePoints', () => {
+    it('should call service.awardHousePoints with enriched payload', () => {
+      const dto = { studentId: 's-1', points: 10, reason: 'Good work', category: 'academic' } as any;
+      mockActivitiesService.awardHousePoints.mockResolvedValue({ id: 'hp-1' });
+      const result = controller.awardHousePoints('house-1', dto, mockReq);
+      expect(mockActivitiesService.awardHousePoints).toHaveBeenCalledWith(
+        expect.objectContaining({
+          house_id: 'house-1',
+          student_id: 's-1',
+          points: 10,
+          awarded_by: 'user-1',
+          tenant_id: 'tenant-1',
+        }),
+      );
+      return expect(result).resolves.toEqual({ id: 'hp-1' });
+    });
+
+    it('should throw BadRequestException when tenant_id is empty', () => {
+      const dto = { points: 10 } as any;
+      expect(() => controller.awardHousePoints('house-1', dto, mockReqNoTenant)).toThrow(BadRequestException);
+    });
+  });
+
+  describe('deductHousePoints', () => {
+    it('should call service.deductHousePoints with enriched payload', () => {
+      const dto = { studentId: 's-1', points: 5, reason: 'Late', category: 'discipline' } as any;
+      mockActivitiesService.deductHousePoints.mockResolvedValue({ id: 'hp-2' });
+      const result = controller.deductHousePoints('house-1', dto, mockReq);
+      expect(mockActivitiesService.deductHousePoints).toHaveBeenCalledWith(
+        expect.objectContaining({
+          house_id: 'house-1',
+          points: 5,
+          awarded_by: 'user-1',
+          tenant_id: 'tenant-1',
+        }),
+      );
+      return expect(result).resolves.toEqual({ id: 'hp-2' });
+    });
+  });
+
+  describe('getLeaderboard', () => {
+    it('should call service.getHousePointsLeaderboard with tenant and optional academicYearId', () => {
+      mockActivitiesService.getHousePointsLeaderboard.mockResolvedValue([]);
+      const result = controller.getLeaderboard(mockReq, 'ay-1');
+      expect(mockActivitiesService.getHousePointsLeaderboard).toHaveBeenCalledWith('tenant-1', 'ay-1');
+      return expect(result).resolves.toEqual([]);
+    });
+  });
+
+  describe('getPointsHistory', () => {
+    it('should call service.getHousePointsHistory with houseId and tenant', () => {
+      mockActivitiesService.getHousePointsHistory.mockResolvedValue([]);
+      const result = controller.getPointsHistory('house-1', mockReq);
+      expect(mockActivitiesService.getHousePointsHistory).toHaveBeenCalledWith('house-1', 'tenant-1');
+      return expect(result).resolves.toEqual([]);
+    });
+  });
+
+  // ── Student Activities ──────────────────────────────────────────────
+
+  describe('getStudentActivities', () => {
+    it('should call service.getStudentActivities with studentId and tenant', () => {
+      mockActivitiesService.getStudentActivities.mockResolvedValue([]);
+      const result = controller.getStudentActivities('s-1', mockReq);
+      expect(mockActivitiesService.getStudentActivities).toHaveBeenCalledWith('s-1', 'tenant-1');
+      return expect(result).resolves.toEqual([]);
+    });
+  });
+
+  // ── Stats ───────────────────────────────────────────────────────────
+
+  describe('getStats', () => {
+    it('should call service.getActivitiesStats with tenant', () => {
+      mockActivitiesService.getActivitiesStats.mockResolvedValue({ total: 10 });
+      const result = controller.getStats(mockReq);
+      expect(mockActivitiesService.getActivitiesStats).toHaveBeenCalledWith('tenant-1');
+      return expect(result).resolves.toEqual({ total: 10 });
+    });
+  });
+
+  // ── Sports ──────────────────────────────────────────────────────────
+
+  describe('getSportsStats', () => {
+    it('should call service.getSportsStats with tenant', () => {
+      mockActivitiesService.getSportsStats.mockResolvedValue({});
+      const result = controller.getSportsStats(mockReq);
+      expect(mockActivitiesService.getSportsStats).toHaveBeenCalledWith('tenant-1');
+      return expect(result).resolves.toEqual({});
+    });
+  });
+
+  describe('getSportsTeams', () => {
+    it('should call service.getSportsTeams with tenant', () => {
+      mockActivitiesService.getSportsTeams.mockResolvedValue([]);
+      const result = controller.getSportsTeams(mockReq);
+      expect(mockActivitiesService.getSportsTeams).toHaveBeenCalledWith('tenant-1');
+      return expect(result).resolves.toEqual([]);
+    });
+  });
+
+  describe('createSportsTeam', () => {
+    it('should call service.createSportsTeam with tenant and dto', () => {
+      const dto = { name: 'Football A' } as any;
+      mockActivitiesService.createSportsTeam.mockResolvedValue({ id: 'team-1' });
+      const result = controller.createSportsTeam(dto, mockReq);
+      expect(mockActivitiesService.createSportsTeam).toHaveBeenCalledWith('tenant-1', dto);
+      return expect(result).resolves.toEqual({ id: 'team-1' });
+    });
+  });
+
+  describe('getSportsEvents', () => {
+    it('should call service.getSportsEvents with tenant and parsed query', () => {
+      const query = { upcoming: 'true', limit: '5' } as any;
+      mockActivitiesService.getSportsEvents.mockResolvedValue([]);
+      const result = controller.getSportsEvents(mockReq, query);
+      expect(mockActivitiesService.getSportsEvents).toHaveBeenCalledWith('tenant-1', { upcoming: true, limit: 5 });
+      return expect(result).resolves.toEqual([]);
+    });
+
+    it('should default limit to 15 when not provided', () => {
+      const query = { upcoming: 'false' } as any;
+      mockActivitiesService.getSportsEvents.mockResolvedValue([]);
+      controller.getSportsEvents(mockReq, query);
+      expect(mockActivitiesService.getSportsEvents).toHaveBeenCalledWith('tenant-1', { upcoming: false, limit: 15 });
+    });
+  });
+
+  describe('createSportsEvent', () => {
+    it('should call service.createSportsEvent with tenant and dto', () => {
+      const dto = { name: 'Inter-school tournament' } as any;
+      mockActivitiesService.createSportsEvent.mockResolvedValue({ id: 'event-1' });
+      const result = controller.createSportsEvent(dto, mockReq);
+      expect(mockActivitiesService.createSportsEvent).toHaveBeenCalledWith('tenant-1', dto);
+      return expect(result).resolves.toEqual({ id: 'event-1' });
+    });
+  });
+
+  describe('updateSportsEvent', () => {
+    it('should call service.updateSportsEvent with id, tenant, and dto', () => {
+      const dto = { score: '2-1' } as any;
+      mockActivitiesService.updateSportsEvent.mockResolvedValue({ updated: true });
+      const result = controller.updateSportsEvent('event-1', dto, mockReq);
+      expect(mockActivitiesService.updateSportsEvent).toHaveBeenCalledWith('event-1', 'tenant-1', dto);
+      return expect(result).resolves.toEqual({ updated: true });
+    });
   });
 });

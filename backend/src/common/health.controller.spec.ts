@@ -8,12 +8,25 @@ import { RolesGuard } from '../auth/roles.guard';
 describe('HealthController', () => {
   let controller: HealthController;
 
+  const mockPrisma = {
+    $queryRaw: jest.fn(),
+    students: { count: jest.fn() },
+    invoices: { count: jest.fn() },
+    mpesa_settings: { findFirst: jest.fn() },
+  };
+
+  const mockRedis = {
+    isAvailable: jest.fn(),
+  };
+
+  const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [HealthController],
       providers: [
-        { provide: PrismaService, useValue: {} },
-        { provide: RedisService, useValue: {} },
+        { provide: PrismaService, useValue: mockPrisma },
+        { provide: RedisService, useValue: mockRedis },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -25,7 +38,164 @@ describe('HealthController', () => {
     controller = module.get<HealthController>(HealthController);
   });
 
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  // ── Basic Health ────────────────────────────────────────────────────
+
+  describe('getHealth', () => {
+    it('should return status ok with timestamp', () => {
+      const result = controller.getHealth();
+      expect(result).toHaveProperty('status', 'ok');
+      expect(result).toHaveProperty('timestamp');
+    });
+  });
+
+  // ── Detailed Health ─────────────────────────────────────────────────
+
+  describe('getDetailedHealth', () => {
+    it('should return healthy when db and redis are up', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ '?column?': 1 }]);
+      mockRedis.isAvailable.mockReturnValue(true);
+
+      const result = await controller.getDetailedHealth();
+      expect(result.status).toBe('healthy');
+      expect(result.checks.database.status).toBe('up');
+      expect(result.checks.redis.status).toBe('up');
+      expect(result).toHaveProperty('uptime');
+      expect(result).toHaveProperty('version');
+    });
+
+    it('should return degraded when redis is down but db is up', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ '?column?': 1 }]);
+      mockRedis.isAvailable.mockReturnValue(false);
+
+      const result = await controller.getDetailedHealth();
+      expect(result.status).toBe('degraded');
+      expect(result.checks.database.status).toBe('up');
+      expect(result.checks.redis.status).toBe('down');
+    });
+
+    it('should return unhealthy when all services are down', async () => {
+      mockPrisma.$queryRaw.mockRejectedValue(new Error('DB down'));
+      mockRedis.isAvailable.mockReturnValue(false);
+
+      const result = await controller.getDetailedHealth();
+      expect(result.status).toBe('unhealthy');
+      expect(result.checks.database.status).toBe('down');
+      expect(result.checks.redis.status).toBe('down');
+    });
+
+    it('should return degraded when db is down but redis is up', async () => {
+      mockPrisma.$queryRaw.mockRejectedValue(new Error('DB down'));
+      mockRedis.isAvailable.mockReturnValue(true);
+
+      const result = await controller.getDetailedHealth();
+      expect(result.status).toBe('degraded');
+    });
+  });
+
+  // ── Database Connectivity ───────────────────────────────────────────
+
+  describe('getDatabaseConnectivity', () => {
+    it('should return connected: true when db responds', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ '?column?': 1 }]);
+      const result = await controller.getDatabaseConnectivity();
+      expect(result).toEqual({ connected: true });
+    });
+
+    it('should return connected: false when db fails', async () => {
+      mockPrisma.$queryRaw.mockRejectedValue(new Error('Connection refused'));
+      const result = await controller.getDatabaseConnectivity();
+      expect(result.connected).toBe(false);
+      expect(result).toHaveProperty('error');
+    });
+  });
+
+  // ── Database Health ─────────────────────────────────────────────────
+
+  describe('getDatabaseHealth', () => {
+    it('should return health report with function checks when db is up', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ exists: true }]);
+      const result = await controller.getDatabaseHealth();
+      expect(result.connectivity).toBe('connected');
+      expect(result.functions).toHaveLength(3);
+      expect(result).toHaveProperty('performance');
+    });
+
+    it('should return disconnected when db fails', async () => {
+      mockPrisma.$queryRaw.mockRejectedValue(new Error('Connection refused'));
+      const result = await controller.getDatabaseHealth();
+      expect(result.isHealthy).toBe(false);
+      expect(result.connectivity).toBe('disconnected');
+    });
+  });
+
+  // ── RLS Check ───────────────────────────────────────────────────────
+
+  describe('checkRlsPolicies', () => {
+    it('should return passed/failed counts for hardcoded tables', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+      const result = await controller.checkRlsPolicies();
+      expect(result).toHaveProperty('passed');
+      expect(result).toHaveProperty('failed');
+      expect(result.total).toBe(5);
+    });
+
+    it('should count failures when queries throw', async () => {
+      mockPrisma.$queryRaw.mockRejectedValue(new Error('RLS denied'));
+      const result = await controller.checkRlsPolicies();
+      expect(result.failed).toBe(5);
+      expect(result.passed).toBe(0);
+    });
+  });
+
+  // ── Data Integrity ──────────────────────────────────────────────────
+
+  describe('checkDataIntegrity', () => {
+    it('should return orphaned students and invalid invoices count', async () => {
+      mockPrisma.students.count.mockResolvedValue(2);
+      mockPrisma.invoices.count.mockResolvedValue(1);
+      const result = await controller.checkDataIntegrity(mockReq);
+      expect(result).toEqual({ orphanedStudents: 2, invalidInvoices: 1 });
+      expect(mockPrisma.students.count).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ profile_id: null, tenant_id: 'tenant-1' }),
+        }),
+      );
+    });
+  });
+
+  // ── Security Check ──────────────────────────────────────────────────
+
+  describe('checkSecurity', () => {
+    it('should return static security checks', () => {
+      const result = controller.checkSecurity();
+      expect(result.passed).toBe(2);
+      expect(result.total).toBe(2);
+      expect(result.checks).toHaveLength(2);
+    });
+  });
+
+  // ── Integrations ────────────────────────────────────────────────────
+
+  describe('checkIntegrations', () => {
+    it('should return integration status with mpesa configured', async () => {
+      mockPrisma.mpesa_settings = { findFirst: jest.fn().mockResolvedValue({ environment: 'production' }) };
+      const result = await controller.checkIntegrations(mockReq);
+      expect(result).toHaveProperty('integrations');
+      expect(result).toHaveProperty('sandboxCount');
+    });
+
+    it('should return sandbox status when no mpesa settings found', async () => {
+      mockPrisma.mpesa_settings = { findFirst: jest.fn().mockResolvedValue(null) };
+      const result = await controller.checkIntegrations(mockReq);
+      expect(result.integrations[0].configured).toBe(false);
+    });
   });
 });

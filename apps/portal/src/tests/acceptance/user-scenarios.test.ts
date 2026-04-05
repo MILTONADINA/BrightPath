@@ -259,7 +259,7 @@ describe('Acceptance Tests (UAT) - User Scenarios', () => {
 
   describe('User Story: Offline Functionality', () => {
     it('should allow users to work offline and sync when online', async () => {
-      const { offlineStorage } = await import('@/lib/offlineStorage');
+      const { offlineStorage } = await import('@/lib/offline/offlineStorage');
 
       // Should be able to initialize offline storage
       await offlineStorage.init();

@@ -69,6 +69,7 @@ export const GradeScaleSnapshotPage = lazyWithRetry(() => import("@/pages/gradin
 // Attendance
 export const AttendanceTracker = lazyWithRetry(() => import("@/pages/attendance/AttendanceTracker"), "AttendanceTracker");
 export const AttendanceStatsDashboard = lazyWithRetry(() => import("@/pages/attendance/AttendanceStatsDashboard"), "AttendanceStatsDashboard");
+export const MarkAttendance = lazyWithRetry(() => import("@/pages/MarkAttendance"), "MarkAttendance");
 
 // Academic
 export const GradeLevelsManager = lazyWithRetry(() => import("@/pages/academic/GradeLevelsManager"), "GradeLevelsManager");

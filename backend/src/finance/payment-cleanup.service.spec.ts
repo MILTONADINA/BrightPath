@@ -48,5 +48,487 @@ describe('PaymentCleanupService', () => {
 
       expect(mockPrismaService.payments.findMany).toHaveBeenCalled();
     });
+
+    it('should mark payments as needs_review after 5 retries', async () => {
+      mockPrismaService.payments.findMany.mockResolvedValue([
+        {
+          id: 'pay-1',
+          tenant_id: 't1',
+          payment_reference: 'ref-1',
+          payment_method: 'mpesa',
+          created_at: new Date('2026-01-01'),
+          metadata: { cleanup_retries: 5 },
+          invoice_id: null,
+          amount: 100,
+        },
+      ]);
+      mockPrismaService.payments.update.mockResolvedValue({});
+
+      await service.handleStalePendingPayments();
+
+      expect(mockPrismaService.payments.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'pay-1' },
+          data: expect.objectContaining({
+            status: 'needs_review',
+          }),
+        }),
+      );
+    });
+
+    it('should query provider for payments under 5 retries and handle completed status', async () => {
+      const stalePayment = {
+        id: 'pay-2',
+        tenant_id: 't1',
+        payment_reference: 'checkout-123',
+        payment_method: 'mpesa',
+        created_at: new Date('2026-01-01'),
+        metadata: { cleanup_retries: 2 },
+        invoice_id: 'inv-1',
+        amount: 500,
+      };
+      mockPrismaService.payments.findMany.mockResolvedValue([stalePayment]);
+
+      // Mock fetch for M-Pesa provider
+      const mockFetch = jest.fn();
+      // Token request
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ access_token: 'test-token' }),
+      });
+      // STK query - completed
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ ResultCode: '0' }),
+      });
+      global.fetch = mockFetch;
+
+      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) => {
+        const configs: Record<string, string> = {
+          MPESA_CONSUMER_KEY: 'test-key',
+          MPESA_CONSUMER_SECRET: 'test-secret',
+          MPESA_ENVIRONMENT: 'sandbox',
+          MPESA_SHORTCODE: '174379',
+          MPESA_PASSKEY: 'testpasskey',
+        };
+        return configs[key] || defaultVal || null;
+      });
+
+      // Mock the transaction
+      const mockTx = {
+        payments: {
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+          update: jest.fn().mockResolvedValue({}),
+        },
+        invoices: {
+          update: jest.fn().mockResolvedValue({}),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockTx));
+      (mockPrismaService as any).payment_history = {
+        create: jest.fn().mockResolvedValue({}),
+      };
+
+      await service.handleStalePendingPayments();
+
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+      expect(mockTx.payments.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'pay-2', status: 'pending' },
+          data: expect.objectContaining({ status: 'completed' }),
+        }),
+      );
+      expect(mockTx.invoices.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'inv-1' },
+          data: expect.objectContaining({ amount_paid: { increment: 500 } }),
+        }),
+      );
+    });
+
+    it('should handle failed provider status', async () => {
+      mockPrismaService.payments.findMany.mockResolvedValue([
+        {
+          id: 'pay-3',
+          tenant_id: 't1',
+          payment_reference: 'ref-fail',
+          payment_method: 'mpesa',
+          created_at: new Date('2026-01-01'),
+          metadata: { cleanup_retries: 1 },
+          invoice_id: null,
+          amount: 200,
+        },
+      ]);
+
+      const mockFetch = jest.fn();
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ access_token: 'token' }),
+      });
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ ResultCode: '1032' }),
+      });
+      global.fetch = mockFetch;
+
+      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) => {
+        const configs: Record<string, string> = {
+          MPESA_CONSUMER_KEY: 'key',
+          MPESA_CONSUMER_SECRET: 'secret',
+          MPESA_ENVIRONMENT: 'sandbox',
+          MPESA_SHORTCODE: '174379',
+          MPESA_PASSKEY: 'passkey',
+        };
+        return configs[key] || defaultVal || null;
+      });
+
+      const mockTx = {
+        payments: {
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+          update: jest.fn().mockResolvedValue({}),
+        },
+        invoices: { update: jest.fn() },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockTx));
+      (mockPrismaService as any).payment_history = {
+        create: jest.fn().mockResolvedValue({}),
+      };
+
+      await service.handleStalePendingPayments();
+
+      expect(mockTx.payments.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'failed' }),
+        }),
+      );
+    });
+
+    it('should increment retry count for still-pending provider status', async () => {
+      mockPrismaService.payments.findMany.mockResolvedValue([
+        {
+          id: 'pay-4',
+          tenant_id: 't1',
+          payment_reference: 'ref-pending',
+          payment_method: 'mpesa',
+          created_at: new Date('2026-01-01'),
+          metadata: { cleanup_retries: 0 },
+          invoice_id: null,
+          amount: 100,
+        },
+      ]);
+
+      const mockFetch = jest.fn();
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ access_token: 'token' }),
+      });
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ ResultCode: '9999' }), // pending/unknown
+      });
+      global.fetch = mockFetch;
+
+      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) => {
+        const configs: Record<string, string> = {
+          MPESA_CONSUMER_KEY: 'key',
+          MPESA_CONSUMER_SECRET: 'secret',
+          MPESA_ENVIRONMENT: 'sandbox',
+          MPESA_SHORTCODE: '174379',
+          MPESA_PASSKEY: 'passkey',
+        };
+        return configs[key] || defaultVal || null;
+      });
+
+      const mockTx = {
+        payments: {
+          updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+          update: jest.fn().mockResolvedValue({}),
+        },
+        invoices: { update: jest.fn() },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockTx));
+
+      await service.handleStalePendingPayments();
+
+      expect(mockTx.payments.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'pay-4' },
+          data: expect.objectContaining({
+            metadata: expect.objectContaining({ cleanup_retries: 1 }),
+          }),
+        }),
+      );
+    });
+
+    it('should handle provider query errors gracefully', async () => {
+      mockPrismaService.payments.findMany.mockResolvedValue([
+        {
+          id: 'pay-5',
+          tenant_id: 't1',
+          payment_reference: 'ref-err',
+          payment_method: 'mpesa',
+          created_at: new Date('2026-01-01'),
+          metadata: {},
+          invoice_id: null,
+          amount: 100,
+        },
+      ]);
+
+      global.fetch = jest.fn().mockRejectedValue(new Error('Network error'));
+      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) => {
+        const configs: Record<string, string> = {
+          MPESA_CONSUMER_KEY: 'key',
+          MPESA_CONSUMER_SECRET: 'secret',
+          MPESA_ENVIRONMENT: 'sandbox',
+        };
+        return configs[key] || defaultVal || null;
+      });
+
+      // No transaction should be needed since nothing to update
+      await expect(service.handleStalePendingPayments()).resolves.toBeUndefined();
+    });
+
+    it('should skip completed payment when already processed (count=0)', async () => {
+      mockPrismaService.payments.findMany.mockResolvedValue([
+        {
+          id: 'pay-race',
+          tenant_id: 't1',
+          payment_reference: 'ref-race',
+          payment_method: 'mpesa',
+          created_at: new Date('2026-01-01'),
+          metadata: {},
+          invoice_id: 'inv-1',
+          amount: 100,
+        },
+      ]);
+
+      const mockFetch = jest.fn();
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ access_token: 'token' }),
+      });
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ ResultCode: '0' }),
+      });
+      global.fetch = mockFetch;
+
+      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) => {
+        const configs: Record<string, string> = {
+          MPESA_CONSUMER_KEY: 'key',
+          MPESA_CONSUMER_SECRET: 'secret',
+          MPESA_ENVIRONMENT: 'sandbox',
+          MPESA_SHORTCODE: '174379',
+          MPESA_PASSKEY: 'passkey',
+        };
+        return configs[key] || defaultVal || null;
+      });
+
+      const mockTx = {
+        payments: {
+          updateMany: jest.fn().mockResolvedValue({ count: 0 }), // Already processed
+          update: jest.fn().mockResolvedValue({}),
+        },
+        invoices: { update: jest.fn() },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockTx));
+      (mockPrismaService as any).payment_history = {
+        create: jest.fn().mockResolvedValue({}),
+      };
+
+      await service.handleStalePendingPayments();
+
+      // Invoice should NOT be updated since count was 0
+      expect(mockTx.invoices.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('queryProviderStatus', () => {
+    it('should return unknown for null reference', async () => {
+      const result = await (service as any).queryProviderStatus('mpesa', null);
+      expect(result).toBe('unknown');
+    });
+
+    it('should return unknown for unrecognized payment method', async () => {
+      const result = await (service as any).queryProviderStatus('bitcoin', 'ref-1');
+      expect(result).toBe('unknown');
+    });
+
+    it('should route mpesa methods correctly', async () => {
+      const mockFetch = jest.fn();
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ access_token: 'token' }),
+      });
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ ResultCode: '0' }),
+      });
+      global.fetch = mockFetch;
+
+      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) => {
+        const configs: Record<string, string> = {
+          MPESA_CONSUMER_KEY: 'key',
+          MPESA_CONSUMER_SECRET: 'secret',
+          MPESA_ENVIRONMENT: 'sandbox',
+          MPESA_SHORTCODE: '174379',
+          MPESA_PASSKEY: 'passkey',
+        };
+        return configs[key] || defaultVal || null;
+      });
+
+      const result = await (service as any).queryProviderStatus('m-pesa', 'checkout-123');
+      expect(result).toBe('completed');
+    });
+
+    it('should return unknown when provider credentials are missing', async () => {
+      mockConfigService.get.mockReturnValue(null);
+
+      const mpesaResult = await (service as any).queryProviderStatus('mpesa', 'ref-1');
+      expect(mpesaResult).toBe('unknown');
+
+      const mtnResult = await (service as any).queryProviderStatus('mtn', 'ref-1');
+      expect(mtnResult).toBe('unknown');
+
+      const airtelResult = await (service as any).queryProviderStatus('airtel', 'ref-1');
+      expect(airtelResult).toBe('unknown');
+    });
+  });
+
+  describe('queryMpesaStatus', () => {
+    it('should return completed for ResultCode 0', async () => {
+      const mockFetch = jest.fn();
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ access_token: 'token' }),
+      });
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ ResultCode: '0' }),
+      });
+      global.fetch = mockFetch;
+
+      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) => {
+        const configs: Record<string, string> = {
+          MPESA_CONSUMER_KEY: 'key',
+          MPESA_CONSUMER_SECRET: 'secret',
+          MPESA_ENVIRONMENT: 'production',
+          MPESA_SHORTCODE: '600000',
+          MPESA_PASSKEY: 'passkey',
+        };
+        return configs[key] || defaultVal || null;
+      });
+
+      const result = await (service as any).queryMpesaStatus('checkout-abc');
+
+      expect(result).toBe('completed');
+      // Should use production URL
+      expect(mockFetch).toHaveBeenCalledWith(
+        expect.stringContaining('api.safaricom.co.ke'),
+        expect.anything(),
+      );
+    });
+
+    it('should return failed for ResultCode 1032', async () => {
+      const mockFetch = jest.fn();
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ access_token: 'token' }),
+      });
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ ResultCode: '1032' }),
+      });
+      global.fetch = mockFetch;
+
+      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) => {
+        const configs: Record<string, string> = {
+          MPESA_CONSUMER_KEY: 'key',
+          MPESA_CONSUMER_SECRET: 'secret',
+          MPESA_ENVIRONMENT: 'sandbox',
+          MPESA_SHORTCODE: '174379',
+          MPESA_PASSKEY: 'passkey',
+        };
+        return configs[key] || defaultVal || null;
+      });
+
+      const result = await (service as any).queryMpesaStatus('checkout-xyz');
+      expect(result).toBe('failed');
+    });
+
+    it('should return unknown when credentials missing', async () => {
+      mockConfigService.get.mockReturnValue(null);
+
+      const result = await (service as any).queryMpesaStatus('checkout-abc');
+      expect(result).toBe('unknown');
+    });
+  });
+
+  describe('queryAirtelStatus', () => {
+    it('should return completed for TS status', async () => {
+      const mockFetch = jest.fn();
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ access_token: 'token' }),
+      });
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ data: { transaction: { status: 'TS' } } }),
+      });
+      global.fetch = mockFetch;
+
+      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) => {
+        const configs: Record<string, string> = {
+          AIRTEL_CLIENT_ID: 'client-id',
+          AIRTEL_CLIENT_SECRET: 'client-secret',
+          AIRTEL_ENVIRONMENT: 'sandbox',
+        };
+        return configs[key] || defaultVal || null;
+      });
+
+      const result = await (service as any).queryAirtelStatus('txn-123');
+      expect(result).toBe('completed');
+    });
+
+    it('should return failed for TF status', async () => {
+      const mockFetch = jest.fn();
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ access_token: 'token' }),
+      });
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ data: { transaction: { status: 'TF' } } }),
+      });
+      global.fetch = mockFetch;
+
+      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) => {
+        const configs: Record<string, string> = {
+          AIRTEL_CLIENT_ID: 'client-id',
+          AIRTEL_CLIENT_SECRET: 'client-secret',
+          AIRTEL_ENVIRONMENT: 'production',
+        };
+        return configs[key] || defaultVal || null;
+      });
+
+      const result = await (service as any).queryAirtelStatus('txn-456');
+      expect(result).toBe('failed');
+      expect(mockFetch).toHaveBeenCalledWith(
+        expect.stringContaining('openapi.airtel.africa'),
+        expect.anything(),
+      );
+    });
+
+    it('should return pending for unknown status', async () => {
+      const mockFetch = jest.fn();
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ access_token: 'token' }),
+      });
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ data: { transaction: { status: 'PROCESSING' } } }),
+      });
+      global.fetch = mockFetch;
+
+      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) => {
+        const configs: Record<string, string> = {
+          AIRTEL_CLIENT_ID: 'client-id',
+          AIRTEL_CLIENT_SECRET: 'client-secret',
+          AIRTEL_ENVIRONMENT: 'sandbox',
+        };
+        return configs[key] || defaultVal || null;
+      });
+
+      const result = await (service as any).queryAirtelStatus('txn-789');
+      expect(result).toBe('pending');
+    });
+
+    it('should return unknown when credentials missing', async () => {
+      mockConfigService.get.mockReturnValue(null);
+
+      const result = await (service as any).queryAirtelStatus('txn-123');
+      expect(result).toBe('unknown');
+    });
   });
 });

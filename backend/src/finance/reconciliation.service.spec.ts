@@ -42,11 +42,376 @@ describe('ReconciliationService', () => {
 
   describe('reconcilePayment', () => {
     it('should throw if payment not found', async () => {
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockPrismaService));
       mockPrismaService.payments.findFirst.mockResolvedValue(null);
 
       await expect(
         service.reconcilePayment('pay-1', 'tenant-1'),
-      ).rejects.toThrow();
+      ).rejects.toThrow('Payment pay-1 not found');
+    });
+  });
+
+  describe('autoMatchAll (autoMatchPayments)', () => {
+    it('should return zeros when no unmatched payments', async () => {
+      mockPrismaService.payments.findMany.mockResolvedValue([]);
+
+      const result = await service.autoMatchAll('tenant-1');
+
+      expect(result).toEqual({ matched: 0, unmatched: 0, errors: [] });
+    });
+
+    it('should return zeros when tenantId is empty', async () => {
+      const result = await service.autoMatchAll('');
+
+      expect(result).toEqual({ matched: 0, unmatched: 0, errors: [] });
+    });
+
+    it('should reconcile each payment and count matches', async () => {
+      mockPrismaService.payments.findMany.mockResolvedValue([
+        { id: 'pay-1' },
+        { id: 'pay-2' },
+      ]);
+
+      // Mock $transaction to execute the callback with the mock prisma
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockPrismaService));
+
+      // pay-1: has exact match, pay-2: no match
+      mockPrismaService.payments.findFirst
+        .mockResolvedValueOnce({
+          id: 'pay-1', amount: 100, currency: 'USD', student_id: 's1', tenant_id: 'tenant-1',
+        })
+        .mockResolvedValueOnce({ id: 'pay-1', tenant_id: 'tenant-1' }) // applyPaymentToInvoice
+        .mockResolvedValueOnce({
+          id: 'pay-2', amount: 50, currency: 'USD', student_id: 's2', tenant_id: 'tenant-1',
+        });
+
+      mockPrismaService.invoices.findMany
+        .mockResolvedValueOnce([{ id: 'inv-1', total_amount: 100, currency: 'USD' }]) // pay-1 candidates
+        .mockResolvedValueOnce([]); // pay-2 no candidates
+
+      mockPrismaService.invoices.findFirst.mockResolvedValue({
+        id: 'inv-1', amount_paid: 0, total_amount: 100, tenant_id: 'tenant-1',
+      });
+      mockPrismaService.invoices.update.mockResolvedValue({});
+      mockPrismaService.payments.update.mockResolvedValue({});
+
+      const result = await service.autoMatchAll('tenant-1');
+
+      expect(result.matched).toBe(1);
+      expect(result.unmatched).toBe(1);
+      expect(result.errors).toEqual([]);
+    });
+
+    it('should capture errors for failed reconciliations', async () => {
+      mockPrismaService.payments.findMany.mockResolvedValue([{ id: 'pay-1' }]);
+      (mockPrismaService as any).$transaction = jest.fn(() => {
+        throw new Error('DB error');
+      });
+
+      const result = await service.autoMatchAll('tenant-1');
+
+      expect(result.matched).toBe(0);
+      expect(result.unmatched).toBe(1);
+      expect(result.errors).toHaveLength(1);
+      expect(result.errors[0]).toContain('pay-1');
+    });
+  });
+
+  describe('getMatchCandidates (findCandidateInvoices)', () => {
+    it('should return empty when student_id is null', async () => {
+      // Access private method via reconcilePayment flow
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockPrismaService));
+      mockPrismaService.payments.findFirst.mockResolvedValue({
+        id: 'pay-1', amount: 100, currency: 'USD', student_id: null, tenant_id: 'tenant-1',
+      });
+      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+
+      const result = await service.reconcilePayment('pay-1', 'tenant-1');
+
+      expect(result.status).toBe('no_match');
+      expect(result.matched_invoices).toEqual([]);
+    });
+
+    it('should find pending invoices for student', async () => {
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockPrismaService));
+      mockPrismaService.payments.findFirst
+        .mockResolvedValueOnce({
+          id: 'pay-1', amount: 200, currency: 'KES', student_id: 's1', tenant_id: 'tenant-1',
+        })
+        .mockResolvedValueOnce({ id: 'pay-1', tenant_id: 'tenant-1' });
+
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        { id: 'inv-1', total_amount: 200, currency: 'KES' },
+      ]);
+      mockPrismaService.invoices.findFirst.mockResolvedValue({
+        id: 'inv-1', amount_paid: 0, total_amount: 200, tenant_id: 'tenant-1',
+      });
+      mockPrismaService.invoices.update.mockResolvedValue({});
+      mockPrismaService.payments.update.mockResolvedValue({});
+
+      const result = await service.reconcilePayment('pay-1', 'tenant-1');
+
+      expect(result.status).toBe('matched');
+      expect(result.confidence).toBe(100);
+      expect(result.matched_invoices).toEqual(['inv-1']);
+    });
+  });
+
+  describe('applyCreditNote', () => {
+    it('should apply credit note to invoice and update balances', async () => {
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockPrismaService));
+      (mockPrismaService as any).credit_notes = {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'cn-1', remaining_balance: 100, tenant_id: 'tenant-1', status: 'active',
+        }),
+        update: jest.fn().mockResolvedValue({}),
+      };
+      (mockPrismaService as any).credit_note_applications = {
+        create: jest.fn().mockResolvedValue({}),
+      };
+      mockPrismaService.invoices.findFirst.mockResolvedValue({
+        id: 'inv-1', amount_paid: 50, total_amount: 200, tenant_id: 'tenant-1',
+      });
+      mockPrismaService.invoices.update.mockResolvedValue({});
+
+      const result = await service.applyCreditNote('cn-1', 'inv-1', 80, 'tenant-1');
+
+      expect(result.success).toBe(true);
+      expect(result.newBalance).toBe(20);
+      expect(result.creditNoteStatus).toBe('active');
+    });
+
+    it('should mark credit note as used when fully consumed', async () => {
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockPrismaService));
+      (mockPrismaService as any).credit_notes = {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'cn-1', remaining_balance: 50, tenant_id: 'tenant-1', status: 'active',
+        }),
+        update: jest.fn().mockResolvedValue({}),
+      };
+      (mockPrismaService as any).credit_note_applications = {
+        create: jest.fn().mockResolvedValue({}),
+      };
+      mockPrismaService.invoices.findFirst.mockResolvedValue({
+        id: 'inv-1', amount_paid: 0, total_amount: 100, tenant_id: 'tenant-1',
+      });
+      mockPrismaService.invoices.update.mockResolvedValue({});
+
+      const result = await service.applyCreditNote('cn-1', 'inv-1', 50, 'tenant-1');
+
+      expect(result.success).toBe(true);
+      expect(result.newBalance).toBe(0);
+      expect(result.creditNoteStatus).toBe('used');
+      expect((mockPrismaService as any).credit_notes.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'used', remaining_balance: 0 }),
+        }),
+      );
+    });
+
+    it('should throw when credit note not found', async () => {
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockPrismaService));
+      (mockPrismaService as any).credit_notes = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+
+      await expect(
+        service.applyCreditNote('cn-nonexistent', 'inv-1', 50, 'tenant-1'),
+      ).rejects.toThrow('Credit note cn-nonexistent not found');
+    });
+
+    it('should throw when amount exceeds remaining balance', async () => {
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockPrismaService));
+      (mockPrismaService as any).credit_notes = {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'cn-1', remaining_balance: 30, tenant_id: 'tenant-1', status: 'active',
+        }),
+      };
+
+      await expect(
+        service.applyCreditNote('cn-1', 'inv-1', 50, 'tenant-1'),
+      ).rejects.toThrow('Insufficient credit note balance');
+    });
+
+    it('should mark invoice as paid when fully covered', async () => {
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockPrismaService));
+      (mockPrismaService as any).credit_notes = {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'cn-1', remaining_balance: 200, tenant_id: 'tenant-1', status: 'active',
+        }),
+        update: jest.fn().mockResolvedValue({}),
+      };
+      (mockPrismaService as any).credit_note_applications = {
+        create: jest.fn().mockResolvedValue({}),
+      };
+      mockPrismaService.invoices.findFirst.mockResolvedValue({
+        id: 'inv-1', amount_paid: 50, total_amount: 100, tenant_id: 'tenant-1',
+      });
+      mockPrismaService.invoices.update.mockResolvedValue({});
+
+      await service.applyCreditNote('cn-1', 'inv-1', 50, 'tenant-1');
+
+      expect(mockPrismaService.invoices.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'paid', amount_paid: 100 }),
+        }),
+      );
+    });
+  });
+
+  describe('createCreditNote', () => {
+    it('should create a credit note with full balance', async () => {
+      (mockPrismaService as any).credit_notes = {
+        create: jest.fn().mockResolvedValue({
+          id: 'cn-new', amount: 150, remaining_balance: 150, status: 'active',
+        }),
+      };
+
+      const result = await service.createCreditNote({
+        tenantId: 'tenant-1',
+        studentId: 's1',
+        amount: 150,
+        currency: 'KES',
+        reason: 'Overpayment',
+      });
+
+      expect(result.id).toBe('cn-new');
+      expect((mockPrismaService as any).credit_notes.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          student_id: 's1',
+          amount: 150,
+          remaining_balance: 150,
+          currency: 'KES',
+          reason: 'Overpayment',
+          status: 'active',
+        }),
+      });
+    });
+
+    it('should support optional fields', async () => {
+      (mockPrismaService as any).credit_notes = {
+        create: jest.fn().mockResolvedValue({ id: 'cn-2' }),
+      };
+
+      await service.createCreditNote({
+        tenantId: 'tenant-1',
+        studentId: 's1',
+        amount: 50,
+        currency: 'USD',
+        reason: 'Refund',
+        refundId: 'ref-1',
+        notes: 'Manual refund',
+        expiresAt: new Date('2026-12-31'),
+      });
+
+      expect((mockPrismaService as any).credit_notes.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          refund_id: 'ref-1',
+          notes: 'Manual refund',
+          expires_at: new Date('2026-12-31'),
+        }),
+      });
+    });
+  });
+
+  describe('reconcilePayment — multi-invoice and partial matches', () => {
+    beforeEach(() => {
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockPrismaService));
+    });
+
+    it('should match across multiple invoices when amounts sum exactly', async () => {
+      mockPrismaService.payments.findFirst
+        .mockResolvedValueOnce({
+          id: 'pay-1', amount: 150, currency: 'USD', student_id: 's1', tenant_id: 'tenant-1',
+        })
+        // applyPaymentToInvoice calls (x2)
+        .mockResolvedValue({ id: 'pay-1', tenant_id: 'tenant-1' });
+
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        { id: 'inv-1', total_amount: 100, currency: 'USD' },
+        { id: 'inv-2', total_amount: 50, currency: 'USD' },
+      ]);
+      mockPrismaService.invoices.findFirst
+        .mockResolvedValueOnce({ id: 'inv-1', amount_paid: 0, total_amount: 100, tenant_id: 'tenant-1' })
+        .mockResolvedValueOnce({ id: 'inv-2', amount_paid: 0, total_amount: 50, tenant_id: 'tenant-1' });
+      mockPrismaService.invoices.update.mockResolvedValue({});
+      mockPrismaService.payments.update.mockResolvedValue({});
+
+      const result = await service.reconcilePayment('pay-1', 'tenant-1');
+
+      expect(result.status).toBe('matched');
+      expect(result.confidence).toBe(95);
+      expect(result.matched_invoices).toHaveLength(2);
+    });
+
+    it('should return no_match when payment has no student_id', async () => {
+      const txMock = {
+        payments: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'pay-1', amount: 50, currency: 'KES', student_id: null, tenant_id: 'tenant-1',
+          }),
+        },
+        invoices: {
+          findMany: jest.fn().mockResolvedValue([]),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(txMock));
+
+      const result = await service.reconcilePayment('pay-1', 'tenant-1');
+
+      expect(result.status).toBe('no_match');
+      expect(result.confidence).toBe(0);
+    });
+
+    it('should handle overpayment and create credit note', async () => {
+      mockPrismaService.payments.findFirst
+        .mockResolvedValueOnce({
+          id: 'pay-1', amount: 500, currency: 'KES', student_id: 's1', tenant_id: 'tenant-1',
+        })
+        .mockResolvedValue({ id: 'pay-1', tenant_id: 'tenant-1' });
+
+      // Candidate invoices that don't match exactly, and payment > all
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        { id: 'inv-1', total_amount: 300, currency: 'KES' },
+      ]);
+      mockPrismaService.invoices.findFirst.mockResolvedValue({
+        id: 'inv-1', amount_paid: 0, total_amount: 300, tenant_id: 'tenant-1',
+      });
+      mockPrismaService.invoices.update.mockResolvedValue({});
+      mockPrismaService.payments.update.mockResolvedValue({});
+      (mockPrismaService as any).credit_notes = {
+        create: jest.fn().mockResolvedValue({ id: 'cn-auto' }),
+      };
+
+      const result = await service.reconcilePayment('pay-1', 'tenant-1');
+
+      expect(result.status).toBe('overpayment');
+      expect(result.confidence).toBe(80);
+      expect(result.notes).toContain('200.00');
+      expect(result.notes).toContain('cn-auto');
+    });
+
+    it('should handle overpayment without student_id (no credit note)', async () => {
+      // Payment > smallest invoice, but no student_id — credit note not created
+      const txMock = {
+        payments: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'pay-1', amount: 500, currency: 'USD', student_id: null, tenant_id: 'tenant-1',
+          }),
+          update: jest.fn().mockResolvedValue({}),
+        },
+        invoices: {
+          // No candidates for null student_id
+          findMany: jest.fn().mockResolvedValue([]),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(txMock));
+
+      const result = await service.reconcilePayment('pay-1', 'tenant-1');
+
+      // null student_id → findCandidateInvoicesTx returns [] → no_match
+      expect(result.status).toBe('no_match');
     });
   });
 });

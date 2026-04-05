@@ -213,6 +213,398 @@ describe('ExamsService', () => {
     });
   });
 
+  describe('createTimetableEntry', () => {
+    it('should create a timetable entry with tenant_id', async () => {
+      const data = { exam_session_id: 'session-1', subject_id: 'subj-1', exam_date: new Date() };
+      const mockEntry = { id: 'entry-1', ...data, tenant_id: 'tenant-1' };
+      mockPrismaService.exam_timetable_entries.create.mockResolvedValue(mockEntry);
+
+      const result = await service.createTimetableEntry(data as any, 'tenant-1');
+
+      expect(result.tenant_id).toBe('tenant-1');
+      expect(mockPrismaService.exam_timetable_entries.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ tenant_id: 'tenant-1' }),
+        }),
+      );
+    });
+  });
+
+  describe('getTimetable', () => {
+    it('should return timetable entries with mapped counts', async () => {
+      mockPrismaService.exam_timetable_entries.findMany.mockResolvedValue([
+        {
+          id: 'entry-1',
+          subjects: { name: 'Math' },
+          grade_levels: { name: 'Grade 5' },
+          _count: { exam_seating: 30, invigilator_assignments: 2 },
+        },
+      ]);
+
+      const result = await service.getTimetable('session-1', 'tenant-1');
+
+      expect(result).toHaveLength(1);
+      expect(result[0].exam_seating).toEqual({ count: 30 });
+      expect(result[0].invigilator_assignments).toEqual({ count: 2 });
+    });
+
+    it('should return empty array when no entries exist', async () => {
+      mockPrismaService.exam_timetable_entries.findMany.mockResolvedValue([]);
+
+      const result = await service.getTimetable('session-1', 'tenant-1');
+
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('getSeating', () => {
+    it('should return seating arrangements for an entry', async () => {
+      const mockSeating = [
+        { id: 's-1', room: 'Room A', seat_number: '1', students: { id: 'stu-1', first_name: 'Alice' } },
+      ];
+      mockPrismaService.exam_seating.findMany.mockResolvedValue(mockSeating);
+
+      const result = await service.getSeating('entry-1', 'tenant-1');
+
+      expect(result).toHaveLength(1);
+      expect(mockPrismaService.exam_seating.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { exam_timetable_entry_id: 'entry-1', tenant_id: 'tenant-1' },
+        }),
+      );
+    });
+  });
+
+  describe('generateSeating', () => {
+    it('should throw BadRequestException when entry not found', async () => {
+      mockPrismaService.exam_timetable_entries.findUnique.mockResolvedValue(null);
+
+      await expect(
+        service.generateSeating({
+          exam_timetable_entry_id: 'entry-1',
+          student_ids: ['s1'],
+          rooms: [{ name: 'Room A', capacity: 30, rows: 5, columns: 6 }],
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should generate seating plan and return seating', async () => {
+      mockPrismaService.exam_timetable_entries.findUnique.mockResolvedValue({
+        id: 'entry-1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.exam_seating.createMany.mockResolvedValue({ count: 2 });
+      mockPrismaService.exam_seating.findMany.mockResolvedValue([
+        { id: 's-1', room: 'Room A', seat_number: '1' },
+        { id: 's-2', room: 'Room A', seat_number: '2' },
+      ]);
+
+      const result = await service.generateSeating({
+        exam_timetable_entry_id: 'entry-1',
+        student_ids: ['student-1', 'student-2'],
+        rooms: [{ name: 'Room A', capacity: 30, rows: 5, columns: 6 }],
+      });
+
+      expect(mockPrismaService.exam_seating.createMany).toHaveBeenCalledWith({
+        data: expect.arrayContaining([
+          expect.objectContaining({
+            student_id: 'student-1',
+            room: 'Room A',
+            seat_number: '1',
+            row_number: 1,
+            column_number: 1,
+          }),
+          expect.objectContaining({
+            student_id: 'student-2',
+            room: 'Room A',
+            seat_number: '2',
+            row_number: 1,
+            column_number: 2,
+          }),
+        ]),
+      });
+      expect(result).toHaveLength(2);
+    });
+
+    it('should distribute students across multiple rooms', async () => {
+      mockPrismaService.exam_timetable_entries.findUnique.mockResolvedValue({
+        id: 'entry-1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.exam_seating.createMany.mockResolvedValue({ count: 3 });
+      mockPrismaService.exam_seating.findMany.mockResolvedValue([]);
+
+      await service.generateSeating({
+        exam_timetable_entry_id: 'entry-1',
+        student_ids: ['s1', 's2', 's3'],
+        rooms: [
+          { name: 'Room A', capacity: 4, rows: 1, columns: 2 },
+          { name: 'Room B', capacity: 4, rows: 1, columns: 2 },
+        ],
+      });
+
+      const createData = mockPrismaService.exam_seating.createMany.mock.calls[0][0].data;
+      expect(createData).toHaveLength(3);
+      expect(createData[0].room).toBe('Room A');
+      expect(createData[1].room).toBe('Room A');
+      expect(createData[2].room).toBe('Room B');
+    });
+
+    it('should stop when all students are seated even if room capacity remains', async () => {
+      mockPrismaService.exam_timetable_entries.findUnique.mockResolvedValue({
+        id: 'entry-1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.exam_seating.createMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.exam_seating.findMany.mockResolvedValue([]);
+
+      await service.generateSeating({
+        exam_timetable_entry_id: 'entry-1',
+        student_ids: ['s1'],
+        rooms: [{ name: 'Room A', capacity: 100, rows: 10, columns: 10 }],
+      });
+
+      const createData = mockPrismaService.exam_seating.createMany.mock.calls[0][0].data;
+      expect(createData).toHaveLength(1);
+    });
+  });
+
+  describe('getStudentSeating', () => {
+    it('should return seating for a specific student in a session', async () => {
+      const mockSeating = [
+        {
+          id: 's-1',
+          room: 'Room A',
+          exam_timetable_entries: {
+            subjects: { name: 'Math' },
+            exam_sessions: { name: 'End of Term' },
+          },
+        },
+      ];
+      mockPrismaService.exam_seating.findMany.mockResolvedValue(mockSeating);
+
+      const result = await service.getStudentSeating('student-1', 'session-1', 'tenant-1');
+
+      expect(result).toHaveLength(1);
+      expect(mockPrismaService.exam_seating.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            student_id: 'student-1',
+            tenant_id: 'tenant-1',
+          }),
+        }),
+      );
+    });
+  });
+
+  describe('getInvigilatorAssignments', () => {
+    it('should return invigilator assignments for an entry', async () => {
+      const mockAssignments = [
+        { id: 'a-1', staff: { users: { first_name: 'John', last_name: 'Doe' } } },
+      ];
+      mockPrismaService.invigilator_assignments.findMany.mockResolvedValue(mockAssignments);
+
+      const result = await service.getInvigilatorAssignments('entry-1', 'tenant-1');
+
+      expect(result).toHaveLength(1);
+      expect(mockPrismaService.invigilator_assignments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { exam_timetable_entry_id: 'entry-1', tenant_id: 'tenant-1' },
+        }),
+      );
+    });
+  });
+
+  describe('getStaffSchedule', () => {
+    it('should return schedule for a staff member in a session', async () => {
+      const mockSchedule = [
+        { id: 'a-1', exam_timetable_entries: { subjects: { name: 'Math' } } },
+      ];
+      mockPrismaService.invigilator_assignments.findMany.mockResolvedValue(mockSchedule);
+
+      const result = await service.getStaffSchedule('staff-1', 'session-1', 'tenant-1');
+
+      expect(result).toHaveLength(1);
+      expect(mockPrismaService.invigilator_assignments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            staff_id: 'staff-1',
+            tenant_id: 'tenant-1',
+          }),
+        }),
+      );
+    });
+  });
+
+  describe('getTerms', () => {
+    it('should return terms for a tenant', async () => {
+      const mockTerms = [{ id: 't-1', name: 'Term 1', is_current: true, number: 1 }];
+      mockPrismaService.terms.findMany.mockResolvedValue(mockTerms);
+
+      const result = await service.getTerms('tenant-1');
+
+      expect(result).toEqual(mockTerms);
+      expect(mockPrismaService.terms.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1' },
+        }),
+      );
+    });
+  });
+
+  describe('getClasses', () => {
+    it('should return active classes for a tenant', async () => {
+      const mockClasses = [{ id: 'c-1', name: 'Form 1' }];
+      mockPrismaService.classes.findMany.mockResolvedValue(mockClasses);
+
+      const result = await service.getClasses('tenant-1');
+
+      expect(result).toEqual(mockClasses);
+      expect(mockPrismaService.classes.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1', is_active: true },
+        }),
+      );
+    });
+  });
+
+  describe('getSubjects', () => {
+    it('should return subjects for a tenant', async () => {
+      const mockSubjects = [{ id: 's-1', name: 'Mathematics' }];
+      mockPrismaService.subjects.findMany.mockResolvedValue(mockSubjects);
+
+      const result = await service.getSubjects('tenant-1');
+
+      expect(result).toEqual(mockSubjects);
+    });
+  });
+
+  describe('getClassSections', () => {
+    it('should return class sections for a tenant', async () => {
+      const mockSections = [{ id: 'cs-1', name: 'Section A' }];
+      mockPrismaService.class_sections.findMany.mockResolvedValue(mockSections);
+
+      const result = await service.getClassSections('tenant-1');
+
+      expect(result).toEqual(mockSections);
+    });
+  });
+
+  describe('getGradeCompleteness', () => {
+    it('should return empty array when no assessments exist', async () => {
+      mockPrismaService.assessments.findMany.mockResolvedValue([]);
+
+      const result = await service.getGradeCompleteness('tenant-1', 'term-1');
+
+      expect(result).toEqual([]);
+    });
+
+    it('should calculate completion rate correctly', async () => {
+      mockPrismaService.assessments.findMany.mockResolvedValue([
+        { id: 'a-1', name: 'Test 1', type: 'CAT' },
+      ]);
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { student_id: 'stu-1', subject_id: 'subj-1', assessment_id: 'a-1', class_section_id: 'cs-1', class_sections: { id: 'cs-1', name: 'Form 1A' }, subjects: { id: 'subj-1', name: 'Math' } },
+        { student_id: 'stu-2', subject_id: 'subj-1', assessment_id: 'a-1', class_section_id: 'cs-1', class_sections: { id: 'cs-1', name: 'Form 1A' }, subjects: { id: 'subj-1', name: 'Math' } },
+      ]);
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([
+        { student_id: 'stu-1', class_section_id: 'cs-1' },
+        { student_id: 'stu-2', class_section_id: 'cs-1' },
+        { student_id: 'stu-3', class_section_id: 'cs-1' },
+        { student_id: 'stu-4', class_section_id: 'cs-1' },
+      ]);
+
+      const result = await service.getGradeCompleteness('tenant-1', 'term-1');
+
+      expect(result).toHaveLength(1);
+      expect(result[0].graded_students).toBe(2);
+      expect(result[0].total_students).toBe(4);
+      expect(result[0].completion_rate).toBe(50);
+      expect(result[0].is_complete).toBe(false);
+    });
+
+    it('should mark as complete when all students graded', async () => {
+      mockPrismaService.assessments.findMany.mockResolvedValue([
+        { id: 'a-1', name: 'Test 1', type: 'CAT' },
+      ]);
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { student_id: 'stu-1', subject_id: 'subj-1', assessment_id: 'a-1', class_section_id: 'cs-1', class_sections: { id: 'cs-1', name: 'Form 1A' }, subjects: { id: 'subj-1', name: 'Math' } },
+      ]);
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([
+        { student_id: 'stu-1', class_section_id: 'cs-1' },
+      ]);
+
+      const result = await service.getGradeCompleteness('tenant-1', 'term-1');
+
+      expect(result[0].is_complete).toBe(true);
+      expect(result[0].completion_rate).toBe(100);
+    });
+
+    it('should handle multiple assessments and class-subject combos', async () => {
+      mockPrismaService.assessments.findMany.mockResolvedValue([
+        { id: 'a-1', name: 'Test 1', type: 'CAT' },
+        { id: 'a-2', name: 'Test 2', type: 'exam' },
+      ]);
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { student_id: 'stu-1', subject_id: 'subj-1', assessment_id: 'a-1', class_section_id: 'cs-1', class_sections: { id: 'cs-1', name: 'Form 1A' }, subjects: { id: 'subj-1', name: 'Math' } },
+        { student_id: 'stu-1', subject_id: 'subj-2', assessment_id: 'a-2', class_section_id: 'cs-1', class_sections: { id: 'cs-1', name: 'Form 1A' }, subjects: { id: 'subj-2', name: 'English' } },
+      ]);
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([
+        { student_id: 'stu-1', class_section_id: 'cs-1' },
+        { student_id: 'stu-2', class_section_id: 'cs-1' },
+      ]);
+
+      const result = await service.getGradeCompleteness('tenant-1', 'term-1');
+
+      expect(result.length).toBeGreaterThanOrEqual(1);
+    });
+  });
+
+  describe('getMissingGrades', () => {
+    it('should return students who have not been graded', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([
+        { student_id: 'stu-1', students: { id: 'stu-1', admission_number: 'ADM001', profiles: { full_name: 'Alice' } } },
+        { student_id: 'stu-2', students: { id: 'stu-2', admission_number: 'ADM002', profiles: { full_name: 'Bob' } } },
+        { student_id: 'stu-3', students: { id: 'stu-3', admission_number: 'ADM003', profiles: { full_name: 'Charlie' } } },
+      ]);
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { student_id: 'stu-1' },
+      ]);
+
+      const result = await service.getMissingGrades('tenant-1', 'a-1', 'subj-1', 'cs-1');
+
+      expect(result).toHaveLength(2);
+      expect(result[0].student_name).toBe('Bob');
+      expect(result[1].student_name).toBe('Charlie');
+    });
+
+    it('should return empty array when all students graded', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([
+        { student_id: 'stu-1', students: { id: 'stu-1', admission_number: 'ADM001', profiles: { full_name: 'Alice' } } },
+      ]);
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { student_id: 'stu-1' },
+      ]);
+
+      const result = await service.getMissingGrades('tenant-1', 'a-1', 'subj-1', 'cs-1');
+
+      expect(result).toHaveLength(0);
+    });
+
+    it('should handle missing profile gracefully', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([
+        { student_id: 'stu-1', students: { id: 'stu-1', admission_number: null, profiles: null } },
+      ]);
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+
+      const result = await service.getMissingGrades('tenant-1', 'a-1', 'subj-1', 'cs-1');
+
+      expect(result).toHaveLength(1);
+      expect(result[0].student_name).toBe('Unknown');
+      expect(result[0].admission_number).toBe('');
+    });
+  });
+
   describe('getExamReportStats', () => {
     it('should return null when no assessments exist', async () => {
       mockPrismaService.assessments.findMany.mockResolvedValue([]);
@@ -247,6 +639,139 @@ describe('ExamsService', () => {
       expect(result!.passed).toBe(3);
       expect(result!.failed).toBe(1);
       expect(result!.passRate).toBe(75);
+    });
+
+    it('should filter by classId and subjectId when provided', async () => {
+      mockPrismaService.assessments.findMany.mockResolvedValue([{ id: 'a-1', max_marks: 100 }]);
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { marks_obtained: 60, assessment_id: 'a-1' },
+      ]);
+
+      await service.getExamReportStats('tenant-1', 'term-1', 'class-1', 'subj-1');
+
+      expect(mockPrismaService.assessments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            class_section_id: 'class-1',
+            course_id: 'subj-1',
+          }),
+        }),
+      );
+    });
+
+    it('should calculate average, highest, and lowest scores', async () => {
+      mockPrismaService.assessments.findMany.mockResolvedValue([{ id: 'a-1', max_marks: 50 }]);
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { marks_obtained: 25, assessment_id: 'a-1' }, // 50%
+        { marks_obtained: 40, assessment_id: 'a-1' }, // 80%
+        { marks_obtained: 10, assessment_id: 'a-1' }, // 20%
+      ]);
+
+      const result = await service.getExamReportStats('tenant-1', 'term-1');
+
+      expect(result).not.toBeNull();
+      expect(result!.highestScore).toBe(80);
+      expect(result!.lowestScore).toBe(20);
+      expect(result!.averageScore).toBe(50);
+    });
+
+    it('should handle zero max_marks gracefully', async () => {
+      mockPrismaService.assessments.findMany.mockResolvedValue([{ id: 'a-1', max_marks: 0 }]);
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { marks_obtained: 10, assessment_id: 'a-1' },
+      ]);
+
+      const result = await service.getExamReportStats('tenant-1', 'term-1');
+
+      expect(result).not.toBeNull();
+      // With max_marks 0, falls back to 100; score = (10/100)*100 = 10
+      expect(result!.totalStudents).toBe(1);
+    });
+
+    it('should handle null marks_obtained', async () => {
+      mockPrismaService.assessments.findMany.mockResolvedValue([{ id: 'a-1', max_marks: 100 }]);
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { marks_obtained: null, assessment_id: 'a-1' },
+      ]);
+
+      const result = await service.getExamReportStats('tenant-1', 'term-1');
+
+      expect(result).not.toBeNull();
+      expect(result!.totalStudents).toBe(1);
+      expect(result!.averageScore).toBe(0);
+    });
+  });
+
+  describe('generatePdfReport', () => {
+    const mockTermsFindUnique = jest.fn();
+
+    beforeEach(() => {
+      // Add terms.findUnique to mock since generatePdfReport uses it
+      (mockPrismaService as any).terms.findUnique = mockTermsFindUnique;
+    });
+
+    it('should return null data when no assessments found', async () => {
+      mockTermsFindUnique.mockResolvedValue({ id: 'term-1', name: 'Term 1' });
+      mockPrismaService.assessments.findMany.mockResolvedValue([]);
+
+      const result = await service.generatePdfReport('tenant-1', 'term-1');
+
+      expect(result.data).toBeNull();
+      expect(result.message).toContain('No assessments found');
+    });
+
+    it('should generate a PDF report with statistics', async () => {
+      mockTermsFindUnique.mockResolvedValue({ id: 'term-1', name: 'Term 1' });
+      mockPrismaService.assessments.findMany.mockResolvedValue([
+        { id: 'a-1', name: 'Final Exam', type: 'exam', max_marks: 100 },
+      ]);
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        {
+          marks_obtained: 80,
+          assessment_id: 'a-1',
+          students: { id: 'stu-1', admission_number: 'ADM001', profiles: { full_name: 'Alice' } },
+          subjects: { id: 'subj-1', name: 'Math' },
+          assessments: { id: 'a-1', name: 'Final Exam', max_marks: 100 },
+        },
+      ]);
+
+      const result = await service.generatePdfReport('tenant-1', 'term-1');
+
+      expect(result.pdf).toBeDefined();
+      expect(result.contentType).toBe('application/pdf');
+      expect(result.filename).toContain('exam-report-Term 1');
+      expect(result.statistics).not.toBeNull();
+      expect(result.statistics!.totalStudents).toBe(1);
+    });
+
+    it('should handle missing term gracefully in PDF report', async () => {
+      mockTermsFindUnique.mockResolvedValue(null);
+      mockPrismaService.assessments.findMany.mockResolvedValue([
+        { id: 'a-1', name: 'Test', type: 'exam', max_marks: 100 },
+      ]);
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+
+      const result = await service.generatePdfReport('tenant-1', 'term-1');
+
+      expect(result.pdf).toBeDefined();
+      expect(result.filename).toContain('unknown');
+      expect(result.statistics).toBeNull();
+    });
+
+    it('should filter by classId and courseId when provided', async () => {
+      mockTermsFindUnique.mockResolvedValue({ id: 'term-1', name: 'Term 1' });
+      mockPrismaService.assessments.findMany.mockResolvedValue([]);
+
+      await service.generatePdfReport('tenant-1', 'term-1', 'class-1', 'course-1');
+
+      expect(mockPrismaService.assessments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            class_section_id: 'class-1',
+            course_id: 'course-1',
+          }),
+        }),
+      );
     });
   });
 });

@@ -22,4 +22,7 @@ describe('CreateAssetCategoryDto', () => {
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
   });
+
+  it('should validate TransferAssetsDto', async () => { const { plainToInstance } = require('class-transformer'); const { validate } = require('class-validator'); const { TransferAssetsDto } = require('./assets.dto'); const dto = plainToInstance(TransferAssetsDto, { transfers: [] }); const errors = await validate(dto); expect(errors).toHaveLength(0); });
+
 });

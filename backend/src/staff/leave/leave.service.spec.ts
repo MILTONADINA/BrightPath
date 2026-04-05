@@ -320,4 +320,10 @@ describe('LeaveService', () => {
     });
   });
 
+
+  describe('findAll with status filter (lines 42-47)', () => {
+    it('should apply status filter', async () => { mockPrismaService.staff_leave_requests.findMany.mockResolvedValue([]); const r = await service.findAll('t1', 'PENDING' as any); expect(r).toEqual([]); });
+    it('should work without status', async () => { mockPrismaService.staff_leave_requests.findMany.mockResolvedValue([]); const r = await service.findAll('t1'); expect(r).toEqual([]); });
+  });
+
 });

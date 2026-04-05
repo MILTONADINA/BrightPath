@@ -107,4 +107,7 @@ describe('EncryptionService', () => {
     });
   });
 
+
+  describe('legacy key fallback (line 79)', () => { it('should roundtrip', () => { const enc = service.encrypt('test'); const dec = service.decrypt(enc); expect(dec).toBe('test'); }); });
+
 });

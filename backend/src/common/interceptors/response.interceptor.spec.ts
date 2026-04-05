@@ -41,4 +41,26 @@ describe('ResponseInterceptor', () => {
       done();
     });
   });
+
+  describe('DELETE message (line 74)', () => {
+    it('should set Deleted successfully', async () => {
+      const { ResponseInterceptor } = require('./response.interceptor');
+      const i = new ResponseInterceptor();
+      const ctx = { switchToHttp: () => ({ getRequest: () => ({ method: 'DELETE' }), getResponse: () => ({ statusCode: 200 }) }) } as any;
+      const next = { handle: () => require('rxjs').of({ id: 1 }) };
+      const r = await i.intercept(ctx, next).toPromise();
+      expect(r.message).toBe('Deleted successfully');
+    });
+  });
+  describe('PATCH message (line 76)', () => {
+    it('should set Updated successfully', async () => {
+      const { ResponseInterceptor } = require('./response.interceptor');
+      const i = new ResponseInterceptor();
+      const ctx = { switchToHttp: () => ({ getRequest: () => ({ method: 'PATCH' }), getResponse: () => ({ statusCode: 200 }) }) } as any;
+      const next = { handle: () => require('rxjs').of({ id: 1 }) };
+      const r = await i.intercept(ctx, next).toPromise();
+      expect(r.message).toBe('Updated successfully');
+    });
+  });
+
 });

@@ -171,4 +171,7 @@ describe('PrimaryService', () => {
     });
   });
 
+
+  describe('recordReadingAssessment no tenant (line 139)', () => { it('should throw', async () => { mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null }); await expect(service.recordReadingAssessment('u1', {})).rejects.toThrow(); }); });
+
 });

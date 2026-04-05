@@ -634,4 +634,48 @@ describe('SecondaryService', () => {
       await expect(service.withdrawSubjectCombination(userId, { registration_id: 'r1' } as any)).rejects.toThrow(ForbiddenException);
     });
   });
+
+  // ── Coverage: all 6 no-tenant paths ──
+  describe('getSubjectCombinations — no tenant (line 45)', () => {
+    it('should throw ForbiddenException', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      await expect(service.getSubjectCombinations('user-1')).rejects.toThrow();
+    });
+  });
+
+  describe('getPrefectBoard — no tenant (line 85)', () => {
+    it('should throw ForbiddenException', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      await expect(service.getPrefectBoard('user-1')).rejects.toThrow();
+    });
+  });
+
+  describe('removePrefect — no tenant (line 127)', () => {
+    it('should throw ForbiddenException', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      await expect(service.removePrefect('user-1', 'p1')).rejects.toThrow();
+    });
+  });
+
+  describe('assignPrefectDuty — no tenant (line 152)', () => {
+    it('should throw ForbiddenException', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      await expect(service.assignPrefectDuty('user-1', {} as any)).rejects.toThrow();
+    });
+  });
+
+  describe('getUniversityApplications — no tenant (line 178)', () => {
+    it('should throw ForbiddenException', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      await expect(service.getUniversityApplications('user-1')).rejects.toThrow();
+    });
+  });
+
+  describe('createUniversityApplication — no tenant (line 203)', () => {
+    it('should throw ForbiddenException', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      await expect(service.createUniversityApplication('user-1', {} as any)).rejects.toThrow();
+    });
+  });
+
 });

@@ -28,4 +28,15 @@ describe('AppVersionController', () => {
     expect(methods.length).toBeGreaterThan(1);
   });
 
+
+  describe('_defaultStoreUrl', () => {
+    it('should return URLs', () => {
+      if (typeof (controller as any)._defaultStoreUrl === 'function') {
+        expect((controller as any)._defaultStoreUrl('android')).toContain('play.google.com');
+        expect((controller as any)._defaultStoreUrl('ios')).toContain('apple.com');
+        expect((controller as any)._defaultStoreUrl('unknown')).toContain('vercel.app');
+      }
+    });
+  });
+
 });

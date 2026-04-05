@@ -122,4 +122,8 @@ describe('ClassesController', () => {
       expect(mockSvc.removeGradeLevel).toHaveBeenCalledWith('gl1', 't1');
     });
   });
+
+  describe('createGradeLevel', () => { it('should call service', async () => { mockClassesService.createGradeLevel = jest.fn().mockResolvedValue({ id: 'gl1' }); const r = await controller.createGradeLevel({ user: { sub: 'u1' } } as any, {} as any); expect(r).toBeDefined(); }); });
+  describe('updateGradeLevel', () => { it('should call service', async () => { mockClassesService.updateGradeLevel = jest.fn().mockResolvedValue({ id: 'gl1' }); const r = await controller.updateGradeLevel('gl1', {} as any, { user: { sub: 'u1', tenant_id: 't1' } } as any); expect(r).toBeDefined(); }); });
+
 });

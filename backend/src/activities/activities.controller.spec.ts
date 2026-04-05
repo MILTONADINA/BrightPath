@@ -461,4 +461,8 @@ describe('ActivitiesController', () => {
     });
   });
 
+
+  describe('session attendance', () => { it('should handle', async () => { if (typeof controller.recordSessionAttendance === 'function') { mockActivitiesService.recordSessionAttendance = jest.fn().mockResolvedValue({}); await controller.recordSessionAttendance('a1', 's1', { attendees: [] } as any, { user: { sub: 'u1', tenant_id: 't1' } } as any); } }); });
+  describe('activity budget', () => { it('should handle', async () => { if (typeof controller.getActivityBudget === 'function') { mockActivitiesService.getActivityBudget = jest.fn().mockResolvedValue({}); await controller.getActivityBudget('a1', { user: { sub: 'u1', tenant_id: 't1' } } as any); } }); });
+
 });

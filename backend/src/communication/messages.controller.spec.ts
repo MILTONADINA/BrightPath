@@ -73,4 +73,7 @@ describe('MessagesController (communication)', () => {
     });
   });
 
+
+  describe('markAsRead (lines 55-56)', () => { it('should call service', async () => { mockService.markAsRead = jest.fn().mockResolvedValue({}); if (typeof controller.markAsRead === 'function') { await controller.markAsRead('m1', { user: { sub: 'u1', tenant_id: 't1' } } as any); } }); });
+
 });

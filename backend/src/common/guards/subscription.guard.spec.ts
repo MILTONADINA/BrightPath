@@ -413,4 +413,66 @@ describe('SubscriptionGuard', () => {
       expect(guard).toBeDefined();
     });
   });
+
+  // ── Coverage: getCached memory expiry + setCached Redis/memory + eviction ──
+  describe('getCached — memory cache expired entry (line 210)', () => {
+    it('should delete expired memory cache entry and return null', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      redis.isAvailable.mockReturnValue(false);
+      redis.get.mockResolvedValue(null);
+
+      // First call: populate memory cache
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'active', current_period_end: new Date(Date.now() + 86400000),
+      });
+      const ctx1 = mockExecutionContext({ user: { tenant_id: 'expired-tenant' } });
+      await guard.canActivate(ctx1);
+
+      // Advance time past TTL (300s)
+      const realNow = Date.now;
+      Date.now = () => realNow() + 301_000;
+
+      // Second call: memory cache entry should be expired
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'active', current_period_end: new Date(realNow() + 86400000),
+      });
+      const ctx2 = mockExecutionContext({ user: { tenant_id: 'expired-tenant' } });
+      const result = await guard.canActivate(ctx2);
+      expect(result).toBe(true);
+
+      Date.now = realNow;
+    });
+  });
+
+  describe('setCached — Redis available then fallback (lines 222-224)', () => {
+    it('should use Redis set when available and return early', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      redis.isAvailable.mockReturnValue(true);
+      redis.get.mockResolvedValue(null);
+      redis.set.mockResolvedValue(undefined);
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'active', current_period_end: new Date(Date.now() + 86400000),
+      });
+
+      const ctx = mockExecutionContext({ user: { tenant_id: 'redis-set-tenant' } });
+      const result = await guard.canActivate(ctx);
+      expect(result).toBe(true);
+      expect(redis.set).toHaveBeenCalled();
+    });
+
+    it('should fall through to memory cache when Redis set throws', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      redis.isAvailable.mockReturnValue(true);
+      redis.get.mockResolvedValue(null);
+      redis.set.mockRejectedValue(new Error('Redis write fail'));
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'active', current_period_end: new Date(Date.now() + 86400000),
+      });
+
+      const ctx = mockExecutionContext({ user: { tenant_id: 'redis-fail-set' } });
+      const result = await guard.canActivate(ctx);
+      expect(result).toBe(true);
+    });
+  });
+
 });

@@ -196,7 +196,7 @@ describe('Regression Tests - All Features', () => {
 
   describe('Offline Features', () => {
     it('should still support offline storage', async () => {
-      const offlineStorage = await import('@/lib/offlineStorage');
+      const offlineStorage = await import('@/lib/offline/offlineStorage');
       // Check that offlineStorage module exists and has functions
       expect(offlineStorage).toBeDefined();
       expect(typeof offlineStorage).toBe('object');

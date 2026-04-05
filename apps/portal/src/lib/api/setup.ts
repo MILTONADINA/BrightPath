@@ -113,7 +113,7 @@ export const setupService = {
    */
   async waitForTenantSetup(_userId: string): Promise<void> {
     let retries = 0;
-    const maxRetries = 25;
+    const maxRetries = 50;
     while (retries < maxRetries) {
       const { data: profileCheck } = await backendApi.get('/onboarding/profile-status');
 
@@ -121,7 +121,7 @@ export const setupService = {
         return;
       }
 
-      await new Promise((resolve) => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 400));
       retries++;
     }
     throw new Error("Timeout waiting for tenant setup");

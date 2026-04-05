@@ -41,6 +41,7 @@ import {
   SharedResourcesDashboard,
   StaffLeaveManagement,
   HouseManagement, ClinicManagement,
+  MarkAttendance,
 } from "./shared.routes.imports";
 
 export const sharedRoutes: RouteObject[] = [
@@ -186,6 +187,7 @@ export const sharedRoutes: RouteObject[] = [
 
   // Attendance
   rbacRoute("/attendance/tracker", AttendanceTracker),
+  rbacRoute("/attendance/mark/:classId", MarkAttendance),
   rbacRoute("/attendance/stats", AttendanceStatsDashboard),
 
   // Academic

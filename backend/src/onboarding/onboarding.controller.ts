@@ -153,6 +153,13 @@ export class OnboardingController {
         return { success: false, error: 'Invitation has expired' };
       }
 
+      // Verify the authenticated user's email matches the invitation
+      const userEmail = user.email?.toLowerCase();
+      const invitationEmail = invitation.email?.toLowerCase();
+      if (invitationEmail && userEmail && invitationEmail !== userEmail) {
+        return { success: false, error: 'This invitation was sent to a different email address' };
+      }
+
       // Execute all operations in a transaction
       await this.prisma.$transaction(async (tx) => {
         // 1. Mark invitation as accepted

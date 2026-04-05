@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException, BadRequestException } from '@nestjs/common';
 import { AuthController } from './auth.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecurityService } from '../security/security.service';
@@ -7,12 +8,27 @@ import { RolesGuard } from './roles.guard';
 
 describe('AuthController', () => {
   let controller: AuthController;
+  let mockPrisma: Record<string, jest.Mock>;
+
+  const createMockPrisma = () => ({
+    $queryRaw: jest.fn(),
+    $executeRaw: jest.fn(),
+    profiles: {
+      findUnique: jest.fn(),
+    },
+  });
+
+  const mockReq = (overrides?: Partial<{ sub: string; tenant_id: string }>) => ({
+    user: { sub: 'user-1', tenant_id: 'tenant-1', ...overrides },
+  });
 
   beforeEach(async () => {
+    mockPrisma = createMockPrisma() as any;
+
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AuthController],
       providers: [
-        { provide: PrismaService, useValue: {} },
+        { provide: PrismaService, useValue: mockPrisma },
         { provide: SecurityService, useValue: {} },
       ],
     })
@@ -25,7 +41,621 @@ describe('AuthController', () => {
     controller = module.get<AuthController>(AuthController);
   });
 
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  // ============ PERMISSIONS ============
+
+  describe('checkPermission', () => {
+    it('should allow admin roles any action', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
+
+      const result = await controller.checkPermission(mockReq() as any, {
+        action: 'delete.students',
+      });
+
+      expect(result.allowed).toBe(true);
+      expect(result.roles).toEqual(['admin']);
+    });
+
+    it('should allow teacher roles for teacher-specific actions', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'teacher' }]);
+
+      const result = await controller.checkPermission(mockReq() as any, {
+        action: 'read.grades',
+      });
+
+      expect(result.allowed).toBe(true);
+    });
+
+    it('should deny teacher roles for non-teacher actions', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'teacher' }]);
+
+      const result = await controller.checkPermission(mockReq() as any, {
+        action: 'delete.tenants',
+      });
+
+      expect(result.allowed).toBe(false);
+    });
+
+    it('should deny unknown roles', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'student' }]);
+
+      const result = await controller.checkPermission(mockReq() as any, {
+        action: 'read.grades',
+      });
+
+      expect(result.allowed).toBe(false);
+    });
+
+    it('should use provided userId over req.user.sub', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
+
+      await controller.checkPermission(mockReq() as any, {
+        action: 'read.grades',
+        userId: 'other-user',
+      });
+
+      // The raw query should use 'other-user'
+      expect(mockPrisma.$queryRaw).toHaveBeenCalled();
+    });
+
+    it('should return allowed false on error', async () => {
+      mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
+
+      const result = await controller.checkPermission(mockReq() as any, {
+        action: 'read.grades',
+      });
+
+      expect(result.allowed).toBe(false);
+      expect(result.roles).toEqual([]);
+    });
+  });
+
+  // ============ ROLES ============
+
+  describe('getCurrentUserRoles', () => {
+    it('should return roles for the current user', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'admin' }, { role: 'teacher' }]);
+
+      const result = await controller.getCurrentUserRoles(mockReq() as any);
+
+      expect(result.roles).toEqual(['admin', 'teacher']);
+    });
+
+    it('should return empty roles on error', async () => {
+      mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
+
+      const result = await controller.getCurrentUserRoles(mockReq() as any);
+
+      expect(result.roles).toEqual([]);
+    });
+  });
+
+  // ============ DEV ASSIGN ROLE ============
+
+  describe('devAssignRole', () => {
+    const originalEnv = process.env.NODE_ENV;
+
+    afterEach(() => {
+      process.env.NODE_ENV = originalEnv;
+    });
+
+    it('should reject in production environment', async () => {
+      process.env.NODE_ENV = 'production';
+
+      const result = await controller.devAssignRole(mockReq() as any, { role: 'admin' });
+
+      expect(result.success).toBe(false);
+      expect(result.error).toContain('Not available');
+    });
+
+    it('should block platform_admin role assignment', async () => {
+      process.env.NODE_ENV = 'development';
+
+      await expect(
+        controller.devAssignRole(mockReq() as any, { role: 'platform_admin' }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should block super_admin role assignment', async () => {
+      process.env.NODE_ENV = 'development';
+
+      await expect(
+        controller.devAssignRole(mockReq() as any, { role: 'super_admin' }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should block vendor role assignment', async () => {
+      process.env.NODE_ENV = 'development';
+
+      await expect(
+        controller.devAssignRole(mockReq() as any, { role: 'vendor' }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should throw for invalid role', async () => {
+      process.env.NODE_ENV = 'development';
+
+      await expect(
+        controller.devAssignRole(mockReq() as any, { role: 'not_a_real_role' }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should return existing roles if user already has a role', async () => {
+      process.env.NODE_ENV = 'development';
+      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'teacher' }]);
+
+      const result = await controller.devAssignRole(mockReq() as any, { role: 'admin' });
+
+      expect(result.success).toBe(true);
+      expect(result.roles).toEqual(['teacher']);
+      expect(result.message).toBe('Role already assigned');
+    });
+
+    it('should assign role and audit log in dev environment', async () => {
+      process.env.NODE_ENV = 'development';
+      mockPrisma.$queryRaw.mockResolvedValue([]); // no existing roles
+      mockPrisma.$executeRaw.mockResolvedValue(1);
+
+      const result = await controller.devAssignRole(mockReq() as any, { role: 'admin' });
+
+      expect(result.success).toBe(true);
+      expect(result.roles).toEqual(['admin']);
+      expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(2); // insert role + audit log
+    });
+
+    it('should default to admin role when none provided', async () => {
+      process.env.NODE_ENV = 'test';
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+      mockPrisma.$executeRaw.mockResolvedValue(1);
+
+      const result = await controller.devAssignRole(mockReq() as any, {});
+
+      expect(result.success).toBe(true);
+      expect(result.roles).toEqual(['admin']);
+    });
+
+    it('should not fail role assignment if audit log fails', async () => {
+      process.env.NODE_ENV = 'development';
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+      mockPrisma.$executeRaw
+        .mockResolvedValueOnce(1) // role insert succeeds
+        .mockRejectedValueOnce(new Error('Audit log table missing')); // audit fails
+
+      const result = await controller.devAssignRole(mockReq() as any, { role: 'admin' });
+
+      expect(result.success).toBe(true);
+    });
+
+    it('should return error on unexpected failure', async () => {
+      process.env.NODE_ENV = 'development';
+      mockPrisma.$queryRaw.mockRejectedValue(new Error('Connection lost'));
+
+      const result = await controller.devAssignRole(mockReq() as any, { role: 'admin' });
+
+      expect(result.success).toBe(false);
+      expect(result.error).toBeDefined();
+    });
+  });
+
+  // ============ IDENTITY ============
+
+  describe('getIdentityById', () => {
+    it('should return identity for user', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ id: 'id-1', username: 'alice' }]);
+
+      const result = await controller.getIdentityById('user-1');
+
+      expect(result).toEqual({ id: 'id-1', username: 'alice' });
+    });
+
+    it('should return null when not found', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+
+      const result = await controller.getIdentityById('user-1');
+
+      expect(result).toBeNull();
+    });
+
+    it('should return null on error', async () => {
+      mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
+
+      const result = await controller.getIdentityById('user-1');
+
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('getIdentityByUsername', () => {
+    it('should return identity by username', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ id: 'id-1', user_id: 'u-1', username: 'alice' }]);
+
+      const result = await controller.getIdentityByUsername('alice');
+
+      expect(result).toEqual({ id: 'id-1', user_id: 'u-1', username: 'alice' });
+    });
+
+    it('should return null on error', async () => {
+      mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
+
+      const result = await controller.getIdentityByUsername('alice');
+
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('setUsername', () => {
+    it('should set username successfully', async () => {
+      mockPrisma.$executeRaw.mockResolvedValue(1);
+
+      const result = await controller.setUsername(mockReq() as any, {
+        username: 'Alice_Test',
+      });
+
+      expect(result.success).toBe(true);
+    });
+
+    it('should return failure on error', async () => {
+      mockPrisma.$executeRaw.mockRejectedValue(new Error('Conflict'));
+
+      const result = await controller.setUsername(mockReq() as any, {
+        username: 'Alice',
+      });
+
+      expect(result.success).toBe(false);
+    });
+  });
+
+  describe('triggerReauth', () => {
+    it('should return success message', () => {
+      const result = controller.triggerReauth('user-1');
+
+      expect(result.success).toBe(true);
+      expect(result.message).toContain('Re-authentication');
+    });
+  });
+
+  // ============ USERNAME ============
+
+  describe('checkUsernameExists', () => {
+    it('should return exists true when username found', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ id: 'id-1' }]);
+
+      const result = await controller.checkUsernameExists('alice');
+
+      expect(result.exists).toBe(true);
+    });
+
+    it('should return exists false when not found', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+
+      const result = await controller.checkUsernameExists('alice');
+
+      expect(result.exists).toBe(false);
+    });
+
+    it('should return exists false on error', async () => {
+      mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
+
+      const result = await controller.checkUsernameExists('alice');
+
+      expect(result.exists).toBe(false);
+    });
+  });
+
+  describe('validateUsername', () => {
+    it('should reject invalid format (too short)', async () => {
+      const result = await controller.validateUsername({ username: 'ab' } as any);
+
+      expect(result.valid).toBe(false);
+      expect(result.available).toBe(false);
+      expect(result.error).toContain('3-20 characters');
+    });
+
+    it('should reject invalid format (special chars)', async () => {
+      const result = await controller.validateUsername({ username: 'user@name!' } as any);
+
+      expect(result.valid).toBe(false);
+    });
+
+    it('should return valid and available for new username', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+
+      const result = await controller.validateUsername({ username: 'alice_123' } as any);
+
+      expect(result.valid).toBe(true);
+      expect(result.available).toBe(true);
+      expect(result.error).toBeNull();
+    });
+
+    it('should return valid but not available for taken username', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ id: 'id-1' }]);
+
+      const result = await controller.validateUsername({ username: 'alice_123' } as any);
+
+      expect(result.valid).toBe(true);
+      expect(result.available).toBe(false);
+      expect(result.error).toContain('already taken');
+    });
+
+    it('should return failure on DB error', async () => {
+      mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
+
+      const result = await controller.validateUsername({ username: 'valid_name' } as any);
+
+      expect(result.valid).toBe(false);
+      expect(result.error).toContain('Validation check failed');
+    });
+  });
+
+  describe('lookupEmailByUsername', () => {
+    it('should always return same response regardless of whether username exists', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ email: 'test@example.com' }]);
+
+      const result = await controller.lookupEmailByUsername({ username: 'alice' });
+
+      expect(result.message).toContain('If this username exists');
+    });
+
+    it('should return same response when username does not exist', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+
+      const result = await controller.lookupEmailByUsername({ username: 'nonexistent' });
+
+      expect(result.message).toContain('If this username exists');
+    });
+
+    it('should return same response on DB error', async () => {
+      mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
+
+      const result = await controller.lookupEmailByUsername({ username: 'alice' });
+
+      expect(result.message).toContain('If this username exists');
+    });
+  });
+
+  // ============ SESSION SETTINGS ============
+
+  describe('updateSessionSettings', () => {
+    it('should throw ForbiddenException on tenant mismatch', async () => {
+      (mockPrisma as any).profiles.findUnique.mockResolvedValue({ tenant_id: 'other-tenant' });
+
+      await expect(
+        controller.updateSessionSettings(mockReq() as any, { session_timeout_minutes: 30 } as any),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('should throw ForbiddenException when profile not found', async () => {
+      (mockPrisma as any).profiles.findUnique.mockResolvedValue(null);
+
+      await expect(
+        controller.updateSessionSettings(mockReq() as any, { session_timeout_minutes: 30 } as any),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('should update settings successfully when tenant matches', async () => {
+      (mockPrisma as any).profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrisma.$executeRaw.mockResolvedValue(1);
+
+      const result = await controller.updateSessionSettings(mockReq() as any, {
+        session_timeout_minutes: 60,
+      } as any);
+
+      expect(result.success).toBe(true);
+      expect(result.settings).toEqual({ session_timeout_minutes: 60 });
+    });
+
+    it('should return failure when upsert fails', async () => {
+      (mockPrisma as any).profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrisma.$executeRaw.mockRejectedValue(new Error('DB error'));
+
+      const result = await controller.updateSessionSettings(mockReq() as any, {
+        session_timeout_minutes: 60,
+      } as any);
+
+      expect(result.success).toBe(false);
+    });
+
+    it('should return failure when tenant check has unexpected error', async () => {
+      (mockPrisma as any).profiles.findUnique.mockRejectedValue(new Error('Connection lost'));
+
+      const result = await controller.updateSessionSettings(mockReq() as any, {
+        session_timeout_minutes: 60,
+      } as any);
+
+      expect(result.success).toBe(false);
+      expect((result as any).error).toContain('Failed to validate tenant');
+    });
+  });
+
+  // ============ IMPERSONATION ============
+
+  describe('startImpersonation', () => {
+    it('should throw ForbiddenException when target is from different tenant', async () => {
+      (mockPrisma as any).profiles.findUnique.mockResolvedValue({ tenant_id: 'other-tenant' });
+
+      await expect(
+        controller.startImpersonation(mockReq() as any, {
+          targetUserId: 'target-1',
+          reason: 'debugging',
+        }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('should throw ForbiddenException when target profile not found', async () => {
+      (mockPrisma as any).profiles.findUnique.mockResolvedValue(null);
+
+      await expect(
+        controller.startImpersonation(mockReq() as any, {
+          targetUserId: 'target-1',
+          reason: 'debugging',
+        }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('should block role escalation (target has equal authority)', async () => {
+      (mockPrisma as any).profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrisma.$queryRaw
+        .mockResolvedValueOnce([{ role: 'admin' }])   // impersonator roles
+        .mockResolvedValueOnce([{ role: 'admin' }]);   // target roles (same level)
+
+      await expect(
+        controller.startImpersonation(mockReq() as any, {
+          targetUserId: 'target-1',
+          reason: 'debugging',
+        }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('should block role escalation (target has higher authority)', async () => {
+      (mockPrisma as any).profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrisma.$queryRaw
+        .mockResolvedValueOnce([{ role: 'admin' }])          // impersonator
+        .mockResolvedValueOnce([{ role: 'platform_admin' }]); // target (higher)
+
+      await expect(
+        controller.startImpersonation(mockReq() as any, {
+          targetUserId: 'target-1',
+          reason: 'debugging',
+        }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('should succeed when impersonating lower-authority user', async () => {
+      (mockPrisma as any).profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrisma.$queryRaw
+        .mockResolvedValueOnce([{ role: 'admin' }])     // impersonator
+        .mockResolvedValueOnce([{ role: 'teacher' }])    // target (lower)
+        .mockResolvedValueOnce([{ id: 'session-123' }]); // INSERT RETURNING id
+
+      const result = await controller.startImpersonation(mockReq() as any, {
+        targetUserId: 'target-1',
+        reason: 'debugging',
+      });
+
+      expect(result.session).toBeDefined();
+      expect((result as any).session.id).toBe('session-123');
+      expect((result as any).token).toBe('impersonation_session-123');
+      expect((result as any).session.expires_at).toBeInstanceOf(Date);
+    });
+
+    it('should return error on unexpected failure', async () => {
+      (mockPrisma as any).profiles.findUnique.mockRejectedValue(new Error('DB error'));
+
+      const result = await controller.startImpersonation(mockReq() as any, {
+        targetUserId: 'target-1',
+        reason: 'debugging',
+      });
+
+      expect((result as any).error).toContain('Failed to start impersonation');
+    });
+  });
+
+  describe('endImpersonation', () => {
+    it('should return error when session already expired', async () => {
+      const pastDate = new Date(Date.now() - 1000);
+      mockPrisma.$queryRaw.mockResolvedValue([{ expires_at: pastDate, ended_at: null }]);
+
+      const result = await controller.endImpersonation('session-1', {});
+
+      expect(result.success).toBe(false);
+      expect(result.error).toContain('expired');
+    });
+
+    it('should return error when session already ended', async () => {
+      const futureDate = new Date(Date.now() + 60000);
+      mockPrisma.$queryRaw.mockResolvedValue([{ expires_at: futureDate, ended_at: new Date() }]);
+
+      const result = await controller.endImpersonation('session-1', {});
+
+      expect(result.success).toBe(false);
+      expect(result.error).toContain('already ended');
+    });
+
+    it('should end session successfully', async () => {
+      const futureDate = new Date(Date.now() + 60000);
+      mockPrisma.$queryRaw.mockResolvedValue([{ expires_at: futureDate, ended_at: null }]);
+      mockPrisma.$executeRaw.mockResolvedValue(1);
+
+      const result = await controller.endImpersonation('session-1', {});
+
+      expect(result.success).toBe(true);
+    });
+
+    it('should return failure on DB error', async () => {
+      mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
+
+      const result = await controller.endImpersonation('session-1', {});
+
+      expect(result.success).toBe(false);
+    });
+  });
+
+  describe('logImpersonationAction', () => {
+    it('should throw ForbiddenException when session not found', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+
+      await expect(
+        controller.logImpersonationAction('session-1', { action: 'view.profile' }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('should throw ForbiddenException when session already ended', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{
+        expires_at: new Date(Date.now() + 60000),
+        ended_at: new Date(),
+      }]);
+
+      await expect(
+        controller.logImpersonationAction('session-1', { action: 'view.profile' }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('should throw ForbiddenException when session expired', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{
+        expires_at: new Date(Date.now() - 1000),
+        ended_at: null,
+      }]);
+
+      await expect(
+        controller.logImpersonationAction('session-1', { action: 'view.profile' }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('should log action successfully for active session', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{
+        expires_at: new Date(Date.now() + 60000),
+        ended_at: null,
+      }]);
+      mockPrisma.$executeRaw.mockResolvedValue(1);
+
+      const result = await controller.logImpersonationAction('session-1', {
+        action: 'view.profile',
+        details: 'Viewed student profile',
+      });
+
+      expect(result.success).toBe(true);
+    });
+
+    it('should return failure on DB error during logging', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{
+        expires_at: new Date(Date.now() + 60000),
+        ended_at: null,
+      }]);
+      mockPrisma.$executeRaw.mockRejectedValue(new Error('DB error'));
+
+      const result = await controller.logImpersonationAction('session-1', {
+        action: 'view.profile',
+      });
+
+      expect(result.success).toBe(false);
+      expect((result as any).error).toContain('Failed to log');
+    });
   });
 });

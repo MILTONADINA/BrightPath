@@ -120,9 +120,20 @@ import { setupSchema } from "./acceptInvitationSchema";
         password: password,
       });
 
-      // Redirect to dashboard
+      // Redirect based on invitation role
+      const role = invitation!.role?.toLowerCase();
+      let redirectPath = "/dashboard";
+      if (role === "admin" || role === "school_admin" || role === "owner") {
+        redirectPath = "/admin/dashboard";
+      } else if (role === "teacher") {
+        redirectPath = "/teacher/home";
+      } else if (role === "student") {
+        redirectPath = "/student/home";
+      } else if (role === "parent") {
+        redirectPath = "/parent/home";
+      }
       setTimeout(() => {
-        navigate("/");
+        navigate(redirectPath);
       }, 1000);
     } catch (err: unknown) {
       const { prodConsole } = await import("@/lib/production-logger");

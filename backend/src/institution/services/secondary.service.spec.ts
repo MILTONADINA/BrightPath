@@ -12,7 +12,7 @@ describe('SecondaryService', () => {
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
     subject_combinations: { findMany: jest.fn(), create: jest.fn() },
-    prefect_board: { findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn(), delete: jest.fn() },
+    prefect_board: { findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn() },
     prefect_duty_roster: { findMany: jest.fn(), create: jest.fn() },
     university_applications: { findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn(), update: jest.fn() },
     career_assessments: { findMany: jest.fn(), create: jest.fn() },
@@ -81,10 +81,11 @@ describe('SecondaryService', () => {
     );
   });
 
-  it('removePrefect verifies tenant ownership', async () => {
+  it('removePrefect deactivates the prefect record', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
-    mockPrisma.prefect_board.findFirst.mockResolvedValue(null);
-    await expect(service.removePrefect(userId, 'nonexistent')).rejects.toThrow();
+    mockPrisma.prefect_board.update.mockResolvedValue({ id: 'pb-1', is_active: false });
+    const result = await service.removePrefect(userId, 'pb-1');
+    expect(result.is_active).toBe(false);
   });
 
   it('getCareerAssessments scopes to tenant', async () => {
@@ -94,5 +95,504 @@ describe('SecondaryService', () => {
     expect(mockPrisma.career_assessments.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: expect.objectContaining({ tenant_id: tenantId }) })
     );
+  });
+
+  // ====================================================================
+  // Subject Combinations — additional coverage
+  // ====================================================================
+
+  describe('createSubjectCombination', () => {
+    it('maps all DTO fields into the create payload', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.subject_combinations.create.mockResolvedValue({ id: 'sc-1' });
+
+      const dto = {
+        combination_code: 'SCI-A',
+        combination_name: 'Science Track A',
+        stream: 'Science',
+        subjects: ['physics', 'chemistry', 'biology'],
+        requirements: 'B+ in KCPE Science',
+        career_paths: 'Medicine, Engineering',
+        max_capacity: 40,
+      };
+
+      await service.createSubjectCombination(userId, dto as any);
+
+      expect(mockPrisma.subject_combinations.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: tenantId,
+          combination_code: 'SCI-A',
+          combination_name: 'Science Track A',
+          stream: 'Science',
+          subjects: ['physics', 'chemistry', 'biology'],
+          requirements: 'B+ in KCPE Science',
+          career_paths: 'Medicine, Engineering',
+          max_capacity: 40,
+        }),
+      });
+    });
+
+    it('defaults optional fields to null', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.subject_combinations.create.mockResolvedValue({ id: 'sc-2' });
+
+      const dto = {
+        combination_code: 'ART-A',
+        combination_name: 'Arts Track',
+        subjects: ['history', 'geography'],
+      };
+
+      await service.createSubjectCombination(userId, dto as any);
+
+      expect(mockPrisma.subject_combinations.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          stream: null,
+          requirements: null,
+          career_paths: null,
+          max_capacity: null,
+        }),
+      });
+    });
+
+    it('throws ForbiddenException when profile has no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ id: userId, tenant_id: null });
+      await expect(
+        service.createSubjectCombination(userId, { combination_code: 'X', combination_name: 'X', subjects: [] } as any),
+      ).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('getSubjectCombinations', () => {
+    it('orders by combination_name ascending and takes 100', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.subject_combinations.findMany.mockResolvedValue([]);
+
+      await service.getSubjectCombinations(userId);
+
+      expect(mockPrisma.subject_combinations.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          orderBy: { combination_name: 'asc' },
+          take: 100,
+        }),
+      );
+    });
+  });
+
+  // ====================================================================
+  // Prefect Board — additional coverage
+  // ====================================================================
+
+  describe('appointPrefect', () => {
+    it('creates a prefect with active academic year', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' });
+      mockPrisma.prefect_board.create.mockResolvedValue({ id: 'pb-1' });
+
+      const dto = { student_id: 'stu-1', position: 'Head Prefect', appointment_date: '2026-01-15' };
+      const result = await service.appointPrefect(userId, dto as any);
+
+      expect(result.id).toBe('pb-1');
+      expect(mockPrisma.prefect_board.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: tenantId,
+          student_id: 'stu-1',
+          position: 'Head Prefect',
+          academic_year_id: 'ay-1',
+          is_active: true,
+        }),
+      });
+    });
+
+    it('throws NotFoundException when no active academic year exists', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.academic_years.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.appointPrefect(userId, { student_id: 'stu-1', position: 'Head Prefect' } as any),
+      ).rejects.toThrow('No active academic year found');
+    });
+
+    it('throws ForbiddenException when profile has no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ id: userId, tenant_id: null });
+      await expect(
+        service.appointPrefect(userId, { student_id: 's1', position: 'P' } as any),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('uses current date when no appointment_date provided', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' });
+      mockPrisma.prefect_board.create.mockResolvedValue({ id: 'pb-2' });
+
+      await service.appointPrefect(userId, { student_id: 'stu-1', position: 'Deputy' } as any);
+
+      const callArgs = mockPrisma.prefect_board.create.mock.calls[0][0];
+      expect(callArgs.data.appointed_date).toBeInstanceOf(Date);
+    });
+  });
+
+  describe('removePrefect', () => {
+    it('sets is_active to false and sets end_date', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.prefect_board.update.mockResolvedValue({ id: 'pb-1', is_active: false });
+
+      const result = await service.removePrefect(userId, 'pb-1');
+
+      expect(result.is_active).toBe(false);
+      expect(mockPrisma.prefect_board.update).toHaveBeenCalledWith({
+        where: { id: 'pb-1' },
+        data: expect.objectContaining({ is_active: false, end_date: expect.any(Date) }),
+      });
+    });
+  });
+
+  describe('getPrefectDutyRoster', () => {
+    it('scopes to tenant and orders by duty_date desc', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.prefect_duty_roster.findMany.mockResolvedValue([]);
+
+      await service.getPrefectDutyRoster(userId);
+
+      expect(mockPrisma.prefect_duty_roster.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: tenantId },
+          orderBy: { duty_date: 'desc' },
+          take: 100,
+        }),
+      );
+    });
+
+    it('throws ForbiddenException without tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ id: userId, tenant_id: null });
+      await expect(service.getPrefectDutyRoster(userId)).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('assignPrefectDuty', () => {
+    it('creates a duty assignment scoped to tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.prefect_duty_roster.create.mockResolvedValue({ id: 'duty-1' });
+
+      const dto = { prefect_id: 'pb-1', duty_date: '2026-02-01', duty: 'Assembly', shift: 'Morning', notes: 'Main Hall' };
+      await service.assignPrefectDuty(userId, dto as any);
+
+      expect(mockPrisma.prefect_duty_roster.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: tenantId,
+          prefect_id: 'pb-1',
+          duty_type: 'Assembly',
+          time_slot: 'Morning',
+          location: 'Main Hall',
+        }),
+      });
+    });
+
+    it('defaults shift and notes to null when not provided', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.prefect_duty_roster.create.mockResolvedValue({ id: 'duty-2' });
+
+      await service.assignPrefectDuty(userId, { prefect_id: 'pb-1', duty_date: '2026-02-01', duty: 'Gate' } as any);
+
+      expect(mockPrisma.prefect_duty_roster.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ time_slot: null, location: null }),
+      });
+    });
+  });
+
+  // ====================================================================
+  // University Applications — additional coverage
+  // ====================================================================
+
+  describe('getUniversityApplications', () => {
+    it('filters by studentId when provided', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.university_applications.findMany.mockResolvedValue([]);
+
+      await service.getUniversityApplications(userId, 'stu-1');
+
+      expect(mockPrisma.university_applications.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ tenant_id: tenantId, student_id: 'stu-1' }),
+        }),
+      );
+    });
+
+    it('filters by status when not "All"', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.university_applications.findMany.mockResolvedValue([]);
+
+      await service.getUniversityApplications(userId, undefined, 'accepted');
+
+      expect(mockPrisma.university_applications.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ status: 'accepted' }),
+        }),
+      );
+    });
+
+    it('does not add status filter when status is "All"', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.university_applications.findMany.mockResolvedValue([]);
+
+      await service.getUniversityApplications(userId, undefined, 'All');
+
+      const callWhere = mockPrisma.university_applications.findMany.mock.calls[0][0].where;
+      expect(callWhere.status).toBeUndefined();
+    });
+  });
+
+  describe('createUniversityApplication', () => {
+    it('creates application with counselor when staff exists', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrisma.university_applications.create.mockResolvedValue({ id: 'ua-1' });
+
+      await service.createUniversityApplication(userId, {
+        university_name: 'University of Nairobi',
+        course: 'Medicine',
+        student_id: 'stu-1',
+        status: 'pending',
+      } as any);
+
+      expect(mockPrisma.university_applications.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: tenantId,
+          university_name: 'University of Nairobi',
+          program_applied: 'Medicine',
+          student_id: 'stu-1',
+          counselor_id: 'staff-1',
+        }),
+      });
+    });
+
+    it('defaults course to "General" and student_id to userId when not provided', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.staff.findFirst.mockResolvedValue(null);
+      mockPrisma.university_applications.create.mockResolvedValue({ id: 'ua-2' });
+
+      await service.createUniversityApplication(userId, {
+        university_name: 'Kenyatta University',
+      } as any);
+
+      expect(mockPrisma.university_applications.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          program_applied: 'General',
+          student_id: userId,
+          counselor_id: null,
+        }),
+      });
+    });
+  });
+
+  describe('updateUniversityApplication', () => {
+    it('updates status and notes', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.university_applications.update.mockResolvedValue({ id: 'ua-1', status: 'accepted' });
+
+      const result = await service.updateUniversityApplication(userId, 'ua-1', {
+        status: 'accepted',
+        notes: 'Congratulations!',
+      } as any);
+
+      expect(result.status).toBe('accepted');
+      expect(mockPrisma.university_applications.update).toHaveBeenCalledWith({
+        where: { id: 'ua-1' },
+        data: { status: 'accepted', notes: 'Congratulations!' },
+      });
+    });
+
+    it('throws ForbiddenException without tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ id: userId, tenant_id: null });
+      await expect(
+        service.updateUniversityApplication(userId, 'ua-1', { status: 'rejected' } as any),
+      ).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  // ====================================================================
+  // Career Assessments — additional coverage
+  // ====================================================================
+
+  describe('createCareerAssessment', () => {
+    it('creates assessment with parsed results and recommendations', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.career_assessments.create.mockResolvedValue({ id: 'ca-1' });
+
+      await service.createCareerAssessment(userId, {
+        student_id: 'stu-1',
+        assessment_type: 'aptitude',
+        results: '{"score":85}',
+        recommendations: 'Engineering',
+        assessment_date: '2026-03-01',
+      } as any);
+
+      expect(mockPrisma.career_assessments.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: tenantId,
+          student_id: 'stu-1',
+          assessment_type: 'aptitude',
+          results: { score: 85 },
+          recommended_careers: ['Engineering'],
+        }),
+      });
+    });
+
+    it('defaults results to {} and recommendations to [] when not provided', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.career_assessments.create.mockResolvedValue({ id: 'ca-2' });
+
+      await service.createCareerAssessment(userId, {
+        student_id: 'stu-1',
+        assessment_type: 'interest',
+      } as any);
+
+      expect(mockPrisma.career_assessments.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          results: {},
+          recommended_careers: [],
+        }),
+      });
+    });
+  });
+
+  // ====================================================================
+  // Student Subject Registrations (Course Registration)
+  // ====================================================================
+
+  describe('getStudentSubjectRegistrations', () => {
+    it('scopes to tenant and uses provided studentId', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_subject_combinations.findMany.mockResolvedValue([]);
+
+      await service.getStudentSubjectRegistrations(userId, 'stu-1');
+
+      expect(mockPrisma.student_subject_combinations.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: tenantId, student_id: 'stu-1' },
+        }),
+      );
+    });
+
+    it('defaults studentId to userId when not provided', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_subject_combinations.findMany.mockResolvedValue([]);
+
+      await service.getStudentSubjectRegistrations(userId);
+
+      expect(mockPrisma.student_subject_combinations.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: tenantId, student_id: userId },
+        }),
+      );
+    });
+  });
+
+  describe('registerSubjectCombination', () => {
+    it('registers successfully when no existing registration', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' });
+      mockPrisma.student_subject_combinations.findFirst.mockResolvedValue(null);
+      mockPrisma.student_subject_combinations.create.mockResolvedValue({ id: 'ssc-1' });
+
+      const result = await service.registerSubjectCombination(userId, {
+        combination_id: 'combo-1',
+        student_id: 'stu-1',
+      } as any);
+
+      expect(result.id).toBe('ssc-1');
+      expect(mockPrisma.student_subject_combinations.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            tenant_id: tenantId,
+            student_id: 'stu-1',
+            combination_id: 'combo-1',
+            academic_year_id: 'ay-1',
+            status: 'active',
+          }),
+        }),
+      );
+    });
+
+    it('throws ConflictException when already registered', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_subject_combinations.findFirst.mockResolvedValue({ id: 'existing-1' });
+
+      await expect(
+        service.registerSubjectCombination(userId, { combination_id: 'combo-1' } as any),
+      ).rejects.toThrow('Student is already registered for this combination');
+    });
+
+    it('uses provided academic_year_id instead of looking up active year', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_subject_combinations.findFirst.mockResolvedValue(null);
+      mockPrisma.student_subject_combinations.create.mockResolvedValue({ id: 'ssc-2' });
+
+      await service.registerSubjectCombination(userId, {
+        combination_id: 'combo-1',
+        academic_year_id: 'custom-ay',
+      } as any);
+
+      expect(mockPrisma.academic_years.findFirst).not.toHaveBeenCalled();
+      expect(mockPrisma.student_subject_combinations.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ academic_year_id: 'custom-ay' }),
+        }),
+      );
+    });
+  });
+
+  describe('withdrawSubjectCombination', () => {
+    it('withdraws an existing registration', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_subject_combinations.findFirst.mockResolvedValue({ id: 'reg-1', tenant_id: tenantId });
+      mockPrisma.student_subject_combinations.update.mockResolvedValue({ id: 'reg-1', status: 'withdrawn' });
+
+      const result = await service.withdrawSubjectCombination(userId, {
+        registration_id: 'reg-1',
+        reason: 'Changed mind',
+      } as any);
+
+      expect(result.status).toBe('withdrawn');
+      expect(mockPrisma.student_subject_combinations.update).toHaveBeenCalledWith({
+        where: { id: 'reg-1' },
+        data: expect.objectContaining({
+          status: 'withdrawn',
+          change_reason: 'Changed mind',
+        }),
+      });
+    });
+
+    it('throws NotFoundException when registration does not exist', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_subject_combinations.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.withdrawSubjectCombination(userId, { registration_id: 'nonexistent' } as any),
+      ).rejects.toThrow('Registration not found');
+    });
+
+    it('defaults reason to "Withdrawn by user" when not provided', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_subject_combinations.findFirst.mockResolvedValue({ id: 'reg-2', tenant_id: tenantId });
+      mockPrisma.student_subject_combinations.update.mockResolvedValue({ id: 'reg-2', status: 'withdrawn' });
+
+      await service.withdrawSubjectCombination(userId, { registration_id: 'reg-2' } as any);
+
+      expect(mockPrisma.student_subject_combinations.update).toHaveBeenCalledWith({
+        where: { id: 'reg-2' },
+        data: expect.objectContaining({ change_reason: 'Withdrawn by user' }),
+      });
+    });
+  });
+
+  // ====================================================================
+  // Stubbed methods — getFormRankings
+  // ====================================================================
+
+  describe('getFormRankings', () => {
+    it('returns an empty array (stubbed)', () => {
+      const result = service.getFormRankings('user-1', 4, 'A', 1, 'ay-1');
+      expect(result).toEqual([]);
+    });
   });
 });

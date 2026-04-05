@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException } from '@nestjs/common';
 import { FinanceController } from './finance.controller';
 import { FeeStructuresService } from './finance/fee-structures.service';
 import { InvoicesService } from './finance/invoices.service';
@@ -12,16 +13,70 @@ import { RolesGuard } from './auth/roles.guard';
 describe('FinanceController', () => {
   let controller: FinanceController;
 
+  const mockFeeService = {
+    create: jest.fn(),
+    findAll: jest.fn(),
+    findOne: jest.fn(),
+    update: jest.fn(),
+    remove: jest.fn(),
+  };
+
+  const mockInvoiceService = {
+    create: jest.fn(),
+    findAll: jest.fn(),
+    findOne: jest.fn(),
+    findRecent: jest.fn(),
+    findUnpaid: jest.fn(),
+    update: jest.fn(),
+    getStats: jest.fn(),
+  };
+
+  const mockPaymentService = {
+    create: jest.fn(),
+    findAll: jest.fn(),
+    findOne: jest.fn(),
+    findRecent: jest.fn(),
+    findUnmatched: jest.fn(),
+    reconcile: jest.fn(),
+    verifyReceiptUniqueness: jest.fn(),
+    createPaymentPlan: jest.fn(),
+  };
+
+  const mockReconciliationService = {
+    getHistory: jest.fn(),
+    applyPaymentToInvoice: jest.fn(),
+    autoMatchAll: jest.fn(),
+  };
+
+  const mockRefundsService = {
+    create: jest.fn(),
+    findAll: jest.fn(),
+    findOne: jest.fn(),
+    approve: jest.fn(),
+    reject: jest.fn(),
+    process: jest.fn(),
+    softDelete: jest.fn(),
+  };
+
+  const mockPrisma = {
+    profiles: { findUnique: jest.fn() },
+    invoices: { findMany: jest.fn() },
+    payments: { findMany: jest.fn() },
+  };
+
+  const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+  const mockReqNoTenant = { user: { sub: 'user-1', tenant_id: '' } } as any;
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [FinanceController],
       providers: [
-        { provide: FeeStructuresService, useValue: {} },
-        { provide: InvoicesService, useValue: {} },
-        { provide: PaymentsService, useValue: {} },
-        { provide: ReconciliationService, useValue: {} },
-        { provide: RefundsService, useValue: {} },
-        { provide: PrismaService, useValue: {} },
+        { provide: FeeStructuresService, useValue: mockFeeService },
+        { provide: InvoicesService, useValue: mockInvoiceService },
+        { provide: PaymentsService, useValue: mockPaymentService },
+        { provide: ReconciliationService, useValue: mockReconciliationService },
+        { provide: RefundsService, useValue: mockRefundsService },
+        { provide: PrismaService, useValue: mockPrisma },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -33,7 +88,367 @@ describe('FinanceController', () => {
     controller = module.get<FinanceController>(FinanceController);
   });
 
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  // ── Fee Structures ──────────────────────────────────────────────────
+
+  describe('createFeeStructure', () => {
+    it('should call feeService.create with user sub and dto', () => {
+      const dto = { name: 'Term 1 Fees', amount: 5000 } as any;
+      mockFeeService.create.mockResolvedValue({ id: 'fs-1' });
+      const result = controller.createFeeStructure(mockReq, dto);
+      expect(mockFeeService.create).toHaveBeenCalledWith('user-1', expect.objectContaining({ name: 'Term 1 Fees' }));
+      return expect(result).resolves.toEqual({ id: 'fs-1' });
+    });
+  });
+
+  describe('findAllFeeStructures', () => {
+    it('should call feeService.findAll with user sub and optional filters', () => {
+      mockFeeService.findAll.mockResolvedValue([]);
+      const result = controller.findAllFeeStructures(mockReq, {} as any, 'ay-1', 'gl-1');
+      expect(mockFeeService.findAll).toHaveBeenCalledWith('user-1', 'ay-1', 'gl-1');
+      return expect(result).resolves.toEqual([]);
+    });
+  });
+
+  describe('findOneFeeStructure', () => {
+    it('should call feeService.findOne with user sub and id', () => {
+      mockFeeService.findOne.mockResolvedValue({ id: 'fs-1' });
+      const result = controller.findOneFeeStructure(mockReq, 'fs-1');
+      expect(mockFeeService.findOne).toHaveBeenCalledWith('user-1', 'fs-1');
+      return expect(result).resolves.toEqual({ id: 'fs-1' });
+    });
+  });
+
+  describe('updateFeeStructure', () => {
+    it('should call feeService.update with user sub, id, and dto', () => {
+      const dto = { amount: 6000 } as any;
+      mockFeeService.update.mockResolvedValue({ id: 'fs-1', amount: 6000 });
+      const result = controller.updateFeeStructure(mockReq, 'fs-1', dto);
+      expect(mockFeeService.update).toHaveBeenCalledWith('user-1', 'fs-1', expect.objectContaining({ amount: 6000 }));
+      return expect(result).resolves.toEqual({ id: 'fs-1', amount: 6000 });
+    });
+  });
+
+  describe('removeFeeStructure', () => {
+    it('should call feeService.remove with user sub and id', () => {
+      mockFeeService.remove.mockResolvedValue({ deleted: true });
+      const result = controller.removeFeeStructure(mockReq, 'fs-1');
+      expect(mockFeeService.remove).toHaveBeenCalledWith('user-1', 'fs-1');
+      return expect(result).resolves.toEqual({ deleted: true });
+    });
+  });
+
+  // ── Invoices ────────────────────────────────────────────────────────
+
+  describe('createInvoice', () => {
+    it('should call invoiceService.create with user sub and dto', () => {
+      const dto = { student_id: 's-1', items: [] } as any;
+      mockInvoiceService.create.mockResolvedValue({ id: 'inv-1' });
+      const result = controller.createInvoice(mockReq, dto);
+      expect(mockInvoiceService.create).toHaveBeenCalledWith('user-1', dto);
+      return expect(result).resolves.toEqual({ id: 'inv-1' });
+    });
+  });
+
+  describe('findAllInvoices', () => {
+    it('should call invoiceService.findAll with user sub and filters', () => {
+      mockInvoiceService.findAll.mockResolvedValue([]);
+      const result = controller.findAllInvoices(mockReq, {} as any, 's-1', 'paid');
+      expect(mockInvoiceService.findAll).toHaveBeenCalledWith('user-1', 's-1', 'paid');
+      return expect(result).resolves.toEqual([]);
+    });
+  });
+
+  describe('getRecentInvoices', () => {
+    it('should call invoiceService.findRecent with default limit', () => {
+      mockInvoiceService.findRecent.mockResolvedValue([]);
+      const result = controller.getRecentInvoices(mockReq, undefined);
+      expect(mockInvoiceService.findRecent).toHaveBeenCalledWith('user-1', 10);
+      return expect(result).resolves.toEqual([]);
+    });
+
+    it('should call invoiceService.findRecent with custom limit', () => {
+      mockInvoiceService.findRecent.mockResolvedValue([]);
+      const result = controller.getRecentInvoices(mockReq, 5);
+      expect(mockInvoiceService.findRecent).toHaveBeenCalledWith('user-1', 5);
+      return expect(result).resolves.toEqual([]);
+    });
+  });
+
+  describe('getUnpaidInvoices', () => {
+    it('should call invoiceService.findUnpaid with user sub', () => {
+      mockInvoiceService.findUnpaid.mockResolvedValue([]);
+      const result = controller.getUnpaidInvoices(mockReq);
+      expect(mockInvoiceService.findUnpaid).toHaveBeenCalledWith('user-1');
+      return expect(result).resolves.toEqual([]);
+    });
+  });
+
+  describe('findOneInvoice', () => {
+    it('should call invoiceService.findOne with user sub and id', () => {
+      mockInvoiceService.findOne.mockResolvedValue({ id: 'inv-1' });
+      const result = controller.findOneInvoice(mockReq, 'inv-1');
+      expect(mockInvoiceService.findOne).toHaveBeenCalledWith('user-1', 'inv-1');
+      return expect(result).resolves.toEqual({ id: 'inv-1' });
+    });
+  });
+
+  describe('updateInvoice', () => {
+    it('should call invoiceService.update with user sub, id, and dto', () => {
+      const dto = { status: 'paid' } as any;
+      mockInvoiceService.update.mockResolvedValue({ id: 'inv-1', status: 'paid' });
+      const result = controller.updateInvoice(mockReq, 'inv-1', dto);
+      expect(mockInvoiceService.update).toHaveBeenCalledWith('user-1', 'inv-1', expect.objectContaining({ status: 'paid' }));
+      return expect(result).resolves.toEqual({ id: 'inv-1', status: 'paid' });
+    });
+  });
+
+  describe('getStats', () => {
+    it('should call invoiceService.getStats with user sub', () => {
+      mockInvoiceService.getStats.mockResolvedValue({ total: 100 });
+      const result = controller.getStats(mockReq);
+      expect(mockInvoiceService.getStats).toHaveBeenCalledWith('user-1');
+      return expect(result).resolves.toEqual({ total: 100 });
+    });
+  });
+
+  describe('getSummary', () => {
+    it('should call invoiceService.getStats (alias)', () => {
+      mockInvoiceService.getStats.mockResolvedValue({ total: 200 });
+      const result = controller.getSummary(mockReq);
+      expect(mockInvoiceService.getStats).toHaveBeenCalledWith('user-1');
+      return expect(result).resolves.toEqual({ total: 200 });
+    });
+  });
+
+  // ── Payments ────────────────────────────────────────────────────────
+
+  describe('createPayment', () => {
+    it('should call paymentService.create with user sub and dto', () => {
+      const dto = { amount: 1000, student_id: 's-1' } as any;
+      mockPaymentService.create.mockResolvedValue({ id: 'pay-1' });
+      const result = controller.createPayment(mockReq, dto);
+      expect(mockPaymentService.create).toHaveBeenCalledWith('user-1', expect.objectContaining({ amount: 1000 }));
+      return expect(result).resolves.toEqual({ id: 'pay-1' });
+    });
+  });
+
+  describe('reconcilePayment', () => {
+    it('should call paymentService.reconcile with user sub, id, and receipt number', () => {
+      const dto = { receiptNumber: 'REC-001' } as any;
+      mockPaymentService.reconcile.mockResolvedValue({ reconciled: true });
+      const result = controller.reconcilePayment(mockReq, 'pay-1', dto);
+      expect(mockPaymentService.reconcile).toHaveBeenCalledWith('user-1', 'pay-1', 'REC-001');
+      return expect(result).resolves.toEqual({ reconciled: true });
+    });
+  });
+
+  describe('findAllPayments', () => {
+    it('should call paymentService.findAll with user sub and filters', () => {
+      mockPaymentService.findAll.mockResolvedValue([]);
+      const result = controller.findAllPayments(mockReq, {} as any, 's-1', 'completed', 'mpesa');
+      expect(mockPaymentService.findAll).toHaveBeenCalledWith('user-1', 's-1', 'completed', 'mpesa');
+      return expect(result).resolves.toEqual([]);
+    });
+  });
+
+  describe('getRecentPayments', () => {
+    it('should call paymentService.findRecent with default limit', () => {
+      mockPaymentService.findRecent.mockResolvedValue([]);
+      const result = controller.getRecentPayments(mockReq, undefined);
+      expect(mockPaymentService.findRecent).toHaveBeenCalledWith('user-1', 10);
+      return expect(result).resolves.toEqual([]);
+    });
+  });
+
+  describe('getUnmatchedPayments', () => {
+    it('should call paymentService.findUnmatched with user sub', () => {
+      mockPaymentService.findUnmatched.mockResolvedValue([]);
+      const result = controller.getUnmatchedPayments(mockReq);
+      expect(mockPaymentService.findUnmatched).toHaveBeenCalledWith('user-1');
+      return expect(result).resolves.toEqual([]);
+    });
+  });
+
+  describe('findOnePayment', () => {
+    it('should call paymentService.findOne with user sub and id', () => {
+      mockPaymentService.findOne.mockResolvedValue({ id: 'pay-1' });
+      const result = controller.findOnePayment(mockReq, 'pay-1');
+      expect(mockPaymentService.findOne).toHaveBeenCalledWith('user-1', 'pay-1');
+      return expect(result).resolves.toEqual({ id: 'pay-1' });
+    });
+  });
+
+  // ── Reconciliation ──────────────────────────────────────────────────
+
+  describe('getReconciliationHistory', () => {
+    it('should call reconciliationService.getHistory with tenant_id and limit', () => {
+      mockReconciliationService.getHistory.mockResolvedValue([]);
+      const result = controller.getReconciliationHistory(mockReq, 20);
+      expect(mockReconciliationService.getHistory).toHaveBeenCalledWith('tenant-1', 20);
+      return expect(result).resolves.toEqual([]);
+    });
+
+    it('should default limit to 50', () => {
+      mockReconciliationService.getHistory.mockResolvedValue([]);
+      controller.getReconciliationHistory(mockReq, undefined);
+      expect(mockReconciliationService.getHistory).toHaveBeenCalledWith('tenant-1', 50);
+    });
+  });
+
+  describe('reconcilePaymentManual', () => {
+    it('should call reconciliationService.applyPaymentToInvoice', () => {
+      const dto = { paymentId: 'pay-1', invoiceId: 'inv-1', amount: 500 } as any;
+      mockReconciliationService.applyPaymentToInvoice.mockResolvedValue({ success: true });
+      const result = controller.reconcilePaymentManual(mockReq, dto);
+      expect(mockReconciliationService.applyPaymentToInvoice).toHaveBeenCalledWith('pay-1', 'inv-1', 500, 'tenant-1');
+      return expect(result).resolves.toEqual({ success: true });
+    });
+  });
+
+  describe('autoMatchPayments', () => {
+    it('should call reconciliationService.autoMatchAll with tenant_id', () => {
+      mockReconciliationService.autoMatchAll.mockResolvedValue({ matched: 5 });
+      const result = controller.autoMatchPayments(mockReq);
+      expect(mockReconciliationService.autoMatchAll).toHaveBeenCalledWith('tenant-1');
+      return expect(result).resolves.toEqual({ matched: 5 });
+    });
+  });
+
+  // ── Student Financial Summary ───────────────────────────────────────
+
+  describe('getStudentFinancialSummary', () => {
+    it('should return invoices, payments, and computed summary', async () => {
+      mockInvoiceService.findAll.mockResolvedValue([{ total_amount: 1000 }, { total_amount: 500 }]);
+      mockPaymentService.findAll.mockResolvedValue([{ amount: 800 }]);
+
+      const result = await controller.getStudentFinancialSummary(mockReq, 'student-1');
+      expect(mockInvoiceService.findAll).toHaveBeenCalledWith('user-1', 'student-1');
+      expect(mockPaymentService.findAll).toHaveBeenCalledWith('user-1', 'student-1');
+      expect(result.summary).toEqual({ totalInvoiced: 1500, totalPaid: 800, balance: 700 });
+    });
+  });
+
+  // ── Verify Receipt ──────────────────────────────────────────────────
+
+  describe('verifyReceiptUniqueness', () => {
+    it('should call paymentService.verifyReceiptUniqueness and return result', async () => {
+      mockPaymentService.verifyReceiptUniqueness.mockResolvedValue(true);
+      const dto = { receipt_number: 'REC-001' } as any;
+      const result = await controller.verifyReceiptUniqueness(dto, mockReq);
+      expect(mockPaymentService.verifyReceiptUniqueness).toHaveBeenCalledWith('REC-001', 'tenant-1');
+      expect(result).toEqual({ unique: true });
+    });
+  });
+
+  // ── Payment Plans ───────────────────────────────────────────────────
+
+  describe('createPaymentPlan', () => {
+    it('should call paymentService.createPaymentPlan with tenant_id and dto', async () => {
+      const dto = { invoice_id: 'inv-1', installments: 3 } as any;
+      mockPaymentService.createPaymentPlan.mockResolvedValue({ id: 'pp-1' });
+      const result = await controller.createPaymentPlan(dto, mockReq);
+      expect(mockPaymentService.createPaymentPlan).toHaveBeenCalledWith('tenant-1', dto);
+      expect(result).toEqual({ id: 'pp-1' });
+    });
+  });
+
+  // ── Refunds ─────────────────────────────────────────────────────────
+
+  describe('createRefund', () => {
+    it('should call refundsService.create with tenant_id, user sub, and dto', async () => {
+      const dto = { payment_id: 'pay-1', amount: 200, reason: 'Overpaid' } as any;
+      mockRefundsService.create.mockResolvedValue({ id: 'ref-1' });
+      const result = await controller.createRefund(mockReq, dto);
+      expect(mockRefundsService.create).toHaveBeenCalledWith('tenant-1', 'user-1', dto);
+      expect(result).toEqual({ id: 'ref-1' });
+    });
+
+    it('should throw BadRequestException when tenant_id is empty', async () => {
+      const dto = { payment_id: 'pay-1' } as any;
+      await expect(controller.createRefund(mockReqNoTenant, dto)).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe('findAllRefunds', () => {
+    it('should call refundsService.findAll with tenant_id and pagination', async () => {
+      mockRefundsService.findAll.mockResolvedValue([]);
+      const pagination = { page: 2, limit: 10 } as any;
+      const result = await controller.findAllRefunds(mockReq, pagination, 'pending');
+      expect(mockRefundsService.findAll).toHaveBeenCalledWith('tenant-1', {
+        status: 'pending',
+        skip: 10,
+        take: 10,
+      });
+      expect(result).toEqual([]);
+    });
+
+    it('should use default pagination when not provided', async () => {
+      mockRefundsService.findAll.mockResolvedValue([]);
+      const pagination = {} as any;
+      await controller.findAllRefunds(mockReq, pagination, undefined);
+      expect(mockRefundsService.findAll).toHaveBeenCalledWith('tenant-1', {
+        status: undefined,
+        skip: 0,
+        take: 25,
+      });
+    });
+  });
+
+  describe('findOneRefund', () => {
+    it('should call refundsService.findOne with id and tenant_id', async () => {
+      mockRefundsService.findOne.mockResolvedValue({ id: 'ref-1' });
+      const result = await controller.findOneRefund(mockReq, 'ref-1');
+      expect(mockRefundsService.findOne).toHaveBeenCalledWith('ref-1', 'tenant-1');
+      expect(result).toEqual({ id: 'ref-1' });
+    });
+  });
+
+  describe('approveRefund', () => {
+    it('should call refundsService.approve with id, tenant_id, and user sub', async () => {
+      mockRefundsService.approve.mockResolvedValue({ status: 'approved' });
+      const result = await controller.approveRefund(mockReq, 'ref-1', {} as any);
+      expect(mockRefundsService.approve).toHaveBeenCalledWith('ref-1', 'tenant-1', 'user-1');
+      expect(result).toEqual({ status: 'approved' });
+    });
+  });
+
+  describe('rejectRefund', () => {
+    it('should call refundsService.reject with id, tenant_id, user sub, and notes', async () => {
+      const dto = { notes: 'Invalid claim' } as any;
+      mockRefundsService.reject.mockResolvedValue({ status: 'rejected' });
+      const result = await controller.rejectRefund(mockReq, 'ref-1', dto);
+      expect(mockRefundsService.reject).toHaveBeenCalledWith('ref-1', 'tenant-1', 'user-1', 'Invalid claim');
+      expect(result).toEqual({ status: 'rejected' });
+    });
+  });
+
+  describe('processRefund', () => {
+    it('should call refundsService.process with id, tenant_id, and user sub', async () => {
+      mockRefundsService.process.mockResolvedValue({ status: 'processed' });
+      const result = await controller.processRefund(mockReq, 'ref-1');
+      expect(mockRefundsService.process).toHaveBeenCalledWith('ref-1', 'tenant-1', 'user-1');
+      expect(result).toEqual({ status: 'processed' });
+    });
+
+    it('should throw BadRequestException when tenant_id is empty', async () => {
+      await expect(controller.processRefund(mockReqNoTenant, 'ref-1')).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe('deleteRefund', () => {
+    it('should call refundsService.softDelete with id, tenant_id, and user sub', async () => {
+      mockRefundsService.softDelete.mockResolvedValue({ deleted: true });
+      const result = await controller.deleteRefund(mockReq, 'ref-1');
+      expect(mockRefundsService.softDelete).toHaveBeenCalledWith('ref-1', 'tenant-1', 'user-1');
+      expect(result).toEqual({ deleted: true });
+    });
   });
 });

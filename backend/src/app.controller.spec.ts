@@ -62,5 +62,23 @@ describe('AppController', () => {
       delete process.env.RESEND_API_KEY;
       warnSpy.mockRestore();
     });
+
+    it('should log warning when Resend send throws (line 56)', async () => {
+      process.env.RESEND_API_KEY = 're_test_key';
+      // The Resend SDK with an invalid key will throw on .send()
+      const dto = {
+        name: 'Test',
+        email: 'test@example.com',
+        schoolName: 'Fail School',
+        country: 'KE',
+        message: 'hello',
+      } as any;
+
+      // This exercises the catch block at line 56 because the Resend SDK
+      // will fail with an invalid API key
+      const result = await appController.submitContactForm(dto);
+      expect(result).toEqual({ success: true });
+      delete process.env.RESEND_API_KEY;
+    });
   });
 });

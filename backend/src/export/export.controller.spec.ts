@@ -268,4 +268,63 @@ describe('ExportController', () => {
     });
   });
 
+  describe('asString helper via getStudentsJson (lines 16-20)', () => {
+    it('should handle null/undefined values via asString (line 16)', async () => {
+      // first_name=null, last_name=undefined triggers line 16: return fallback
+      mockFromFn.mockReturnValue(createChainableQuery({
+        data: [{
+          admission_number: 'ADM002',
+          first_name: null,
+          last_name: undefined,
+          current_status: 'active',
+          profiles: { full_name: null, email: null, phone: null, date_of_birth: null, gender: null },
+          student_enrollments: [],
+        }],
+        error: null,
+      }));
+      const result = await controller.getStudentsJson(mockReq);
+      expect(result).toHaveLength(1);
+    });
+
+    it('should handle number/boolean values via asString (lines 18-19)', async () => {
+      // Pass numbers/booleans as first_name/last_name to cover lines 18-19
+      // profiles.full_name must be falsy so fallback uses asString(first_name) + asString(last_name)
+      mockFromFn.mockReturnValue(createChainableQuery({
+        data: [{
+          admission_number: 'ADM003',
+          first_name: 42 as any,
+          last_name: true as any,
+          current_status: 'active',
+          profiles: { full_name: null, email: 'e@e.com', phone: '123', date_of_birth: null, gender: null },
+          student_enrollments: [{ status: 'enrolled', enrollment_date: '2026-01-01', grade_levels: { name: 'Grade 1' } }],
+        }],
+        error: null,
+      }));
+      const result = await controller.getStudentsJson(mockReq);
+      expect(result).toHaveLength(1);
+      // asString(42) => "42", asString(true) => "true"
+      expect(result[0].full_name).toContain('42');
+    });
+
+    it('should handle object values via asString fallback (line 20)', async () => {
+      // Pass an object as first_name to trigger line 20: return fallback
+      // profiles.full_name must be null so it falls through to asString
+      mockFromFn.mockReturnValue(createChainableQuery({
+        data: [{
+          admission_number: 'ADM004',
+          first_name: { nested: true } as any,
+          last_name: [1, 2] as any,
+          current_status: 'active',
+          profiles: { full_name: null, email: 'e@e.com', phone: null, date_of_birth: null, gender: null },
+          student_enrollments: [],
+        }],
+        error: null,
+      }));
+      const result = await controller.getStudentsJson(mockReq);
+      expect(result).toHaveLength(1);
+      // asString({nested:true}) returns '', asString([1,2]) returns '' (line 20 fallback)
+      expect(result[0].full_name).toBe('');
+    });
+  });
+
 });

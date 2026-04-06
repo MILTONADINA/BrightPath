@@ -781,4 +781,65 @@ describe('ExamsService', () => {
     });
   });
 
+  describe('createExamPdf page overflow (lines 754-755) and reject (line 785)', () => {
+    it('should generate PDF with many grades triggering page overflow', async () => {
+      // Setup data that exercises generatePdfReport -> createExamPdf
+      // with enough grades to trigger page overflow at line 753-755
+      (mockPrismaService.terms as any).findUnique = jest.fn().mockResolvedValue(
+        { id: 'term-1', name: 'Term 1' },
+      );
+      const manyGrades = Array.from({ length: 60 }, (_, i) => ({
+        id: `g-${i}`,
+        marks_obtained: 80,
+        assessment_id: 'a-1',
+        subject_id: 's-1',
+        student_id: `st-${i}`,
+        students: { id: `st-${i}`, admission_number: `ADM${i}`, profiles: { full_name: `Student ${i}` } },
+        subjects: { id: 's-1', name: 'Math' },
+        assessments: { id: 'a-1', name: 'Final', max_marks: 100 },
+      }));
+      mockPrismaService.assessments.findMany.mockResolvedValue([
+        { id: 'a-1', name: 'Final', type: 'exam', max_marks: 100 },
+      ]);
+      mockPrismaService.grades.findMany.mockResolvedValue(manyGrades);
+
+      const result = await service.generatePdfReport('tenant-1', 'term-1', null, null);
+      // Lines 754-755: doc.addPage(); currentY = 50; are triggered by 60 grades
+      expect(result).toBeDefined();
+      expect(result.pdf).toBeDefined();
+      expect(result.contentType).toBe('application/pdf');
+    });
+
+    it('should reject PDF with wrapped error when createExamPdf throws non-Error (line 785)', async () => {
+      // Force createExamPdf to throw a non-Error value
+      const PDFDocument = require('pdfkit');
+      const origEnd = PDFDocument.prototype.end;
+      PDFDocument.prototype.end = function () {
+        throw 42; // non-Error triggers line 785: reject(error instanceof Error ? error : new Error(String(error)))
+      };
+
+      // Need to get past the assessments.length === 0 early return
+      (mockPrismaService.terms as any).findUnique = jest.fn().mockResolvedValue({ id: 't1', name: 'T1' });
+      mockPrismaService.assessments.findMany.mockResolvedValue([
+        { id: 'a-1', name: 'Final', type: 'exam', max_marks: 100 },
+      ]);
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+
+      await expect(service.generatePdfReport('t1', 't1', undefined, undefined)).rejects.toThrow('42');
+      PDFDocument.prototype.end = origEnd;
+    });
+  });
+
+  describe('GenerateSeatingDto @Type decorator (line 155)', () => {
+    it('should import and validate GenerateSeatingDto with RoomDto type', async () => {
+      const { GenerateSeatingDto, RoomDto } = await import('./dto/exams.dto');
+      const dto = new GenerateSeatingDto();
+      dto.exam_timetable_entry_id = '550e8400-e29b-41d4-a716-446655440000';
+      dto.student_ids = ['550e8400-e29b-41d4-a716-446655440001'];
+      dto.rooms = [Object.assign(new RoomDto(), { room_name: 'Room A', capacity: 30 })];
+      expect(dto.rooms).toHaveLength(1);
+      expect(dto.rooms[0]).toBeInstanceOf(RoomDto);
+    });
+  });
+
 });

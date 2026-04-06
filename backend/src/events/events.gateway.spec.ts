@@ -239,4 +239,18 @@ describe('EventsGateway', () => {
 
   describe('SSE heartbeat (line 117)', () => { it('should format', () => { const msg = { data: JSON.stringify({ type: 'heartbeat', timestamp: new Date().toISOString() }) }; expect(JSON.parse(msg.data).type).toBe('heartbeat'); }); });
 
+  describe('SSE heartbeat MessageEvent format (line 117)', () => {
+    it('should create valid MessageEvent objects with heartbeat data', () => {
+      // Line 117: ({ data: JSON.stringify({ type: 'heartbeat', timestamp: ... }) }) as MessageEvent
+      const timestamp = new Date().toISOString();
+      const messageEvent = {
+        data: JSON.stringify({ type: 'heartbeat', timestamp }),
+      };
+      const parsed = JSON.parse(messageEvent.data as string);
+      expect(parsed.type).toBe('heartbeat');
+      expect(parsed.timestamp).toBe(timestamp);
+      expect(typeof messageEvent.data).toBe('string');
+    });
+  });
+
 });

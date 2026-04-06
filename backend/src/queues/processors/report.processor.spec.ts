@@ -485,4 +485,56 @@ describe('ReportProcessor', () => {
       expect(result.urls[0]).toContain('/api/reports/download/');
     });
   });
+
+  // ==========================================================================
+  // Coverage: single report local fallback with mkdirSync (line 117)
+  // ==========================================================================
+  describe('single report local fallback - directory creation (line 117)', () => {
+    it('should create uploads directory when it does not exist', async () => {
+      // Force supabase to null for local fallback
+      (processor as any).supabase = null;
+
+      const pdfBuffer = Buffer.from('test-pdf-content');
+      reportCardsService.generateReportCard.mockResolvedValue(pdfBuffer);
+
+      // The real fs module is used via dynamic import in the processor.
+      // Since supabase is null, it will use the local fallback path.
+      // Lines 116-117: if (!fs.existsSync(uploadsDir)) { fs.mkdirSync(uploadsDir, { recursive: true }); }
+      const job = createMockJob('generate-report-card', {
+        studentId: 'student-1',
+        termId: 'term-1',
+        tenantId: 'tenant-1',
+      });
+
+      const result = await processor.process(job);
+      expect(result).toHaveProperty('pdfUrl');
+      expect((result as any).pdfUrl).toContain('/api/reports/download/');
+    });
+  });
+
+  // ==========================================================================
+  // Coverage: bulk report local fallback with mkdirSync (line 177)
+  // ==========================================================================
+  describe('bulk reports local fallback - directory creation (line 177)', () => {
+    it('should create uploads directory for bulk reports when it does not exist', async () => {
+      (processor as any).supabase = null;
+
+      reportCardsService.generateBulkReportCards.mockResolvedValue([
+        { studentId: 's1', pdfBuffer: Buffer.from('pdf1') },
+        { studentId: 's2', pdfBuffer: Buffer.from('pdf2') },
+      ]);
+
+      // Lines 176-177: if (!fs.existsSync(uploadsDir)) { fs.mkdirSync(uploadsDir, { recursive: true }); }
+      const job = createMockJob('generate-bulk-reports', {
+        classId: 'c1',
+        termId: 't1',
+        tenantId: 'ten1',
+      });
+
+      const result = await processor.process(job) as { count: number; urls: string[] };
+      expect(result.count).toBe(2);
+      expect(result.urls).toHaveLength(2);
+      result.urls.forEach((url: string) => expect(url).toContain('/api/reports/download/'));
+    });
+  });
 });

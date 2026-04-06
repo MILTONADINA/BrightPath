@@ -438,4 +438,350 @@ describe('RealTime MessagesService', () => {
       expect(result.hasMore).toBe(false);
     });
   });
+
+  // =========================================================================
+  // Branch coverage: sendMessage — no clientMessageId (skip idempotency)
+  // =========================================================================
+  describe('sendMessage — no clientMessageId', () => {
+    it('should skip idempotency check when clientMessageId is absent', async () => {
+      mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
+        user_id: 'user-1',
+      });
+      const createdMsg = {
+        id: 'msg-new',
+        conversation_id: 'conv-1',
+        sender_id: 'user-1',
+        content: 'Hello!',
+        message_type: 'text',
+        reply_to_id: null,
+        is_edited: false,
+        attachments: {},
+        created_at: new Date('2026-01-01'),
+        updated_at: new Date('2026-01-01'),
+        users: null,
+      };
+      mockPrismaService.$transaction.mockImplementation(async (fn) => fn(mockPrismaService));
+      mockPrismaService.conversation_messages.create.mockResolvedValue(createdMsg);
+      mockPrismaService.conversations.update.mockResolvedValue({});
+      mockPrismaService.conversation_participants.findMany.mockResolvedValue([]);
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ full_name: 'User' });
+
+      const result = await service.sendMessage(
+        { conversationId: 'conv-1', content: 'Hello!' } as any,
+        'user-1',
+        'tenant-1',
+      );
+
+      expect(result.id).toBe('msg-new');
+      // findFirst for idempotency should NOT have been called
+      expect(mockPrismaService.conversation_messages.findFirst).not.toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: sendMessage — existing msg but clientMessageId doesn't match
+  // =========================================================================
+  describe('sendMessage — existing msg without matching clientMessageId', () => {
+    it('should create new message when existing message has different clientMessageId', async () => {
+      mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
+        user_id: 'user-1',
+      });
+      // Existing message has a different clientMessageId
+      mockPrismaService.conversation_messages.findFirst.mockResolvedValue({
+        id: 'msg-old',
+        conversation_id: 'conv-1',
+        sender_id: 'user-1',
+        content: 'Hello!',
+        message_type: 'text',
+        attachments: { clientMessageId: 'different-id' },
+        created_at: new Date(),
+        updated_at: new Date(),
+        users: null,
+      });
+      const createdMsg = {
+        id: 'msg-new',
+        conversation_id: 'conv-1',
+        sender_id: 'user-1',
+        content: 'Hello!',
+        message_type: 'text',
+        reply_to_id: null,
+        is_edited: false,
+        attachments: { clientMessageId: 'my-id' },
+        created_at: new Date(),
+        updated_at: new Date(),
+        users: null,
+      };
+      mockPrismaService.$transaction.mockImplementation(async (fn) => fn(mockPrismaService));
+      mockPrismaService.conversation_messages.create.mockResolvedValue(createdMsg);
+      mockPrismaService.conversations.update.mockResolvedValue({});
+      mockPrismaService.conversation_participants.findMany.mockResolvedValue([]);
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ full_name: 'User' });
+
+      const result = await service.sendMessage(
+        { conversationId: 'conv-1', content: 'Hello!', clientMessageId: 'my-id' } as any,
+        'user-1',
+        'tenant-1',
+      );
+
+      expect(result.id).toBe('msg-new');
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: sendMessage — attachmentUrl provided
+  // =========================================================================
+  describe('sendMessage — with attachmentUrl', () => {
+    it('should include attachment URL in message', async () => {
+      mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
+        user_id: 'user-1',
+      });
+      mockPrismaService.conversation_messages.findFirst.mockResolvedValue(null);
+      const createdMsg = {
+        id: 'msg-attach',
+        conversation_id: 'conv-1',
+        sender_id: 'user-1',
+        content: 'Check this',
+        message_type: 'text',
+        reply_to_id: null,
+        is_edited: false,
+        attachments: { clientMessageId: null, url: 'https://example.com/file.pdf' },
+        created_at: new Date(),
+        updated_at: new Date(),
+        users: null,
+      };
+      mockPrismaService.$transaction.mockImplementation(async (fn) => fn(mockPrismaService));
+      mockPrismaService.conversation_messages.create.mockResolvedValue(createdMsg);
+      mockPrismaService.conversations.update.mockResolvedValue({});
+      mockPrismaService.conversation_participants.findMany.mockResolvedValue([]);
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ full_name: 'User' });
+
+      const result = await service.sendMessage(
+        { conversationId: 'conv-1', content: 'Check this', attachmentUrl: 'https://example.com/file.pdf' } as any,
+        'user-1',
+        'tenant-1',
+      );
+
+      expect(result.attachmentUrl).toBe('https://example.com/file.pdf');
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: listMessages — with cursor (after)
+  // =========================================================================
+  describe('listMessages — with cursor', () => {
+    it('should use cursor for pagination', async () => {
+      mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
+        user_id: 'user-1',
+      });
+      mockPrismaService.conversation_messages.findUnique.mockResolvedValue({
+        created_at: new Date('2026-01-15'),
+      });
+      mockPrismaService.conversation_messages.findMany.mockResolvedValue([]);
+
+      const result = await service.listMessages(
+        { conversationId: 'conv-1', limit: 50, after: 'msg-cursor' } as any,
+        'user-1',
+        'tenant-1',
+      );
+
+      expect(result.data).toHaveLength(0);
+      expect(result.hasMore).toBe(false);
+    });
+
+    it('should throw DomainException when cursor message not found', async () => {
+      mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
+        user_id: 'user-1',
+      });
+      mockPrismaService.conversation_messages.findUnique.mockResolvedValue(null);
+
+      await expect(
+        service.listMessages(
+          { conversationId: 'conv-1', limit: 50, after: 'bad-cursor' } as any,
+          'user-1',
+          'tenant-1',
+        ),
+      ).rejects.toThrow(DomainException);
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: listConversations — lastReadAt provided, lastMessage present
+  // =========================================================================
+  describe('listConversations — with lastReadAt and last message', () => {
+    it('should use lastReadAt for unread count and return last message', async () => {
+      const readAt = new Date('2026-01-10');
+      mockPrismaService.conversation_participants.findMany.mockResolvedValue([
+        { conversation_id: 'conv-1' },
+      ]);
+      mockPrismaService.conversations.findMany.mockResolvedValue([
+        {
+          id: 'conv-1',
+          type: null, // tests || 'direct' fallback
+          title: 'Chat',
+          last_message_at: null, // tests ?.toISOString() || null
+          created_at: null, // tests || new Date()
+          is_archived: false,
+          conversation_participants: [
+            { user_id: 'user-1', last_read_at: readAt, role: null, joined_at: null, created_at: null, users: { raw_user_meta_data: {} } },
+          ],
+          conversation_messages: [
+            {
+              id: 'msg-1',
+              conversation_id: 'conv-1',
+              sender_id: 'user-2',
+              content: 'Latest',
+              message_type: null, // tests || 'text'
+              reply_to_id: null,
+              is_edited: null, // tests || false
+              attachments: null,
+              created_at: null, // tests || new Date()
+              updated_at: null,
+              users: null,
+            },
+          ],
+        },
+      ]);
+      mockPrismaService.conversation_messages.count.mockResolvedValue(2);
+
+      const result = await service.listConversations('user-1', 'tenant-1');
+
+      expect(result).toHaveLength(1);
+      expect(result[0].unreadCount).toBe(2);
+      expect(result[0].lastMessage).not.toBeNull();
+      expect(result[0].type).toBe('direct'); // fallback from null
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: getConversation — with lastReadAt
+  // =========================================================================
+  describe('getConversation — with lastReadAt', () => {
+    it('should filter unread by lastReadAt when available', async () => {
+      const readAt = new Date('2026-01-10');
+      mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
+        user_id: 'user-1',
+      });
+      mockPrismaService.conversations.findFirst.mockResolvedValue({
+        id: 'conv-1',
+        type: null,
+        title: 'Chat',
+        last_message_at: new Date('2026-01-15'),
+        created_at: new Date(),
+        conversation_participants: [
+          { user_id: 'user-1', last_read_at: readAt, role: null, joined_at: null, created_at: new Date(), users: null },
+        ],
+        conversation_messages: [],
+      });
+      mockPrismaService.conversation_messages.count.mockResolvedValue(1);
+
+      const result = await service.getConversation('conv-1', 'user-1', 'tenant-1');
+
+      expect(result.unreadCount).toBe(1);
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: toMessageResponse — contentType null, created_at null
+  // =========================================================================
+  describe('toMessageResponse — null field fallbacks', () => {
+    it('should handle null message_type, created_at, is_edited', async () => {
+      mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
+        user_id: 'user-1',
+      });
+      const msg = {
+        id: 'msg-null',
+        conversation_id: 'conv-1',
+        sender_id: 'user-2',
+        content: 'Test',
+        message_type: null,
+        reply_to_id: null,
+        is_edited: null,
+        attachments: null,
+        created_at: null,
+        updated_at: null,
+        users: null,
+      };
+      mockPrismaService.conversation_messages.findMany.mockResolvedValue([msg]);
+
+      const result = await service.listMessages(
+        { conversationId: 'conv-1', limit: 50 } as any,
+        'user-1',
+        'tenant-1',
+      );
+
+      expect(result.data[0].contentType).toBe('text');
+      expect(result.data[0].isEdited).toBe(false);
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: notifyConversationParticipants — sender null name
+  // =========================================================================
+  describe('sendMessage — notification with null sender name', () => {
+    it('should use "someone" when sender profile has no full_name', async () => {
+      mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
+        user_id: 'user-1',
+      });
+      mockPrismaService.conversation_messages.findFirst.mockResolvedValue(null);
+      const createdMsg = {
+        id: 'msg-1',
+        conversation_id: 'conv-1',
+        sender_id: 'user-1',
+        content: 'Hello world message that is longer than fifty characters to test truncation...',
+        message_type: 'text',
+        reply_to_id: null,
+        is_edited: false,
+        attachments: {},
+        created_at: new Date(),
+        updated_at: new Date(),
+        users: null,
+      };
+      mockPrismaService.$transaction.mockImplementation(async (fn) => fn(mockPrismaService));
+      mockPrismaService.conversation_messages.create.mockResolvedValue(createdMsg);
+      mockPrismaService.conversations.update.mockResolvedValue({});
+      mockPrismaService.conversation_participants.findMany.mockResolvedValue([
+        { user_id: 'user-1' },
+        { user_id: 'user-2' },
+      ]);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(null); // No sender profile
+      mockNotificationService.sendNotification.mockResolvedValue(undefined);
+
+      await service.sendMessage(
+        { conversationId: 'conv-1', content: 'Hello world message that is longer than fifty characters to test truncation...' } as any,
+        'user-1',
+        'tenant-1',
+      );
+
+      // Wait for fire-and-forget notification
+      await new Promise((r) => setTimeout(r, 50));
+
+      expect(mockNotificationService.sendNotification).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: expect.stringContaining('someone'),
+        }),
+      );
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: markAsRead — message with null created_at
+  // =========================================================================
+  describe('markAsRead — null created_at', () => {
+    it('should use current date when message created_at is null', async () => {
+      mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
+        user_id: 'user-1',
+      });
+      mockPrismaService.conversation_messages.findFirst.mockResolvedValue({
+        id: 'msg-5',
+        conversation_id: 'conv-1',
+        created_at: null,
+      });
+      mockPrismaService.conversation_participants.updateMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.markAsRead('conv-1', 'msg-5', 'user-1', 'tenant-1');
+
+      expect(result.success).toBe(true);
+      expect(result.readAt).toBeDefined();
+    });
+  });
 });

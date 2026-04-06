@@ -1015,4 +1015,336 @@ describe('UniversityService', () => {
       ]);
     });
   });
+
+  // =========================================================================
+  // Branch coverage: getFaculties — dean first_name/last_name null (??  fallback)
+  // =========================================================================
+  describe('getFaculties — null first/last name', () => {
+    it('should default to empty string when dean first_name or last_name is null', async () => {
+      const raw = [
+        {
+          id: '1',
+          faculty_name: 'Law',
+          faculty_code: 'LAW',
+          is_active: true,
+          dean_id: 'd1',
+          description: null,
+          established_year: null,
+          created_at: new Date(),
+          updated_at: new Date(),
+          staff: { users: { first_name: null, last_name: null } },
+        },
+      ];
+      mockPrismaService.faculties.findMany.mockResolvedValue(raw);
+
+      const result = await service.getFaculties(TENANT);
+
+      expect(result[0].dean).toEqual({ first_name: '', last_name: '' });
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: getFacultyById — null staff/users (no dean)
+  // =========================================================================
+  describe('getFacultyById — no dean', () => {
+    it('should return null dean when staff is null', async () => {
+      const raw = {
+        id: '1',
+        faculty_name: 'Arts',
+        faculty_code: 'ART',
+        is_active: true,
+        dean_id: null,
+        description: null,
+        established_year: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+        staff: null,
+      };
+      mockPrismaService.faculties.findFirst.mockResolvedValue(raw);
+
+      const result = await service.getFacultyById(TENANT, '1');
+
+      expect(result.dean).toBeNull();
+    });
+
+    it('should default to empty string when dean names are null', async () => {
+      const raw = {
+        id: '1',
+        faculty_name: 'Science',
+        faculty_code: 'SCI',
+        is_active: true,
+        dean_id: 'd1',
+        description: null,
+        established_year: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+        staff: { users: { first_name: null, last_name: null } },
+      };
+      mockPrismaService.faculties.findFirst.mockResolvedValue(raw);
+
+      const result = await service.getFacultyById(TENANT, '1');
+
+      expect(result.dean).toEqual({ first_name: '', last_name: '' });
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: updateFaculty — spread branches for undefined fields
+  // =========================================================================
+  describe('updateFaculty — all update fields', () => {
+    it('should spread all optional fields when provided', async () => {
+      const existing = { id: ID, tenant_id: TENANT, organization_id: 'org-1', faculty_code: 'ENG' };
+      mockPrismaService.faculties.findFirst.mockResolvedValueOnce(existing).mockResolvedValueOnce(null);
+      const updated = {
+        id: ID,
+        faculty_name: 'New Name',
+        faculty_code: 'NEW',
+        is_active: false,
+        dean_id: 'new-dean',
+        description: 'New desc',
+        established_year: 2020,
+        created_at: new Date(),
+        updated_at: new Date(),
+        staff: null,
+      };
+      mockPrismaService.faculties.update.mockResolvedValue(updated);
+
+      const result = await service.updateFaculty(TENANT, ID, {
+        faculty_name: 'New Name',
+        faculty_code: 'NEW',
+        dean_id: 'new-dean',
+        description: 'New desc',
+        established_year: 2020,
+        is_active: false,
+      });
+
+      expect(result.name).toBe('New Name');
+      expect(result.is_active).toBe(false);
+    });
+
+    it('should handle description?.trim() falling back to null when description is empty string', async () => {
+      const existing = { id: ID, tenant_id: TENANT, organization_id: 'org-1', faculty_code: 'ENG' };
+      mockPrismaService.faculties.findFirst.mockResolvedValue(existing);
+      const updated = {
+        id: ID,
+        faculty_name: 'Eng',
+        faculty_code: 'ENG',
+        is_active: true,
+        dean_id: null,
+        description: null,
+        established_year: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+        staff: null,
+      };
+      mockPrismaService.faculties.update.mockResolvedValue(updated);
+
+      await service.updateFaculty(TENANT, ID, { description: '' });
+
+      expect(mockPrismaService.faculties.update).toHaveBeenCalled();
+    });
+
+    it('should return null dean when staff.users is null after update', async () => {
+      const existing = { id: ID, tenant_id: TENANT, organization_id: 'org-1', faculty_code: 'ENG' };
+      mockPrismaService.faculties.findFirst.mockResolvedValue(existing);
+      const updated = {
+        id: ID,
+        faculty_name: 'Eng',
+        faculty_code: 'ENG',
+        is_active: true,
+        dean_id: null,
+        description: null,
+        established_year: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+        staff: { users: null },
+      };
+      mockPrismaService.faculties.update.mockResolvedValue(updated);
+
+      const result = await service.updateFaculty(TENANT, ID, { faculty_name: 'Eng' });
+
+      expect(result.dean).toBeNull();
+    });
+  });
+
+  // =========================================================================
+  // Branch: getRegistrarStats — activeEnrollments || 0
+  // =========================================================================
+  describe('getRegistrarStats — zero enrollments fallback', () => {
+    it('should return 0 when activeEnrollments is 0 (falsy)', async () => {
+      mockPrismaService.students.count.mockResolvedValue(10);
+      mockPrismaService.student_enrollments.count.mockResolvedValue(0);
+      mockPrismaService.transcript_requests.count.mockResolvedValue(0);
+
+      const result = await service.getRegistrarStats(TENANT);
+
+      expect(result.activeEnrollments).toBe(0);
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: getDepartments/getDepartmentById — null ?? '' fallbacks
+  // =========================================================================
+  describe('getDepartments — chair name null fallbacks', () => {
+    it('should default to empty string when chair names are null', async () => {
+      const raw = [
+        {
+          id: 'd1',
+          name: 'Math',
+          code: 'MTH',
+          description: null,
+          faculty_id: null,
+          chair_id: 'c1',
+          is_active: true,
+          created_at: new Date(),
+          updated_at: new Date(),
+          faculties: null,
+          users_academic_departments_chair_idTousers: { first_name: null, last_name: null },
+        },
+      ];
+      mockPrismaService.academic_departments.findMany.mockResolvedValue(raw);
+
+      const result = await service.getDepartments(TENANT);
+
+      expect(result[0].chair).toEqual({ first_name: '', last_name: '' });
+    });
+  });
+
+  describe('getDepartmentById — chair name null fallbacks', () => {
+    it('should default to empty string when chair names are null', async () => {
+      const raw = {
+        id: 'd1',
+        name: 'CS',
+        code: 'CS',
+        description: null,
+        faculty_id: null,
+        chair_id: 'c1',
+        is_active: true,
+        created_at: new Date(),
+        updated_at: new Date(),
+        faculties: null,
+        users_academic_departments_chair_idTousers: { first_name: null, last_name: null },
+      };
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue(raw);
+
+      const result = await service.getDepartmentById(TENANT, 'd1');
+
+      expect(result.chair).toEqual({ first_name: '', last_name: '' });
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: createDepartment — optional fields absent
+  // =========================================================================
+  describe('createDepartment — without optional fields', () => {
+    it('should create department without description and chair_id', async () => {
+      mockPrismaService.faculties.findFirst.mockResolvedValue({ id: 'f1' });
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue(null);
+      const created = {
+        id: 'new-d2',
+        name: 'Physics',
+        code: 'PHY',
+        description: null,
+        faculty_id: 'f1',
+        chair_id: null,
+        is_active: true,
+        created_at: new Date(),
+        updated_at: new Date(),
+        faculties: null,
+      };
+      mockPrismaService.academic_departments.create.mockResolvedValue(created);
+
+      const result = await service.createDepartment(TENANT, {
+        name: 'Physics',
+        code: 'phy',
+        faculty_id: 'f1',
+      });
+
+      expect(result.description).toBeNull();
+      expect(result.chair_id).toBeNull();
+      expect(result.faculty).toBeNull();
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: updateDepartment — code dup check, faculty check, all spreads
+  // =========================================================================
+  describe('updateDepartment — no code dup found', () => {
+    it('should allow code update when no duplicate exists', async () => {
+      const existing = { id: ID, tenant_id: TENANT, code: 'CS' };
+      mockPrismaService.academic_departments.findFirst
+        .mockResolvedValueOnce(existing)
+        .mockResolvedValueOnce(null); // no dup
+      const updated = {
+        id: ID,
+        name: 'CS',
+        code: 'PHY',
+        description: null,
+        faculty_id: 'f1',
+        chair_id: null,
+        is_active: true,
+        created_at: new Date(),
+        updated_at: new Date(),
+        faculties: null,
+        users_academic_departments_chair_idTousers: null,
+      };
+      mockPrismaService.academic_departments.update.mockResolvedValue(updated);
+
+      const result = await service.updateDepartment(TENANT, ID, { code: 'PHY' });
+
+      expect(result.code).toBe('PHY');
+    });
+
+    it('should verify faculty when faculty_id is provided and it exists', async () => {
+      const existing = { id: ID, tenant_id: TENANT, code: 'CS' };
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue(existing);
+      mockPrismaService.faculties.findFirst.mockResolvedValue({ id: 'f2' });
+      const updated = {
+        id: ID,
+        name: 'CS',
+        code: 'CS',
+        description: null,
+        faculty_id: 'f2',
+        chair_id: null,
+        is_active: true,
+        created_at: new Date(),
+        updated_at: new Date(),
+        faculties: { faculty_name: 'Science' },
+        users_academic_departments_chair_idTousers: null,
+      };
+      mockPrismaService.academic_departments.update.mockResolvedValue(updated);
+
+      const result = await service.updateDepartment(TENANT, ID, { faculty_id: 'f2' });
+
+      expect(result.faculty).toEqual({ name: 'Science' });
+    });
+  });
+
+  // =========================================================================
+  // Branch: updateDepartment — chair names null
+  // =========================================================================
+  describe('updateDepartment — chair names null fallback', () => {
+    it('should default chair names to empty strings when null', async () => {
+      const existing = { id: ID, tenant_id: TENANT, code: 'CS' };
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue(existing);
+      const updated = {
+        id: ID,
+        name: 'CS',
+        code: 'CS',
+        description: null,
+        faculty_id: 'f1',
+        chair_id: 'c1',
+        is_active: true,
+        created_at: new Date(),
+        updated_at: new Date(),
+        faculties: null,
+        users_academic_departments_chair_idTousers: { first_name: null, last_name: null },
+      };
+      mockPrismaService.academic_departments.update.mockResolvedValue(updated);
+
+      const result = await service.updateDepartment(TENANT, ID, { name: 'CS' });
+
+      expect(result.chair).toEqual({ first_name: '', last_name: '' });
+    });
+  });
 });

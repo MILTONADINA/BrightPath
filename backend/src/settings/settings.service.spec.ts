@@ -354,4 +354,257 @@ describe('SettingsService', () => {
       expect(result).toHaveLength(1);
     });
   });
+
+  // =========================================================================
+  // Branch coverage: upsertAISettings — defaults for missing fields
+  // =========================================================================
+  describe('upsertAISettings — defaults', () => {
+    it('should use false for is_enabled and empty objects for settings/usage_limits when not provided', async () => {
+      mockPrismaService.ai_settings.upsert.mockResolvedValue({ id: 'ai1' });
+
+      await service.upsertAISettings('tenant-1', 'chatbot', {});
+
+      expect(mockPrismaService.ai_settings.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          create: expect.objectContaining({
+            is_enabled: false,
+            settings: {},
+            usage_limits: {},
+          }),
+        }),
+      );
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: getNextAdmissionNumber — null fields fallback
+  // =========================================================================
+  describe('getNextAdmissionNumber — null setting fields', () => {
+    it('should return 0001 when no settings exist', async () => {
+      mockPrismaService.admission_number_settings.findUnique.mockResolvedValue(null);
+
+      const result = await service.getNextAdmissionNumber('tenant-1');
+
+      expect(result).toBe('0001');
+    });
+
+    it('should use defaults when current_number, padding, prefix, suffix are null', async () => {
+      mockPrismaService.admission_number_settings.findUnique.mockResolvedValue({
+        current_number: null,
+        padding: null,
+        prefix: null,
+        suffix: null,
+      });
+      mockPrismaService.admission_number_settings.update.mockResolvedValue({});
+
+      const result = await service.getNextAdmissionNumber('tenant-1');
+
+      expect(result).toBe('0001'); // default padding=4, number=1
+    });
+
+    it('should format with prefix and suffix', async () => {
+      mockPrismaService.admission_number_settings.findUnique.mockResolvedValue({
+        current_number: 42,
+        padding: 5,
+        prefix: 'STU-',
+        suffix: '-2026',
+      });
+      mockPrismaService.admission_number_settings.update.mockResolvedValue({});
+
+      const result = await service.getNextAdmissionNumber('tenant-1');
+
+      expect(result).toBe('STU-00042-2026');
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: findSecurityAuditLogs — default limit
+  // =========================================================================
+  describe('findSecurityAuditLogs — default limit', () => {
+    it('should use default limit of 100', async () => {
+      mockPrismaService.security_audit_log.findMany.mockResolvedValue([]);
+
+      await service.findSecurityAuditLogs('tenant-1');
+
+      expect(mockPrismaService.security_audit_log.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 100 }),
+      );
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: upsertSmsSettings — update existing with partial fields
+  // =========================================================================
+  describe('upsertSmsSettings — update existing', () => {
+    it('should update existing SMS settings', async () => {
+      mockPrismaService.sms_settings.findFirst.mockResolvedValue({ id: 'sms1' });
+      mockPrismaService.sms_settings.update.mockResolvedValue({ id: 'sms1' });
+
+      await service.upsertSmsSettings('tenant-1', {
+        provider: 'twilio',
+        api_key: 'key123',
+        sender_id: 'BrightPath',
+        is_active: true,
+        daily_limit: 500,
+      });
+
+      expect(mockPrismaService.sms_settings.update).toHaveBeenCalled();
+    });
+
+    it('should handle missing optional fields when updating', async () => {
+      mockPrismaService.sms_settings.findFirst.mockResolvedValue({ id: 'sms1' });
+      mockPrismaService.sms_settings.update.mockResolvedValue({ id: 'sms1' });
+
+      await service.upsertSmsSettings('tenant-1', { provider: 'africastalking' });
+
+      expect(mockPrismaService.sms_settings.update).toHaveBeenCalled();
+    });
+
+    it('should create new SMS settings when none exist', async () => {
+      mockPrismaService.sms_settings.findFirst.mockResolvedValue(null);
+      mockPrismaService.sms_settings.create.mockResolvedValue({ id: 'sms2' });
+
+      await service.upsertSmsSettings('tenant-1', { provider: 'twilio' });
+
+      expect(mockPrismaService.sms_settings.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            api_key_encrypted: null,
+            sender_id: null,
+            is_active: false,
+            daily_limit: 1000,
+          }),
+        }),
+      );
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: upsertMpesaSettings — update vs create
+  // =========================================================================
+  describe('upsertMpesaSettings — update existing', () => {
+    it('should update existing Mpesa settings with optional fields', async () => {
+      mockPrismaService.mpesa_settings.findFirst.mockResolvedValue({ id: 'mp1' });
+      mockPrismaService.mpesa_settings.update.mockResolvedValue({ id: 'mp1' });
+
+      await service.upsertMpesaSettings('tenant-1', {
+        consumer_key: 'ck',
+        consumer_secret: 'cs',
+        passkey: 'pk',
+        environment: 'production',
+        shortcode: '174379',
+      });
+
+      expect(mockPrismaService.mpesa_settings.update).toHaveBeenCalled();
+    });
+
+    it('should update without optional fields', async () => {
+      mockPrismaService.mpesa_settings.findFirst.mockResolvedValue({ id: 'mp1' });
+      mockPrismaService.mpesa_settings.update.mockResolvedValue({ id: 'mp1' });
+
+      await service.upsertMpesaSettings('tenant-1', {
+        consumer_key: 'ck',
+        consumer_secret: 'cs',
+      });
+
+      expect(mockPrismaService.mpesa_settings.update).toHaveBeenCalled();
+    });
+
+    it('should create new Mpesa settings when none exist', async () => {
+      mockPrismaService.mpesa_settings.findFirst.mockResolvedValue(null);
+      mockPrismaService.mpesa_settings.create.mockResolvedValue({ id: 'mp2' });
+
+      await service.upsertMpesaSettings('tenant-1', {
+        consumer_key: 'ck',
+        consumer_secret: 'cs',
+      });
+
+      expect(mockPrismaService.mpesa_settings.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            passkey: null,
+            environment: 'sandbox',
+            shortcode: null,
+          }),
+        }),
+      );
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: upsertWhatsappSettings — update vs create
+  // =========================================================================
+  describe('upsertWhatsappSettings — update existing', () => {
+    it('should update existing WhatsApp settings with all fields', async () => {
+      mockPrismaService.whatsapp_settings.findFirst.mockResolvedValue({ id: 'wa1' });
+      mockPrismaService.whatsapp_settings.update.mockResolvedValue({ id: 'wa1' });
+
+      await service.upsertWhatsappSettings('tenant-1', {
+        provider: 'meta',
+        api_key: 'key123',
+        phone_number_id: 'pn1',
+        business_account_id: 'ba1',
+        is_active: true,
+      });
+
+      expect(mockPrismaService.whatsapp_settings.update).toHaveBeenCalled();
+    });
+
+    it('should update without optional fields', async () => {
+      mockPrismaService.whatsapp_settings.findFirst.mockResolvedValue({ id: 'wa1' });
+      mockPrismaService.whatsapp_settings.update.mockResolvedValue({ id: 'wa1' });
+
+      await service.upsertWhatsappSettings('tenant-1', {});
+
+      expect(mockPrismaService.whatsapp_settings.update).toHaveBeenCalled();
+    });
+
+    it('should create new WhatsApp settings when none exist', async () => {
+      mockPrismaService.whatsapp_settings.findFirst.mockResolvedValue(null);
+      mockPrismaService.whatsapp_settings.create.mockResolvedValue({ id: 'wa2' });
+
+      await service.upsertWhatsappSettings('tenant-1', {});
+
+      expect(mockPrismaService.whatsapp_settings.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            provider: 'meta',
+            api_key_encrypted: null,
+            phone_number_id: null,
+            business_account_id: null,
+            is_active: false,
+          }),
+        }),
+      );
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: findAISettings — featureKey filter
+  // =========================================================================
+  describe('findAISettings — with featureKey', () => {
+    it('should add featureKey to where clause when provided', async () => {
+      mockPrismaService.ai_settings.findMany.mockResolvedValue([]);
+
+      await service.findAISettings('tenant-1', 'chatbot');
+
+      expect(mockPrismaService.ai_settings.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1', feature_key: 'chatbot' },
+        }),
+      );
+    });
+
+    it('should not add featureKey when not provided', async () => {
+      mockPrismaService.ai_settings.findMany.mockResolvedValue([]);
+
+      await service.findAISettings('tenant-1');
+
+      expect(mockPrismaService.ai_settings.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1' },
+        }),
+      );
+    });
+  });
 });

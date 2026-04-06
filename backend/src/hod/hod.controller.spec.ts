@@ -383,4 +383,135 @@ describe('HodController', () => {
       }));
     });
   });
+
+  // =========================================================================
+  // Branch coverage — req.user entirely undefined (?. chain)
+  // =========================================================================
+
+  describe('branch coverage — req.user undefined', () => {
+    const reqNoUser = () => ({}) as any;
+
+    it('findMyDepartment with undefined req.user', () => {
+      getSvc().findHodDepartment = jest.fn().mockResolvedValue({});
+      controller.findMyDepartment(reqNoUser());
+      expect(getSvc().findHodDepartment).toHaveBeenCalledWith('', '');
+    });
+
+    it('findDepartment with undefined req.user', () => {
+      getSvc().findDepartmentById = jest.fn().mockResolvedValue({});
+      controller.findDepartment('d1', reqNoUser());
+      expect(getSvc().findDepartmentById).toHaveBeenCalledWith('d1', '');
+    });
+
+    it('getStats with undefined req.user', () => {
+      getSvc().getStats = jest.fn().mockResolvedValue({});
+      controller.getStats('d1', reqNoUser());
+      expect(getSvc().getStats).toHaveBeenCalledWith('d1', '');
+    });
+
+    it('findDepartmentStaff with undefined req.user', () => {
+      getSvc().findDepartmentStaff = jest.fn().mockResolvedValue([]);
+      controller.findDepartmentStaff('d1', reqNoUser());
+      expect(getSvc().findDepartmentStaff).toHaveBeenCalledWith('d1', '');
+    });
+
+    it('countDepartmentStaff with undefined req.user', () => {
+      getSvc().countDepartmentStaff = jest.fn().mockResolvedValue(0);
+      controller.countDepartmentStaff('d1', reqNoUser());
+      expect(getSvc().countDepartmentStaff).toHaveBeenCalledWith('d1', '');
+    });
+
+    it('findDepartmentSubjects with undefined req.user', () => {
+      getSvc().findDepartmentSubjects = jest.fn().mockResolvedValue([]);
+      controller.findDepartmentSubjects('d1', reqNoUser());
+      expect(getSvc().findDepartmentSubjects).toHaveBeenCalledWith('d1', '');
+    });
+
+    it('findDelegations with undefined req.user', () => {
+      getSvc().findDelegations = jest.fn().mockResolvedValue([]);
+      controller.findDelegations('d1', reqNoUser());
+      expect(getSvc().findDelegations).toHaveBeenCalledWith('d1', '');
+    });
+
+    it('findActiveDelegations with undefined req.user', () => {
+      getSvc().findActiveDelegations = jest.fn().mockResolvedValue([]);
+      controller.findActiveDelegations('d1', reqNoUser());
+      expect(getSvc().findActiveDelegations).toHaveBeenCalledWith('d1', '');
+    });
+
+    it('createDelegation with undefined req.user', () => {
+      getSvc().createDelegation = jest.fn().mockResolvedValue({});
+      controller.createDelegation('d1', { delegate_id: 'del1', permission_scope: ['read'] } as any, reqNoUser());
+      expect(getSvc().createDelegation).toHaveBeenCalledWith(expect.objectContaining({
+        tenant_id: '',
+        delegator_id: '',
+      }));
+    });
+
+    it('revokeDelegation with undefined req.user', () => {
+      getSvc().revokeDelegation = jest.fn().mockResolvedValue({});
+      controller.revokeDelegation('del1', reqNoUser());
+      expect(getSvc().revokeDelegation).toHaveBeenCalledWith('del1', '');
+    });
+
+    it('findPendingGrades with undefined req.user', () => {
+      getSvc().findPendingGrades = jest.fn().mockResolvedValue([]);
+      controller.findPendingGrades('d1', reqNoUser());
+      expect(getSvc().findPendingGrades).toHaveBeenCalledWith('d1', '');
+    });
+
+    it('verifyGrades with undefined req.user', () => {
+      getSvc().verifyGrades = jest.fn().mockResolvedValue({});
+      controller.verifyGrades({ gradeIds: ['g1'] } as any, reqNoUser());
+      expect(getSvc().verifyGrades).toHaveBeenCalledWith(['g1'], '', '');
+    });
+
+    it('findAnnouncements with undefined req.user', () => {
+      getSvc().findDepartmentAnnouncements = jest.fn().mockResolvedValue([]);
+      controller.findAnnouncements(reqNoUser());
+      expect(getSvc().findDepartmentAnnouncements).toHaveBeenCalledWith('', '');
+    });
+
+    it('createAnnouncement with undefined req.user', () => {
+      getSvc().createAnnouncement = jest.fn().mockResolvedValue({});
+      controller.createAnnouncement({ title: 'T', content: 'C', target_audience: 'all' } as any, reqNoUser());
+      expect(getSvc().createAnnouncement).toHaveBeenCalledWith(expect.objectContaining({
+        tenant_id: '',
+        author_id: '',
+      }));
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — createDelegation date ternaries
+  // =========================================================================
+  describe('branch coverage — createDelegation date ternaries', () => {
+    it('should parse start_date and end_date when provided', () => {
+      getSvc().createDelegation = jest.fn().mockResolvedValue({});
+      controller.createDelegation('d1', {
+        delegate_id: 'del1',
+        permission_scope: ['read'],
+        start_date: '2024-01-01',
+        end_date: '2024-12-31',
+        reason: 'leave',
+      } as any, mockReq);
+      expect(getSvc().createDelegation).toHaveBeenCalledWith(expect.objectContaining({
+        start_date: expect.any(Date),
+        end_date: expect.any(Date),
+        reason: 'leave',
+      }));
+    });
+
+    it('should pass undefined dates when not provided', () => {
+      getSvc().createDelegation = jest.fn().mockResolvedValue({});
+      controller.createDelegation('d1', {
+        delegate_id: 'del1',
+        permission_scope: ['read'],
+      } as any, mockReq);
+      expect(getSvc().createDelegation).toHaveBeenCalledWith(expect.objectContaining({
+        start_date: undefined,
+        end_date: undefined,
+      }));
+    });
+  });
 });

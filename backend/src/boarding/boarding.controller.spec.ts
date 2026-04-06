@@ -316,22 +316,25 @@ describe('BoardingController', () => {
     });
   });
 
-  // ========== Error propagation ==========
+  // ========== Error propagation (sync) ==========
   describe('error propagation', () => {
-    it('should propagate errors from findDormitoryById', async () => {
-      mockBoardingService.findDormitoryById.mockRejectedValue(new Error('Not found'));
-      await expect(controller.findDormitory('bad-id', mockReq())).rejects.toThrow('Not found');
+    it('should propagate errors from findDormitoryById', () => {
+      const err = new Error('Not found');
+      mockBoardingService.findDormitoryById.mockImplementationOnce(() => { throw err; });
+      expect(() => controller.findDormitory('bad-id', mockReq())).toThrow(err);
     });
 
-    it('should propagate errors from allocateBed', async () => {
-      mockBoardingService.allocateBed.mockRejectedValue(new Error('Room at capacity'));
+    it('should propagate errors from allocateBed', () => {
+      const err = new Error('Room at capacity');
+      mockBoardingService.allocateBed.mockImplementationOnce(() => { throw err; });
       const data = { student_id: 's1', room_id: 'r1', bed_number: 'B1', startDate: '2024-01-15' } as any;
-      await expect(controller.allocateBed(data, mockReq())).rejects.toThrow('Room at capacity');
+      expect(() => controller.allocateBed(data, mockReq())).toThrow(err);
     });
 
-    it('should propagate errors from approveExeatRequest', async () => {
-      mockBoardingService.approveExeatRequest.mockRejectedValue(new Error('Not pending'));
-      await expect(controller.approveExeat('e1', mockReq())).rejects.toThrow('Not pending');
+    it('should propagate errors from approveExeatRequest', () => {
+      const err = new Error('Not pending');
+      mockBoardingService.approveExeatRequest.mockImplementationOnce(() => { throw err; });
+      expect(() => controller.approveExeat('e1', mockReq())).toThrow(err);
     });
   });
 
@@ -486,6 +489,186 @@ describe('BoardingController', () => {
     it('getStats with missing tenant_id', () => {
       controller.getStats(reqNoTenant());
       expect(mockBoardingService.getBoardingStats).toHaveBeenCalledWith('');
+    });
+  });
+
+  // ========== BOTH-BRANCH COVERAGE ==========
+  describe('both-branch coverage for ?? and ?: operators', () => {
+    const reqNoSub = () => ({ user: { tenant_id: 't1' } }) as unknown as Request;
+
+    // ── findAllDormitories: isActive ternary — 'true', 'false', undefined ──
+    it('findAllDormitories with isActive=true', () => {
+      controller.findAllDormitories(mockReq(), undefined, 'true');
+      expect(mockBoardingService.findAllDormitories).toHaveBeenCalledWith('tenant-1', { type: undefined, isActive: true });
+    });
+
+    it('findAllDormitories with isActive=false', () => {
+      controller.findAllDormitories(mockReq(), undefined, 'false');
+      expect(mockBoardingService.findAllDormitories).toHaveBeenCalledWith('tenant-1', { type: undefined, isActive: false });
+    });
+
+    it('findAllDormitories with isActive=undefined', () => {
+      controller.findAllDormitories(mockReq());
+      expect(mockBoardingService.findAllDormitories).toHaveBeenCalledWith('tenant-1', { type: undefined, isActive: undefined });
+    });
+
+    it('findAllDormitories with isActive=other string', () => {
+      controller.findAllDormitories(mockReq(), undefined, 'maybe');
+      expect(mockBoardingService.findAllDormitories).toHaveBeenCalledWith('tenant-1', { type: undefined, isActive: undefined });
+    });
+
+    it('findAllDormitories with type filter', () => {
+      controller.findAllDormitories(mockReq(), 'boys', 'true');
+      expect(mockBoardingService.findAllDormitories).toHaveBeenCalledWith('tenant-1', { type: 'boys', isActive: true });
+    });
+
+    // ── findExeats: fromDate/toDate ternaries ──
+    it('findExeats with fromDate and toDate creates Date objects', () => {
+      controller.findExeats(mockReq(), undefined, undefined, '2026-01-01', '2026-12-31');
+      expect(mockBoardingService.findExeatRequests).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
+        fromDate: expect.any(Date),
+        toDate: expect.any(Date),
+      }));
+    });
+
+    it('findExeats without dates passes undefined', () => {
+      controller.findExeats(mockReq());
+      expect(mockBoardingService.findExeatRequests).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
+        fromDate: undefined,
+        toDate: undefined,
+      }));
+    });
+
+    it('findExeats with only fromDate', () => {
+      controller.findExeats(mockReq(), undefined, undefined, '2026-06-01');
+      expect(mockBoardingService.findExeatRequests).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
+        fromDate: expect.any(Date),
+        toDate: undefined,
+      }));
+    });
+
+    it('findExeats with only toDate', () => {
+      controller.findExeats(mockReq(), undefined, undefined, undefined, '2026-12-31');
+      expect(mockBoardingService.findExeatRequests).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
+        fromDate: undefined,
+        toDate: expect.any(Date),
+      }));
+    });
+
+    it('findExeats with all optional filters', () => {
+      controller.findExeats(mockReq(), 'stu-1', 'pending', '2026-01-01', '2026-12-31');
+      expect(mockBoardingService.findExeatRequests).toHaveBeenCalledWith('tenant-1', {
+        studentId: 'stu-1', status: 'pending',
+        fromDate: expect.any(Date), toDate: expect.any(Date),
+      });
+    });
+
+    // ── approveExeat: sub present and absent ──
+    it('approveExeat with sub present', () => {
+      controller.approveExeat('e1', mockReq());
+      expect(mockBoardingService.approveExeatRequest).toHaveBeenCalledWith('e1', 'tenant-1', 'user-1');
+    });
+
+    it('approveExeat with sub missing falls back to empty string', () => {
+      const req = { user: { tenant_id: 'tenant-1' } } as unknown as Request;
+      controller.approveExeat('e1', req);
+      expect(mockBoardingService.approveExeatRequest).toHaveBeenCalledWith('e1', 'tenant-1', '');
+    });
+
+    // ── findAllRooms: dormitoryId present and absent ──
+    it('findAllRooms with dormitoryId', () => {
+      controller.findAllRooms(mockReq(), 'dorm-1');
+      expect(mockBoardingService.findAllRooms).toHaveBeenCalledWith('tenant-1', 'dorm-1');
+    });
+
+    it('findAllRooms without dormitoryId', () => {
+      controller.findAllRooms(mockReq());
+      expect(mockBoardingService.findAllRooms).toHaveBeenCalledWith('tenant-1', undefined);
+    });
+
+    // ── findAllocations: optional filters ──
+    it('findAllocations with all filters', () => {
+      controller.findAllocations(mockReq(), 'room-1', 'stu-1', 'active');
+      expect(mockBoardingService.findBedAllocations).toHaveBeenCalledWith('tenant-1', { roomId: 'room-1', studentId: 'stu-1', status: 'active' });
+    });
+
+    it('findAllocations without filters', () => {
+      controller.findAllocations(mockReq());
+      expect(mockBoardingService.findBedAllocations).toHaveBeenCalledWith('tenant-1', { roomId: undefined, studentId: undefined, status: undefined });
+    });
+
+    // ── findMessBills: optional filters ──
+    it('findMessBills with all filters', () => {
+      controller.findMessBills(mockReq(), 'alloc-1', 'paid');
+      expect(mockBoardingService.findMessBills).toHaveBeenCalledWith('tenant-1', { hostelAllocationId: 'alloc-1', status: 'paid' });
+    });
+
+    it('findMessBills without filters', () => {
+      controller.findMessBills(mockReq());
+      expect(mockBoardingService.findMessBills).toHaveBeenCalledWith('tenant-1', { hostelAllocationId: undefined, status: undefined });
+    });
+
+    // ── tenant_id present paths for remaining endpoints ──
+    it('findDormitory with tenant present', () => {
+      controller.findDormitory('d1', mockReq());
+      expect(mockBoardingService.findDormitoryById).toHaveBeenCalledWith('d1', 'tenant-1');
+    });
+
+    it('updateDormitory with tenant present', () => {
+      controller.updateDormitory('d1', {} as any, mockReq());
+      expect(mockBoardingService.updateDormitory).toHaveBeenCalledWith('d1', 'tenant-1', expect.anything());
+    });
+
+    it('deleteDormitory with tenant present', () => {
+      controller.deleteDormitory('d1', mockReq());
+      expect(mockBoardingService.deleteDormitory).toHaveBeenCalledWith('d1', 'tenant-1');
+    });
+
+    it('createRoom with tenant present', () => {
+      controller.createRoom({} as any, mockReq());
+      expect(mockBoardingService.createRoom).toHaveBeenCalledWith('tenant-1', expect.anything());
+    });
+
+    it('updateRoom with tenant present', () => {
+      controller.updateRoom('r1', {} as any, mockReq());
+      expect(mockBoardingService.updateRoom).toHaveBeenCalledWith('r1', 'tenant-1', expect.anything());
+    });
+
+    it('deleteRoom with tenant present', () => {
+      controller.deleteRoom('r1', mockReq());
+      expect(mockBoardingService.deleteRoom).toHaveBeenCalledWith('r1', 'tenant-1');
+    });
+
+    it('allocateBed with tenant present', () => {
+      controller.allocateBed({ startDate: '2026-01-01', roomId: 'r1', studentId: 's1' } as any, mockReq());
+      expect(mockBoardingService.allocateBed).toHaveBeenCalledWith(
+        expect.objectContaining({ tenantId: 'tenant-1', startDate: expect.any(Date) }),
+      );
+    });
+
+    it('endAllocation with tenant present', () => {
+      controller.endAllocation('al1', { endDate: '2026-06-01' } as any, mockReq());
+      expect(mockBoardingService.endBedAllocation).toHaveBeenCalledWith('al1', 'tenant-1', expect.any(Date));
+    });
+
+    it('rejectExeat with tenant present', () => {
+      controller.rejectExeat('e1', { reason: 'Not approved' } as any, mockReq());
+      expect(mockBoardingService.rejectExeatRequest).toHaveBeenCalledWith('e1', 'tenant-1', 'Not approved');
+    });
+
+    it('recordExeatReturn with tenant present', () => {
+      controller.recordExeatReturn('e1', mockReq());
+      expect(mockBoardingService.recordExeatReturn).toHaveBeenCalledWith('e1', 'tenant-1');
+    });
+
+    it('updateMessBill with tenant present', () => {
+      controller.updateMessBill('mb1', {} as any, mockReq());
+      expect(mockBoardingService.updateMessBill).toHaveBeenCalledWith('mb1', expect.anything(), 'tenant-1');
+    });
+
+    it('getStats with tenant present', () => {
+      controller.getStats(mockReq());
+      expect(mockBoardingService.getBoardingStats).toHaveBeenCalledWith('tenant-1');
     });
   });
 });

@@ -712,4 +712,279 @@ describe('TeacherController', () => {
       expect(result).toEqual({ count: 0 });
     });
   });
+
+  // ========== BOTH-BRANCH COVERAGE ==========
+  describe('both-branch coverage for ?? and ?: operators', () => {
+    // ── getTimetable: date present and absent ──
+    it('getTimetable with date param', async () => {
+      mockTeacherService.getTimetable.mockResolvedValue([]);
+      await controller.getTimetable(mockReq, '2026-03-15');
+      expect(mockTeacherService.getTimetable).toHaveBeenCalledWith('user-1', 'tenant-1', '2026-03-15');
+    });
+
+    it('getTimetable without date param', async () => {
+      mockTeacherService.getTimetable.mockResolvedValue([]);
+      await controller.getTimetable(mockReq);
+      expect(mockTeacherService.getTimetable).toHaveBeenCalledWith('user-1', 'tenant-1', undefined);
+    });
+
+    // ── getRecentAssignments: limit ternary — present and absent ──
+    it('getRecentAssignments with limit param', async () => {
+      mockTeacherService.getRecentAssignments.mockResolvedValue([]);
+      await controller.getRecentAssignments(mockReq, 20);
+      expect(mockTeacherService.getRecentAssignments).toHaveBeenCalledWith('user-1', 'tenant-1', 20);
+    });
+
+    it('getRecentAssignments without limit defaults to 5', async () => {
+      mockTeacherService.getRecentAssignments.mockResolvedValue([]);
+      await controller.getRecentAssignments(mockReq);
+      expect(mockTeacherService.getRecentAssignments).toHaveBeenCalledWith('user-1', 'tenant-1', 5);
+    });
+
+    it('getRecentAssignments with limit=0 (falsy) defaults to 5', async () => {
+      mockTeacherService.getRecentAssignments.mockResolvedValue([]);
+      await controller.getRecentAssignments(mockReq, 0);
+      expect(mockTeacherService.getRecentAssignments).toHaveBeenCalledWith('user-1', 'tenant-1', 5);
+    });
+
+    // ── getRecentSubmissions: limit ternary — present and absent ──
+    it('getRecentSubmissions with limit param', async () => {
+      mockTeacherService.getRecentSubmissions.mockResolvedValue([]);
+      await controller.getRecentSubmissions(mockReq, 25);
+      expect(mockTeacherService.getRecentSubmissions).toHaveBeenCalledWith('user-1', 'tenant-1', 25);
+    });
+
+    it('getRecentSubmissions without limit defaults to 10', async () => {
+      mockTeacherService.getRecentSubmissions.mockResolvedValue([]);
+      await controller.getRecentSubmissions(mockReq);
+      expect(mockTeacherService.getRecentSubmissions).toHaveBeenCalledWith('user-1', 'tenant-1', 10);
+    });
+
+    it('getRecentSubmissions with limit=0 (falsy) defaults to 10', async () => {
+      mockTeacherService.getRecentSubmissions.mockResolvedValue([]);
+      await controller.getRecentSubmissions(mockReq, 0);
+      expect(mockTeacherService.getRecentSubmissions).toHaveBeenCalledWith('user-1', 'tenant-1', 10);
+    });
+
+    // ── getCurrentTerm: staff null check — staff exists vs null ──
+    it('getCurrentTerm returns null when staff is null', async () => {
+      mockTeacherService.getStaffRecord.mockResolvedValue(null);
+      const result = await controller.getCurrentTerm(mockReq);
+      expect(result).toBeNull();
+    });
+
+    it('getCurrentTerm returns term when staff exists', async () => {
+      mockTeacherService.getStaffRecord.mockResolvedValue({ id: 'staff-1', tenant_id: 'tenant-1' });
+      mockTeacherService.getCurrentTerm.mockResolvedValue({ id: 'term-1' });
+      const result = await controller.getCurrentTerm(mockReq);
+      expect(mockTeacherService.getCurrentTerm).toHaveBeenCalledWith('tenant-1');
+      expect(result).toEqual({ id: 'term-1' });
+    });
+
+    // ── getClassGrades: termId present and absent ──
+    it('getClassGrades with termId', async () => {
+      mockTeacherService.getClassGrades.mockResolvedValue([]);
+      await controller.getClassGrades(mockReq, 'c1', 's1', 'term-1');
+      expect(mockTeacherService.getClassGrades).toHaveBeenCalledWith('c1', 's1', 'tenant-1', 'term-1');
+    });
+
+    it('getClassGrades without termId', async () => {
+      mockTeacherService.getClassGrades.mockResolvedValue([]);
+      await controller.getClassGrades(mockReq, 'c1', 's1');
+      expect(mockTeacherService.getClassGrades).toHaveBeenCalledWith('c1', 's1', 'tenant-1', undefined);
+    });
+
+    // ── getHomework: classId present and absent ──
+    it('getHomework with classId', async () => {
+      mockTeacherService.getHomework.mockResolvedValue([]);
+      await controller.getHomework(mockReq, 'cls-1');
+      expect(mockTeacherService.getHomework).toHaveBeenCalledWith('user-1', 'tenant-1', 'cls-1');
+    });
+
+    it('getHomework without classId', async () => {
+      mockTeacherService.getHomework.mockResolvedValue([]);
+      await controller.getHomework(mockReq);
+      expect(mockTeacherService.getHomework).toHaveBeenCalledWith('user-1', 'tenant-1', undefined);
+    });
+
+    // ── tenant present paths for all endpoints ──
+    it('getStaffRecord with tenant present', async () => {
+      mockTeacherService.getStaffRecord.mockResolvedValue({ id: 'staff-1' });
+      await controller.getStaffRecord(mockReq);
+      expect(mockTeacherService.getStaffRecord).toHaveBeenCalledWith('user-1', 'tenant-1');
+    });
+
+    it('getTeacherClasses with tenant present', async () => {
+      mockTeacherService.getTeacherClasses.mockResolvedValue([]);
+      await controller.getTeacherClasses(mockReq);
+      expect(mockTeacherService.getTeacherClasses).toHaveBeenCalledWith('user-1', 'tenant-1');
+    });
+
+    it('getTeacherStats with tenant present', async () => {
+      mockTeacherService.getTeacherStats.mockResolvedValue({});
+      await controller.getTeacherStats(mockReq);
+      expect(mockTeacherService.getTeacherStats).toHaveBeenCalledWith('user-1', 'tenant-1');
+    });
+
+    it('getLMSStats with tenant present', async () => {
+      mockTeacherService.getLMSStats.mockResolvedValue({});
+      await controller.getLMSStats(mockReq);
+      expect(mockTeacherService.getLMSStats).toHaveBeenCalledWith('user-1', 'tenant-1');
+    });
+
+    it('getTeacherAssignments with tenant present', async () => {
+      mockTeacherService.getTeacherAssignments.mockResolvedValue([]);
+      await controller.getTeacherAssignments(mockReq);
+      expect(mockTeacherService.getTeacherAssignments).toHaveBeenCalledWith('user-1', 'tenant-1');
+    });
+
+    it('getClassEnrollments with tenant present', async () => {
+      mockTeacherService.getClassEnrollments.mockResolvedValue([]);
+      await controller.getClassEnrollments(mockReq, 'c1');
+      expect(mockTeacherService.getClassEnrollments).toHaveBeenCalledWith('c1', 'tenant-1');
+    });
+
+    it('getTeacherStudents with tenant present', async () => {
+      mockTeacherService.getTeacherStudents.mockResolvedValue([]);
+      await controller.getTeacherStudents(mockReq);
+      expect(mockTeacherService.getTeacherStudents).toHaveBeenCalledWith('user-1', 'tenant-1');
+    });
+
+    it('createHomework with tenant present', async () => {
+      mockTeacherService.createHomework.mockResolvedValue({ id: 'hw1' });
+      await controller.createHomework(mockReq, { title: 'Math HW' } as any);
+      expect(mockTeacherService.createHomework).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Math HW', created_by: 'user-1', tenant_id: 'tenant-1' }),
+      );
+    });
+
+    it('getMyClasses with tenant present', async () => {
+      mockTeacherService.getMyClasses.mockResolvedValue([]);
+      await controller.getMyClasses(mockReq);
+      expect(mockTeacherService.getMyClasses).toHaveBeenCalledWith('user-1', 'tenant-1');
+    });
+
+    it('getClassRoster with tenant present', async () => {
+      mockTeacherService.getClassRoster.mockResolvedValue([]);
+      await controller.getClassRoster(mockReq, 'c1');
+      expect(mockTeacherService.getClassRoster).toHaveBeenCalledWith('c1', 'tenant-1');
+    });
+
+    it('getSubjects with tenant present', async () => {
+      mockTeacherService.getTeacherSubjects.mockResolvedValue([]);
+      await controller.getSubjects(mockReq);
+      expect(mockTeacherService.getTeacherSubjects).toHaveBeenCalledWith('user-1', 'tenant-1');
+    });
+
+    it('getCourses with tenant present', async () => {
+      mockTeacherService.getTeacherCourses.mockResolvedValue([]);
+      await controller.getCourses(mockReq);
+      expect(mockTeacherService.getTeacherCourses).toHaveBeenCalledWith('user-1', 'tenant-1');
+    });
+
+    it('getClassesAndSubjects with tenant present', async () => {
+      mockTeacherService.getClassesAndSubjects.mockResolvedValue([]);
+      await controller.getClassesAndSubjects(mockReq);
+      expect(mockTeacherService.getClassesAndSubjects).toHaveBeenCalledWith('user-1', 'tenant-1');
+    });
+
+    it('getAssessments with tenant present', async () => {
+      mockTeacherService.getTeacherAssessments.mockResolvedValue([]);
+      await controller.getAssessments(mockReq);
+      expect(mockTeacherService.getTeacherAssessments).toHaveBeenCalledWith('user-1', 'tenant-1');
+    });
+
+    it('createAssessment with tenant present', async () => {
+      mockTeacherService.createAssessment.mockResolvedValue({ id: 'a1' });
+      await controller.createAssessment(mockReq, { name: 'Test' } as any);
+      expect(mockTeacherService.createAssessment).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Test', tenant_id: 'tenant-1' }),
+      );
+    });
+
+    it('deleteAssessment with tenant present', async () => {
+      mockTeacherService.deleteAssessment.mockResolvedValue({});
+      await controller.deleteAssessment(mockReq, 'a1');
+      expect(mockTeacherService.deleteAssessment).toHaveBeenCalledWith('a1', 'tenant-1');
+    });
+
+    it('getAssessmentDetail with tenant present', async () => {
+      mockTeacherService.getAssessmentDetail.mockResolvedValue({});
+      await controller.getAssessmentDetail(mockReq, 'a1');
+      expect(mockTeacherService.getAssessmentDetail).toHaveBeenCalledWith('a1', 'tenant-1');
+    });
+
+    it('getAssessmentRoster with tenant present', async () => {
+      mockTeacherService.getAssessmentRoster.mockResolvedValue([]);
+      await controller.getAssessmentRoster(mockReq, 'a1');
+      expect(mockTeacherService.getAssessmentRoster).toHaveBeenCalledWith('a1', 'tenant-1');
+    });
+
+    it('saveGrades with tenant present', async () => {
+      mockTeacherService.saveGrades.mockResolvedValue({});
+      await controller.saveGrades(mockReq, 'a1', { grades: [] } as any);
+      expect(mockTeacherService.saveGrades).toHaveBeenCalledWith('a1', [], 'user-1', 'tenant-1');
+    });
+
+    it('getAnalyticsClasses with tenant present', async () => {
+      mockTeacherService.getAnalyticsClasses.mockResolvedValue([]);
+      await controller.getAnalyticsClasses(mockReq);
+      expect(mockTeacherService.getAnalyticsClasses).toHaveBeenCalledWith('user-1', 'tenant-1');
+    });
+
+    it('getAnalyticsPerformance with tenant present', async () => {
+      mockTeacherService.getAnalyticsPerformance.mockResolvedValue({});
+      await controller.getAnalyticsPerformance(mockReq);
+      expect(mockTeacherService.getAnalyticsPerformance).toHaveBeenCalledWith('user-1', 'tenant-1');
+    });
+
+    it('getAssignmentStats with tenant present', async () => {
+      mockTeacherService.getAssignmentStats.mockResolvedValue({});
+      await controller.getAssignmentStats(mockReq);
+      expect(mockTeacherService.getAssignmentStats).toHaveBeenCalledWith('user-1', 'tenant-1');
+    });
+
+    it('getClassParents with tenant present', async () => {
+      mockTeacherService.getClassParents.mockResolvedValue([]);
+      await controller.getClassParents(mockReq, 'c1');
+      expect(mockTeacherService.getClassParents).toHaveBeenCalledWith('c1', 'tenant-1');
+    });
+
+    it('getAllParents with tenant present', async () => {
+      mockTeacherService.getAllParents.mockResolvedValue([]);
+      await controller.getAllParents(mockReq);
+      expect(mockTeacherService.getAllParents).toHaveBeenCalledWith('user-1', 'tenant-1');
+    });
+
+    it('getParentsByIds with tenant present', async () => {
+      mockTeacherService.getParentsByIds.mockResolvedValue([]);
+      await controller.getParentsByIds(mockReq, { ids: ['p1'] } as any);
+      expect(mockTeacherService.getParentsByIds).toHaveBeenCalledWith(['p1'], 'tenant-1');
+    });
+
+    it('getTermAssessments with tenant present', async () => {
+      mockTeacherService.getTermAssessments.mockResolvedValue([]);
+      await controller.getTermAssessments(mockReq);
+      expect(mockTeacherService.getTermAssessments).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getCATs with tenant present', async () => {
+      mockTeacherService.getCATs.mockResolvedValue([]);
+      await controller.getCATs(mockReq, 'c1', 't1');
+      expect(mockTeacherService.getCATs).toHaveBeenCalledWith('c1', 't1', 'tenant-1');
+    });
+
+    it('getGradeStatus with tenant present', async () => {
+      mockTeacherService.getGradeStatus.mockResolvedValue({});
+      await controller.getGradeStatus(mockReq, 'c1', 's1');
+      expect(mockTeacherService.getGradeStatus).toHaveBeenCalledWith('c1', 's1', 'tenant-1');
+    });
+
+    it('getClassStudentCount with tenant present', async () => {
+      mockTeacherService.getClassStudentCount.mockResolvedValue(30);
+      const result = await controller.getClassStudentCount(mockReq, 'c1');
+      expect(mockTeacherService.getClassStudentCount).toHaveBeenCalledWith('c1', 'tenant-1');
+      expect(result).toEqual({ count: 30 });
+    });
+  });
 });

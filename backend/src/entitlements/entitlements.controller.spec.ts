@@ -296,4 +296,182 @@ describe('EntitlementsController', () => {
       expect(result).toEqual({ success: true });
     });
   });
+
+  // =========================================================================
+  // Branch coverage — checkQuota increment ternary
+  // =========================================================================
+  describe('branch coverage — checkQuota increment ternary', () => {
+    it('should parse increment when provided', async () => {
+      getSvc().checkQuotaAvailable = jest.fn().mockResolvedValue({ allowed: true, unlimited: false });
+
+      await controller.checkQuota(mockReq(), 'students', '5');
+
+      expect(getSvc().checkQuotaAvailable).toHaveBeenCalledWith('tenant-1', 'students', 5);
+    });
+
+    it('should default to 1 when increment not provided', async () => {
+      getSvc().checkQuotaAvailable = jest.fn().mockResolvedValue({ allowed: true, unlimited: false });
+
+      await controller.checkQuota(mockReq(), 'students');
+
+      expect(getSvc().checkQuotaAvailable).toHaveBeenCalledWith('tenant-1', 'students', 1);
+    });
+
+    it('should default to 1 when increment is undefined', async () => {
+      getSvc().checkQuotaAvailable = jest.fn().mockResolvedValue({ allowed: true, unlimited: false });
+
+      await controller.checkQuota(mockReq(), 'students', undefined);
+
+      expect(getSvc().checkQuotaAvailable).toHaveBeenCalledWith('tenant-1', 'students', 1);
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — incrementUsage dto.incrementBy || 1
+  // =========================================================================
+  describe('branch coverage — incrementUsage incrementBy fallback', () => {
+    it('should use incrementBy when provided', async () => {
+      getSvc().incrementUsage = jest.fn().mockResolvedValue(undefined);
+
+      await controller.incrementUsage(mockReq(), { counterKey: 'students', incrementBy: 5 } as any);
+
+      expect(getSvc().incrementUsage).toHaveBeenCalledWith('tenant-1', 'students', 5);
+    });
+
+    it('should default to 1 when incrementBy is 0', async () => {
+      getSvc().incrementUsage = jest.fn().mockResolvedValue(undefined);
+
+      await controller.incrementUsage(mockReq(), { counterKey: 'students', incrementBy: 0 } as any);
+
+      expect(getSvc().incrementUsage).toHaveBeenCalledWith('tenant-1', 'students', 1);
+    });
+
+    it('should default to 1 when incrementBy is undefined', async () => {
+      getSvc().incrementUsage = jest.fn().mockResolvedValue(undefined);
+
+      await controller.incrementUsage(mockReq(), { counterKey: 'students' } as any);
+
+      expect(getSvc().incrementUsage).toHaveBeenCalledWith('tenant-1', 'students', 1);
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — subscribeToPlan dto.startTrial ?? true
+  // =========================================================================
+  describe('branch coverage — subscribeToPlan startTrial fallback', () => {
+    it('should use startTrial when provided as false', async () => {
+      getSvc().subscribeToPlan = jest.fn().mockResolvedValue({ success: true });
+
+      await controller.subscribeToPlan(mockReq(), { planId: 'plan-1', startTrial: false } as any);
+
+      expect(getSvc().subscribeToPlan).toHaveBeenCalledWith('tenant-1', 'plan-1', false);
+    });
+
+    it('should use startTrial when provided as true', async () => {
+      getSvc().subscribeToPlan = jest.fn().mockResolvedValue({ success: true });
+
+      await controller.subscribeToPlan(mockReq(), { planId: 'plan-1', startTrial: true } as any);
+
+      expect(getSvc().subscribeToPlan).toHaveBeenCalledWith('tenant-1', 'plan-1', true);
+    });
+
+    it('should default to true when startTrial is undefined', async () => {
+      getSvc().subscribeToPlan = jest.fn().mockResolvedValue({ success: true });
+
+      await controller.subscribeToPlan(mockReq(), { planId: 'plan-1' } as any);
+
+      expect(getSvc().subscribeToPlan).toHaveBeenCalledWith('tenant-1', 'plan-1', true);
+    });
+
+    it('should default to true when startTrial is null', async () => {
+      getSvc().subscribeToPlan = jest.fn().mockResolvedValue({ success: true });
+
+      await controller.subscribeToPlan(mockReq(), { planId: 'plan-1', startTrial: null } as any);
+
+      expect(getSvc().subscribeToPlan).toHaveBeenCalledWith('tenant-1', 'plan-1', true);
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — logDenial userId sub || null
+  // =========================================================================
+  describe('branch coverage — logDenial userId fallback', () => {
+    it('should use sub when present', async () => {
+      getSvc().logEntitlementDenial = jest.fn().mockResolvedValue(undefined);
+
+      await controller.logDenial(mockReq(), {
+        featureKey: 'messaging',
+        denialReason: 'quota',
+        requestedAction: 'send',
+      } as any);
+
+      expect(getSvc().logEntitlementDenial).toHaveBeenCalledWith(
+        'tenant-1', 'user-1', 'messaging', 'quota', 'send', undefined,
+      );
+    });
+
+    it('should use null when sub is empty', async () => {
+      getSvc().logEntitlementDenial = jest.fn().mockResolvedValue(undefined);
+
+      await controller.logDenial(mockReq({ sub: '' }), {
+        featureKey: 'messaging',
+        denialReason: 'quota',
+        requestedAction: 'send',
+      } as any);
+
+      expect(getSvc().logEntitlementDenial).toHaveBeenCalledWith(
+        'tenant-1', null, 'messaging', 'quota', 'send', undefined,
+      );
+    });
+
+    it('should pass metadata when provided', async () => {
+      getSvc().logEntitlementDenial = jest.fn().mockResolvedValue(undefined);
+
+      await controller.logDenial(mockReq(), {
+        featureKey: 'messaging',
+        denialReason: 'quota',
+        requestedAction: 'send',
+        metadata: { extra: 'data' },
+      } as any);
+
+      expect(getSvc().logEntitlementDenial).toHaveBeenCalledWith(
+        'tenant-1', 'user-1', 'messaging', 'quota', 'send', { extra: 'data' },
+      );
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — getActivePlans and getPlanFeatures (no tenantId check)
+  // =========================================================================
+  describe('branch coverage — getActivePlans', () => {
+    it('should call service', async () => {
+      getSvc().getActivePlans = jest.fn().mockResolvedValue([{ id: 'plan-1' }]);
+      const result = await controller.getActivePlans();
+      expect(result).toHaveLength(1);
+    });
+  });
+
+  describe('branch coverage — getPlanFeatures', () => {
+    it('should call service with planId', async () => {
+      getSvc().getPlanFeatures = jest.fn().mockResolvedValue([{ feature: 'messaging' }]);
+      const result = await controller.getPlanFeatures('plan-1');
+      expect(result).toHaveLength(1);
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — getTenantSubscription no tenant
+  // =========================================================================
+  describe('branch coverage — getTenantSubscription no tenant', () => {
+    it('should return null when no tenant', async () => {
+      const result = await controller.getTenantSubscription(mockReq({ tenant_id: undefined as any }));
+      expect(result).toBeNull();
+    });
+
+    it('should call service when tenant present', async () => {
+      getSvc().getTenantSubscription = jest.fn().mockResolvedValue({ plan: 'pro' });
+      const result = await controller.getTenantSubscription(mockReq());
+      expect(result).toEqual({ plan: 'pro' });
+    });
+  });
 });

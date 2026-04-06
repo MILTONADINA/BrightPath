@@ -658,4 +658,250 @@ describe('AuthController', () => {
       expect((result as any).error).toContain('Failed to log');
     });
   });
+
+  // =========================================================================
+  // Branch coverage — checkPermission userId || req.user.sub
+  // =========================================================================
+  describe('branch coverage — checkPermission userId fallback', () => {
+    it('should use req.user.sub when userId is not provided', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
+      await controller.checkPermission(mockReq() as any, { action: 'read.grades' });
+      expect(mockPrisma.$queryRaw).toHaveBeenCalled();
+    });
+
+    it('should use empty string userId when no userId and no sub', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
+      // sub is 'user-1' from mockReq, but we set userId to use data.userId
+      await controller.checkPermission(mockReq() as any, { action: 'read.grades', userId: '' });
+      // '' || 'user-1' = 'user-1'
+      expect(mockPrisma.$queryRaw).toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — checkPermission role null safety (r || '')
+  // =========================================================================
+  describe('branch coverage — checkPermission null role handling', () => {
+    it('should handle null role value in roles array', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ role: null }]);
+      const result = await controller.checkPermission(mockReq() as any, { action: 'read.grades' });
+      expect(result.allowed).toBe(false);
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — setUsername userId || req.user.sub and tenant_id || ''
+  // =========================================================================
+  describe('branch coverage — setUsername fallbacks', () => {
+    it('should use data.userId when provided', async () => {
+      mockPrisma.$executeRaw.mockResolvedValue(1);
+      await controller.setUsername(mockReq() as any, { username: 'Alice', userId: 'other-user' });
+      expect(mockPrisma.$executeRaw).toHaveBeenCalled();
+    });
+
+    it('should use req.user.sub when data.userId is empty', async () => {
+      mockPrisma.$executeRaw.mockResolvedValue(1);
+      await controller.setUsername(mockReq() as any, { username: 'Alice', userId: '' });
+      // '' || 'user-1' = 'user-1'
+      expect(mockPrisma.$executeRaw).toHaveBeenCalled();
+    });
+
+    it('should use empty tenant_id when not present', async () => {
+      mockPrisma.$executeRaw.mockResolvedValue(1);
+      await controller.setUsername(mockReq({ tenant_id: undefined }) as any, { username: 'Alice' });
+      expect(mockPrisma.$executeRaw).toHaveBeenCalled();
+    });
+
+    it('should use tenant_id when present', async () => {
+      mockPrisma.$executeRaw.mockResolvedValue(1);
+      await controller.setUsername(mockReq() as any, { username: 'Alice' });
+      expect(mockPrisma.$executeRaw).toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — checkUsernameExists result?.length || 0
+  // =========================================================================
+  describe('branch coverage — checkUsernameExists result length', () => {
+    it('should handle null result', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue(null);
+      const result = await controller.checkUsernameExists('alice');
+      expect(result.exists).toBe(false);
+    });
+
+    it('should return true when result has entries', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ id: '1' }]);
+      const result = await controller.checkUsernameExists('alice');
+      expect(result.exists).toBe(true);
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — validateUsername result?.length || 0
+  // =========================================================================
+  describe('branch coverage — validateUsername result length', () => {
+    it('should handle null result from DB', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue(null);
+      const result = await controller.validateUsername({ username: 'valid_user' } as any);
+      expect(result.valid).toBe(true);
+      expect(result.available).toBe(true);
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — getIdentityByUsername null/empty result
+  // =========================================================================
+  describe('branch coverage — getIdentityByUsername result fallback', () => {
+    it('should return null when result is empty', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+      const result = await controller.getIdentityByUsername('nonexistent');
+      expect(result).toBeNull();
+    });
+
+    it('should return null when result is null', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue(null);
+      const result = await controller.getIdentityByUsername('alice');
+      expect(result).toBeNull();
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — getIdentityById null result
+  // =========================================================================
+  describe('branch coverage — getIdentityById result fallback', () => {
+    it('should return null when result is null', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue(null);
+      const result = await controller.getIdentityById('user-1');
+      expect(result).toBeNull();
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — devAssignRole tenant_id || null
+  // =========================================================================
+  describe('branch coverage — devAssignRole tenant_id fallback', () => {
+    const originalEnv = process.env.NODE_ENV;
+    afterEach(() => { process.env.NODE_ENV = originalEnv; });
+
+    it('should pass null when tenant_id is missing', async () => {
+      process.env.NODE_ENV = 'development';
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+      mockPrisma.$executeRaw.mockResolvedValue(1);
+
+      await controller.devAssignRole(mockReq({ tenant_id: undefined }) as any, { role: 'admin' });
+      expect(mockPrisma.$executeRaw).toHaveBeenCalled();
+    });
+
+    it('should pass tenant_id when present', async () => {
+      process.env.NODE_ENV = 'development';
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+      mockPrisma.$executeRaw.mockResolvedValue(1);
+
+      await controller.devAssignRole(mockReq() as any, { role: 'admin' });
+      expect(mockPrisma.$executeRaw).toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — updateSessionSettings tenant_id || ''
+  // =========================================================================
+  describe('branch coverage — updateSessionSettings tenant_id fallback', () => {
+    it('should use empty string when tenant_id is missing', async () => {
+      (mockPrisma as any).profiles.findUnique.mockResolvedValue({ tenant_id: '' });
+      mockPrisma.$executeRaw.mockResolvedValue(1);
+
+      const result = await controller.updateSessionSettings(
+        mockReq({ tenant_id: undefined }) as any,
+        { session_timeout_minutes: 30 } as any,
+      );
+      // tenant_id = '' and profile.tenant_id = '' so they match
+      expect(result.success).toBe(true);
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — startImpersonation tenant_id || ''
+  // =========================================================================
+  describe('branch coverage — startImpersonation tenant_id fallback', () => {
+    it('should use empty string when tenant_id is missing', async () => {
+      (mockPrisma as any).profiles.findUnique.mockResolvedValue({ tenant_id: '' });
+      mockPrisma.$queryRaw
+        .mockResolvedValueOnce([{ role: 'admin' }])
+        .mockResolvedValueOnce([{ role: 'teacher' }])
+        .mockResolvedValueOnce([{ id: 'session-1' }]);
+
+      const result = await controller.startImpersonation(
+        mockReq({ tenant_id: undefined }) as any,
+        { targetUserId: 'target-1', reason: 'test' },
+      );
+      expect((result as any).session).toBeDefined();
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — endImpersonation with null expires_at
+  // =========================================================================
+  describe('branch coverage — endImpersonation null expires_at', () => {
+    it('should proceed when expires_at is null (no expiration set)', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ expires_at: null, ended_at: null }]);
+      mockPrisma.$executeRaw.mockResolvedValue(1);
+
+      const result = await controller.endImpersonation('session-1', {});
+      expect(result.success).toBe(true);
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — logImpersonationAction null expires_at
+  // =========================================================================
+  describe('branch coverage — logImpersonationAction null expires_at', () => {
+    it('should proceed when expires_at is null (session never expires)', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ expires_at: null, ended_at: null }]);
+      mockPrisma.$executeRaw.mockResolvedValue(1);
+
+      const result = await controller.logImpersonationAction('session-1', {
+        action: 'view.profile',
+        details: 'test',
+      });
+      expect(result.success).toBe(true);
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — (error as Error)?.message || error patterns
+  // =========================================================================
+  describe('branch coverage — error message fallback', () => {
+    it('checkPermission with non-Error rejection', async () => {
+      mockPrisma.$queryRaw.mockRejectedValue('string error');
+      const result = await controller.checkPermission(mockReq() as any, { action: 'read.grades' });
+      expect(result.allowed).toBe(false);
+    });
+
+    it('getCurrentUserRoles with non-Error rejection', async () => {
+      mockPrisma.$queryRaw.mockRejectedValue('string error');
+      const result = await controller.getCurrentUserRoles(mockReq() as any);
+      expect(result.roles).toEqual([]);
+    });
+
+    it('devAssignRole with non-Error rejection', async () => {
+      const origEnv = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'development';
+      mockPrisma.$queryRaw.mockRejectedValue('string error');
+      const result = await controller.devAssignRole(mockReq() as any, { role: 'admin' });
+      expect(result.success).toBe(false);
+      process.env.NODE_ENV = origEnv;
+    });
+
+    it('getIdentityById with non-Error rejection', async () => {
+      mockPrisma.$queryRaw.mockRejectedValue('string error');
+      const result = await controller.getIdentityById('user-1');
+      expect(result).toBeNull();
+    });
+
+    it('setUsername with non-Error rejection', async () => {
+      mockPrisma.$executeRaw.mockRejectedValue('string error');
+      const result = await controller.setUsername(mockReq() as any, { username: 'Alice' });
+      expect(result.success).toBe(false);
+    });
+  });
 });

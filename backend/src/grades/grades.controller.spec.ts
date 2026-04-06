@@ -471,4 +471,176 @@ describe('GradesController', () => {
       expect(mockGradesService.getAssessmentDetailWithStats).toHaveBeenCalledWith('a1', '');
     });
   });
+
+  // ========== BOTH-BRANCH COVERAGE ==========
+  describe('both-branch coverage for || and ?? operators', () => {
+    // ── findAll: pagination.page ?? 1, pagination.limit ?? 25 ──
+    it('findAll with explicit page and limit', () => {
+      mockGradesService.findAll.mockReturnValue({ data: [] });
+      controller.findAll({} as any, { page: 3, limit: 50 } as any, mockReq);
+      expect(mockGradesService.findAll).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ page: 3, limit: 50 }));
+    });
+
+    it('findAll with undefined page and limit defaults to 1 and 25', () => {
+      mockGradesService.findAll.mockReturnValue({ data: [] });
+      controller.findAll({} as any, {} as any, mockReq);
+      expect(mockGradesService.findAll).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ page: 1, limit: 25 }));
+    });
+
+    // ── findAll: query filters present and absent ──
+    it('findAll with all query filters', () => {
+      mockGradesService.findAll.mockReturnValue({ data: [] });
+      controller.findAll(
+        { studentId: 's1', subjectId: 'sub1', classId: 'c1', termId: 't1', assessmentId: 'a1' } as any,
+        { page: 1, limit: 10 } as any,
+        mockReq,
+      );
+      expect(mockGradesService.findAll).toHaveBeenCalledWith('tenant-1', {
+        studentId: 's1', subjectId: 'sub1', classId: 'c1', termId: 't1', assessmentId: 'a1', page: 1, limit: 10,
+      });
+    });
+
+    it('findAll with empty query filters', () => {
+      mockGradesService.findAll.mockReturnValue({ data: [] });
+      controller.findAll({} as any, {} as any, mockReq);
+      expect(mockGradesService.findAll).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
+        studentId: undefined, subjectId: undefined, classId: undefined, termId: undefined, assessmentId: undefined,
+      }));
+    });
+
+    // ── getGradeStatistics: query.classId ?? '', query.subjectId ?? '', query.assessmentId ?? '' ──
+    it('getGradeStatistics with all query params', () => {
+      mockGradesService.getGradeStatistics.mockReturnValue({});
+      controller.getGradeStatistics({ classId: 'c1', subjectId: 's1', assessmentId: 'a1' } as any, mockReq);
+      expect(mockGradesService.getGradeStatistics).toHaveBeenCalledWith('tenant-1', 'c1', 's1', 'a1');
+    });
+
+    it('getGradeStatistics with no query params defaults to empty strings', () => {
+      mockGradesService.getGradeStatistics.mockReturnValue({});
+      controller.getGradeStatistics({} as any, mockReq);
+      expect(mockGradesService.getGradeStatistics).toHaveBeenCalledWith('tenant-1', '', '', '');
+    });
+
+    it('getGradeStatistics with partial params', () => {
+      mockGradesService.getGradeStatistics.mockReturnValue({});
+      controller.getGradeStatistics({ classId: 'c1' } as any, mockReq);
+      expect(mockGradesService.getGradeStatistics).toHaveBeenCalledWith('tenant-1', 'c1', '', '');
+    });
+
+    // ── verifyAsHOD: body.notes || '' ──
+    it('verifyAsHOD with notes present', () => {
+      mockGradesService.verifyAssessmentAsHOD.mockReturnValue({});
+      controller.verifyAsHOD('a1', { approved: true, notes: 'Looks good' } as any, mockReq);
+      expect(mockGradesService.verifyAssessmentAsHOD).toHaveBeenCalledWith('a1', true, 'Looks good', 'user-1', 'tenant-1');
+    });
+
+    it('verifyAsHOD with notes undefined defaults to empty string', () => {
+      mockGradesService.verifyAssessmentAsHOD.mockReturnValue({});
+      controller.verifyAsHOD('a1', { approved: true } as any, mockReq);
+      expect(mockGradesService.verifyAssessmentAsHOD).toHaveBeenCalledWith('a1', true, '', 'user-1', 'tenant-1');
+    });
+
+    it('verifyAsHOD with notes empty string', () => {
+      mockGradesService.verifyAssessmentAsHOD.mockReturnValue({});
+      controller.verifyAsHOD('a1', { approved: false, notes: '' } as any, mockReq);
+      expect(mockGradesService.verifyAssessmentAsHOD).toHaveBeenCalledWith('a1', false, '', 'user-1', 'tenant-1');
+    });
+
+    // ── verifyAsExamOfficer: body.notes || '' ──
+    it('verifyAsExamOfficer with notes present', () => {
+      mockGradesService.verifyAssessmentAsExamOfficer.mockReturnValue({});
+      controller.verifyAsExamOfficer('a1', { approved: true, notes: 'Verified' } as any, mockReq);
+      expect(mockGradesService.verifyAssessmentAsExamOfficer).toHaveBeenCalledWith('a1', true, 'Verified', 'user-1', 'tenant-1');
+    });
+
+    it('verifyAsExamOfficer with notes undefined defaults to empty string', () => {
+      mockGradesService.verifyAssessmentAsExamOfficer.mockReturnValue({});
+      controller.verifyAsExamOfficer('a1', { approved: true } as any, mockReq);
+      expect(mockGradesService.verifyAssessmentAsExamOfficer).toHaveBeenCalledWith('a1', true, '', 'user-1', 'tenant-1');
+    });
+
+    // ── tenant_id present paths for remaining endpoints ──
+    it('findByStudent with tenant present', () => {
+      mockGradesService.findByStudent.mockReturnValue([]);
+      controller.findByStudent('s1', 't1', mockReq);
+      expect(mockGradesService.findByStudent).toHaveBeenCalledWith('s1', 'tenant-1', 't1');
+    });
+
+    it('calculateAverage with tenant present', () => {
+      mockGradesService.calculateStudentAverage.mockReturnValue({});
+      controller.calculateAverage('s1', 'sub1', 't1', mockReq);
+      expect(mockGradesService.calculateStudentAverage).toHaveBeenCalledWith('s1', 'sub1', 't1', 'tenant-1');
+    });
+
+    it('update with tenant present', () => {
+      mockGradesService.update.mockReturnValue({});
+      controller.update('g1', {} as any, mockReq);
+      expect(mockGradesService.update).toHaveBeenCalledWith('g1', 'tenant-1', {});
+    });
+
+    it('remove with tenant present', () => {
+      mockGradesService.remove.mockReturnValue({});
+      controller.remove('g1', mockReq);
+      expect(mockGradesService.remove).toHaveBeenCalledWith('g1', 'tenant-1');
+    });
+
+    it('publish with tenant present', () => {
+      mockGradesService.publish.mockReturnValue({});
+      controller.publish('g1', mockReq);
+      expect(mockGradesService.publish).toHaveBeenCalledWith('g1', 'tenant-1', 'user-1');
+    });
+
+    it('publishBulk with tenant present', () => {
+      mockGradesService.publishBulk.mockReturnValue({});
+      controller.publishBulk({ ids: ['g1', 'g2'] } as any, mockReq);
+      expect(mockGradesService.publishBulk).toHaveBeenCalledWith(['g1', 'g2'], 'tenant-1', 'user-1');
+    });
+
+    it('setupGradingSystems with tenant present', () => {
+      mockGradesService.setupGradingSystems.mockReturnValue({});
+      controller.setupGradingSystems({} as any, mockReq);
+      expect(mockGradesService.setupGradingSystems).toHaveBeenCalledWith({}, 'tenant-1', 'user-1');
+    });
+
+    it('getReportCard with tenant present', () => {
+      mockGradesService.generateReportCard.mockReturnValue({});
+      controller.getReportCard('s1', 't1', mockReq);
+      expect(mockGradesService.generateReportCard).toHaveBeenCalledWith('s1', 't1', 'tenant-1');
+    });
+
+    it('getTranscript with tenant present', () => {
+      mockGradesService.generateTranscript.mockReturnValue({});
+      controller.getTranscript('s1', mockReq);
+      expect(mockGradesService.generateTranscript).toHaveBeenCalledWith('s1', 'tenant-1');
+    });
+
+    it('releaseGrades with tenant present', () => {
+      mockGradesService.releaseGrades.mockReturnValue({});
+      controller.releaseGrades('a1', mockReq);
+      expect(mockGradesService.releaseGrades).toHaveBeenCalledWith('a1', 'tenant-1');
+    });
+
+    it('rejectAssessment with tenant present', () => {
+      mockGradesService.rejectAssessment.mockReturnValue({});
+      controller.rejectAssessment('a1', { reason: 'errors' } as any, mockReq);
+      expect(mockGradesService.rejectAssessment).toHaveBeenCalledWith('a1', 'errors', 'tenant-1');
+    });
+
+    it('importGrades with tenant present', () => {
+      mockGradesService.importGrades.mockReturnValue({});
+      controller.importGrades('a1', { grades: [{ studentId: 's1', score: 80 }] } as any, mockReq);
+      expect(mockGradesService.importGrades).toHaveBeenCalledWith('a1', [{ studentId: 's1', score: 80 }], 'tenant-1', 'user-1');
+    });
+
+    it('getAssessmentDetail with tenant present', () => {
+      mockGradesService.getAssessmentDetailWithStats.mockReturnValue({});
+      controller.getAssessmentDetail('a1', mockReq);
+      expect(mockGradesService.getAssessmentDetailWithStats).toHaveBeenCalledWith('a1', 'tenant-1');
+    });
+
+    // ── getReportCard: termId validation (DomainException) ──
+    it('getReportCard throws when termId is empty', () => {
+      expect(() => controller.getReportCard('s1', '', mockReq)).toThrow();
+    });
+  });
 });

@@ -498,4 +498,189 @@ describe('TimetableController', () => {
       expect(getSvc().assignTeacher).toHaveBeenCalledWith('', {});
     });
   });
+
+  // =========================================================================
+  // Branch coverage — req.user entirely undefined (?. chain)
+  // =========================================================================
+  describe('branch coverage — req.user undefined', () => {
+    const reqNoUser = () => ({}) as any;
+
+    it('create with undefined req.user', () => {
+      getSvc().create = jest.fn().mockResolvedValue({});
+      controller.create({} as any, reqNoUser());
+      expect(getSvc().create).toHaveBeenCalledWith({}, '');
+    });
+
+    it('findAll with undefined req.user and isActive as random string', () => {
+      getSvc().findAll = jest.fn().mockResolvedValue([]);
+      controller.findAll(reqNoUser(), { isActive: 'maybe' } as any);
+      expect(getSvc().findAll).toHaveBeenCalledWith('', expect.objectContaining({ isActive: undefined }));
+    });
+
+    it('findActive with undefined req.user', () => {
+      getSvc().findActive = jest.fn().mockResolvedValue(null);
+      controller.findActive(reqNoUser());
+      expect(getSvc().findActive).toHaveBeenCalledWith('');
+    });
+
+    it('getStats with undefined req.user', () => {
+      getSvc().getStats = jest.fn().mockResolvedValue({});
+      controller.getStats(reqNoUser());
+      expect(getSvc().getStats).toHaveBeenCalledWith('');
+    });
+
+    it('findOne with undefined req.user', () => {
+      getSvc().findById = jest.fn().mockResolvedValue({});
+      controller.findOne('tt1', reqNoUser());
+      expect(getSvc().findById).toHaveBeenCalledWith('tt1', '');
+    });
+
+    it('update with undefined req.user', () => {
+      getSvc().update = jest.fn().mockResolvedValue({});
+      controller.update('tt1', {} as any, reqNoUser());
+      expect(getSvc().update).toHaveBeenCalledWith('tt1', '', {});
+    });
+
+    it('remove with undefined req.user', () => {
+      getSvc().delete = jest.fn().mockResolvedValue({});
+      controller.remove('tt1', reqNoUser());
+      expect(getSvc().delete).toHaveBeenCalledWith('tt1', '');
+    });
+
+    it('setActive with undefined req.user', () => {
+      getSvc().setActive = jest.fn().mockResolvedValue({});
+      controller.setActive('tt1', reqNoUser());
+      expect(getSvc().setActive).toHaveBeenCalledWith('tt1', '');
+    });
+
+    it('clearTimetable with undefined req.user', () => {
+      getSvc().clearTimetable = jest.fn().mockResolvedValue({});
+      controller.clearTimetable('tt1', reqNoUser());
+      expect(getSvc().clearTimetable).toHaveBeenCalledWith('tt1', '');
+    });
+
+    it('createEntry with undefined req.user', () => {
+      getSvc().createEntry = jest.fn().mockResolvedValue({});
+      controller.createEntry({} as any, reqNoUser());
+      expect(getSvc().createEntry).toHaveBeenCalledWith({}, '');
+    });
+
+    it('bulkCreateEntries with undefined req.user', () => {
+      getSvc().bulkCreateEntries = jest.fn().mockResolvedValue({});
+      controller.bulkCreateEntries([] as any, reqNoUser());
+      expect(getSvc().bulkCreateEntries).toHaveBeenCalledWith([], '');
+    });
+
+    it('findEntries with undefined req.user', () => {
+      getSvc().findEntries = jest.fn().mockResolvedValue([]);
+      controller.findEntries(reqNoUser(), {} as any);
+      expect(getSvc().findEntries).toHaveBeenCalledWith('', {});
+    });
+
+    it('findEntry with undefined req.user', () => {
+      getSvc().findEntryById = jest.fn().mockResolvedValue({});
+      controller.findEntry('te1', reqNoUser());
+      expect(getSvc().findEntryById).toHaveBeenCalledWith('te1', '');
+    });
+
+    it('updateEntry with undefined req.user', () => {
+      getSvc().updateEntry = jest.fn().mockResolvedValue({});
+      controller.updateEntry('te1', {} as any, reqNoUser());
+      expect(getSvc().updateEntry).toHaveBeenCalledWith('te1', '', {});
+    });
+
+    it('removeEntry with undefined req.user', () => {
+      getSvc().deleteEntry = jest.fn().mockResolvedValue({});
+      controller.removeEntry('te1', reqNoUser());
+      expect(getSvc().deleteEntry).toHaveBeenCalledWith('te1', '');
+    });
+
+    it('getTeacherSchedule with undefined req.user', () => {
+      getSvc().getTeacherSchedule = jest.fn().mockResolvedValue({});
+      controller.getTeacherSchedule('t1', reqNoUser());
+      expect(getSvc().getTeacherSchedule).toHaveBeenCalledWith('t1', '');
+    });
+
+    it('getClassSchedule with undefined req.user', () => {
+      getSvc().getClassSchedule = jest.fn().mockResolvedValue({});
+      controller.getClassSchedule('cs1', reqNoUser());
+      expect(getSvc().getClassSchedule).toHaveBeenCalledWith('cs1', '');
+    });
+
+    it('checkConflict with undefined req.user', () => {
+      getSvc().checkConflicts = jest.fn().mockResolvedValue({ hasConflict: false });
+      controller.checkConflict({} as any, reqNoUser());
+      expect(getSvc().checkConflicts).toHaveBeenCalledWith('', {});
+    });
+
+    it('getAvailableSlots with undefined req.user', () => {
+      getSvc().getAvailableSlots = jest.fn().mockResolvedValue([]);
+      controller.getAvailableSlots({} as any, reqNoUser());
+      expect(getSvc().getAvailableSlots).toHaveBeenCalledWith('', {});
+    });
+
+    it('assignTeacher with undefined req.user', () => {
+      getSvc().assignTeacher = jest.fn().mockResolvedValue({});
+      controller.assignTeacher({} as any, reqNoUser());
+      expect(getSvc().assignTeacher).toHaveBeenCalledWith('', {});
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — isActive ternary operator all three paths
+  // =========================================================================
+  describe('branch coverage — isActive ternary', () => {
+    it('isActive=true resolves to boolean true', () => {
+      getSvc().findAll = jest.fn().mockResolvedValue([]);
+      controller.findAll(mockReq(), { isActive: 'true' } as any);
+      expect(getSvc().findAll).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ isActive: true }));
+    });
+
+    it('isActive=false resolves to boolean false', () => {
+      getSvc().findAll = jest.fn().mockResolvedValue([]);
+      controller.findAll(mockReq(), { isActive: 'false' } as any);
+      expect(getSvc().findAll).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ isActive: false }));
+    });
+
+    it('isActive=other resolves to undefined', () => {
+      getSvc().findAll = jest.fn().mockResolvedValue([]);
+      controller.findAll(mockReq(), { isActive: 'yes' } as any);
+      expect(getSvc().findAll).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ isActive: undefined }));
+    });
+
+    it('isActive=undefined resolves to undefined', () => {
+      getSvc().findAll = jest.fn().mockResolvedValue([]);
+      controller.findAll(mockReq(), {} as any);
+      expect(getSvc().findAll).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ isActive: undefined }));
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — checkSlotConflicts conflict vs no-conflict
+  // =========================================================================
+  describe('branch coverage — checkSlotConflicts conflict result', () => {
+    it('should return conflict message when hasConflict is true', async () => {
+      getSvc().checkConflicts = jest.fn().mockResolvedValue({ hasConflict: true });
+      const result = await controller.checkSlotConflicts({
+        class_section_id: 'cs1', teacher_id: 't1', day_of_week: 1, start_time: '08:00', end_time: '09:00',
+      } as any, mockReq());
+      expect(result).toEqual(['Time slot conflict detected']);
+    });
+
+    it('should return empty array when hasConflict is false', async () => {
+      getSvc().checkConflicts = jest.fn().mockResolvedValue({ hasConflict: false });
+      const result = await controller.checkSlotConflicts({
+        class_section_id: 'cs1', teacher_id: 't1', day_of_week: 1, start_time: '08:00', end_time: '09:00',
+      } as any, mockReq());
+      expect(result).toEqual([]);
+    });
+
+    it('should pass excludeEntryId when provided', async () => {
+      getSvc().checkConflicts = jest.fn().mockResolvedValue({ hasConflict: false });
+      await controller.checkSlotConflicts({
+        class_section_id: 'cs1', teacher_id: 't1', day_of_week: 1, start_time: '08:00', end_time: '09:00', excludeEntryId: 'ex1',
+      } as any, mockReq());
+      expect(getSvc().checkConflicts).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ excludeEntryId: 'ex1' }));
+    });
+  });
 });

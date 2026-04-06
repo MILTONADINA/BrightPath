@@ -555,4 +555,199 @@ describe('UniversityController', () => {
       expect(mockUniversityService.getDeptStaff).toHaveBeenCalledWith('');
     });
   });
+
+  // ========== BOTH-BRANCH COVERAGE ==========
+  describe('both-branch coverage for ?? and || operators', () => {
+    const reqNoSub = () => ({ user: { tenant_id: 't1' } }) as unknown as Request;
+    const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
+
+    // ── getLecturerStats: sub || '' — truthy and falsy paths ──
+    it('getLecturerStats with sub present', async () => {
+      mockUniversityService.getLecturerStats.mockResolvedValue({});
+      await controller.getLecturerStats(mockReq());
+      expect(mockUniversityService.getLecturerStats).toHaveBeenCalledWith('tenant-1', 'user-1');
+    });
+
+    it('getLecturerStats with sub missing falls back to empty string', async () => {
+      mockUniversityService.getLecturerStats.mockResolvedValue({});
+      await controller.getLecturerStats(reqNoSub());
+      expect(mockUniversityService.getLecturerStats).toHaveBeenCalledWith('t1', '');
+    });
+
+    // ── getLecturerCourses: sub || '' — truthy and falsy paths ──
+    it('getLecturerCourses with sub present', async () => {
+      mockUniversityService.getLecturerCourses.mockResolvedValue([]);
+      await controller.getLecturerCourses(mockReq());
+      expect(mockUniversityService.getLecturerCourses).toHaveBeenCalledWith('tenant-1', 'user-1');
+    });
+
+    it('getLecturerCourses with sub missing falls back to empty string', async () => {
+      mockUniversityService.getLecturerCourses.mockResolvedValue([]);
+      await controller.getLecturerCourses(reqNoSub());
+      expect(mockUniversityService.getLecturerCourses).toHaveBeenCalledWith('t1', '');
+    });
+
+    // ── tenant_id present paths for all endpoints ──
+    it('getVCStats with tenant present', async () => {
+      mockUniversityService.getVCStats.mockResolvedValue({});
+      await controller.getVCStats(mockReq());
+      expect(mockUniversityService.getVCStats).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getFaculties with tenant present', async () => {
+      mockUniversityService.getFaculties.mockResolvedValue([]);
+      await controller.getFaculties(mockReq());
+      expect(mockUniversityService.getFaculties).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getFacultyById with tenant present', async () => {
+      mockUniversityService.getFacultyById.mockResolvedValue({});
+      await controller.getFacultyById(mockReq(), 'f1');
+      expect(mockUniversityService.getFacultyById).toHaveBeenCalledWith('tenant-1', 'f1');
+    });
+
+    it('createFaculty with tenant present', async () => {
+      mockUniversityService.createFaculty.mockResolvedValue({ id: 'f1' });
+      await controller.createFaculty(mockReq(), {} as any);
+      expect(mockUniversityService.createFaculty).toHaveBeenCalledWith('tenant-1', {});
+    });
+
+    it('updateFaculty with tenant present', async () => {
+      mockUniversityService.updateFaculty.mockResolvedValue({});
+      await controller.updateFaculty(mockReq(), 'f1', {} as any);
+      expect(mockUniversityService.updateFaculty).toHaveBeenCalledWith('tenant-1', 'f1', {});
+    });
+
+    it('deleteFaculty with tenant present', async () => {
+      mockUniversityService.deleteFaculty.mockResolvedValue({});
+      await controller.deleteFaculty(mockReq(), 'f1');
+      expect(mockUniversityService.deleteFaculty).toHaveBeenCalledWith('tenant-1', 'f1');
+    });
+
+    it('getPotentialDeans with tenant present', async () => {
+      mockUniversityService.getPotentialDeans.mockResolvedValue([]);
+      await controller.getPotentialDeans(mockReq());
+      expect(mockUniversityService.getPotentialDeans).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getDepartments with tenant present', async () => {
+      mockUniversityService.getDepartments.mockResolvedValue([]);
+      await controller.getDepartments(mockReq());
+      expect(mockUniversityService.getDepartments).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getDepartmentById with tenant present', async () => {
+      mockUniversityService.getDepartmentById.mockResolvedValue({});
+      await controller.getDepartmentById(mockReq(), 'dep1');
+      expect(mockUniversityService.getDepartmentById).toHaveBeenCalledWith('tenant-1', 'dep1');
+    });
+
+    it('createDepartment with tenant present', async () => {
+      mockUniversityService.createDepartment.mockResolvedValue({ id: 'dep1' });
+      await controller.createDepartment(mockReq(), {} as any);
+      expect(mockUniversityService.createDepartment).toHaveBeenCalledWith('tenant-1', {});
+    });
+
+    it('updateDepartment with tenant present', async () => {
+      mockUniversityService.updateDepartment.mockResolvedValue({});
+      await controller.updateDepartment(mockReq(), 'dep1', {} as any);
+      expect(mockUniversityService.updateDepartment).toHaveBeenCalledWith('tenant-1', 'dep1', {});
+    });
+
+    it('deleteDepartment with tenant present', async () => {
+      mockUniversityService.deleteDepartment.mockResolvedValue({});
+      await controller.deleteDepartment(mockReq(), 'dep1');
+      expect(mockUniversityService.deleteDepartment).toHaveBeenCalledWith('tenant-1', 'dep1');
+    });
+
+    it('getFacultiesSimple with tenant present', async () => {
+      mockUniversityService.getFacultiesSimple.mockResolvedValue([]);
+      await controller.getFacultiesSimple(mockReq());
+      expect(mockUniversityService.getFacultiesSimple).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getVCAnnouncements with tenant present', async () => {
+      mockUniversityService.getVCAnnouncements.mockResolvedValue([]);
+      await controller.getVCAnnouncements(mockReq());
+      expect(mockUniversityService.getVCAnnouncements).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getDeanStats with tenant present', async () => {
+      mockUniversityService.getDeanStats.mockResolvedValue({});
+      await controller.getDeanStats(mockReq());
+      expect(mockUniversityService.getDeanStats).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getDeanDepartments with tenant present', async () => {
+      mockUniversityService.getDeanDepartments.mockResolvedValue([]);
+      await controller.getDeanDepartments(mockReq());
+      expect(mockUniversityService.getDeanDepartments).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getDeanCourseSections with tenant present', async () => {
+      mockUniversityService.getDeanCourseSections.mockResolvedValue([]);
+      await controller.getDeanCourseSections(mockReq());
+      expect(mockUniversityService.getDeanCourseSections).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getRegistrarStats with tenant present', async () => {
+      mockUniversityService.getRegistrarStats.mockResolvedValue({});
+      await controller.getRegistrarStats(mockReq());
+      expect(mockUniversityService.getRegistrarStats).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getRecentStudents with tenant present', async () => {
+      mockUniversityService.getRecentStudents.mockResolvedValue([]);
+      await controller.getRecentStudents(mockReq());
+      expect(mockUniversityService.getRecentStudents).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getTranscriptRequests with tenant present', async () => {
+      mockUniversityService.getTranscriptRequests.mockResolvedValue([]);
+      await controller.getTranscriptRequests(mockReq());
+      expect(mockUniversityService.getTranscriptRequests).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getDVCStats with tenant present', async () => {
+      mockUniversityService.getDVCStats.mockResolvedValue({});
+      await controller.getDVCStats(mockReq());
+      expect(mockUniversityService.getDVCStats).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getDVCFaculties with tenant present', async () => {
+      mockUniversityService.getDVCFaculties.mockResolvedValue([]);
+      await controller.getDVCFaculties(mockReq());
+      expect(mockUniversityService.getDVCFaculties).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getResearchProjects with tenant present', async () => {
+      mockUniversityService.getResearchProjects.mockResolvedValue([]);
+      await controller.getResearchProjects(mockReq());
+      expect(mockUniversityService.getResearchProjects).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getThesisSubmissions with tenant present', async () => {
+      mockUniversityService.getThesisSubmissions.mockResolvedValue([]);
+      await controller.getThesisSubmissions(mockReq());
+      expect(mockUniversityService.getThesisSubmissions).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getDeptChairStats with tenant present', async () => {
+      mockUniversityService.getDeptChairStats.mockResolvedValue({});
+      await controller.getDeptChairStats(mockReq());
+      expect(mockUniversityService.getDeptChairStats).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getDeptCourses with tenant present', async () => {
+      mockUniversityService.getDeptCourses.mockResolvedValue([]);
+      await controller.getDeptCourses(mockReq());
+      expect(mockUniversityService.getDeptCourses).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getDeptStaff with tenant present', async () => {
+      mockUniversityService.getDeptStaff.mockResolvedValue([]);
+      await controller.getDeptStaff(mockReq());
+      expect(mockUniversityService.getDeptStaff).toHaveBeenCalledWith('tenant-1');
+    });
+  });
 });

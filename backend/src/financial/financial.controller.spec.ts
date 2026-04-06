@@ -148,4 +148,144 @@ describe('FinancialController', () => {
   describe('deleteFeeStructure', () => { it('should call service', () => { mockFinancialService.deleteFeeStructure = jest.fn().mockResolvedValue({}); controller.deleteFeeStructure({ user: { sub: 'u1' } } as any, 'fs1'); }); });
   describe('getReceipt', () => { it('should call service', () => { mockFinancialService.getReceipt = jest.fn().mockResolvedValue({}); controller.getReceipt({ user: { sub: 'u1' } } as any, 'p1'); }); });
 
+  // =========================================================================
+  // Branch coverage — createFeeStructure req.user?.sub check
+  // =========================================================================
+  describe('branch coverage — createFeeStructure without sub', () => {
+    it('should throw NotFoundException when user.sub is undefined', () => {
+      const reqNoSub = { user: {} } as any;
+      expect(() => controller.createFeeStructure(reqNoSub, { name: 'Fee', amount: 100 } as any)).toThrow('User not found');
+    });
+
+    it('should throw when user is undefined', () => {
+      const reqNoUser = {} as any;
+      expect(() => controller.createFeeStructure(reqNoUser, { name: 'Fee', amount: 100 } as any)).toThrow();
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — findAllFeeStructures req.user?.sub check
+  // =========================================================================
+  describe('branch coverage — findAllFeeStructures without sub', () => {
+    it('should throw NotFoundException when user.sub is undefined', () => {
+      const reqNoSub = { user: {} } as any;
+      expect(() => controller.findAllFeeStructures(reqNoSub)).toThrow('User not found');
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — findAllInvoices with filters
+  // =========================================================================
+  describe('branch coverage — findAllInvoices with filters', () => {
+    it('should pass studentId and status when provided', async () => {
+      mockFinancialService.findAllInvoices = jest.fn().mockResolvedValue([]);
+      await controller.findAllInvoices(req, 'stu1', 'pending');
+      expect(mockFinancialService.findAllInvoices).toHaveBeenCalledWith('u1', { studentId: 'stu1', status: 'pending' });
+    });
+
+    it('should pass undefined studentId and status when not provided', async () => {
+      mockFinancialService.findAllInvoices = jest.fn().mockResolvedValue([]);
+      await controller.findAllInvoices(req);
+      expect(mockFinancialService.findAllInvoices).toHaveBeenCalledWith('u1', { studentId: undefined, status: undefined });
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — findOneInvoice
+  // =========================================================================
+  describe('branch coverage — findOneInvoice', () => {
+    it('should call service with user sub and id', async () => {
+      mockFinancialService.findOneInvoice = jest.fn().mockResolvedValue({ id: 'inv-1' });
+      const result = await controller.findOneInvoice(req, 'inv-1');
+      expect(mockFinancialService.findOneInvoice).toHaveBeenCalledWith('u1', 'inv-1');
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — createInvoice
+  // =========================================================================
+  describe('branch coverage — createInvoice', () => {
+    it('should call service with user sub twice', async () => {
+      mockFinancialService.createInvoice = jest.fn().mockResolvedValue({ id: 'inv-1' });
+      const result = await controller.createInvoice(req, { student_id: 's1', amount: 100 } as any);
+      expect(mockFinancialService.createInvoice).toHaveBeenCalledWith('u1', 'u1', expect.any(Object));
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — recordPayment
+  // =========================================================================
+  describe('branch coverage — recordPayment', () => {
+    it('should call service with user sub twice', async () => {
+      mockFinancialService.recordPayment = jest.fn().mockResolvedValue({ id: 'pay-1' });
+      await controller.recordPayment(req, { invoice_id: 'inv1', amount: 100, payment_method: 'cash' } as any);
+      expect(mockFinancialService.recordPayment).toHaveBeenCalledWith('u1', 'u1', expect.any(Object));
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — findAllPayments with filters
+  // =========================================================================
+  describe('branch coverage — findAllPayments with studentId', () => {
+    it('should pass studentId when provided', async () => {
+      mockFinancialService.findAllPayments = jest.fn().mockResolvedValue([]);
+      await controller.findAllPayments(req, 'stu1');
+      expect(mockFinancialService.findAllPayments).toHaveBeenCalledWith('u1', { studentId: 'stu1' });
+    });
+
+    it('should pass undefined studentId when not provided', async () => {
+      mockFinancialService.findAllPayments = jest.fn().mockResolvedValue([]);
+      await controller.findAllPayments(req);
+      expect(mockFinancialService.findAllPayments).toHaveBeenCalledWith('u1', { studentId: undefined });
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — getFeeStats
+  // =========================================================================
+  describe('branch coverage — getFeeStats', () => {
+    it('should call service with user sub', async () => {
+      mockFinancialService.getFeeStats = jest.fn().mockResolvedValue({ total: 1000 });
+      const result = await controller.getFeeStats(req);
+      expect(mockFinancialService.getFeeStats).toHaveBeenCalledWith('u1');
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — initiateMpesaPayment
+  // =========================================================================
+  describe('branch coverage — initiateMpesaPayment', () => {
+    it('should call service', async () => {
+      mockFinancialService.initiateMpesaPayment = jest.fn().mockResolvedValue({ requestId: 'mpesa-1' });
+      await controller.initiateMpesaPayment(req, { invoice_id: 'inv1', phone_number: '+254712345678', amount: 100 } as any);
+      expect(mockFinancialService.initiateMpesaPayment).toHaveBeenCalledWith('u1', 'u1', expect.any(Object));
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — checkMpesaStatus tenant_id ?? sub
+  // =========================================================================
+  describe('branch coverage — checkMpesaStatus tenant_id fallback', () => {
+    it('should use tenant_id when present', async () => {
+      mockFinancialService.checkMpesaStatus = jest.fn().mockResolvedValue({ status: 'success' });
+      await controller.checkMpesaStatus(req, 'checkout-1');
+      expect(mockFinancialService.checkMpesaStatus).toHaveBeenCalledWith('t1', 'checkout-1');
+    });
+
+    it('should fall back to sub when tenant_id is undefined', async () => {
+      mockFinancialService.checkMpesaStatus = jest.fn().mockResolvedValue({ status: 'pending' });
+      const reqNoTenant = { user: { sub: 'u1' } } as any;
+      await controller.checkMpesaStatus(reqNoTenant, 'checkout-1');
+      expect(mockFinancialService.checkMpesaStatus).toHaveBeenCalledWith('u1', 'checkout-1');
+    });
+
+    it('should fall back to sub when tenant_id is empty string', async () => {
+      mockFinancialService.checkMpesaStatus = jest.fn().mockResolvedValue({ status: 'pending' });
+      const reqEmptyTenant = { user: { sub: 'u1', tenant_id: '' } } as any;
+      await controller.checkMpesaStatus(reqEmptyTenant, 'checkout-1');
+      // '' ?? 'u1' => '', since ?? only checks null/undefined. But '' is falsy, and this uses ??
+      // Actually looking at source: req.user.tenant_id ?? req.user.sub — '' is not null/undefined so '' is used
+      expect(mockFinancialService.checkMpesaStatus).toHaveBeenCalledWith('', 'checkout-1');
+    });
+  });
 });

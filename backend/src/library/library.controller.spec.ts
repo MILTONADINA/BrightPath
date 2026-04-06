@@ -317,4 +317,194 @@ describe('LibraryController', () => {
       expect(getSvc().getLibraryStats).toHaveBeenCalledWith('');
     });
   });
+
+  // =========================================================================
+  // Branch coverage — req.user entirely undefined (?. chain)
+  // =========================================================================
+  const reqNoUser = () => ({}) as any;
+
+  describe('branch coverage — req.user undefined', () => {
+    it('createBook with undefined req.user triggers BadRequest (empty tenantId)', () => {
+      expect(() => controller.createBook({} as any, reqNoUser())).toThrow('Tenant ID is required');
+    });
+
+    it('findAllBooks with undefined req.user', () => {
+      getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
+      controller.findAllBooks(reqNoUser());
+      expect(getSvc().findAllBooks).toHaveBeenCalledWith('', expect.any(Object));
+    });
+
+    it('findBook with undefined req.user', () => {
+      getSvc().findBookById = jest.fn().mockResolvedValue({});
+      controller.findBook('b1', reqNoUser());
+      expect(getSvc().findBookById).toHaveBeenCalledWith('b1', '');
+    });
+
+    it('updateBook with undefined req.user', () => {
+      getSvc().updateBook = jest.fn().mockResolvedValue({});
+      controller.updateBook('b1', {} as any, reqNoUser());
+      expect(getSvc().updateBook).toHaveBeenCalledWith('b1', '', {});
+    });
+
+    it('deleteBook with undefined req.user', () => {
+      getSvc().deleteBook = jest.fn().mockResolvedValue({});
+      controller.deleteBook('b1', reqNoUser());
+      expect(getSvc().deleteBook).toHaveBeenCalledWith('b1', '');
+    });
+
+    it('borrowBook with undefined req.user (sub and tenant_id fallback)', () => {
+      getSvc().borrowBook = jest.fn().mockResolvedValue({});
+      controller.borrowBook({ dueDate: '2024-12-31' } as any, reqNoUser());
+      expect(getSvc().borrowBook).toHaveBeenCalledWith(expect.objectContaining({ tenantId: '', issuedBy: '' }));
+    });
+
+    it('returnBook with undefined req.user', () => {
+      getSvc().returnBook = jest.fn().mockResolvedValue({});
+      controller.returnBook('bor1', reqNoUser());
+      expect(getSvc().returnBook).toHaveBeenCalledWith('bor1', '');
+    });
+
+    it('findBorrowings with undefined req.user', () => {
+      getSvc().findBorrowings = jest.fn().mockResolvedValue([]);
+      controller.findBorrowings(reqNoUser());
+      expect(getSvc().findBorrowings).toHaveBeenCalledWith('', expect.any(Object));
+    });
+
+    it('createReservation with undefined req.user', () => {
+      getSvc().createReservation = jest.fn().mockResolvedValue({});
+      controller.createReservation({ bookId: 'b1', studentId: 's1' } as any, reqNoUser());
+      expect(getSvc().createReservation).toHaveBeenCalledWith(expect.objectContaining({ tenantId: '' }));
+    });
+
+    it('cancelReservation with undefined req.user', () => {
+      getSvc().cancelReservation = jest.fn().mockResolvedValue({});
+      controller.cancelReservation('res1', reqNoUser());
+      expect(getSvc().cancelReservation).toHaveBeenCalledWith('res1', '');
+    });
+
+    it('findReservations with undefined req.user', () => {
+      getSvc().findReservations = jest.fn().mockResolvedValue([]);
+      controller.findReservations(reqNoUser());
+      expect(getSvc().findReservations).toHaveBeenCalledWith('', undefined);
+    });
+
+    it('findFines with undefined req.user', () => {
+      getSvc().findFines = jest.fn().mockResolvedValue([]);
+      controller.findFines(reqNoUser());
+      expect(getSvc().findFines).toHaveBeenCalledWith('', { studentId: undefined, status: undefined });
+    });
+
+    it('payFine with undefined req.user', () => {
+      getSvc().payFine = jest.fn().mockResolvedValue({});
+      controller.payFine('f1', reqNoUser());
+      expect(getSvc().payFine).toHaveBeenCalledWith('f1', '');
+    });
+
+    it('waiveFine with undefined req.user', () => {
+      getSvc().waiveFine = jest.fn().mockResolvedValue({});
+      controller.waiveFine('f1', { reason: 'mercy' } as any, reqNoUser());
+      expect(getSvc().waiveFine).toHaveBeenCalledWith('f1', '', 'mercy');
+    });
+
+    it('getStats with undefined req.user', () => {
+      getSvc().getLibraryStats = jest.fn().mockResolvedValue({});
+      controller.getStats(reqNoUser());
+      expect(getSvc().getLibraryStats).toHaveBeenCalledWith('');
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — available ternary (true/false/undefined)
+  // =========================================================================
+  describe('branch coverage — findAllBooks available ternary', () => {
+    it('available=true resolves to boolean true', () => {
+      getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
+      controller.findAllBooks(req, undefined, 'true');
+      expect(getSvc().findAllBooks).toHaveBeenCalledWith('t1', expect.objectContaining({ available: true }));
+    });
+
+    it('available=false resolves to boolean false', () => {
+      getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
+      controller.findAllBooks(req, undefined, 'false');
+      expect(getSvc().findAllBooks).toHaveBeenCalledWith('t1', expect.objectContaining({ available: false }));
+    });
+
+    it('available=undefined resolves to undefined', () => {
+      getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
+      controller.findAllBooks(req);
+      expect(getSvc().findAllBooks).toHaveBeenCalledWith('t1', expect.objectContaining({ available: undefined }));
+    });
+
+    it('available=other resolves to undefined', () => {
+      getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
+      controller.findAllBooks(req, undefined, 'yes');
+      expect(getSvc().findAllBooks).toHaveBeenCalledWith('t1', expect.objectContaining({ available: undefined }));
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — borrowBook sub ?? '' and tenant_id ?? ''
+  // =========================================================================
+  describe('branch coverage — borrowBook with valid user', () => {
+    it('should pass sub and tenant_id when present', () => {
+      getSvc().borrowBook = jest.fn().mockResolvedValue({});
+      controller.borrowBook({ dueDate: '2024-12-31' } as any, req);
+      expect(getSvc().borrowBook).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 't1', issuedBy: 'u1' }));
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — !tenantId check (createBook truthy path)
+  // =========================================================================
+  describe('branch coverage — createBook with valid tenantId', () => {
+    it('should not throw when tenantId is present', async () => {
+      getSvc().createBook = jest.fn().mockResolvedValue({ id: 'b1' });
+      const result = await controller.createBook({ title: 'Book' } as any, req);
+      expect(result).toEqual({ id: 'b1' });
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — findAllBooks with search and category
+  // =========================================================================
+  describe('branch coverage — findAllBooks with all filters', () => {
+    it('should pass category and search', () => {
+      getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
+      controller.findAllBooks(req, 'fiction', 'true', 'harry');
+      expect(getSvc().findAllBooks).toHaveBeenCalledWith('t1', { category: 'fiction', available: true, search: 'harry' });
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — findBorrowings with filters
+  // =========================================================================
+  describe('branch coverage — findBorrowings with all filters', () => {
+    it('should pass all filters', () => {
+      getSvc().findBorrowings = jest.fn().mockResolvedValue([]);
+      controller.findBorrowings(req, 'borrower1', 'book1', 'borrowed');
+      expect(getSvc().findBorrowings).toHaveBeenCalledWith('t1', { borrowerId: 'borrower1', bookId: 'book1', status: 'borrowed' });
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — findReservations with studentId
+  // =========================================================================
+  describe('branch coverage — findReservations with studentId', () => {
+    it('should pass studentId when provided', () => {
+      getSvc().findReservations = jest.fn().mockResolvedValue([]);
+      controller.findReservations(req, 'stu1');
+      expect(getSvc().findReservations).toHaveBeenCalledWith('t1', 'stu1');
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — findFines with all filters
+  // =========================================================================
+  describe('branch coverage — findFines with all filters', () => {
+    it('should pass studentId and status', () => {
+      getSvc().findFines = jest.fn().mockResolvedValue([]);
+      controller.findFines(req, 'stu1', 'pending');
+      expect(getSvc().findFines).toHaveBeenCalledWith('t1', { studentId: 'stu1', status: 'pending' });
+    });
+  });
 });

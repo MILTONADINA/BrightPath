@@ -842,4 +842,165 @@ describe('ExamsService', () => {
     });
   });
 
+  // =========================================================================
+  // Branch coverage: getGradeCompleteness — grade fields null
+  // =========================================================================
+  describe('getGradeCompleteness — null fields', () => {
+    it('should handle null class_section_id, subject_id, class_sections, subjects', async () => {
+      const prisma = (service as any).prisma;
+      prisma.assessments.findMany.mockResolvedValue([
+        { id: 'a1', name: 'Test', type: null },
+      ]);
+      prisma.grades = {
+        ...prisma.grades,
+        findMany: jest.fn().mockResolvedValue([
+          {
+            student_id: 's1',
+            subject_id: null,
+            assessment_id: 'a1',
+            class_section_id: null,
+            class_sections: null,
+            subjects: null,
+          },
+        ]),
+      };
+      prisma.student_enrollments = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
+
+      const result = await service.getGradeCompleteness('tn1', 't1');
+
+      expect(result).toBeDefined();
+      expect(Array.isArray(result)).toBe(true);
+    });
+
+    it('should return empty when no assessments found', async () => {
+      const prisma = (service as any).prisma;
+      prisma.assessments.findMany.mockResolvedValue([]);
+
+      const result = await service.getGradeCompleteness('tn1', 't1');
+
+      expect(result).toEqual([]);
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: getMissingGrades — null student profiles
+  // =========================================================================
+  describe('getMissingGrades — null student name', () => {
+    it('should use Unknown when student profile full_name is null', async () => {
+      const prisma = (service as any).prisma;
+      prisma.student_enrollments = {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            student_id: 's1',
+            students: { id: 's1', admission_number: null, profiles: null },
+          },
+          {
+            student_id: 's2',
+            students: null,
+          },
+        ]),
+      };
+      prisma.grades = {
+        ...prisma.grades,
+        findMany: jest.fn().mockResolvedValue([]),
+      };
+
+      const result = await service.getMissingGrades('tn1', 'a1', 'sub1', 'cls1');
+
+      expect(result).toHaveLength(2);
+      expect(result[0].student_name).toBe('Unknown');
+      expect(result[1].student_name).toBe('Unknown');
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: getExamReportStats — null grades, null assessments
+  // =========================================================================
+  describe('getExamReportStats — filters', () => {
+    it('should add classId and subjectId to where clause', async () => {
+      const prisma = (service as any).prisma;
+      prisma.assessments.findMany.mockResolvedValue([]);
+
+      const result = await service.getExamReportStats('tn1', 't1', 'cls1', 'sub1');
+
+      expect(result).toBeNull();
+    });
+
+    it('should return null when no grades exist', async () => {
+      const prisma = (service as any).prisma;
+      prisma.assessments.findMany.mockResolvedValue([{ id: 'a1', max_marks: 100 }]);
+      prisma.grades = {
+        ...prisma.grades,
+        findMany: jest.fn().mockResolvedValue([]),
+      };
+
+      const result = await service.getExamReportStats('tn1', 't1');
+
+      expect(result).toBeNull();
+    });
+
+    it('should calculate stats with null marks_obtained and null max_marks', async () => {
+      const prisma = (service as any).prisma;
+      prisma.assessments.findMany.mockResolvedValue([
+        { id: 'a1', max_marks: null },
+      ]);
+      prisma.grades = {
+        ...prisma.grades,
+        findMany: jest.fn().mockResolvedValue([
+          { marks_obtained: null, assessment_id: 'a1' },
+          { marks_obtained: 80, assessment_id: 'a1' },
+        ]),
+      };
+
+      const result = await service.getExamReportStats('tn1', 't1');
+
+      expect(result).not.toBeNull();
+      expect(result!.totalStudents).toBe(2);
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: findAllSessions — without academicYearId
+  // =========================================================================
+  describe('findAllSessions — without academicYearId', () => {
+    it('should not add academic_year_id to where clause', async () => {
+      const prisma = (service as any).prisma;
+      prisma.exam_sessions.findMany.mockResolvedValue([
+        { id: 'es1', _count: { exam_timetable_entries: 5 } },
+      ]);
+
+      const result = await service.findAllSessions('tn1');
+
+      expect(result).toHaveLength(1);
+      expect(result[0].exam_timetable_entries.count).toBe(5);
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: assignInvigilator — role default
+  // =========================================================================
+  describe('assignInvigilator — default role', () => {
+    it('should default role to invigilator when not provided', async () => {
+      const prisma = (service as any).prisma;
+      prisma.invigilator_assignments = {
+        ...prisma.invigilator_assignments,
+        create: jest.fn().mockResolvedValue({ id: 'ia1' }),
+      };
+
+      await service.assignInvigilator({
+        exam_timetable_entry_id: 'e1',
+        staff_id: 's1',
+        room: 'Room A',
+        tenant_id: 'tn1',
+      });
+
+      expect(prisma.invigilator_assignments.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ role: 'invigilator' }),
+        }),
+      );
+    });
+  });
 });

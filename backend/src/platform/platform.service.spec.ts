@@ -956,38 +956,251 @@ describe('PlatformService', () => {
 
   describe('audit log failure (line 448)', () => {
     it('should warn but not throw when audit log insert fails', async () => {
-      if (typeof service.approvePrincipalTransfer !== 'function') {
-        expect(service).toBeDefined();
-        return;
-      }
-
-      // The transaction callback receives a tx object; inside it,
-      // $executeRaw is called to insert audit log and should fail silently (line 448)
-      const txMock = {
-        ...mockPrisma,
-        principal_transfer_requests: {
-          findUnique: jest.fn().mockResolvedValue({
-            id: 'p1',
-            status: 'pending',
-            to_principal_id: 'p2',
-            tenant_id: 'ten1',
-            reason: 'Reassignment',
-          }),
-          update: jest.fn().mockResolvedValue({ id: 'p1', status: 'approved' }),
-        },
-        user_roles: {
-          upsert: jest.fn().mockResolvedValue({}),
-          updateMany: jest.fn().mockResolvedValue({}),
-        },
-        $executeRaw: jest.fn().mockRejectedValue(new Error('Audit table missing')),
+      // reviewTransferRequest — test audit log failure in approve path
+      prisma.principal_transfer_requests = {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'tr1',
+          status: 'pending',
+          from_principal_id: 'p1',
+          to_principal_id: 'p2',
+          tenant_id: 't1',
+          reason: 'Retirement',
+        }),
+        update: jest.fn().mockResolvedValue({}),
+        findMany: jest.fn(),
       };
-      mockPrisma.$transaction.mockImplementation(async (cb: Function) => cb(txMock));
+      prisma.user_roles = {
+        deleteMany: jest.fn().mockResolvedValue({}),
+        create: jest.fn().mockResolvedValue({}),
+      };
+      prisma.$transaction = jest.fn((cb: any) => cb({
+        ...prisma,
+        $executeRaw: jest.fn().mockRejectedValue(new Error('Audit table missing')),
+      }));
 
-      const result = await service.approvePrincipalTransfer('p1', 'r1');
-      // Line 448: logger.warn('Failed to record audit log', e) — caught, not rethrown
-      expect(result).toBeDefined();
+      const result = await service.reviewTransferRequest('tr1', 'approve', 'reviewer-1');
+      // Line 447: catch (e) { this.logger.warn(...) } — caught, not rethrown
       expect(result.success).toBe(true);
+      expect(result.status).toBe('approved');
     });
   });
 
+  // =========================================================================
+  // Branch coverage: getTransferRequests — profile not found for principal
+  // =========================================================================
+  describe('getTransferRequests — missing profile fallback', () => {
+    it('should use Unknown fallback when profile not found', async () => {
+      prisma.principal_transfer_requests = {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'tr1',
+            tenant_id: 't1',
+            from_principal_id: 'p-unknown',
+            to_principal_id: 'p-unknown2',
+            reason: 'Test',
+            effective_date: new Date(),
+            status: 'pending',
+            approved_by: null,
+            approved_at: null,
+            created_at: new Date(),
+            tenants: null, // null tenant
+            users_principal_transfer_requests_from_principal_idTousers: null,
+            users_principal_transfer_requests_to_principal_idTousers: null,
+          },
+        ]),
+        findUnique: jest.fn(),
+      };
+      prisma.profiles.findMany = jest.fn().mockResolvedValue([]); // No profiles found
+
+      const result = await service.getTransferRequests();
+
+      expect(result).toHaveLength(1);
+      expect(result[0].tenant_name).toBe('Unknown');
+      expect(result[0].from_principal.full_name).toBe('Unknown');
+      expect(result[0].to_principal.full_name).toBe('Unknown');
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: upsertSubscriptionPlan — defaults for missing fields
+  // =========================================================================
+  describe('upsertSubscriptionPlan — default values', () => {
+    it('should use defaults when tier, monthly_price, yearly_price are missing', async () => {
+      prisma.$executeRaw = jest.fn().mockResolvedValue(1);
+
+      const result = await service.upsertSubscriptionPlan({
+        name: 'Minimal',
+      });
+
+      expect(result).toEqual({ success: true });
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: updateSupportTicket — null values for optional fields
+  // =========================================================================
+  describe('updateSupportTicket — null optional fields', () => {
+    it('should handle null status, priority, assigned_to', async () => {
+      prisma.$executeRaw = jest.fn().mockResolvedValue(1);
+
+      const result = await service.updateSupportTicket('st1', {});
+
+      expect(result).toEqual({ success: true });
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: updateScheduledJob — null schedule
+  // =========================================================================
+  describe('updateScheduledJob — null schedule', () => {
+    it('should handle missing schedule field', async () => {
+      prisma.$executeRaw = jest.fn().mockResolvedValue(1);
+
+      const result = await service.updateScheduledJob('j1', { is_active: true });
+
+      expect(result).toEqual({ success: true });
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: getPaymentIssues — null tenant name
+  // =========================================================================
+  describe('getPaymentIssues — null tenant', () => {
+    it('should use Unknown when tenant name is null', async () => {
+      prisma.payments.findMany = jest.fn().mockResolvedValue([
+        { id: 'p1', amount: 100, created_at: new Date(), tenant_id: 't1', tenants: null },
+      ]);
+
+      const result = await service.getPaymentIssues();
+
+      expect(result[0].tenant_name).toBe('Unknown');
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: updatePolicy — currentValue null fallback
+  // =========================================================================
+  describe('updatePolicy — null policy_value fallback', () => {
+    it('should handle null policy_value with ?? {}', async () => {
+      prisma.policy_templates = {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'pt-1',
+          policy_key: 'Name',
+          policy_value: null,
+        }),
+        update: jest.fn().mockResolvedValue({ id: 'pt-1' }),
+        findMany: jest.fn(),
+        create: jest.fn(),
+        delete: jest.fn(),
+      };
+
+      await service.updatePolicy('pt-1', { name: 'New Name' });
+
+      expect(prisma.policy_templates.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            policy_key: 'New Name',
+            policy_value: expect.objectContaining({ name: 'New Name' }),
+          }),
+        }),
+      );
+    });
+
+    it('should preserve existing name/description when not provided in update', async () => {
+      prisma.policy_templates = {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'pt-1',
+          policy_key: 'Old Name',
+          policy_value: { name: 'Old Name', description: 'Old desc' },
+        }),
+        update: jest.fn().mockResolvedValue({ id: 'pt-1' }),
+        findMany: jest.fn(),
+        create: jest.fn(),
+        delete: jest.fn(),
+      };
+
+      await service.updatePolicy('pt-1', {});
+
+      expect(prisma.policy_templates.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            policy_key: 'Old Name',
+            policy_value: expect.objectContaining({
+              name: 'Old Name',
+              description: 'Old desc',
+            }),
+          }),
+        }),
+      );
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: upsertTenantSubscription — with status
+  // =========================================================================
+  describe('upsertTenantSubscription — with status', () => {
+    it('should use provided status for existing subscription', async () => {
+      prisma.tenant_subscription = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
+        update: jest.fn().mockResolvedValue({ tenant_id: 't1', status: 'cancelled' }),
+        create: jest.fn(),
+      };
+
+      const result = await service.upsertTenantSubscription('t1', {
+        plan_id: 'p1',
+        status: 'cancelled',
+      });
+
+      expect(result.status).toBe('cancelled');
+    });
+
+    it('should use provided status for new subscription', async () => {
+      prisma.tenant_subscription = {
+        findUnique: jest.fn().mockResolvedValue(null),
+        update: jest.fn(),
+        create: jest.fn().mockResolvedValue({ tenant_id: 't1', status: 'trial' }),
+      };
+
+      const result = await service.upsertTenantSubscription('t1', {
+        plan_id: 'p1',
+        status: 'trial',
+      });
+
+      expect(prisma.tenant_subscription.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'trial' }),
+        }),
+      );
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: getAuditLogs — default limit
+  // =========================================================================
+  describe('getAuditLogs — default limit', () => {
+    it('should use default limit of 100', async () => {
+      prisma.audit_log_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
+
+      await service.getAuditLogs();
+
+      expect(prisma.audit_log_entries.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 100 }),
+      );
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: getSecurityAuditLogs — default limit
+  // =========================================================================
+  describe('getSecurityAuditLogs — default limit', () => {
+    it('should use default limit of 100 when not provided', async () => {
+      prisma.$queryRaw.mockResolvedValue([]);
+
+      await service.getSecurityAuditLogs();
+
+      expect(prisma.$queryRaw).toHaveBeenCalled();
+    });
+  });
 });

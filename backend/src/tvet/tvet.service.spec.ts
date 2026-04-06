@@ -1026,4 +1026,284 @@ describe('TvetService', () => {
         .rejects.toThrow('Cannot delete partner with 2 active placements');
     });
   });
+
+  // =========================================================================
+  // Branch coverage: findCompetencyAssessments — date range filters
+  // =========================================================================
+  describe('findCompetencyAssessments — date filters', () => {
+    it('should filter by fromDate only', async () => {
+      mockPrismaService.competency_assessments.findMany.mockResolvedValue([]);
+
+      await service.findCompetencyAssessments('t1', { fromDate: new Date('2026-01-01') });
+
+      expect(mockPrismaService.competency_assessments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            assessment_date: expect.objectContaining({ gte: expect.any(Date) }),
+          }),
+        }),
+      );
+    });
+
+    it('should filter by toDate only', async () => {
+      mockPrismaService.competency_assessments.findMany.mockResolvedValue([]);
+
+      await service.findCompetencyAssessments('t1', { toDate: new Date('2026-12-31') });
+
+      expect(mockPrismaService.competency_assessments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            assessment_date: expect.objectContaining({ lte: expect.any(Date) }),
+          }),
+        }),
+      );
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: updateCompetencyAssessment — recalculate overallResult
+  // =========================================================================
+  describe('updateCompetencyAssessment — overallResult recalculation', () => {
+    it('should recalculate overallResult to competent when both are competent', async () => {
+      mockPrismaService.competency_assessments.findFirst
+        .mockResolvedValueOnce({ id: 'ca1', theory_result: 'competent', practical_result: 'competent' })
+        .mockResolvedValueOnce({ id: 'ca1' }); // tenant ownership check
+      mockPrismaService.competency_assessments.update.mockResolvedValue({ id: 'ca1', overall_result: 'competent' });
+
+      const result = await service.updateCompetencyAssessment(
+        'ca1',
+        { theory_result: 'competent', practical_result: 'competent' } as any,
+        't1',
+      );
+
+      expect(result.overall_result).toBe('competent');
+    });
+
+    it('should set not_yet_competent when theory is not competent', async () => {
+      mockPrismaService.competency_assessments.findFirst
+        .mockResolvedValueOnce({ id: 'ca1', theory_result: 'not_yet_competent', practical_result: 'competent' })
+        .mockResolvedValueOnce({ id: 'ca1' });
+      mockPrismaService.competency_assessments.update.mockResolvedValue({ id: 'ca1', overall_result: 'not_yet_competent' });
+
+      const result = await service.updateCompetencyAssessment(
+        'ca1',
+        { theory_result: 'not_yet_competent' } as any,
+        't1',
+      );
+
+      expect(result.overall_result).toBe('not_yet_competent');
+    });
+
+    it('should throw ForbiddenException when tenantId is falsy', async () => {
+      await expect(
+        service.updateCompetencyAssessment('ca1', {} as any, ''),
+      ).rejects.toThrow('Tenant context required');
+    });
+
+    it('should throw NotFoundException when assessment not found for tenant', async () => {
+      // No theory/practical change, skip recalc
+      mockPrismaService.competency_assessments.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateCompetencyAssessment('ca1', { notes: 'test' } as any, 't1'),
+      ).rejects.toThrow('Competency assessment not found');
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: deleteCompetencyAssessment — ForbiddenException
+  // =========================================================================
+  describe('deleteCompetencyAssessment — no tenantId', () => {
+    it('should throw ForbiddenException when tenantId is empty', async () => {
+      await expect(service.deleteCompetencyAssessment('ca1', '')).rejects.toThrow('Tenant context required');
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: updateLogbookEntry — ForbiddenException
+  // =========================================================================
+  describe('updateLogbookEntry — no tenantId', () => {
+    it('should throw ForbiddenException when tenantId is empty', async () => {
+      await expect(service.updateLogbookEntry('lb1', {} as any, '')).rejects.toThrow('Tenant context required');
+    });
+
+    it('should throw NotFoundException when entry not found', async () => {
+      mockPrismaService.attachment_logbooks.findFirst.mockResolvedValue(null);
+
+      await expect(service.updateLogbookEntry('lb1', {} as any, 't1')).rejects.toThrow('Logbook entry not found');
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: approveLogbookEntry — ForbiddenException
+  // =========================================================================
+  describe('approveLogbookEntry — no tenantId', () => {
+    it('should throw ForbiddenException when tenantId is empty', async () => {
+      await expect(service.approveLogbookEntry('lb1', 'u1', '')).rejects.toThrow('Tenant context required');
+    });
+
+    it('should throw NotFoundException when entry not found', async () => {
+      mockPrismaService.attachment_logbooks.findFirst.mockResolvedValue(null);
+
+      await expect(service.approveLogbookEntry('lb1', 'u1', 't1')).rejects.toThrow('Logbook entry not found');
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: updateTrade — duplicate code check triggers
+  // =========================================================================
+  describe('updateTrade — code duplicate check', () => {
+    it('should skip dup check when code is unchanged', async () => {
+      mockPrismaService.trade_departments.findFirst.mockResolvedValue({ id: 'td1', code: 'WLD' });
+      mockPrismaService.trade_departments.update.mockResolvedValue({
+        id: 'td1', name: 'Welding', code: 'WLD', trade_category: null,
+        is_active: true, created_at: new Date(), updated_at: new Date(),
+      });
+
+      await service.updateTrade('td1', 't1', { code: 'WLD' });
+
+      // findFirst called once for existence, not again for dup
+      expect(mockPrismaService.trade_departments.findFirst).toHaveBeenCalledTimes(1);
+    });
+
+    it('should handle all optional update fields as undefined', async () => {
+      mockPrismaService.trade_departments.findFirst.mockResolvedValue({ id: 'td1', code: 'WLD' });
+      mockPrismaService.trade_departments.update.mockResolvedValue({
+        id: 'td1', name: 'Welding', code: 'WLD', trade_category: null,
+        is_active: true, created_at: new Date(), updated_at: new Date(),
+      });
+
+      await service.updateTrade('td1', 't1', { trade_category: '', description: '' });
+
+      expect(mockPrismaService.trade_departments.update).toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: createTrade — optional fields
+  // =========================================================================
+  describe('createTrade — optional fields absent', () => {
+    it('should handle missing trade_category and description', async () => {
+      mockPrismaService.trade_departments.findFirst.mockResolvedValue(null);
+      mockPrismaService.trade_departments.create.mockResolvedValue({
+        id: 'td2', name: 'Plumbing', code: 'PLB', trade_category: null,
+        is_active: true, description: null, created_at: new Date(), updated_at: new Date(),
+      });
+
+      const result = await service.createTrade('t1', { name: 'Plumbing', code: 'plb' });
+
+      expect(result.trade_category).toBeNull();
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: updatePartner — all optional fields
+  // =========================================================================
+  describe('updatePartner — all optional fields', () => {
+    it('should spread all fields when provided', async () => {
+      mockPrismaService.industry_partners.findFirst.mockResolvedValue({ id: 'ip1' });
+      mockPrismaService.industry_partners.update.mockResolvedValue({
+        id: 'ip1',
+        company_name: 'Updated Corp',
+        industry_sector: 'Tech',
+        contact_person: 'Jane',
+        contact_email: 'jane@corp.com',
+        contact_phone: '123',
+        city: 'Nairobi',
+        country: 'KE',
+        is_active: true,
+        max_attachment_slots: 10,
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+
+      await service.updatePartner('ip1', 't1', {
+        company_name: 'Updated Corp',
+        industry_sector: 'Tech',
+        contact_person: 'Jane',
+        contact_email: 'jane@corp.com',
+        contact_phone: '123',
+        city: 'Nairobi',
+        max_attachment_slots: 10,
+        is_active: true,
+      });
+
+      expect(mockPrismaService.industry_partners.update).toHaveBeenCalled();
+    });
+
+    it('should handle empty string values for optional fields', async () => {
+      mockPrismaService.industry_partners.findFirst.mockResolvedValue({ id: 'ip1' });
+      mockPrismaService.industry_partners.update.mockResolvedValue({
+        id: 'ip1',
+        company_name: 'Corp',
+        industry_sector: null,
+        contact_person: null,
+        contact_email: null,
+        contact_phone: null,
+        city: null,
+        country: 'KE',
+        is_active: true,
+        max_attachment_slots: 5,
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+
+      await service.updatePartner('ip1', 't1', {
+        industry_sector: '',
+        contact_person: '',
+        contact_email: '',
+        contact_phone: '',
+        city: '',
+      });
+
+      expect(mockPrismaService.industry_partners.update).toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: createPartner — optional fields null
+  // =========================================================================
+  describe('createPartner — optional fields absent', () => {
+    it('should handle missing optional fields', async () => {
+      mockPrismaService.industry_partners.create.mockResolvedValue({
+        id: 'ip2',
+        company_name: 'New Corp',
+        industry_sector: null,
+        contact_person: null,
+        contact_email: null,
+        contact_phone: null,
+        city: null,
+        country: 'KE',
+        is_active: true,
+        max_attachment_slots: 5,
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+
+      const result = await service.createPartner('t1', { company_name: 'New Corp' });
+
+      expect(result.max_attachment_slots).toBe(5); // default
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage: findAllCompetencyUnits — search filter
+  // =========================================================================
+  describe('findAllCompetencyUnits — search filter', () => {
+    it('should add OR clause when search is provided', async () => {
+      mockPrismaService.competency_units.findMany.mockResolvedValue([]);
+
+      await service.findAllCompetencyUnits('t1', { search: 'welding' });
+
+      expect(mockPrismaService.competency_units.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            OR: expect.arrayContaining([
+              expect.objectContaining({ unit_title: expect.any(Object) }),
+            ]),
+          }),
+        }),
+      );
+    });
+  });
 });

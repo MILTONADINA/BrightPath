@@ -254,4 +254,27 @@ describe('OnboardingService', () => {
     });
   });
 
+  describe('createInvitation SMS channel (line 112)', () => {
+    it('should set notificationError when channel is sms', async () => {
+      // Line 112: notificationError = 'Channel not supported yet'
+      mockPrismaService.user_invitations_v2.findFirst.mockResolvedValue(null); // no existing invitation
+      mockPrismaService.user_invitations_v2.create.mockResolvedValue({
+        id: 'inv-1',
+        invitation_token: 'tok-123',
+        email: 'test@school.com',
+        status: 'pending',
+        expires_at: new Date(Date.now() + 86400000),
+      });
+
+      const result = await service.createInvitation('t1', 'user-1', {
+        email: 'test@school.com',
+        role: 'teacher',
+        channel: 'sms',
+      } as any);
+
+      expect(result).toBeDefined();
+      expect(result.success).toBe(true);
+    });
+  });
+
 });

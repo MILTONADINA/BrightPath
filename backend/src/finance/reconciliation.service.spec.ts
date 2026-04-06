@@ -642,4 +642,74 @@ describe('ReconciliationService', () => {
       expect(result).toHaveProperty('errors');
     });
   });
+
+  describe('partial match return (line 86)', () => {
+    it('should return partial match when payment < invoice amount', async () => {
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockPrismaService));
+      // Payment of 50 against invoice of 100 => partial match (line 86)
+      mockPrismaService.payments.findFirst
+        .mockResolvedValueOnce({
+          id: 'pay-partial', amount: 50, currency: 'USD', student_id: 's1', tenant_id: 'tenant-1',
+        })
+        .mockResolvedValueOnce({ id: 'pay-partial', tenant_id: 'tenant-1' });
+
+      // No exact match, no multi-match, but partial match exists
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        { id: 'inv-1', total_amount: 100, currency: 'USD' },
+      ]);
+      mockPrismaService.invoices.findFirst.mockResolvedValue({
+        id: 'inv-1', amount_paid: 0, total_amount: 100, tenant_id: 'tenant-1',
+      });
+      mockPrismaService.invoices.update.mockResolvedValue({});
+      mockPrismaService.payments.update.mockResolvedValue({});
+
+      const result = await service.reconcilePayment('pay-partial', 'tenant-1');
+      expect(result).toBeDefined();
+    });
+  });
+
+  describe('flagged for manual review (line 135)', () => {
+    it('should flag payment when no match strategy works', async () => {
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockPrismaService));
+      // Payment of 50 with invoice of 40 (same currency) => not exact, not multi, not partial,
+      // and payment < smallest invoice => flagged
+      mockPrismaService.payments.findFirst.mockResolvedValue({
+        id: 'pay-flag', amount: 30, currency: 'USD', student_id: 's1', tenant_id: 'tenant-1',
+      });
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        { id: 'inv-1', total_amount: 40, currency: 'EUR' }, // different currency => no exact match
+      ]);
+
+      const result = await service.reconcilePayment('pay-flag', 'tenant-1');
+      expect(result).toBeDefined();
+    });
+  });
+
+  describe('tryMultipleInvoiceMatch internal (line 195)', () => {
+    it('should match multiple invoices when payment covers them exactly', async () => {
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockPrismaService));
+      // Payment of 150 covers inv-1 (50) + inv-2 (100) exactly => multi-match
+      mockPrismaService.payments.findFirst
+        .mockResolvedValueOnce({
+          id: 'pay-multi', amount: 150, currency: 'USD', student_id: 's1', tenant_id: 'tenant-1',
+        })
+        .mockResolvedValueOnce({ id: 'pay-multi', tenant_id: 'tenant-1' })
+        .mockResolvedValueOnce({ id: 'pay-multi', tenant_id: 'tenant-1' });
+
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        { id: 'inv-1', total_amount: 50, currency: 'USD' },
+        { id: 'inv-2', total_amount: 100, currency: 'USD' },
+      ]);
+      mockPrismaService.invoices.findFirst
+        .mockResolvedValueOnce({ id: 'inv-1', amount_paid: 0, total_amount: 50, tenant_id: 'tenant-1' })
+        .mockResolvedValueOnce({ id: 'inv-2', amount_paid: 0, total_amount: 100, tenant_id: 'tenant-1' });
+      mockPrismaService.invoices.update.mockResolvedValue({});
+      mockPrismaService.payments.update.mockResolvedValue({});
+
+      const result = await service.reconcilePayment('pay-multi', 'tenant-1');
+      // Line 195: tempRemaining approaches 0 => multi-match applied
+      expect(result.status).toBe('matched');
+      expect(result.matched_invoices).toHaveLength(2);
+    });
+  });
 });

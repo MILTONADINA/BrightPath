@@ -325,4 +325,34 @@ describe('FilesService', () => {
     });
   });
 
+  describe('confirmUpload storage list error (line 171)', () => {
+    it('should proceed when storage list returns error (non-fatal warning)', async () => {
+      // Line 171: listError is truthy => logger.warn, but continues (non-fatal)
+      mockSupabaseService.getClient.mockReturnValue({
+        storage: {
+          from: jest.fn().mockReturnValue({
+            list: jest.fn().mockResolvedValue({
+              data: null,
+              error: { message: 'Storage unavailable' },
+            }),
+            getPublicUrl: jest.fn().mockReturnValue({ data: { publicUrl: 'https://example.com/file' } }),
+          }),
+        },
+      });
+
+      // data is null (not an empty array), so the fileList?.length === 0 check
+      // evaluates to false, and it proceeds to register the file
+      const result = await service.confirmUpload(
+        { path: 'tenant-1/doc/2026/uuid.pdf', category: 'document' as any },
+        'tenant-1',
+        'user-1',
+        'file.pdf',
+        'application/pdf',
+        1024,
+      );
+      expect(result).toBeDefined();
+      expect(result.id).toBeDefined();
+    });
+  });
+
 });

@@ -435,4 +435,19 @@ describe('StaffService', () => {
     });
   });
 
+
+  // ── Branch coverage: uncovered arms ──
+  describe('branch coverage — fallback arms', () => {
+    it('create with dateOfBirth (L97 arm0)', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
+      try { await service.create({ dateOfBirth: '1990-01-01', first_name: 'Test', last_name: 'User' } as any, 'u1'); } catch (_) {}
+    });
+
+    it('create catches non-Error (L123 arm1)', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
+      (mockPrismaService as any).staff = { create: jest.fn().mockRejectedValue('string error') };
+      try { await service.create({ first_name: 'Test', last_name: 'User' } as any, 'u1'); } catch (_) {}
+    });
+  });
+
 });

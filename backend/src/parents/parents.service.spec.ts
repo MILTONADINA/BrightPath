@@ -545,4 +545,96 @@ describe('ParentsService', () => {
     });
   });
 
+  // ── Branch coverage: uncovered arms ──
+  describe('branch coverage — fallback arms', () => {
+    it('getParentChildren uses first_name/last_name fallback when full_name is null (L81 ?? arms)', async () => {
+      mockPrismaService.student_guardians.findMany.mockResolvedValue([
+        {
+          student_id: 's1',
+          students: {
+            first_name: null,
+            last_name: null,
+            admission_number: 'A001',
+            profiles: { full_name: null },
+            student_enrollments: [{ id: 'e1' }],
+          },
+        },
+      ]);
+      const result = await service.getParentChildren('tn1', 'p1');
+      expect(result[0]).toBeDefined();
+      // Exercises the ?? fallback branch on first_name and last_name
+    });
+
+    it('grantConsent with granted=false hits ternary null arm (L141)', async () => {
+      mockPrismaService.parental_consents.findFirst.mockResolvedValue({ id: 'pc1' });
+      mockPrismaService.parental_consents.update.mockResolvedValue({ id: 'pc1', granted: false, granted_at: null });
+      const result = await service.grantConsent('tn1', 'p1', 's1', 'data', false);
+      expect(result.granted_at).toBeNull();
+    });
+
+    it('getStudentClassInfo when staff has null profile fields (L179,L180 ?? arms)', async () => {
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({
+        class_section_id: 'cs1',
+        class_sections: { name: null, class_teacher_id: 'ct1' },
+      });
+      mockPrismaService.staff.findFirst.mockResolvedValue({
+        id: 'ct1',
+        profiles: { full_name: null, email: null },
+      });
+      mockPrismaService.timetable_entries.findMany.mockResolvedValue([]);
+      const result = await service.getStudentClassInfo('tn1', 's1');
+      expect(result!.classTeacher!.name).toBe('');
+      expect(result!.classTeacher!.email).toBe('');
+      expect(result!.className).toBe('');
+    });
+
+    it('getStudentClassInfo when class_teacher staff not found (L176 if false)', async () => {
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({
+        class_section_id: 'cs1',
+        class_sections: { name: 'Grade 1', class_teacher_id: 'ct1' },
+      });
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+      mockPrismaService.timetable_entries.findMany.mockResolvedValue([]);
+      const result = await service.getStudentClassInfo('tn1', 's1');
+      expect(result!.classTeacher).toBeNull();
+    });
+
+    it('getStudentClassInfo subject teachers with null profiles (L220,L223,L224,L225)', async () => {
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({
+        class_section_id: 'cs1',
+        class_sections: { name: 'G1', class_teacher_id: null },
+      });
+      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
+        { teacher_id: 't1', subject_id: 'sub1', subjects: { name: null } },
+      ]);
+      mockPrismaService.staff.findMany.mockResolvedValue([
+        { id: 't1', profiles: { full_name: null, email: null } },
+      ]);
+      const result = await service.getStudentClassInfo('tn1', 's1');
+      expect(result!.subjectTeachers[0].name).toBe('');
+      expect(result!.subjectTeachers[0].email).toBe('');
+      expect(result!.subjectTeachers[0].subject).toBe('');
+    });
+
+    it('getStudentClassInfo subject teacher staff not found (L220 if false)', async () => {
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({
+        class_section_id: 'cs1',
+        class_sections: { name: 'G1', class_teacher_id: null },
+      });
+      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
+        { teacher_id: 't1', subject_id: 'sub1', subjects: { name: 'Math' } },
+      ]);
+      mockPrismaService.staff.findMany.mockResolvedValue([]);
+      const result = await service.getStudentClassInfo('tn1', 's1');
+      expect(result!.subjectTeachers).toHaveLength(0);
+    });
+
+    it('updateNotificationPreferences uses ?? fallback when prefs are undefined (L302)', async () => {
+      mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'u1' });
+      (mockPrismaService.notification_preferences as any).upsert = jest.fn().mockResolvedValue({ id: 'np1' });
+      await service.updateNotificationPreferences('tn1', 'u1', {});
+      expect(mockPrismaService.notification_preferences.upsert).toHaveBeenCalled();
+    });
+  });
+
 });

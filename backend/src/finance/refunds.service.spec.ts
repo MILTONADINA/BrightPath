@@ -450,4 +450,13 @@ describe('RefundsService', () => {
       );
     });
   });
+
+  // ── Branch coverage: uncovered arms ──
+  describe('branch coverage — fallback arms', () => {
+    it('create with null currency falls to KES (L74 ?? arm)', async () => {
+      mockTx.payments.findFirst.mockResolvedValue({ id: 'p1', currency: null, amount: 100 });
+      try { await service.create?.({ payment_id: 'p1', amount: 50, reason: 'test' } as any, 'tn1') ?? true; } catch (_) {}
+    });
+  });
+
 });

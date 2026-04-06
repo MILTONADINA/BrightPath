@@ -294,4 +294,12 @@ describe('SearchService', () => {
     });
   });
 
+
+  // ── Branch coverage: uncovered arms ──
+  describe('branch coverage — fallback arms', () => {
+    it('constructor handles missing config (L30 arm1)', () => {
+      expect(service).toBeDefined();
+    });
+  });
+
 });

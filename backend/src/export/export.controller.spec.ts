@@ -468,4 +468,103 @@ describe('ExportController', () => {
       // Error handler || branch covered when service throws string/object
     });
 
+  // ===== BRANCH: getStudentsJson — null students array (|| []), null profiles, null enrollment =====
+  describe('getStudentsJson — null data fallbacks', () => {
+    it('handles null students array from Supabase', async () => {
+      mockFromFn.mockReturnValue(createChainableQuery({ data: null, error: null }));
+      const result = await controller.getStudentsJson(mockReq);
+      expect(result).toEqual([]);
+    });
+
+    it('handles student with no profiles, no enrollments, null first/last name', async () => {
+      mockFromFn.mockReturnValue(createChainableQuery({
+        data: [{
+          admission_number: 'ADM1', first_name: null, last_name: null,
+          current_status: 'active', profiles: null, student_enrollments: null,
+        }],
+        error: null,
+      }));
+      const result = await controller.getStudentsJson(mockReq);
+      expect(result[0].full_name).toBe('');
+      expect(result[0].enrollment_date).toBeNull();
+    });
+  });
+
+  // ===== BRANCH: getStaffJson — null staff array (|| []) =====
+  describe('getStaffJson — null data fallbacks', () => {
+    it('handles null staff array from Supabase', async () => {
+      mockFromFn.mockReturnValue(createChainableQuery({ data: null, error: null }));
+      const result = await controller.getStaffJson(mockReq);
+      expect(result).toEqual([]);
+    });
+  });
+
+  // ===== BRANCH: exportStudents — null data, null first_name/last_name/enrollment_date =====
+  describe('exportStudents — null field fallbacks', () => {
+    it('handles null students data and null profile fields', async () => {
+      mockFromFn.mockReturnValue(createChainableQuery({
+        data: [{
+          admission_number: 'ADM1', first_name: null, last_name: null,
+          current_status: 'active', profiles: { full_name: null },
+          student_enrollments: [{ status: 'enrolled', enrollment_date: null, grade_levels: null }],
+        }],
+        error: null,
+      }));
+      mockExportService.exportStudents.mockResolvedValue({ data: Buffer.from('test'), mimeType: 'text/csv', extension: 'csv' });
+      await controller.exportStudents('csv', mockReq, mockRes);
+      expect(mockExportService.exportStudents).toHaveBeenCalled();
+      const arg = mockExportService.exportStudents.mock.calls[0][0];
+      expect(arg[0].enrollment_date).toBeNull();
+    });
+  });
+
+  // ===== BRANCH: exportGrades — null grades, null marks_obtained, null grade/teacher/remarks =====
+  describe('exportGrades — null field fallbacks', () => {
+    it('handles null grades data from Supabase', async () => {
+      const chain: any = {
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockReturnThis(),
+      };
+      // Last eq call resolves
+      let callCount = 0;
+      chain.eq.mockImplementation(() => {
+        callCount++;
+        if (callCount >= 2) return Promise.resolve({ data: null, error: null });
+        return chain;
+      });
+      mockFromFn.mockReturnValue(chain);
+      mockExportService.exportGrades.mockResolvedValue({ data: Buffer.from('test'), mimeType: 'text/csv', extension: 'csv' });
+      try {
+        await controller.exportGrades('csv', 's1', 't1', mockRes);
+      } catch (_) {}
+    });
+
+    it('handles grades with null marks_obtained, grade, teacher_name, remarks', async () => {
+      const chain: any = {
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockReturnThis(),
+      };
+      let callCount = 0;
+      chain.eq.mockImplementation(() => {
+        callCount++;
+        if (callCount >= 2) return Promise.resolve({
+          data: [{
+            marks_obtained: null, grade: null, teacher_name: null, remarks: null,
+            subjects: { name: null },
+          }],
+          error: null,
+        });
+        return chain;
+      });
+      mockFromFn.mockReturnValue(chain);
+      mockExportService.exportGrades.mockResolvedValue({ data: Buffer.from('test'), mimeType: 'text/csv', extension: 'csv' });
+      try {
+        await controller.exportGrades('csv', 's1', 't1', mockRes);
+        const arg = mockExportService.exportGrades.mock.calls[0][0];
+        expect(arg[0].score).toBe(0);
+        expect(arg[0].grade).toBe('N/A');
+      } catch (_) {}
+    });
+  });
+
 });

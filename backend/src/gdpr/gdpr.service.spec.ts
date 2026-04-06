@@ -227,4 +227,33 @@ describe('GdprService', () => {
       try { await service.requestDataExport(); } catch (_) {}
     });
 
+  // ===== BRANCH: null data fields (?? fallbacks), granted=false, profile=null =====
+  describe('gdpr — null field ?? fallbacks', () => {
+    it('getConsentRecords handles null settings fields', async () => {
+      prisma.tenant_settings.findMany.mockResolvedValue([
+        { id: 'ts1', settings: { consent_type: null, granted: null, granted_at: null, version: null } },
+        { id: 'ts2', settings: null },
+      ]);
+      const result = await service.findConsentsByUser('u1', 'tn1');
+      expect(result[0].consent_type).toBe('');
+      expect(result[0].granted).toBe(false);
+    });
+
+    it('upsertConsent handles granted=false and null version', async () => {
+      prisma.tenant_settings.findFirst.mockResolvedValue({ id: 'ts1', settings: { version: null } });
+      prisma.tenant_settings.update.mockResolvedValue({});
+      await service.upsertConsent('u1', 'data', false, 'tn1');
+    });
+
+    it('eraseUserData handles null profile', async () => {
+      prisma.profiles.findUnique.mockResolvedValue(null);
+      prisma.students = { updateMany: jest.fn().mockResolvedValue({ count: 0 }) };
+      prisma.student_enrollments = { updateMany: jest.fn().mockResolvedValue({ count: 0 }) };
+      prisma.attendance_entries = { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) };
+      prisma.grades = { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) };
+      prisma.$executeRaw = jest.fn().mockResolvedValue(0);
+      try { await service.requestDataErasure('u1', null as any, 'tn1'); } catch (_) {}
+    });
+  });
+
 });

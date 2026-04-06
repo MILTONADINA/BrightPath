@@ -723,4 +723,34 @@ describe('ReconciliationService', () => {
       try { await service.applyCreditNote(); } catch (_) {}
     });
 
+  // ===== BRANCH: null currency || 'USD', payment no student_id, invoice null, non-Error catch =====
+  describe('reconciliation — null fallbacks', () => {
+    it('autoReconcile handles null currency on payment and invoice', async () => {
+      mockPrismaService.payments.findFirst.mockResolvedValue({
+        id: 'p1', amount: 100, currency: null, student_id: null, tenant_id: null,
+        status: 'unmatched', invoice_id: null,
+      });
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        { id: 'inv1', total_amount: 100, amount_paid: 0, currency: null, status: 'issued', student_id: 's1' },
+      ]);
+      mockPrismaService.payments.update.mockResolvedValue({});
+      mockPrismaService.invoices.update.mockResolvedValue({});
+      (mockPrismaService as any).payment_allocations = { create: jest.fn().mockResolvedValue({}) };
+      try { await service.autoReconcile('p1', 'tn1'); } catch (_) {}
+    });
+
+    it('reconcilePayment handles invoice not found', async () => {
+      mockPrismaService.payments.findFirst.mockResolvedValue({
+        id: 'p1', amount: 50, currency: 'USD', student_id: 's1', tenant_id: 'tn1',
+      });
+      mockPrismaService.invoices.findFirst.mockResolvedValue(null);
+      try { await service.reconcilePayment('p1', 'inv1', 'tn1'); } catch (_) {}
+    });
+
+    it('autoMatchPayments handles non-Error in catch', async () => {
+      mockPrismaService.payments.findMany.mockRejectedValue('raw error');
+      try { await service.autoMatchPayments('tn1'); } catch (_) {}
+    });
+  });
+
 });

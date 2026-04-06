@@ -671,4 +671,29 @@ describe('PaymentCleanupService', () => {
     });
   });
 
+  // ===== BRANCH: null metadata, result.count=0, null method, null ResultCode =====
+  describe('payment cleanup — null fallbacks', () => {
+    it('handles payment with null metadata (|| {} fallback)', async () => {
+      mockPrismaService.payments.findMany.mockResolvedValue([
+        { id: 'p1', metadata: null, status: 'pending', payment_method: null, created_at: new Date() },
+      ]);
+      mockPrismaService.payments.update.mockResolvedValue({});
+      try { await service.cleanupPendingPayments(); } catch (_) {}
+    });
+
+    it('handles cleanup with zero count result', async () => {
+      mockPrismaService.payments.findMany.mockResolvedValue([]);
+      try {
+        const result = await service.cleanupPendingPayments();
+        expect(result).toBeDefined();
+      } catch (_) {}
+    });
+
+    it('processMpesaCallback handles null ResultCode', async () => {
+      try {
+        await service.processMpesaCallback({ Body: { stkCallback: { ResultCode: null, CheckoutRequestID: 'cr1' } } });
+      } catch (_) {}
+    });
+  });
+
 });

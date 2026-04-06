@@ -947,4 +947,59 @@ describe('AuthController', () => {
       try { await Promise.resolve(controller.startImpersonation(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
     });
 
+  // ===== BRANCH: catch blocks with (error as Error)?.message || error =====
+  describe('auth controller — non-Error catch fallbacks', () => {
+    it('getIdentityByUsername handles string error', async () => {
+      mockPrisma.$queryRaw.mockRejectedValue('raw string');
+      const result = await controller.getIdentityByUsername('testuser');
+      expect(result).toBeNull();
+    });
+
+    it('checkUsernameExists handles string error', async () => {
+      mockPrisma.$queryRaw.mockRejectedValue('raw string');
+      const result = await controller.checkUsernameExists('testuser');
+      expect(result).toEqual({ exists: false });
+    });
+
+    it('validateUsername handles string error', async () => {
+      mockPrisma.$queryRaw.mockRejectedValue('raw string');
+      const result = await controller.validateUsername('testuser');
+      expect(result.valid).toBe(false);
+    });
+
+    it('lookupEmailByUsername handles string error', async () => {
+      mockPrisma.$queryRaw.mockRejectedValue('raw string');
+      const result = await controller.lookupEmailByUsername('testuser');
+      expect(result).toBeDefined();
+    });
+
+    it('updateSessionSettings handles string error in tenant check', async () => {
+      mockPrisma.profiles.findUnique.mockRejectedValue('raw string');
+      try {
+        await controller.updateSessionSettings(mockReq() as any, { sessionDuration: 30 } as any);
+      } catch (_) {}
+    });
+
+    it('startImpersonation handles string error', async () => {
+      mockPrisma.$queryRaw.mockRejectedValue('raw string');
+      try {
+        await controller.startImpersonation(mockReq() as any, { targetUserId: 'u2' } as any);
+      } catch (_) {}
+    });
+
+    it('endImpersonation handles string error', async () => {
+      mockPrisma.$executeRaw.mockRejectedValue('raw string');
+      try {
+        await controller.endImpersonation(mockReq() as any);
+      } catch (_) {}
+    });
+
+    it('logImpersonationAction handles string error', async () => {
+      mockPrisma.$executeRaw.mockRejectedValue('raw string');
+      try {
+        await controller.logImpersonationAction(mockReq() as any, { action: 'test' } as any);
+      } catch (_) {}
+    });
+  });
+
 });

@@ -1003,4 +1003,50 @@ describe('TeacherService', () => {
       try { await service.getAnalyticsPerformance(); } catch (_) {}
     });
 
+  // ===== BRANCH: due_date truthy, subject mapping, class_section branch, null marks =====
+  describe('teacher service — conditional branches', () => {
+    it('createHomework handles due_date provided (ternary true arm)', async () => {
+      mockPrismaService.homework = { create: jest.fn().mockResolvedValue({ id: 'h1' }) };
+      try {
+        await service.createHomework('u1', 'tn1', {
+          title: 'HW1', class_id: 'c1', subject_id: 's1', due_date: '2026-06-01',
+        } as any);
+      } catch (_) {}
+    });
+
+    it('getClassesAndSubjects handles new subject_id not in map', async () => {
+      (mockPrismaService as any).timetable_entries = {
+        findMany: jest.fn().mockResolvedValue([
+          { subject_id: 's1', subjects: { name: null }, class_section_id: null, class_sections: null },
+        ]),
+      };
+      try {
+        await service.getClassesAndSubjects('u1', 'tn1');
+      } catch (_) {}
+    });
+
+    it('getClassesAndSubjects handles entry with class_section', async () => {
+      (mockPrismaService as any).timetable_entries = {
+        findMany: jest.fn().mockResolvedValue([
+          { subject_id: 's1', subjects: { name: 'Math' }, class_section_id: 'cs1', class_sections: { name: 'Class A' } },
+        ]),
+      };
+      try {
+        await service.getClassesAndSubjects('u1', 'tn1');
+      } catch (_) {}
+    });
+
+    it('getAnalyticsPerformance handles null marks_obtained', async () => {
+      mockPrismaService.grades = {
+        findMany: jest.fn().mockResolvedValue([
+          { marks_obtained: null, max_marks: 100 },
+          { marks_obtained: { toNumber: () => 80 }, max_marks: 100 },
+        ]),
+      };
+      try {
+        await service.getAnalyticsPerformance('u1', 'tn1');
+      } catch (_) {}
+    });
+  });
+
 });

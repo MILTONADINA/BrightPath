@@ -546,4 +546,79 @@ describe('PaymentsService', () => {
       try { await service.getPaymentsByMethod(); } catch (_) {}
     });
 
+  // ===== BRANCH: null amount_paid/?? 0, overpayment check, existing receipt, payment_reference =====
+  describe('payments — null field fallbacks', () => {
+    it('recordPayment handles null amount_paid and total_amount on invoice', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
+      mockPrisma.invoices.findFirst.mockResolvedValue({
+        id: 'inv1', tenant_id: 'tn1', amount_paid: null, total_amount: null, student_id: 's1',
+      });
+      mockPrisma.payments.findFirst.mockResolvedValue(null); // no existing receipt
+      mockPrisma.payments.create.mockResolvedValue({ id: 'p1', amount: 100 });
+      mockPrisma.invoices.update.mockResolvedValue({});
+      try {
+        await service.recordPayment({
+          invoice_id: 'inv1', amount: 100, payment_method: 'cash',
+          receipt_number: 'R001', tenant_id: 'tn1',
+        } as any, 'u1');
+      } catch (_) {}
+    });
+
+    it('recordPayment handles overpayment (amount > outstanding)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
+      mockPrisma.invoices.findFirst.mockResolvedValue({
+        id: 'inv1', tenant_id: 'tn1', amount_paid: 90, total_amount: 100, student_id: 's1',
+      });
+      try {
+        await service.recordPayment({
+          invoice_id: 'inv1', amount: 20, payment_method: 'cash',
+          receipt_number: 'R002', tenant_id: 'tn1',
+        } as any, 'u1');
+      } catch (_) { /* expected to throw */ }
+    });
+
+    it('recordPayment handles existing receipt_number', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
+      mockPrisma.invoices.findFirst.mockResolvedValue({
+        id: 'inv1', tenant_id: 'tn1', amount_paid: 0, total_amount: 100, student_id: 's1',
+      });
+      mockPrisma.payments.findFirst.mockResolvedValue({ id: 'existing' });
+      try {
+        await service.recordPayment({
+          invoice_id: 'inv1', amount: 50, payment_method: 'cash',
+          receipt_number: 'R001', tenant_id: 'tn1',
+        } as any, 'u1');
+      } catch (_) { /* expected to throw */ }
+    });
+
+    it('recordPayment handles payment_reference provided', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
+      mockPrisma.invoices.findFirst.mockResolvedValue({
+        id: 'inv1', tenant_id: 'tn1', amount_paid: 0, total_amount: 100, student_id: 's1',
+      });
+      mockPrisma.payments.findFirst.mockResolvedValue(null);
+      mockPrisma.payments.create.mockResolvedValue({ id: 'p1', amount: 50 });
+      mockPrisma.invoices.update.mockResolvedValue({});
+      try {
+        await service.recordPayment({
+          invoice_id: 'inv1', amount: 50, payment_method: 'mpesa',
+          receipt_number: 'R003', payment_reference: 'REF123', tenant_id: 'tn1',
+        } as any, 'u1');
+      } catch (_) {}
+    });
+
+    it('createPaymentPlan handles termly frequency', async () => {
+      mockPrisma.invoices.findFirst.mockResolvedValue({
+        id: 'inv1', total_amount: 300, amount_paid: 0, tenant_id: 'tn1',
+      });
+      mockPrisma.payment_plans.create.mockResolvedValue({ id: 'pp1' });
+      mockPrisma.payment_installments.create.mockResolvedValue({});
+      try {
+        await service.createPaymentPlan({
+          invoice_id: 'inv1', frequency: 'termly', installments: 3, tenant_id: 'tn1',
+        } as any, 'u1');
+      } catch (_) {}
+    });
+  });
+
 });

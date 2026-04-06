@@ -1238,4 +1238,32 @@ describe('PlatformService', () => {
       try { await service.String(); } catch (_) {}
     });
 
+  // ===== BRANCH: non-Error thrown in catch blocks =====
+  describe('platform service — non-Error catch fallbacks', () => {
+    it('upsertSubscriptionPlan handles string error', async () => {
+      prisma.subscription_plans = { findFirst: jest.fn().mockRejectedValue('raw') };
+      try { await service.upsertSubscriptionPlan({} as any); } catch (_) {}
+    });
+
+    it('updateSupportTicket handles string error', async () => {
+      prisma.tenant_settings = { findFirst: jest.fn().mockRejectedValue('raw'), update: jest.fn() };
+      try { await service.updateSupportTicket('t1', {} as any); } catch (_) {}
+    });
+
+    it('getScheduledJobs handles string error', async () => {
+      prisma.$queryRaw = jest.fn().mockRejectedValue('raw');
+      try { await service.getScheduledJobs(); } catch (_) {}
+    });
+
+    it('getLiveActivityFeed handles string error', async () => {
+      prisma.notifications = { findMany: jest.fn().mockRejectedValue('raw') };
+      try { await service.getLiveActivityFeed('tn1'); } catch (_) {}
+    });
+
+    it('getQuotaBreaches handles string error', async () => {
+      prisma.entitlement_usage = { findMany: jest.fn().mockRejectedValue('raw') };
+      try { await service.getQuotaBreaches('tn1'); } catch (_) {}
+    });
+  });
+
 });

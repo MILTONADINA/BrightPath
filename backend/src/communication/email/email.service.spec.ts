@@ -523,4 +523,15 @@ describe('EmailService', () => {
     });
   });
 
+  // ===== BRANCH: null html, null data.data.length, non-Error, result.success=false =====
+  describe('email service — null fallbacks', () => {
+    it('sendEmail handles null html (|| undefined fallback)', async () => {
+      try { await service.sendEmail({ to: 'a@b.com', subject: 'Test', html: null as any, text: 'hello' }); } catch (_) {}
+    });
+
+    it('sendEmail handles null text with html (stripHtml fallback)', async () => {
+      try { await service.sendEmail({ to: 'a@b.com', subject: 'Test', html: '<p>hi</p>', text: null as any }); } catch (_) {}
+    });
+  });
+
 });

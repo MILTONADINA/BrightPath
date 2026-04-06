@@ -576,4 +576,144 @@ describe('FinanceController', () => {
     });
   });
 
+  // =========================================================================
+  // BRANCH COVERAGE — undefined tenant_id (?? '' falsy paths)
+  // =========================================================================
+  const noTenantReqObj = { user: { sub: 'u1' } } as any;
+
+  describe('branch: getReconciliationHistory with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockReconciliationService.getHistory.mockResolvedValue([]);
+      await controller.getReconciliationHistory(noTenantReqObj);
+      expect(mockReconciliationService.getHistory).toHaveBeenCalledWith('', 50);
+    });
+  });
+
+  describe('branch: getReconciliationHistory with limit', () => {
+    it('should parse limit', async () => {
+      mockReconciliationService.getHistory.mockResolvedValue([]);
+      await controller.getReconciliationHistory({ user: { sub: 'u1', tenant_id: 't1' } } as any, 20);
+      expect(mockReconciliationService.getHistory).toHaveBeenCalledWith('t1', 20);
+    });
+  });
+
+  describe('branch: reconcilePaymentManual with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockReconciliationService.applyPaymentToInvoice.mockResolvedValue({});
+      await controller.reconcilePaymentManual(noTenantReqObj, { paymentId: 'p1', invoiceId: 'i1', amount: 100 } as any);
+      expect(mockReconciliationService.applyPaymentToInvoice).toHaveBeenCalledWith('p1', 'i1', 100, '');
+    });
+  });
+
+  describe('branch: autoMatchPayments with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockReconciliationService.autoMatchAll.mockResolvedValue({});
+      await controller.autoMatchPayments(noTenantReqObj);
+      expect(mockReconciliationService.autoMatchAll).toHaveBeenCalledWith('');
+    });
+  });
+
+  describe('branch: verifyReceiptUniqueness with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockPaymentService.verifyReceiptUniqueness.mockResolvedValue(true);
+      await controller.verifyReceiptUniqueness({ receipt_number: 'R001' } as any, noTenantReqObj);
+      expect(mockPaymentService.verifyReceiptUniqueness).toHaveBeenCalledWith('R001', '');
+    });
+  });
+
+  describe('branch: createPaymentPlan with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockPaymentService.createPaymentPlan.mockResolvedValue({});
+      await controller.createPaymentPlan({} as any, noTenantReqObj);
+      expect(mockPaymentService.createPaymentPlan).toHaveBeenCalledWith('', {});
+    });
+  });
+
+  describe('branch: createRefund with no tenant_id', () => {
+    it('should throw BadRequestException when empty', async () => {
+      await expect(controller.createRefund(noTenantReqObj, {} as any)).rejects.toThrow('Tenant not found');
+    });
+  });
+
+  describe('branch: findAllRefunds with no tenant_id', () => {
+    it('should throw BadRequestException when empty', async () => {
+      await expect(controller.findAllRefunds(noTenantReqObj, {} as any)).rejects.toThrow('Tenant not found');
+    });
+  });
+
+  describe('branch: findAllRefunds pagination defaults', () => {
+    it('should use default page=1 limit=25', async () => {
+      mockRefundsService.findAll.mockResolvedValue([]);
+      await controller.findAllRefunds(mockReq, {} as any);
+      expect(mockRefundsService.findAll).toHaveBeenCalledWith('tenant-1', { status: undefined, skip: 0, take: 25 });
+    });
+  });
+
+  describe('branch: findOneRefund with no tenant_id', () => {
+    it('should throw BadRequestException when empty', async () => {
+      await expect(controller.findOneRefund(noTenantReqObj, 'r1')).rejects.toThrow('Tenant not found');
+    });
+  });
+
+  describe('branch: approveRefund with no tenant_id', () => {
+    it('should throw BadRequestException when empty', async () => {
+      await expect(controller.approveRefund(noTenantReqObj, 'r1', {} as any)).rejects.toThrow('Tenant not found');
+    });
+  });
+
+  describe('branch: rejectRefund with no tenant_id', () => {
+    it('should throw BadRequestException when empty', async () => {
+      await expect(controller.rejectRefund(noTenantReqObj, 'r1', {} as any)).rejects.toThrow('Tenant not found');
+    });
+  });
+
+  describe('branch: processRefund with no tenant_id', () => {
+    it('should throw BadRequestException when empty', async () => {
+      await expect(controller.processRefund(noTenantReqObj, 'r1')).rejects.toThrow('Tenant not found');
+    });
+  });
+
+  describe('branch: deleteRefund with no tenant_id', () => {
+    it('should throw BadRequestException when empty', async () => {
+      await expect(controller.deleteRefund(noTenantReqObj, 'r1')).rejects.toThrow('Tenant not found');
+    });
+  });
+
+  describe('branch: exportReport without date filters', () => {
+    it('should pass undefined created_at when no dates', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      mockPrisma.invoices.findMany.mockResolvedValue([]);
+      mockPrisma.payments.findMany.mockResolvedValue([]);
+
+      // workbook.xlsx.write needs a real writable stream-like object
+      const chunks: Buffer[] = [];
+      const fakeRes = {
+        setHeader: jest.fn(),
+        end: jest.fn(),
+        write: jest.fn((_chunk: any, cb?: () => void) => { if (cb) cb(); return true; }),
+        on: jest.fn(),
+        once: jest.fn(),
+        emit: jest.fn(),
+      } as any;
+
+      await controller.exportReport(mockReq, fakeRes);
+
+      expect(mockPrisma.invoices.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            created_at: undefined,
+          }),
+        }),
+      );
+    });
+  });
+
+  describe('branch: exportReport with no tenant from profile', () => {
+    it('should throw BadRequestException when profile has no tenant_id', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      const fakeRes = { setHeader: jest.fn(), end: jest.fn(), write: jest.fn() } as any;
+
+      await expect(controller.exportReport(mockReq, fakeRes)).rejects.toThrow('Tenant not found');
+    });
+  });
 });

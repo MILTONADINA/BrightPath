@@ -229,4 +229,169 @@ describe('ExamsController', () => {
       expect(mockExamsService.getMissingGrades).toHaveBeenCalledWith('tenant-1', 'a-1', 's-1', 'cs-1');
     });
   });
+
+  // =========================================================================
+  // BRANCH COVERAGE — null/undefined tenant_id (?? '' falsy paths)
+  // =========================================================================
+  const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
+
+  describe('branch: createSession with no sub', () => {
+    it('should fall back to empty string for sub', () => {
+      mockExamsService.createSession.mockResolvedValue({ id: 's1' });
+      controller.createSession({} as any, { user: {} } as any);
+      expect(mockExamsService.createSession).toHaveBeenCalledWith({}, '');
+    });
+  });
+
+  describe('branch: findAllSessions with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockExamsService.findAllSessions.mockResolvedValue([]);
+      controller.findAllSessions(noTenantReq(), {} as any);
+      expect(mockExamsService.findAllSessions).toHaveBeenCalledWith('', undefined);
+    });
+  });
+
+  describe('branch: findOneSession with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockExamsService.findOneSession.mockResolvedValue(null);
+      controller.findOneSession('s1', noTenantReq());
+      expect(mockExamsService.findOneSession).toHaveBeenCalledWith('s1', '');
+    });
+  });
+
+  describe('branch: updateSession with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockExamsService.updateSession.mockResolvedValue({});
+      controller.updateSession('s1', {} as any, noTenantReq());
+      expect(mockExamsService.updateSession).toHaveBeenCalledWith('s1', '', {});
+    });
+  });
+
+  describe('branch: getStatistics with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockExamsService.getStatistics.mockResolvedValue({});
+      controller.getStatistics('s1', noTenantReq());
+      expect(mockExamsService.getStatistics).toHaveBeenCalledWith('s1', '');
+    });
+  });
+
+  describe('branch: createTimetableEntry with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockExamsService.createTimetableEntry.mockResolvedValue({});
+      controller.createTimetableEntry({} as any, noTenantReq());
+      expect(mockExamsService.createTimetableEntry).toHaveBeenCalledWith({}, '');
+    });
+  });
+
+  describe('branch: getTimetable with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockExamsService.getTimetable.mockResolvedValue([]);
+      controller.getTimetable('s1', noTenantReq());
+      expect(mockExamsService.getTimetable).toHaveBeenCalledWith('s1', '');
+    });
+  });
+
+  describe('branch: getSeating with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockExamsService.getSeating.mockResolvedValue([]);
+      controller.getSeating('e1', noTenantReq());
+      expect(mockExamsService.getSeating).toHaveBeenCalledWith('e1', '');
+    });
+  });
+
+  describe('branch: getStudentSeating with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockExamsService.getStudentSeating.mockResolvedValue(null);
+      controller.getStudentSeating('st1', 'es1', noTenantReq());
+      expect(mockExamsService.getStudentSeating).toHaveBeenCalledWith('st1', 'es1', '');
+    });
+  });
+
+  describe('branch: assignInvigilator with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockExamsService.assignInvigilator.mockResolvedValue({});
+      controller.assignInvigilator({ teacher_id: 't1' } as any, noTenantReq());
+      expect(mockExamsService.assignInvigilator).toHaveBeenCalledWith(expect.objectContaining({ tenant_id: '' }));
+    });
+  });
+
+  describe('branch: getInvigilatorAssignments with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockExamsService.getInvigilatorAssignments.mockResolvedValue([]);
+      controller.getInvigilatorAssignments('e1', noTenantReq());
+      expect(mockExamsService.getInvigilatorAssignments).toHaveBeenCalledWith('e1', '');
+    });
+  });
+
+  describe('branch: getStaffSchedule with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockExamsService.getStaffSchedule.mockResolvedValue([]);
+      controller.getStaffSchedule('st1', 'es1', noTenantReq());
+      expect(mockExamsService.getStaffSchedule).toHaveBeenCalledWith('st1', 'es1', '');
+    });
+  });
+
+  describe('branch: getTerms with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockExamsService.getTerms.mockResolvedValue([]);
+      controller.getTerms(noTenantReq());
+      expect(mockExamsService.getTerms).toHaveBeenCalledWith('');
+    });
+  });
+
+  describe('branch: getClasses with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockExamsService.getClasses.mockResolvedValue([]);
+      controller.getClasses(noTenantReq());
+      expect(mockExamsService.getClasses).toHaveBeenCalledWith('');
+    });
+  });
+
+  describe('branch: getSubjects with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockExamsService.getSubjects.mockResolvedValue([]);
+      controller.getSubjects(noTenantReq());
+      expect(mockExamsService.getSubjects).toHaveBeenCalledWith('');
+    });
+  });
+
+  describe('branch: getClassSections with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockExamsService.getClassSections.mockResolvedValue([]);
+      controller.getClassSections(noTenantReq());
+      expect(mockExamsService.getClassSections).toHaveBeenCalledWith('');
+    });
+  });
+
+  describe('branch: getGradeCompleteness with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockExamsService.getGradeCompleteness.mockResolvedValue({});
+      controller.getGradeCompleteness(noTenantReq(), { term_id: 't1' } as any);
+      expect(mockExamsService.getGradeCompleteness).toHaveBeenCalledWith('', 't1');
+    });
+  });
+
+  describe('branch: getMissingGrades with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockExamsService.getMissingGrades.mockResolvedValue([]);
+      controller.getMissingGrades(noTenantReq(), { assessment_id: 'a1', subject_id: 's1', class_section_id: 'cs1' } as any);
+      expect(mockExamsService.getMissingGrades).toHaveBeenCalledWith('', 'a1', 's1', 'cs1');
+    });
+  });
+
+  describe('branch: getExamReportStats with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockExamsService.getExamReportStats.mockResolvedValue({});
+      controller.getExamReportStats(noTenantReq(), { term_id: 't1', class_id: 'c1', subject_id: 's1' } as any);
+      expect(mockExamsService.getExamReportStats).toHaveBeenCalledWith('', 't1', 'c1', 's1');
+    });
+  });
+
+  describe('branch: generatePdfReport with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockExamsService.generatePdfReport.mockResolvedValue({});
+      controller.generatePdfReport(noTenantReq(), { term_id: 't1', class_id: 'c1', course_id: 'co1' } as any);
+      expect(mockExamsService.generatePdfReport).toHaveBeenCalledWith('', 't1', 'c1', 'co1');
+    });
+  });
 });

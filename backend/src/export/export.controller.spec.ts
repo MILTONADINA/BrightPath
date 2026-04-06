@@ -327,4 +327,126 @@ describe('ExportController', () => {
     });
   });
 
+  // =========================================================================
+  // BRANCH COVERAGE — null/undefined tenant_id (|| '' falsy paths)
+  // =========================================================================
+  describe('branch: getStudentsJson with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockFromFn.mockReturnValue(createChainableQuery({ data: [], error: null }));
+      const req = { user: { sub: 'u1' } } as any;
+      await controller.getStudentsJson(req);
+      expect(mockFromFn).toHaveBeenCalledWith('students');
+    });
+  });
+
+  describe('branch: getStaffJson with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      const chain: any = {
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockResolvedValue({ data: [], error: null }),
+      };
+      chain.select.mockReturnValue(chain);
+      mockFromFn.mockReturnValue(chain);
+      const req = { user: { sub: 'u1' } } as any;
+      await controller.getStaffJson(req);
+      expect(mockFromFn).toHaveBeenCalledWith('staff');
+    });
+  });
+
+  describe('branch: getStaffJson with error', () => {
+    it('should throw when supabase returns error', async () => {
+      const chain: any = {
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockResolvedValue({ data: null, error: new Error('DB Error') }),
+      };
+      chain.select.mockReturnValue(chain);
+      mockFromFn.mockReturnValue(chain);
+      const req = { user: { tenant_id: 't1' } } as any;
+      await expect(controller.getStaffJson(req)).rejects.toThrow('DB Error');
+    });
+  });
+
+  describe('branch: getStaffJson with null roles', () => {
+    it('should default role to N/A when no user_roles', async () => {
+      const chain: any = {
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockResolvedValue({
+          data: [{ employee_number: 'E001', hire_date: null, profiles: null, user_roles: null }],
+          error: null,
+        }),
+      };
+      chain.select.mockReturnValue(chain);
+      mockFromFn.mockReturnValue(chain);
+      const req = { user: { tenant_id: 't1' } } as any;
+      const result = await controller.getStaffJson(req);
+      expect(result[0].role).toBe('N/A');
+      expect(result[0].full_name).toBeNull();
+    });
+  });
+
+  describe('branch: exportStudents with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockFromFn.mockReturnValue(createChainableQuery({ data: [], error: null }));
+      const res2 = { setHeader: jest.fn(), send: jest.fn(), status: jest.fn().mockReturnThis(), json: jest.fn() } as any;
+      const req = { user: { sub: 'u1' } } as any;
+      mockExportService.exportStudents.mockResolvedValue({ data: Buffer.from(''), mimeType: 'text/csv', extension: 'csv' });
+      await controller.exportStudents('csv', req, res2);
+      expect(res2.send).toHaveBeenCalled();
+    });
+  });
+
+  describe('branch: exportStudents with error', () => {
+    it('should return 500 on supabase error', async () => {
+      mockFromFn.mockReturnValue(createChainableQuery({ data: null, error: { message: 'fail' } }));
+      const res2 = { setHeader: jest.fn(), send: jest.fn(), status: jest.fn().mockReturnThis(), json: jest.fn() } as any;
+      const req = { user: { tenant_id: 't1' } } as any;
+      await controller.exportStudents('csv', req, res2);
+      expect(res2.status).toHaveBeenCalledWith(500);
+    });
+  });
+
+  describe('branch: exportGrades with filters', () => {
+    it('should apply studentId and termId filters', async () => {
+      const chain: any = {
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockReturnThis(),
+      };
+      chain.select.mockReturnValue(chain);
+      // After eq calls, resolve
+      chain.eq.mockImplementation(() => {
+        chain.eq.mockResolvedValue({ data: [], error: null });
+        return chain;
+      });
+      mockFromFn.mockReturnValue(chain);
+      const res2 = { setHeader: jest.fn(), send: jest.fn(), status: jest.fn().mockReturnThis(), json: jest.fn() } as any;
+      mockExportService.exportGrades.mockResolvedValue({ data: Buffer.from(''), mimeType: 'text/csv', extension: 'csv' });
+      await controller.exportGrades('csv', 's1', 't1', res2);
+      expect(res2.send).toHaveBeenCalled();
+    });
+  });
+
+  describe('branch: exportGrades without filters', () => {
+    it('should skip eq calls when no studentId/termId', async () => {
+      const chain: any = {
+        select: jest.fn().mockResolvedValue({ data: [], error: null }),
+      };
+      mockFromFn.mockReturnValue(chain);
+      const res2 = { setHeader: jest.fn(), send: jest.fn(), status: jest.fn().mockReturnThis(), json: jest.fn() } as any;
+      mockExportService.exportGrades.mockResolvedValue({ data: Buffer.from(''), mimeType: 'text/csv', extension: 'csv' });
+      await controller.exportGrades('csv', '', '', res2);
+      expect(res2.send).toHaveBeenCalled();
+    });
+  });
+
+  describe('branch: exportGrades with error', () => {
+    it('should return 500 on supabase error', async () => {
+      const chain: any = {
+        select: jest.fn().mockResolvedValue({ data: null, error: { message: 'fail' } }),
+      };
+      mockFromFn.mockReturnValue(chain);
+      const res2 = { setHeader: jest.fn(), send: jest.fn(), status: jest.fn().mockReturnThis(), json: jest.fn() } as any;
+      await controller.exportGrades('csv', '', '', res2);
+      expect(res2.status).toHaveBeenCalledWith(500);
+    });
+  });
 });

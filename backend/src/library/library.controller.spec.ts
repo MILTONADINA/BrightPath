@@ -174,4 +174,147 @@ describe('LibraryController', () => {
 
   describe('findReservations (lines 210-211)', () => { it('should call service', async () => { mockService.findReservations = jest.fn().mockResolvedValue([]); const r = await controller.findReservations({ user: { tenant_id: 't1' } } as any, 's1'); expect(r).toEqual([]); }); });
 
+  // =========================================================================
+  // BRANCH COVERAGE — null/undefined tenant_id (?? '' falsy paths)
+  // =========================================================================
+  const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
+  const getSvc = () => controller['libraryService'] as any;
+
+  describe('branch: createBook with no tenant_id', () => {
+    it('should throw BadRequestException when tenant_id is empty', () => {
+      expect(() => controller.createBook({} as any, noTenantReq())).toThrow('Tenant ID is required');
+    });
+  });
+
+  describe('branch: findAllBooks with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
+      await controller.findAllBooks(noTenantReq());
+      expect(getSvc().findAllBooks).toHaveBeenCalledWith('', expect.any(Object));
+    });
+  });
+
+  describe('branch: findAllBooks available ternary', () => {
+    it('should pass true when available=true', async () => {
+      getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
+      await controller.findAllBooks({ user: { tenant_id: 't1' } } as any, undefined, 'true');
+      expect(getSvc().findAllBooks).toHaveBeenCalledWith('t1', expect.objectContaining({ available: true }));
+    });
+
+    it('should pass false when available=false', async () => {
+      getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
+      await controller.findAllBooks({ user: { tenant_id: 't1' } } as any, undefined, 'false');
+      expect(getSvc().findAllBooks).toHaveBeenCalledWith('t1', expect.objectContaining({ available: false }));
+    });
+
+    it('should pass undefined when available is other string', async () => {
+      getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
+      await controller.findAllBooks({ user: { tenant_id: 't1' } } as any, undefined, 'maybe');
+      expect(getSvc().findAllBooks).toHaveBeenCalledWith('t1', expect.objectContaining({ available: undefined }));
+    });
+  });
+
+  describe('branch: findBook with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().findBookById = jest.fn().mockResolvedValue(null);
+      await controller.findBook('b1', noTenantReq());
+      expect(getSvc().findBookById).toHaveBeenCalledWith('b1', '');
+    });
+  });
+
+  describe('branch: updateBook with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().updateBook = jest.fn().mockResolvedValue({});
+      await controller.updateBook('b1', {} as any, noTenantReq());
+      expect(getSvc().updateBook).toHaveBeenCalledWith('b1', '', {});
+    });
+  });
+
+  describe('branch: deleteBook with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().deleteBook = jest.fn().mockResolvedValue({});
+      await controller.deleteBook('b1', noTenantReq());
+      expect(getSvc().deleteBook).toHaveBeenCalledWith('b1', '');
+    });
+  });
+
+  describe('branch: borrowBook with no tenant_id and no sub', () => {
+    it('should fall back to empty string for both', async () => {
+      getSvc().borrowBook = jest.fn().mockResolvedValue({});
+      await controller.borrowBook({ dueDate: '2024-12-31', bookId: 'b1', borrowerId: 'br1' } as any, { user: {} } as any);
+      expect(getSvc().borrowBook).toHaveBeenCalledWith(expect.objectContaining({ tenantId: '', issuedBy: '' }));
+    });
+  });
+
+  describe('branch: returnBook with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().returnBook = jest.fn().mockResolvedValue({});
+      await controller.returnBook('bor1', noTenantReq());
+      expect(getSvc().returnBook).toHaveBeenCalledWith('bor1', '');
+    });
+  });
+
+  describe('branch: findBorrowings with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().findBorrowings = jest.fn().mockResolvedValue([]);
+      await controller.findBorrowings(noTenantReq());
+      expect(getSvc().findBorrowings).toHaveBeenCalledWith('', expect.any(Object));
+    });
+  });
+
+  describe('branch: createReservation with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().createReservation = jest.fn().mockResolvedValue({});
+      await controller.createReservation({ bookId: 'b1', studentId: 's1' } as any, noTenantReq());
+      expect(getSvc().createReservation).toHaveBeenCalledWith(expect.objectContaining({ tenantId: '' }));
+    });
+  });
+
+  describe('branch: cancelReservation with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().cancelReservation = jest.fn().mockResolvedValue({});
+      await controller.cancelReservation('r1', noTenantReq());
+      expect(getSvc().cancelReservation).toHaveBeenCalledWith('r1', '');
+    });
+  });
+
+  describe('branch: findReservations with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().findReservations = jest.fn().mockResolvedValue([]);
+      await controller.findReservations(noTenantReq());
+      expect(getSvc().findReservations).toHaveBeenCalledWith('', undefined);
+    });
+  });
+
+  describe('branch: findFines with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().findFines = jest.fn().mockResolvedValue([]);
+      await controller.findFines(noTenantReq());
+      expect(getSvc().findFines).toHaveBeenCalledWith('', expect.any(Object));
+    });
+  });
+
+  describe('branch: payFine with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().payFine = jest.fn().mockResolvedValue({});
+      await controller.payFine('f1', noTenantReq());
+      expect(getSvc().payFine).toHaveBeenCalledWith('f1', '');
+    });
+  });
+
+  describe('branch: waiveFine with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().waiveFine = jest.fn().mockResolvedValue({});
+      await controller.waiveFine('f1', { reason: 'mercy' } as any, noTenantReq());
+      expect(getSvc().waiveFine).toHaveBeenCalledWith('f1', '', 'mercy');
+    });
+  });
+
+  describe('branch: getStats with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().getLibraryStats = jest.fn().mockResolvedValue({});
+      await controller.getStats(noTenantReq());
+      expect(getSvc().getLibraryStats).toHaveBeenCalledWith('');
+    });
+  });
 });

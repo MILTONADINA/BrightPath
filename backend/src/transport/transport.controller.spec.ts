@@ -362,4 +362,153 @@ describe('TransportController', () => {
       await expect(controller.deleteRoute('r1', mockReq())).rejects.toThrow('Has assignments');
     });
   });
+
+  // ========== Branch coverage: ?? falsy paths and ternary coverage ==========
+  describe('branch coverage — missing tenant_id triggers ?? falsy path', () => {
+    const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
+
+    // Vehicles
+    it('createVehicle with missing tenant_id should throw', () => {
+      expect(() => controller.createVehicle({} as any, reqNoTenant())).toThrow(BadRequestException);
+    });
+
+    it('findAllVehicles with missing tenant_id', () => {
+      controller.findAllVehicles(reqNoTenant());
+      expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith('', { status: undefined, search: undefined });
+    });
+
+    it('findAllVehicles with status and search', () => {
+      controller.findAllVehicles(mockReq(), 'active', 'KBX');
+      expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith('tenant-1', { status: 'active', search: 'KBX' });
+    });
+
+    it('findVehicle with missing tenant_id', () => {
+      controller.findVehicle('v1', reqNoTenant());
+      expect(mockTransportService.findVehicleById).toHaveBeenCalledWith('v1', '');
+    });
+
+    it('updateVehicle with missing tenant_id', () => {
+      controller.updateVehicle('v1', {} as any, reqNoTenant());
+      expect(mockTransportService.updateVehicle).toHaveBeenCalledWith('v1', '', {});
+    });
+
+    it('deleteVehicle with missing tenant_id', () => {
+      controller.deleteVehicle('v1', reqNoTenant());
+      expect(mockTransportService.deleteVehicle).toHaveBeenCalledWith('v1', '');
+    });
+
+    // Drivers
+    it('createDriver with missing tenant_id should throw', () => {
+      expect(() => controller.createDriver({} as any, reqNoTenant())).toThrow(BadRequestException);
+    });
+
+    it('findAllDrivers with missing tenant_id', () => {
+      controller.findAllDrivers(reqNoTenant());
+      expect(mockTransportService.findAllDrivers).toHaveBeenCalledWith('', { status: undefined, search: undefined });
+    });
+
+    it('findDriver with missing tenant_id', () => {
+      controller.findDriver('d1', reqNoTenant());
+      expect(mockTransportService.findDriverById).toHaveBeenCalledWith('d1', '');
+    });
+
+    it('updateDriver with missing tenant_id', () => {
+      controller.updateDriver('d1', {} as any, reqNoTenant());
+      expect(mockTransportService.updateDriver).toHaveBeenCalledWith('d1', '', {});
+    });
+
+    it('deleteDriver with missing tenant_id', () => {
+      controller.deleteDriver('d1', reqNoTenant());
+      expect(mockTransportService.deleteDriver).toHaveBeenCalledWith('d1', '');
+    });
+
+    // Driver-vehicle assignments
+    it('assignDriverToVehicle with missing tenant_id', () => {
+      controller.assignDriverToVehicle('d1', { vehicleId: 'v1' } as any, reqNoTenant());
+      expect(mockTransportService.assignDriverToVehicle).toHaveBeenCalledWith({ driverId: 'd1', vehicleId: 'v1', tenantId: '' });
+    });
+
+    it('endDriverAssignment with missing tenant_id', () => {
+      controller.endDriverAssignment('a1', reqNoTenant());
+      expect(mockTransportService.endDriverAssignment).toHaveBeenCalledWith('a1', '');
+    });
+
+    // Routes
+    it('createRoute with missing tenant_id should throw', () => {
+      expect(() => controller.createRoute({} as any, reqNoTenant())).toThrow(BadRequestException);
+    });
+
+    it('findAllRoutes with missing tenant_id and ternary active paths', () => {
+      controller.findAllRoutes(reqNoTenant());
+      expect(mockTransportService.findAllRoutes).toHaveBeenCalledWith('', { vehicleRegistration: undefined, active: undefined });
+    });
+
+    it('findAllRoutes with active=true', () => {
+      controller.findAllRoutes(mockReq(), undefined, 'true');
+      expect(mockTransportService.findAllRoutes).toHaveBeenCalledWith('tenant-1', { vehicleRegistration: undefined, active: true });
+    });
+
+    it('findAllRoutes with active=false', () => {
+      controller.findAllRoutes(mockReq(), undefined, 'false');
+      expect(mockTransportService.findAllRoutes).toHaveBeenCalledWith('tenant-1', { vehicleRegistration: undefined, active: false });
+    });
+
+    it('findRoute with missing tenant_id', () => {
+      controller.findRoute('r1', reqNoTenant());
+      expect(mockTransportService.findRouteById).toHaveBeenCalledWith('r1', '');
+    });
+
+    it('updateRoute with missing tenant_id', () => {
+      controller.updateRoute('r1', {} as any, reqNoTenant());
+      expect(mockTransportService.updateRoute).toHaveBeenCalledWith('r1', '', {});
+    });
+
+    it('deleteRoute with missing tenant_id', () => {
+      controller.deleteRoute('r1', reqNoTenant());
+      expect(mockTransportService.deleteRoute).toHaveBeenCalledWith('r1', '');
+    });
+
+    // Route stops
+    it('updateRouteStop with missing tenant_id', () => {
+      controller.updateRouteStop('s1', {} as any, reqNoTenant());
+      expect(mockTransportService.updateRouteStop).toHaveBeenCalledWith('s1', '', {});
+    });
+
+    it('deleteRouteStop with missing tenant_id', () => {
+      controller.deleteRouteStop('s1', reqNoTenant());
+      expect(mockTransportService.deleteRouteStop).toHaveBeenCalledWith('s1', '');
+    });
+
+    it('reorderStops with missing tenant_id', () => {
+      controller.reorderStops('r1', { stops: [] } as any, reqNoTenant());
+      expect(mockTransportService.reorderRouteStops).toHaveBeenCalledWith('r1', [], '');
+    });
+
+    // Student assignments
+    it('assignStudent with missing tenant_id', () => {
+      controller.assignStudent({ routeId: 'r1', studentId: 's1' } as any, reqNoTenant());
+      expect(mockTransportService.assignStudentToRoute).toHaveBeenCalledWith(expect.objectContaining({ tenantId: '' }));
+    });
+
+    it('removeStudentAssignment with missing tenant_id', () => {
+      controller.removeStudentAssignment('a1', reqNoTenant());
+      expect(mockTransportService.removeStudentFromRoute).toHaveBeenCalledWith('a1', '');
+    });
+
+    it('findAssignments with missing tenant_id and ternary active paths', () => {
+      controller.findAssignments(reqNoTenant());
+      expect(mockTransportService.findStudentAssignments).toHaveBeenCalledWith('', { routeId: undefined, studentId: undefined, active: undefined });
+    });
+
+    it('findAssignments with active=true', () => {
+      controller.findAssignments(mockReq(), undefined, undefined, 'true');
+      expect(mockTransportService.findStudentAssignments).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ active: true }));
+    });
+
+    // Stats
+    it('getStats with missing tenant_id', () => {
+      controller.getStats(reqNoTenant());
+      expect(mockTransportService.getTransportStats).toHaveBeenCalledWith('');
+    });
+  });
 });

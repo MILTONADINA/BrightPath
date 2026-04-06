@@ -316,4 +316,159 @@ describe('GradesController', () => {
       expect(mockGradesService.findAll).toHaveBeenCalledWith('', expect.any(Object));
     });
   });
+
+  // =========================================================================
+  // BRANCH COVERAGE — null/undefined tenant_id (|| '' falsy paths)
+  // =========================================================================
+  const noTenantReq2 = { user: { sub: 'u1' } } as any;
+
+  describe('branch: findByStudent with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockGradesService.findByStudent.mockReturnValue([]);
+      controller.findByStudent('s1', 't1', noTenantReq2);
+      expect(mockGradesService.findByStudent).toHaveBeenCalledWith('s1', '', 't1');
+    });
+  });
+
+  describe('branch: calculateAverage with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockGradesService.calculateStudentAverage.mockReturnValue({});
+      controller.calculateAverage('s1', 'sub1', 't1', noTenantReq2);
+      expect(mockGradesService.calculateStudentAverage).toHaveBeenCalledWith('s1', 'sub1', 't1', '');
+    });
+  });
+
+  describe('branch: update with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockGradesService.update.mockReturnValue({});
+      controller.update('g1', {} as any, noTenantReq2);
+      expect(mockGradesService.update).toHaveBeenCalledWith('g1', '', {});
+    });
+  });
+
+  describe('branch: remove with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockGradesService.remove.mockReturnValue({});
+      controller.remove('g1', noTenantReq2);
+      expect(mockGradesService.remove).toHaveBeenCalledWith('g1', '');
+    });
+  });
+
+  describe('branch: publish with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockGradesService.publish.mockReturnValue({});
+      controller.publish('g1', noTenantReq2);
+      expect(mockGradesService.publish).toHaveBeenCalledWith('g1', '', 'u1');
+    });
+  });
+
+  describe('branch: publishBulk with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockGradesService.publishBulk.mockReturnValue({});
+      controller.publishBulk({ ids: ['g1'] } as any, noTenantReq2);
+      expect(mockGradesService.publishBulk).toHaveBeenCalledWith(['g1'], '', 'u1');
+    });
+  });
+
+  describe('branch: setupGradingSystems with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockGradesService.setupGradingSystems.mockReturnValue({});
+      controller.setupGradingSystems({} as any, noTenantReq2);
+      expect(mockGradesService.setupGradingSystems).toHaveBeenCalledWith({}, '', 'u1');
+    });
+  });
+
+  describe('branch: getReportCard with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockGradesService.generateReportCard.mockReturnValue({});
+      controller.getReportCard('s1', 't1', noTenantReq2);
+      expect(mockGradesService.generateReportCard).toHaveBeenCalledWith('s1', 't1', '');
+    });
+  });
+
+  describe('branch: getReportCard without termId', () => {
+    it('should throw DomainException', () => {
+      expect(() => controller.getReportCard('s1', '', mockReq)).toThrow();
+    });
+  });
+
+  describe('branch: getTranscript with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockGradesService.generateTranscript.mockReturnValue({});
+      controller.getTranscript('s1', noTenantReq2);
+      expect(mockGradesService.generateTranscript).toHaveBeenCalledWith('s1', '');
+    });
+  });
+
+  describe('branch: getGradeStatistics with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockGradesService.getGradeStatistics.mockReturnValue({});
+      controller.getGradeStatistics({} as any, noTenantReq2);
+      expect(mockGradesService.getGradeStatistics).toHaveBeenCalledWith('', '', '', '');
+    });
+  });
+
+  describe('branch: getGradeStatistics with partial query params', () => {
+    it('should use ?? for classId, subjectId, assessmentId', () => {
+      mockGradesService.getGradeStatistics.mockReturnValue({});
+      controller.getGradeStatistics({ classId: 'c1' } as any, mockReq);
+      expect(mockGradesService.getGradeStatistics).toHaveBeenCalledWith('tenant-1', 'c1', '', '');
+    });
+  });
+
+  describe('branch: verifyAsHOD with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockGradesService.verifyAssessmentAsHOD.mockReturnValue({});
+      controller.verifyAsHOD('a1', { approved: true, notes: '' } as any, noTenantReq2);
+      expect(mockGradesService.verifyAssessmentAsHOD).toHaveBeenCalledWith('a1', true, '', 'u1', '');
+    });
+  });
+
+  describe('branch: verifyAsHOD with notes undefined (|| fallback)', () => {
+    it('should fall back empty notes', () => {
+      mockGradesService.verifyAssessmentAsHOD.mockReturnValue({});
+      controller.verifyAsHOD('a1', { approved: true } as any, mockReq);
+      expect(mockGradesService.verifyAssessmentAsHOD).toHaveBeenCalledWith('a1', true, '', 'user-1', 'tenant-1');
+    });
+  });
+
+  describe('branch: verifyAsExamOfficer with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockGradesService.verifyAssessmentAsExamOfficer.mockReturnValue({});
+      controller.verifyAsExamOfficer('a1', { approved: false, notes: 'bad' } as any, noTenantReq2);
+      expect(mockGradesService.verifyAssessmentAsExamOfficer).toHaveBeenCalledWith('a1', false, 'bad', 'u1', '');
+    });
+  });
+
+  describe('branch: releaseGrades with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockGradesService.releaseGrades.mockReturnValue({});
+      controller.releaseGrades('a1', noTenantReq2);
+      expect(mockGradesService.releaseGrades).toHaveBeenCalledWith('a1', '');
+    });
+  });
+
+  describe('branch: rejectAssessment with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockGradesService.rejectAssessment.mockReturnValue({});
+      controller.rejectAssessment('a1', { reason: 'bad' } as any, noTenantReq2);
+      expect(mockGradesService.rejectAssessment).toHaveBeenCalledWith('a1', 'bad', '');
+    });
+  });
+
+  describe('branch: importGrades with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockGradesService.importGrades.mockReturnValue({});
+      controller.importGrades('a1', { grades: [] } as any, noTenantReq2);
+      expect(mockGradesService.importGrades).toHaveBeenCalledWith('a1', [], '', 'u1');
+    });
+  });
+
+  describe('branch: getAssessmentDetail with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockGradesService.getAssessmentDetailWithStats.mockReturnValue({});
+      controller.getAssessmentDetail('a1', noTenantReq2);
+      expect(mockGradesService.getAssessmentDetailWithStats).toHaveBeenCalledWith('a1', '');
+    });
+  });
 });

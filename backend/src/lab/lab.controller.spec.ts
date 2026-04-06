@@ -154,4 +154,149 @@ describe('LabController', () => {
       expect(result.quantity).toBe(50);
     });
   });
+
+  // =========================================================================
+  // BRANCH COVERAGE — null/undefined tenant_id (?? '' falsy paths)
+  // =========================================================================
+  const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
+
+  describe('branch: createEquipment with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      service.createEquipment.mockResolvedValue({});
+      await controller.createEquipment({ name: 'Microscope' } as any, noTenantReq());
+      expect(service.createEquipment).toHaveBeenCalledWith(expect.objectContaining({ tenant_id: '' }));
+    });
+  });
+
+  describe('branch: findAllEquipment with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      service.findAllEquipment.mockResolvedValue([]);
+      await controller.findAllEquipment(noTenantReq());
+      expect(service.findAllEquipment).toHaveBeenCalledWith('', expect.any(Object));
+    });
+  });
+
+  describe('branch: findAllEquipment with limit string', () => {
+    it('should parse limit', async () => {
+      service.findAllEquipment.mockResolvedValue([]);
+      await controller.findAllEquipment({ user: { tenant_id: 't1' } } as any, undefined, undefined, undefined, '10');
+      expect(service.findAllEquipment).toHaveBeenCalledWith('t1', expect.objectContaining({ limit: 10 }));
+    });
+
+    it('should pass undefined limit when not provided', async () => {
+      service.findAllEquipment.mockResolvedValue([]);
+      await controller.findAllEquipment({ user: { tenant_id: 't1' } } as any);
+      expect(service.findAllEquipment).toHaveBeenCalledWith('t1', expect.objectContaining({ limit: undefined }));
+    });
+  });
+
+  describe('branch: findEquipment with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      service.findEquipmentById.mockResolvedValue(null);
+      await controller.findEquipment('e1', noTenantReq());
+      expect(service.findEquipmentById).toHaveBeenCalledWith('e1', '');
+    });
+  });
+
+  describe('branch: updateEquipment with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      service.updateEquipment.mockResolvedValue({});
+      await controller.updateEquipment('e1', {} as any, noTenantReq());
+      expect(service.updateEquipment).toHaveBeenCalledWith('e1', '', {});
+    });
+  });
+
+  describe('branch: updateEquipmentStatus with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      service.updateEquipmentStatus.mockResolvedValue({});
+      await controller.updateEquipmentStatus('e1', { status: 'broken' } as any, noTenantReq());
+      expect(service.updateEquipmentStatus).toHaveBeenCalledWith('e1', '', 'broken');
+    });
+  });
+
+  describe('branch: deleteEquipment with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      service.deleteEquipment.mockResolvedValue({});
+      await controller.deleteEquipment('e1', noTenantReq());
+      expect(service.deleteEquipment).toHaveBeenCalledWith('e1', '');
+    });
+  });
+
+  describe('branch: createMaintenance with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      service.createMaintenance.mockResolvedValue({});
+      await controller.createMaintenance({ equipment_id: 'e1' } as any, noTenantReq());
+      expect(service.createMaintenance).toHaveBeenCalledWith(expect.objectContaining({ tenant_id: '' }));
+    });
+  });
+
+  describe('branch: findAllMaintenance with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      service.findAllMaintenance.mockResolvedValue([]);
+      await controller.findAllMaintenance(noTenantReq());
+      expect(service.findAllMaintenance).toHaveBeenCalledWith('', expect.any(Object));
+    });
+  });
+
+  describe('branch: findAllMaintenance with limit string', () => {
+    it('should parse limit', async () => {
+      service.findAllMaintenance.mockResolvedValue([]);
+      await controller.findAllMaintenance({ user: { tenant_id: 't1' } } as any, undefined, undefined, '5');
+      expect(service.findAllMaintenance).toHaveBeenCalledWith('t1', expect.objectContaining({ limit: 5 }));
+    });
+  });
+
+  describe('branch: completeMaintenance with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      service.completeMaintenance.mockResolvedValue({});
+      await controller.completeMaintenance('m1', noTenantReq());
+      expect(service.completeMaintenance).toHaveBeenCalledWith('m1', '');
+    });
+  });
+
+  describe('branch: createChemical with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      service.createChemical.mockResolvedValue({});
+      await controller.createChemical({ name: 'HCl' } as any, noTenantReq());
+      expect(service.createChemical).toHaveBeenCalledWith(expect.objectContaining({ tenant_id: '' }));
+    });
+  });
+
+  describe('branch: findAllChemicals with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      service.findAllChemicals.mockResolvedValue([]);
+      await controller.findAllChemicals(noTenantReq());
+      expect(service.findAllChemicals).toHaveBeenCalledWith('', expect.any(Object));
+    });
+  });
+
+  describe('branch: findAllChemicals lowStock ternary', () => {
+    it('should pass true when lowStock=true', async () => {
+      service.findAllChemicals.mockResolvedValue([]);
+      await controller.findAllChemicals({ user: { tenant_id: 't1' } } as any, undefined, 'true');
+      expect(service.findAllChemicals).toHaveBeenCalledWith('t1', expect.objectContaining({ lowStock: true }));
+    });
+
+    it('should pass false when lowStock is not true', async () => {
+      service.findAllChemicals.mockResolvedValue([]);
+      await controller.findAllChemicals({ user: { tenant_id: 't1' } } as any, undefined, 'false');
+      expect(service.findAllChemicals).toHaveBeenCalledWith('t1', expect.objectContaining({ lowStock: false }));
+    });
+  });
+
+  describe('branch: updateChemical with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      service.updateChemical.mockResolvedValue({});
+      await controller.updateChemical('c1', {} as any, noTenantReq());
+      expect(service.updateChemical).toHaveBeenCalledWith('c1', '', {});
+    });
+  });
+
+  describe('branch: getStats with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      service.getStats.mockResolvedValue({});
+      await controller.getStats(noTenantReq());
+      expect(service.getStats).toHaveBeenCalledWith('');
+    });
+  });
 });

@@ -334,4 +334,158 @@ describe('BoardingController', () => {
       await expect(controller.approveExeat('e1', mockReq())).rejects.toThrow('Not pending');
     });
   });
+
+  // ========== Branch coverage: ?? falsy paths and ternary coverage ==========
+  describe('branch coverage — missing tenant_id / sub triggers ?? falsy path', () => {
+    const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
+    const reqEmpty = () => ({ user: {} }) as unknown as Request;
+
+    // createDormitory — tenant_id ?? '' → throws
+    it('createDormitory with missing tenant_id should throw', () => {
+      expect(() => controller.createDormitory({} as any, reqNoTenant())).toThrow(BadRequestException);
+    });
+
+    // findAllDormitories — tenant_id ?? '' + ternary on isActive
+    it('findAllDormitories with missing tenant_id and no isActive', () => {
+      controller.findAllDormitories(reqNoTenant());
+      expect(mockBoardingService.findAllDormitories).toHaveBeenCalledWith('', { type: undefined, isActive: undefined });
+    });
+
+    it('findAllDormitories with isActive=true', () => {
+      controller.findAllDormitories(mockReq(), undefined, 'true');
+      expect(mockBoardingService.findAllDormitories).toHaveBeenCalledWith('tenant-1', { type: undefined, isActive: true });
+    });
+
+    it('findAllDormitories with isActive=false', () => {
+      controller.findAllDormitories(mockReq(), undefined, 'false');
+      expect(mockBoardingService.findAllDormitories).toHaveBeenCalledWith('tenant-1', { type: undefined, isActive: false });
+    });
+
+    // findDormitory — tenant_id ?? ''
+    it('findDormitory with missing tenant_id', () => {
+      controller.findDormitory('d1', reqNoTenant());
+      expect(mockBoardingService.findDormitoryById).toHaveBeenCalledWith('d1', '');
+    });
+
+    // updateDormitory — tenant_id ?? ''
+    it('updateDormitory with missing tenant_id', () => {
+      controller.updateDormitory('d1', {} as any, reqNoTenant());
+      expect(mockBoardingService.updateDormitory).toHaveBeenCalledWith('d1', '', expect.anything());
+    });
+
+    // deleteDormitory — tenant_id ?? ''
+    it('deleteDormitory with missing tenant_id', () => {
+      controller.deleteDormitory('d1', reqNoTenant());
+      expect(mockBoardingService.deleteDormitory).toHaveBeenCalledWith('d1', '');
+    });
+
+    // createRoom — tenant_id ?? ''
+    it('createRoom with missing tenant_id', () => {
+      controller.createRoom({} as any, reqNoTenant());
+      expect(mockBoardingService.createRoom).toHaveBeenCalledWith('', expect.anything());
+    });
+
+    // findAllRooms — tenant_id ?? '' + optional dormitoryId
+    it('findAllRooms with missing tenant_id', () => {
+      controller.findAllRooms(reqNoTenant());
+      expect(mockBoardingService.findAllRooms).toHaveBeenCalledWith('', undefined);
+    });
+
+    it('findAllRooms with dormitoryId', () => {
+      controller.findAllRooms(mockReq(), 'd1');
+      expect(mockBoardingService.findAllRooms).toHaveBeenCalledWith('tenant-1', 'd1');
+    });
+
+    // updateRoom — tenant_id ?? ''
+    it('updateRoom with missing tenant_id', () => {
+      controller.updateRoom('r1', {} as any, reqNoTenant());
+      expect(mockBoardingService.updateRoom).toHaveBeenCalledWith('r1', '', expect.anything());
+    });
+
+    // deleteRoom — tenant_id ?? ''
+    it('deleteRoom with missing tenant_id', () => {
+      controller.deleteRoom('r1', reqNoTenant());
+      expect(mockBoardingService.deleteRoom).toHaveBeenCalledWith('r1', '');
+    });
+
+    // allocateBed — tenant_id ?? ''
+    it('allocateBed with missing tenant_id', () => {
+      const data = { student_id: 's1', room_id: 'r1', bed_number: 'B1', startDate: '2024-01-15' } as any;
+      controller.allocateBed(data, reqNoTenant());
+      expect(mockBoardingService.allocateBed).toHaveBeenCalledWith(expect.objectContaining({ tenantId: '' }));
+    });
+
+    // endAllocation — tenant_id ?? ''
+    it('endAllocation with missing tenant_id', () => {
+      controller.endAllocation('a1', { endDate: '2024-06-30' } as any, reqNoTenant());
+      expect(mockBoardingService.endBedAllocation).toHaveBeenCalledWith('a1', '', expect.any(Date));
+    });
+
+    // findAllocations — tenant_id ?? ''
+    it('findAllocations with missing tenant_id', () => {
+      controller.findAllocations(reqNoTenant());
+      expect(mockBoardingService.findBedAllocations).toHaveBeenCalledWith('', { roomId: undefined, studentId: undefined, status: undefined });
+    });
+
+    // createExeat — tenant_id ?? '' → throws
+    it('createExeat with missing tenant_id should throw', () => {
+      expect(() => controller.createExeat({} as any, reqNoTenant())).toThrow(BadRequestException);
+    });
+
+    // findExeats — tenant_id ?? '' + ternaries on fromDate/toDate
+    it('findExeats with missing tenant_id and no dates', () => {
+      controller.findExeats(reqNoTenant());
+      expect(mockBoardingService.findExeatRequests).toHaveBeenCalledWith('', expect.objectContaining({
+        fromDate: undefined, toDate: undefined,
+      }));
+    });
+
+    it('findExeats with dates', () => {
+      controller.findExeats(mockReq(), undefined, undefined, '2024-01-01', '2024-12-31');
+      expect(mockBoardingService.findExeatRequests).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
+        fromDate: expect.any(Date), toDate: expect.any(Date),
+      }));
+    });
+
+    // approveExeat — tenant_id ?? '' AND sub ?? ''
+    it('approveExeat with missing tenant_id and sub', () => {
+      controller.approveExeat('e1', reqEmpty());
+      expect(mockBoardingService.approveExeatRequest).toHaveBeenCalledWith('e1', '', '');
+    });
+
+    // rejectExeat — tenant_id ?? ''
+    it('rejectExeat with missing tenant_id', () => {
+      controller.rejectExeat('e1', { reason: 'No' } as any, reqNoTenant());
+      expect(mockBoardingService.rejectExeatRequest).toHaveBeenCalledWith('e1', '', 'No');
+    });
+
+    // recordExeatReturn — tenant_id ?? ''
+    it('recordExeatReturn with missing tenant_id', () => {
+      controller.recordExeatReturn('e1', reqNoTenant());
+      expect(mockBoardingService.recordExeatReturn).toHaveBeenCalledWith('e1', '');
+    });
+
+    // createMessBill — tenant_id ?? '' → throws
+    it('createMessBill with missing tenant_id should throw', () => {
+      expect(() => controller.createMessBill({} as any, reqNoTenant())).toThrow(BadRequestException);
+    });
+
+    // findMessBills — tenant_id ?? ''
+    it('findMessBills with missing tenant_id', () => {
+      controller.findMessBills(reqNoTenant());
+      expect(mockBoardingService.findMessBills).toHaveBeenCalledWith('', { hostelAllocationId: undefined, status: undefined });
+    });
+
+    // updateMessBill — tenant_id ?? ''
+    it('updateMessBill with missing tenant_id', () => {
+      controller.updateMessBill('mb1', {} as any, reqNoTenant());
+      expect(mockBoardingService.updateMessBill).toHaveBeenCalledWith('mb1', expect.anything(), '');
+    });
+
+    // getStats — tenant_id ?? ''
+    it('getStats with missing tenant_id', () => {
+      controller.getStats(reqNoTenant());
+      expect(mockBoardingService.getBoardingStats).toHaveBeenCalledWith('');
+    });
+  });
 });

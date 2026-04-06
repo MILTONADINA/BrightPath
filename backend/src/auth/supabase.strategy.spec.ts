@@ -127,4 +127,5 @@ describe('SupabaseStrategy', () => {
     expect(() => new SupabaseStrategy(mockPrisma as any)).toThrow('SUPABASE_JWT_SECRET');
     process.env.SUPABASE_JWT_SECRET = 'test-secret'; // restore
   });
+
 });

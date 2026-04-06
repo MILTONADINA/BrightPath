@@ -146,4 +146,5 @@ describe('SubjectsController', () => {
       try { await Promise.resolve(controller.enrollStudent(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
     });
 
+
 });

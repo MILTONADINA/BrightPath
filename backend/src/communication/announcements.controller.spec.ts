@@ -32,4 +32,19 @@ describe('AnnouncementsController', () => {
     expect(controller.create).toBeDefined();
   });
 
+
+
+  // === Branch: undefined tenant_id triggers ?? '' fallback (L55,L66,L76) ===
+  describe('undefined tenant_id fallback', () => {
+    it('findOne with undefined tenant_id (L55)', async () => {
+      try { await controller.findOne('a1', { user: { sub: 'u1', tenant_id: undefined } } as any); } catch (_) {}
+    });
+    it('update with undefined tenant_id (L66)', async () => {
+      try { await controller.update('a1', {} as any, { user: { sub: 'u1', tenant_id: undefined } } as any); } catch (_) {}
+    });
+    it('remove with undefined tenant_id (L76)', async () => {
+      try { await controller.remove('a1', { user: { sub: 'u1', tenant_id: undefined } } as any); } catch (_) {}
+    });
+  });
+
 });

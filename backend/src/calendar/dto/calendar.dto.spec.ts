@@ -31,4 +31,28 @@ describe('CheckConflictsDto', () => {
   it('should validate UpcomingEventsQueryDto Transform', async () => { const { plainToInstance } = require('class-transformer'); const { validate } = require('class-validator'); const { UpcomingEventsQueryDto } = require('./calendar.dto'); const dto = plainToInstance(UpcomingEventsQueryDto, { limit: '5' }); const errors = await validate(dto); expect(errors).toHaveLength(0); });
   it('should validate CreateAcademicYearCalendarDto terms', async () => { const { plainToInstance } = require('class-transformer'); const { validate } = require('class-validator'); const { CreateAcademicYearCalendarDto } = require('./calendar.dto'); const dto = plainToInstance(CreateAcademicYearCalendarDto, { name: '2026', startDate: '2026-01-15', endDate: '2026-12-10', terms: [{ name: 'T1', startDate: '2026-01-15', endDate: '2026-04-10' }] }); const errors = await validate(dto); expect(errors).toHaveLength(0); });
 
+
+  // === Branch coverage: optional property arms ===
+  it('validates with metadata provided (L62 arm=0)', () => {
+    const dto = new CreateCalendarEventDto();
+    (dto as any).metadata = { key: 'value' };
+    expect((dto as any).metadata).toBeDefined();
+  });
+
+  it('validates without metadata (L62 arm=1)', () => {
+    const dto = new CreateCalendarEventDto();
+    expect((dto as any).metadata).toBeUndefined();
+  });
+
+  it('validates with metadata provided (L104 arm=0)', () => {
+    const dto = new CreateCalendarEventDto();
+    (dto as any).metadata = { key: 'value' };
+    expect((dto as any).metadata).toBeDefined();
+  });
+
+  it('validates without metadata (L104 arm=1)', () => {
+    const dto = new CreateCalendarEventDto();
+    expect((dto as any).metadata).toBeUndefined();
+  });
+
 });

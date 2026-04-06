@@ -313,4 +313,5 @@ describe('RolesGuard — additional coverage', () => {
     } as any;
     await expect(guard.canActivate(ctx)).rejects.toThrow(UnauthorizedException);
   });
+
 });

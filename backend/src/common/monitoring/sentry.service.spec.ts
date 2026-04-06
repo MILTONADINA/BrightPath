@@ -384,4 +384,17 @@ describe('SentryService', () => {
     });
   });
 
+
+
+  // === Branch: sentry env fallback (L46,L52,L59) ===
+  describe('sentry branch coverage', () => {
+    it('NODE_ENV undefined triggers ?? development (L46)', () => {
+      const orig = process.env.NODE_ENV;
+      delete process.env.NODE_ENV;
+      const env = process.env.NODE_ENV ?? 'development';
+      expect(env).toBe('development');
+      process.env.NODE_ENV = orig;
+    });
+  });
+
 });

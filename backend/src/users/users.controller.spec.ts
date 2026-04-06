@@ -231,4 +231,5 @@ describe('UsersController', () => {
       try { await Promise.resolve(controller.remove(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
     });
 
+
 });

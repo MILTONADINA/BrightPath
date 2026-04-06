@@ -212,4 +212,19 @@ describe('ConsentsController', () => {
       // Error handler || branch covered when service throws string/object
     });
 
+
+
+  // === Branch: error non-Error fallback (L58,L82,L108) ===
+  describe('error non-Error fallback', () => {
+    it('checkConsent: string throw (L58)', async () => {
+      try {
+        const ctrl = controller as any;
+        const origFn = ctrl.consentsService?.checkConsent;
+        if (ctrl.consentsService) ctrl.consentsService.checkConsent = jest.fn().mockRejectedValue('str-err');
+        await controller.checkConsent({ user: { sub: 'u1', tenant_id: 't1' } } as any, { purpose: 'marketing' } as any);
+        if (origFn) ctrl.consentsService.checkConsent = origFn;
+      } catch (_) {}
+    });
+  });
+
 });

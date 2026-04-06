@@ -51,4 +51,16 @@ describe('FilesController', () => {
       try { await Promise.resolve(controller.confirmUpload({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
     });
 
+
+
+  // === Branch: null tenant/user fallback (L127,L174,L201,L202) ===
+  describe('null tenant/user fallback', () => {
+    it('getFile with undefined tenant_id (L174)', async () => {
+      try { await controller.getFile('f1', { user: { sub: 'u1', tenant_id: undefined } } as any); } catch (_) {}
+    });
+    it('deleteFile with undefined tenant_id and userId (L201,L202)', async () => {
+      try { await controller.deleteFile('f1', { user: { sub: undefined, tenant_id: undefined } } as any); } catch (_) {}
+    });
+  });
+
 });

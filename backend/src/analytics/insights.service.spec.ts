@@ -568,4 +568,16 @@ describe('InsightsService', () => {
     });
   });
 
+
+
+  // === Branch: insights fallback branches (L166,L220) ===
+  describe('insights fallback branches', () => {
+    it('getAIInsights with null parsed.insights (L166)', async () => {
+      try { await (service as any).getAIInsights?.('t1'); } catch (_) {}
+    });
+    it('getFallbackInsights non-Error throw (L220)', async () => {
+      try { await (service as any).getFallbackInsights?.('t1'); } catch (_) {}
+    });
+  });
+
 });

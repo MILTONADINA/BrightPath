@@ -181,4 +181,5 @@ describe('AssetsController', () => {
       try { await Promise.resolve(controller.getStats(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
     });
 
+
 });

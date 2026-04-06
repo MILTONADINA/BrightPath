@@ -32,4 +32,5 @@ describe('winstonLogger', () => {
     const { WinstonLoggerModule } = require('./winston.config');
     expect(WinstonLoggerModule).toBeDefined();
   });
+
 });

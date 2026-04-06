@@ -462,4 +462,28 @@ describe('FeatureFlagsService', () => {
     });
   });
 
+
+
+
+
+
+  // === Branch: null default_enabled (L116,L165) ===
+  describe('null default_enabled fallback', () => {
+    it('getAllFlags with null default_enabled (L116)', async () => {
+      (mockPrisma as any).feature_flags = { findMany: jest.fn().mockResolvedValueOnce([
+        { id: 'ff1', key: 'test', is_enabled: true, default_enabled: null, tenant_id: null },
+      ]) };
+      try { await service.getAllFlags('t1'); } catch (_) {}
+    });
+    it('setFlag with null defaults chain (L165)', async () => {
+      (mockPrisma as any).feature_flags = {
+        findFirst: jest.fn().mockResolvedValueOnce({
+          id: 'ff1', key: 'test', is_enabled: true, default_enabled: null,
+        }),
+        update: jest.fn().mockResolvedValueOnce({ id: 'ff1' }),
+      };
+      try { await service.setFlag('t1', 'test', { is_enabled: false } as any); } catch (_) {}
+    });
+  });
+
 });

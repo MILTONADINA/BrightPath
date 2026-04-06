@@ -535,4 +535,5 @@ describe('EntitlementsController', () => {
   it('cancelSubscription null req', async () => { try { await controller.cancelSubscription({} as any); } catch {} });
   it('cancelSubscription user empty', async () => { try { await controller.cancelSubscription({ user: {} } as any); } catch {} });
 
+
 });

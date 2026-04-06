@@ -325,4 +325,5 @@ describe('HealthController', () => {
       try { await Promise.resolve(controller.checkIntegrations(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
     });
 
+
 });

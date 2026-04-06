@@ -335,4 +335,5 @@ describe('AnalyticsController', () => {
       try { await Promise.resolve(controller.getTopPerformers(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
     });
 
+
 });

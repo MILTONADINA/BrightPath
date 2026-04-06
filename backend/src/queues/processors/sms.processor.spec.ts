@@ -230,4 +230,5 @@ describe('SmsProcessor', () => {
       expect(result.failed).toBe(0);
     });
   });
+
 });

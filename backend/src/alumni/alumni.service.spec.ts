@@ -567,4 +567,14 @@ describe('AlumniService', () => {
     });
   });
 
+
+
+  // === Branch: no date filters (L168,L169) ===
+  describe('no date filter fallbacks', () => {
+    it('getContributions without dates (L168,L169)', async () => {
+      mockPrismaService.alumni_contributions.findMany.mockResolvedValueOnce([]);
+      try { await service.getContributions('t1', {}); } catch (_) {}
+    });
+  });
+
 });

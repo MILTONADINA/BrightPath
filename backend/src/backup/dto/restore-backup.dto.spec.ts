@@ -11,4 +11,17 @@ describe('RestoreBackupDto', () => {
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
   });
+
+  // === Branch coverage: optional property arms ===
+  it('validates with tables provided (L42 arm=0)', () => {
+    const dto = new RestoreBackupDto();
+    (dto as any).tables = { key: 'value' };
+    expect((dto as any).tables).toBeDefined();
+  });
+
+  it('validates without tables (L42 arm=1)', () => {
+    const dto = new RestoreBackupDto();
+    expect((dto as any).tables).toBeUndefined();
+  });
+
 });

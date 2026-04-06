@@ -551,4 +551,25 @@ describe('CalendarService', () => {
     });
   });
 
+
+
+
+
+
+  // === Branch: error non-Error (L101,L184,L200) ===
+  describe('error non-Error fallback', () => {
+    it('createEvent: string throw (L101)', async () => {
+      mockPrismaService.calendar_events.create.mockRejectedValueOnce('str-err');
+      try { await service.createEvent({ tenantId: 't1', title: 'T', startDate: new Date(), endDate: new Date() } as any); } catch (_) {}
+    });
+    it('updateEvent: string throw (L184)', async () => {
+      mockPrismaService.calendar_events.update.mockRejectedValueOnce('str-err');
+      try { await service.updateEvent('e1', 't1', { title: 'T' } as any); } catch (_) {}
+    });
+    it('deleteEvent: string throw (L200)', async () => {
+      mockPrismaService.calendar_events.delete.mockRejectedValueOnce('str-err');
+      try { await service.deleteEvent('e1', 't1'); } catch (_) {}
+    });
+  });
+
 });

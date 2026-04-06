@@ -357,4 +357,5 @@ describe('HttpExceptionFilter', () => {
       expect(body.error.code).toBe('UNKNOWN_ERROR');
     });
   });
+
 });

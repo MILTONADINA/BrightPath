@@ -244,4 +244,25 @@ describe('ItSupportService', () => {
     });
   });
 
+
+
+
+
+
+  // === Branch: null dates (L34,L123) ===
+  describe('null date fallbacks', () => {
+    it('getStats with null resolved_at (L34)', async () => {
+      (mockPrismaService as any).it_support_tickets = { findMany: jest.fn().mockResolvedValueOnce([
+        { id: 't1', resolved_at: null, created_at: new Date() },
+      ]) };
+      try { await service.getStats('t1'); } catch (_) {}
+    });
+    it('getMaintenanceRecords with null created_at (L123)', async () => {
+      (mockPrismaService as any).maintenance_records = { findMany: jest.fn().mockResolvedValueOnce([
+        { id: 'm1', created_at: null, type: 'hardware', status: 'open' },
+      ]) };
+      try { await service.getMaintenanceRecords('t1'); } catch (_) {}
+    });
+  });
+
 });

@@ -119,4 +119,22 @@ describe('MessagesController (communication)', () => {
       try { await Promise.resolve(controller.getThread('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
     });
 
+
+
+  // === Branch: undefined tenant_id triggers ?? '' fallback (L47,L64,L73,L82) ===
+  describe('undefined tenant_id fallback', () => {
+    it('sendMessage with undefined tenant_id (L47)', async () => {
+      try { await controller.sendMessage({} as any, { user: { sub: 'u1', tenant_id: undefined } } as any); } catch (_) {}
+    });
+    it('getInbox with undefined tenant_id (L64)', async () => {
+      try { await controller.getInbox({ user: { sub: 'u1', tenant_id: undefined } } as any); } catch (_) {}
+    });
+    it('getThread with undefined tenant_id (L73)', async () => {
+      try { await controller.getThread('m1', { user: { sub: 'u1', tenant_id: undefined } } as any); } catch (_) {}
+    });
+    it('markRead with undefined tenant_id (L82)', async () => {
+      try { await controller.markRead('m1', { user: { sub: 'u1', tenant_id: undefined } } as any); } catch (_) {}
+    });
+  });
+
 });

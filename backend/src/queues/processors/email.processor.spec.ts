@@ -325,4 +325,5 @@ describe('EmailProcessor', () => {
       expect(result.failed).toBe(2);
     });
   });
+
 });

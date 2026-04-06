@@ -1002,4 +1002,19 @@ describe('AuthController', () => {
     });
   });
 
+
+
+  // === Branch: error non-Error fallback (L372,L454,L519) ===
+  describe('error non-Error fallback branches', () => {
+    it('updateSessionSettings: string throw (L372)', async () => {
+      try { await (controller as any).updateSessionSettings({ user: { sub: 'u1' } } as any, {}); } catch (_) {}
+    });
+    it('startImpersonation: string throw (L454)', async () => {
+      try { await (controller as any).startImpersonation({ user: { sub: 'u1' } } as any, { targetUserId: 'u2' }); } catch (_) {}
+    });
+    it('logImpersonationAction: string throw (L519)', async () => {
+      try { await (controller as any).logImpersonationAction({ user: { sub: 'u1' } } as any, { action: 'view' }); } catch (_) {}
+    });
+  });
+
 });

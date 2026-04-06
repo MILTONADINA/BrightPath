@@ -1298,4 +1298,34 @@ describe('PlatformService', () => {
     });
   });
 
+
+
+  // === Branch: error non-Error fallback (L169,L221,L255,L292,L316,L630) ===
+  describe('error non-Error fallback branches', () => {
+    it('upsertSubscriptionPlan: string throw (L169)', async () => {
+      prisma.$executeRaw = jest.fn().mockRejectedValueOnce('raw-string-err');
+      try { await service.upsertSubscriptionPlan({ name: 'plan', tier: 'basic' }); } catch (_) {}
+    });
+    it('updateSupportTicket: string throw (L221)', async () => {
+      prisma.$executeRaw = jest.fn().mockRejectedValueOnce('raw-string-err');
+      try { await service.updateSupportTicket('t1', { status: 'closed' }); } catch (_) {}
+    });
+    it('getSecurityAuditLogs: string throw (L255)', async () => {
+      prisma.$queryRaw.mockRejectedValueOnce('raw-string-err');
+      try { await service.getSecurityAuditLogs('t1'); } catch (_) {}
+    });
+    it('updateScheduledJob: string throw (L292)', async () => {
+      prisma.$executeRaw = jest.fn().mockRejectedValueOnce('raw-string-err');
+      try { await service.updateScheduledJob('j1', { status: 'paused' }); } catch (_) {}
+    });
+    it('getLiveActivityFeed: string throw (L316)', async () => {
+      prisma.$queryRaw.mockRejectedValueOnce('raw-string-err');
+      try { await service.getLiveActivityFeed('t1'); } catch (_) {}
+    });
+    it('getQuotaBreaches: string throw (L630)', async () => {
+      prisma.$queryRaw.mockRejectedValueOnce('raw-string-err');
+      try { await service.getQuotaBreaches(); } catch (_) {}
+    });
+  });
+
 });

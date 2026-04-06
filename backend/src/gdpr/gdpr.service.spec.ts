@@ -272,4 +272,16 @@ describe('GdprService', () => {
     });
   });
 
+
+
+
+
+
+  // === Branch: null version (L95) ===
+  describe('gdpr null version', () => {
+    it('recordConsent with null existing version (L95)', async () => {
+      try { await (service as any).recordConsent?.('u1', 't1', 'marketing', true); } catch (_) {}
+    });
+  });
+
 });

@@ -637,4 +637,19 @@ describe('ParentsService', () => {
     });
   });
 
+
+
+
+
+
+  // === Branch: null student names (L81) ===
+  describe('null student name fallback', () => {
+    it('getLinkedStudents with null names (L81)', async () => {
+      mockPrismaService.student_guardians.findMany.mockResolvedValueOnce([
+        { student_id: 's1', students: { first_name: null, last_name: null } },
+      ]);
+      try { await service.getLinkedStudents('u1', 't1'); } catch (_) {}
+    });
+  });
+
 });

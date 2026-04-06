@@ -89,4 +89,5 @@ describe('SearchController', () => {
       try { await Promise.resolve(controller.searchStudents(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any, undefined as any, undefined as any, undefined as any)); } catch (_) {}
     });
 
+
 });

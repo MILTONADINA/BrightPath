@@ -1673,4 +1673,100 @@ describe('GradesService', () => {
 
   // ===== BRANCH COVERAGE: calculateLetterGrade with null minScore/letter/grade =====
 
+  describe('calculateLetterGrade — null fields in grade ranges', () => {
+    it('handles grade ranges with null minScore, letter, and grade (fallback to N/A)', async () => {
+      // We test via generateReportCard which uses calculateLetterGrade internally
+      mockPrismaService.grading_systems.findFirst.mockResolvedValue({
+        id: 'gs1', grade_ranges: [
+          { minScore: null, maxScore: 100, letter: null, grade: null },
+        ],
+      });
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { id: 'g1', student_id: 's1', subject_id: 'sub1', marks_obtained: 50, max_marks: 100,
+          subjects: { name: 'Math', code: 'MTH' },
+          assessments: { name: 'Test', type: 'exam', max_marks: 100 },
+          created_at: new Date(), term_id: 't1' },
+      ]);
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1', profiles: { full_name: 'Test' } });
+      const result = await service.generateReportCard('s1', 't1', 'tn1');
+      expect(result).toBeDefined();
+    });
+
+    it('handles grade ranges where percentage is below all ranges (lowest fallback)', async () => {
+      mockPrismaService.grading_systems.findFirst.mockResolvedValue({
+        id: 'gs1', grade_ranges: [
+          { minScore: 90, maxScore: 100, letter: 'A', grade: 'A' },
+          { minScore: 80, maxScore: 89, letter: 'B', grade: 'B' },
+        ],
+      });
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { id: 'g1', student_id: 's1', subject_id: 'sub1', marks_obtained: 10, max_marks: 100,
+          subjects: { name: 'Math', code: 'MTH' },
+          assessments: { name: 'Test', type: 'exam', max_marks: 100 },
+          created_at: new Date(), term_id: 't1' },
+      ]);
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1', profiles: { full_name: 'Test' } });
+      const result = await service.generateReportCard('s1', 't1', 'tn1');
+      expect(result).toBeDefined();
+    });
+
+    it('handles grade ranges with only grade (no letter)', async () => {
+      mockPrismaService.grading_systems.findFirst.mockResolvedValue({
+        id: 'gs1', grade_ranges: [
+          { minScore: 50, maxScore: 100, letter: null, grade: 'Pass' },
+        ],
+      });
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { id: 'g1', student_id: 's1', subject_id: 'sub1', marks_obtained: 60, max_marks: 100,
+          subjects: { name: 'Math', code: 'MTH' },
+          assessments: { name: 'Test', type: 'exam', max_marks: 100 },
+          created_at: new Date(), term_id: 't1' },
+      ]);
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1', profiles: { full_name: 'Test' } });
+      const result = await service.generateReportCard('s1', 't1', 'tn1');
+      expect(result).toBeDefined();
+    });
+
+    it('handles grade range where lowest has only grade, no letter', async () => {
+      mockPrismaService.grading_systems.findFirst.mockResolvedValue({
+        id: 'gs1', grade_ranges: [
+          { minScore: 90, maxScore: 100, letter: null, grade: 'Excellent' },
+        ],
+      });
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { id: 'g1', student_id: 's1', subject_id: 'sub1', marks_obtained: 5, max_marks: 100,
+          subjects: { name: 'Math', code: 'MTH' },
+          assessments: { name: 'Test', type: 'exam', max_marks: 100 },
+          created_at: new Date(), term_id: 't1' },
+      ]);
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1', profiles: { full_name: 'Test' } });
+      const result = await service.generateReportCard('s1', 't1', 'tn1');
+      expect(result).toBeDefined();
+    });
+  });
+
+  // ===== BRANCH COVERAGE: updateAssessment — optional fields =====
+  describe('updateAssessment — optional field branches', () => {
+    it('updates assessment with all optional fields provided', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1', tenant_id: 'tn1' });
+      mockPrismaService.assessments.update.mockResolvedValue({ id: 'a1' });
+      const result = await service.updateAssessment('a1', 'tn1', {
+        weight: 10,
+        max_marks: 50,
+        due_date: '2026-06-01',
+        status: 'published',
+        subject_id: 's1',
+        class_section_id: 'cs1',
+        term_id: 't1',
+      } as any);
+      expect(result).toBeDefined();
+      const updateCall = mockPrismaService.assessments.update.mock.calls[0][0];
+      expect(updateCall.data.weight).toBe(10);
+      expect(updateCall.data.max_marks).toBe(50);
+      expect(updateCall.data.subject_id).toBe('s1');
+      expect(updateCall.data.class_section_id).toBe('cs1');
+      expect(updateCall.data.term_id).toBe('t1');
+    });
+  });
+
 });

@@ -507,4 +507,20 @@ describe('EmailService', () => {
 
   describe('sendBulk failed (line 165)', () => { it('should count', async () => { if (typeof service.sendBulk === 'function') { mockTransporter.sendMail = jest.fn().mockRejectedValue(new Error('fail')); const r = await service.sendBulk([{ to: 'f@t.com', subject: 'T', html: '<p>F</p>' }]); expect(r).toBeDefined(); } }); });
 
+  describe('sendBulkEmail — failed email increments counter (line 165)', () => {
+    it('should increment failed when sendEmail returns success:false', async () => {
+      // Mock sendEmail to return failure
+      jest.spyOn(service, 'sendEmail').mockResolvedValue({ success: false, error: 'Simulated failure' });
+
+      const result = await service.sendBulkEmail(
+        [{ email: 'fail@test.com', name: 'FailUser' }],
+        'Test Subject',
+        '<p>Body</p>',
+      );
+
+      expect(result.failed).toBe(1);
+      expect(result.sent).toBe(0);
+    });
+  });
+
 });

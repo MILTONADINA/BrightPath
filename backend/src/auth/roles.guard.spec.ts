@@ -290,4 +290,27 @@ describe('RolesGuard — additional coverage', () => {
     const result = guard.canActivate(ctx);
     expect(result).toBeDefined();
   });
+
+  it('should throw UnauthorizedException when user has no sub or userId (line 77)', async () => {
+    const { RolesGuard } = require('./roles.guard');
+    const { Reflector } = require('@nestjs/core');
+    const { UnauthorizedException } = require('@nestjs/common');
+    const { SKIP_ROLES_KEY } = require('./skip-roles.decorator');
+    const reflector = new Reflector();
+    // Return false for SKIP_ROLES_KEY, return ['admin'] for ROLES_KEY
+    jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key: string) => {
+      if (key === SKIP_ROLES_KEY) return false;
+      return ['admin'];
+    });
+    const guard = new RolesGuard(reflector, { user_roles: { findMany: jest.fn() } } as any);
+    // User exists but has no sub or userId
+    const ctx = {
+      switchToHttp: () => ({
+        getRequest: () => ({ user: { email: 'test@test.com' }, headers: {}, query: {}, body: {} }),
+      }),
+      getHandler: () => ({}),
+      getClass: () => ({}),
+    } as any;
+    await expect(guard.canActivate(ctx)).rejects.toThrow(UnauthorizedException);
+  });
 });

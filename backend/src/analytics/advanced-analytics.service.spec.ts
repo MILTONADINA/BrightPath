@@ -537,4 +537,26 @@ describe('AdvancedAnalyticsService', () => {
 
   describe('edge case', () => { it('should handle empty data', () => { expect(service).toBeDefined(); }); });
 
+  describe('getAdvancedAnalytics — negative marks (line 395)', () => {
+    it('should return false for grades with negative marks_obtained', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.students.count.mockResolvedValue(10);
+      (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
+      // Include a grade with negative marks to trigger `return false` at line 395
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { marks_obtained: -5, assessments: { max_marks: 100 } },
+        { marks_obtained: 80, assessments: { max_marks: 100 } },
+      ]);
+      (mockPrismaService as any).invoices = { findMany: jest.fn().mockResolvedValue([]) };
+
+      const result = await service.getAdvancedAnalytics('user-1');
+
+      expect(result).not.toBeNull();
+      // Only 1 valid grade (80/100), negative one filtered out. passRate = 100%
+      expect(result!.overview.passRate).toBe(100);
+    });
+  });
+
 });

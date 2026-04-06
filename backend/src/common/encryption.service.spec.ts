@@ -108,6 +108,31 @@ describe('EncryptionService', () => {
   });
 
 
-  describe('legacy key fallback (line 79)', () => { it('should roundtrip', () => { const enc = service.encrypt('test'); const dec = service.decrypt(enc); expect(dec).toBe('test'); }); });
+  describe('legacy key fallback (line 79)', () => {
+    it('should roundtrip with current key', () => {
+      const enc = service.encrypt('test');
+      const dec = service.decrypt(enc);
+      expect(dec).toBe('test');
+    });
+
+    it('should decrypt data encrypted with legacy key (line 79)', () => {
+      // Manually encrypt using the legacy SHA-256 key to force the fallback path
+      const { createHash, randomBytes, createCipheriv } = require('crypto');
+      const envKey = process.env.ENCRYPTION_KEY!;
+      const legacyKey = createHash('sha256').update(envKey).digest();
+
+      const iv = randomBytes(16);
+      const cipher = createCipheriv('aes-256-gcm', legacyKey, iv, { authTagLength: 16 });
+      const encrypted = Buffer.concat([cipher.update('legacy-data', 'utf8'), cipher.final()]);
+      const authTag = cipher.getAuthTag();
+
+      const combined = Buffer.concat([iv, authTag, encrypted]);
+      const ciphertext = combined.toString('base64');
+
+      // Decrypting should fail with PBKDF2 key, then succeed with legacy key
+      const decrypted = service.decrypt(ciphertext);
+      expect(decrypted).toBe('legacy-data');
+    });
+  });
 
 });

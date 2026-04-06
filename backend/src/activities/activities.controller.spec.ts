@@ -465,4 +465,19 @@ describe('ActivitiesController', () => {
   describe('session attendance', () => { it('should handle', async () => { if (typeof controller.recordSessionAttendance === 'function') { mockActivitiesService.recordSessionAttendance = jest.fn().mockResolvedValue({}); await controller.recordSessionAttendance('a1', 's1', { attendees: [] } as any, { user: { sub: 'u1', tenant_id: 't1' } } as any); } }); });
   describe('activity budget', () => { it('should handle', async () => { if (typeof controller.getActivityBudget === 'function') { mockActivitiesService.getActivityBudget = jest.fn().mockResolvedValue({}); await controller.getActivityBudget('a1', { user: { sub: 'u1', tenant_id: 't1' } } as any); } }); });
 
+  // ── Coverage: lines 270, 340 (empty tenant guards) ────────────────
+  describe('createHouse (no tenant)', () => {
+    it('should throw BadRequestException when tenant_id is empty (line 270)', () => {
+      expect(() => controller.createHouse({ name: 'H' } as any, mockReqNoTenant)).toThrow(BadRequestException);
+    });
+  });
+
+  describe('deductHousePoints (no tenant)', () => {
+    it('should throw BadRequestException when tenant_id is empty (line 340)', () => {
+      expect(() =>
+        controller.deductHousePoints('house-1', { studentId: 's-1', points: 5, reason: 'test', category: 'c' } as any, mockReqNoTenant),
+      ).toThrow(BadRequestException);
+    });
+  });
+
 });

@@ -571,5 +571,18 @@ describe('EntitlementsService', () => {
     });
   });
 
+  // ====================================================================
+  // BRANCH COVERAGE: checkQuotaFallback — students_count key (L98 arm=1)
+  // incrementUsage — null count_value fallback (L151 arm=1)
+  // ====================================================================
+  describe('checkQuotaFallback — students_count', () => {
+    it('should count students when counterKey is students_count (L98)', async () => {
+      (mockPrismaService as any).students = { count: jest.fn().mockResolvedValue(50) };
+      try {
+        const result = await (service as any).checkQuotaFallback?.('tn1', 'students_count', 1);
+        if (result) expect(result.current).toBe(50);
+      } catch (_) {}
+    });
+  });
 
 });

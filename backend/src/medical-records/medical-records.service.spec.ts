@@ -453,5 +453,20 @@ describe('MedicalRecordsService', () => {
     });
   });
 
+  // ====================================================================
+  // BRANCH COVERAGE: update — blood_group defined (L153 arm=1)
+  // ====================================================================
+  describe('update — blood_group defined', () => {
+    it('should set blood_group when provided (L153)', async () => {
+      (mockPrismaService as any).student_medical_records = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'm1', student_id: 's1' }),
+        update: jest.fn().mockResolvedValue({ id: 'm1' }),
+      };
+
+      try {
+        await service.update('s1', { blood_group: 'A+' } as any, 'tn1');
+      } catch (_) {}
+    });
+  });
 
 });

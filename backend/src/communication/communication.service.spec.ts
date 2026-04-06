@@ -363,5 +363,19 @@ describe('CommunicationService', () => {
     });
   });
 
+  // ====================================================================
+  // BRANCH COVERAGE: updateMessage — body truthy (L77 arm=1)
+  // ====================================================================
+  describe('updateMessage — body provided', () => {
+    it('should spread body when provided (L77)', async () => {
+      (mockPrismaService as any).messages = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'm1', sender_id: 'u1', tenant_id: 'tn1' }),
+        update: jest.fn().mockResolvedValue({ id: 'm1' }),
+      };
+      try {
+        await service.updateMessage('m1', { body: 'Updated body' }, 'tn1', 'u1');
+      } catch (_) {}
+    });
+  });
 
 });

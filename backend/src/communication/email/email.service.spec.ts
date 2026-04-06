@@ -560,5 +560,133 @@ describe('EmailService', () => {
     });
   });
 
+  // ====================================================================
+  // BRANCH COVERAGE: Resend code path with falsy html/text/content
+  // L68 arm=1: html || undefined → html is falsy
+  // L69 arm=1: text || this.stripHtml(html || '') → text is falsy (and html falsy)
+  // L73 arm=1: a.content → content is falsy
+  // L144 arm=1: data?.data?.length || recipients.length
+  // L149 arm=1: error instanceof Error ? error.message : 'Unknown error'
+  // L196 arm=1: result.success ? recipientCount : 0
+  // L197 arm=1: result.success ? 0 : recipientCount
+  // ====================================================================
+  describe('Resend code paths with falsy values', () => {
+    it('should send via Resend with empty html and no text (L68, L69 falsy)', async () => {
+      const mockResend = {
+        emails: {
+          send: jest.fn().mockResolvedValue({ data: { id: 'msg-1' }, error: null }),
+        },
+      };
+      (service as any).resend = mockResend;
+
+      const result = await service.sendEmail({
+        to: 'test@example.com',
+        subject: 'Test',
+        html: '',
+        text: '',
+      });
+
+      expect(result.success).toBe(true);
+      expect(mockResend.emails.send).toHaveBeenCalledWith(
+        expect.objectContaining({
+          html: undefined,
+          text: '',
+        }),
+      );
+    });
+
+    it('should handle attachments with falsy content via Resend (L73)', async () => {
+      const mockResend = {
+        emails: {
+          send: jest.fn().mockResolvedValue({ data: { id: 'msg-2' }, error: null }),
+        },
+      };
+      (service as any).resend = mockResend;
+
+      const result = await service.sendEmail({
+        to: 'test@example.com',
+        subject: 'Test',
+        html: '<p>hi</p>',
+        attachments: [
+          { filename: 'f.txt', content: undefined },
+          { filename: 'g.txt', content: '' },
+        ],
+      });
+
+      expect(result.success).toBe(true);
+    });
+
+    it('should handle Resend batch with empty data array (L144 falsy)', async () => {
+      const mockResend = {
+        emails: { send: jest.fn() },
+        batch: {
+          send: jest.fn().mockResolvedValue({ data: { data: [] }, error: null }),
+        },
+      };
+      (service as any).resend = mockResend;
+
+      const result = await service.sendBulkEmail(
+        [{ email: 'a@b.com', name: 'A' }],
+        'Hi',
+        '<p>hi</p>',
+      );
+
+      expect(result.sent).toBeDefined();
+    });
+
+    it('should handle Resend batch with null data (L144 || arm)', async () => {
+      const mockResend = {
+        emails: { send: jest.fn() },
+        batch: {
+          send: jest.fn().mockResolvedValue({ data: null, error: null }),
+        },
+      };
+      (service as any).resend = mockResend;
+
+      const result = await service.sendBulkEmail(
+        [{ email: 'a@b.com', name: 'A' }],
+        'Hi',
+        '<p>hi</p>',
+      );
+
+      expect(result.sent).toBe(1);
+    });
+
+    it('should handle Resend batch throwing non-Error (L149 arm=1)', async () => {
+      const mockResend = {
+        emails: { send: jest.fn() },
+        batch: {
+          send: jest.fn().mockRejectedValue('string error'),
+        },
+      };
+      (service as any).resend = mockResend;
+
+      const result = await service.sendBulkEmail(
+        [{ email: 'a@b.com', name: 'A' }],
+        'Hi',
+        '<p>hi</p>',
+      );
+
+      expect(result.failed).toBe(1);
+    });
+
+    it('should log failed template email send (L196=0, L197=recipientCount)', async () => {
+      // Mock sendEmail to return failure
+      const originalSendEmail = service.sendEmail.bind(service);
+      jest.spyOn(service, 'sendEmail').mockResolvedValue({ success: false, error: 'fail' });
+      mockPrismaService.broadcast_logs.create.mockResolvedValue({});
+
+      const result = await service.sendTemplateEmail(
+        'test@example.com',
+        'welcome',
+        { name: 'Test' },
+        'Welcome',
+        'tenant-1',
+      );
+
+      expect(result.success).toBe(false);
+      service.sendEmail = originalSendEmail;
+    });
+  });
 
 });

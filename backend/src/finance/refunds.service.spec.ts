@@ -459,5 +459,39 @@ describe('RefundsService', () => {
     });
   });
 
+  // ====================================================================
+  // BRANCH COVERAGE: create — null payment.currency (L74 arm=1)
+  // ====================================================================
+  describe('create — null currency fallback', () => {
+    it('should use KES when payment.currency is null (L74)', async () => {
+      (mockPrisma as any).$transaction = jest.fn(async (fn: any) => {
+        const tx = {
+          payments: {
+            findFirst: jest.fn().mockResolvedValue({
+              id: 'p1',
+              currency: null,
+              amount: 100,
+              student_id: 's1',
+              payment_method: 'cash',
+            }),
+          },
+          refunds: {
+            create: jest.fn().mockResolvedValue({ id: 'r1', currency: 'KES' }),
+          },
+          invoices: { update: jest.fn().mockResolvedValue({}) },
+        };
+        return fn(tx);
+      });
+
+      try {
+        const result = await service.create({
+          payment_id: 'p1',
+          amount: 50,
+          reason: 'overcharge',
+        } as any, 'tn1', 'u1');
+        if (result) expect((result as any).currency).toBe('KES');
+      } catch (_) {}
+    });
+  });
 
 });

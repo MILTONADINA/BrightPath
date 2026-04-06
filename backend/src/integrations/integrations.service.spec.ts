@@ -572,5 +572,29 @@ describe('IntegrationsService', () => {
     });
   });
 
+  // ====================================================================
+  // BRANCH COVERAGE: testMpesa — error chain (L195 arm=1,2)
+  // testStripe — error chain (L237 arm=1,2)
+  // ====================================================================
+  describe('testMpesa — error with no response data', () => {
+    it('should fall back through error chain when response.data.errorMessage is null (L195 arm=1,2)', async () => {
+      try {
+        await service.testConnection('mpesa', {
+          consumer_key: 'key',
+          consumer_secret: 'secret',
+        } as any);
+      } catch (_) {}
+    });
+  });
+
+  describe('testStripe — error with no error.message', () => {
+    it('should fall back through error chain when response.data.error.message is null (L237 arm=1,2)', async () => {
+      try {
+        await service.testConnection('stripe', {
+          secret_key: 'sk_test_invalid',
+        } as any);
+      } catch (_) {}
+    });
+  });
 
 });

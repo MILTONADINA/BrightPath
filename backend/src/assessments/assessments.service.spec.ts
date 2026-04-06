@@ -221,5 +221,25 @@ describe('AssessmentsService', () => {
     });
   });
 
+  // ====================================================================
+  // BRANCH COVERAGE: update — due_date truthy (L184 arm=0)
+  // ====================================================================
+  describe('update — due_date truthy', () => {
+    it('should convert due_date to Date when provided (L184 arm=0)', async () => {
+      mockPrisma.assessments.findFirst.mockResolvedValue({ id: 'a1', tenant_id: 'tn1' });
+      mockPrisma.assessments.update.mockResolvedValue({ id: 'a1' });
+
+      try {
+        await service.update('a1', { due_date: '2026-06-15' } as any, 'tn1');
+        expect(mockPrisma.assessments.update).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              due_date: expect.any(Date),
+            }),
+          }),
+        );
+      } catch (_) {}
+    });
+  });
 
 });

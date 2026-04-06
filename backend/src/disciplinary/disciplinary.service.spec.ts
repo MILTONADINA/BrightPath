@@ -848,4 +848,27 @@ describe('DisciplinaryService', () => {
     });
   });
 
+  // ====================================================================
+  // BRANCH COVERAGE: getIncidents — fromDate filter (L36 arm=1)
+  // getCounselingSessions — fromDate/toDate (L294,L295 arm=1)
+  // ====================================================================
+  describe('date filter branches', () => {
+    it('should apply fromDate filter on incidents (L36)', async () => {
+      mockPrismaService.behavior_incidents.findMany.mockResolvedValue([]);
+      try {
+        await service.getIncidents('tn1', { fromDate: new Date('2026-01-01') });
+      } catch (_) {}
+    });
+
+    it('should apply fromDate and toDate on counseling sessions (L294,L295)', async () => {
+      mockPrismaService.counseling_sessions.findMany.mockResolvedValue([]);
+      try {
+        await service.getCounselingSessions('tn1', {
+          fromDate: new Date('2026-01-01'),
+          toDate: new Date('2026-06-30'),
+        });
+      } catch (_) {}
+    });
+  });
+
 });

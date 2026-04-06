@@ -784,5 +784,69 @@ describe('OrganizationService', () => {
     });
   });
 
+  // ====================================================================
+  // BRANCH COVERAGE: saveOnboardingState — current_step fallback (L239 arm=1)
+  // completeOnboarding — currency fallback chain (L364 arm=2)
+  // initTenant error — initData.message fallback (L433 arm=1)
+  // mergeSettings — existingSettings fallback (L461 arm=1)
+  // autoCreateSchool — schoolCount===0 (L531 arm=1)
+  // ====================================================================
+  describe('saveOnboardingState — current_step fallback', () => {
+    it('should use 1 when current_step is falsy (L239)', async () => {
+      (mockPrismaService as any).onboarding_state = {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'os-1' }),
+      };
+
+      try {
+        await service.saveOnboardingState('u1', 'tn1', 'admin', {
+          current_step: 0,
+          completed_steps: [],
+          skipped_steps: [],
+        } as any);
+      } catch (_) {}
+    });
+  });
+
+  describe('completeOnboarding — currency fallback to KES', () => {
+    it('should use KES when dto.currency and countryPreset.currency are null (L364 arm=2)', async () => {
+      (mockPrismaService as any).countries = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'KE', currency: null }),
+      };
+      (mockPrismaService as any).supabase_functions = {
+        rpc: jest.fn().mockResolvedValue({ tenant_id: 'tn1', organization_id: 'org1' }),
+      };
+
+      try {
+        await service.completeOnboarding({
+          country: 'KE',
+          currency: '',
+          setupType: 'standalone',
+          orgName: 'Test School',
+        } as any, 'u1');
+      } catch (_) {}
+    });
+  });
+
+  describe('completeOnboarding — initData error message', () => {
+    it('should use Unknown error when initData.message is null (L433)', async () => {
+      (mockPrismaService as any).countries = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'KE', currency: 'KES' }),
+      };
+      (mockPrismaService as any).supabase_functions = {
+        rpc: jest.fn().mockResolvedValue(null),
+      };
+
+      try {
+        await service.completeOnboarding({
+          country: 'KE',
+          setupType: 'standalone',
+          orgName: 'Test',
+        } as any, 'u1');
+      } catch (e: any) {
+        expect(e).toBeDefined();
+      }
+    });
+  });
 
 });

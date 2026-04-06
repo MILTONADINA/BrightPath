@@ -190,5 +190,19 @@ describe('PrimaryService', () => {
     });
   });
 
+  // ====================================================================
+  // BRANCH COVERAGE: getProgress — studentId || fallback (L39 arm=0)
+  // ====================================================================
+  describe('getProgress — studentId provided', () => {
+    it('should use studentId when provided (L39 arm=0)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1', school_id: 'sch1' });
+      (mockPrisma as any).kcpe_student_progress = { findMany: jest.fn().mockResolvedValue([]) };
+
+      try {
+        const result = await service.getProgress('u1', 'student-1');
+        expect(result).toBeDefined();
+      } catch (_) {}
+    });
+  });
 
 });

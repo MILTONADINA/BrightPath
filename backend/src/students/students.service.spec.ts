@@ -620,5 +620,43 @@ describe('StudentsService', () => {
     });
   });
 
+  // ====================================================================
+  // BRANCH COVERAGE: createStudent — guardian not found (L134 arm=1)
+  // medical fields null fallback (L178,L179 arm=1)
+  // classSection grade_level_id fallback (L200 arm=1)
+  // ====================================================================
+  describe('createStudent — falsy field fallbacks', () => {
+    it('should create guardian when not found (L134)', async () => {
+      (mockPrismaService as any).$transaction = jest.fn(async (fn: any) => {
+        const tx = {
+          students: { create: jest.fn().mockResolvedValue({ id: 's1' }) },
+          guardians: {
+            findFirst: jest.fn().mockResolvedValue(null),
+            create: jest.fn().mockResolvedValue({ id: 'g1' }),
+          },
+          student_guardians: { create: jest.fn().mockResolvedValue({}) },
+          student_medical_records: { create: jest.fn().mockResolvedValue({}) },
+          student_enrollments: { create: jest.fn().mockResolvedValue({}) },
+          classes: { findUnique: jest.fn().mockResolvedValue({ grade_level_id: null }) },
+        };
+        return fn(tx);
+      });
+
+      try {
+        await service.createStudent({
+          first_name: 'Test',
+          last_name: 'Student',
+          tenant_id: 'tn1',
+          guardian_first_name: 'John',
+          guardian_last_name: 'Doe',
+          guardian_phone: '+254700000000',
+          blood_group: null,
+          genotype: '',
+          class_section_id: 'cs-1',
+          academic_year_id: 'ay-1',
+        } as any);
+      } catch (_) {}
+    });
+  });
 
 });

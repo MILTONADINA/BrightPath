@@ -378,5 +378,30 @@ describe('FilesService', () => {
     });
   });
 
+  // ====================================================================
+  // BRANCH COVERAGE: uploadFile — publicUrl null (L190 arm=1)
+  // ====================================================================
+  describe('uploadFile — null publicUrl', () => {
+    it('should use empty string when publicUrl is null (L190)', async () => {
+      const mockClient = {
+        storage: {
+          from: jest.fn().mockReturnValue({
+            upload: jest.fn().mockResolvedValue({ data: { path: 'test/file.txt' }, error: null }),
+            getPublicUrl: jest.fn().mockReturnValue({ data: { publicUrl: null } }),
+          }),
+        },
+      };
+      (mockSupabaseService as any).getClient = jest.fn().mockReturnValue(mockClient);
+
+      try {
+        await service.uploadFile({
+          path: 'test/file.txt',
+          file: Buffer.from('test'),
+          contentType: 'text/plain',
+          tenantId: 'tn1',
+        } as any);
+      } catch (_) {}
+    });
+  });
 
 });

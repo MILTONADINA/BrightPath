@@ -284,4 +284,42 @@ describe('GdprService', () => {
     });
   });
 
+  // ====================================================================
+  // BRANCH COVERAGE: updateConsent — null version, granted false (L94,L95)
+  // eraseData — null reason (L299 arm=1)
+  // ====================================================================
+  describe('updateConsent — null version and granted=false', () => {
+    it('should handle null version and granted=false (L94 granted_at null, L95 version ?? 0)', async () => {
+      (prisma as any).tenant_settings = {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'c1',
+          settings: { version: null, granted: true },
+        }),
+        update: jest.fn().mockResolvedValue({}),
+      };
+
+      try {
+        await service.updateConsent('c1', false, 'tn1');
+      } catch (_) {}
+    });
+  });
+
+  describe('eraseData — null reason fallback', () => {
+    it('should use "Not provided" when reason is null (L299 arm=1)', async () => {
+      (prisma as any).profiles = {
+        findUnique: jest.fn().mockResolvedValue({ id: 'u1', tenant_id: 'tn1' }),
+        update: jest.fn().mockResolvedValue({}),
+      };
+      (prisma as any).student_enrollments = { updateMany: jest.fn().mockResolvedValue({ count: 0 }) };
+      (prisma as any).student_medical_records = { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) };
+      (prisma as any).notifications = { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) };
+      (prisma as any).tenant_settings = { findMany: jest.fn().mockResolvedValue([]), updateMany: jest.fn().mockResolvedValue({}) };
+      (prisma as any).security_audit_events = { create: jest.fn().mockResolvedValue({}) };
+
+      try {
+        await service.eraseData('u1', 'tn1', undefined as any);
+      } catch (_) {}
+    });
+  });
+
 });

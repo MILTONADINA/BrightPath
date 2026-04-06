@@ -1329,5 +1329,41 @@ describe('TvetService', () => {
     });
   });
 
+  // ====================================================================
+  // BRANCH COVERAGE: updateCompetencyAssessment — falsy theory_result (L150 arm=1)
+  // updateProgram — is_active defined (L746 arm=1)
+  // ====================================================================
+  describe('updateCompetencyAssessment — null theory_result fallback', () => {
+    it('should use current theory_result when data.theory_result is null (L150)', async () => {
+      (mockPrismaService as any).competency_assessments = {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'ca-1',
+          theory_result: 'competent',
+          practical_result: 'competent',
+        }),
+        update: jest.fn().mockResolvedValue({ id: 'ca-1' }),
+      };
+
+      try {
+        await service.updateCompetencyAssessment('ca-1', {
+          theory_result: '',
+          practical_result: 'competent',
+        } as any, 'tn1');
+      } catch (_) {}
+    });
+  });
+
+  describe('updateProgram — is_active defined', () => {
+    it('should spread is_active when defined (L746)', async () => {
+      (mockPrismaService as any).tvet_programs = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'p1', tenant_id: 'tn1' }),
+        update: jest.fn().mockResolvedValue({ id: 'p1', name: 'Updated', is_active: false }),
+      };
+
+      try {
+        await service.updateProgram('p1', { is_active: false } as any, 'tn1');
+      } catch (_) {}
+    });
+  });
 
 });

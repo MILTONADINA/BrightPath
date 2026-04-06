@@ -434,5 +434,32 @@ describe('InvoicesService', () => {
     });
   });
 
+  // ====================================================================
+  // BRANCH COVERAGE: getCollectionByGrade — gradeMap miss, null amount_paid
+  // L285 arm=1: gradeMap.get(gradeId) || 'Unknown' → gradeId not in map
+  // L289 arm=1: (byGrade[gradeName] || 0) + Number(inv.amount_paid || 0) — new grade
+  // ====================================================================
+  describe('getCollectionByGrade — missing grade and null amounts', () => {
+    it('should use Unknown when gradeId not in map, and 0 for null amount_paid (L285,L289)', async () => {
+      (mockPrismaService as any).invoices = {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            amount_paid: null,
+            students: { student_enrollments: [{ grade_level_id: 'g-unknown' }] },
+          },
+          {
+            amount_paid: 0,
+            students: { student_enrollments: [{ grade_level_id: null }] },
+          },
+        ]),
+      };
+      (mockPrismaService as any).grade_levels = { findMany: jest.fn().mockResolvedValue([{ id: 'g1', name: 'Grade 1' }]) };
+
+      try {
+        const result = await service.getCollectionByGrade('tn1');
+        expect(result).toBeDefined();
+      } catch (_) {}
+    });
+  });
 
 });

@@ -716,4 +716,352 @@ describe('FinanceController', () => {
       await expect(controller.exportReport(mockReq, fakeRes)).rejects.toThrow('Tenant not found');
     });
   });
+
+  // =========================================================================
+  // Branch coverage — tenant_id ?? '' across methods
+  // =========================================================================
+  describe('branch coverage — tenant_id ?? "" fallback', () => {
+    it('getReconciliationHistory with empty tenant_id falls back to empty string', async () => {
+      mockReconciliationService.getHistory.mockResolvedValue([]);
+      await controller.getReconciliationHistory(mockReqNoTenant);
+      expect(mockReconciliationService.getHistory).toHaveBeenCalledWith('', 50);
+    });
+
+    it('getReconciliationHistory with custom limit', async () => {
+      mockReconciliationService.getHistory.mockResolvedValue([]);
+      await controller.getReconciliationHistory(mockReq, 25);
+      expect(mockReconciliationService.getHistory).toHaveBeenCalledWith('tenant-1', 25);
+    });
+
+    it('getReconciliationHistory with limit=0 should default to 50', async () => {
+      mockReconciliationService.getHistory.mockResolvedValue([]);
+      await controller.getReconciliationHistory(mockReq, 0);
+      // Number(0) || 50 => 50
+      expect(mockReconciliationService.getHistory).toHaveBeenCalledWith('tenant-1', 50);
+    });
+
+    it('reconcilePaymentManual with empty tenant_id', async () => {
+      mockReconciliationService.applyPaymentToInvoice.mockResolvedValue({});
+      await controller.reconcilePaymentManual(mockReqNoTenant, { paymentId: 'p1', invoiceId: 'i1', amount: 100 } as any);
+      expect(mockReconciliationService.applyPaymentToInvoice).toHaveBeenCalledWith('p1', 'i1', 100, '');
+    });
+
+    it('autoMatchPayments with empty tenant_id', async () => {
+      mockReconciliationService.autoMatchAll.mockResolvedValue({});
+      await controller.autoMatchPayments(mockReqNoTenant);
+      expect(mockReconciliationService.autoMatchAll).toHaveBeenCalledWith('');
+    });
+
+    it('verifyReceiptUniqueness with empty tenant_id', async () => {
+      mockPaymentService.verifyReceiptUniqueness.mockResolvedValue(true);
+      const result = await controller.verifyReceiptUniqueness({ receipt_number: 'REC-001' } as any, mockReqNoTenant);
+      expect(mockPaymentService.verifyReceiptUniqueness).toHaveBeenCalledWith('REC-001', '');
+      expect(result).toEqual({ unique: true });
+    });
+
+    it('createPaymentPlan with empty tenant_id', async () => {
+      mockPaymentService.createPaymentPlan.mockResolvedValue({});
+      await controller.createPaymentPlan({} as any, mockReqNoTenant);
+      expect(mockPaymentService.createPaymentPlan).toHaveBeenCalledWith('', {});
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — refund endpoints !tenantId check
+  // =========================================================================
+  describe('branch coverage — refund endpoints with empty tenant throws', () => {
+    it('createRefund with empty tenant_id should throw', async () => {
+      await expect(controller.createRefund(mockReqNoTenant, {} as any)).rejects.toThrow('Tenant not found');
+    });
+
+    it('createRefund with valid tenant should call service', async () => {
+      mockRefundsService.create.mockResolvedValue({ id: 'ref-1' });
+      const result = await controller.createRefund(mockReq, { paymentId: 'p1', amount: 50 } as any);
+      expect(mockRefundsService.create).toHaveBeenCalledWith('tenant-1', 'user-1', expect.any(Object));
+    });
+
+    it('findAllRefunds with empty tenant_id should throw', async () => {
+      await expect(controller.findAllRefunds(mockReqNoTenant, {} as any)).rejects.toThrow('Tenant not found');
+    });
+
+    it('findAllRefunds with valid tenant should call service', async () => {
+      mockRefundsService.findAll.mockResolvedValue([]);
+      await controller.findAllRefunds(mockReq, {} as any);
+      expect(mockRefundsService.findAll).toHaveBeenCalledWith('tenant-1', expect.any(Object));
+    });
+
+    it('findAllRefunds with pagination defaults', async () => {
+      mockRefundsService.findAll.mockResolvedValue([]);
+      await controller.findAllRefunds(mockReq, {} as any);
+      expect(mockRefundsService.findAll).toHaveBeenCalledWith('tenant-1', { status: undefined, skip: 0, take: 25 });
+    });
+
+    it('findAllRefunds with pagination and status', async () => {
+      mockRefundsService.findAll.mockResolvedValue([]);
+      await controller.findAllRefunds(mockReq, { page: 2, limit: 10 } as any, 'pending');
+      expect(mockRefundsService.findAll).toHaveBeenCalledWith('tenant-1', { status: 'pending', skip: 10, take: 10 });
+    });
+
+    it('findOneRefund with empty tenant_id should throw', async () => {
+      await expect(controller.findOneRefund(mockReqNoTenant, 'ref-1')).rejects.toThrow('Tenant not found');
+    });
+
+    it('findOneRefund with valid tenant should call service', async () => {
+      mockRefundsService.findOne.mockResolvedValue({ id: 'ref-1' });
+      await controller.findOneRefund(mockReq, 'ref-1');
+      expect(mockRefundsService.findOne).toHaveBeenCalledWith('ref-1', 'tenant-1');
+    });
+
+    it('approveRefund with empty tenant_id should throw', async () => {
+      await expect(controller.approveRefund(mockReqNoTenant, 'ref-1', {} as any)).rejects.toThrow('Tenant not found');
+    });
+
+    it('approveRefund with valid tenant should call service', async () => {
+      mockRefundsService.approve.mockResolvedValue({});
+      await controller.approveRefund(mockReq, 'ref-1', {} as any);
+      expect(mockRefundsService.approve).toHaveBeenCalledWith('ref-1', 'tenant-1', 'user-1');
+    });
+
+    it('rejectRefund with empty tenant_id should throw', async () => {
+      await expect(controller.rejectRefund(mockReqNoTenant, 'ref-1', {} as any)).rejects.toThrow('Tenant not found');
+    });
+
+    it('rejectRefund with valid tenant should call service', async () => {
+      mockRefundsService.reject.mockResolvedValue({});
+      await controller.rejectRefund(mockReq, 'ref-1', { notes: 'invalid' } as any);
+      expect(mockRefundsService.reject).toHaveBeenCalledWith('ref-1', 'tenant-1', 'user-1', 'invalid');
+    });
+
+    it('processRefund with empty tenant_id should throw', async () => {
+      await expect(controller.processRefund(mockReqNoTenant, 'ref-1')).rejects.toThrow('Tenant not found');
+    });
+
+    it('processRefund with valid tenant should call service', async () => {
+      mockRefundsService.process.mockResolvedValue({});
+      await controller.processRefund(mockReq, 'ref-1');
+      expect(mockRefundsService.process).toHaveBeenCalledWith('ref-1', 'tenant-1', 'user-1');
+    });
+
+    it('deleteRefund with empty tenant_id should throw', async () => {
+      await expect(controller.deleteRefund(mockReqNoTenant, 'ref-1')).rejects.toThrow('Tenant not found');
+    });
+
+    it('deleteRefund with valid tenant should call service', async () => {
+      mockRefundsService.softDelete.mockResolvedValue({});
+      await controller.deleteRefund(mockReq, 'ref-1');
+      expect(mockRefundsService.softDelete).toHaveBeenCalledWith('ref-1', 'tenant-1', 'user-1');
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — exportReport date filter branches
+  // =========================================================================
+  describe('branch coverage — exportReport date filters', () => {
+    const setupExportMocks = () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrisma.invoices.findMany.mockResolvedValue([]);
+      mockPrisma.payments.findMany.mockResolvedValue([]);
+    };
+
+    it('should apply startDate filter only', async () => {
+      setupExportMocks();
+      const fakeRes = { setHeader: jest.fn(), end: jest.fn() } as any;
+      const fakeWorkbook = { addWorksheet: jest.fn().mockReturnValue({ columns: [], addRow: jest.fn() }), xlsx: { write: jest.fn().mockResolvedValue(undefined) } };
+      // We need to test the branch, so just call and verify no error
+      jest.spyOn(require('exceljs'), 'Workbook').mockImplementation(() => fakeWorkbook);
+
+      await controller.exportReport(mockReq, fakeRes, '2024-01-01');
+      expect(mockPrisma.invoices.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            created_at: expect.objectContaining({ gte: expect.any(Date) }),
+          }),
+        }),
+      );
+    });
+
+    it('should apply endDate filter only', async () => {
+      setupExportMocks();
+      const fakeRes = { setHeader: jest.fn(), end: jest.fn() } as any;
+
+      await controller.exportReport(mockReq, fakeRes, undefined, '2024-12-31');
+      expect(mockPrisma.invoices.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            created_at: expect.objectContaining({ lte: expect.any(Date) }),
+          }),
+        }),
+      );
+    });
+
+    it('should apply both date filters', async () => {
+      setupExportMocks();
+      const fakeRes = { setHeader: jest.fn(), end: jest.fn() } as any;
+
+      await controller.exportReport(mockReq, fakeRes, '2024-01-01', '2024-12-31');
+      expect(mockPrisma.invoices.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            created_at: expect.objectContaining({
+              gte: expect.any(Date),
+              lte: expect.any(Date),
+            }),
+          }),
+        }),
+      );
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — getRecentInvoices limit fallback
+  // =========================================================================
+  describe('branch coverage — getRecentInvoices limit', () => {
+    it('should use provided limit', async () => {
+      mockInvoiceService.findRecent.mockResolvedValue([]);
+      await controller.getRecentInvoices(mockReq, 5);
+      expect(mockInvoiceService.findRecent).toHaveBeenCalledWith('user-1', 5);
+    });
+
+    it('should default to 10 when limit is undefined', async () => {
+      mockInvoiceService.findRecent.mockResolvedValue([]);
+      await controller.getRecentInvoices(mockReq);
+      expect(mockInvoiceService.findRecent).toHaveBeenCalledWith('user-1', 10);
+    });
+
+    it('should default to 10 when limit is 0', async () => {
+      mockInvoiceService.findRecent.mockResolvedValue([]);
+      await controller.getRecentInvoices(mockReq, 0);
+      // Number(0) || 10 => 10
+      expect(mockInvoiceService.findRecent).toHaveBeenCalledWith('user-1', 10);
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — getRecentPayments limit fallback
+  // =========================================================================
+  describe('branch coverage — getRecentPayments limit', () => {
+    it('should use provided limit', async () => {
+      mockPaymentService.findRecent.mockResolvedValue([]);
+      await controller.getRecentPayments(mockReq, 5);
+      expect(mockPaymentService.findRecent).toHaveBeenCalledWith('user-1', 5);
+    });
+
+    it('should default to 10 when limit is undefined', async () => {
+      mockPaymentService.findRecent.mockResolvedValue([]);
+      await controller.getRecentPayments(mockReq);
+      expect(mockPaymentService.findRecent).toHaveBeenCalledWith('user-1', 10);
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — getStudentFinancialSummary
+  // =========================================================================
+  describe('branch coverage — getStudentFinancialSummary', () => {
+    it('should calculate summary correctly', async () => {
+      mockInvoiceService.findAll.mockResolvedValue([
+        { total_amount: '100' },
+        { total_amount: '200' },
+      ]);
+      mockPaymentService.findAll.mockResolvedValue([
+        { amount: '50' },
+      ]);
+
+      const result = await controller.getStudentFinancialSummary(mockReq, 'stu-1');
+
+      expect(result.summary.totalInvoiced).toBe(300);
+      expect(result.summary.totalPaid).toBe(50);
+      expect(result.summary.balance).toBe(250);
+    });
+
+    it('should handle null amounts', async () => {
+      mockInvoiceService.findAll.mockResolvedValue([
+        { total_amount: null },
+      ]);
+      mockPaymentService.findAll.mockResolvedValue([
+        { amount: null },
+      ]);
+
+      const result = await controller.getStudentFinancialSummary(mockReq, 'stu-1');
+
+      expect(result.summary.totalInvoiced).toBe(0);
+      expect(result.summary.totalPaid).toBe(0);
+      expect(result.summary.balance).toBe(0);
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — various service method truthy path calls
+  // =========================================================================
+  describe('branch coverage — additional CRUD truthy paths', () => {
+    it('findAllFeeStructures should pass query params', async () => {
+      mockFeeService.findAll.mockResolvedValue([]);
+      await controller.findAllFeeStructures(mockReq, {} as any, 'ay-1', 'gl-1');
+      expect(mockFeeService.findAll).toHaveBeenCalledWith('user-1', 'ay-1', 'gl-1');
+    });
+
+    it('findAllFeeStructures without query params', async () => {
+      mockFeeService.findAll.mockResolvedValue([]);
+      await controller.findAllFeeStructures(mockReq, {} as any);
+      expect(mockFeeService.findAll).toHaveBeenCalledWith('user-1', undefined, undefined);
+    });
+
+    it('findAllInvoices with all params', async () => {
+      mockInvoiceService.findAll.mockResolvedValue([]);
+      await controller.findAllInvoices(mockReq, {} as any, 'stu-1', 'pending');
+      expect(mockInvoiceService.findAll).toHaveBeenCalledWith('user-1', 'stu-1', 'pending');
+    });
+
+    it('findAllPayments with all params', async () => {
+      mockPaymentService.findAll.mockResolvedValue([]);
+      await controller.findAllPayments(mockReq, {} as any, 'stu-1', 'completed', 'mpesa');
+      expect(mockPaymentService.findAll).toHaveBeenCalledWith('user-1', 'stu-1', 'completed', 'mpesa');
+    });
+
+    it('reconcilePayment should call service', async () => {
+      mockPaymentService.reconcile.mockResolvedValue({});
+      await controller.reconcilePayment(mockReq, 'pay-1', { receiptNumber: 'REC-001' } as any);
+      expect(mockPaymentService.reconcile).toHaveBeenCalledWith('user-1', 'pay-1', 'REC-001');
+    });
+
+    it('findOnePayment should call service', async () => {
+      mockPaymentService.findOne.mockResolvedValue({});
+      await controller.findOnePayment(mockReq, 'pay-1');
+      expect(mockPaymentService.findOne).toHaveBeenCalledWith('user-1', 'pay-1');
+    });
+
+    it('findUnpaidInvoices should call service', async () => {
+      mockInvoiceService.findUnpaid.mockResolvedValue([]);
+      await controller.getUnpaidInvoices(mockReq);
+      expect(mockInvoiceService.findUnpaid).toHaveBeenCalledWith('user-1');
+    });
+
+    it('getUnmatchedPayments should call service', async () => {
+      mockPaymentService.findUnmatched.mockResolvedValue([]);
+      await controller.getUnmatchedPayments(mockReq);
+      expect(mockPaymentService.findUnmatched).toHaveBeenCalledWith('user-1');
+    });
+
+    it('getSummary should delegate to getStats', async () => {
+      mockInvoiceService.getStats.mockResolvedValue({ revenue: 1000 });
+      const result = await controller.getSummary(mockReq);
+      expect(mockInvoiceService.getStats).toHaveBeenCalledWith('user-1');
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — pagination ?? defaults in findAllRefunds
+  // =========================================================================
+  describe('branch coverage — findAllRefunds pagination defaults', () => {
+    it('should use null pagination to trigger defaults', async () => {
+      mockRefundsService.findAll.mockResolvedValue([]);
+      await controller.findAllRefunds(mockReq, { page: null, limit: null } as any);
+      expect(mockRefundsService.findAll).toHaveBeenCalledWith('tenant-1', { status: undefined, skip: 0, take: 25 });
+    });
+
+    it('should calculate skip correctly for page 3 with limit 10', async () => {
+      mockRefundsService.findAll.mockResolvedValue([]);
+      await controller.findAllRefunds(mockReq, { page: 3, limit: 10 } as any);
+      expect(mockRefundsService.findAll).toHaveBeenCalledWith('tenant-1', { status: undefined, skip: 20, take: 10 });
+    });
+  });
 });

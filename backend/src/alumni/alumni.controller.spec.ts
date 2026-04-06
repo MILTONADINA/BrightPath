@@ -595,4 +595,230 @@ describe('AlumniController', () => {
       expect(mockAlumniService.getAlumniStats).toHaveBeenCalledWith('');
     });
   });
+
+  // =========================================================================
+  // Branch coverage — req.user entirely undefined (?. chain)
+  // =========================================================================
+  describe('branch coverage — req.user undefined', () => {
+    const reqNoUser = () => ({}) as any;
+
+    it('createAlumni with undefined req.user (empty tenantId triggers BadRequest)', () => {
+      expect(() => controller.createAlumni({} as any, reqNoUser())).toThrow('Tenant ID is required');
+    });
+
+    it('findAllAlumni with undefined req.user', async () => {
+      mockAlumniService.findAllAlumni.mockResolvedValue([]);
+      await controller.findAllAlumni(reqNoUser());
+      expect(mockAlumniService.findAllAlumni).toHaveBeenCalledWith('', { graduationYear: undefined, search: undefined });
+    });
+
+    it('findAlumni with undefined req.user', async () => {
+      mockAlumniService.findAlumniById.mockResolvedValue({});
+      await controller.findAlumni('a1', reqNoUser());
+      expect(mockAlumniService.findAlumniById).toHaveBeenCalledWith('a1', '');
+    });
+
+    it('updateAlumni with undefined req.user', async () => {
+      mockAlumniService.updateAlumni.mockResolvedValue({});
+      await controller.updateAlumni('a1', {} as any, reqNoUser());
+      expect(mockAlumniService.updateAlumni).toHaveBeenCalledWith('a1', '', {});
+    });
+
+    it('deleteAlumni with undefined req.user', async () => {
+      mockAlumniService.deleteAlumni.mockResolvedValue({});
+      await controller.deleteAlumni('a1', reqNoUser());
+      expect(mockAlumniService.deleteAlumni).toHaveBeenCalledWith('a1', '');
+    });
+
+    it('convertToAlumni with undefined req.user', async () => {
+      mockAlumniService.convertToAlumni.mockResolvedValue({});
+      await controller.convertToAlumni('s1', { graduationYear: 2024 } as any, reqNoUser());
+      expect(mockAlumniService.convertToAlumni).toHaveBeenCalledWith('s1', '', 2024);
+    });
+
+    it('addEmployment with undefined req.user', async () => {
+      mockAlumniService.addEmployment.mockResolvedValue({});
+      await controller.addEmployment('a1', { company: 'Co' } as any, reqNoUser());
+      expect(mockAlumniService.addEmployment).toHaveBeenCalledWith('', expect.objectContaining({ alumni_id: 'a1' }));
+    });
+
+    it('updateEmployment with undefined req.user', async () => {
+      mockAlumniService.updateEmployment.mockResolvedValue({});
+      await controller.updateEmployment('emp1', {} as any, reqNoUser());
+      expect(mockAlumniService.updateEmployment).toHaveBeenCalledWith('emp1', '', {});
+    });
+
+    it('deleteEmployment with undefined req.user', async () => {
+      mockAlumniService.deleteEmployment.mockResolvedValue({});
+      await controller.deleteEmployment('emp1', reqNoUser());
+      expect(mockAlumniService.deleteEmployment).toHaveBeenCalledWith('emp1', '');
+    });
+
+    it('addContribution with undefined req.user (empty tenantId triggers BadRequest)', () => {
+      expect(() => controller.addContribution('a1', {} as any, reqNoUser())).toThrow('Tenant ID is required');
+    });
+
+    it('findContributions with undefined req.user', async () => {
+      mockAlumniService.findContributions.mockResolvedValue([]);
+      await controller.findContributions(reqNoUser());
+      expect(mockAlumniService.findContributions).toHaveBeenCalledWith('', { alumniId: undefined, type: undefined, fromDate: undefined, toDate: undefined });
+    });
+
+    it('createEvent with undefined req.user (empty tenantId triggers BadRequest)', () => {
+      expect(() => controller.createEvent({} as any, reqNoUser())).toThrow('Tenant ID is required');
+    });
+
+    it('findAllEvents with undefined req.user', async () => {
+      mockAlumniService.findAllEvents.mockResolvedValue([]);
+      await controller.findAllEvents(reqNoUser());
+      expect(mockAlumniService.findAllEvents).toHaveBeenCalledWith('', { upcoming: false });
+    });
+
+    it('findEvent with undefined req.user', async () => {
+      mockAlumniService.findEventById.mockResolvedValue({});
+      await controller.findEvent('ev1', reqNoUser());
+      expect(mockAlumniService.findEventById).toHaveBeenCalledWith('ev1', '');
+    });
+
+    it('updateEvent with undefined req.user', async () => {
+      mockAlumniService.updateEvent.mockResolvedValue({});
+      await controller.updateEvent('ev1', {} as any, reqNoUser());
+      expect(mockAlumniService.updateEvent).toHaveBeenCalledWith('ev1', '', {});
+    });
+
+    it('deleteEvent with undefined req.user', async () => {
+      mockAlumniService.deleteEvent.mockResolvedValue({});
+      await controller.deleteEvent('ev1', reqNoUser());
+      expect(mockAlumniService.deleteEvent).toHaveBeenCalledWith('ev1', '');
+    });
+
+    it('registerForEvent with undefined req.user', async () => {
+      mockAlumniService.registerForEvent.mockResolvedValue({});
+      await controller.registerForEvent('ev1', { alumniId: 'a1' } as any, reqNoUser());
+      expect(mockAlumniService.registerForEvent).toHaveBeenCalledWith('a1', 'ev1', '');
+    });
+
+    it('cancelRegistration with undefined req.user', async () => {
+      mockAlumniService.cancelEventRegistration.mockResolvedValue({});
+      await controller.cancelRegistration('r1', reqNoUser());
+      expect(mockAlumniService.cancelEventRegistration).toHaveBeenCalledWith('r1', '');
+    });
+
+    it('markAttendance with undefined req.user', async () => {
+      mockAlumniService.markAttendance.mockResolvedValue({});
+      await controller.markAttendance('r1', reqNoUser());
+      expect(mockAlumniService.markAttendance).toHaveBeenCalledWith('r1', '');
+    });
+
+    it('getStats with undefined req.user', async () => {
+      mockAlumniService.getAlumniStats.mockResolvedValue({});
+      await controller.getStats(reqNoUser());
+      expect(mockAlumniService.getAlumniStats).toHaveBeenCalledWith('');
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — ternary/conditional operators
+  // =========================================================================
+  describe('branch coverage — findAllAlumni graduationYear ternary', () => {
+    it('should parse graduationYear when provided', async () => {
+      mockAlumniService.findAllAlumni.mockResolvedValue([]);
+      const mockReqTenant = { user: { tenant_id: 'tenant-1' } } as any;
+      await controller.findAllAlumni(mockReqTenant, '2024');
+      expect(mockAlumniService.findAllAlumni).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ graduationYear: 2024 }));
+    });
+
+    it('should pass undefined when graduationYear not provided', async () => {
+      mockAlumniService.findAllAlumni.mockResolvedValue([]);
+      const mockReqTenant = { user: { tenant_id: 'tenant-1' } } as any;
+      await controller.findAllAlumni(mockReqTenant);
+      expect(mockAlumniService.findAllAlumni).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ graduationYear: undefined }));
+    });
+
+    it('should pass search parameter when provided', async () => {
+      mockAlumniService.findAllAlumni.mockResolvedValue([]);
+      const mockReqTenant = { user: { tenant_id: 'tenant-1' } } as any;
+      await controller.findAllAlumni(mockReqTenant, undefined, 'John');
+      expect(mockAlumniService.findAllAlumni).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ search: 'John' }));
+    });
+  });
+
+  describe('branch coverage — findContributions date ternaries', () => {
+    it('should parse fromDate and toDate when provided', async () => {
+      mockAlumniService.findContributions.mockResolvedValue([]);
+      const mockReqTenant = { user: { tenant_id: 'tenant-1' } } as any;
+      await controller.findContributions(mockReqTenant, 'a1', 'monetary', '2024-01-01', '2024-12-31');
+      expect(mockAlumniService.findContributions).toHaveBeenCalledWith('tenant-1', {
+        alumniId: 'a1',
+        type: 'monetary',
+        fromDate: expect.any(Date),
+        toDate: expect.any(Date),
+      });
+    });
+
+    it('should pass undefined dates when not provided', async () => {
+      mockAlumniService.findContributions.mockResolvedValue([]);
+      const mockReqTenant = { user: { tenant_id: 'tenant-1' } } as any;
+      await controller.findContributions(mockReqTenant);
+      expect(mockAlumniService.findContributions).toHaveBeenCalledWith('tenant-1', {
+        alumniId: undefined,
+        type: undefined,
+        fromDate: undefined,
+        toDate: undefined,
+      });
+    });
+  });
+
+  describe('branch coverage — findAllEvents upcoming ternary', () => {
+    it('should pass upcoming=true when string is true', async () => {
+      mockAlumniService.findAllEvents.mockResolvedValue([]);
+      const mockReqTenant = { user: { tenant_id: 'tenant-1' } } as any;
+      await controller.findAllEvents(mockReqTenant, 'true');
+      expect(mockAlumniService.findAllEvents).toHaveBeenCalledWith('tenant-1', { upcoming: true });
+    });
+
+    it('should pass upcoming=false when string is not true', async () => {
+      mockAlumniService.findAllEvents.mockResolvedValue([]);
+      const mockReqTenant = { user: { tenant_id: 'tenant-1' } } as any;
+      await controller.findAllEvents(mockReqTenant, 'false');
+      expect(mockAlumniService.findAllEvents).toHaveBeenCalledWith('tenant-1', { upcoming: false });
+    });
+
+    it('should pass upcoming=false when undefined', async () => {
+      mockAlumniService.findAllEvents.mockResolvedValue([]);
+      const mockReqTenant = { user: { tenant_id: 'tenant-1' } } as any;
+      await controller.findAllEvents(mockReqTenant);
+      expect(mockAlumniService.findAllEvents).toHaveBeenCalledWith('tenant-1', { upcoming: false });
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — !tenantId check after ?? (truthy path)
+  // =========================================================================
+  describe('branch coverage — createAlumni with valid tenantId', () => {
+    it('should not throw when tenantId is present', async () => {
+      mockAlumniService.createAlumni.mockResolvedValue({ id: 'a1' });
+      const mockReqTenant = { user: { tenant_id: 'tenant-1' } } as any;
+      const result = await controller.createAlumni({ first_name: 'John' } as any, mockReqTenant);
+      expect(result).toEqual({ id: 'a1' });
+    });
+  });
+
+  describe('branch coverage — addContribution with valid tenantId', () => {
+    it('should not throw when tenantId is present', async () => {
+      mockAlumniService.addContribution.mockResolvedValue({ id: 'c1' });
+      const mockReqTenant = { user: { tenant_id: 'tenant-1' } } as any;
+      const result = await controller.addContribution('a1', { amount: 100 } as any, mockReqTenant);
+      expect(result).toEqual({ id: 'c1' });
+    });
+  });
+
+  describe('branch coverage — createEvent with valid tenantId', () => {
+    it('should not throw when tenantId is present', async () => {
+      mockAlumniService.createEvent.mockResolvedValue({ id: 'ev1' });
+      const mockReqTenant = { user: { tenant_id: 'tenant-1' } } as any;
+      const result = await controller.createEvent({ title: 'Reunion' } as any, mockReqTenant);
+      expect(result).toEqual({ id: 'ev1' });
+    });
+  });
 });

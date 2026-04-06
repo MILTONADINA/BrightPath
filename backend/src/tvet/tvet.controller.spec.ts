@@ -458,16 +458,18 @@ describe('TvetController', () => {
     });
   });
 
-  // ========== Error propagation ==========
+  // ========== Error propagation (sync) ==========
   describe('error propagation', () => {
-    it('should propagate errors from findCompetencyUnitById', async () => {
-      mockTvetService.findCompetencyUnitById.mockRejectedValue(new Error('Not found'));
-      await expect(controller.findCompetencyUnit('bad-id', mockReq())).rejects.toThrow('Not found');
+    it('should propagate errors from findCompetencyUnitById', () => {
+      const err = new Error('Not found');
+      mockTvetService.findCompetencyUnitById.mockImplementationOnce(() => { throw err; });
+      expect(() => controller.findCompetencyUnit('bad-id', mockReq())).toThrow(err);
     });
 
-    it('should propagate errors from deleteTrade', async () => {
-      mockTvetService.deleteTrade.mockRejectedValue(new Error('Has units'));
-      await expect(controller.deleteTrade('t1', mockReq())).rejects.toThrow('Has units');
+    it('should propagate errors from deleteTrade', () => {
+      const err = new Error('Has units');
+      mockTvetService.deleteTrade.mockImplementationOnce(() => { throw err; });
+      expect(() => controller.deleteTrade('t1', mockReq())).toThrow(err);
     });
   });
 
@@ -724,6 +726,328 @@ describe('TvetController', () => {
     it('deletePartner with missing tenant_id', () => {
       controller.deletePartner('p1', reqNoTenant());
       expect(mockTvetService.deletePartner).toHaveBeenCalledWith('p1', '');
+    });
+  });
+
+  // ========== BOTH-BRANCH COVERAGE ==========
+  describe('both-branch coverage for ?? and ?: operators', () => {
+    const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
+    const reqNoSub = () => ({ user: { tenant_id: 't1' } }) as unknown as Request;
+
+    // ── createAssessment: sub present (truthy path of ?? for sub) ──
+    it('createAssessment passes sub when present', () => {
+      const req = mockReq();
+      controller.createAssessment({} as any, req);
+      expect(mockTvetService.createCompetencyAssessment).toHaveBeenCalledWith(
+        expect.objectContaining({ tenant_id: 'tenant-1', assessor_id: 'user-1' }),
+      );
+    });
+
+    // ── findAssessments: both fromDate/toDate present (truthy ternary) ──
+    it('findAssessments with fromDate and toDate provided converts to Date', () => {
+      controller.findAssessments(mockReq(), { fromDate: '2026-01-01', toDate: '2026-12-31' } as any);
+      expect(mockTvetService.findCompetencyAssessments).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
+        fromDate: expect.any(Date),
+        toDate: expect.any(Date),
+      }));
+    });
+
+    // ── findAssessments: fromDate/toDate absent (falsy ternary) ──
+    it('findAssessments without fromDate and toDate passes undefined', () => {
+      controller.findAssessments(mockReq(), {} as any);
+      expect(mockTvetService.findCompetencyAssessments).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
+        fromDate: undefined,
+        toDate: undefined,
+      }));
+    });
+
+    // ── findAssessments: only fromDate present ──
+    it('findAssessments with only fromDate', () => {
+      controller.findAssessments(mockReq(), { fromDate: '2026-06-01' } as any);
+      expect(mockTvetService.findCompetencyAssessments).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
+        fromDate: expect.any(Date),
+        toDate: undefined,
+      }));
+    });
+
+    // ── findAssessments: only toDate present ──
+    it('findAssessments with only toDate', () => {
+      controller.findAssessments(mockReq(), { toDate: '2026-06-01' } as any);
+      expect(mockTvetService.findCompetencyAssessments).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
+        fromDate: undefined,
+        toDate: expect.any(Date),
+      }));
+    });
+
+    // ── findAttachments: upcoming/ongoing truthy vs falsy ──
+    it('findAttachments with upcoming=true and ongoing=true', () => {
+      controller.findAttachments(mockReq(), { upcoming: 'true', ongoing: 'true' } as any);
+      expect(mockTvetService.findAttachments).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
+        upcoming: true,
+        ongoing: true,
+      }));
+    });
+
+    it('findAttachments with upcoming=false and ongoing=false', () => {
+      controller.findAttachments(mockReq(), { upcoming: 'false', ongoing: 'false' } as any);
+      expect(mockTvetService.findAttachments).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
+        upcoming: false,
+        ongoing: false,
+      }));
+    });
+
+    it('findAttachments with no upcoming/ongoing query params', () => {
+      controller.findAttachments(mockReq(), {} as any);
+      expect(mockTvetService.findAttachments).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
+        upcoming: false,
+        ongoing: false,
+      }));
+    });
+
+    // ── approveAttachment: both tenant_id and sub present ──
+    it('approveAttachment with tenant_id and sub present', () => {
+      controller.approveAttachment('a1', mockReq());
+      expect(mockTvetService.approveAttachment).toHaveBeenCalledWith('a1', 'tenant-1', 'user-1');
+    });
+
+    // ── approveAttachment: sub missing ──
+    it('approveAttachment with missing sub', () => {
+      controller.approveAttachment('a1', reqNoSub());
+      expect(mockTvetService.approveAttachment).toHaveBeenCalledWith('a1', 't1', '');
+    });
+
+    // ── approveLogbookEntry: sub and tenant present ──
+    it('approveLogbookEntry with sub and tenant present', () => {
+      controller.approveLogbookEntry('lb1', mockReq());
+      expect(mockTvetService.approveLogbookEntry).toHaveBeenCalledWith('lb1', 'user-1', 'tenant-1');
+    });
+
+    // ── approveLogbookEntry: sub missing ──
+    it('approveLogbookEntry with missing sub', () => {
+      controller.approveLogbookEntry('lb1', reqNoSub());
+      expect(mockTvetService.approveLogbookEntry).toHaveBeenCalledWith('lb1', '', 't1');
+    });
+
+    // ── getInstructorUnits: both present ──
+    it('getInstructorUnits with tenant and sub present', () => {
+      controller.getInstructorUnits(mockReq());
+      expect(mockTvetService.getInstructorAssignedUnits).toHaveBeenCalledWith('tenant-1', 'user-1');
+    });
+
+    // ── getInstructorUnits: tenant missing, sub present ──
+    it('getInstructorUnits with missing tenant', () => {
+      controller.getInstructorUnits(reqNoTenant());
+      expect(mockTvetService.getInstructorAssignedUnits).toHaveBeenCalledWith('', 'u1');
+    });
+
+    // ── getInstructorUnits: both tenant and sub missing ──
+    it('getInstructorUnits with both missing', () => {
+      const reqEmpty = () => ({ user: {} }) as unknown as Request;
+      controller.getInstructorUnits(reqEmpty());
+      expect(mockTvetService.getInstructorAssignedUnits).toHaveBeenCalledWith('', '');
+    });
+
+    // ── getPendingAssessmentsCount: both present ──
+    it('getPendingAssessmentsCount with tenant and sub present', () => {
+      controller.getPendingAssessmentsCount(mockReq());
+      expect(mockTvetService.getPendingAssessmentsCount).toHaveBeenCalledWith('tenant-1', 'user-1');
+    });
+
+    // ── getInstructorTraineeCount: both present ──
+    it('getInstructorTraineeCount with tenant and sub present', () => {
+      controller.getInstructorTraineeCount(mockReq());
+      expect(mockTvetService.getInstructorTraineeCount).toHaveBeenCalledWith('tenant-1', 'user-1');
+    });
+
+    // ── getStudentProgress: tenant present ──
+    it('getStudentProgress with tenant present', () => {
+      controller.getStudentProgress('s1', 'prog1', mockReq());
+      expect(mockTvetService.getStudentCompetencyProgress).toHaveBeenCalledWith('s1', 'tenant-1', 'prog1');
+    });
+
+    // ── completeAttachment: tenant present ──
+    it('completeAttachment with tenant present', () => {
+      controller.completeAttachment('a1', { evaluationScore: 85 } as any, mockReq());
+      expect(mockTvetService.completeAttachment).toHaveBeenCalledWith('a1', 'tenant-1', 85);
+    });
+
+    // ── gradeAttachment: tenant present ──
+    it('gradeAttachment with tenant present', () => {
+      const dto = { supervisorScore: 80 } as any;
+      controller.gradeAttachment('a1', dto, mockReq());
+      expect(mockTvetService.gradeAttachment).toHaveBeenCalledWith('a1', 'tenant-1', dto);
+    });
+
+    // ── startAttachment: tenant present ──
+    it('startAttachment with tenant present', () => {
+      controller.startAttachment('a1', mockReq());
+      expect(mockTvetService.startAttachment).toHaveBeenCalledWith('a1', 'tenant-1');
+    });
+
+    // ── updateLogbookEntry: tenant present ──
+    it('updateLogbookEntry with tenant present', () => {
+      controller.updateLogbookEntry('lb1', {} as any, mockReq());
+      expect(mockTvetService.updateLogbookEntry).toHaveBeenCalledWith('lb1', expect.anything(), 'tenant-1');
+    });
+
+    // ── updateAssessment: tenant present ──
+    it('updateAssessment with tenant present', () => {
+      controller.updateAssessment('a1', {} as any, mockReq());
+      expect(mockTvetService.updateCompetencyAssessment).toHaveBeenCalledWith('a1', expect.anything(), 'tenant-1');
+    });
+
+    // ── deleteAssessment: tenant present ──
+    it('deleteAssessment with tenant present', () => {
+      controller.deleteAssessment('a1', mockReq());
+      expect(mockTvetService.deleteCompetencyAssessment).toHaveBeenCalledWith('a1', 'tenant-1');
+    });
+
+    // ── stats endpoints: tenant present ──
+    it('getStats with tenant present', () => {
+      controller.getStats(mockReq());
+      expect(mockTvetService.getTvetStats).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getPrincipalStats with tenant present', () => {
+      controller.getPrincipalStats(mockReq());
+      expect(mockTvetService.getPrincipalStats).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getLiaisonStats with tenant present', () => {
+      controller.getLiaisonStats(mockReq());
+      expect(mockTvetService.getLiaisonStats).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getHodStats with tenant present', () => {
+      controller.getHodStats(mockReq());
+      expect(mockTvetService.getHodStats).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getWorkshopStats with tenant present', () => {
+      controller.getWorkshopStats(mockReq());
+      expect(mockTvetService.getWorkshopStats).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getPassRates with tenant present', () => {
+      controller.getPassRates(mockReq());
+      expect(mockTvetService.getCompetencyPassRates).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getPendingLogbooksCount with tenant present', () => {
+      controller.getPendingLogbooksCount(mockReq());
+      expect(mockTvetService.getPendingLogbooksCount).toHaveBeenCalledWith('tenant-1');
+    });
+
+    // ── trades and partners: tenant present ──
+    it('getTrades with tenant present', () => {
+      controller.getTrades(mockReq());
+      expect(mockTvetService.getTrades).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getTradeById with tenant present', () => {
+      controller.getTradeById('t1', mockReq());
+      expect(mockTvetService.getTradeById).toHaveBeenCalledWith('t1', 'tenant-1');
+    });
+
+    it('createTrade with tenant present', () => {
+      controller.createTrade(mockReq(), {} as any);
+      expect(mockTvetService.createTrade).toHaveBeenCalledWith('tenant-1', {});
+    });
+
+    it('updateTrade with tenant present', () => {
+      controller.updateTrade('t1', mockReq(), {} as any);
+      expect(mockTvetService.updateTrade).toHaveBeenCalledWith('t1', 'tenant-1', {});
+    });
+
+    it('deleteTrade with tenant present', () => {
+      controller.deleteTrade('t1', mockReq());
+      expect(mockTvetService.deleteTrade).toHaveBeenCalledWith('t1', 'tenant-1');
+    });
+
+    it('getPartners with tenant present', () => {
+      controller.getPartners(mockReq());
+      expect(mockTvetService.getPartners).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getPartnerById with tenant present', () => {
+      controller.getPartnerById('p1', mockReq());
+      expect(mockTvetService.getPartnerById).toHaveBeenCalledWith('p1', 'tenant-1');
+    });
+
+    it('createPartner with tenant present', () => {
+      controller.createPartner(mockReq(), {} as any);
+      expect(mockTvetService.createPartner).toHaveBeenCalledWith('tenant-1', {});
+    });
+
+    it('updatePartner with tenant present', () => {
+      controller.updatePartner('p1', mockReq(), {} as any);
+      expect(mockTvetService.updatePartner).toHaveBeenCalledWith('p1', 'tenant-1', {});
+    });
+
+    it('deletePartner with tenant present', () => {
+      controller.deletePartner('p1', mockReq());
+      expect(mockTvetService.deletePartner).toHaveBeenCalledWith('p1', 'tenant-1');
+    });
+
+    // ── createCompetencyUnit: tenant present (happy path) ──
+    it('createCompetencyUnit with tenant present succeeds', () => {
+      controller.createCompetencyUnit({ name: 'Unit1' } as any, mockReq());
+      expect(mockTvetService.createCompetencyUnit).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Unit1', tenant_id: 'tenant-1' }),
+      );
+    });
+
+    // ── createAttachment: tenant present ──
+    it('createAttachment with tenant present succeeds', () => {
+      controller.createAttachment({ student_id: 's1' } as any, mockReq());
+      expect(mockTvetService.createAttachment).toHaveBeenCalledWith(
+        expect.objectContaining({ student_id: 's1', tenant_id: 'tenant-1' }),
+      );
+    });
+
+    // ── addLogbookEntry: tenant present ──
+    it('addLogbookEntry with tenant present succeeds', () => {
+      controller.addLogbookEntry('att1', { description: 'work' } as any, mockReq());
+      expect(mockTvetService.addLogbookEntry).toHaveBeenCalledWith(
+        expect.objectContaining({ attachment_id: 'att1', tenant_id: 'tenant-1' }),
+      );
+    });
+
+    // ── findAllCompetencyUnits: tenant present ──
+    it('findAllCompetencyUnits with tenant present', () => {
+      const query = { programId: 'p1' } as any;
+      controller.findAllCompetencyUnits(mockReq(), query);
+      expect(mockTvetService.findAllCompetencyUnits).toHaveBeenCalledWith('tenant-1', query);
+    });
+
+    // ── findCompetencyUnit: tenant present ──
+    it('findCompetencyUnit with tenant present', () => {
+      controller.findCompetencyUnit('cu1', mockReq());
+      expect(mockTvetService.findCompetencyUnitById).toHaveBeenCalledWith('cu1', 'tenant-1');
+    });
+
+    // ── updateCompetencyUnit: tenant present ──
+    it('updateCompetencyUnit with tenant present', () => {
+      controller.updateCompetencyUnit('cu1', {} as any, mockReq());
+      expect(mockTvetService.updateCompetencyUnit).toHaveBeenCalledWith('cu1', 'tenant-1', expect.anything());
+    });
+
+    // ── deleteCompetencyUnit: tenant present ──
+    it('deleteCompetencyUnit with tenant present', () => {
+      controller.deleteCompetencyUnit('cu1', mockReq());
+      expect(mockTvetService.deleteCompetencyUnit).toHaveBeenCalledWith('cu1', 'tenant-1');
+    });
+
+    // ── findAttachment: tenant present ──
+    it('findAttachment with tenant present', () => {
+      controller.findAttachment('a1', mockReq());
+      expect(mockTvetService.findAttachmentById).toHaveBeenCalledWith('a1', 'tenant-1');
+    });
+
+    // ── updateAttachment: tenant present ──
+    it('updateAttachment with tenant present', () => {
+      controller.updateAttachment('a1', {} as any, mockReq());
+      expect(mockTvetService.updateAttachment).toHaveBeenCalledWith('a1', 'tenant-1', expect.anything());
     });
   });
 });

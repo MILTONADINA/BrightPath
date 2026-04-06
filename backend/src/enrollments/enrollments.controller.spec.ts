@@ -502,4 +502,183 @@ describe('EnrollmentsController', () => {
       expect(getSvc().delete).toHaveBeenCalledWith('', 'e1');
     });
   });
+
+  // =========================================================================
+  // Branch coverage — req.user entirely undefined (?. chain)
+  // =========================================================================
+  describe('branch coverage — req.user undefined triggers ?. chain', () => {
+    const reqNoUser = () => ({}) as any;
+
+    it('findAll with undefined req.user', async () => {
+      getSvc().findAll = jest.fn().mockResolvedValue({ data: [] });
+      await controller.findAll(reqNoUser(), {} as any);
+      expect(getSvc().findAll).toHaveBeenCalledWith('', expect.objectContaining({ page: 1, limit: 25 }));
+    });
+
+    it('getStats with undefined req.user', async () => {
+      getSvc().getStats = jest.fn().mockResolvedValue({});
+      await controller.getStats(reqNoUser());
+      expect(getSvc().getStats).toHaveBeenCalledWith('', undefined);
+    });
+
+    it('checkExisting with undefined req.user', async () => {
+      getSvc().checkExisting = jest.fn().mockResolvedValue(null);
+      await controller.checkExisting(reqNoUser(), 's1', 'cs1', 'ay1');
+      expect(getSvc().checkExisting).toHaveBeenCalledWith('', 's1', 'cs1', 'ay1', undefined);
+    });
+
+    it('findByStudent with undefined req.user', async () => {
+      getSvc().findByStudent = jest.fn().mockResolvedValue([]);
+      await controller.findByStudent(reqNoUser(), 's1');
+      expect(getSvc().findByStudent).toHaveBeenCalledWith('', 's1');
+    });
+
+    it('findByStudentDetailed with undefined req.user', async () => {
+      getSvc().findByStudentDetailed = jest.fn().mockResolvedValue([]);
+      await controller.findByStudentDetailed(reqNoUser(), 's1');
+      expect(getSvc().findByStudentDetailed).toHaveBeenCalledWith('', 's1');
+    });
+
+    it('findByClass with undefined req.user defaults status to enrolled', async () => {
+      getSvc().findByClass = jest.fn().mockResolvedValue([]);
+      await controller.findByClass(reqNoUser(), 'cs1');
+      expect(getSvc().findByClass).toHaveBeenCalledWith('', 'cs1', 'enrolled');
+    });
+
+    it('findByClassDetailed with undefined req.user defaults status to enrolled', async () => {
+      getSvc().findByClassDetailed = jest.fn().mockResolvedValue([]);
+      await controller.findByClassDetailed(reqNoUser(), 'cs1');
+      expect(getSvc().findByClassDetailed).toHaveBeenCalledWith('', 'cs1', 'enrolled');
+    });
+
+    it('getClassStats with undefined req.user', async () => {
+      getSvc().getClassStats = jest.fn().mockResolvedValue({});
+      await controller.getClassStats(reqNoUser(), 'cs1');
+      expect(getSvc().getClassStats).toHaveBeenCalledWith('', 'cs1');
+    });
+
+    it('getActiveCount with undefined req.user', async () => {
+      getSvc().getActiveCount = jest.fn().mockResolvedValue(5);
+      const result = await controller.getActiveCount(reqNoUser(), 'cs1');
+      expect(result).toEqual({ count: 5 });
+    });
+
+    it('findOne with undefined req.user', async () => {
+      getSvc().findOne = jest.fn().mockResolvedValue({});
+      await controller.findOne(reqNoUser(), 'e1');
+      expect(getSvc().findOne).toHaveBeenCalledWith('', 'e1');
+    });
+
+    it('create with undefined req.user', async () => {
+      getSvc().create = jest.fn().mockResolvedValue({});
+      await controller.create({ student_id: 's1' } as any, reqNoUser());
+      expect(getSvc().create).toHaveBeenCalledWith(expect.objectContaining({ tenant_id: '' }));
+    });
+
+    it('bulkEnroll with undefined req.user', async () => {
+      getSvc().bulkEnroll = jest.fn().mockResolvedValue([]);
+      await controller.bulkEnroll({ enrollments: [{ student_id: 's1' }] } as any, reqNoUser());
+      expect(getSvc().bulkEnroll).toHaveBeenCalledWith([expect.objectContaining({ tenant_id: '' })]);
+    });
+
+    it('bulkEnrollStudents with undefined req.user', async () => {
+      getSvc().bulkEnrollStudents = jest.fn().mockResolvedValue([]);
+      await controller.bulkEnrollStudents({ studentIds: ['s1'], classSectionId: 'cs1', gradeLevelId: 'gl1', academicYearId: 'ay1' } as any, reqNoUser());
+      expect(getSvc().bulkEnrollStudents).toHaveBeenCalledWith(['s1'], 'cs1', 'gl1', 'ay1', '');
+    });
+
+    it('promote with undefined req.user', async () => {
+      getSvc().promote = jest.fn().mockResolvedValue([]);
+      await controller.promote(reqNoUser(), { fromClassSectionId: 'cs1', toClassSectionId: 'cs2', toGradeLevelId: 'gl2', academicYearId: 'ay1' } as any);
+      expect(getSvc().promote).toHaveBeenCalledWith('', 'cs1', 'cs2', 'gl2', 'ay1');
+    });
+
+    it('batchPromote with undefined req.user', async () => {
+      getSvc().batchPromote = jest.fn().mockResolvedValue([]);
+      await controller.batchPromote(reqNoUser(), { enrollmentIds: ['e1'], toClassSectionId: 'cs2', toGradeLevelId: 'gl2', academicYearId: 'ay1' } as any);
+      expect(getSvc().batchPromote).toHaveBeenCalledWith('', ['e1'], 'cs2', 'gl2', 'ay1');
+    });
+
+    it('batchWithdraw with undefined req.user', async () => {
+      getSvc().batchWithdraw = jest.fn().mockResolvedValue([]);
+      await controller.batchWithdraw(reqNoUser(), { enrollmentIds: ['e1'], reason: 'left' } as any);
+      expect(getSvc().batchWithdraw).toHaveBeenCalledWith('', ['e1'], 'left');
+    });
+
+    it('update with undefined req.user', async () => {
+      getSvc().update = jest.fn().mockResolvedValue({});
+      await controller.update(reqNoUser(), 'e1', { status: 'active' } as any);
+      expect(getSvc().update).toHaveBeenCalledWith('', 'e1', { status: 'active' });
+    });
+
+    it('withdraw with undefined req.user', async () => {
+      getSvc().withdraw = jest.fn().mockResolvedValue({});
+      await controller.withdraw(reqNoUser(), 'e1', { reason: 'left' } as any);
+      expect(getSvc().withdraw).toHaveBeenCalledWith('', 'e1', 'left');
+    });
+
+    it('transfer with undefined req.user', async () => {
+      getSvc().transfer = jest.fn().mockResolvedValue({});
+      await controller.transfer(reqNoUser(), 'e1', { newClassSectionId: 'cs2', newGradeLevelId: 'gl2' } as any);
+      expect(getSvc().transfer).toHaveBeenCalledWith('', 'e1', 'cs2', 'gl2');
+    });
+
+    it('complete with undefined req.user', async () => {
+      getSvc().complete = jest.fn().mockResolvedValue({});
+      await controller.complete(reqNoUser(), 'e1');
+      expect(getSvc().complete).toHaveBeenCalledWith('', 'e1');
+    });
+
+    it('delete with undefined req.user', async () => {
+      getSvc().delete = jest.fn().mockResolvedValue({});
+      await controller.delete(reqNoUser(), 'e1');
+      expect(getSvc().delete).toHaveBeenCalledWith('', 'e1');
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — || operator truthy paths (status provided)
+  // =========================================================================
+  describe('branch coverage — status || enrolled truthy path', () => {
+    it('findByClass with truthy status should pass the provided status', async () => {
+      getSvc().findByClass = jest.fn().mockResolvedValue([]);
+      await controller.findByClass(mockReq(), 'cs1', 'active');
+      expect(getSvc().findByClass).toHaveBeenCalledWith('tenant-1', 'cs1', 'active');
+    });
+
+    it('findByClassDetailed with truthy status should pass the provided status', async () => {
+      getSvc().findByClassDetailed = jest.fn().mockResolvedValue([]);
+      await controller.findByClassDetailed(mockReq(), 'cs1', 'withdrawn');
+      expect(getSvc().findByClassDetailed).toHaveBeenCalledWith('tenant-1', 'cs1', 'withdrawn');
+    });
+
+    it('findByClass with empty string status should default to enrolled', async () => {
+      getSvc().findByClass = jest.fn().mockResolvedValue([]);
+      await controller.findByClass(mockReq(), 'cs1', '');
+      expect(getSvc().findByClass).toHaveBeenCalledWith('tenant-1', 'cs1', 'enrolled');
+    });
+
+    it('findByClassDetailed with empty string status should default to enrolled', async () => {
+      getSvc().findByClassDetailed = jest.fn().mockResolvedValue([]);
+      await controller.findByClassDetailed(mockReq(), 'cs1', '');
+      expect(getSvc().findByClassDetailed).toHaveBeenCalledWith('tenant-1', 'cs1', 'enrolled');
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — pagination ?? with explicit values vs defaults
+  // =========================================================================
+  describe('branch coverage — pagination nullish coalescing', () => {
+    it('findAll with page=0 should use 0 (not default) since ?? only handles null/undefined', async () => {
+      getSvc().findAll = jest.fn().mockResolvedValue({ data: [] });
+      await controller.findAll(mockReq(), { page: 0, limit: 0 } as any);
+      expect(getSvc().findAll).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ page: 0, limit: 0 }));
+    });
+
+    it('findAll with null pagination values should default', async () => {
+      getSvc().findAll = jest.fn().mockResolvedValue({ data: [] });
+      await controller.findAll(mockReq(), { page: null, limit: null } as any);
+      expect(getSvc().findAll).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ page: 1, limit: 25 }));
+    });
+  });
 });

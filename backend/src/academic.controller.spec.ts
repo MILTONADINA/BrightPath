@@ -441,4 +441,155 @@ describe('AcademicController', () => {
       expect(mockTermsService.findAll).toHaveBeenCalledWith('u1', undefined);
     });
   });
+
+  // ========== BOTH-BRANCH COVERAGE ==========
+  describe('both-branch coverage for || and optional params', () => {
+    // ── findAllTerms: academicYearId present and absent ──
+    it('findAllTerms with academicYearId', () => {
+      mockTermsService.findAll.mockResolvedValue([]);
+      controller.findAllTerms(mockReq, 'ay-1');
+      expect(mockTermsService.findAll).toHaveBeenCalledWith('user-1', 'ay-1');
+    });
+
+    it('findAllTerms without academicYearId uses tenant req', () => {
+      mockTermsService.findAll.mockResolvedValue([]);
+      controller.findAllTerms(mockReq);
+      expect(mockTermsService.findAll).toHaveBeenCalledWith('user-1', undefined);
+    });
+
+    // ── tenant present paths for all CRUD (|| truthy branch) ──
+    it('findOneYear with tenant present', () => {
+      mockYearsService.findOne.mockResolvedValue({});
+      controller.findOneYear('ay1', mockReq);
+      expect(mockYearsService.findOne).toHaveBeenCalledWith('ay1', 'tenant-1');
+    });
+
+    it('updateYear with tenant present', () => {
+      mockYearsService.update.mockResolvedValue({});
+      controller.updateYear('ay1', {} as any, mockReq);
+      expect(mockYearsService.update).toHaveBeenCalledWith('ay1', 'tenant-1', expect.anything());
+    });
+
+    it('removeYear with tenant present', () => {
+      mockYearsService.remove.mockResolvedValue({});
+      controller.removeYear('ay1', mockReq);
+      expect(mockYearsService.remove).toHaveBeenCalledWith('ay1', 'tenant-1');
+    });
+
+    it('findOneTerm with tenant present', () => {
+      mockTermsService.findOne.mockResolvedValue({});
+      controller.findOneTerm('t1', mockReq);
+      expect(mockTermsService.findOne).toHaveBeenCalledWith('t1', 'tenant-1');
+    });
+
+    it('updateTerm with tenant present', () => {
+      mockTermsService.update.mockResolvedValue({});
+      controller.updateTerm('t1', {} as any, mockReq);
+      expect(mockTermsService.update).toHaveBeenCalledWith('t1', 'tenant-1', expect.anything());
+    });
+
+    it('removeTerm with tenant present', () => {
+      mockTermsService.remove.mockResolvedValue({});
+      controller.removeTerm('t1', mockReq);
+      expect(mockTermsService.remove).toHaveBeenCalledWith('t1', 'tenant-1');
+    });
+
+    it('findOneGradeLevel with tenant present', () => {
+      mockGradeLevelsService.findOne.mockResolvedValue({});
+      controller.findOneGradeLevel('gl1', mockReq);
+      expect(mockGradeLevelsService.findOne).toHaveBeenCalledWith('gl1', 'tenant-1');
+    });
+
+    it('updateGradeLevel with tenant present', () => {
+      mockGradeLevelsService.update.mockResolvedValue({});
+      controller.updateGradeLevel('gl1', {} as any, mockReq);
+      expect(mockGradeLevelsService.update).toHaveBeenCalledWith('gl1', 'tenant-1', expect.anything());
+    });
+
+    it('removeGradeLevel with tenant present', () => {
+      mockGradeLevelsService.remove.mockResolvedValue({});
+      controller.removeGradeLevel('gl1', mockReq);
+      expect(mockGradeLevelsService.remove).toHaveBeenCalledWith('gl1', 'tenant-1');
+    });
+
+    it('findOneProgram with tenant present', () => {
+      mockProgramsService.findOne.mockResolvedValue({});
+      controller.findOneProgram('p1', mockReq);
+      expect(mockProgramsService.findOne).toHaveBeenCalledWith('p1', 'tenant-1');
+    });
+
+    it('updateProgram with tenant present', () => {
+      mockProgramsService.update.mockResolvedValue({});
+      controller.updateProgram('p1', {} as any, mockReq);
+      expect(mockProgramsService.update).toHaveBeenCalledWith('p1', 'tenant-1', expect.anything());
+    });
+
+    it('removeProgram with tenant present', () => {
+      mockProgramsService.remove.mockResolvedValue({});
+      controller.removeProgram('p1', mockReq);
+      expect(mockProgramsService.remove).toHaveBeenCalledWith('p1', 'tenant-1');
+    });
+
+    it('findOneCourse with tenant present', () => {
+      mockCoursesService.findOne.mockResolvedValue({});
+      controller.findOneCourse('c1', mockReq);
+      expect(mockCoursesService.findOne).toHaveBeenCalledWith('c1', 'tenant-1');
+    });
+
+    it('updateCourse with tenant present', () => {
+      mockCoursesService.update.mockResolvedValue({});
+      controller.updateCourse('c1', {} as any, mockReq);
+      expect(mockCoursesService.update).toHaveBeenCalledWith('c1', 'tenant-1', expect.anything());
+    });
+
+    it('removeCourse with tenant present', () => {
+      mockCoursesService.remove.mockResolvedValue({});
+      controller.removeCourse('c1', mockReq);
+      expect(mockCoursesService.remove).toHaveBeenCalledWith('c1', 'tenant-1');
+    });
+
+    // ── findAll methods use sub, not tenant_id — verify both paths ──
+    it('findAllYears with tenant present', () => {
+      mockYearsService.findAll.mockResolvedValue([]);
+      controller.findAllYears(mockReq);
+      expect(mockYearsService.findAll).toHaveBeenCalledWith('user-1');
+    });
+
+    it('findAllGradeLevels with tenant present', () => {
+      mockGradeLevelsService.findAll.mockResolvedValue([]);
+      controller.findAllGradeLevels(mockReq);
+      expect(mockGradeLevelsService.findAll).toHaveBeenCalledWith('user-1');
+    });
+
+    it('findAllPrograms with tenant present', () => {
+      mockProgramsService.findAll.mockResolvedValue([]);
+      controller.findAllPrograms(mockReq);
+      expect(mockProgramsService.findAll).toHaveBeenCalledWith('user-1');
+    });
+
+    it('findAllCourses with tenant present', () => {
+      mockCoursesService.findAll.mockResolvedValue([]);
+      controller.findAllCourses(mockReq);
+      expect(mockCoursesService.findAll).toHaveBeenCalledWith('user-1');
+    });
+
+    // ── create methods use sub ──
+    it('createGradeLevel delegates to service with sub', () => {
+      mockGradeLevelsService.create.mockResolvedValue({});
+      controller.createGradeLevel(mockReq, {} as any);
+      expect(mockGradeLevelsService.create).toHaveBeenCalledWith('user-1', expect.anything());
+    });
+
+    it('createProgram delegates to service with sub', () => {
+      mockProgramsService.create.mockResolvedValue({});
+      controller.createProgram(mockReq, {} as any);
+      expect(mockProgramsService.create).toHaveBeenCalledWith('user-1', expect.anything());
+    });
+
+    it('createCourse delegates to service with sub', () => {
+      mockCoursesService.create.mockResolvedValue({});
+      controller.createCourse(mockReq, {} as any);
+      expect(mockCoursesService.create).toHaveBeenCalledWith('user-1', expect.anything());
+    });
+  });
 });

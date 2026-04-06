@@ -299,4 +299,164 @@ describe('LabController', () => {
       expect(service.getStats).toHaveBeenCalledWith('');
     });
   });
+
+  // =========================================================================
+  // Branch coverage — req.user entirely undefined (?. chain)
+  // =========================================================================
+  describe('branch coverage — req.user undefined', () => {
+    const reqNoUser = () => ({}) as any;
+
+    it('createEquipment with undefined req.user', () => {
+      service.createEquipment.mockResolvedValue({});
+      controller.createEquipment({ name: 'Microscope' } as any, reqNoUser());
+      expect(service.createEquipment).toHaveBeenCalledWith(expect.objectContaining({ tenant_id: '' }));
+    });
+
+    it('findAllEquipment with undefined req.user', () => {
+      service.findAllEquipment.mockResolvedValue([]);
+      controller.findAllEquipment(reqNoUser());
+      expect(service.findAllEquipment).toHaveBeenCalledWith('', expect.any(Object));
+    });
+
+    it('findEquipment with undefined req.user', () => {
+      service.findEquipmentById.mockResolvedValue({});
+      controller.findEquipment('e1', reqNoUser());
+      expect(service.findEquipmentById).toHaveBeenCalledWith('e1', '');
+    });
+
+    it('updateEquipment with undefined req.user', () => {
+      service.updateEquipment.mockResolvedValue({});
+      controller.updateEquipment('e1', {} as any, reqNoUser());
+      expect(service.updateEquipment).toHaveBeenCalledWith('e1', '', {});
+    });
+
+    it('updateEquipmentStatus with undefined req.user', () => {
+      service.updateEquipmentStatus.mockResolvedValue({});
+      controller.updateEquipmentStatus('e1', { status: 'broken' } as any, reqNoUser());
+      expect(service.updateEquipmentStatus).toHaveBeenCalledWith('e1', '', 'broken');
+    });
+
+    it('deleteEquipment with undefined req.user', () => {
+      service.deleteEquipment.mockResolvedValue({});
+      controller.deleteEquipment('e1', reqNoUser());
+      expect(service.deleteEquipment).toHaveBeenCalledWith('e1', '');
+    });
+
+    it('createMaintenance with undefined req.user', () => {
+      service.createMaintenance.mockResolvedValue({});
+      controller.createMaintenance({ equipment_id: 'e1' } as any, reqNoUser());
+      expect(service.createMaintenance).toHaveBeenCalledWith(expect.objectContaining({ tenant_id: '' }));
+    });
+
+    it('findAllMaintenance with undefined req.user', () => {
+      service.findAllMaintenance.mockResolvedValue([]);
+      controller.findAllMaintenance(reqNoUser());
+      expect(service.findAllMaintenance).toHaveBeenCalledWith('', expect.any(Object));
+    });
+
+    it('completeMaintenance with undefined req.user', () => {
+      service.completeMaintenance.mockResolvedValue({});
+      controller.completeMaintenance('m1', reqNoUser());
+      expect(service.completeMaintenance).toHaveBeenCalledWith('m1', '');
+    });
+
+    it('createChemical with undefined req.user', () => {
+      service.createChemical.mockResolvedValue({});
+      controller.createChemical({ name: 'HCl' } as any, reqNoUser());
+      expect(service.createChemical).toHaveBeenCalledWith(expect.objectContaining({ tenant_id: '' }));
+    });
+
+    it('findAllChemicals with undefined req.user', () => {
+      service.findAllChemicals.mockResolvedValue([]);
+      controller.findAllChemicals(reqNoUser());
+      expect(service.findAllChemicals).toHaveBeenCalledWith('', expect.any(Object));
+    });
+
+    it('updateChemical with undefined req.user', () => {
+      service.updateChemical.mockResolvedValue({});
+      controller.updateChemical('c1', {} as any, reqNoUser());
+      expect(service.updateChemical).toHaveBeenCalledWith('c1', '', {});
+    });
+
+    it('getStats with undefined req.user', () => {
+      service.getStats.mockResolvedValue({});
+      controller.getStats(reqNoUser());
+      expect(service.getStats).toHaveBeenCalledWith('');
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — findAllEquipment limit ternary
+  // =========================================================================
+  describe('branch coverage — findAllEquipment limit ternary', () => {
+    it('should parse limit when provided', () => {
+      service.findAllEquipment.mockResolvedValue([]);
+      controller.findAllEquipment(req, undefined, undefined, undefined, '50');
+      expect(service.findAllEquipment).toHaveBeenCalledWith('t1', expect.objectContaining({ limit: 50 }));
+    });
+
+    it('should pass undefined limit when not provided', () => {
+      service.findAllEquipment.mockResolvedValue([]);
+      controller.findAllEquipment(req);
+      expect(service.findAllEquipment).toHaveBeenCalledWith('t1', expect.objectContaining({ limit: undefined }));
+    });
+
+    it('should pass search, status, and category when provided', () => {
+      service.findAllEquipment.mockResolvedValue([]);
+      controller.findAllEquipment(req, 'micro', 'working', 'optics', '10');
+      expect(service.findAllEquipment).toHaveBeenCalledWith('t1', { search: 'micro', status: 'working', category: 'optics', limit: 10 });
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — findAllMaintenance limit ternary
+  // =========================================================================
+  describe('branch coverage — findAllMaintenance limit ternary', () => {
+    it('should parse limit when provided', () => {
+      service.findAllMaintenance.mockResolvedValue([]);
+      controller.findAllMaintenance(req, undefined, undefined, '20');
+      expect(service.findAllMaintenance).toHaveBeenCalledWith('t1', expect.objectContaining({ limit: 20 }));
+    });
+
+    it('should pass undefined limit when not provided', () => {
+      service.findAllMaintenance.mockResolvedValue([]);
+      controller.findAllMaintenance(req);
+      expect(service.findAllMaintenance).toHaveBeenCalledWith('t1', expect.objectContaining({ limit: undefined }));
+    });
+
+    it('should pass equipmentId and status when provided', () => {
+      service.findAllMaintenance.mockResolvedValue([]);
+      controller.findAllMaintenance(req, 'e1', 'pending');
+      expect(service.findAllMaintenance).toHaveBeenCalledWith('t1', { equipmentId: 'e1', status: 'pending', limit: undefined });
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — findAllChemicals lowStock ternary
+  // =========================================================================
+  describe('branch coverage — findAllChemicals lowStock ternary', () => {
+    it('lowStock=true should pass true', () => {
+      service.findAllChemicals.mockResolvedValue([]);
+      controller.findAllChemicals(req, undefined, 'true');
+      expect(service.findAllChemicals).toHaveBeenCalledWith('t1', expect.objectContaining({ lowStock: true }));
+    });
+
+    it('lowStock=false should pass false', () => {
+      service.findAllChemicals.mockResolvedValue([]);
+      controller.findAllChemicals(req, undefined, 'false');
+      expect(service.findAllChemicals).toHaveBeenCalledWith('t1', expect.objectContaining({ lowStock: false }));
+    });
+
+    it('lowStock=undefined should pass false', () => {
+      service.findAllChemicals.mockResolvedValue([]);
+      controller.findAllChemicals(req);
+      expect(service.findAllChemicals).toHaveBeenCalledWith('t1', expect.objectContaining({ lowStock: false }));
+    });
+
+    it('should pass category when provided', () => {
+      service.findAllChemicals.mockResolvedValue([]);
+      controller.findAllChemicals(req, 'acids');
+      expect(service.findAllChemicals).toHaveBeenCalledWith('t1', expect.objectContaining({ category: 'acids' }));
+    });
+  });
 });

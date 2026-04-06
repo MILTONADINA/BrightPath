@@ -680,4 +680,241 @@ describe('ActivitiesController', () => {
     });
   });
 
+  // ========== BOTH-BRANCH COVERAGE ==========
+  describe('both-branch coverage for ?? and ?: operators', () => {
+    // ── findSessions: fromDate/toDate ternaries ──
+    it('findSessions with fromDate and toDate creates Date objects', () => {
+      controller.findSessions(mockReq, { activityId: 'a1', fromDate: '2026-01-01', toDate: '2026-12-31' } as any);
+      expect(mockActivitiesService.findSessions).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
+        fromDate: expect.any(Date),
+        toDate: expect.any(Date),
+      }));
+    });
+
+    it('findSessions without fromDate and toDate passes undefined', () => {
+      controller.findSessions(mockReq, { activityId: 'a1' } as any);
+      expect(mockActivitiesService.findSessions).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
+        fromDate: undefined,
+        toDate: undefined,
+      }));
+    });
+
+    it('findSessions with only fromDate', () => {
+      controller.findSessions(mockReq, { activityId: 'a1', fromDate: '2026-06-01' } as any);
+      expect(mockActivitiesService.findSessions).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
+        fromDate: expect.any(Date),
+        toDate: undefined,
+      }));
+    });
+
+    it('findSessions with only toDate', () => {
+      controller.findSessions(mockReq, { activityId: 'a1', toDate: '2026-06-01' } as any);
+      expect(mockActivitiesService.findSessions).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
+        fromDate: undefined,
+        toDate: expect.any(Date),
+      }));
+    });
+
+    // ── findSessions: upcoming === 'true' vs other ──
+    it('findSessions with upcoming=true', () => {
+      controller.findSessions(mockReq, { upcoming: 'true' } as any);
+      expect(mockActivitiesService.findSessions).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ upcoming: true }));
+    });
+
+    it('findSessions with upcoming=false', () => {
+      controller.findSessions(mockReq, { upcoming: 'false' } as any);
+      expect(mockActivitiesService.findSessions).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ upcoming: false }));
+    });
+
+    it('findSessions without upcoming', () => {
+      controller.findSessions(mockReq, {} as any);
+      expect(mockActivitiesService.findSessions).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ upcoming: false }));
+    });
+
+    // ── getSportsEvents: upcoming and limit ternaries ──
+    it('getSportsEvents with upcoming=false string', () => {
+      controller.getSportsEvents(mockReq, { upcoming: 'false' } as any);
+      expect(mockActivitiesService.getSportsEvents).toHaveBeenCalledWith('tenant-1', { upcoming: false, limit: 15 });
+    });
+
+    it('getSportsEvents with limit=0 (falsy)', () => {
+      controller.getSportsEvents(mockReq, { limit: '' } as any);
+      expect(mockActivitiesService.getSportsEvents).toHaveBeenCalledWith('tenant-1', { upcoming: false, limit: 15 });
+    });
+
+    it('getSportsEvents with limit=10', () => {
+      controller.getSportsEvents(mockReq, { limit: '10' } as any);
+      expect(mockActivitiesService.getSportsEvents).toHaveBeenCalledWith('tenant-1', { upcoming: false, limit: 10 });
+    });
+
+    // ── findAllActivities: pagination ?? defaults ──
+    it('findAllActivities with page and limit present', () => {
+      controller.findAllActivities(mockReq, {} as any, { page: 2, limit: 10 } as any);
+      expect(mockActivitiesService.findAllActivities).toHaveBeenCalledWith('tenant-1', {}, 2, 10);
+    });
+
+    it('findAllActivities with page=undefined and limit=undefined uses defaults', () => {
+      controller.findAllActivities(mockReq, {} as any, {} as any);
+      expect(mockActivitiesService.findAllActivities).toHaveBeenCalledWith('tenant-1', {}, 1, 25);
+    });
+
+    // ── awardHousePoints: sub present ──
+    it('awardHousePoints with sub present', () => {
+      controller.awardHousePoints('h1', { studentId: 's1', points: 5, reason: 'good', category: 'academic' } as any, mockReq);
+      expect(mockActivitiesService.awardHousePoints).toHaveBeenCalledWith(
+        expect.objectContaining({ awarded_by: 'user-1', tenant_id: 'tenant-1' }),
+      );
+    });
+
+    // ── deductHousePoints: sub present ──
+    it('deductHousePoints with sub present', () => {
+      controller.deductHousePoints('h1', { studentId: 's1', points: 3, reason: 'late', category: 'discipline' } as any, mockReq);
+      expect(mockActivitiesService.deductHousePoints).toHaveBeenCalledWith(
+        expect.objectContaining({ awarded_by: 'user-1', tenant_id: 'tenant-1' }),
+      );
+    });
+
+    // ── getLeaderboard: academicYearId present and absent ──
+    it('getLeaderboard with academicYearId', () => {
+      controller.getLeaderboard(mockReq, 'ay1');
+      expect(mockActivitiesService.getHousePointsLeaderboard).toHaveBeenCalledWith('tenant-1', 'ay1');
+    });
+
+    it('getLeaderboard without academicYearId', () => {
+      controller.getLeaderboard(mockReq);
+      expect(mockActivitiesService.getHousePointsLeaderboard).toHaveBeenCalledWith('tenant-1', undefined);
+    });
+
+    // ── tenant_id present paths for all CRUD endpoints ──
+    it('createActivity with tenant present succeeds', () => {
+      controller.createActivity({ name: 'Chess Club' } as any, mockReq);
+      expect(mockActivitiesService.createActivity).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Chess Club', tenant_id: 'tenant-1' }),
+      );
+    });
+
+    it('findActivity with tenant present', () => {
+      controller.findActivity('a1', mockReq);
+      expect(mockActivitiesService.findActivityById).toHaveBeenCalledWith('a1', 'tenant-1');
+    });
+
+    it('updateActivity with tenant present', () => {
+      controller.updateActivity('a1', {} as any, mockReq);
+      expect(mockActivitiesService.updateActivity).toHaveBeenCalledWith('a1', 'tenant-1', expect.anything());
+    });
+
+    it('deleteActivity with tenant present', () => {
+      controller.deleteActivity('a1', mockReq);
+      expect(mockActivitiesService.deleteActivity).toHaveBeenCalledWith('a1', 'tenant-1');
+    });
+
+    it('enrollStudent with tenant present', () => {
+      controller.enrollStudent('a1', { studentId: 's1' } as any, mockReq);
+      expect(mockActivitiesService.enrollStudent).toHaveBeenCalledWith(
+        expect.objectContaining({ activityId: 'a1', tenantId: 'tenant-1' }),
+      );
+    });
+
+    it('unenrollStudent with tenant present', () => {
+      controller.unenrollStudent('p1', mockReq);
+      expect(mockActivitiesService.unenrollStudent).toHaveBeenCalledWith('p1', 'tenant-1');
+    });
+
+    it('updateParticipation with tenant present', () => {
+      controller.updateParticipation('p1', {} as any, mockReq);
+      expect(mockActivitiesService.updateParticipation).toHaveBeenCalledWith('p1', 'tenant-1', expect.anything());
+    });
+
+    it('findParticipation with tenant present', () => {
+      controller.findParticipation(mockReq, {} as any);
+      expect(mockActivitiesService.findParticipation).toHaveBeenCalledWith('tenant-1', {});
+    });
+
+    it('createSession with tenant present', () => {
+      controller.createSession('a1', { date: '2026-01-01' } as any, mockReq);
+      expect(mockActivitiesService.createSession).toHaveBeenCalledWith(
+        expect.objectContaining({ activity_id: 'a1', tenant_id: 'tenant-1' }),
+      );
+    });
+
+    it('updateSession with tenant present', () => {
+      controller.updateSession('s1', {} as any, mockReq);
+      expect(mockActivitiesService.updateSession).toHaveBeenCalledWith('s1', 'tenant-1', expect.anything());
+    });
+
+    it('cancelSession with tenant present', () => {
+      controller.cancelSession('s1', { reason: 'rain' } as any, mockReq);
+      expect(mockActivitiesService.cancelSession).toHaveBeenCalledWith('s1', 'tenant-1', 'rain');
+    });
+
+    it('recordSessionAttendance with tenant present', () => {
+      controller.recordSessionAttendance('s1', { attendees: ['st1'] } as any, mockReq);
+      expect(mockActivitiesService.recordSessionAttendance).toHaveBeenCalledWith('s1', 'tenant-1', ['st1']);
+    });
+
+    it('findHouses with tenant present', () => {
+      controller.findHouses(mockReq);
+      expect(mockActivitiesService.findHouses).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('createHouse with tenant present', () => {
+      controller.createHouse({ name: 'Eagle' } as any, mockReq);
+      expect(mockActivitiesService.createHouse).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Eagle', tenant_id: 'tenant-1' }),
+      );
+    });
+
+    it('updateHouse with tenant present', () => {
+      controller.updateHouse('h1', {} as any, mockReq);
+      expect(mockActivitiesService.updateHouse).toHaveBeenCalledWith('h1', 'tenant-1', expect.anything());
+    });
+
+    it('assignStudentToHouse with tenant present', () => {
+      controller.assignStudentToHouse({ houseId: 'h1', studentId: 's1' } as any, mockReq);
+      expect(mockActivitiesService.assignStudentToHouse).toHaveBeenCalledWith(
+        expect.objectContaining({ tenantId: 'tenant-1' }),
+      );
+    });
+
+    it('getPointsHistory with tenant present', () => {
+      controller.getPointsHistory('h1', mockReq);
+      expect(mockActivitiesService.getHousePointsHistory).toHaveBeenCalledWith('h1', 'tenant-1');
+    });
+
+    it('getStudentActivities with tenant present', () => {
+      controller.getStudentActivities('s1', mockReq);
+      expect(mockActivitiesService.getStudentActivities).toHaveBeenCalledWith('s1', 'tenant-1');
+    });
+
+    it('getStats with tenant present', () => {
+      controller.getStats(mockReq);
+      expect(mockActivitiesService.getActivitiesStats).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getSportsStats with tenant present', () => {
+      controller.getSportsStats(mockReq);
+      expect(mockActivitiesService.getSportsStats).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('getSportsTeams with tenant present', () => {
+      controller.getSportsTeams(mockReq);
+      expect(mockActivitiesService.getSportsTeams).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('createSportsTeam with tenant present', () => {
+      controller.createSportsTeam({} as any, mockReq);
+      expect(mockActivitiesService.createSportsTeam).toHaveBeenCalledWith('tenant-1', {});
+    });
+
+    it('createSportsEvent with tenant present', () => {
+      controller.createSportsEvent({} as any, mockReq);
+      expect(mockActivitiesService.createSportsEvent).toHaveBeenCalledWith('tenant-1', {});
+    });
+
+    it('updateSportsEvent with tenant present', () => {
+      controller.updateSportsEvent('ev1', {} as any, mockReq);
+      expect(mockActivitiesService.updateSportsEvent).toHaveBeenCalledWith('ev1', 'tenant-1', {});
+    });
+  });
+
 });

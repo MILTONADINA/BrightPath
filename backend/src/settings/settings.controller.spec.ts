@@ -330,4 +330,150 @@ describe('SettingsController', () => {
       expect(mockSettingsService.upsertWhatsappSettings).toHaveBeenCalledWith('', {});
     });
   });
+
+  // =========================================================================
+  // Branch coverage — req.user entirely undefined (?. chain)
+  // =========================================================================
+  describe('branch coverage — req.user undefined', () => {
+    const reqNoUser = () => ({}) as any;
+
+    it('findAISettings with undefined req.user', () => {
+      mockSettingsService.findAISettings.mockResolvedValue([]);
+      controller.findAISettings(reqNoUser());
+      expect(mockSettingsService.findAISettings).toHaveBeenCalledWith('', undefined);
+    });
+
+    it('upsertAISettings with undefined req.user', () => {
+      mockSettingsService.upsertAISettings.mockResolvedValue({});
+      controller.upsertAISettings({ feature_key: 'chat' } as any, reqNoUser());
+      expect(mockSettingsService.upsertAISettings).toHaveBeenCalledWith('', 'chat', expect.any(Object));
+    });
+
+    it('findAdmissionNumberSettings with undefined req.user', () => {
+      mockSettingsService.findAdmissionNumberSettings.mockResolvedValue({});
+      controller.findAdmissionNumberSettings(reqNoUser());
+      expect(mockSettingsService.findAdmissionNumberSettings).toHaveBeenCalledWith('');
+    });
+
+    it('upsertAdmissionNumberSettings with undefined req.user', () => {
+      mockSettingsService.upsertAdmissionNumberSettings.mockResolvedValue({});
+      controller.upsertAdmissionNumberSettings({} as any, reqNoUser());
+      expect(mockSettingsService.upsertAdmissionNumberSettings).toHaveBeenCalledWith('', {});
+    });
+
+    it('getNextAdmissionNumber with undefined req.user', () => {
+      mockSettingsService.getNextAdmissionNumber.mockResolvedValue('ADM-001');
+      controller.getNextAdmissionNumber(reqNoUser());
+      expect(mockSettingsService.getNextAdmissionNumber).toHaveBeenCalledWith('');
+    });
+
+    it('findAcademicYears with undefined req.user', () => {
+      mockSettingsService.findAcademicYears.mockResolvedValue([]);
+      controller.findAcademicYears(reqNoUser());
+      expect(mockSettingsService.findAcademicYears).toHaveBeenCalledWith('');
+    });
+
+    it('findSmsSettings with undefined req.user', () => {
+      mockSettingsService.findSmsSettings.mockResolvedValue({});
+      controller.findSmsSettings(reqNoUser());
+      expect(mockSettingsService.findSmsSettings).toHaveBeenCalledWith('');
+    });
+
+    it('upsertSmsSettings with undefined req.user', () => {
+      mockSettingsService.upsertSmsSettings.mockResolvedValue({});
+      controller.upsertSmsSettings({} as any, reqNoUser());
+      expect(mockSettingsService.upsertSmsSettings).toHaveBeenCalledWith('', {});
+    });
+
+    it('findMpesaSettings with undefined req.user', () => {
+      mockSettingsService.findMpesaSettings.mockResolvedValue({});
+      controller.findMpesaSettings(reqNoUser());
+      expect(mockSettingsService.findMpesaSettings).toHaveBeenCalledWith('');
+    });
+
+    it('upsertMpesaSettings with undefined req.user', () => {
+      mockSettingsService.upsertMpesaSettings.mockResolvedValue({});
+      controller.upsertMpesaSettings({} as any, reqNoUser());
+      expect(mockSettingsService.upsertMpesaSettings).toHaveBeenCalledWith('', {});
+    });
+
+    it('findWhatsappSettings with undefined req.user', () => {
+      mockSettingsService.findWhatsappSettings.mockResolvedValue({});
+      controller.findWhatsappSettings(reqNoUser());
+      expect(mockSettingsService.findWhatsappSettings).toHaveBeenCalledWith('');
+    });
+
+    it('upsertWhatsappSettings with undefined req.user', () => {
+      mockSettingsService.upsertWhatsappSettings.mockResolvedValue({});
+      controller.upsertWhatsappSettings({} as any, reqNoUser());
+      expect(mockSettingsService.upsertWhatsappSettings).toHaveBeenCalledWith('', {});
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — findSecurityLogs limit ternary
+  // =========================================================================
+  describe('branch coverage — findSecurityLogs limit ternary', () => {
+    it('should parse limit when provided', () => {
+      mockSettingsService.findSecurityAuditLogs.mockResolvedValue([]);
+      const mockReq = { user: { tenant_id: 'tenant-1' } } as any;
+      controller.findSecurityLogs(mockReq, '50');
+      expect(mockSettingsService.findSecurityAuditLogs).toHaveBeenCalledWith('tenant-1', 50);
+    });
+
+    it('should default to 100 when limit not provided', () => {
+      mockSettingsService.findSecurityAuditLogs.mockResolvedValue([]);
+      const mockReq = { user: { tenant_id: 'tenant-1' } } as any;
+      controller.findSecurityLogs(mockReq);
+      expect(mockSettingsService.findSecurityAuditLogs).toHaveBeenCalledWith('tenant-1', 100);
+    });
+
+    it('should default to 100 when limit is undefined', () => {
+      mockSettingsService.findSecurityAuditLogs.mockResolvedValue([]);
+      const mockReq = { user: { tenant_id: 'tenant-1' } } as any;
+      controller.findSecurityLogs(mockReq, undefined);
+      expect(mockSettingsService.findSecurityAuditLogs).toHaveBeenCalledWith('tenant-1', 100);
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — findAuditLogs limit ternary
+  // =========================================================================
+  describe('branch coverage — findAuditLogs limit ternary', () => {
+    it('should parse limit when provided', () => {
+      mockSettingsService.findAuditLogs.mockResolvedValue([]);
+      const mockReq = { user: { tenant_id: 'tenant-1' } } as any;
+      controller.findAuditLogs(mockReq, '25');
+      expect(mockSettingsService.findAuditLogs).toHaveBeenCalledWith('tenant-1', 25);
+    });
+
+    it('should default to 100 when limit not provided', () => {
+      mockSettingsService.findAuditLogs.mockResolvedValue([]);
+      const mockReq = { user: { tenant_id: 'tenant-1' } } as any;
+      controller.findAuditLogs(mockReq);
+      expect(mockSettingsService.findAuditLogs).toHaveBeenCalledWith('tenant-1', 100);
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — findAllCountries (no auth)
+  // =========================================================================
+  describe('branch coverage — findAllCountries', () => {
+    it('should call findAllCountries without auth', () => {
+      mockSettingsService.findAllCountries.mockResolvedValue([{ code: 'KE' }]);
+      const result = controller.findAllCountries();
+      expect(mockSettingsService.findAllCountries).toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — findAllTenants
+  // =========================================================================
+  describe('branch coverage — findAllTenants', () => {
+    it('should call findAllTenants', () => {
+      mockSettingsService.findAllTenants.mockResolvedValue([]);
+      const result = controller.findAllTenants();
+      expect(mockSettingsService.findAllTenants).toHaveBeenCalled();
+    });
+  });
 });

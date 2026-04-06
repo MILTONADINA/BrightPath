@@ -336,4 +336,221 @@ describe('OwnerController', () => {
       expect(getMockOwnerService().getSharedResources).toHaveBeenCalledWith('tenant-1');
     });
   });
+
+  // =========================================================================
+  // BRANCH COVERAGE — null/undefined tenant_id (?? '' falsy paths)
+  // =========================================================================
+  const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
+
+  describe('branch: findOrganizations with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getMockOwnerService().findOrganizations = jest.fn().mockResolvedValue([]);
+      await controller.findOrganizations(noTenantReq());
+      expect(getMockOwnerService().findOrganizations).toHaveBeenCalledWith('');
+    });
+  });
+
+  describe('branch: createSchool with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getMockOwnerService().createSchool = jest.fn().mockResolvedValue({});
+      await controller.createSchool('org1', {} as any, noTenantReq());
+      expect(getMockOwnerService().createSchool).toHaveBeenCalledWith('org1', '', {});
+    });
+  });
+
+  describe('branch: getNetworkStats with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getMockOwnerService().getNetworkStats = jest.fn().mockResolvedValue({});
+      await controller.getNetworkStats(noTenantReq());
+      expect(getMockOwnerService().getNetworkStats).toHaveBeenCalledWith('');
+    });
+  });
+
+  describe('branch: getNetworkSubscription with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getMockOwnerService().getNetworkSubscription = jest.fn().mockResolvedValue({});
+      await controller.getNetworkSubscription(noTenantReq());
+      expect(getMockOwnerService().getNetworkSubscription).toHaveBeenCalledWith('');
+    });
+  });
+
+  describe('branch: getAggregatedMetrics with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getMockOwnerService().getAggregatedMetrics = jest.fn().mockResolvedValue({});
+      await controller.getAggregatedMetrics(undefined, undefined, noTenantReq());
+      expect(getMockOwnerService().getAggregatedMetrics).toHaveBeenCalledWith('', undefined);
+    });
+  });
+
+  describe('branch: getAggregatedMetrics with date range', () => {
+    it('should pass dateRange when both start and end provided', async () => {
+      getMockOwnerService().getAggregatedMetrics = jest.fn().mockResolvedValue({});
+      await controller.getAggregatedMetrics('2024-01-01', '2024-12-31', mockReq());
+      expect(getMockOwnerService().getAggregatedMetrics).toHaveBeenCalledWith('tenant-1', { start: '2024-01-01', end: '2024-12-31' });
+    });
+
+    it('should pass undefined dateRange when only start provided', async () => {
+      getMockOwnerService().getAggregatedMetrics = jest.fn().mockResolvedValue({});
+      await controller.getAggregatedMetrics('2024-01-01', undefined, mockReq());
+      expect(getMockOwnerService().getAggregatedMetrics).toHaveBeenCalledWith('tenant-1', undefined);
+    });
+  });
+
+  describe('branch: getAggregatedMetrics with undefined req', () => {
+    it('should handle optional req gracefully', async () => {
+      getMockOwnerService().getAggregatedMetrics = jest.fn().mockResolvedValue({});
+      await controller.getAggregatedMetrics(undefined, undefined, undefined as any);
+      expect(getMockOwnerService().getAggregatedMetrics).toHaveBeenCalledWith('', undefined);
+    });
+  });
+
+  describe('branch: findSchoolsDirectory with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getMockOwnerService().findSchoolsDirectory = jest.fn().mockResolvedValue([]);
+      await controller.findSchoolsDirectory(undefined, noTenantReq());
+      expect(getMockOwnerService().findSchoolsDirectory).toHaveBeenCalledWith('', undefined);
+    });
+  });
+
+  describe('branch: findSchoolsDirectory with undefined req', () => {
+    it('should handle optional req gracefully', async () => {
+      getMockOwnerService().findSchoolsDirectory = jest.fn().mockResolvedValue([]);
+      await controller.findSchoolsDirectory(undefined, undefined as any);
+      expect(getMockOwnerService().findSchoolsDirectory).toHaveBeenCalledWith('', undefined);
+    });
+  });
+
+  describe('branch: getSchoolsWithPrincipals with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getMockOwnerService().getSchoolsWithPrincipals = jest.fn().mockResolvedValue([]);
+      await controller.getSchoolsWithPrincipals(noTenantReq());
+      expect(getMockOwnerService().getSchoolsWithPrincipals).toHaveBeenCalledWith('');
+    });
+  });
+
+  describe('branch: findSchool with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getMockOwnerService().findSchoolById = jest.fn().mockResolvedValue(null);
+      await controller.findSchool('s1', noTenantReq());
+      expect(getMockOwnerService().findSchoolById).toHaveBeenCalledWith('s1', '');
+    });
+  });
+
+  describe('branch: updateSchool with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getMockOwnerService().updateSchool = jest.fn().mockResolvedValue({});
+      await controller.updateSchool('s1', {} as any, noTenantReq());
+      expect(getMockOwnerService().updateSchool).toHaveBeenCalledWith('s1', {}, '');
+    });
+  });
+
+  describe('branch: deleteSchool with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getMockOwnerService().deleteSchool = jest.fn().mockResolvedValue({});
+      await controller.deleteSchool('s1', noTenantReq());
+      expect(getMockOwnerService().deleteSchool).toHaveBeenCalledWith('s1', '');
+    });
+  });
+
+  describe('branch: assignPrincipal with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getMockOwnerService().assignPrincipal = jest.fn().mockResolvedValue({});
+      await controller.assignPrincipal('s1', { userId: 'p1' } as any, noTenantReq());
+      expect(getMockOwnerService().assignPrincipal).toHaveBeenCalledWith('s1', 'p1', '');
+    });
+  });
+
+  describe('branch: getInstitutions with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getMockOwnerService().getInstitutions = jest.fn().mockResolvedValue([]);
+      await controller.getInstitutions(noTenantReq());
+      expect(getMockOwnerService().getInstitutions).toHaveBeenCalledWith('');
+    });
+  });
+
+  describe('branch: createInstitution with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getMockOwnerService().createInstitution = jest.fn().mockResolvedValue({});
+      await controller.createInstitution({} as any, noTenantReq());
+      expect(getMockOwnerService().createInstitution).toHaveBeenCalledWith({}, '');
+    });
+  });
+
+  describe('branch: getOwnerContext with no sub/userId', () => {
+    it('should fall back to empty string', async () => {
+      getMockOwnerService().getOwnerContext = jest.fn().mockResolvedValue({});
+      await controller.getOwnerContext({ user: {} } as any);
+      expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith('');
+    });
+
+    it('should use userId when sub is missing', async () => {
+      getMockOwnerService().getOwnerContext = jest.fn().mockResolvedValue({});
+      await controller.getOwnerContext({ user: { userId: 'uid1' } } as any);
+      expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith('uid1');
+    });
+  });
+
+  describe('branch: getDashboardSchools with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getMockOwnerService().getDashboardSchools = jest.fn().mockResolvedValue([]);
+      await controller.getDashboardSchools(undefined, noTenantReq());
+      expect(getMockOwnerService().getDashboardSchools).toHaveBeenCalledWith('', undefined);
+    });
+  });
+
+  describe('branch: getDashboardSchools with undefined req', () => {
+    it('should handle optional req gracefully', async () => {
+      getMockOwnerService().getDashboardSchools = jest.fn().mockResolvedValue([]);
+      await controller.getDashboardSchools(undefined, undefined as any);
+      expect(getMockOwnerService().getDashboardSchools).toHaveBeenCalledWith('', undefined);
+    });
+  });
+
+  describe('branch: getDashboardMetrics with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getMockOwnerService().getDashboardMetrics = jest.fn().mockResolvedValue({});
+      await controller.getDashboardMetrics(noTenantReq());
+      expect(getMockOwnerService().getDashboardMetrics).toHaveBeenCalledWith('');
+    });
+  });
+
+  describe('branch: getAggregatedReport with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getMockOwnerService().getAggregatedReport = jest.fn().mockResolvedValue({});
+      await controller.getAggregatedReport(undefined, undefined, noTenantReq());
+      expect(getMockOwnerService().getAggregatedReport).toHaveBeenCalledWith('', undefined);
+    });
+  });
+
+  describe('branch: getAggregatedReport with date range', () => {
+    it('should pass dateRange when both start and end provided', async () => {
+      getMockOwnerService().getAggregatedReport = jest.fn().mockResolvedValue({});
+      await controller.getAggregatedReport('2024-01-01', '2024-12-31', mockReq());
+      expect(getMockOwnerService().getAggregatedReport).toHaveBeenCalledWith('tenant-1', { start: '2024-01-01', end: '2024-12-31' });
+    });
+  });
+
+  describe('branch: getSchoolComparison with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getMockOwnerService().getSchoolComparison = jest.fn().mockResolvedValue({});
+      await controller.getSchoolComparison(undefined, undefined, noTenantReq());
+      expect(getMockOwnerService().getSchoolComparison).toHaveBeenCalledWith('', undefined);
+    });
+  });
+
+  describe('branch: getSchoolComparison with date range', () => {
+    it('should pass dateRange when both start and end provided', async () => {
+      getMockOwnerService().getSchoolComparison = jest.fn().mockResolvedValue({});
+      await controller.getSchoolComparison('2024-01-01', '2024-12-31', mockReq());
+      expect(getMockOwnerService().getSchoolComparison).toHaveBeenCalledWith('tenant-1', { start: '2024-01-01', end: '2024-12-31' });
+    });
+  });
+
+  describe('branch: getSharedResources with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getMockOwnerService().getSharedResources = jest.fn().mockResolvedValue([]);
+      await controller.getSharedResources(noTenantReq());
+      expect(getMockOwnerService().getSharedResources).toHaveBeenCalledWith('');
+    });
+  });
 });

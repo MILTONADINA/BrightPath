@@ -480,4 +480,204 @@ describe('ActivitiesController', () => {
     });
   });
 
+  // ========== Branch coverage: ?? falsy paths and ternary coverage ==========
+  describe('branch coverage — missing tenant_id / sub triggers ?? falsy path', () => {
+    const reqNoTenant = { user: { sub: 'u1' } } as any;
+    const reqNoSub = { user: { tenant_id: 't1' } } as any;
+    const reqEmpty = { user: {} } as any;
+
+    // findAllActivities — tenant_id ?? '' + pagination.page ?? 1, pagination.limit ?? 25
+    it('findAllActivities with missing tenant_id and no pagination defaults', () => {
+      mockActivitiesService.findAllActivities.mockReturnValue([]);
+      controller.findAllActivities(reqNoTenant, {} as any, {} as any);
+      expect(mockActivitiesService.findAllActivities).toHaveBeenCalledWith('', {}, 1, 25);
+    });
+
+    it('findAllActivities with explicit pagination', () => {
+      mockActivitiesService.findAllActivities.mockReturnValue([]);
+      controller.findAllActivities(reqNoTenant, {} as any, { page: 3, limit: 50 } as any);
+      expect(mockActivitiesService.findAllActivities).toHaveBeenCalledWith('', {}, 3, 50);
+    });
+
+    // findActivity — tenant_id ?? ''
+    it('findActivity with missing tenant_id', () => {
+      controller.findActivity('id1', reqNoTenant);
+      expect(mockActivitiesService.findActivityById).toHaveBeenCalledWith('id1', '');
+    });
+
+    // updateActivity — tenant_id ?? ''
+    it('updateActivity with missing tenant_id', () => {
+      controller.updateActivity('id1', {} as any, reqNoTenant);
+      expect(mockActivitiesService.updateActivity).toHaveBeenCalledWith('id1', '', expect.anything());
+    });
+
+    // deleteActivity — tenant_id ?? ''
+    it('deleteActivity with missing tenant_id', () => {
+      controller.deleteActivity('id1', reqNoTenant);
+      expect(mockActivitiesService.deleteActivity).toHaveBeenCalledWith('id1', '');
+    });
+
+    // enrollStudent — tenant_id ?? ''
+    it('enrollStudent with missing tenant_id', () => {
+      controller.enrollStudent('act1', { studentId: 's1' } as any, reqNoTenant);
+      expect(mockActivitiesService.enrollStudent).toHaveBeenCalledWith(expect.objectContaining({ tenantId: '' }));
+    });
+
+    // unenrollStudent — tenant_id ?? ''
+    it('unenrollStudent with missing tenant_id', () => {
+      controller.unenrollStudent('id1', reqNoTenant);
+      expect(mockActivitiesService.unenrollStudent).toHaveBeenCalledWith('id1', '');
+    });
+
+    // updateParticipation — tenant_id ?? ''
+    it('updateParticipation with missing tenant_id', () => {
+      controller.updateParticipation('id1', {} as any, reqNoTenant);
+      expect(mockActivitiesService.updateParticipation).toHaveBeenCalledWith('id1', '', expect.anything());
+    });
+
+    // findParticipation — tenant_id ?? ''
+    it('findParticipation with missing tenant_id', () => {
+      controller.findParticipation(reqNoTenant, {} as any);
+      expect(mockActivitiesService.findParticipation).toHaveBeenCalledWith('', {});
+    });
+
+    // createSession — tenant_id ?? '' → throws
+    it('createSession with missing tenant_id should throw', () => {
+      expect(() => controller.createSession('act1', {} as any, reqNoTenant)).toThrow(BadRequestException);
+    });
+
+    // findSessions — tenant_id ?? '' + ternaries on fromDate/toDate/upcoming
+    it('findSessions with missing tenant_id and no dates', () => {
+      controller.findSessions(reqNoTenant, {} as any);
+      expect(mockActivitiesService.findSessions).toHaveBeenCalledWith('', expect.objectContaining({
+        fromDate: undefined, toDate: undefined, upcoming: false,
+      }));
+    });
+
+    it('findSessions with dates and upcoming=true', () => {
+      controller.findSessions(mockReq, { fromDate: '2024-01-01', toDate: '2024-12-31', upcoming: 'true' } as any);
+      expect(mockActivitiesService.findSessions).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
+        fromDate: expect.any(Date), toDate: expect.any(Date), upcoming: true,
+      }));
+    });
+
+    // updateSession — tenant_id ?? ''
+    it('updateSession with missing tenant_id', () => {
+      controller.updateSession('id1', {} as any, reqNoTenant);
+      expect(mockActivitiesService.updateSession).toHaveBeenCalledWith('id1', '', expect.anything());
+    });
+
+    // cancelSession — tenant_id ?? ''
+    it('cancelSession with missing tenant_id', () => {
+      controller.cancelSession('id1', { reason: 'rain' } as any, reqNoTenant);
+      expect(mockActivitiesService.cancelSession).toHaveBeenCalledWith('id1', '', 'rain');
+    });
+
+    // recordSessionAttendance — tenant_id ?? ''
+    it('recordSessionAttendance with missing tenant_id', () => {
+      controller.recordSessionAttendance('id1', { attendees: [] } as any, reqNoTenant);
+      expect(mockActivitiesService.recordSessionAttendance).toHaveBeenCalledWith('id1', '', []);
+    });
+
+    // findHouses — tenant_id ?? ''
+    it('findHouses with missing tenant_id', () => {
+      controller.findHouses(reqNoTenant);
+      expect(mockActivitiesService.findHouses).toHaveBeenCalledWith('');
+    });
+
+    // updateHouse — tenant_id ?? ''
+    it('updateHouse with missing tenant_id', () => {
+      controller.updateHouse('id1', {} as any, reqNoTenant);
+      expect(mockActivitiesService.updateHouse).toHaveBeenCalledWith('id1', '', expect.anything());
+    });
+
+    // assignStudentToHouse — tenant_id ?? ''
+    it('assignStudentToHouse with missing tenant_id', () => {
+      controller.assignStudentToHouse({ studentId: 's1', houseId: 'h1' } as any, reqNoTenant);
+      expect(mockActivitiesService.assignStudentToHouse).toHaveBeenCalledWith(expect.objectContaining({ tenantId: '' }));
+    });
+
+    // awardHousePoints — tenant_id ?? '' AND sub ?? '' → throws
+    it('awardHousePoints with missing tenant_id should throw', () => {
+      expect(() => controller.awardHousePoints('h1', { studentId: 's1', points: 5, reason: 'r', category: 'c' } as any, reqNoTenant)).toThrow(BadRequestException);
+    });
+
+    // awardHousePoints — sub ?? '' (has tenant but no sub)
+    it('awardHousePoints with missing sub', () => {
+      mockActivitiesService.awardHousePoints.mockReturnValue({});
+      controller.awardHousePoints('h1', { studentId: 's1', points: 5, reason: 'r', category: 'c' } as any, reqNoSub);
+      expect(mockActivitiesService.awardHousePoints).toHaveBeenCalledWith(expect.objectContaining({ awarded_by: '' }));
+    });
+
+    // getLeaderboard — tenant_id ?? '' + optional academicYearId
+    it('getLeaderboard with missing tenant_id', () => {
+      controller.getLeaderboard(reqNoTenant);
+      expect(mockActivitiesService.getHousePointsLeaderboard).toHaveBeenCalledWith('', undefined);
+    });
+
+    it('getLeaderboard with academicYearId', () => {
+      controller.getLeaderboard(mockReq, 'ay1');
+      expect(mockActivitiesService.getHousePointsLeaderboard).toHaveBeenCalledWith('tenant-1', 'ay1');
+    });
+
+    // getPointsHistory — tenant_id ?? ''
+    it('getPointsHistory with missing tenant_id', () => {
+      controller.getPointsHistory('h1', reqNoTenant);
+      expect(mockActivitiesService.getHousePointsHistory).toHaveBeenCalledWith('h1', '');
+    });
+
+    // getStudentActivities — tenant_id ?? ''
+    it('getStudentActivities with missing tenant_id', () => {
+      controller.getStudentActivities('s1', reqNoTenant);
+      expect(mockActivitiesService.getStudentActivities).toHaveBeenCalledWith('s1', '');
+    });
+
+    // getStats — tenant_id ?? ''
+    it('getStats with missing tenant_id', () => {
+      controller.getStats(reqNoTenant);
+      expect(mockActivitiesService.getActivitiesStats).toHaveBeenCalledWith('');
+    });
+
+    // getSportsStats — tenant_id ?? ''
+    it('getSportsStats with missing tenant_id', () => {
+      controller.getSportsStats(reqNoTenant);
+      expect(mockActivitiesService.getSportsStats).toHaveBeenCalledWith('');
+    });
+
+    // getSportsTeams — tenant_id ?? ''
+    it('getSportsTeams with missing tenant_id', () => {
+      controller.getSportsTeams(reqNoTenant);
+      expect(mockActivitiesService.getSportsTeams).toHaveBeenCalledWith('');
+    });
+
+    // createSportsTeam — tenant_id ?? ''
+    it('createSportsTeam with missing tenant_id', () => {
+      controller.createSportsTeam({} as any, reqNoTenant);
+      expect(mockActivitiesService.createSportsTeam).toHaveBeenCalledWith('', {});
+    });
+
+    // getSportsEvents — tenant_id ?? '' + ternaries on upcoming and limit
+    it('getSportsEvents with missing tenant_id and no query params', () => {
+      controller.getSportsEvents(reqNoTenant, {} as any);
+      expect(mockActivitiesService.getSportsEvents).toHaveBeenCalledWith('', { upcoming: false, limit: 15 });
+    });
+
+    it('getSportsEvents with upcoming=true and limit=30', () => {
+      controller.getSportsEvents(mockReq, { upcoming: 'true', limit: '30' } as any);
+      expect(mockActivitiesService.getSportsEvents).toHaveBeenCalledWith('tenant-1', { upcoming: true, limit: 30 });
+    });
+
+    // createSportsEvent — tenant_id ?? ''
+    it('createSportsEvent with missing tenant_id', () => {
+      controller.createSportsEvent({} as any, reqNoTenant);
+      expect(mockActivitiesService.createSportsEvent).toHaveBeenCalledWith('', {});
+    });
+
+    // updateSportsEvent — tenant_id ?? ''
+    it('updateSportsEvent with missing tenant_id', () => {
+      controller.updateSportsEvent('ev1', {} as any, reqNoTenant);
+      expect(mockActivitiesService.updateSportsEvent).toHaveBeenCalledWith('ev1', '', {});
+    });
+  });
+
 });

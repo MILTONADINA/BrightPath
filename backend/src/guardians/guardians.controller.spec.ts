@@ -133,4 +133,101 @@ describe('GuardiansController', () => {
       return expect(result).resolves.toEqual({ id: 'link-1' });
     });
   });
+
+  // =========================================================================
+  // BRANCH COVERAGE — null/undefined tenant_id (?? '' falsy paths)
+  // =========================================================================
+  const noTenantReq2 = { user: { sub: 'u1' } } as any;
+
+  describe('branch: create with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockGuardiansService.create.mockResolvedValue({});
+      await controller.create({} as any, noTenantReq2);
+      expect(mockGuardiansService.create).toHaveBeenCalledWith({}, '');
+    });
+  });
+
+  describe('branch: findAll with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockGuardiansService.findAll.mockResolvedValue([]);
+      await controller.findAll('org1', noTenantReq2);
+      expect(mockGuardiansService.findAll).toHaveBeenCalledWith('', 'org1');
+    });
+  });
+
+  describe('branch: findByStudent with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockGuardiansService.findByStudentId.mockResolvedValue([]);
+      await controller.findByStudent('s1', noTenantReq2);
+      expect(mockGuardiansService.findByStudentId).toHaveBeenCalledWith('s1', '');
+    });
+  });
+
+  describe('branch: findByPhone with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockGuardiansService.findByPhone.mockResolvedValue(null);
+      await controller.findByPhone('+254', noTenantReq2);
+      expect(mockGuardiansService.findByPhone).toHaveBeenCalledWith('+254', '');
+    });
+  });
+
+  describe('branch: findOne with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockGuardiansService.findOne.mockResolvedValue(null);
+      await controller.findOne('g1', noTenantReq2);
+      expect(mockGuardiansService.findOne).toHaveBeenCalledWith('g1', '');
+    });
+  });
+
+  describe('branch: update with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockGuardiansService.update.mockResolvedValue({});
+      await controller.update('g1', {} as any, noTenantReq2);
+      expect(mockGuardiansService.update).toHaveBeenCalledWith('g1', '', {});
+    });
+  });
+
+  describe('branch: remove with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockGuardiansService.remove.mockResolvedValue({});
+      await controller.remove('g1', noTenantReq2);
+      expect(mockGuardiansService.remove).toHaveBeenCalledWith('g1', '');
+    });
+  });
+
+  describe('branch: linkToStudent with no tenant_id', () => {
+    it('should not set tenant_id on dto when missing', async () => {
+      mockGuardiansService.linkToStudent.mockResolvedValue({});
+      const dto = { guardian_id: 'g1', student_id: 's1' } as any;
+      await controller.linkToStudent(dto, noTenantReq2);
+      // When tenant_id is undefined, the if(tenantId) branch is false so dto.tenant_id is NOT set
+      expect(dto.tenant_id).toBeUndefined();
+      expect(mockGuardiansService.linkToStudent).toHaveBeenCalledWith(dto);
+    });
+  });
+
+  describe('branch: linkToStudent with tenant_id', () => {
+    it('should set tenant_id on dto when present', async () => {
+      mockGuardiansService.linkToStudent.mockResolvedValue({});
+      const dto = { guardian_id: 'g1', student_id: 's1' } as any;
+      await controller.linkToStudent(dto, mockReq);
+      expect(dto.tenant_id).toBe('tenant-1');
+    });
+  });
+
+  describe('branch: unlinkFromStudent with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockGuardiansService.unlinkFromStudent.mockResolvedValue({});
+      await controller.unlinkFromStudent('s1', 'g1', noTenantReq2);
+      expect(mockGuardiansService.unlinkFromStudent).toHaveBeenCalledWith('s1', 'g1', '');
+    });
+  });
+
+  describe('branch: updateLink with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockGuardiansService.updateStudentGuardianLink.mockResolvedValue({});
+      await controller.updateLink('l1', {} as any, noTenantReq2);
+      expect(mockGuardiansService.updateStudentGuardianLink).toHaveBeenCalledWith('l1', '', {});
+    });
+  });
 });

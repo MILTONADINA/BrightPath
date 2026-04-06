@@ -197,4 +197,137 @@ describe('SettingsController', () => {
       expect(mockSettingsService.findAllCountries).toHaveBeenCalled();
     });
   });
+
+  // =========================================================================
+  // BRANCH COVERAGE — null/undefined tenant_id (?? '' falsy paths)
+  // =========================================================================
+  const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
+
+  describe('branch: findAISettings with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockSettingsService.findAISettings.mockResolvedValue({});
+      controller.findAISettings(noTenantReq());
+      expect(mockSettingsService.findAISettings).toHaveBeenCalledWith('', undefined);
+    });
+  });
+
+  describe('branch: upsertAISettings with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockSettingsService.upsertAISettings.mockResolvedValue({});
+      controller.upsertAISettings({ feature_key: 'chat', is_enabled: true } as any, noTenantReq());
+      expect(mockSettingsService.upsertAISettings).toHaveBeenCalledWith('', 'chat', expect.objectContaining({ is_enabled: true }));
+    });
+  });
+
+  describe('branch: findAdmissionNumberSettings with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockSettingsService.findAdmissionNumberSettings.mockResolvedValue({});
+      controller.findAdmissionNumberSettings(noTenantReq());
+      expect(mockSettingsService.findAdmissionNumberSettings).toHaveBeenCalledWith('');
+    });
+  });
+
+  describe('branch: upsertAdmissionNumberSettings with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockSettingsService.upsertAdmissionNumberSettings.mockResolvedValue({});
+      controller.upsertAdmissionNumberSettings({} as any, noTenantReq());
+      expect(mockSettingsService.upsertAdmissionNumberSettings).toHaveBeenCalledWith('', {});
+    });
+  });
+
+  describe('branch: getNextAdmissionNumber with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockSettingsService.getNextAdmissionNumber.mockResolvedValue('001');
+      controller.getNextAdmissionNumber(noTenantReq());
+      expect(mockSettingsService.getNextAdmissionNumber).toHaveBeenCalledWith('');
+    });
+  });
+
+  describe('branch: findSecurityLogs with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockSettingsService.findSecurityAuditLogs.mockResolvedValue([]);
+      controller.findSecurityLogs(noTenantReq());
+      expect(mockSettingsService.findSecurityAuditLogs).toHaveBeenCalledWith('', 100);
+    });
+  });
+
+  describe('branch: findSecurityLogs with limit string', () => {
+    it('should parse limit', () => {
+      mockSettingsService.findSecurityAuditLogs.mockResolvedValue([]);
+      controller.findSecurityLogs({ user: { tenant_id: 't1' } } as any, '50');
+      expect(mockSettingsService.findSecurityAuditLogs).toHaveBeenCalledWith('t1', 50);
+    });
+  });
+
+  describe('branch: findAuditLogs with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockSettingsService.findAuditLogs.mockResolvedValue([]);
+      controller.findAuditLogs(noTenantReq());
+      expect(mockSettingsService.findAuditLogs).toHaveBeenCalledWith('', 100);
+    });
+  });
+
+  describe('branch: findAuditLogs with limit string', () => {
+    it('should parse limit', () => {
+      mockSettingsService.findAuditLogs.mockResolvedValue([]);
+      controller.findAuditLogs({ user: { tenant_id: 't1' } } as any, '20');
+      expect(mockSettingsService.findAuditLogs).toHaveBeenCalledWith('t1', 20);
+    });
+  });
+
+  describe('branch: findAcademicYears with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockSettingsService.findAcademicYears.mockResolvedValue([]);
+      controller.findAcademicYears(noTenantReq());
+      expect(mockSettingsService.findAcademicYears).toHaveBeenCalledWith('');
+    });
+  });
+
+  describe('branch: findSmsSettings with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockSettingsService.findSmsSettings.mockResolvedValue({});
+      controller.findSmsSettings(noTenantReq());
+      expect(mockSettingsService.findSmsSettings).toHaveBeenCalledWith('');
+    });
+  });
+
+  describe('branch: upsertSmsSettings with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockSettingsService.upsertSmsSettings.mockResolvedValue({});
+      controller.upsertSmsSettings({} as any, noTenantReq());
+      expect(mockSettingsService.upsertSmsSettings).toHaveBeenCalledWith('', {});
+    });
+  });
+
+  describe('branch: findMpesaSettings with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockSettingsService.findMpesaSettings.mockResolvedValue({});
+      controller.findMpesaSettings(noTenantReq());
+      expect(mockSettingsService.findMpesaSettings).toHaveBeenCalledWith('');
+    });
+  });
+
+  describe('branch: upsertMpesaSettings with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockSettingsService.upsertMpesaSettings.mockResolvedValue({});
+      controller.upsertMpesaSettings({} as any, noTenantReq());
+      expect(mockSettingsService.upsertMpesaSettings).toHaveBeenCalledWith('', {});
+    });
+  });
+
+  describe('branch: findWhatsappSettings with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockSettingsService.findWhatsappSettings.mockResolvedValue({});
+      controller.findWhatsappSettings(noTenantReq());
+      expect(mockSettingsService.findWhatsappSettings).toHaveBeenCalledWith('');
+    });
+  });
+
+  describe('branch: upsertWhatsappSettings with no tenant_id', () => {
+    it('should fall back to empty string', () => {
+      mockSettingsService.upsertWhatsappSettings.mockResolvedValue({});
+      controller.upsertWhatsappSettings({} as any, noTenantReq());
+      expect(mockSettingsService.upsertWhatsappSettings).toHaveBeenCalledWith('', {});
+    });
+  });
 });

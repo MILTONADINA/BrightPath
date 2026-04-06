@@ -324,4 +324,121 @@ describe('AcademicController', () => {
       expect(mockTermsService.update).toHaveBeenCalledWith('t-1', 'tenant-1', expect.any(Object));
     });
   });
+
+  // ========== Branch coverage: || '' falsy paths (missing tenant_id) ==========
+  describe('branch coverage — missing tenant_id triggers || falsy path', () => {
+    const reqNoTenant = { user: { sub: 'u1' } } as any;
+
+    // findOneYear — tenant_id || ''
+    it('findOneYear with missing tenant_id', () => {
+      mockYearsService.findOne.mockResolvedValue({});
+      controller.findOneYear('ay1', reqNoTenant);
+      expect(mockYearsService.findOne).toHaveBeenCalledWith('ay1', '');
+    });
+
+    // updateYear — tenant_id || ''
+    it('updateYear with missing tenant_id', () => {
+      mockYearsService.update.mockResolvedValue({});
+      controller.updateYear('ay1', {} as any, reqNoTenant);
+      expect(mockYearsService.update).toHaveBeenCalledWith('ay1', '', expect.anything());
+    });
+
+    // removeYear — tenant_id || ''
+    it('removeYear with missing tenant_id', () => {
+      mockYearsService.remove.mockResolvedValue({});
+      controller.removeYear('ay1', reqNoTenant);
+      expect(mockYearsService.remove).toHaveBeenCalledWith('ay1', '');
+    });
+
+    // findOneTerm — tenant_id || ''
+    it('findOneTerm with missing tenant_id', () => {
+      mockTermsService.findOne.mockResolvedValue({});
+      controller.findOneTerm('t1', reqNoTenant);
+      expect(mockTermsService.findOne).toHaveBeenCalledWith('t1', '');
+    });
+
+    // updateTerm — tenant_id || ''
+    it('updateTerm with missing tenant_id', () => {
+      mockTermsService.update.mockResolvedValue({});
+      controller.updateTerm('t1', {} as any, reqNoTenant);
+      expect(mockTermsService.update).toHaveBeenCalledWith('t1', '', expect.anything());
+    });
+
+    // removeTerm — tenant_id || ''
+    it('removeTerm with missing tenant_id', () => {
+      mockTermsService.remove.mockResolvedValue({});
+      controller.removeTerm('t1', reqNoTenant);
+      expect(mockTermsService.remove).toHaveBeenCalledWith('t1', '');
+    });
+
+    // findOneGradeLevel — tenant_id || ''
+    it('findOneGradeLevel with missing tenant_id', () => {
+      mockGradeLevelsService.findOne.mockResolvedValue({});
+      controller.findOneGradeLevel('gl1', reqNoTenant);
+      expect(mockGradeLevelsService.findOne).toHaveBeenCalledWith('gl1', '');
+    });
+
+    // updateGradeLevel — tenant_id || ''
+    it('updateGradeLevel with missing tenant_id', () => {
+      mockGradeLevelsService.update.mockResolvedValue({});
+      controller.updateGradeLevel('gl1', {} as any, reqNoTenant);
+      expect(mockGradeLevelsService.update).toHaveBeenCalledWith('gl1', '', expect.anything());
+    });
+
+    // removeGradeLevel — tenant_id || ''
+    it('removeGradeLevel with missing tenant_id', () => {
+      mockGradeLevelsService.remove.mockResolvedValue({});
+      controller.removeGradeLevel('gl1', reqNoTenant);
+      expect(mockGradeLevelsService.remove).toHaveBeenCalledWith('gl1', '');
+    });
+
+    // findOneProgram — tenant_id || ''
+    it('findOneProgram with missing tenant_id', () => {
+      mockProgramsService.findOne.mockResolvedValue({});
+      controller.findOneProgram('p1', reqNoTenant);
+      expect(mockProgramsService.findOne).toHaveBeenCalledWith('p1', '');
+    });
+
+    // updateProgram — tenant_id || ''
+    it('updateProgram with missing tenant_id', () => {
+      mockProgramsService.update.mockResolvedValue({});
+      controller.updateProgram('p1', {} as any, reqNoTenant);
+      expect(mockProgramsService.update).toHaveBeenCalledWith('p1', '', expect.anything());
+    });
+
+    // removeProgram — tenant_id || ''
+    it('removeProgram with missing tenant_id', () => {
+      mockProgramsService.remove.mockResolvedValue({});
+      controller.removeProgram('p1', reqNoTenant);
+      expect(mockProgramsService.remove).toHaveBeenCalledWith('p1', '');
+    });
+
+    // findOneCourse — tenant_id || ''
+    it('findOneCourse with missing tenant_id', () => {
+      mockCoursesService.findOne.mockResolvedValue({});
+      controller.findOneCourse('c1', reqNoTenant);
+      expect(mockCoursesService.findOne).toHaveBeenCalledWith('c1', '');
+    });
+
+    // updateCourse — tenant_id || ''
+    it('updateCourse with missing tenant_id', () => {
+      mockCoursesService.update.mockResolvedValue({});
+      controller.updateCourse('c1', {} as any, reqNoTenant);
+      expect(mockCoursesService.update).toHaveBeenCalledWith('c1', '', expect.anything());
+    });
+
+    // removeCourse — tenant_id || ''
+    it('removeCourse with missing tenant_id', () => {
+      mockCoursesService.remove.mockResolvedValue({});
+      controller.removeCourse('c1', reqNoTenant);
+      expect(mockCoursesService.remove).toHaveBeenCalledWith('c1', '');
+    });
+
+    // findAllTerms with academic_year_id param (optional)
+    it('findAllTerms without academicYearId', () => {
+      mockTermsService.findAll.mockResolvedValue([]);
+      controller.findAllTerms(reqNoTenant);
+      expect(mockTermsService.findAll).toHaveBeenCalledWith('u1', undefined);
+    });
+  });
 });

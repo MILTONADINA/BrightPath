@@ -317,4 +317,185 @@ describe('TimetableController', () => {
       expect(getSvc().assignTeacher).toHaveBeenCalledWith('tenant-1', dto);
     });
   });
+
+  // =========================================================================
+  // BRANCH COVERAGE — null/undefined tenant_id (?? '' falsy paths)
+  // =========================================================================
+  const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
+
+  describe('branch: create with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().create = jest.fn().mockResolvedValue({ id: 'tt1' });
+      await controller.create({ name: 'T' } as any, noTenantReq());
+      expect(getSvc().create).toHaveBeenCalledWith({ name: 'T' }, '');
+    });
+  });
+
+  describe('branch: findAll with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().findAll = jest.fn().mockResolvedValue([]);
+      await controller.findAll(noTenantReq(), {} as any);
+      expect(getSvc().findAll).toHaveBeenCalledWith('', expect.any(Object));
+    });
+  });
+
+  describe('branch: findAll isActive ternary — undefined/other value', () => {
+    it('should pass undefined when isActive is arbitrary string', async () => {
+      getSvc().findAll = jest.fn().mockResolvedValue([]);
+      await controller.findAll(mockReq(), { isActive: 'maybe' } as any);
+      expect(getSvc().findAll).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ isActive: undefined }));
+    });
+  });
+
+  describe('branch: findActive with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().findActive = jest.fn().mockResolvedValue(null);
+      await controller.findActive(noTenantReq());
+      expect(getSvc().findActive).toHaveBeenCalledWith('');
+    });
+  });
+
+  describe('branch: getStats with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().getStats = jest.fn().mockResolvedValue({});
+      await controller.getStats(noTenantReq());
+      expect(getSvc().getStats).toHaveBeenCalledWith('');
+    });
+  });
+
+  describe('branch: findOne with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().findById = jest.fn().mockResolvedValue(null);
+      await controller.findOne('id1', noTenantReq());
+      expect(getSvc().findById).toHaveBeenCalledWith('id1', '');
+    });
+  });
+
+  describe('branch: update with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().update = jest.fn().mockResolvedValue({});
+      await controller.update('id1', {} as any, noTenantReq());
+      expect(getSvc().update).toHaveBeenCalledWith('id1', '', {});
+    });
+  });
+
+  describe('branch: remove with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().delete = jest.fn().mockResolvedValue({});
+      await controller.remove('id1', noTenantReq());
+      expect(getSvc().delete).toHaveBeenCalledWith('id1', '');
+    });
+  });
+
+  describe('branch: setActive with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().setActive = jest.fn().mockResolvedValue({});
+      await controller.setActive('id1', noTenantReq());
+      expect(getSvc().setActive).toHaveBeenCalledWith('id1', '');
+    });
+  });
+
+  describe('branch: clearTimetable with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().clearTimetable = jest.fn().mockResolvedValue({});
+      await controller.clearTimetable('id1', noTenantReq());
+      expect(getSvc().clearTimetable).toHaveBeenCalledWith('id1', '');
+    });
+  });
+
+  describe('branch: createEntry with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().createEntry = jest.fn().mockResolvedValue({});
+      await controller.createEntry({} as any, noTenantReq());
+      expect(getSvc().createEntry).toHaveBeenCalledWith({}, '');
+    });
+  });
+
+  describe('branch: bulkCreateEntries with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().bulkCreateEntries = jest.fn().mockResolvedValue({});
+      await controller.bulkCreateEntries([] as any, noTenantReq());
+      expect(getSvc().bulkCreateEntries).toHaveBeenCalledWith([], '');
+    });
+  });
+
+  describe('branch: findEntries with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().findEntries = jest.fn().mockResolvedValue([]);
+      await controller.findEntries(noTenantReq(), {} as any);
+      expect(getSvc().findEntries).toHaveBeenCalledWith('', {});
+    });
+  });
+
+  describe('branch: findEntry with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().findEntryById = jest.fn().mockResolvedValue(null);
+      await controller.findEntry('e1', noTenantReq());
+      expect(getSvc().findEntryById).toHaveBeenCalledWith('e1', '');
+    });
+  });
+
+  describe('branch: updateEntry with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().updateEntry = jest.fn().mockResolvedValue({});
+      await controller.updateEntry('e1', {} as any, noTenantReq());
+      expect(getSvc().updateEntry).toHaveBeenCalledWith('e1', '', {});
+    });
+  });
+
+  describe('branch: removeEntry with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().deleteEntry = jest.fn().mockResolvedValue({});
+      await controller.removeEntry('e1', noTenantReq());
+      expect(getSvc().deleteEntry).toHaveBeenCalledWith('e1', '');
+    });
+  });
+
+  describe('branch: getTeacherSchedule with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().getTeacherSchedule = jest.fn().mockResolvedValue({});
+      await controller.getTeacherSchedule('t1', noTenantReq());
+      expect(getSvc().getTeacherSchedule).toHaveBeenCalledWith('t1', '');
+    });
+  });
+
+  describe('branch: getClassSchedule with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().getClassSchedule = jest.fn().mockResolvedValue({});
+      await controller.getClassSchedule('cs1', noTenantReq());
+      expect(getSvc().getClassSchedule).toHaveBeenCalledWith('cs1', '');
+    });
+  });
+
+  describe('branch: checkConflict with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().checkConflicts = jest.fn().mockResolvedValue({ hasConflict: false });
+      await controller.checkConflict({} as any, noTenantReq());
+      expect(getSvc().checkConflicts).toHaveBeenCalledWith('', {});
+    });
+  });
+
+  describe('branch: checkSlotConflicts with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().checkConflicts = jest.fn().mockResolvedValue({ hasConflict: false });
+      await controller.checkSlotConflicts({ class_section_id: 'cs1', teacher_id: 't1', day_of_week: 1, start_time: '08:00', end_time: '09:00' } as any, noTenantReq());
+      expect(getSvc().checkConflicts).toHaveBeenCalledWith('', expect.any(Object));
+    });
+  });
+
+  describe('branch: getAvailableSlots with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().getAvailableSlots = jest.fn().mockResolvedValue([]);
+      await controller.getAvailableSlots({} as any, noTenantReq());
+      expect(getSvc().getAvailableSlots).toHaveBeenCalledWith('', {});
+    });
+  });
+
+  describe('branch: assignTeacher with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().assignTeacher = jest.fn().mockResolvedValue({});
+      await controller.assignTeacher({} as any, noTenantReq());
+      expect(getSvc().assignTeacher).toHaveBeenCalledWith('', {});
+    });
+  });
 });

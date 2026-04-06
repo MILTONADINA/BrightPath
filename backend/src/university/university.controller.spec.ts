@@ -372,4 +372,187 @@ describe('UniversityController', () => {
       await expect(controller.deleteDepartment(mockReq(), 'd1')).rejects.toThrow('Has references');
     });
   });
+
+  // ========== Branch coverage: ?? and || falsy paths (missing tenant_id / sub) ==========
+  describe('branch coverage — missing tenant_id triggers ?? falsy path', () => {
+    const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
+    const reqNoSub = () => ({ user: { tenant_id: 't1' } }) as unknown as Request;
+
+    it('getVCStats with missing tenant_id', async () => {
+      mockUniversityService.getVCStats.mockResolvedValue({});
+      await controller.getVCStats(reqNoTenant());
+      expect(mockUniversityService.getVCStats).toHaveBeenCalledWith('');
+    });
+
+    it('getFaculties with missing tenant_id', async () => {
+      mockUniversityService.getFaculties.mockResolvedValue([]);
+      await controller.getFaculties(reqNoTenant());
+      expect(mockUniversityService.getFaculties).toHaveBeenCalledWith('');
+    });
+
+    it('getFacultyById with missing tenant_id', async () => {
+      mockUniversityService.getFacultyById.mockResolvedValue({});
+      await controller.getFacultyById(reqNoTenant(), 'f1');
+      expect(mockUniversityService.getFacultyById).toHaveBeenCalledWith('', 'f1');
+    });
+
+    it('createFaculty with missing tenant_id', async () => {
+      mockUniversityService.createFaculty.mockResolvedValue({});
+      await controller.createFaculty(reqNoTenant(), {} as any);
+      expect(mockUniversityService.createFaculty).toHaveBeenCalledWith('', {});
+    });
+
+    it('updateFaculty with missing tenant_id', async () => {
+      mockUniversityService.updateFaculty.mockResolvedValue({});
+      await controller.updateFaculty(reqNoTenant(), 'f1', {} as any);
+      expect(mockUniversityService.updateFaculty).toHaveBeenCalledWith('', 'f1', {});
+    });
+
+    it('deleteFaculty with missing tenant_id', async () => {
+      mockUniversityService.deleteFaculty.mockResolvedValue({});
+      await controller.deleteFaculty(reqNoTenant(), 'f1');
+      expect(mockUniversityService.deleteFaculty).toHaveBeenCalledWith('', 'f1');
+    });
+
+    it('getPotentialDeans with missing tenant_id', async () => {
+      mockUniversityService.getPotentialDeans.mockResolvedValue([]);
+      await controller.getPotentialDeans(reqNoTenant());
+      expect(mockUniversityService.getPotentialDeans).toHaveBeenCalledWith('');
+    });
+
+    it('getDepartments with missing tenant_id', async () => {
+      mockUniversityService.getDepartments.mockResolvedValue([]);
+      await controller.getDepartments(reqNoTenant());
+      expect(mockUniversityService.getDepartments).toHaveBeenCalledWith('');
+    });
+
+    it('getDepartmentById with missing tenant_id', async () => {
+      mockUniversityService.getDepartmentById.mockResolvedValue({});
+      await controller.getDepartmentById(reqNoTenant(), 'd1');
+      expect(mockUniversityService.getDepartmentById).toHaveBeenCalledWith('', 'd1');
+    });
+
+    it('createDepartment with missing tenant_id', async () => {
+      mockUniversityService.createDepartment.mockResolvedValue({});
+      await controller.createDepartment(reqNoTenant(), {} as any);
+      expect(mockUniversityService.createDepartment).toHaveBeenCalledWith('', {});
+    });
+
+    it('updateDepartment with missing tenant_id', async () => {
+      mockUniversityService.updateDepartment.mockResolvedValue({});
+      await controller.updateDepartment(reqNoTenant(), 'd1', {} as any);
+      expect(mockUniversityService.updateDepartment).toHaveBeenCalledWith('', 'd1', {});
+    });
+
+    it('deleteDepartment with missing tenant_id', async () => {
+      mockUniversityService.deleteDepartment.mockResolvedValue({});
+      await controller.deleteDepartment(reqNoTenant(), 'd1');
+      expect(mockUniversityService.deleteDepartment).toHaveBeenCalledWith('', 'd1');
+    });
+
+    it('getFacultiesSimple with missing tenant_id', async () => {
+      mockUniversityService.getFacultiesSimple.mockResolvedValue([]);
+      await controller.getFacultiesSimple(reqNoTenant());
+      expect(mockUniversityService.getFacultiesSimple).toHaveBeenCalledWith('');
+    });
+
+    it('getVCAnnouncements with missing tenant_id', async () => {
+      mockUniversityService.getVCAnnouncements.mockResolvedValue([]);
+      await controller.getVCAnnouncements(reqNoTenant());
+      expect(mockUniversityService.getVCAnnouncements).toHaveBeenCalledWith('');
+    });
+
+    it('getDeanStats with missing tenant_id', async () => {
+      mockUniversityService.getDeanStats.mockResolvedValue({});
+      await controller.getDeanStats(reqNoTenant());
+      expect(mockUniversityService.getDeanStats).toHaveBeenCalledWith('');
+    });
+
+    it('getDeanDepartments with missing tenant_id', async () => {
+      mockUniversityService.getDeanDepartments.mockResolvedValue([]);
+      await controller.getDeanDepartments(reqNoTenant());
+      expect(mockUniversityService.getDeanDepartments).toHaveBeenCalledWith('');
+    });
+
+    it('getDeanCourseSections with missing tenant_id', async () => {
+      mockUniversityService.getDeanCourseSections.mockResolvedValue([]);
+      await controller.getDeanCourseSections(reqNoTenant());
+      expect(mockUniversityService.getDeanCourseSections).toHaveBeenCalledWith('');
+    });
+
+    // getLecturerStats — tenant_id ?? '' AND sub || ''
+    it('getLecturerStats with missing tenant_id and sub', async () => {
+      mockUniversityService.getLecturerStats.mockResolvedValue({});
+      const reqEmpty = () => ({ user: {} }) as unknown as Request;
+      await controller.getLecturerStats(reqEmpty());
+      expect(mockUniversityService.getLecturerStats).toHaveBeenCalledWith('', '');
+    });
+
+    it('getLecturerCourses with missing tenant_id and sub', async () => {
+      mockUniversityService.getLecturerCourses.mockResolvedValue([]);
+      const reqEmpty = () => ({ user: {} }) as unknown as Request;
+      await controller.getLecturerCourses(reqEmpty());
+      expect(mockUniversityService.getLecturerCourses).toHaveBeenCalledWith('', '');
+    });
+
+    it('getRegistrarStats with missing tenant_id', async () => {
+      mockUniversityService.getRegistrarStats.mockResolvedValue({});
+      await controller.getRegistrarStats(reqNoTenant());
+      expect(mockUniversityService.getRegistrarStats).toHaveBeenCalledWith('');
+    });
+
+    it('getRecentStudents with missing tenant_id', async () => {
+      mockUniversityService.getRecentStudents.mockResolvedValue([]);
+      await controller.getRecentStudents(reqNoTenant());
+      expect(mockUniversityService.getRecentStudents).toHaveBeenCalledWith('');
+    });
+
+    it('getTranscriptRequests with missing tenant_id', async () => {
+      mockUniversityService.getTranscriptRequests.mockResolvedValue([]);
+      await controller.getTranscriptRequests(reqNoTenant());
+      expect(mockUniversityService.getTranscriptRequests).toHaveBeenCalledWith('');
+    });
+
+    it('getDVCStats with missing tenant_id', async () => {
+      mockUniversityService.getDVCStats.mockResolvedValue({});
+      await controller.getDVCStats(reqNoTenant());
+      expect(mockUniversityService.getDVCStats).toHaveBeenCalledWith('');
+    });
+
+    it('getDVCFaculties with missing tenant_id', async () => {
+      mockUniversityService.getDVCFaculties.mockResolvedValue([]);
+      await controller.getDVCFaculties(reqNoTenant());
+      expect(mockUniversityService.getDVCFaculties).toHaveBeenCalledWith('');
+    });
+
+    it('getResearchProjects with missing tenant_id', async () => {
+      mockUniversityService.getResearchProjects.mockResolvedValue([]);
+      await controller.getResearchProjects(reqNoTenant());
+      expect(mockUniversityService.getResearchProjects).toHaveBeenCalledWith('');
+    });
+
+    it('getThesisSubmissions with missing tenant_id', async () => {
+      mockUniversityService.getThesisSubmissions.mockResolvedValue([]);
+      await controller.getThesisSubmissions(reqNoTenant());
+      expect(mockUniversityService.getThesisSubmissions).toHaveBeenCalledWith('');
+    });
+
+    it('getDeptChairStats with missing tenant_id', async () => {
+      mockUniversityService.getDeptChairStats.mockResolvedValue({});
+      await controller.getDeptChairStats(reqNoTenant());
+      expect(mockUniversityService.getDeptChairStats).toHaveBeenCalledWith('');
+    });
+
+    it('getDeptCourses with missing tenant_id', async () => {
+      mockUniversityService.getDeptCourses.mockResolvedValue([]);
+      await controller.getDeptCourses(reqNoTenant());
+      expect(mockUniversityService.getDeptCourses).toHaveBeenCalledWith('');
+    });
+
+    it('getDeptStaff with missing tenant_id', async () => {
+      mockUniversityService.getDeptStaff.mockResolvedValue([]);
+      await controller.getDeptStaff(reqNoTenant());
+      expect(mockUniversityService.getDeptStaff).toHaveBeenCalledWith('');
+    });
+  });
 });

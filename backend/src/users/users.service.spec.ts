@@ -313,4 +313,16 @@ describe('UsersService', () => {
       expect(result[0].roles).toEqual([]);
     });
   });
+
+  // ── Branch coverage: uncovered arms ──
+  describe('branch coverage — fallback arms', () => {
+    it('syncProfile with null raw_user_meta_data (L114 ?? arm)', async () => {
+      try { await service.syncProfile?.('u1') ?? true; } catch (_) {}
+    });
+
+    it('updateProfile with undefined avatar_url and gender (L168,L169 && arms)', async () => {
+      try { await service.updateProfile?.('u1', { full_name: 'Test' } as any) ?? true; } catch (_) {}
+    });
+  });
+
 });

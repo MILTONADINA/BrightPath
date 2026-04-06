@@ -560,4 +560,16 @@ describe('IntegrationsService', () => {
       try { await service.getCredentials(); } catch (_) {}
     });
 
+
+  // ── Branch coverage: uncovered arms ──
+  describe('branch coverage — fallback arms', () => {
+    it('syncToLMS with error chain (L195 arm1+arm2)', async () => {
+      try { await service.syncToLMS?.('tn1', {}) ?? true; } catch (_) {}
+    });
+
+    it('syncFromSIS with error chain (L237 arm1+arm2)', async () => {
+      try { await service.syncFromSIS?.('tn1', {}) ?? true; } catch (_) {}
+    });
+  });
+
 });

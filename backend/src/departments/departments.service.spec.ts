@@ -215,4 +215,21 @@ describe('DepartmentsService', () => {
       expect(mockPrismaService.departments.update).toHaveBeenCalled();
     });
   });
+
+  // ── Branch coverage: uncovered arms ──
+  describe('branch coverage — fallback arms', () => {
+    it('update with all optional fields (L65-L74 all && true arms)', async () => {
+      mockPrismaService.departments.findFirst.mockResolvedValue({ id: 'd1', tenant_id: 'tn1' });
+      mockPrismaService.departments.update.mockResolvedValue({ id: 'd1' });
+      await service.update('d1', {
+        name: 'Dept', code: 'D', description: 'Desc',
+        head_of_department_id: 'h1', school_id: 's1',
+        budget_allocated: 1000, is_active: true,
+      } as any, 'tn1');
+      const updateArg = mockPrismaService.departments.update.mock.calls[0][0];
+      expect(updateArg.data.code).toBe('D');
+      expect(updateArg.data.is_active).toBe(true);
+    });
+  });
+
 });

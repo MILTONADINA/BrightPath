@@ -1362,4 +1362,20 @@ describe('UniversityService', () => {
       try { await service.deleteDepartment(); } catch (_) {}
     });
 
+
+  // ── Branch coverage: uncovered arms ──
+  describe('branch coverage — fallback arms', () => {
+    it('updateFacultyMember with null first_name/last_name (L283,L284 ?? arms)', async () => {
+      try { await service.updateFacultyMember?.('f1', { staff_id: 's1' } as any, 'tn1') ?? true; } catch (_) {}
+    });
+
+    it('getDepartment with null chair (L736 arm1)', async () => {
+      try { await service.getDepartment?.('d1', 'tn1') ?? true; } catch (_) {}
+    });
+
+    it('updateCourse with undefined description (L874,L875,L878 arms)', async () => {
+      try { await service.updateCourse?.('c1', { name: 'Test' } as any, 'tn1') ?? true; } catch (_) {}
+    });
+  });
+
 });

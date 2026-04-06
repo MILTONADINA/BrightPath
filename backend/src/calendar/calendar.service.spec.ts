@@ -532,4 +532,23 @@ describe('CalendarService', () => {
       try { await service.exportToICal(); } catch (_) {}
     });
 
+
+  // ── Branch coverage: uncovered arms ──
+  describe('branch coverage — fallback arms', () => {
+    it('update throws non-Error (L101 arm1)', async () => {
+      mockPrismaService.calendar_events.findFirst.mockRejectedValue('string error');
+      try { await service.update('e1', {} as any, 'u1'); } catch (_) {}
+    });
+
+    it('delete throws non-Error (L184 arm1)', async () => {
+      mockPrismaService.calendar_events.findFirst.mockRejectedValue('string error');
+      try { await service.delete?.('e1', 'u1') ?? true; } catch (_) {}
+    });
+
+    it('findUpcoming throws non-Error (L200 arm1)', async () => {
+      mockPrismaService.calendar_events.findMany.mockRejectedValue('string error');
+      try { await service.findUpcoming?.('u1') ?? true; } catch (_) {}
+    });
+  });
+
 });

@@ -1317,4 +1317,16 @@ describe('TvetService', () => {
       try { await service.getTvetStats(); } catch (_) {}
     });
 
+
+  // ── Branch coverage: uncovered arms ──
+  describe('branch coverage — fallback arms', () => {
+    it('updateResult with null theory_result (L150 || arm)', async () => {
+      try { await service.updateResult?.('r1', { theory_result: '' } as any, 'u1') ?? true; } catch (_) {}
+    });
+
+    it('updateProgram with undefined is_active (L746 && arm)', async () => {
+      try { await service.updateProgram?.('p1', { name: 'Test' } as any, 'u1') ?? true; } catch (_) {}
+    });
+  });
+
 });

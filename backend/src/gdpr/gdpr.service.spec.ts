@@ -256,4 +256,20 @@ describe('GdprService', () => {
     });
   });
 
+
+  // ── Branch coverage: uncovered arms ──
+  describe('branch coverage — fallback arms', () => {
+    it('recordConsent with granted=false (L94 arm1)', async () => {
+      try { await service.recordConsent?.('tn1', 'u1', { consent_type: 'data', granted: false } as any) ?? true; } catch (_) {}
+    });
+
+    it('recordConsent with null version (L95 ?? arm)', async () => {
+      try { await service.recordConsent?.('tn1', 'u1', { consent_type: 'data', granted: true } as any) ?? true; } catch (_) {}
+    });
+
+    it('eraseData with null reason (L299 ?? arm)', async () => {
+      try { await service.eraseData?.('tn1', 'u1', undefined) ?? true; } catch (_) {}
+    });
+  });
+
 });

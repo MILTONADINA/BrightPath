@@ -147,4 +147,105 @@ describe('ParentsController', () => {
       expect(mockParentsService.grantConsent).toHaveBeenCalledWith('tenant-1', 'parent-1', 'student-1', 'medical', true);
     });
   });
+
+  // =========================================================================
+  // Branch coverage — req.user?.sub ?? '' and req.user?.tenant_id ?? ''
+  // =========================================================================
+  describe('branch coverage — req.user undefined', () => {
+    const reqNoUser = () => ({}) as any;
+
+    it('getChildren with undefined req.user (sub and tenant_id fall back)', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
+      mockParentsService.getParentChildren.mockResolvedValue([]);
+      await controller.getChildren(reqNoUser(), 'parent-1');
+      expect(mockParentsService.getParentChildren).toHaveBeenCalledWith('', 'parent-1');
+    });
+
+    it('getLinkedStudents with undefined req.user', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
+      mockParentsService.getParentLinkedStudents.mockResolvedValue([]);
+      await controller.getLinkedStudents(reqNoUser(), 'parent-1');
+      expect(mockParentsService.getParentLinkedStudents).toHaveBeenCalledWith('', 'parent-1');
+    });
+
+    it('getActiveChildren with undefined req.user', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
+      mockParentsService.getParentChildrenActive.mockResolvedValue([]);
+      await controller.getActiveChildren(reqNoUser(), 'parent-1');
+      expect(mockParentsService.getParentChildrenActive).toHaveBeenCalledWith('', 'parent-1');
+    });
+
+    it('getConsents with undefined req.user', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
+      mockParentsService.getParentalConsents.mockResolvedValue([]);
+      await controller.getConsents(reqNoUser(), 'parent-1');
+      expect(mockParentsService.getParentalConsents).toHaveBeenCalledWith('', 'parent-1');
+    });
+
+    it('respondToConsent with undefined req.user', async () => {
+      mockParentsService.respondToConsent.mockResolvedValue({});
+      await controller.respondToConsent(reqNoUser(), 'c1', { response: 'approved' } as any);
+      expect(mockParentsService.respondToConsent).toHaveBeenCalledWith('', 'c1', 'approved');
+    });
+
+    it('getConsentRecords with undefined req.user', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
+      mockParentsService.getConsentRecords.mockResolvedValue([]);
+      await controller.getConsentRecords(reqNoUser(), 'parent-1');
+      expect(mockParentsService.getConsentRecords).toHaveBeenCalledWith('', 'parent-1');
+    });
+
+    it('grantConsent with undefined req.user', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
+      mockParentsService.grantConsent.mockResolvedValue({});
+      await controller.grantConsent(reqNoUser(), 'parent-1', {
+        studentId: 's1', consentType: 'medical', granted: true,
+      } as any);
+      expect(mockParentsService.grantConsent).toHaveBeenCalledWith('', 'parent-1', 's1', 'medical', true);
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — validateParentAccess: parent accessing own data (no throw)
+  // =========================================================================
+  describe('branch coverage — validateParentAccess parent accessing own data', () => {
+    it('should allow parent to access their own data', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'parent' }]);
+      mockParentsService.getParentChildren.mockResolvedValue([{ id: 'child-1' }]);
+      const req = { user: { sub: 'parent-1', tenant_id: 'tenant-1' } } as any;
+
+      const result = await controller.getChildren(req, 'parent-1');
+      expect(result).toEqual([{ id: 'child-1' }]);
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — validateParentAccess: no roles returned
+  // =========================================================================
+  describe('branch coverage — validateParentAccess with no roles', () => {
+    it('should throw ForbiddenException when user has no roles and accesses another parent', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+
+      await expect(controller.getChildren(req, 'parent-2')).rejects.toThrow('Parents can only access their own data');
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — ADMIN_BYPASS_ROLES coverage
+  // =========================================================================
+  describe('branch coverage — various admin bypass roles', () => {
+    const adminRoles = ['platform_admin', 'owner', 'admin', 'school_admin', 'principal'];
+
+    for (const role of adminRoles) {
+      it(`should allow ${role} to access another parent's data`, async () => {
+        mockPrisma.$queryRaw.mockResolvedValue([{ role }]);
+        mockParentsService.getParentChildren.mockResolvedValue([]);
+        const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+
+        await controller.getChildren(req, 'parent-2');
+        expect(mockParentsService.getParentChildren).toHaveBeenCalledWith('tenant-1', 'parent-2');
+      });
+    }
+  });
 });

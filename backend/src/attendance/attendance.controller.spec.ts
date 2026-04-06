@@ -304,4 +304,172 @@ describe('AttendanceController', () => {
       expect(getSvc().getTrends).toHaveBeenCalledWith('u1', 7);
     });
   });
+
+  // =========================================================================
+  // Branch coverage — req.user?.tenant_id ?? '' with undefined user
+  // =========================================================================
+  const reqNoUser = () => ({}) as any;
+
+  describe('branch coverage — upsertEntry tenant fallback', () => {
+    it('should fall back to empty string when tenant_id missing', () => {
+      getSvc().upsertEntry = jest.fn().mockResolvedValue({});
+      controller.upsertEntry({} as any, noTenantReq());
+      expect(getSvc().upsertEntry).toHaveBeenCalledWith({}, '');
+    });
+
+    it('should fall back to empty string when req.user is undefined', () => {
+      getSvc().upsertEntry = jest.fn().mockResolvedValue({});
+      controller.upsertEntry({} as any, reqNoUser());
+      expect(getSvc().upsertEntry).toHaveBeenCalledWith({}, '');
+    });
+  });
+
+  describe('branch coverage — bulkUpsertEntries tenant fallback', () => {
+    it('should fall back to empty string when tenant_id missing', () => {
+      getSvc().bulkUpsertEntries = jest.fn().mockResolvedValue({});
+      controller.bulkUpsertEntries([] as any, noTenantReq());
+      expect(getSvc().bulkUpsertEntries).toHaveBeenCalledWith([], '');
+    });
+
+    it('should fall back to empty string when req.user undefined', () => {
+      getSvc().bulkUpsertEntries = jest.fn().mockResolvedValue({});
+      controller.bulkUpsertEntries([] as any, reqNoUser());
+      expect(getSvc().bulkUpsertEntries).toHaveBeenCalledWith([], '');
+    });
+  });
+
+  describe('branch coverage — findAllRecords date ternaries', () => {
+    it('should parse all dates when provided', () => {
+      getSvc().findAllRecords = jest.fn().mockResolvedValue([]);
+      controller.findAllRecords(
+        { user: { sub: 'u1' } } as any,
+        { class_id: 'c1', date: '2024-01-01', startDate: '2024-01-01', endDate: '2024-12-31' } as any,
+        { page: 2, limit: 10 } as any,
+      );
+      expect(getSvc().findAllRecords).toHaveBeenCalledWith('u1', 'c1', expect.any(Date), expect.any(Date), expect.any(Date), 2, 10);
+    });
+
+    it('should pass undefined dates when not provided', () => {
+      getSvc().findAllRecords = jest.fn().mockResolvedValue([]);
+      controller.findAllRecords(
+        { user: { sub: 'u1' } } as any,
+        {} as any,
+        {} as any,
+      );
+      expect(getSvc().findAllRecords).toHaveBeenCalledWith('u1', undefined, undefined, undefined, undefined, 1, 25);
+    });
+
+    it('should default pagination when null', () => {
+      getSvc().findAllRecords = jest.fn().mockResolvedValue([]);
+      controller.findAllRecords(
+        { user: { sub: 'u1' } } as any,
+        {} as any,
+        { page: null, limit: null } as any,
+      );
+      expect(getSvc().findAllRecords).toHaveBeenCalledWith('u1', undefined, undefined, undefined, undefined, 1, 25);
+    });
+  });
+
+  describe('branch coverage — findOneRecord tenant fallback', () => {
+    it('should fall back to empty string', () => {
+      getSvc().findOneRecord = jest.fn().mockResolvedValue({});
+      controller.findOneRecord('r1', noTenantReq());
+      expect(getSvc().findOneRecord).toHaveBeenCalledWith('r1', '');
+    });
+
+    it('should pass tenant_id when present', () => {
+      getSvc().findOneRecord = jest.fn().mockResolvedValue({});
+      controller.findOneRecord('r1', req);
+      expect(getSvc().findOneRecord).toHaveBeenCalledWith('r1', 't1');
+    });
+  });
+
+  describe('branch coverage — updateRecord tenant fallback', () => {
+    it('should fall back to empty string', () => {
+      getSvc().updateRecord = jest.fn().mockResolvedValue({});
+      controller.updateRecord('r1', {} as any, noTenantReq());
+      expect(getSvc().updateRecord).toHaveBeenCalledWith('r1', {}, '');
+    });
+  });
+
+  describe('branch coverage — removeRecord tenant fallback', () => {
+    it('should fall back to empty string', () => {
+      getSvc().removeRecord = jest.fn().mockResolvedValue({});
+      controller.removeRecord('r1', noTenantReq());
+      expect(getSvc().removeRecord).toHaveBeenCalledWith('r1', '');
+    });
+  });
+
+  describe('branch coverage — getStudentStats date ternaries', () => {
+    it('should parse dates when provided', () => {
+      getSvc().getStudentStats = jest.fn().mockResolvedValue({});
+      controller.getStudentStats(
+        { user: { sub: 'u1' } } as any,
+        'stu1',
+        { startDate: '2024-01-01', endDate: '2024-12-31' } as any,
+      );
+      expect(getSvc().getStudentStats).toHaveBeenCalledWith('u1', 'stu1', expect.any(Date), expect.any(Date));
+    });
+
+    it('should pass undefined dates when not provided', () => {
+      getSvc().getStudentStats = jest.fn().mockResolvedValue({});
+      controller.getStudentStats(
+        { user: { sub: 'u1' } } as any,
+        'stu1',
+        {} as any,
+      );
+      expect(getSvc().getStudentStats).toHaveBeenCalledWith('u1', 'stu1', undefined, undefined);
+    });
+  });
+
+  describe('branch coverage — getClassStats date ternary', () => {
+    it('should parse date when provided', () => {
+      getSvc().getClassStats = jest.fn().mockResolvedValue({});
+      controller.getClassStats(
+        { user: { sub: 'u1' } } as any,
+        'c1',
+        { date: '2024-01-01' } as any,
+      );
+      expect(getSvc().getClassStats).toHaveBeenCalledWith('u1', 'c1', expect.any(Date));
+    });
+
+    it('should pass undefined when date not provided', () => {
+      getSvc().getClassStats = jest.fn().mockResolvedValue({});
+      controller.getClassStats(
+        { user: { sub: 'u1' } } as any,
+        'c1',
+        {} as any,
+      );
+      expect(getSvc().getClassStats).toHaveBeenCalledWith('u1', 'c1', undefined);
+    });
+  });
+
+  describe('branch coverage — getSchoolStats date ternary', () => {
+    it('should parse date when provided', () => {
+      getSvc().getSchoolStats = jest.fn().mockResolvedValue({});
+      controller.getSchoolStats(
+        { user: { sub: 'u1' } } as any,
+        { date: '2024-01-01' } as any,
+      );
+      expect(getSvc().getSchoolStats).toHaveBeenCalledWith('u1', expect.any(Date));
+    });
+
+    it('should pass undefined when date not provided', () => {
+      getSvc().getSchoolStats = jest.fn().mockResolvedValue({});
+      controller.getSchoolStats(
+        { user: { sub: 'u1' } } as any,
+        {} as any,
+      );
+      expect(getSvc().getSchoolStats).toHaveBeenCalledWith('u1', undefined);
+    });
+  });
+
+  describe('branch coverage — getTrends days ternary', () => {
+    it('should parse days=0 as 0 (string "0" is truthy so parseInt runs)', async () => {
+      getSvc().getTrends = jest.fn().mockResolvedValue([]);
+      await controller.getTrends({ user: { sub: 'u1' } } as any, { days: '0' } as any);
+      // '0' is a truthy string, so parseInt('0') = 0 is used
+      expect(getSvc().getTrends).toHaveBeenCalledWith('u1', 0);
+    });
+  });
 });

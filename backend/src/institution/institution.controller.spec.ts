@@ -521,16 +521,18 @@ describe('InstitutionController', () => {
     });
   });
 
-  // ========== Error propagation ==========
+  // ========== Error propagation (sync) ==========
   describe('error propagation', () => {
-    it('should propagate errors from pre-primary service', async () => {
-      mockPrePrimaryService.findAll.mockRejectedValue(new Error('DB error'));
-      await expect(controller.getPrePrimaryAssessments(mockReq())).rejects.toThrow('DB error');
+    it('should propagate errors from pre-primary service', () => {
+      const err = new Error('DB error');
+      mockPrePrimaryService.findAll.mockImplementationOnce(() => { throw err; });
+      expect(() => controller.getPrePrimaryAssessments(mockReq())).toThrow(err);
     });
 
-    it('should propagate errors from secondary service', async () => {
-      mockSecondaryService.getFormStreams.mockRejectedValue(new Error('Unauthorized'));
-      await expect(controller.getFormStreams(mockReq())).rejects.toThrow('Unauthorized');
+    it('should propagate errors from secondary service', () => {
+      const err = new Error('Unauthorized');
+      mockSecondaryService.getFormStreams.mockImplementationOnce(() => { throw err; });
+      expect(() => controller.getFormStreams(mockReq())).toThrow(err);
     });
   });
 
@@ -668,6 +670,170 @@ describe('InstitutionController', () => {
     it('getStudentSubjectRegistrations without studentId', () => {
       controller.getStudentSubjectRegistrations(mockReq());
       expect(mockSecondaryService.getStudentSubjectRegistrations).toHaveBeenCalledWith('user-1', undefined);
+    });
+  });
+
+  // ========== BOTH-BRANCH COVERAGE for optional params ==========
+  describe('both-branch coverage for optional query params', () => {
+    // ── Pre-Primary: getPrePrimaryAssessments with and without studentId ──
+    it('getPrePrimaryAssessments with studentId', () => {
+      controller.getPrePrimaryAssessments(mockReq(), 'stu-1');
+      expect(mockPrePrimaryService.findAll).toHaveBeenCalledWith('user-1', 'stu-1');
+    });
+
+    it('getPrePrimaryAssessments without studentId', () => {
+      controller.getPrePrimaryAssessments(mockReq());
+      expect(mockPrePrimaryService.findAll).toHaveBeenCalledWith('user-1', undefined);
+    });
+
+    // ── getDevelopmentalMilestones: with and without domain ──
+    it('getDevelopmentalMilestones with domain', () => {
+      controller.getDevelopmentalMilestones(mockReq(), 'cognitive');
+      expect(mockPrePrimaryService.getMilestones).toHaveBeenCalledWith('user-1', 'cognitive');
+    });
+
+    it('getDevelopmentalMilestones without domain', () => {
+      controller.getDevelopmentalMilestones(mockReq());
+      expect(mockPrePrimaryService.getMilestones).toHaveBeenCalledWith('user-1', undefined);
+    });
+
+    // ── getDailyActivityReports: with and without studentId/date ──
+    it('getDailyActivityReports with studentId and date', () => {
+      controller.getDailyActivityReports(mockReq(), 'stu-1', '2026-01-15');
+      expect(mockPrePrimaryService.getDailyReports).toHaveBeenCalledWith('user-1', 'stu-1', '2026-01-15');
+    });
+
+    it('getDailyActivityReports without studentId or date', () => {
+      controller.getDailyActivityReports(mockReq());
+      expect(mockPrePrimaryService.getDailyReports).toHaveBeenCalledWith('user-1', undefined, undefined);
+    });
+
+    // ── getToiletTrainingLogs: with and without startDate/endDate ──
+    it('getToiletTrainingLogs with dates', () => {
+      controller.getToiletTrainingLogs(mockReq(), 'stu-1', '2026-01-01', '2026-12-31');
+      expect(mockPrePrimaryService.getToiletLogs).toHaveBeenCalledWith('user-1', 'stu-1', '2026-01-01', '2026-12-31');
+    });
+
+    it('getToiletTrainingLogs without dates', () => {
+      controller.getToiletTrainingLogs(mockReq(), 'stu-1');
+      expect(mockPrePrimaryService.getToiletLogs).toHaveBeenCalledWith('user-1', 'stu-1', undefined, undefined);
+    });
+
+    // ── Primary: getKCPEModules with and without subject ──
+    it('getKCPEModules with subject', () => {
+      controller.getKCPEModules(mockReq(), 'mathematics');
+      expect(mockPrimaryService.findAllModules).toHaveBeenCalledWith('user-1', 'mathematics');
+    });
+
+    it('getKCPEModules without subject', () => {
+      controller.getKCPEModules(mockReq());
+      expect(mockPrimaryService.findAllModules).toHaveBeenCalledWith('user-1', undefined);
+    });
+
+    // ── getKCPEProgress: with and without studentId ──
+    it('getKCPEProgress with studentId', () => {
+      controller.getKCPEProgress(mockReq(), 'stu-1');
+      expect(mockPrimaryService.getProgress).toHaveBeenCalledWith('user-1', 'stu-1');
+    });
+
+    it('getKCPEProgress without studentId', () => {
+      controller.getKCPEProgress(mockReq());
+      expect(mockPrimaryService.getProgress).toHaveBeenCalledWith('user-1', undefined);
+    });
+
+    // ── getReadingLevels: with and without classId ──
+    it('getReadingLevels with classId', () => {
+      controller.getReadingLevels(mockReq(), 'cls-1');
+      expect(mockPrimaryService.getReadingLevels).toHaveBeenCalledWith('user-1', 'cls-1');
+    });
+
+    it('getReadingLevels without classId', () => {
+      controller.getReadingLevels(mockReq());
+      expect(mockPrimaryService.getReadingLevels).toHaveBeenCalledWith('user-1', undefined);
+    });
+
+    // ── JSS: getJSSAssessments with and without subject ──
+    it('getJSSAssessments with subject', () => {
+      controller.getJSSAssessments(mockReq(), 'science');
+      expect(mockJssService.findAllAssessments).toHaveBeenCalledWith('user-1', 'science');
+    });
+
+    it('getJSSAssessments without subject', () => {
+      controller.getJSSAssessments(mockReq());
+      expect(mockJssService.findAllAssessments).toHaveBeenCalledWith('user-1', undefined);
+    });
+
+    // ── getJSSScores: with and without assessmentId/studentId ──
+    it('getJSSScores with both params', () => {
+      controller.getJSSScores(mockReq(), 'assess-1', 'stu-1');
+      expect(mockJssService.getScores).toHaveBeenCalledWith('user-1', 'assess-1', 'stu-1');
+    });
+
+    it('getJSSScores without params', () => {
+      controller.getJSSScores(mockReq());
+      expect(mockJssService.getScores).toHaveBeenCalledWith('user-1', undefined, undefined);
+    });
+
+    // ── getCareerActivities: with and without category ──
+    it('getCareerActivities with category', () => {
+      controller.getCareerActivities(mockReq(), 'engineering');
+      expect(mockJssService.findAllCareerActivities).toHaveBeenCalledWith('user-1', 'engineering');
+    });
+
+    it('getCareerActivities without category', () => {
+      controller.getCareerActivities(mockReq());
+      expect(mockJssService.findAllCareerActivities).toHaveBeenCalledWith('user-1', undefined);
+    });
+
+    // ── getCareerInterests: with and without studentId ──
+    it('getCareerInterests with studentId', () => {
+      controller.getCareerInterests(mockReq(), 'stu-1');
+      expect(mockJssService.getCareerInterests).toHaveBeenCalledWith('user-1', 'stu-1');
+    });
+
+    it('getCareerInterests without studentId', () => {
+      controller.getCareerInterests(mockReq());
+      expect(mockJssService.getCareerInterests).toHaveBeenCalledWith('user-1', undefined);
+    });
+
+    // ── getStudentClubs: with and without category ──
+    it('getStudentClubs with category', () => {
+      controller.getStudentClubs(mockReq(), 'sports');
+      expect(mockJssService.getClubs).toHaveBeenCalledWith('user-1', 'sports');
+    });
+
+    it('getStudentClubs without category', () => {
+      controller.getStudentClubs(mockReq());
+      expect(mockJssService.getClubs).toHaveBeenCalledWith('user-1', undefined);
+    });
+
+    // ── getClubMemberships: with and without clubId/studentId ──
+    it('getClubMemberships with both', () => {
+      controller.getClubMemberships(mockReq(), 'club-1', 'stu-1');
+      expect(mockJssService.getClubMemberships).toHaveBeenCalledWith('user-1', 'club-1', 'stu-1');
+    });
+
+    it('getClubMemberships without params', () => {
+      controller.getClubMemberships(mockReq());
+      expect(mockJssService.getClubMemberships).toHaveBeenCalledWith('user-1', undefined, undefined);
+    });
+
+    // ── getFormRankings: with partial params ──
+    it('getFormRankings with only form and stream', () => {
+      controller.getFormRankings(mockReq(), undefined, undefined, 2, 'B');
+      expect(mockSecondaryService.getFormRankings).toHaveBeenCalledWith('user-1', 2, 'B', undefined, undefined);
+    });
+
+    // ── getUniversityApplications: with only status ──
+    it('getUniversityApplications with only status', () => {
+      controller.getUniversityApplications(mockReq(), undefined, 'accepted');
+      expect(mockSecondaryService.getUniversityApplications).toHaveBeenCalledWith('user-1', undefined, 'accepted');
+    });
+
+    // ── getStudentSubjectRegistrations: with studentId ──
+    it('getStudentSubjectRegistrations with studentId', () => {
+      controller.getStudentSubjectRegistrations(mockReq(), 'stu-1');
+      expect(mockSecondaryService.getStudentSubjectRegistrations).toHaveBeenCalledWith('user-1', 'stu-1');
     });
   });
 });

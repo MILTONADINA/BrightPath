@@ -394,4 +394,142 @@ describe('ExamsController', () => {
       expect(mockExamsService.generatePdfReport).toHaveBeenCalledWith('', 't1', 'c1', 'co1');
     });
   });
+
+  // =========================================================================
+  // Branch coverage — req.user entirely undefined (?. chain)
+  // =========================================================================
+  describe('branch coverage — req.user undefined', () => {
+    const reqNoUser = () => ({}) as any;
+
+    it('createSession with undefined req.user falls back to empty sub', () => {
+      mockExamsService.createSession.mockResolvedValue({});
+      controller.createSession({} as any, reqNoUser());
+      expect(mockExamsService.createSession).toHaveBeenCalledWith({}, '');
+    });
+
+    it('findAllSessions with undefined req.user', () => {
+      mockExamsService.findAllSessions.mockResolvedValue([]);
+      controller.findAllSessions(reqNoUser(), {} as any);
+      expect(mockExamsService.findAllSessions).toHaveBeenCalledWith('', undefined);
+    });
+
+    it('findOneSession with undefined req.user', () => {
+      mockExamsService.findOneSession.mockResolvedValue({});
+      controller.findOneSession('s1', reqNoUser());
+      expect(mockExamsService.findOneSession).toHaveBeenCalledWith('s1', '');
+    });
+
+    it('updateSession with undefined req.user', () => {
+      mockExamsService.updateSession.mockResolvedValue({});
+      controller.updateSession('s1', {} as any, reqNoUser());
+      expect(mockExamsService.updateSession).toHaveBeenCalledWith('s1', '', {});
+    });
+
+    it('getStatistics with undefined req.user', () => {
+      mockExamsService.getStatistics.mockResolvedValue({});
+      controller.getStatistics('s1', reqNoUser());
+      expect(mockExamsService.getStatistics).toHaveBeenCalledWith('s1', '');
+    });
+
+    it('createTimetableEntry with undefined req.user', () => {
+      mockExamsService.createTimetableEntry.mockResolvedValue({});
+      controller.createTimetableEntry({} as any, reqNoUser());
+      expect(mockExamsService.createTimetableEntry).toHaveBeenCalledWith({}, '');
+    });
+
+    it('getTimetable with undefined req.user', () => {
+      mockExamsService.getTimetable.mockResolvedValue([]);
+      controller.getTimetable('s1', reqNoUser());
+      expect(mockExamsService.getTimetable).toHaveBeenCalledWith('s1', '');
+    });
+
+    it('getSeating with undefined req.user', () => {
+      mockExamsService.getSeating.mockResolvedValue([]);
+      controller.getSeating('tt1', reqNoUser());
+      expect(mockExamsService.getSeating).toHaveBeenCalledWith('tt1', '');
+    });
+
+    it('getStudentSeating with undefined req.user', () => {
+      mockExamsService.getStudentSeating.mockResolvedValue({});
+      controller.getStudentSeating('stu1', 'es1', reqNoUser());
+      expect(mockExamsService.getStudentSeating).toHaveBeenCalledWith('stu1', 'es1', '');
+    });
+
+    it('assignInvigilator with undefined req.user', () => {
+      mockExamsService.assignInvigilator.mockResolvedValue({});
+      controller.assignInvigilator({ staff_id: 's1' } as any, reqNoUser());
+      expect(mockExamsService.assignInvigilator).toHaveBeenCalledWith(expect.objectContaining({ tenant_id: '' }));
+    });
+
+    it('getInvigilatorAssignments with undefined req.user', () => {
+      mockExamsService.getInvigilatorAssignments.mockResolvedValue([]);
+      controller.getInvigilatorAssignments('tt1', reqNoUser());
+      expect(mockExamsService.getInvigilatorAssignments).toHaveBeenCalledWith('tt1', '');
+    });
+
+    it('getStaffSchedule with undefined req.user', () => {
+      mockExamsService.getStaffSchedule.mockResolvedValue([]);
+      controller.getStaffSchedule('staff1', 'es1', reqNoUser());
+      expect(mockExamsService.getStaffSchedule).toHaveBeenCalledWith('staff1', 'es1', '');
+    });
+
+    it('getTerms with undefined req.user', () => {
+      mockExamsService.getTerms.mockResolvedValue([]);
+      controller.getTerms(reqNoUser());
+      expect(mockExamsService.getTerms).toHaveBeenCalledWith('');
+    });
+
+    it('getClasses with undefined req.user', () => {
+      mockExamsService.getClasses.mockResolvedValue([]);
+      controller.getClasses(reqNoUser());
+      expect(mockExamsService.getClasses).toHaveBeenCalledWith('');
+    });
+
+    it('getSubjects with undefined req.user', () => {
+      mockExamsService.getSubjects.mockResolvedValue([]);
+      controller.getSubjects(reqNoUser());
+      expect(mockExamsService.getSubjects).toHaveBeenCalledWith('');
+    });
+
+    it('getClassSections with undefined req.user', () => {
+      mockExamsService.getClassSections.mockResolvedValue([]);
+      controller.getClassSections(reqNoUser());
+      expect(mockExamsService.getClassSections).toHaveBeenCalledWith('');
+    });
+
+    it('getGradeCompleteness with undefined req.user', () => {
+      mockExamsService.getGradeCompleteness.mockResolvedValue({});
+      controller.getGradeCompleteness(reqNoUser(), { term_id: 't1' } as any);
+      expect(mockExamsService.getGradeCompleteness).toHaveBeenCalledWith('', 't1');
+    });
+
+    it('getMissingGrades with undefined req.user', () => {
+      mockExamsService.getMissingGrades.mockResolvedValue([]);
+      controller.getMissingGrades(reqNoUser(), { assessment_id: 'a1', subject_id: 's1', class_section_id: 'cs1' } as any);
+      expect(mockExamsService.getMissingGrades).toHaveBeenCalledWith('', 'a1', 's1', 'cs1');
+    });
+
+    it('getExamReportStats with undefined req.user', () => {
+      mockExamsService.getExamReportStats.mockResolvedValue({});
+      controller.getExamReportStats(reqNoUser(), { term_id: 't1', class_id: 'c1', subject_id: 's1' } as any);
+      expect(mockExamsService.getExamReportStats).toHaveBeenCalledWith('', 't1', 'c1', 's1');
+    });
+
+    it('generatePdfReport with undefined req.user', () => {
+      mockExamsService.generatePdfReport.mockResolvedValue({});
+      controller.generatePdfReport(reqNoUser(), { term_id: 't1', class_id: 'c1', course_id: 'co1' } as any);
+      expect(mockExamsService.generatePdfReport).toHaveBeenCalledWith('', 't1', 'c1', 'co1');
+    });
+  });
+
+  // =========================================================================
+  // Branch coverage — createSession sub ?? truthy path
+  // =========================================================================
+  describe('branch coverage — createSession with truthy sub', () => {
+    it('should use req.user.sub when present', () => {
+      mockExamsService.createSession.mockResolvedValue({});
+      controller.createSession({} as any, mockReq);
+      expect(mockExamsService.createSession).toHaveBeenCalledWith({}, 'user-1');
+    });
+  });
 });

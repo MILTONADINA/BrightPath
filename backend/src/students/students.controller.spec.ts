@@ -271,4 +271,89 @@ describe('StudentsController', () => {
       ).rejects.toThrow('Too many records');
     });
   });
+
+  // =========================================================================
+  // BRANCH COVERAGE — null/undefined tenant_id (?? '' falsy paths)
+  // =========================================================================
+  const noTenantReq = { user: { sub: 'u1' } } as any;
+
+  describe('branch: getCertificates with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockStudentsService.getCertificates.mockResolvedValue([]);
+      await controller.getCertificates('s1', noTenantReq);
+      expect(mockStudentsService.getCertificates).toHaveBeenCalledWith('s1', '');
+    });
+  });
+
+  describe('branch: getAchievements with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockStudentsService.getAchievements.mockResolvedValue([]);
+      await controller.getAchievements('s1', noTenantReq);
+      expect(mockStudentsService.getAchievements).toHaveBeenCalledWith('s1', '');
+    });
+  });
+
+  describe('branch: getCounselingSessions with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockStudentsService.getCounselingSessions.mockResolvedValue([]);
+      await controller.getCounselingSessions(noTenantReq);
+      expect(mockStudentsService.getCounselingSessions).toHaveBeenCalledWith('', undefined, undefined);
+    });
+  });
+
+  describe('branch: getCounselingSessions with filters', () => {
+    it('should pass studentId and counselorId', async () => {
+      mockStudentsService.getCounselingSessions.mockResolvedValue([]);
+      await controller.getCounselingSessions({ user: { tenant_id: 't1' } } as any, 's1', 'c1');
+      expect(mockStudentsService.getCounselingSessions).toHaveBeenCalledWith('t1', 's1', 'c1');
+    });
+  });
+
+  describe('branch: getCoursesCount with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockStudentsService.getCoursesCount.mockResolvedValue(0);
+      await controller.getCoursesCount('s1', noTenantReq);
+      expect(mockStudentsService.getCoursesCount).toHaveBeenCalledWith('s1', '');
+    });
+  });
+
+  describe('branch: getByProfile with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockStudentsService.getByProfile.mockResolvedValue(null);
+      await controller.getByProfile('p1', noTenantReq);
+      expect(mockStudentsService.getByProfile).toHaveBeenCalledWith('p1', '');
+    });
+  });
+
+  describe('branch: getByProfileWithEnrollments with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockStudentsService.getByProfileWithEnrollments.mockResolvedValue(null);
+      await controller.getByProfileWithEnrollments('p1', noTenantReq);
+      expect(mockStudentsService.getByProfileWithEnrollments).toHaveBeenCalledWith('p1', '');
+    });
+  });
+
+  describe('branch: getStudentIdByProfile with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockStudentsService.getStudentIdByProfile.mockResolvedValue(null);
+      await controller.getStudentIdByProfile('p1', noTenantReq);
+      expect(mockStudentsService.getStudentIdByProfile).toHaveBeenCalledWith('p1', '');
+    });
+  });
+
+  describe('branch: bulkImportStudents with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockStudentsService.bulkImport.mockResolvedValue({ count: 0 });
+      await controller.bulkImportStudents({ students: [] } as any, noTenantReq);
+      expect(mockStudentsService.bulkImport).toHaveBeenCalledWith([], '', 'u1');
+    });
+  });
+
+  describe('branch: findAll pagination defaults', () => {
+    it('should use default page=1 limit=25', async () => {
+      mockStudentsService.findAll.mockResolvedValue({ data: [], total: 0 });
+      await controller.findAll({ user: { sub: 'u1' } } as any, {} as any);
+      expect(mockStudentsService.findAll).toHaveBeenCalledWith(expect.objectContaining({ page: 1, limit: 25 }));
+    });
+  });
 });

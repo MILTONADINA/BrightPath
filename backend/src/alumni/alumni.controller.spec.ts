@@ -402,4 +402,197 @@ describe('AlumniController', () => {
       expect(mockAlumniService.getAlumniStats).toHaveBeenCalledWith('tenant-1');
     });
   });
+
+  // =========================================================================
+  // BRANCH COVERAGE — null/undefined tenant_id (?? '' falsy paths)
+  // =========================================================================
+  const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
+
+  describe('branch: createAlumni with no tenant_id', () => {
+    it('should throw BadRequestException when tenant_id is empty', async () => {
+      // tenant_id ?? '' yields '' → if (!tenantId) throws
+      expect(() => controller.createAlumni({} as any, noTenantReq())).toThrow('Tenant ID is required');
+    });
+  });
+
+  describe('branch: findAllAlumni with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockAlumniService.findAllAlumni.mockResolvedValue([]);
+      await controller.findAllAlumni(noTenantReq());
+      expect(mockAlumniService.findAllAlumni).toHaveBeenCalledWith('', { graduationYear: undefined, search: undefined });
+    });
+  });
+
+  describe('branch: findAllAlumni with graduationYear string', () => {
+    it('should parse graduationYear to int', async () => {
+      mockAlumniService.findAllAlumni.mockResolvedValue([]);
+      await controller.findAllAlumni(mockReq(), '2020');
+      expect(mockAlumniService.findAllAlumni).toHaveBeenCalledWith('tenant-1', { graduationYear: 2020, search: undefined });
+    });
+  });
+
+  describe('branch: findAlumni with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockAlumniService.findAlumniById.mockResolvedValue(null);
+      await controller.findAlumni('a1', noTenantReq());
+      expect(mockAlumniService.findAlumniById).toHaveBeenCalledWith('a1', '');
+    });
+  });
+
+  describe('branch: updateAlumni with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockAlumniService.updateAlumni.mockResolvedValue({});
+      await controller.updateAlumni('a1', {} as any, noTenantReq());
+      expect(mockAlumniService.updateAlumni).toHaveBeenCalledWith('a1', '', {});
+    });
+  });
+
+  describe('branch: deleteAlumni with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockAlumniService.deleteAlumni.mockResolvedValue({});
+      await controller.deleteAlumni('a1', noTenantReq());
+      expect(mockAlumniService.deleteAlumni).toHaveBeenCalledWith('a1', '');
+    });
+  });
+
+  describe('branch: convertToAlumni with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockAlumniService.convertToAlumni.mockResolvedValue({});
+      await controller.convertToAlumni('s1', { graduationYear: 2024 } as any, noTenantReq());
+      expect(mockAlumniService.convertToAlumni).toHaveBeenCalledWith('s1', '', 2024);
+    });
+  });
+
+  describe('branch: addEmployment with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockAlumniService.addEmployment.mockResolvedValue({});
+      await controller.addEmployment('a1', { company: 'Corp' } as any, noTenantReq());
+      expect(mockAlumniService.addEmployment).toHaveBeenCalledWith('', expect.objectContaining({ alumni_id: 'a1' }));
+    });
+  });
+
+  describe('branch: updateEmployment with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockAlumniService.updateEmployment.mockResolvedValue({});
+      await controller.updateEmployment('e1', {} as any, noTenantReq());
+      expect(mockAlumniService.updateEmployment).toHaveBeenCalledWith('e1', '', {});
+    });
+  });
+
+  describe('branch: deleteEmployment with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockAlumniService.deleteEmployment.mockResolvedValue({});
+      await controller.deleteEmployment('e1', noTenantReq());
+      expect(mockAlumniService.deleteEmployment).toHaveBeenCalledWith('e1', '');
+    });
+  });
+
+  describe('branch: addContribution with no tenant_id', () => {
+    it('should throw BadRequestException when tenant_id is empty', async () => {
+      expect(() => controller.addContribution('a1', {} as any, noTenantReq())).toThrow('Tenant ID is required');
+    });
+  });
+
+  describe('branch: findContributions with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockAlumniService.findContributions.mockResolvedValue([]);
+      await controller.findContributions(noTenantReq());
+      expect(mockAlumniService.findContributions).toHaveBeenCalledWith('', expect.any(Object));
+    });
+  });
+
+  describe('branch: findContributions with date filters', () => {
+    it('should parse fromDate and toDate', async () => {
+      mockAlumniService.findContributions.mockResolvedValue([]);
+      await controller.findContributions(mockReq(), undefined, undefined, '2024-01-01', '2024-12-31');
+      expect(mockAlumniService.findContributions).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
+        fromDate: expect.any(Date),
+        toDate: expect.any(Date),
+      }));
+    });
+  });
+
+  describe('branch: createEvent with no tenant_id', () => {
+    it('should throw BadRequestException when tenant_id is empty', async () => {
+      expect(() => controller.createEvent({} as any, noTenantReq())).toThrow('Tenant ID is required');
+    });
+  });
+
+  describe('branch: findAllEvents with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockAlumniService.findAllEvents.mockResolvedValue([]);
+      await controller.findAllEvents(noTenantReq());
+      expect(mockAlumniService.findAllEvents).toHaveBeenCalledWith('', { upcoming: false });
+    });
+  });
+
+  describe('branch: findAllEvents upcoming=true ternary', () => {
+    it('should pass upcoming true', async () => {
+      mockAlumniService.findAllEvents.mockResolvedValue([]);
+      await controller.findAllEvents(mockReq(), 'true');
+      expect(mockAlumniService.findAllEvents).toHaveBeenCalledWith('tenant-1', { upcoming: true });
+    });
+
+    it('should pass upcoming false for non-true string', async () => {
+      mockAlumniService.findAllEvents.mockResolvedValue([]);
+      await controller.findAllEvents(mockReq(), 'false');
+      expect(mockAlumniService.findAllEvents).toHaveBeenCalledWith('tenant-1', { upcoming: false });
+    });
+  });
+
+  describe('branch: findEvent with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockAlumniService.findEventById.mockResolvedValue(null);
+      await controller.findEvent('ev1', noTenantReq());
+      expect(mockAlumniService.findEventById).toHaveBeenCalledWith('ev1', '');
+    });
+  });
+
+  describe('branch: updateEvent with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockAlumniService.updateEvent.mockResolvedValue({});
+      await controller.updateEvent('ev1', {} as any, noTenantReq());
+      expect(mockAlumniService.updateEvent).toHaveBeenCalledWith('ev1', '', {});
+    });
+  });
+
+  describe('branch: deleteEvent with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockAlumniService.deleteEvent.mockResolvedValue({});
+      await controller.deleteEvent('ev1', noTenantReq());
+      expect(mockAlumniService.deleteEvent).toHaveBeenCalledWith('ev1', '');
+    });
+  });
+
+  describe('branch: registerForEvent with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockAlumniService.registerForEvent.mockResolvedValue({});
+      await controller.registerForEvent('ev1', { alumniId: 'a1' } as any, noTenantReq());
+      expect(mockAlumniService.registerForEvent).toHaveBeenCalledWith('a1', 'ev1', '');
+    });
+  });
+
+  describe('branch: cancelRegistration with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockAlumniService.cancelEventRegistration.mockResolvedValue({});
+      await controller.cancelRegistration('r1', noTenantReq());
+      expect(mockAlumniService.cancelEventRegistration).toHaveBeenCalledWith('r1', '');
+    });
+  });
+
+  describe('branch: markAttendance with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockAlumniService.markAttendance.mockResolvedValue({});
+      await controller.markAttendance('r1', noTenantReq());
+      expect(mockAlumniService.markAttendance).toHaveBeenCalledWith('r1', '');
+    });
+  });
+
+  describe('branch: getStats with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockAlumniService.getAlumniStats.mockResolvedValue({});
+      await controller.getStats(noTenantReq());
+      expect(mockAlumniService.getAlumniStats).toHaveBeenCalledWith('');
+    });
+  });
 });

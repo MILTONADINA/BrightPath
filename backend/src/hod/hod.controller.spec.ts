@@ -240,4 +240,147 @@ describe('HodController', () => {
       );
     });
   });
+
+  // =========================================================================
+  // BRANCH COVERAGE — null/undefined tenant_id and sub (?? '' falsy paths)
+  // =========================================================================
+  const noTenantReq = () => ({ user: {} }) as any;
+  const getSvc = () => controller['hodService'] as any;
+
+  describe('branch: findMyDepartment with no tenant_id/sub', () => {
+    it('should fall back to empty strings', async () => {
+      getSvc().findHodDepartment = jest.fn().mockResolvedValue(null);
+      await controller.findMyDepartment(noTenantReq());
+      expect(getSvc().findHodDepartment).toHaveBeenCalledWith('', '');
+    });
+  });
+
+  describe('branch: findDepartment with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().findDepartmentById = jest.fn().mockResolvedValue(null);
+      await controller.findDepartment('d1', noTenantReq());
+      expect(getSvc().findDepartmentById).toHaveBeenCalledWith('d1', '');
+    });
+  });
+
+  describe('branch: getStats with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().getStats = jest.fn().mockResolvedValue({});
+      await controller.getStats('d1', noTenantReq());
+      expect(getSvc().getStats).toHaveBeenCalledWith('d1', '');
+    });
+  });
+
+  describe('branch: findDepartmentStaff with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().findDepartmentStaff = jest.fn().mockResolvedValue([]);
+      await controller.findDepartmentStaff('d1', noTenantReq());
+      expect(getSvc().findDepartmentStaff).toHaveBeenCalledWith('d1', '');
+    });
+  });
+
+  describe('branch: countDepartmentStaff with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().countDepartmentStaff = jest.fn().mockResolvedValue(0);
+      await controller.countDepartmentStaff('d1', noTenantReq());
+      expect(getSvc().countDepartmentStaff).toHaveBeenCalledWith('d1', '');
+    });
+  });
+
+  describe('branch: findDepartmentSubjects with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().findDepartmentSubjects = jest.fn().mockResolvedValue([]);
+      await controller.findDepartmentSubjects('d1', noTenantReq());
+      expect(getSvc().findDepartmentSubjects).toHaveBeenCalledWith('d1', '');
+    });
+  });
+
+  describe('branch: findDelegations with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().findDelegations = jest.fn().mockResolvedValue([]);
+      await controller.findDelegations('d1', noTenantReq());
+      expect(getSvc().findDelegations).toHaveBeenCalledWith('d1', '');
+    });
+  });
+
+  describe('branch: findActiveDelegations with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().findActiveDelegations = jest.fn().mockResolvedValue([]);
+      await controller.findActiveDelegations('d1', noTenantReq());
+      expect(getSvc().findActiveDelegations).toHaveBeenCalledWith('d1', '');
+    });
+  });
+
+  describe('branch: createDelegation with no tenant_id/sub', () => {
+    it('should fall back to empty strings', async () => {
+      getSvc().createDelegation = jest.fn().mockResolvedValue({});
+      await controller.createDelegation('d1', { delegate_id: 'del1', permission_scope: ['read'] } as any, noTenantReq());
+      expect(getSvc().createDelegation).toHaveBeenCalledWith(expect.objectContaining({
+        tenant_id: '',
+        delegator_id: '',
+        department_id: 'd1',
+      }));
+    });
+  });
+
+  describe('branch: createDelegation with date strings', () => {
+    it('should convert date strings to Date objects', async () => {
+      getSvc().createDelegation = jest.fn().mockResolvedValue({});
+      const req = { user: { tenant_id: 't1', sub: 'u1' } } as any;
+      await controller.createDelegation('d1', {
+        delegate_id: 'del1',
+        permission_scope: ['read'],
+        start_date: '2024-01-01',
+        end_date: '2024-12-31',
+        reason: 'leave',
+      } as any, req);
+      expect(getSvc().createDelegation).toHaveBeenCalledWith(expect.objectContaining({
+        start_date: expect.any(Date),
+        end_date: expect.any(Date),
+      }));
+    });
+  });
+
+  describe('branch: revokeDelegation with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().revokeDelegation = jest.fn().mockResolvedValue({});
+      await controller.revokeDelegation('del1', noTenantReq());
+      expect(getSvc().revokeDelegation).toHaveBeenCalledWith('del1', '');
+    });
+  });
+
+  describe('branch: findPendingGrades with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      getSvc().findPendingGrades = jest.fn().mockResolvedValue([]);
+      await controller.findPendingGrades('d1', noTenantReq());
+      expect(getSvc().findPendingGrades).toHaveBeenCalledWith('d1', '');
+    });
+  });
+
+  describe('branch: verifyGrades with no tenant_id/sub', () => {
+    it('should fall back to empty strings', async () => {
+      getSvc().verifyGrades = jest.fn().mockResolvedValue({});
+      await controller.verifyGrades({ gradeIds: ['g1'] } as any, noTenantReq());
+      expect(getSvc().verifyGrades).toHaveBeenCalledWith(['g1'], '', '');
+    });
+  });
+
+  describe('branch: findAnnouncements with no tenant_id/sub', () => {
+    it('should fall back to empty strings', async () => {
+      getSvc().findDepartmentAnnouncements = jest.fn().mockResolvedValue([]);
+      await controller.findAnnouncements(noTenantReq());
+      expect(getSvc().findDepartmentAnnouncements).toHaveBeenCalledWith('', '');
+    });
+  });
+
+  describe('branch: createAnnouncement with no tenant_id/sub', () => {
+    it('should fall back to empty strings', async () => {
+      getSvc().createAnnouncement = jest.fn().mockResolvedValue({});
+      await controller.createAnnouncement({ title: 'T', content: 'C', target_audience: 'all' } as any, noTenantReq());
+      expect(getSvc().createAnnouncement).toHaveBeenCalledWith(expect.objectContaining({
+        tenant_id: '',
+        author_id: '',
+      }));
+    });
+  });
 });

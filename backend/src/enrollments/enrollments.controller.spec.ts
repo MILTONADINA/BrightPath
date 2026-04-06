@@ -340,4 +340,166 @@ describe('EnrollmentsController', () => {
       expect(getSvc().delete).toHaveBeenCalledWith('tenant-1', 'e1');
     });
   });
+
+  // ========== Branch coverage: ?? falsy paths (missing tenant_id) ==========
+  describe('branch coverage — missing tenant_id triggers ?? falsy path', () => {
+    const reqNoTenant = () => ({ user: { sub: 'u1' } }) as any;
+
+    it('findAll with missing tenant_id and default pagination', async () => {
+      getSvc().findAll = jest.fn().mockResolvedValue({ data: [] });
+      await controller.findAll(reqNoTenant(), {} as any);
+      expect(getSvc().findAll).toHaveBeenCalledWith('', expect.objectContaining({ page: 1, limit: 25 }));
+    });
+
+    it('findAll with explicit pagination values', async () => {
+      getSvc().findAll = jest.fn().mockResolvedValue({ data: [] });
+      await controller.findAll(reqNoTenant(), { page: 3, limit: 50 } as any, 'cs1', 'ay1', 'active');
+      expect(getSvc().findAll).toHaveBeenCalledWith('', { classSectionId: 'cs1', academicYearId: 'ay1', status: 'active', page: 3, limit: 50 });
+    });
+
+    it('getStats with missing tenant_id and no academicYearId', async () => {
+      getSvc().getStats = jest.fn().mockResolvedValue({});
+      await controller.getStats(reqNoTenant());
+      expect(getSvc().getStats).toHaveBeenCalledWith('', undefined);
+    });
+
+    it('getStats with academicYearId', async () => {
+      getSvc().getStats = jest.fn().mockResolvedValue({});
+      await controller.getStats(reqNoTenant(), 'ay1');
+      expect(getSvc().getStats).toHaveBeenCalledWith('', 'ay1');
+    });
+
+    it('checkExisting with missing tenant_id', async () => {
+      getSvc().checkExisting = jest.fn().mockResolvedValue(null);
+      await controller.checkExisting(reqNoTenant(), 's1', 'cs1', 'ay1');
+      expect(getSvc().checkExisting).toHaveBeenCalledWith('', 's1', 'cs1', 'ay1', undefined);
+    });
+
+    it('checkExisting with optional status', async () => {
+      getSvc().checkExisting = jest.fn().mockResolvedValue(null);
+      await controller.checkExisting(reqNoTenant(), 's1', 'cs1', 'ay1', 'enrolled');
+      expect(getSvc().checkExisting).toHaveBeenCalledWith('', 's1', 'cs1', 'ay1', 'enrolled');
+    });
+
+    it('findByStudent with missing tenant_id', async () => {
+      getSvc().findByStudent = jest.fn().mockResolvedValue([]);
+      await controller.findByStudent(reqNoTenant(), 's1');
+      expect(getSvc().findByStudent).toHaveBeenCalledWith('', 's1');
+    });
+
+    it('findByStudentDetailed with missing tenant_id', async () => {
+      getSvc().findByStudentDetailed = jest.fn().mockResolvedValue([]);
+      await controller.findByStudentDetailed(reqNoTenant(), 's1');
+      expect(getSvc().findByStudentDetailed).toHaveBeenCalledWith('', 's1');
+    });
+
+    it('findByClass with missing tenant_id and no status (defaults to enrolled)', async () => {
+      getSvc().findByClass = jest.fn().mockResolvedValue([]);
+      await controller.findByClass(reqNoTenant(), 'cs1');
+      expect(getSvc().findByClass).toHaveBeenCalledWith('', 'cs1', 'enrolled');
+    });
+
+    it('findByClass with explicit status', async () => {
+      getSvc().findByClass = jest.fn().mockResolvedValue([]);
+      await controller.findByClass(reqNoTenant(), 'cs1', 'withdrawn');
+      expect(getSvc().findByClass).toHaveBeenCalledWith('', 'cs1', 'withdrawn');
+    });
+
+    it('findByClassDetailed with missing tenant_id and no status', async () => {
+      getSvc().findByClassDetailed = jest.fn().mockResolvedValue([]);
+      await controller.findByClassDetailed(reqNoTenant(), 'cs1');
+      expect(getSvc().findByClassDetailed).toHaveBeenCalledWith('', 'cs1', 'enrolled');
+    });
+
+    it('findByClassDetailed with explicit status', async () => {
+      getSvc().findByClassDetailed = jest.fn().mockResolvedValue([]);
+      await controller.findByClassDetailed(reqNoTenant(), 'cs1', 'active');
+      expect(getSvc().findByClassDetailed).toHaveBeenCalledWith('', 'cs1', 'active');
+    });
+
+    it('getClassStats with missing tenant_id', async () => {
+      getSvc().getClassStats = jest.fn().mockResolvedValue({});
+      await controller.getClassStats(reqNoTenant(), 'cs1');
+      expect(getSvc().getClassStats).toHaveBeenCalledWith('', 'cs1');
+    });
+
+    it('getActiveCount with missing tenant_id', async () => {
+      getSvc().getActiveCount = jest.fn().mockResolvedValue(0);
+      const result = await controller.getActiveCount(reqNoTenant(), 'cs1');
+      expect(getSvc().getActiveCount).toHaveBeenCalledWith('', 'cs1');
+      expect(result).toEqual({ count: 0 });
+    });
+
+    it('findOne with missing tenant_id', async () => {
+      getSvc().findOne = jest.fn().mockResolvedValue({});
+      await controller.findOne(reqNoTenant(), 'e1');
+      expect(getSvc().findOne).toHaveBeenCalledWith('', 'e1');
+    });
+
+    it('create with missing tenant_id', async () => {
+      getSvc().create = jest.fn().mockResolvedValue({});
+      await controller.create({ student_id: 's1' } as any, reqNoTenant());
+      expect(getSvc().create).toHaveBeenCalledWith(expect.objectContaining({ tenant_id: '' }));
+    });
+
+    it('bulkEnroll with missing tenant_id', async () => {
+      getSvc().bulkEnroll = jest.fn().mockResolvedValue([]);
+      await controller.bulkEnroll({ enrollments: [{ student_id: 's1' }] } as any, reqNoTenant());
+      expect(getSvc().bulkEnroll).toHaveBeenCalledWith([expect.objectContaining({ tenant_id: '' })]);
+    });
+
+    it('bulkEnrollStudents with missing tenant_id', async () => {
+      getSvc().bulkEnrollStudents = jest.fn().mockResolvedValue([]);
+      await controller.bulkEnrollStudents({ studentIds: ['s1'], classSectionId: 'cs1', gradeLevelId: 'gl1', academicYearId: 'ay1' } as any, reqNoTenant());
+      expect(getSvc().bulkEnrollStudents).toHaveBeenCalledWith(['s1'], 'cs1', 'gl1', 'ay1', '');
+    });
+
+    it('promote with missing tenant_id', async () => {
+      getSvc().promote = jest.fn().mockResolvedValue([]);
+      await controller.promote(reqNoTenant(), { fromClassSectionId: 'cs1', toClassSectionId: 'cs2', toGradeLevelId: 'gl2', academicYearId: 'ay1' } as any);
+      expect(getSvc().promote).toHaveBeenCalledWith('', 'cs1', 'cs2', 'gl2', 'ay1');
+    });
+
+    it('batchPromote with missing tenant_id', async () => {
+      getSvc().batchPromote = jest.fn().mockResolvedValue([]);
+      await controller.batchPromote(reqNoTenant(), { enrollmentIds: ['e1'], toClassSectionId: 'cs2', toGradeLevelId: 'gl2', academicYearId: 'ay1' } as any);
+      expect(getSvc().batchPromote).toHaveBeenCalledWith('', ['e1'], 'cs2', 'gl2', 'ay1');
+    });
+
+    it('batchWithdraw with missing tenant_id', async () => {
+      getSvc().batchWithdraw = jest.fn().mockResolvedValue([]);
+      await controller.batchWithdraw(reqNoTenant(), { enrollmentIds: ['e1'], reason: 'left' } as any);
+      expect(getSvc().batchWithdraw).toHaveBeenCalledWith('', ['e1'], 'left');
+    });
+
+    it('update with missing tenant_id', async () => {
+      getSvc().update = jest.fn().mockResolvedValue({});
+      await controller.update(reqNoTenant(), 'e1', { status: 'active' } as any);
+      expect(getSvc().update).toHaveBeenCalledWith('', 'e1', { status: 'active' });
+    });
+
+    it('withdraw with missing tenant_id', async () => {
+      getSvc().withdraw = jest.fn().mockResolvedValue({});
+      await controller.withdraw(reqNoTenant(), 'e1', { reason: 'left' } as any);
+      expect(getSvc().withdraw).toHaveBeenCalledWith('', 'e1', 'left');
+    });
+
+    it('transfer with missing tenant_id', async () => {
+      getSvc().transfer = jest.fn().mockResolvedValue({});
+      await controller.transfer(reqNoTenant(), 'e1', { newClassSectionId: 'cs2', newGradeLevelId: 'gl2' } as any);
+      expect(getSvc().transfer).toHaveBeenCalledWith('', 'e1', 'cs2', 'gl2');
+    });
+
+    it('complete with missing tenant_id', async () => {
+      getSvc().complete = jest.fn().mockResolvedValue({});
+      await controller.complete(reqNoTenant(), 'e1');
+      expect(getSvc().complete).toHaveBeenCalledWith('', 'e1');
+    });
+
+    it('delete with missing tenant_id', async () => {
+      getSvc().delete = jest.fn().mockResolvedValue({});
+      await controller.delete(reqNoTenant(), 'e1');
+      expect(getSvc().delete).toHaveBeenCalledWith('', 'e1');
+    });
+  });
 });

@@ -263,4 +263,130 @@ describe('CommunicationController', () => {
       ).rejects.toThrow('Invalid recipient type');
     });
   });
+
+  // =========================================================================
+  // BRANCH COVERAGE — null/undefined tenant_id, sub, userId (|| '' falsy paths)
+  // =========================================================================
+  const noTenantReq2 = () => ({ user: {} }) as unknown as AuthenticatedRequest;
+
+  describe('branch: getMessages with no tenant_id/sub/userId', () => {
+    it('should fall back to empty strings', async () => {
+      mockCommunicationService.getMessages.mockResolvedValue({ data: [] });
+      await controller.getMessages(noTenantReq2(), {} as any, {} as any);
+      expect(mockCommunicationService.getMessages).toHaveBeenCalledWith('', '', expect.anything(), 1, 25);
+    });
+  });
+
+  describe('branch: sendMessage with no tenant_id/sub/userId', () => {
+    it('should fall back to empty strings', async () => {
+      mockCommunicationService.sendMessage.mockResolvedValue({});
+      await controller.sendMessage(noTenantReq2(), { recipient_id: 'r1', body: 'hi' } as any);
+      expect(mockCommunicationService.sendMessage).toHaveBeenCalledWith(expect.objectContaining({
+        tenant_id: '',
+        sender_id: '',
+      }));
+    });
+  });
+
+  describe('branch: getMessage with no tenant_id/sub/userId', () => {
+    it('should fall back to empty strings', async () => {
+      mockCommunicationService.getMessage.mockResolvedValue({});
+      await controller.getMessage(noTenantReq2(), 'm1');
+      expect(mockCommunicationService.getMessage).toHaveBeenCalledWith('m1', '', '');
+    });
+  });
+
+  describe('branch: updateMessage with no tenant_id/sub/userId', () => {
+    it('should fall back to empty strings', async () => {
+      mockCommunicationService.updateMessage.mockResolvedValue({});
+      await controller.updateMessage(noTenantReq2(), 'm1', {} as any);
+      expect(mockCommunicationService.updateMessage).toHaveBeenCalledWith('m1', {}, '', '');
+    });
+  });
+
+  describe('branch: deleteMessage with no tenant_id/sub/userId', () => {
+    it('should fall back to empty strings', async () => {
+      mockCommunicationService.deleteMessage.mockResolvedValue({});
+      await controller.deleteMessage(noTenantReq2(), 'm1');
+      expect(mockCommunicationService.deleteMessage).toHaveBeenCalledWith('m1', '', '');
+    });
+  });
+
+  describe('branch: getAnnouncements with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockCommunicationService.getAnnouncements.mockResolvedValue([]);
+      await controller.getAnnouncements(noTenantReq2(), {} as any, {} as any);
+      expect(mockCommunicationService.getAnnouncements).toHaveBeenCalledWith('', expect.anything(), 1, 25);
+    });
+  });
+
+  describe('branch: createAnnouncement with no tenant_id/sub/userId', () => {
+    it('should fall back to empty strings', async () => {
+      mockCommunicationService.createAnnouncement.mockResolvedValue({});
+      await controller.createAnnouncement(noTenantReq2(), { title: 'T', body: 'B' } as any);
+      expect(mockCommunicationService.createAnnouncement).toHaveBeenCalledWith(expect.objectContaining({
+        tenant_id: '',
+        created_by: '',
+      }));
+    });
+  });
+
+  describe('branch: getAnnouncement with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockCommunicationService.getAnnouncement.mockResolvedValue({});
+      await controller.getAnnouncement(noTenantReq2(), 'a1');
+      expect(mockCommunicationService.getAnnouncement).toHaveBeenCalledWith('a1', '');
+    });
+  });
+
+  describe('branch: updateAnnouncement with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockCommunicationService.updateAnnouncement.mockResolvedValue({});
+      await controller.updateAnnouncement(noTenantReq2(), 'a1', {} as any);
+      expect(mockCommunicationService.updateAnnouncement).toHaveBeenCalledWith('a1', {}, '');
+    });
+  });
+
+  describe('branch: deleteAnnouncement with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockCommunicationService.deleteAnnouncement.mockResolvedValue({});
+      await controller.deleteAnnouncement(noTenantReq2(), 'a1');
+      expect(mockCommunicationService.deleteAnnouncement).toHaveBeenCalledWith('a1', '');
+    });
+  });
+
+  describe('branch: getNotifications with no tenant_id/sub/userId', () => {
+    it('should fall back to empty strings', async () => {
+      mockCommunicationService.getNotifications.mockResolvedValue([]);
+      await controller.getNotifications(noTenantReq2());
+      expect(mockCommunicationService.getNotifications).toHaveBeenCalledWith('', '');
+    });
+  });
+
+  describe('branch: markNotificationsRead with no tenant_id/sub/userId', () => {
+    it('should fall back to empty strings', async () => {
+      mockCommunicationService.markNotificationsRead.mockResolvedValue({});
+      await controller.markNotificationsRead(noTenantReq2(), { ids: ['n1'] } as any);
+      expect(mockCommunicationService.markNotificationsRead).toHaveBeenCalledWith(['n1'], '', '');
+    });
+  });
+
+  describe('branch: sendBroadcast with no tenant_id/sub/userId', () => {
+    it('should fall back to empty strings', async () => {
+      mockCommunicationService.sendBroadcast.mockResolvedValue({});
+      await controller.sendBroadcast(noTenantReq2(), { message: 'hi', recipient_type: 'parents' } as any);
+      expect(mockCommunicationService.sendBroadcast).toHaveBeenCalledWith(expect.objectContaining({
+        tenant_id: '',
+        sender_id: '',
+      }));
+    });
+  });
+
+  describe('branch: getBroadcasts with no tenant_id', () => {
+    it('should fall back to empty string', async () => {
+      mockCommunicationService.getBroadcasts.mockResolvedValue([]);
+      await controller.getBroadcasts(noTenantReq2());
+      expect(mockCommunicationService.getBroadcasts).toHaveBeenCalledWith('');
+    });
+  });
 });

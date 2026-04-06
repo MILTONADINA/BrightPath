@@ -266,4 +266,32 @@ describe('SearchService', () => {
     });
   });
 
+  describe('initializeIndexes — lines 55,65,73 (success path)', () => {
+    it('should create index and configure attributes (lines 55,65)', async () => {
+      // Replace client with mock that succeeds
+      mockClient.createIndex.mockResolvedValue({});
+      mockIndex.updateSearchableAttributes.mockResolvedValue({});
+      mockIndex.updateFilterableAttributes.mockResolvedValue({});
+      (service as any).client = mockClient;
+
+      await (service as any).initializeIndexes();
+
+      expect(mockClient.createIndex).toHaveBeenCalledWith('students', { primaryKey: 'id' });
+      expect(mockIndex.updateSearchableAttributes).toHaveBeenCalledWith(
+        ['first_name', 'last_name', 'admission_number', 'email'],
+      );
+      expect(mockIndex.updateFilterableAttributes).toHaveBeenCalledWith(
+        ['tenant_id', 'current_status', 'grade_level'],
+      );
+    });
+
+    it('should catch when createIndex fails (line 73)', async () => {
+      mockClient.createIndex.mockRejectedValue(new Error('already exists'));
+      (service as any).client = mockClient;
+
+      // Should not throw
+      await (service as any).initializeIndexes();
+    });
+  });
+
 });

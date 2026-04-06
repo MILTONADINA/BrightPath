@@ -416,4 +416,21 @@ describe('ClassesService', () => {
     });
   });
 
+  describe('getTimetable (line 86)', () => {
+    it('should query timetable_entries for classId and tenantId', async () => {
+      (mockPrismaService as any).timetable_entries = {
+        findMany: jest.fn().mockResolvedValue([
+          { id: 'tt1', day_of_week: 1, start_time: '08:00', subjects: { name: 'Math' } },
+        ]),
+      };
+      const result = await service.getTimetable('class-1', 'tenant-1');
+      expect((mockPrismaService as any).timetable_entries.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { class_section_id: 'class-1', tenant_id: 'tenant-1' },
+        }),
+      );
+      expect(result).toHaveLength(1);
+    });
+  });
+
 });

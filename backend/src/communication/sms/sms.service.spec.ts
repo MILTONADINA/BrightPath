@@ -403,4 +403,26 @@ describe('SmsService', () => {
 
   describe('constructor AfricasTalking (lines 43-45)', () => { it('should handle missing env vars', () => { expect(service).toBeDefined(); }); });
 
+  describe('constructor with AT env vars (lines 43,45)', () => {
+    it('should initialize africastalking when env vars are set', async () => {
+      const savedKey = process.env.AFRICASTALKING_API_KEY;
+      const savedUser = process.env.AFRICASTALKING_USERNAME;
+      process.env.AFRICASTALKING_API_KEY = 'test-at-key-for-init';
+      process.env.AFRICASTALKING_USERNAME = 'sandbox';
+
+      const module2: TestingModule = await Test.createTestingModule({
+        providers: [
+          SmsService,
+          { provide: PrismaService, useValue: mockPrismaService },
+        ],
+      }).compile();
+      const svc2 = module2.get<SmsService>(SmsService);
+      expect(svc2).toBeDefined();
+      expect((svc2 as any).africastalking).not.toBeNull();
+
+      process.env.AFRICASTALKING_API_KEY = savedKey;
+      process.env.AFRICASTALKING_USERNAME = savedUser;
+    });
+  });
+
 });

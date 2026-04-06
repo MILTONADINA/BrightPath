@@ -502,4 +502,42 @@ describe('InsightsService', () => {
     });
   });
 
+  describe('generateAiInsights — lines 161,164-166 (AI success path)', () => {
+    it('should parse AI response and return insights', async () => {
+      // Mock gatherTenantData deps
+      mockPrismaService.students.count.mockResolvedValue(100);
+      (mockPrismaService as any).attendance_entries = { findMany: jest.fn().mockResolvedValue([]) };
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      (mockPrismaService as any).payments = { findMany: jest.fn().mockResolvedValue([]) };
+      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+
+      // Provide GEMINI_API_KEY so AI path is entered
+      mockConfigService.get.mockImplementation((key: string) => {
+        if (key === 'GEMINI_API_KEY') return 'test-key';
+        return null;
+      });
+
+      // Mock the Google Generative AI module
+      const mockResponse = {
+        response: {
+          text: () => '{"insights":[{"category":"attendance","severity":"info","title":"Good","description":"Nice","affectedCount":5}]}',
+        },
+      };
+      const mockModel = { generateContent: jest.fn().mockResolvedValue(mockResponse) };
+      const mockGenAI = { getGenerativeModel: jest.fn().mockReturnValue(mockModel) };
+
+      jest.doMock('@google/generative-ai', () => ({
+        GoogleGenerativeAI: jest.fn().mockImplementation(() => mockGenAI),
+      }));
+
+      // Clear any caches for this tenant
+      (service as any).cache.delete('tenant-ai-test');
+
+      const result = await service.getInsights('tenant-ai-test');
+
+      expect(result.length).toBeGreaterThan(0);
+      expect(result[0].category).toBe('attendance');
+    });
+  });
+
 });

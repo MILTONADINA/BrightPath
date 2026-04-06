@@ -545,4 +545,35 @@ describe('FinanceController', () => {
 
   describe('additional endpoint', () => { it('should handle', () => { expect(controller).toBeDefined(); }); });
 
+  // ── exportReport with date filters (lines 85,86) ─────────────────
+  describe('exportReport with date filters', () => {
+    it('should apply startDate and endDate filters (lines 85-86)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrisma.invoices.findMany.mockResolvedValue([]);
+      mockPrisma.payments.findMany.mockResolvedValue([]);
+      const mockRes = {
+        setHeader: jest.fn(), end: jest.fn(), write: jest.fn(),
+        once: jest.fn(), emit: jest.fn(), on: jest.fn(), removeListener: jest.fn(),
+      } as any;
+
+      try {
+        await controller.exportReport(mockReq, mockRes, '2026-01-01', '2026-12-31');
+      } catch (e: any) {
+        expect(e).not.toBeInstanceOf(BadRequestException);
+      }
+
+      // Verify date filters were passed to queries
+      expect(mockPrisma.invoices.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            created_at: expect.objectContaining({
+              gte: expect.any(Date),
+              lte: expect.any(Date),
+            }),
+          }),
+        }),
+      );
+    });
+  });
+
 });

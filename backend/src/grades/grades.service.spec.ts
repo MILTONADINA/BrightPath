@@ -1445,4 +1445,78 @@ describe('GradesService', () => {
       expect(result).toEqual([{ id: 'g1' }]);
     });
   });
+
+  describe('generateReportCard subject aggregation (line 855)', () => {
+    it('should skip grades with null subject_id and aggregate valid ones', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 's1',
+        first_name: 'Alice',
+        last_name: 'Smith',
+        admission_number: 'ADM1',
+        student_enrollments: [{ class_sections: { id: 'cs1', name: 'F1A' } }],
+      });
+      mockPrismaService.terms.findFirst.mockResolvedValue({
+        id: 't1', name: 'Term 1', start_date: new Date(), end_date: new Date(),
+      });
+      // Line 855: if (!subjectId) continue; — first grade has no subject_id
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        {
+          id: 'g1', subject_id: null, marks_obtained: 50,
+          subjects: null, assessments: { id: 'a1', name: 'Test', type: 'exam', max_marks: 100 },
+        },
+        {
+          id: 'g2', subject_id: 'sub1', marks_obtained: 80,
+          subjects: { id: 'sub1', name: 'Math', code: 'MTH' },
+          assessments: { id: 'a2', name: 'Final', type: 'exam', max_marks: 100 },
+        },
+      ]);
+
+      const result = await service.generateReportCard('s1', 't1', 'tn1');
+      expect(result).toBeDefined();
+      // Should have processed only the grade with subject_id
+      expect(result.subjects).toBeDefined();
+    });
+  });
+
+  describe('generateTranscript term mapping (line 957)', () => {
+    it('should skip grades with no term or subject and map valid ones', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 's1',
+        first_name: 'Bob',
+        last_name: 'Jones',
+        admission_number: 'ADM2',
+        student_enrollments: [{ class_sections: { id: 'cs1', name: 'F2A' } }],
+      });
+      // Line 957: if (!term) continue; — grade with term_id not in termMap
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        {
+          id: 'g1', term_id: null, subject_id: 'sub1', marks_obtained: 70,
+          subjects: { id: 'sub1', name: 'English', code: 'ENG' },
+          assessments: { id: 'a1', name: 'Mid', type: 'exam', max_marks: 100 },
+          created_at: new Date(),
+        },
+        {
+          id: 'g2', term_id: 'unknown-term', subject_id: 'sub1', marks_obtained: 80,
+          subjects: { id: 'sub1', name: 'English', code: 'ENG' },
+          assessments: { id: 'a2', name: 'Final', type: 'exam', max_marks: 100 },
+          created_at: new Date(),
+        },
+        {
+          id: 'g3', term_id: 't1', subject_id: 'sub1', marks_obtained: 90,
+          subjects: { id: 'sub1', name: 'English', code: 'ENG' },
+          assessments: { id: 'a3', name: 'Quiz', type: 'quiz', max_marks: 50 },
+          created_at: new Date(),
+        },
+      ]);
+      mockPrismaService.terms.findMany.mockResolvedValue([
+        { id: 't1', name: 'Term 1', start_date: new Date(), end_date: new Date() },
+      ]);
+
+      const result = await service.generateTranscript('s1', 'tn1');
+      expect(result).toBeDefined();
+      // Only g3 should be in the transcript (g1 has null term_id, g2 has unknown term_id)
+      expect(result.history).toBeDefined();
+      expect(result.history).toHaveLength(1); // Only t1 has a valid grade
+    });
+  });
 });

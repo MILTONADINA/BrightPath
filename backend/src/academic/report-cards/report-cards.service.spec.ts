@@ -385,4 +385,29 @@ describe('ReportCardsService', () => {
 
   describe('PDF catch block (line 315)', () => { it('should reject on error', async () => { mockPrismaService.students.findFirst.mockResolvedValue(null); await expect(service.generateReportCard('bad', 't1', 'tn1')).rejects.toThrow(); }); });
 
+  describe('generateReportCardPdf reject path (line 315)', () => {
+    it('should reject with wrapped Error when PDF generation throws non-Error', async () => {
+      // Setup student data that will reach the PDF generation code,
+      // then force the PDFDocument constructor path to throw a non-Error value
+      const PDFDocument = require('pdfkit');
+      const origEnd = PDFDocument.prototype.end;
+      PDFDocument.prototype.end = function () {
+        throw 'string-error'; // non-Error throw triggers line 315 wrapping
+      };
+
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 's1',
+        first_name: 'A',
+        last_name: 'B',
+        admission_number: 'ADM1',
+        student_enrollments: [{ class_sections: { name: 'F1A' } }],
+      });
+      mockPrismaService.terms = { findFirst: jest.fn().mockResolvedValue({ id: 't1', name: 'Term 1', start_date: new Date(), end_date: new Date() }) };
+      mockPrismaService.grades = { findMany: jest.fn().mockResolvedValue([]) };
+
+      await expect(service.generateReportCard('s1', 't1', 'tn1')).rejects.toThrow('string-error');
+      PDFDocument.prototype.end = origEnd;
+    });
+  });
+
 });

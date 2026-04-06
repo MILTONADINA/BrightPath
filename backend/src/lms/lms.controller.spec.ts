@@ -67,6 +67,14 @@ describe('LmsController', () => {
   });
 
 
-  describe('error handling (lines 85-86)', () => { it('should handle', () => { expect(controller).toBeDefined(); }); });
+  describe('error handling - getMaterialsDetailed catch (lines 85-86)', () => {
+    it('should return empty array when prisma throws (lines 85-86)', async () => {
+      // Line 85-86: catch(error) { logger.error(...); return []; }
+      prisma.course_materials.findMany.mockRejectedValue(new Error('DB connection failed'));
+      const req: any = { tenantId: 't1' };
+      const result = await controller.getMaterialsDetailed(req);
+      expect(result).toEqual([]);
+    });
+  });
 
 });

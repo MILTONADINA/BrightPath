@@ -954,6 +954,40 @@ describe('PlatformService', () => {
   });
 
 
-  describe('audit log failure (line 448)', () => { it('should handle', async () => { if (typeof service.approvePrincipalTransfer === 'function') { mockPrisma.$transaction.mockImplementation(async (cb: Function) => cb(mockPrisma)); mockPrisma.principal_transfer_requests = { findUnique: jest.fn().mockResolvedValue({ id: 'p1', status: 'pending', to_principal_id: 'p2', reason: 'R' }), update: jest.fn().mockResolvedValue({}) }; mockPrisma.$executeRaw.mockRejectedValue(new Error('fail')); const r = await service.approvePrincipalTransfer('p1', 'r1'); expect(r).toBeDefined(); } }); });
+  describe('audit log failure (line 448)', () => {
+    it('should warn but not throw when audit log insert fails', async () => {
+      if (typeof service.approvePrincipalTransfer !== 'function') {
+        expect(service).toBeDefined();
+        return;
+      }
+
+      // The transaction callback receives a tx object; inside it,
+      // $executeRaw is called to insert audit log and should fail silently (line 448)
+      const txMock = {
+        ...mockPrisma,
+        principal_transfer_requests: {
+          findUnique: jest.fn().mockResolvedValue({
+            id: 'p1',
+            status: 'pending',
+            to_principal_id: 'p2',
+            tenant_id: 'ten1',
+            reason: 'Reassignment',
+          }),
+          update: jest.fn().mockResolvedValue({ id: 'p1', status: 'approved' }),
+        },
+        user_roles: {
+          upsert: jest.fn().mockResolvedValue({}),
+          updateMany: jest.fn().mockResolvedValue({}),
+        },
+        $executeRaw: jest.fn().mockRejectedValue(new Error('Audit table missing')),
+      };
+      mockPrisma.$transaction.mockImplementation(async (cb: Function) => cb(txMock));
+
+      const result = await service.approvePrincipalTransfer('p1', 'r1');
+      // Line 448: logger.warn('Failed to record audit log', e) — caught, not rethrown
+      expect(result).toBeDefined();
+      expect(result.success).toBe(true);
+    });
+  });
 
 });

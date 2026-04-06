@@ -513,4 +513,27 @@ describe('EntitlementsService', () => {
     });
   });
 
+  describe('incrementUsage insert error (line 167)', () => {
+    it('should throw when supabase insert returns error', async () => {
+      // Line 167: if (error) throw error; — in the else branch (insert path)
+      // The chain is: from('usage_counters').select('id, count_value').eq().eq().gte().lte().maybeSingle()
+      // Then: from('usage_counters').insert({...})
+      const insertError = new Error('Insert failed');
+      const chain: any = {
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockReturnThis(),
+        gte: jest.fn().mockReturnThis(),
+        lte: jest.fn().mockReturnThis(),
+        maybeSingle: jest.fn().mockResolvedValue({ data: null, error: null }), // no existing record
+        insert: jest.fn().mockResolvedValue({ error: insertError }),
+      };
+      const mockFrom = jest.fn().mockReturnValue(chain);
+      mockSupabaseService.getClient.mockReturnValue({ from: mockFrom });
+
+      await expect(
+        service.incrementUsage('t1', 'students', 1),
+      ).rejects.toThrow('Insert failed');
+    });
+  });
+
 });

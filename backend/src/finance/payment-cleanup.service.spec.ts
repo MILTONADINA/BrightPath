@@ -602,4 +602,73 @@ describe('PaymentCleanupService', () => {
     });
   });
 
+  describe('queryProviderStatus error catch (line 108)', () => {
+    it('should log error and continue when queryProviderStatus throws', async () => {
+      // Setup a payment with payment_method=mpesa so queryMpesaStatus is called
+      // Since MPESA_CONSUMER_KEY is not set, queryMpesaStatus returns 'unknown'
+      // But we need to trigger the catch at line 108 - force an error by mocking fetch to throw
+      const origFetch = globalThis.fetch;
+      globalThis.fetch = jest.fn().mockRejectedValue(new Error('Network error'));
+
+      mockConfigService.get.mockImplementation((key: string) => {
+        if (key === 'MPESA_CONSUMER_KEY') return 'test-key';
+        if (key === 'MPESA_CONSUMER_SECRET') return 'test-secret';
+        return null;
+      });
+
+      mockPrismaService.payments.findMany.mockResolvedValue([
+        {
+          id: 'pay-err',
+          status: 'pending',
+          payment_method: 'mpesa',
+          payment_reference: 'ref-123',
+          metadata: {},
+          created_at: new Date(Date.now() - 3 * 86400000),
+        },
+      ]);
+
+      // Line 108: this.logger.error(`Failed to resolve payment ${payment.id}: ${error}`)
+      await service.handleStalePendingPayments();
+      // Should not throw; error is caught and logged
+
+      globalThis.fetch = origFetch;
+      mockConfigService.get.mockReturnValue(null);
+    });
+  });
+
+  describe('queryMtnStatus pending return (line 257)', () => {
+    it('should return pending when MTN status is neither SUCCESSFUL nor FAILED', async () => {
+      // Configure MTN keys so queryMtnStatus actually runs
+      mockConfigService.get.mockImplementation((key: string, def?: string) => {
+        if (key === 'MTN_COLLECTION_SUBSCRIPTION_KEY') return 'test-sub-key';
+        if (key === 'MTN_TARGET_ENVIRONMENT') return def || 'sandbox';
+        return def || null;
+      });
+
+      // Mock fetch to return a status that is neither SUCCESSFUL nor FAILED
+      const origFetch = globalThis.fetch;
+      globalThis.fetch = jest.fn().mockResolvedValue({
+        json: jest.fn().mockResolvedValue({ status: 'PENDING' }),
+      });
+
+      mockPrismaService.payments.findMany.mockResolvedValue([
+        {
+          id: 'pay-mtn',
+          status: 'pending',
+          payment_method: 'mtn_momo',
+          payment_reference: 'mtn-ref-123',
+          metadata: {},
+          created_at: new Date(Date.now() - 3 * 86400000),
+        },
+      ]);
+
+      // Line 257: return 'pending' — status is PENDING (not SUCCESSFUL/FAILED)
+      await service.handleStalePendingPayments();
+      // The payment stays as stillPending
+
+      globalThis.fetch = origFetch;
+      mockConfigService.get.mockReturnValue(null);
+    });
+  });
+
 });

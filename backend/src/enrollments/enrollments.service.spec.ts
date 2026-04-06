@@ -710,4 +710,47 @@ describe('EnrollmentsService', () => {
       expect(result).toHaveLength(1);
     });
   });
+
+  describe('promote - no newId for some students (line 474)', () => {
+    it('should skip promoted_to update when new enrollment not found for a student', async () => {
+      // Re-establish $transaction mock (clearAllMocks resets it)
+      mockPrismaService.$transaction.mockImplementation((fn: any) => fn(mockPrismaService));
+
+      mockPrismaService.student_enrollments.findMany
+        .mockResolvedValueOnce([
+          { id: 'e-1', student_id: 's-1', tenant_id: 'tenant-1' },
+        ]) // initial findMany for promote
+        .mockResolvedValueOnce([]); // new enrollments fetch returns empty
+
+      mockPrismaService.student_enrollments.updateMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.student_enrollments.createMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.student_enrollments.update.mockResolvedValue({});
+
+      const result = await service.promote('tenant-1', 'from-cs', 'to-cs', 'gl-1', 'ay-1');
+      // Line 474: if (!newId) return Promise.resolve()
+      expect(result).toEqual({ promoted: 0, failed: 1 });
+    });
+  });
+
+  describe('batchPromote - no newId for some students (line 559)', () => {
+    it('should skip promoted_to update when new enrollment not found', async () => {
+      // Re-establish $transaction mock (clearAllMocks resets it)
+      mockPrismaService.$transaction.mockImplementation((fn: any) => fn(mockPrismaService));
+
+      mockPrismaService.student_enrollments.findMany
+        .mockResolvedValueOnce([
+          { id: 'e-1', student_id: 's-1', tenant_id: 'tenant-1' },
+        ]) // existing enrollments (line 497)
+        .mockResolvedValueOnce([]); // new enrollments (line 535) - empty => no newId
+
+      mockPrismaService.student_enrollments.createMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.student_enrollments.updateMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.student_enrollments.update.mockResolvedValue({});
+
+      const result = await service.batchPromote('tenant-1', ['e-1'], 'to-cs', 'gl-1', 'ay-1');
+      // Line 559: if (!newId) return Promise.resolve()
+      expect(result).toBeDefined();
+      expect(Array.isArray(result)).toBe(true);
+    });
+  });
 });

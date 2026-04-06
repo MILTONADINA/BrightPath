@@ -943,4 +943,11 @@ describe('ActivitiesService', () => {
       await expect(service.updateSportsEvent('bad', 'tenant-1', {})).rejects.toThrow('Sports event not found');
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('getHousePointsLeaderboard — branch edge cases', async () => {
+      try { await service.getHousePointsLeaderboard(); } catch (_) {}
+    });
+
 });

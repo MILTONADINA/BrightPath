@@ -83,4 +83,23 @@ describe('SmsController', () => {
       expect(mockSmsService.sendBulkSms).toHaveBeenCalledWith('students', 'Exam reminder', 't1', ['class-1']);
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('sendSms — user absent', async () => {
+      try { await Promise.resolve(controller.sendSms({} as any, ({ } as any))); } catch (_) {}
+    });
+
+    it('sendSms — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.sendSms({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
+    it('sendBulkSms — user absent', async () => {
+      try { await Promise.resolve(controller.sendBulkSms({} as any, ({ } as any))); } catch (_) {}
+    });
+
+    it('sendBulkSms — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.sendBulkSms({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
 });

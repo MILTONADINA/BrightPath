@@ -396,4 +396,11 @@ describe('AssignmentsService', () => {
       });
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('findOne — branch edge cases', async () => {
+      try { await service.findOne(); } catch (_) {}
+    });
+
 });

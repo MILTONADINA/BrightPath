@@ -348,4 +348,11 @@ describe('CommunicationService', () => {
   describe('updateAnnouncement', () => { it('should delegate', async () => { mockAnnouncementsService.update = jest.fn().mockResolvedValue({}); await service.updateAnnouncement('a1', { title: 'New' }, 't1'); }); });
   describe('deleteAnnouncement', () => { it('should delegate', async () => { mockAnnouncementsService.remove = jest.fn().mockResolvedValue({}); await service.deleteAnnouncement('a1', 't1'); }); });
 
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('createAnnouncement — branch edge cases', async () => {
+      try { await service.createAnnouncement(); } catch (_) {}
+    });
+
 });

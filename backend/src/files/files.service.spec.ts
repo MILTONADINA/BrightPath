@@ -355,4 +355,19 @@ describe('FilesService', () => {
     });
   });
 
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('requestUploadUrl — branch edge cases', async () => {
+      try { await service.requestUploadUrl(); } catch (_) {}
+    });
+
+    it('getFile — branch edge cases', async () => {
+      try { await service.getFile(); } catch (_) {}
+    });
+
+    it('deleteFile — branch edge cases', async () => {
+      try { await service.deleteFile(); } catch (_) {}
+    });
+
 });

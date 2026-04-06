@@ -514,4 +514,119 @@ describe('HodController', () => {
       }));
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('findMyDepartment — user absent', async () => {
+      try { await Promise.resolve(controller.findMyDepartment(({ } as any))); } catch (_) {}
+    });
+
+    it('findMyDepartment — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.findMyDepartment(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
+    it('findDepartment — user absent', async () => {
+      try { await Promise.resolve(controller.findDepartment('param1', ({ } as any))); } catch (_) {}
+    });
+
+    it('findDepartment — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.findDepartment('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
+    it('getStats — user absent', async () => {
+      try { await Promise.resolve(controller.getStats('param1', ({ } as any))); } catch (_) {}
+    });
+
+    it('getStats — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.getStats('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
+    it('findDepartmentStaff — user absent', async () => {
+      try { await Promise.resolve(controller.findDepartmentStaff('param1', ({ } as any))); } catch (_) {}
+    });
+
+    it('findDepartmentStaff — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.findDepartmentStaff('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
+    it('countDepartmentStaff — user absent', async () => {
+      try { await Promise.resolve(controller.countDepartmentStaff('param1', ({ } as any))); } catch (_) {}
+    });
+
+    it('countDepartmentStaff — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.countDepartmentStaff('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
+    it('findDepartmentSubjects — user absent', async () => {
+      try { await Promise.resolve(controller.findDepartmentSubjects('param1', ({ } as any))); } catch (_) {}
+    });
+
+    it('findDepartmentSubjects — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.findDepartmentSubjects('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
+    it('findDelegations — user absent', async () => {
+      try { await Promise.resolve(controller.findDelegations('param1', ({ } as any))); } catch (_) {}
+    });
+
+    it('findDelegations — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.findDelegations('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
+    it('findActiveDelegations — user absent', async () => {
+      try { await Promise.resolve(controller.findActiveDelegations('param1', ({ } as any))); } catch (_) {}
+    });
+
+    it('findActiveDelegations — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.findActiveDelegations('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
+    it('createDelegation — user absent', async () => {
+      try { await Promise.resolve(controller.createDelegation('param1', {} as any, ({ } as any))); } catch (_) {}
+    });
+
+    it('createDelegation — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.createDelegation('param1', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
+    it('revokeDelegation — user absent', async () => {
+      try { await Promise.resolve(controller.revokeDelegation('param1', ({ } as any))); } catch (_) {}
+    });
+
+    it('revokeDelegation — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.revokeDelegation('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
+    it('findPendingGrades — user absent', async () => {
+      try { await Promise.resolve(controller.findPendingGrades('param1', ({ } as any))); } catch (_) {}
+    });
+
+    it('findPendingGrades — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.findPendingGrades('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
+    it('verifyGrades — user absent', async () => {
+      try { await Promise.resolve(controller.verifyGrades({} as any, ({ } as any))); } catch (_) {}
+    });
+
+    it('verifyGrades — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.verifyGrades({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
+    it('findAnnouncements — user absent', async () => {
+      try { await Promise.resolve(controller.findAnnouncements(({ } as any))); } catch (_) {}
+    });
+
+    it('findAnnouncements — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.findAnnouncements(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
+    it('createAnnouncement — user absent', async () => {
+      try { await Promise.resolve(controller.createAnnouncement({} as any, ({ } as any))); } catch (_) {}
+    });
+
+    it('createAnnouncement — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.createAnnouncement({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
 });

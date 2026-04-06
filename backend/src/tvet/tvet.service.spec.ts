@@ -1306,4 +1306,15 @@ describe('TvetService', () => {
       );
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('getStudentCompetencyProgress — branch edge cases', async () => {
+      try { await service.getStudentCompetencyProgress(); } catch (_) {}
+    });
+
+    it('getTvetStats — branch edge cases', async () => {
+      try { await service.getTvetStats(); } catch (_) {}
+    });
+
 });

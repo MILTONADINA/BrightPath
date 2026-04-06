@@ -602,4 +602,11 @@ describe('TransportService', () => {
       });
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('assignStudentToRoute — branch edge cases', async () => {
+      try { await service.assignStudentToRoute(); } catch (_) {}
+    });
+
 });

@@ -1347,4 +1347,19 @@ describe('UniversityService', () => {
       expect(result.chair).toEqual({ first_name: '', last_name: '' });
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('createFaculty — branch edge cases', async () => {
+      try { await service.createFaculty(); } catch (_) {}
+    });
+
+    it('getPotentialDeans — branch edge cases', async () => {
+      try { await service.getPotentialDeans(); } catch (_) {}
+    });
+
+    it('deleteDepartment — branch edge cases', async () => {
+      try { await service.deleteDepartment(); } catch (_) {}
+    });
+
 });

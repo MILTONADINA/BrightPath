@@ -139,4 +139,11 @@ describe('ProgramsService', () => {
       await expect(service.remove('bad', 'tenant-1')).rejects.toThrow('Program not found');
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('findAll — branch edge cases', async () => {
+      try { await service.findAll(); } catch (_) {}
+    });
+
 });

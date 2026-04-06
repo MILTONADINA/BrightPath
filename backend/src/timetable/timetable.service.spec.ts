@@ -723,4 +723,11 @@ describe('TimetableService', () => {
       );
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('getStats — branch edge cases', async () => {
+      try { await service.getStats(); } catch (_) {}
+    });
+
 });

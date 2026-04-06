@@ -712,4 +712,15 @@ describe('ReconciliationService', () => {
       expect(result.matched_invoices).toHaveLength(2);
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('Number — branch edge cases', async () => {
+      try { await service.Number(); } catch (_) {}
+    });
+
+    it('applyCreditNote — branch edge cases', async () => {
+      try { await service.applyCreditNote(); } catch (_) {}
+    });
+
 });

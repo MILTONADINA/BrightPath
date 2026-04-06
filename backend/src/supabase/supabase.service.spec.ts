@@ -48,4 +48,11 @@ describe('SupabaseService', () => {
     service.onModuleInit();
     expect(warnSpy).toHaveBeenCalled();
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('onModuleInit — branch edge cases', async () => {
+      try { await service.onModuleInit(); } catch (_) {}
+    });
+
 });

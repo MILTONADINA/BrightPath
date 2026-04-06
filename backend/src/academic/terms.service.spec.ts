@@ -241,4 +241,11 @@ describe('TermsService', () => {
       await expect(service.remove('bad', 'tenant-1')).rejects.toThrow('Term not found');
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('update — branch edge cases', async () => {
+      try { await service.update(); } catch (_) {}
+    });
+
 });

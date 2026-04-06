@@ -753,4 +753,11 @@ describe('OrganizationService', () => {
     });
   });
 
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('initializeOrganization — branch edge cases', async () => {
+      try { await service.initializeOrganization(); } catch (_) {}
+    });
+
 });

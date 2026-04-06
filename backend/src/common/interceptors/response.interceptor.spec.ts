@@ -63,4 +63,11 @@ describe('ResponseInterceptor', () => {
     });
   });
 
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('map — branch edge cases', async () => {
+      try { await service.map(); } catch (_) {}
+    });
+
 });

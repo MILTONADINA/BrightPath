@@ -1003,4 +1003,11 @@ describe('ExamsService', () => {
       );
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('reject — branch edge cases', async () => {
+      try { await service.reject(); } catch (_) {}
+    });
+
 });

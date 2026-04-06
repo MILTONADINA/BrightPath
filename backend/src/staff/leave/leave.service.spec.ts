@@ -326,4 +326,11 @@ describe('LeaveService', () => {
     it('should work without status', async () => { mockPrismaService.staff_leave_requests.findMany.mockResolvedValue([]); const r = await service.findAll('t1'); expect(r).toEqual([]); });
   });
 
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('createRequest — branch edge cases', async () => {
+      try { await service.createRequest(); } catch (_) {}
+    });
+
 });

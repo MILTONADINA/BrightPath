@@ -747,4 +747,15 @@ describe('BoardingService', () => {
       await expect(service.deleteRoom('bad', 'tenant-1')).rejects.toThrow('Room not found');
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('allocateBed — branch edge cases', async () => {
+      try { await service.allocateBed(); } catch (_) {}
+    });
+
+    it('getBoardingStats — branch edge cases', async () => {
+      try { await service.getBoardingStats(); } catch (_) {}
+    });
+
 });

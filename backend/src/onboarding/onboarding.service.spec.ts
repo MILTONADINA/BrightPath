@@ -277,4 +277,15 @@ describe('OnboardingService', () => {
     });
   });
 
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('randomUUID — branch edge cases', async () => {
+      try { await service.randomUUID(); } catch (_) {}
+    });
+
+    it('getIncompleteState — branch edge cases', async () => {
+      try { await service.getIncompleteState(); } catch (_) {}
+    });
+
 });

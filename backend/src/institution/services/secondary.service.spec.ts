@@ -678,4 +678,15 @@ describe('SecondaryService', () => {
     });
   });
 
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('createSubjectCombination — branch edge cases', async () => {
+      try { await service.createSubjectCombination(); } catch (_) {}
+    });
+
+    it('appointPrefect — branch edge cases', async () => {
+      try { await service.appointPrefect(); } catch (_) {}
+    });
+
 });

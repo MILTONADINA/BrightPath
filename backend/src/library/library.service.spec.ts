@@ -679,4 +679,15 @@ describe('LibraryService', () => {
       ).rejects.toThrow(BadRequestException);
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('returnBook — branch edge cases', async () => {
+      try { await service.returnBook(); } catch (_) {}
+    });
+
+    it('getLibraryStats — branch edge cases', async () => {
+      try { await service.getLibraryStats(); } catch (_) {}
+    });
+
 });

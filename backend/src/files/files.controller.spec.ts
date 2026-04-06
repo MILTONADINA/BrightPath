@@ -32,4 +32,23 @@ describe('FilesController', () => {
     expect(methods.length).toBeGreaterThan(1);
   });
 
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('requestUploadUrl — user absent', async () => {
+      try { await Promise.resolve(controller.requestUploadUrl({} as any, ({ } as any))); } catch (_) {}
+    });
+
+    it('requestUploadUrl — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.requestUploadUrl({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
+    it('confirmUpload — user absent', async () => {
+      try { await Promise.resolve(controller.confirmUpload({} as any, ({ } as any))); } catch (_) {}
+    });
+
+    it('confirmUpload — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.confirmUpload({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
 });

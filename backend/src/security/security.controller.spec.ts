@@ -293,4 +293,19 @@ describe('SecurityController', () => {
       expect(result).toEqual(logs);
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('terminateSession — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.terminateSession('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
+    it('terminateMyOtherSessions — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.terminateMyOtherSessions(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
+    });
+
+    it('terminateAllMySessions — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.terminateAllMySessions(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
 });

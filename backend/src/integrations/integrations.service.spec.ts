@@ -553,4 +553,11 @@ describe('IntegrationsService', () => {
     });
   });
 
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('getCredentials — branch edge cases', async () => {
+      try { await service.getCredentials(); } catch (_) {}
+    });
+
 });

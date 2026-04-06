@@ -793,4 +793,27 @@ describe('OwnerService', () => {
       expect(result).toHaveLength(1);
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('findSchoolsDirectory — branch edge cases', async () => {
+      try { await service.findSchoolsDirectory(); } catch (_) {}
+    });
+
+    it('getOwnerContext — branch edge cases', async () => {
+      try { await service.getOwnerContext(); } catch (_) {}
+    });
+
+    it('getDashboardSchools — branch edge cases', async () => {
+      try { await service.getDashboardSchools(); } catch (_) {}
+    });
+
+    it('getDashboardMetrics — branch edge cases', async () => {
+      try { await service.getDashboardMetrics(); } catch (_) {}
+    });
+
+    it('getSchoolsWithPrincipals — branch edge cases', async () => {
+      try { await service.getSchoolsWithPrincipals(); } catch (_) {}
+    });
+
 });

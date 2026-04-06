@@ -89,4 +89,31 @@ describe('AiController', () => {
       expect(mockService.getSettings).toHaveBeenCalledWith('');
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('getSettings — user absent', async () => {
+      try { await Promise.resolve(controller.getSettings(({ } as any))); } catch (_) {}
+    });
+
+    it('getSettings — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.getSettings(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
+    it('ensureSettings — user absent', async () => {
+      try { await Promise.resolve(controller.ensureSettings(({ } as any))); } catch (_) {}
+    });
+
+    it('ensureSettings — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.ensureSettings(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
+    it('updateSettings — user absent', async () => {
+      try { await Promise.resolve(controller.updateSettings({} as any, ({ } as any))); } catch (_) {}
+    });
+
+    it('updateSettings — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.updateSettings({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
 });

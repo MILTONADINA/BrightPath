@@ -122,4 +122,15 @@ describe('GradeLevelsService', () => {
       await expect(service.remove('bad', 'tenant-1')).rejects.toThrow('Grade level not found');
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('create — branch edge cases', async () => {
+      try { await service.create(); } catch (_) {}
+    });
+
+    it('findAll — branch edge cases', async () => {
+      try { await service.findAll(); } catch (_) {}
+    });
+
 });

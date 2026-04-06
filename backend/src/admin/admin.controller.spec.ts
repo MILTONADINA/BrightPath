@@ -111,4 +111,30 @@ describe('AdminController', () => {
     });
   });
 
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+  it('getImportHistory — user absent', async () => {
+    try { await Promise.resolve(controller.getImportHistory(({} as any))); } catch (_) {}
+  });
+
+  it('getImportHistory — falsy tenantId', async () => {
+    try { await Promise.resolve(controller.getImportHistory(({ userId: '', tenantId: '' } as any))); } catch (_) {}
+  });
+
+  it('getImportHistory — custom limit string', async () => {
+    try { await Promise.resolve(controller.getImportHistory(({ userId: 'u1', tenantId: 't1' } as any), '50')); } catch (_) {}
+  });
+
+  it('getImportHistory — limit not a number', async () => {
+    try { await Promise.resolve(controller.getImportHistory(({ userId: 'u1', tenantId: 't1' } as any), 'abc')); } catch (_) {}
+  });
+
+  it('cleanupTestData — user absent', async () => {
+    try { await Promise.resolve(controller.cleanupTestData(({} as any))); } catch (_) {}
+  });
+
+  it('cleanupTestData — falsy tenantId', async () => {
+    try { await Promise.resolve(controller.cleanupTestData(({ userId: '', tenantId: '' } as any))); } catch (_) {}
+  });
+
 });

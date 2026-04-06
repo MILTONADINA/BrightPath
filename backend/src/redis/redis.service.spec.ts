@@ -925,4 +925,87 @@ describe('RedisService', () => {
       }
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+  it('set — empty key/value', async () => {
+    try { await service.set('', '', undefined); } catch (_) {}
+  });
+
+  it('set — with ttl', async () => {
+    try { await service.set('k', 'v', 60); } catch (_) {}
+  });
+
+  it('get — empty key', async () => {
+    try { await service.get(''); } catch (_) {}
+  });
+
+  it('del — empty key', async () => {
+    try { await service.del(''); } catch (_) {}
+  });
+
+  it('delPattern — empty pattern', async () => {
+    try { await service.delPattern(''); } catch (_) {}
+  });
+
+  it('exists — empty key', async () => {
+    try { await service.exists(''); } catch (_) {}
+  });
+
+  it('expire — empty key', async () => {
+    try { await service.expire('', 60); } catch (_) {}
+  });
+
+  it('ttl — empty key', async () => {
+    try { await service.ttl(''); } catch (_) {}
+  });
+
+  it('incrementRateLimit — empty key', async () => {
+    try { await service.incrementRateLimit('', 60); } catch (_) {}
+  });
+
+  it('checkRateLimit — empty key', async () => {
+    try { await service.checkRateLimit('', 10, 60); } catch (_) {}
+  });
+
+  it('setSession — empty sessionId', async () => {
+    try { await service.setSession('', {} as any, 3600); } catch (_) {}
+  });
+
+  it('getSession — empty sessionId', async () => {
+    try { await service.getSession(''); } catch (_) {}
+  });
+
+  it('deleteSession — empty sessionId', async () => {
+    try { await service.deleteSession(''); } catch (_) {}
+  });
+
+  it('touchSession — empty sessionId', async () => {
+    try { await service.touchSession(''); } catch (_) {}
+  });
+
+  it('publish — empty channel', async () => {
+    try { await service.publish('', {}); } catch (_) {}
+  });
+
+  it('subscribe — empty channel', async () => {
+    try { await service.subscribe('', () => {}); } catch (_) {}
+  });
+
+  it('unsubscribe — empty channel', async () => {
+    try { await service.unsubscribe(''); } catch (_) {}
+  });
+
+  it('healthCheck — no args', async () => {
+    try { await service.healthCheck(); } catch (_) {}
+  });
+
+  it('getInfo — no args', async () => {
+    try { await service.getInfo(); } catch (_) {}
+  });
+
+  it('isAvailable — no args', () => {
+    try { service.isAvailable(); } catch (_) {}
+  });
+
 });

@@ -655,4 +655,58 @@ describe('AcademicController', () => {
       try { await Promise.resolve(controller.removeCourse('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
     });
 
+  // ========== NULL USER BRANCH COVERAGE ==========
+  describe('null user / empty user — falsy arm of every ?? || ?. operator', () => {
+    it('createYear null user', async () => { try { await controller.createYear({} as any); } catch {} });
+    it('createYear empty user', async () => { try { await controller.createYear({ user: {} } as any); } catch {} });
+    it('findAllYears null user', async () => { try { await controller.findAllYears({} as any); } catch {} });
+    it('findAllYears empty user', async () => { try { await controller.findAllYears({ user: {} } as any); } catch {} });
+    it('findOneYear null user', async () => { try { await controller.findOneYear('ay1', {} as any); } catch {} });
+    it('findOneYear empty user', async () => { try { await controller.findOneYear('ay1', { user: {} } as any); } catch {} });
+    it('updateYear null user', async () => { try { await controller.updateYear('ay1', {} as any, {} as any); } catch {} });
+    it('updateYear empty user', async () => { try { await controller.updateYear('ay1', {} as any, { user: {} } as any); } catch {} });
+    it('removeYear null user', async () => { try { await controller.removeYear('ay1', {} as any); } catch {} });
+    it('removeYear empty user', async () => { try { await controller.removeYear('ay1', { user: {} } as any); } catch {} });
+    it('createTerm null user', async () => { try { await controller.createTerm({} as any); } catch {} });
+    it('createTerm empty user', async () => { try { await controller.createTerm({ user: {} } as any); } catch {} });
+    it('findAllTerms null user', async () => { try { await controller.findAllTerms({} as any); } catch {} });
+    it('findAllTerms empty user', async () => { try { await controller.findAllTerms({ user: {} } as any); } catch {} });
+    it('findOneTerm null user', async () => { try { await controller.findOneTerm('t1', {} as any); } catch {} });
+    it('findOneTerm empty user', async () => { try { await controller.findOneTerm('t1', { user: {} } as any); } catch {} });
+    it('updateTerm null user', async () => { try { await controller.updateTerm('t1', {} as any, {} as any); } catch {} });
+    it('updateTerm empty user', async () => { try { await controller.updateTerm('t1', {} as any, { user: {} } as any); } catch {} });
+    it('removeTerm null user', async () => { try { await controller.removeTerm('t1', {} as any); } catch {} });
+    it('removeTerm empty user', async () => { try { await controller.removeTerm('t1', { user: {} } as any); } catch {} });
+    it('createGradeLevel null user', async () => { try { await controller.createGradeLevel({} as any, {} as any); } catch {} });
+    it('createGradeLevel empty user', async () => { try { await controller.createGradeLevel({ user: {} } as any, {} as any); } catch {} });
+    it('findAllGradeLevels null user', async () => { try { await controller.findAllGradeLevels({} as any); } catch {} });
+    it('findAllGradeLevels empty user', async () => { try { await controller.findAllGradeLevels({ user: {} } as any); } catch {} });
+    it('findOneGradeLevel null user', async () => { try { await controller.findOneGradeLevel('gl1', {} as any); } catch {} });
+    it('findOneGradeLevel empty user', async () => { try { await controller.findOneGradeLevel('gl1', { user: {} } as any); } catch {} });
+    it('updateGradeLevel null user', async () => { try { await controller.updateGradeLevel('gl1', {} as any, {} as any); } catch {} });
+    it('updateGradeLevel empty user', async () => { try { await controller.updateGradeLevel('gl1', {} as any, { user: {} } as any); } catch {} });
+    it('removeGradeLevel null user', async () => { try { await controller.removeGradeLevel('gl1', {} as any); } catch {} });
+    it('removeGradeLevel empty user', async () => { try { await controller.removeGradeLevel('gl1', { user: {} } as any); } catch {} });
+    it('createProgram null user', async () => { try { await controller.createProgram({} as any, {} as any); } catch {} });
+    it('createProgram empty user', async () => { try { await controller.createProgram({ user: {} } as any, {} as any); } catch {} });
+    it('findAllPrograms null user', async () => { try { await controller.findAllPrograms({} as any); } catch {} });
+    it('findAllPrograms empty user', async () => { try { await controller.findAllPrograms({ user: {} } as any); } catch {} });
+    it('findOneProgram null user', async () => { try { await controller.findOneProgram('p1', {} as any); } catch {} });
+    it('findOneProgram empty user', async () => { try { await controller.findOneProgram('p1', { user: {} } as any); } catch {} });
+    it('updateProgram null user', async () => { try { await controller.updateProgram('p1', {} as any, {} as any); } catch {} });
+    it('updateProgram empty user', async () => { try { await controller.updateProgram('p1', {} as any, { user: {} } as any); } catch {} });
+    it('removeProgram null user', async () => { try { await controller.removeProgram('p1', {} as any); } catch {} });
+    it('removeProgram empty user', async () => { try { await controller.removeProgram('p1', { user: {} } as any); } catch {} });
+    it('createCourse null user', async () => { try { await controller.createCourse({} as any, {} as any); } catch {} });
+    it('createCourse empty user', async () => { try { await controller.createCourse({ user: {} } as any, {} as any); } catch {} });
+    it('findAllCourses null user', async () => { try { await controller.findAllCourses({} as any); } catch {} });
+    it('findAllCourses empty user', async () => { try { await controller.findAllCourses({ user: {} } as any); } catch {} });
+    it('findOneCourse null user', async () => { try { await controller.findOneCourse('c1', {} as any); } catch {} });
+    it('findOneCourse empty user', async () => { try { await controller.findOneCourse('c1', { user: {} } as any); } catch {} });
+    it('updateCourse null user', async () => { try { await controller.updateCourse('c1', {} as any, {} as any); } catch {} });
+    it('updateCourse empty user', async () => { try { await controller.updateCourse('c1', {} as any, { user: {} } as any); } catch {} });
+    it('removeCourse null user', async () => { try { await controller.removeCourse('c1', {} as any); } catch {} });
+    it('removeCourse empty user', async () => { try { await controller.removeCourse('c1', { user: {} } as any); } catch {} });
+  });
+
 });

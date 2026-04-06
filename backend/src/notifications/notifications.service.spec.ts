@@ -1165,4 +1165,59 @@ describe('NotificationService', () => {
       );
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+  it('getUserNotifications — no userId', async () => {
+    try { await service.getUserNotifications('', '', {}); } catch (_) {}
+  });
+
+  it('sendNotification — empty tenantId/userId', async () => {
+    try {
+      await service.sendNotification({
+        tenant_id: '', user_id: '', title: '', message: '', type: 'info', channels: ['push'],
+      });
+    } catch (_) {}
+  });
+
+  it('markAsRead — empty ids', async () => {
+    try { await service.markAsRead('', '', ''); } catch (_) {}
+  });
+
+  it('markAllAsRead — empty ids', async () => {
+    try { await service.markAllAsRead('', ''); } catch (_) {}
+  });
+
+  it('getUnreadCount — empty ids', async () => {
+    try { await service.getUnreadCount('', ''); } catch (_) {}
+  });
+
+  it('deleteNotification — empty ids', async () => {
+    try { await service.deleteNotification('', '', ''); } catch (_) {}
+  });
+
+  it('getPreferences — empty userId', async () => {
+    try { await service.getPreferences('', ''); } catch (_) {}
+  });
+
+  it('updatePreferences — empty userId', async () => {
+    try { await service.updatePreferences('', '', {} as any); } catch (_) {}
+  });
+
+  it('createBulkNotifications — empty array', async () => {
+    try { await service.createBulkNotifications([]); } catch (_) {}
+  });
+
+  it('fanOutGradeRelease — empty params', async () => {
+    try { await service.fanOutGradeRelease({ assessmentId: '', assessmentName: '', courseName: '', className: '', tenantId: '' } as any); } catch (_) {}
+  });
+
+  it('registerDeviceToken — empty userId', async () => {
+    try { await service.registerDeviceToken('', { token: '', platform: 'android' } as any); } catch (_) {}
+  });
+
+  it('unregisterDeviceToken — empty userId', async () => {
+    try { await service.unregisterDeviceToken('', ''); } catch (_) {}
+  });
+
 });

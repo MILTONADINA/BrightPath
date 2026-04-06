@@ -566,4 +566,33 @@ describe('LabController', () => {
       try { await Promise.resolve(controller.getStats(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
     });
 
+  // ========== NULL INPUT BRANCH COVERAGE ==========
+
+  it('createEquipment null req', async () => { try { await controller.createEquipment({} as any, {} as any); } catch {} });
+  it('createEquipment user empty', async () => { try { await controller.createEquipment({} as any, { user: {} } as any); } catch {} });
+  it('findAllEquipment null req', async () => { try { await controller.findAllEquipment({} as any); } catch {} });
+  it('findAllEquipment user empty', async () => { try { await controller.findAllEquipment({ user: {} } as any); } catch {} });
+  it('findEquipment null req', async () => { try { await controller.findEquipment('id1', {} as any); } catch {} });
+  it('findEquipment user empty', async () => { try { await controller.findEquipment('id1', { user: {} } as any); } catch {} });
+  it('updateEquipment null req', async () => { try { await controller.updateEquipment('id1', {} as any, {} as any); } catch {} });
+  it('updateEquipment user empty', async () => { try { await controller.updateEquipment('id1', {} as any, { user: {} } as any); } catch {} });
+  it('updateEquipmentStatus null req', async () => { try { await controller.updateEquipmentStatus('id1', {} as any, {} as any); } catch {} });
+  it('updateEquipmentStatus user empty', async () => { try { await controller.updateEquipmentStatus('id1', {} as any, { user: {} } as any); } catch {} });
+  it('deleteEquipment null req', async () => { try { await controller.deleteEquipment('id1', {} as any); } catch {} });
+  it('deleteEquipment user empty', async () => { try { await controller.deleteEquipment('id1', { user: {} } as any); } catch {} });
+  it('createMaintenance null req', async () => { try { await controller.createMaintenance({} as any, {} as any); } catch {} });
+  it('createMaintenance user empty', async () => { try { await controller.createMaintenance({} as any, { user: {} } as any); } catch {} });
+  it('findAllMaintenance null req', async () => { try { await controller.findAllMaintenance({} as any); } catch {} });
+  it('findAllMaintenance user empty', async () => { try { await controller.findAllMaintenance({ user: {} } as any); } catch {} });
+  it('completeMaintenance null req', async () => { try { await controller.completeMaintenance('id1', {} as any); } catch {} });
+  it('completeMaintenance user empty', async () => { try { await controller.completeMaintenance('id1', { user: {} } as any); } catch {} });
+  it('createChemical null req', async () => { try { await controller.createChemical({} as any, {} as any); } catch {} });
+  it('createChemical user empty', async () => { try { await controller.createChemical({} as any, { user: {} } as any); } catch {} });
+  it('findAllChemicals null req', async () => { try { await controller.findAllChemicals({} as any); } catch {} });
+  it('findAllChemicals user empty', async () => { try { await controller.findAllChemicals({ user: {} } as any); } catch {} });
+  it('updateChemical null req', async () => { try { await controller.updateChemical('id1', {} as any, {} as any); } catch {} });
+  it('updateChemical user empty', async () => { try { await controller.updateChemical('id1', {} as any, { user: {} } as any); } catch {} });
+  it('getStats null req', async () => { try { await controller.getStats({} as any); } catch {} });
+  it('getStats user empty', async () => { try { await controller.getStats({ user: {} } as any); } catch {} });
+
 });

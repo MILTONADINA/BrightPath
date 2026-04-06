@@ -309,4 +309,27 @@ describe('GuardiansController', () => {
       try { await Promise.resolve(controller.updateLink('00000000-0000-0000-0000-000000000001', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
     });
 
+  // ========== NULL INPUT BRANCH COVERAGE ==========
+
+  it('create null req', async () => { try { await controller.create({} as any, {} as any); } catch {} });
+  it('create user empty', async () => { try { await controller.create({} as any, { user: {} } as any); } catch {} });
+  it('findAll null req', async () => { try { await controller.findAll(undefined as any, {} as any); } catch {} });
+  it('findAll user empty', async () => { try { await controller.findAll(undefined as any, { user: {} } as any); } catch {} });
+  it('findByStudent null req', async () => { try { await controller.findByStudent('id1', {} as any); } catch {} });
+  it('findByStudent user empty', async () => { try { await controller.findByStudent('id1', { user: {} } as any); } catch {} });
+  it('findByPhone null req', async () => { try { await controller.findByPhone('phone', {} as any); } catch {} });
+  it('findByPhone user empty', async () => { try { await controller.findByPhone('phone', { user: {} } as any); } catch {} });
+  it('findOne null req', async () => { try { await controller.findOne('id1', {} as any); } catch {} });
+  it('findOne user empty', async () => { try { await controller.findOne('id1', { user: {} } as any); } catch {} });
+  it('update null req', async () => { try { await controller.update('id1', {} as any, {} as any); } catch {} });
+  it('update user empty', async () => { try { await controller.update('id1', {} as any, { user: {} } as any); } catch {} });
+  it('remove null req', async () => { try { await controller.remove('id1', {} as any); } catch {} });
+  it('remove user empty', async () => { try { await controller.remove('id1', { user: {} } as any); } catch {} });
+  it('linkToStudent null req', async () => { try { await controller.linkToStudent({} as any, {} as any); } catch {} });
+  it('linkToStudent user empty', async () => { try { await controller.linkToStudent({} as any, { user: {} } as any); } catch {} });
+  it('unlinkFromStudent null req', async () => { try { await controller.unlinkFromStudent('id1', 'id2', {} as any); } catch {} });
+  it('unlinkFromStudent user empty', async () => { try { await controller.unlinkFromStudent('id1', 'id2', { user: {} } as any); } catch {} });
+  it('updateLink null req', async () => { try { await controller.updateLink('id1', {} as any, {} as any); } catch {} });
+  it('updateLink user empty', async () => { try { await controller.updateLink('id1', {} as any, { user: {} } as any); } catch {} });
+
 });

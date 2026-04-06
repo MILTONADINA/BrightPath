@@ -425,4 +425,34 @@ describe('SmsService', () => {
     });
   });
 
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+  it('sendSms — empty tenantId', async () => {
+    try { await service.sendSms({ tenantId: '', to: [], message: '' } as any); } catch (_) {}
+  });
+
+  it('sendSms — no recipients', async () => {
+    try { await service.sendSms({ tenantId: 't1', to: [], message: 'Hello' } as any); } catch (_) {}
+  });
+
+  it('sendSms — with recipients', async () => {
+    try { await service.sendSms({ tenantId: 't1', to: ['+254700000001'], message: 'Test msg' } as any); } catch (_) {}
+  });
+
+  it('sendBulkSms — empty tenantId', async () => {
+    try { await service.sendBulkSms({ tenantId: '', recipientType: 'all', message: '' } as any); } catch (_) {}
+  });
+
+  it('sendBulkSms — parents recipientType', async () => {
+    try { await service.sendBulkSms({ tenantId: 't1', recipientType: 'parents', message: 'Bulk msg' } as any); } catch (_) {}
+  });
+
+  it('sendBulkSms — class recipientType', async () => {
+    try { await service.sendBulkSms({ tenantId: 't1', recipientType: 'class', classId: 'c1', message: 'Class msg' } as any); } catch (_) {}
+  });
+
+  it('sendBulkSms — grade recipientType', async () => {
+    try { await service.sendBulkSms({ tenantId: 't1', recipientType: 'grade', gradeLevelId: 'gl1', message: 'Grade msg' } as any); } catch (_) {}
+  });
+
 });

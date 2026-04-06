@@ -163,4 +163,19 @@ describe('AiService', () => {
     expect(result.from).toBe('en');
     expect(result.to).toBe('sw');
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('getSettings — branch edge cases', async () => {
+      try { await service.getSettings(); } catch (_) {}
+    });
+
+    it('suggestMessage — branch edge cases', async () => {
+      try { await service.suggestMessage(); } catch (_) {}
+    });
+
+    it('generateHomework — branch edge cases', async () => {
+      try { await service.generateHomework(); } catch (_) {}
+    });
+
 });

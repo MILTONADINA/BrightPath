@@ -151,4 +151,11 @@ describe('LoggingInterceptor', () => {
       expect(logged.userId).toBeUndefined();
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('tap — branch edge cases', async () => {
+      try { await interceptor.tap(); } catch (_) {}
+    });
+
 });

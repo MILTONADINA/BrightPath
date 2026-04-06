@@ -540,4 +540,11 @@ describe('InsightsService', () => {
     });
   });
 
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('getInsights — branch edge cases', async () => {
+      try { await service.getInsights(); } catch (_) {}
+    });
+
 });

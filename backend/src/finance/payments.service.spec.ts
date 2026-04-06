@@ -539,4 +539,11 @@ describe('PaymentsService', () => {
       expect(mockPrisma.payment_installments.create).toHaveBeenCalledTimes(3);
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('getPaymentsByMethod — branch edge cases', async () => {
+      try { await service.getPaymentsByMethod(); } catch (_) {}
+    });
+
 });

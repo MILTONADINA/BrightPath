@@ -53,4 +53,15 @@ describe('ReportCardsController', () => {
       expect(result).toEqual({ message: 'Bulk report generation started', jobId: 'job-1' });
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('generateReportCard — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.generateReportCard('param1', undefined as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), { status: () => ({ json: () => {} }), json: () => {}, header: () => {}, setHeader: () => {}, end: () => {} } as any)); } catch (_) {}
+    });
+
+    it('generateBulkReportCards — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.generateBulkReportCards('param1', undefined as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
 });

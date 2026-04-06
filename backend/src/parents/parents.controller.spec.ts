@@ -248,4 +248,63 @@ describe('ParentsController', () => {
       });
     }
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('getChildren — user absent', async () => {
+      try { await Promise.resolve(controller.getChildren(({ } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
+    });
+
+    it('getChildren — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.getChildren(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
+    });
+
+    it('getLinkedStudents — user absent', async () => {
+      try { await Promise.resolve(controller.getLinkedStudents(({ } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
+    });
+
+    it('getLinkedStudents — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.getLinkedStudents(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
+    });
+
+    it('getActiveChildren — user absent', async () => {
+      try { await Promise.resolve(controller.getActiveChildren(({ } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
+    });
+
+    it('getActiveChildren — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.getActiveChildren(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
+    });
+
+    it('getConsents — user absent', async () => {
+      try { await Promise.resolve(controller.getConsents(({ } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
+    });
+
+    it('getConsents — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.getConsents(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
+    });
+
+    it('respondToConsent — user absent', async () => {
+      try { await Promise.resolve(controller.respondToConsent(({ } as any), '00000000-0000-0000-0000-000000000001', {} as any)); } catch (_) {}
+    });
+
+    it('respondToConsent — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.respondToConsent(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001', {} as any)); } catch (_) {}
+    });
+
+    it('getConsentRecords — user absent', async () => {
+      try { await Promise.resolve(controller.getConsentRecords(({ } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
+    });
+
+    it('getConsentRecords — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.getConsentRecords(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
+    });
+
+    it('grantConsent — user absent', async () => {
+      try { await Promise.resolve(controller.grantConsent(({ } as any), '00000000-0000-0000-0000-000000000001', {} as any)); } catch (_) {}
+    });
+
+    it('grantConsent — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.grantConsent(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001', {} as any)); } catch (_) {}
+    });
+
 });

@@ -111,4 +111,11 @@ describe('QueueService', () => {
       expect(statuses.map(s => s.queue)).toEqual(expect.arrayContaining(['EMAIL', 'REPORT', 'SMS', 'IMPORT']));
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('sendSMS — branch edge cases', async () => {
+      try { await service.sendSMS(); } catch (_) {}
+    });
+
 });

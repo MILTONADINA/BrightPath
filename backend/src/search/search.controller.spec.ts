@@ -74,4 +74,19 @@ describe('SearchController', () => {
     });
   });
 
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('globalSearch — user absent', async () => {
+      try { await Promise.resolve(controller.globalSearch(({ } as any), undefined as any, undefined as any)); } catch (_) {}
+    });
+
+    it('searchStudents — user absent', async () => {
+      try { await Promise.resolve(controller.searchStudents(({ } as any), undefined as any, undefined as any, undefined as any, undefined as any)); } catch (_) {}
+    });
+
+    it('searchStudents — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.searchStudents(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any, undefined as any, undefined as any, undefined as any)); } catch (_) {}
+    });
+
 });

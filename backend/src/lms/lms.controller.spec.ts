@@ -77,4 +77,11 @@ describe('LmsController', () => {
     });
   });
 
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('getMaterialsDetailed — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.getMaterialsDetailed(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
 });

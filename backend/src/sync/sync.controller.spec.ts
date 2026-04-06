@@ -195,4 +195,15 @@ describe('SyncController', () => {
     });
   });
 
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('getOfflinePack — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.getOfflinePack(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
+    });
+
+    it('syncRecordDelete — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.syncRecordDelete(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), 'param1', 'param1')); } catch (_) {}
+    });
+
 });

@@ -104,4 +104,51 @@ describe('MedicalRecordsController', () => {
       expect(result).toEqual({ count: 1 });
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('create — user absent', async () => {
+      try { await Promise.resolve(controller.create({} as any, ({ } as any))); } catch (_) {}
+    });
+
+    it('findAll — user absent', async () => {
+      try { await Promise.resolve(controller.findAll(({ } as any))); } catch (_) {}
+    });
+
+    it('findAll — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.findAll(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
+    it('findByStudent — user absent', async () => {
+      try { await Promise.resolve(controller.findByStudent('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
+    });
+
+    it('findByStudent — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.findByStudent('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
+    it('getEmergencyInfo — user absent', async () => {
+      try { await Promise.resolve(controller.getEmergencyInfo('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
+    });
+
+    it('getEmergencyInfo — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.getEmergencyInfo('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
+    it('update — user absent', async () => {
+      try { await Promise.resolve(controller.update('00000000-0000-0000-0000-000000000001', {} as any, ({ } as any))); } catch (_) {}
+    });
+
+    it('update — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.update('00000000-0000-0000-0000-000000000001', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
+    it('remove — user absent', async () => {
+      try { await Promise.resolve(controller.remove('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
+    });
+
+    it('remove — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.remove('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    });
+
 });

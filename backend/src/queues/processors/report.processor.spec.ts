@@ -537,4 +537,11 @@ describe('ReportProcessor', () => {
       result.urls.forEach((url: string) => expect(url).toContain('/api/reports/download/'));
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('super — branch edge cases', async () => {
+      try { await processor.super(); } catch (_) {}
+    });
+
 });

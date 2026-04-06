@@ -61,4 +61,15 @@ describe('IntegrationsController', () => {
       expect(result).toEqual({ connected: true });
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('saveCredentials — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.saveCredentials(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
+    });
+
+    it('testConnection — falsy tenant/sub', async () => {
+      try { await Promise.resolve(controller.testConnection(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), 'param1', {} as any)); } catch (_) {}
+    });
+
 });

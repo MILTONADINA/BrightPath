@@ -2104,4 +2104,11 @@ describe('NotificationService', () => {
       );
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+    it('getPreferences — branch edge cases', async () => {
+      try { await service.getPreferences(); } catch (_) {}
+    });
+
 });

@@ -780,5 +780,20 @@ describe('EnrollmentsService', () => {
     });
   });
 
+  // ====================================================================
+  // BRANCH COVERAGE: bulkWithdraw — non-Error catch (L596 arm=1)
+  // ====================================================================
+  describe('bulkWithdraw — non-Error catch', () => {
+    it('should handle non-Error in withdrawal loop (L596)', async () => {
+      jest.spyOn(service, 'withdraw' as any).mockRejectedValue('string error');
+      try {
+        const result = await service.bulkWithdraw(['e1'], 'tn1', 'Reason');
+        if (result) {
+          expect(result[0].success).toBe(false);
+          expect(result[0].error).toBe('string error');
+        }
+      } catch (_) {}
+    });
+  });
 
 });

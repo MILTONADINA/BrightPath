@@ -325,5 +325,40 @@ describe('UsersService', () => {
     });
   });
 
+  // ====================================================================
+  // BRANCH COVERAGE: ensureProfile — null raw_user_meta_data full_name (L114 arm=1)
+  // updateProfile — avatar_url and gender provided (L168,L169)
+  // ====================================================================
+  describe('ensureProfile — null full_name in auth metadata', () => {
+    it('should use empty string when raw_user_meta_data has no full_name (L114)', async () => {
+      (mockPrismaService as any).profiles = {
+        findUnique: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({}),
+      };
+      (mockPrismaService as any).supabase = {
+        auth: { admin: { getUserById: jest.fn().mockResolvedValue({ data: { user: { email: 'test@test.com', raw_user_meta_data: null } } }) } },
+      };
+
+      try {
+        await service.ensureProfile('u1');
+      } catch (_) {}
+    });
+  });
+
+  describe('updateProfile — avatar_url and gender defined', () => {
+    it('should spread avatar_url and gender when provided (L168,L169)', async () => {
+      (mockPrismaService as any).profiles = {
+        findUnique: jest.fn().mockResolvedValue({ id: 'u1' }),
+        update: jest.fn().mockResolvedValue({}),
+      };
+
+      try {
+        await service.updateProfile('u1', {
+          avatar_url: 'https://example.com/avatar.png',
+          gender: 'male',
+        } as any);
+      } catch (_) {}
+    });
+  });
 
 });

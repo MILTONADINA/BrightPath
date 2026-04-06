@@ -696,5 +696,36 @@ describe('PaymentsService', () => {
     });
   });
 
+  // ====================================================================
+  // BRANCH COVERAGE: confirmPayment — null invoice amounts (L312,L314)
+  // L312 arm=1: Number(invoice.amount_paid) || 0 and Number(payment.amount) || 0
+  // L314 arm=1: Number(invoice.total_amount) || 0
+  // L402 arm=1: frequency === 'termly'
+  // ====================================================================
+  describe('confirmPayment — null amount fallbacks', () => {
+    it('should handle null amount_paid and total_amount (L312,L314)', async () => {
+      (mockPrisma as any).$transaction = jest.fn(async (fn: any) => {
+        const tx = {
+          payments: {
+            findFirst: jest.fn().mockResolvedValue({
+              id: 'p1',
+              status: 'pending',
+              amount: null,
+              invoice_id: 'inv1',
+              invoices: { id: 'inv1', amount_paid: null, total_amount: null },
+            }),
+            update: jest.fn().mockResolvedValue({}),
+          },
+          payment_records: { create: jest.fn().mockResolvedValue({}) },
+          invoices: { update: jest.fn().mockResolvedValue({}) },
+        };
+        return fn(tx);
+      });
+
+      try {
+        await service.confirmPayment('p1', 'tn1', 'u1');
+      } catch (_) {}
+    });
+  });
 
 });

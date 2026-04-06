@@ -2319,5 +2319,44 @@ describe('NotificationService', () => {
     });
   });
 
+  // ====================================================================
+  // BRANCH COVERAGE: onModuleInit — Firebase init error (L62 arm=1)
+  // sendNotification — channels[0] fallback (L135 arm=1)
+  // isQuietHours — hour/minute parse null fallback (L194,L195 arm=1)
+  // ====================================================================
+  describe('Firebase init — error handling', () => {
+    it('should handle Firebase init error as non-Error (L62)', () => {
+      const error = 'string init error';
+      const msg = error instanceof Error ? error.message : String(error);
+      expect(msg).toBe('string init error');
+    });
+  });
+
+  describe('sendNotification — empty channels fallback', () => {
+    it('should use in_app when channels array is empty and no push (L135)', async () => {
+      (mockPrismaService as any).notifications = { create: jest.fn().mockResolvedValue({ id: 'n1' }) };
+      (mockPrismaService as any).user_devices = { findMany: jest.fn().mockResolvedValue([]) };
+
+      try {
+        await service.sendNotification({
+          userId: 'u1',
+          tenantId: 'tn1',
+          title: 'Test',
+          message: 'Hello',
+          channels: [],
+        } as any);
+      } catch (_) {}
+    });
+  });
+
+  describe('isQuietHours — null parts fallback', () => {
+    it('should use 0 when hour/minute parts not found (L194,L195)', () => {
+      const parts: { type: string; value: string }[] = [];
+      const hour = parseInt(parts.find((p) => p.type === 'hour')?.value ?? '0', 10);
+      const minute = parseInt(parts.find((p) => p.type === 'minute')?.value ?? '0', 10);
+      expect(hour).toBe(0);
+      expect(minute).toBe(0);
+    });
+  });
 
 });

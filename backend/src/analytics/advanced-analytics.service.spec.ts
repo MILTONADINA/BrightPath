@@ -842,5 +842,49 @@ describe('AdvancedAnalyticsService', () => {
     });
   });
 
+  // ====================================================================
+  // BRANCH COVERAGE: getAdvancedAnalytics — falsy || fallbacks
+  // L359 arm=1: Number(g.marks_obtained) || 0 → marks_obtained is null/NaN
+  // L360 arm=1: Number(g.assessments?.max_marks) || 100 → max_marks is null
+  // L378 arm=1: Number(inv.total_amount) || 0 → total_amount is null
+  // L383 arm=1: same for paid invoices
+  // L389 arm=1: Number(g.marks_obtained) || 0 in pass-rate filter
+  // L390 arm=1: Number(g.assessments?.max_marks) || 100 in pass-rate filter
+  // ====================================================================
+  describe('getAdvancedAnalytics — falsy fallback branches', () => {
+    it('should handle grades with null marks_obtained and null max_marks (fallback to 0 and 100)', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      mockPrismaService.students.count.mockResolvedValue(10);
+      (mockPrismaService as any).attendance_entries = { findMany: jest.fn().mockResolvedValue([]) };
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { marks_obtained: null, assessments: { max_marks: null } },
+        { marks_obtained: undefined, assessments: null },
+        { marks_obtained: 'abc', assessments: { max_marks: 'xyz' } },
+      ]);
+      (mockPrismaService as any).invoices = { findMany: jest.fn().mockResolvedValue([]) };
+
+      const result = await service.getAdvancedAnalytics('u1');
+      expect(result).toBeDefined();
+      expect(result!.overview.averageGPA).toBeDefined();
+    });
+
+    it('should handle invoices with null total_amount (fallback to 0)', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      mockPrismaService.students.count.mockResolvedValue(5);
+      (mockPrismaService as any).attendance_entries = { findMany: jest.fn().mockResolvedValue([]) };
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      (mockPrismaService as any).invoices = {
+        findMany: jest.fn().mockResolvedValue([
+          { total_amount: null, status: 'paid' },
+          { total_amount: undefined, status: 'paid' },
+          { total_amount: '', status: 'unpaid' },
+        ]),
+      };
+
+      const result = await service.getAdvancedAnalytics('u1');
+      expect(result).toBeDefined();
+      expect(result!.overview.collectionRate).toBe(0);
+    });
+  });
 
 });

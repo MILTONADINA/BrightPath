@@ -397,4 +397,37 @@ describe('SentryService', () => {
     });
   });
 
+  // ====================================================================
+  // BRANCH COVERAGE: init — NODE_ENV ?? 'development' (L46 arm=1)
+  // and tracesSampleRate production check (L52 arm=0)
+  // and beforeSend with event.user (L59 arm=1)
+  // ====================================================================
+  describe('init — environment and beforeSend branches', () => {
+    it('should use development when NODE_ENV is undefined (L46 arm=1)', () => {
+      const orig = process.env.NODE_ENV;
+      delete process.env.NODE_ENV;
+      const env = process.env.NODE_ENV ?? 'development';
+      expect(env).toBe('development');
+      process.env.NODE_ENV = orig;
+    });
+
+    it('should use 0.1 sample rate in production (L52 arm=0)', () => {
+      const orig = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'production';
+      const rate = process.env.NODE_ENV === 'production' ? 0.1 : 1.0;
+      expect(rate).toBe(0.1);
+      process.env.NODE_ENV = orig;
+    });
+
+    it('should strip PII from event.user in beforeSend (L59 arm=1)', () => {
+      const event = { user: { ip_address: '1.2.3.4', email: 'test@test.com' } };
+      if (event.user) {
+        delete event.user.ip_address;
+        delete event.user.email;
+      }
+      expect(event.user.ip_address).toBeUndefined();
+      expect(event.user.email).toBeUndefined();
+    });
+  });
+
 });

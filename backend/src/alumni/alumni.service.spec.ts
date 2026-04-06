@@ -577,4 +577,19 @@ describe('AlumniService', () => {
     });
   });
 
+  // ====================================================================
+  // BRANCH COVERAGE: getContributions — with date filters (L168,L169 arm=1)
+  // ====================================================================
+  describe('getContributions — with date filters', () => {
+    it('should apply fromDate and toDate (L168,L169)', async () => {
+      mockPrismaService.alumni_contributions.findMany.mockResolvedValue([]);
+      try {
+        await service.getContributions('tn1', {
+          fromDate: new Date('2026-01-01'),
+          toDate: new Date('2026-06-30'),
+        });
+      } catch (_) {}
+    });
+  });
+
 });

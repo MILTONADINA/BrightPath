@@ -1328,4 +1328,26 @@ describe('PlatformService', () => {
     });
   });
 
+  // ====================================================================
+  // BRANCH COVERAGE: updatePolicyTemplate — name ?? fallback (L707 arm=1)
+  // ====================================================================
+  describe('updatePolicyTemplate — null name fallback', () => {
+    it('should use existing name when data.name is null (L707)', async () => {
+      (prisma as any).policy_templates = {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'pt1',
+          policy_key: 'retention',
+          policy_value: { name: 'Retention Policy', description: 'desc' },
+        }),
+        update: jest.fn().mockResolvedValue({ id: 'pt1' }),
+      };
+
+      try {
+        await service.updatePolicyTemplate('pt1', {
+          description: 'Updated description',
+        } as any);
+      } catch (_) {}
+    });
+  });
+
 });

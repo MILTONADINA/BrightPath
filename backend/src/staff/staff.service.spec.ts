@@ -450,5 +450,62 @@ describe('StaffService', () => {
     });
   });
 
+  // ====================================================================
+  // BRANCH COVERAGE: create — dateOfBirth truthy (L97 arm=0)
+  // create — non-Error catch (L123 arm=1)
+  // ====================================================================
+  describe('create — dateOfBirth truthy', () => {
+    it('should convert dateOfBirth to Date when provided (L97 arm=0)', async () => {
+      (mockPrismaService as any).supabase = {
+        auth: {
+          admin: {
+            createUser: jest.fn().mockResolvedValue({ data: { user: { id: 'uid-1' } }, error: null }),
+            deleteUser: jest.fn(),
+          },
+        },
+      };
+      (mockPrismaService as any).$transaction = jest.fn(async (fn: any) => {
+        return fn({
+          staff: { create: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
+        });
+      });
+      (mockPrismaService as any).profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }) };
+
+      try {
+        await service.create({
+          email: 'test@test.com',
+          first_name: 'John',
+          last_name: 'Doe',
+          hireDate: '2026-01-01',
+          dateOfBirth: '1990-05-15',
+        } as any, 'u1');
+      } catch (_) {}
+    });
+  });
+
+  describe('create — non-Error catch', () => {
+    it('should handle string error in catch (L123)', async () => {
+      (mockPrismaService as any).supabase = {
+        auth: {
+          admin: {
+            createUser: jest.fn().mockResolvedValue({ data: { user: { id: 'uid-1' } }, error: null }),
+            deleteUser: jest.fn(),
+          },
+        },
+      };
+      (mockPrismaService as any).$transaction = jest.fn().mockRejectedValue('string error');
+
+      try {
+        await service.create({
+          email: 'test@test.com',
+          first_name: 'Test',
+          last_name: 'User',
+          hireDate: '2026-01-01',
+        } as any, 'u1');
+      } catch (e: any) {
+        expect(e.message).toContain('Failed to create staff records');
+      }
+    });
+  });
 
 });

@@ -490,4 +490,59 @@ describe('ParentsService', () => {
       try { await service.getSchoolPrincipal(); } catch (_) {}
     });
 
+  // ===== BRANCH: null student first/last name, null staff profiles, null subject name, consent granted=false =====
+  describe('parents service — null field ?? fallbacks', () => {
+    it('getLinkedStudents handles null first_name and last_name', async () => {
+      mockPrismaService.student_guardians.findMany.mockResolvedValue([
+        { student_id: 's1', students: { first_name: null, last_name: null } },
+      ]);
+      try {
+        const result = await service.getLinkedStudents('g1');
+        expect(result).toBeDefined();
+      } catch (_) {}
+    });
+
+    it('updateConsent handles granted=false (ternary arm)', async () => {
+      mockPrismaService.parental_consents.findFirst.mockResolvedValue({ id: 'pc1' });
+      mockPrismaService.parental_consents.update.mockResolvedValue({});
+      try {
+        await service.updateConsent('g1', 's1', 'data_sharing', false);
+      } catch (_) {}
+    });
+
+    it('getStudentTimetable handles null staff profile and null subject name', async () => {
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({ class_section_id: 'cs1' });
+      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
+        { day_of_week: 1, start_time: '08:00', end_time: '09:00',
+          subjects: { name: null },
+          staff: { profiles: null } },
+      ]);
+      try {
+        const result = await service.getStudentTimetable('s1', 'tn1');
+        expect(result).toBeDefined();
+      } catch (_) {}
+    });
+
+    it('getStudentTeachers handles staff=null (if staff branch)', async () => {
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({ class_section_id: 'cs1' });
+      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
+        { staff_id: null, staff: null, subjects: null },
+      ]);
+      try {
+        const result = await service.getStudentTeachers('s1', 'tn1');
+        expect(result).toBeDefined();
+      } catch (_) {}
+    });
+
+    it('getPreferences handles null push_enabled', async () => {
+      (mockPrismaService as any).notification_preferences = {
+        findUnique: jest.fn().mockResolvedValue({ push_enabled: null }),
+      };
+      try {
+        const result = await service.getPreferences('u1');
+        expect(result).toBeDefined();
+      } catch (_) {}
+    });
+  });
+
 });

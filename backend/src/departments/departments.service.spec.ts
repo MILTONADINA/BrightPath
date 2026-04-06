@@ -194,4 +194,25 @@ describe('DepartmentsService', () => {
       expect(result.staffCount).toBe(0);
     });
   });
+
+  // ===== BRANCH: update with no optional fields (all falsy && branches) =====
+  describe('update — falsy spread fields', () => {
+    it('update with no optional fields (all && left side falsy)', async () => {
+      mockPrismaService.departments.findFirst.mockResolvedValue({ id: 'd1', tenant_id: 'tn1' });
+      mockPrismaService.departments.update.mockResolvedValue({ id: 'd1' });
+      const result = await service.update('d1', 'tn1', { name: 'Dept A' });
+      expect(mockPrismaService.departments.update).toHaveBeenCalled();
+    });
+
+    it('update with all optional fields set', async () => {
+      mockPrismaService.departments.findFirst.mockResolvedValue({ id: 'd1', tenant_id: 'tn1' });
+      mockPrismaService.departments.update.mockResolvedValue({ id: 'd1' });
+      const result = await service.update('d1', 'tn1', {
+        name: 'Dept A', code: 'DA', description: 'Desc',
+        head_of_department_id: 'h1', school_id: 'sch1',
+        budget_allocated: 1000, is_active: false,
+      });
+      expect(mockPrismaService.departments.update).toHaveBeenCalled();
+    });
+  });
 });

@@ -1658,4 +1658,19 @@ describe('GradesService', () => {
     });
   });
 
+  // ===== BRANCH COVERAGE: calculateAverage with totalWeight=0 =====
+  describe('calculateAverage — zero-weight branch', () => {
+    it('returns average=0 when no valid grades (all maxMarks<=0)', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { id: 'g1', marks_obtained: 50, max_marks: 0, tenant_id: 'tn1' },
+      ]);
+      mockPrismaService.grading_systems.findFirst.mockResolvedValue(null);
+      const result = await service.calculateStudentAverage('s1', 'tn1');
+      expect(result.average).toBe(0);
+      expect(result.totalWeight).toBe(0);
+    });
+  });
+
+  // ===== BRANCH COVERAGE: calculateLetterGrade with null minScore/letter/grade =====
+
 });

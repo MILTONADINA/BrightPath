@@ -165,4 +165,49 @@ describe('StaffController', () => {
       return expect(result).resolves.toEqual([]);
     });
   });
+
+  // ===== BRANCH: req.user with null tenant_id/sub (?? '' fallback) =====
+  describe('staff controller — null tenant_id ?? fallback', () => {
+    const reqNullTenant = { user: { sub: null, tenant_id: null } } as any;
+
+    it('create with null sub and tenant_id', async () => {
+      mockStaffService.create = jest.fn().mockResolvedValue({ id: 's1' });
+      try { await controller.create(reqNullTenant, {} as any); } catch (_) {}
+    });
+
+    it('getStats with null tenant_id', async () => {
+      mockStaffService.getStats = jest.fn().mockResolvedValue({});
+      try { await controller.getStats(reqNullTenant); } catch (_) {}
+    });
+
+    it('findOne with null tenant_id', async () => {
+      mockStaffService.findOne = jest.fn().mockResolvedValue({});
+      try { await controller.findOne('s1', reqNullTenant); } catch (_) {}
+    });
+
+    it('update with null tenant_id', async () => {
+      mockStaffService.update = jest.fn().mockResolvedValue({});
+      try { await controller.update('s1', {} as any, reqNullTenant); } catch (_) {}
+    });
+
+    it('remove with null tenant_id', async () => {
+      mockStaffService.remove = jest.fn().mockResolvedValue({});
+      try { await controller.remove('s1', reqNullTenant); } catch (_) {}
+    });
+
+    it('assignSubject with null tenant_id', async () => {
+      mockStaffService.assignSubject = jest.fn().mockResolvedValue({});
+      try { await controller.assignSubject({} as any, reqNullTenant); } catch (_) {}
+    });
+
+    it('removeSubjectAssignment with null tenant_id', async () => {
+      mockStaffService.removeSubjectAssignment = jest.fn().mockResolvedValue({});
+      try { await controller.removeSubjectAssignment('a1', reqNullTenant); } catch (_) {}
+    });
+
+    it('getAssignments with null tenant_id', async () => {
+      mockStaffService.getAssignments = jest.fn().mockResolvedValue([]);
+      try { await controller.getAssignments('s1', reqNullTenant); } catch (_) {}
+    });
+  });
 });

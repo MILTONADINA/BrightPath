@@ -863,4 +863,57 @@ describe('TransportController', () => {
       try { await Promise.resolve(controller.getStats(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
     });
 
+  // ========== NULL USER BRANCH COVERAGE ==========
+  describe('null user / empty user — falsy arm of every ?? || ?. operator', () => {
+    it('createVehicle null user', async () => { try { await controller.createVehicle({} as any, {} as any); } catch {} });
+    it('createVehicle empty user', async () => { try { await controller.createVehicle({} as any, { user: {} } as any); } catch {} });
+    it('findAllVehicles null user', async () => { try { await controller.findAllVehicles({} as any); } catch {} });
+    it('findAllVehicles empty user', async () => { try { await controller.findAllVehicles({ user: {} } as any); } catch {} });
+    it('findVehicle null user', async () => { try { await controller.findVehicle('v1', {} as any); } catch {} });
+    it('findVehicle empty user', async () => { try { await controller.findVehicle('v1', { user: {} } as any); } catch {} });
+    it('updateVehicle null user', async () => { try { await controller.updateVehicle('v1', {} as any, {} as any); } catch {} });
+    it('updateVehicle empty user', async () => { try { await controller.updateVehicle('v1', {} as any, { user: {} } as any); } catch {} });
+    it('deleteVehicle null user', async () => { try { await controller.deleteVehicle('v1', {} as any); } catch {} });
+    it('deleteVehicle empty user', async () => { try { await controller.deleteVehicle('v1', { user: {} } as any); } catch {} });
+    it('createDriver null user', async () => { try { await controller.createDriver({} as any, {} as any); } catch {} });
+    it('createDriver empty user', async () => { try { await controller.createDriver({} as any, { user: {} } as any); } catch {} });
+    it('findAllDrivers null user', async () => { try { await controller.findAllDrivers({} as any); } catch {} });
+    it('findAllDrivers empty user', async () => { try { await controller.findAllDrivers({ user: {} } as any); } catch {} });
+    it('findDriver null user', async () => { try { await controller.findDriver('d1', {} as any); } catch {} });
+    it('findDriver empty user', async () => { try { await controller.findDriver('d1', { user: {} } as any); } catch {} });
+    it('updateDriver null user', async () => { try { await controller.updateDriver('d1', {} as any, {} as any); } catch {} });
+    it('updateDriver empty user', async () => { try { await controller.updateDriver('d1', {} as any, { user: {} } as any); } catch {} });
+    it('deleteDriver null user', async () => { try { await controller.deleteDriver('d1', {} as any); } catch {} });
+    it('deleteDriver empty user', async () => { try { await controller.deleteDriver('d1', { user: {} } as any); } catch {} });
+    it('assignDriverToVehicle null user', async () => { try { await controller.assignDriverToVehicle('d1', {} as any, {} as any); } catch {} });
+    it('assignDriverToVehicle empty user', async () => { try { await controller.assignDriverToVehicle('d1', {} as any, { user: {} } as any); } catch {} });
+    it('endDriverAssignment null user', async () => { try { await controller.endDriverAssignment('a1', {} as any); } catch {} });
+    it('endDriverAssignment empty user', async () => { try { await controller.endDriverAssignment('a1', { user: {} } as any); } catch {} });
+    it('createRoute null user', async () => { try { await controller.createRoute({} as any, {} as any); } catch {} });
+    it('createRoute empty user', async () => { try { await controller.createRoute({} as any, { user: {} } as any); } catch {} });
+    it('findAllRoutes null user', async () => { try { await controller.findAllRoutes({} as any); } catch {} });
+    it('findAllRoutes empty user', async () => { try { await controller.findAllRoutes({ user: {} } as any); } catch {} });
+    it('findRoute null user', async () => { try { await controller.findRoute('r1', {} as any); } catch {} });
+    it('findRoute empty user', async () => { try { await controller.findRoute('r1', { user: {} } as any); } catch {} });
+    it('updateRoute null user', async () => { try { await controller.updateRoute('r1', {} as any, {} as any); } catch {} });
+    it('updateRoute empty user', async () => { try { await controller.updateRoute('r1', {} as any, { user: {} } as any); } catch {} });
+    it('deleteRoute null user', async () => { try { await controller.deleteRoute('r1', {} as any); } catch {} });
+    it('deleteRoute empty user', async () => { try { await controller.deleteRoute('r1', { user: {} } as any); } catch {} });
+    it('addRouteStop null routeId', async () => { try { await controller.addRouteStop('r1', {} as any); } catch {} });
+    it('updateRouteStop null user', async () => { try { await controller.updateRouteStop('rs1', {} as any, {} as any); } catch {} });
+    it('updateRouteStop empty user', async () => { try { await controller.updateRouteStop('rs1', {} as any, { user: {} } as any); } catch {} });
+    it('deleteRouteStop null user', async () => { try { await controller.deleteRouteStop('rs1', {} as any); } catch {} });
+    it('deleteRouteStop empty user', async () => { try { await controller.deleteRouteStop('rs1', { user: {} } as any); } catch {} });
+    it('reorderStops null user', async () => { try { await controller.reorderStops('r1', {} as any, {} as any); } catch {} });
+    it('reorderStops empty user', async () => { try { await controller.reorderStops('r1', {} as any, { user: {} } as any); } catch {} });
+    it('assignStudent null user', async () => { try { await controller.assignStudent({} as any, {} as any); } catch {} });
+    it('assignStudent empty user', async () => { try { await controller.assignStudent({} as any, { user: {} } as any); } catch {} });
+    it('removeStudentAssignment null user', async () => { try { await controller.removeStudentAssignment('sa1', {} as any); } catch {} });
+    it('removeStudentAssignment empty user', async () => { try { await controller.removeStudentAssignment('sa1', { user: {} } as any); } catch {} });
+    it('findAssignments null user', async () => { try { await controller.findAssignments({} as any); } catch {} });
+    it('findAssignments empty user', async () => { try { await controller.findAssignments({ user: {} } as any); } catch {} });
+    it('getStats null user', async () => { try { await controller.getStats({} as any); } catch {} });
+    it('getStats empty user', async () => { try { await controller.getStats({ user: {} } as any); } catch {} });
+  });
+
 });

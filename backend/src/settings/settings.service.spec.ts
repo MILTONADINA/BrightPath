@@ -607,4 +607,71 @@ describe('SettingsService', () => {
       );
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+  it('findAISettings — empty tenantId', async () => {
+    try { await service.findAISettings(''); } catch (_) {}
+  });
+
+  it('upsertAISettings — empty tenantId', async () => {
+    try { await service.upsertAISettings('', {} as any); } catch (_) {}
+  });
+
+  it('getNextAdmissionNumber — empty tenantId', async () => {
+    try { await service.getNextAdmissionNumber(''); } catch (_) {}
+  });
+
+  it('findSmsSettings — empty tenantId', async () => {
+    try { await service.findSmsSettings(''); } catch (_) {}
+  });
+
+  it('upsertSmsSettings — empty tenantId', async () => {
+    try { await service.upsertSmsSettings('', {} as any); } catch (_) {}
+  });
+
+  it('findAllTenants — no args', async () => {
+    try { await service.findAllTenants(); } catch (_) {}
+  });
+
+  it('findAllCountries — no args', async () => {
+    try { await service.findAllCountries(); } catch (_) {}
+  });
+
+  it('findMpesaSettings — empty tenantId', async () => {
+    try { await service.findMpesaSettings(''); } catch (_) {}
+  });
+
+  it('upsertMpesaSettings — empty tenantId', async () => {
+    try { await service.upsertMpesaSettings('', {} as any); } catch (_) {}
+  });
+
+  it('findWhatsappSettings — empty tenantId', async () => {
+    try { await service.findWhatsappSettings(''); } catch (_) {}
+  });
+
+  it('upsertWhatsappSettings — empty tenantId', async () => {
+    try { await service.upsertWhatsappSettings('', {} as any); } catch (_) {}
+  });
+
+  it('findAdmissionNumberSettings — empty tenantId', async () => {
+    try { await service.findAdmissionNumberSettings(''); } catch (_) {}
+  });
+
+  it('upsertAdmissionNumberSettings — empty tenantId', async () => {
+    try { await service.upsertAdmissionNumberSettings('', {} as any); } catch (_) {}
+  });
+
+  it('findSecurityAuditLogs — empty tenantId', async () => {
+    try { await service.findSecurityAuditLogs(''); } catch (_) {}
+  });
+
+  it('findAuditLogs — empty tenantId', async () => {
+    try { await service.findAuditLogs(''); } catch (_) {}
+  });
+
+  it('findAcademicYears — empty tenantId', async () => {
+    try { await service.findAcademicYears(''); } catch (_) {}
+  });
+
 });

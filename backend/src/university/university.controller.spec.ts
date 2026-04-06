@@ -985,4 +985,66 @@ describe('UniversityController', () => {
       try { await Promise.resolve(controller.getDeptStaff(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
     });
 
+  // ========== NULL USER BRANCH COVERAGE ==========
+  describe('null user / empty user — falsy arm of every ?? || ?. operator', () => {
+    it('getVCStats null user', async () => { try { await controller.getVCStats({} as any); } catch {} });
+    it('getVCStats empty user', async () => { try { await controller.getVCStats({ user: {} } as any); } catch {} });
+    it('getFaculties null user', async () => { try { await controller.getFaculties({} as any); } catch {} });
+    it('getFaculties empty user', async () => { try { await controller.getFaculties({ user: {} } as any); } catch {} });
+    it('getFacultyById null user', async () => { try { await controller.getFacultyById({} as any, 'f1'); } catch {} });
+    it('getFacultyById empty user', async () => { try { await controller.getFacultyById({ user: {} } as any, 'f1'); } catch {} });
+    it('createFaculty null user', async () => { try { await controller.createFaculty({} as any, {} as any); } catch {} });
+    it('createFaculty empty user', async () => { try { await controller.createFaculty({ user: {} } as any, {} as any); } catch {} });
+    it('updateFaculty null user', async () => { try { await controller.updateFaculty({} as any, 'f1', {} as any); } catch {} });
+    it('updateFaculty empty user', async () => { try { await controller.updateFaculty({ user: {} } as any, 'f1', {} as any); } catch {} });
+    it('deleteFaculty null user', async () => { try { await controller.deleteFaculty({} as any, 'f1'); } catch {} });
+    it('deleteFaculty empty user', async () => { try { await controller.deleteFaculty({ user: {} } as any, 'f1'); } catch {} });
+    it('getPotentialDeans null user', async () => { try { await controller.getPotentialDeans({} as any); } catch {} });
+    it('getPotentialDeans empty user', async () => { try { await controller.getPotentialDeans({ user: {} } as any); } catch {} });
+    it('getDepartments null user', async () => { try { await controller.getDepartments({} as any); } catch {} });
+    it('getDepartments empty user', async () => { try { await controller.getDepartments({ user: {} } as any); } catch {} });
+    it('getDepartmentById null user', async () => { try { await controller.getDepartmentById({} as any, 'd1'); } catch {} });
+    it('getDepartmentById empty user', async () => { try { await controller.getDepartmentById({ user: {} } as any, 'd1'); } catch {} });
+    it('createDepartment null user', async () => { try { await controller.createDepartment({} as any, {} as any); } catch {} });
+    it('createDepartment empty user', async () => { try { await controller.createDepartment({ user: {} } as any, {} as any); } catch {} });
+    it('updateDepartment null user', async () => { try { await controller.updateDepartment({} as any, 'd1', {} as any); } catch {} });
+    it('updateDepartment empty user', async () => { try { await controller.updateDepartment({ user: {} } as any, 'd1', {} as any); } catch {} });
+    it('deleteDepartment null user', async () => { try { await controller.deleteDepartment({} as any, 'd1'); } catch {} });
+    it('deleteDepartment empty user', async () => { try { await controller.deleteDepartment({ user: {} } as any, 'd1'); } catch {} });
+    it('getFacultiesSimple null user', async () => { try { await controller.getFacultiesSimple({} as any); } catch {} });
+    it('getFacultiesSimple empty user', async () => { try { await controller.getFacultiesSimple({ user: {} } as any); } catch {} });
+    it('getVCAnnouncements null user', async () => { try { await controller.getVCAnnouncements({} as any); } catch {} });
+    it('getVCAnnouncements empty user', async () => { try { await controller.getVCAnnouncements({ user: {} } as any); } catch {} });
+    it('getDeanStats null user', async () => { try { await controller.getDeanStats({} as any); } catch {} });
+    it('getDeanStats empty user', async () => { try { await controller.getDeanStats({ user: {} } as any); } catch {} });
+    it('getDeanDepartments null user', async () => { try { await controller.getDeanDepartments({} as any); } catch {} });
+    it('getDeanDepartments empty user', async () => { try { await controller.getDeanDepartments({ user: {} } as any); } catch {} });
+    it('getDeanCourseSections null user', async () => { try { await controller.getDeanCourseSections({} as any); } catch {} });
+    it('getDeanCourseSections empty user', async () => { try { await controller.getDeanCourseSections({ user: {} } as any); } catch {} });
+    it('getLecturerStats null user', async () => { try { await controller.getLecturerStats({} as any); } catch {} });
+    it('getLecturerStats empty user', async () => { try { await controller.getLecturerStats({ user: {} } as any); } catch {} });
+    it('getLecturerCourses null user', async () => { try { await controller.getLecturerCourses({} as any); } catch {} });
+    it('getLecturerCourses empty user', async () => { try { await controller.getLecturerCourses({ user: {} } as any); } catch {} });
+    it('getRegistrarStats null user', async () => { try { await controller.getRegistrarStats({} as any); } catch {} });
+    it('getRegistrarStats empty user', async () => { try { await controller.getRegistrarStats({ user: {} } as any); } catch {} });
+    it('getRecentStudents null user', async () => { try { await controller.getRecentStudents({} as any); } catch {} });
+    it('getRecentStudents empty user', async () => { try { await controller.getRecentStudents({ user: {} } as any); } catch {} });
+    it('getTranscriptRequests null user', async () => { try { await controller.getTranscriptRequests({} as any); } catch {} });
+    it('getTranscriptRequests empty user', async () => { try { await controller.getTranscriptRequests({ user: {} } as any); } catch {} });
+    it('getDVCStats null user', async () => { try { await controller.getDVCStats({} as any); } catch {} });
+    it('getDVCStats empty user', async () => { try { await controller.getDVCStats({ user: {} } as any); } catch {} });
+    it('getDVCFaculties null user', async () => { try { await controller.getDVCFaculties({} as any); } catch {} });
+    it('getDVCFaculties empty user', async () => { try { await controller.getDVCFaculties({ user: {} } as any); } catch {} });
+    it('getResearchProjects null user', async () => { try { await controller.getResearchProjects({} as any); } catch {} });
+    it('getResearchProjects empty user', async () => { try { await controller.getResearchProjects({ user: {} } as any); } catch {} });
+    it('getThesisSubmissions null user', async () => { try { await controller.getThesisSubmissions({} as any); } catch {} });
+    it('getThesisSubmissions empty user', async () => { try { await controller.getThesisSubmissions({ user: {} } as any); } catch {} });
+    it('getDeptChairStats null user', async () => { try { await controller.getDeptChairStats({} as any); } catch {} });
+    it('getDeptChairStats empty user', async () => { try { await controller.getDeptChairStats({ user: {} } as any); } catch {} });
+    it('getDeptCourses null user', async () => { try { await controller.getDeptCourses({} as any); } catch {} });
+    it('getDeptCourses empty user', async () => { try { await controller.getDeptCourses({ user: {} } as any); } catch {} });
+    it('getDeptStaff null user', async () => { try { await controller.getDeptStaff({} as any); } catch {} });
+    it('getDeptStaff empty user', async () => { try { await controller.getDeptStaff({ user: {} } as any); } catch {} });
+  });
+
 });

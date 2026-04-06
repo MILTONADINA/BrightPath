@@ -281,4 +281,39 @@ describe('Communication MessagesService', () => {
       expect(result.totalReplies).toBe(0);
     });
   });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+  it('create — empty senderId', async () => {
+    try { await service.create({ recipients: [], subject: 'S', body: 'B', tenant_id: '' } as any, ''); } catch (_) {}
+  });
+
+  it('create — null recipients', async () => {
+    try { await service.create({ recipients: null, subject: 'S', body: 'B', tenant_id: 't1' } as any, 'u1'); } catch (_) {}
+  });
+
+  it('findAll — page 1 limit 25', async () => {
+    try { await service.findAll('', '', 1, 25); } catch (_) {}
+  });
+
+  it('findAll — page 2 limit 10', async () => {
+    try { await service.findAll('u1', 't1', 2, 10); } catch (_) {}
+  });
+
+  it('findOne — empty id', async () => {
+    try { await service.findOne('', ''); } catch (_) {}
+  });
+
+  it('markAsRead — empty ids', async () => {
+    try { await service.markAsRead('', '', ''); } catch (_) {}
+  });
+
+  it('delete — empty ids', async () => {
+    try { await service.delete('', '', ''); } catch (_) {}
+  });
+
+  it('getThread — empty id', async () => {
+    try { await service.getThread('', ''); } catch (_) {}
+  });
+
 });

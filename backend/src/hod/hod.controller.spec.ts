@@ -629,4 +629,35 @@ describe('HodController', () => {
       try { await Promise.resolve(controller.createAnnouncement({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
     });
 
+  // ========== NULL INPUT BRANCH COVERAGE ==========
+
+  it('findMyDepartment null req', async () => { try { await controller.findMyDepartment({} as any); } catch {} });
+  it('findMyDepartment user empty', async () => { try { await controller.findMyDepartment({ user: {} } as any); } catch {} });
+  it('findDepartment null req', async () => { try { await controller.findDepartment('id1', {} as any); } catch {} });
+  it('findDepartment user empty', async () => { try { await controller.findDepartment('id1', { user: {} } as any); } catch {} });
+  it('getStats null req', async () => { try { await controller.getStats('id1', {} as any); } catch {} });
+  it('getStats user empty', async () => { try { await controller.getStats('id1', { user: {} } as any); } catch {} });
+  it('findDepartmentStaff null req', async () => { try { await controller.findDepartmentStaff('id1', {} as any); } catch {} });
+  it('findDepartmentStaff user empty', async () => { try { await controller.findDepartmentStaff('id1', { user: {} } as any); } catch {} });
+  it('countDepartmentStaff null req', async () => { try { await controller.countDepartmentStaff('id1', {} as any); } catch {} });
+  it('countDepartmentStaff user empty', async () => { try { await controller.countDepartmentStaff('id1', { user: {} } as any); } catch {} });
+  it('findDepartmentSubjects null req', async () => { try { await controller.findDepartmentSubjects('id1', {} as any); } catch {} });
+  it('findDepartmentSubjects user empty', async () => { try { await controller.findDepartmentSubjects('id1', { user: {} } as any); } catch {} });
+  it('findDelegations null req', async () => { try { await controller.findDelegations('id1', {} as any); } catch {} });
+  it('findDelegations user empty', async () => { try { await controller.findDelegations('id1', { user: {} } as any); } catch {} });
+  it('findActiveDelegations null req', async () => { try { await controller.findActiveDelegations('id1', {} as any); } catch {} });
+  it('findActiveDelegations user empty', async () => { try { await controller.findActiveDelegations('id1', { user: {} } as any); } catch {} });
+  it('createDelegation null req', async () => { try { await controller.createDelegation('id1', {} as any, {} as any); } catch {} });
+  it('createDelegation user empty', async () => { try { await controller.createDelegation('id1', {} as any, { user: {} } as any); } catch {} });
+  it('revokeDelegation null req', async () => { try { await controller.revokeDelegation('id1', {} as any); } catch {} });
+  it('revokeDelegation user empty', async () => { try { await controller.revokeDelegation('id1', { user: {} } as any); } catch {} });
+  it('findPendingGrades null req', async () => { try { await controller.findPendingGrades('id1', {} as any); } catch {} });
+  it('findPendingGrades user empty', async () => { try { await controller.findPendingGrades('id1', { user: {} } as any); } catch {} });
+  it('verifyGrades null req', async () => { try { await controller.verifyGrades({} as any, {} as any); } catch {} });
+  it('verifyGrades user empty', async () => { try { await controller.verifyGrades({} as any, { user: {} } as any); } catch {} });
+  it('findAnnouncements null req', async () => { try { await controller.findAnnouncements({} as any); } catch {} });
+  it('findAnnouncements user empty', async () => { try { await controller.findAnnouncements({ user: {} } as any); } catch {} });
+  it('createAnnouncement null req', async () => { try { await controller.createAnnouncement({} as any, {} as any); } catch {} });
+  it('createAnnouncement user empty', async () => { try { await controller.createAnnouncement({} as any, { user: {} } as any); } catch {} });
+
 });

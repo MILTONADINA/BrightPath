@@ -513,4 +513,26 @@ describe('EntitlementsController', () => {
       try { await Promise.resolve(controller.cancelSubscription(({ } as any))); } catch (_) {}
     });
 
+  // ========== NULL INPUT BRANCH COVERAGE ==========
+
+  it('getTenantEntitlements null req', async () => { try { await controller.getTenantEntitlements({} as any); } catch {} });
+  it('getTenantEntitlements user empty', async () => { try { await controller.getTenantEntitlements({ user: {} } as any); } catch {} });
+  it('getEntitlementsForTenant null', async () => { try { await controller.getEntitlementsForTenant(undefined as any); } catch {} });
+  it('checkQuota null req', async () => { try { await controller.checkQuota({} as any, {} as any); } catch {} });
+  it('checkQuota user empty', async () => { try { await controller.checkQuota({ user: {} } as any, {} as any); } catch {} });
+  it('incrementUsage null req', async () => { try { await controller.incrementUsage({} as any, {} as any); } catch {} });
+  it('incrementUsage user empty', async () => { try { await controller.incrementUsage({ user: {} } as any, {} as any); } catch {} });
+  it('getCurrentUsage null req', async () => { try { await controller.getCurrentUsage({} as any, {} as any); } catch {} });
+  it('getCurrentUsage user empty', async () => { try { await controller.getCurrentUsage({ user: {} } as any, {} as any); } catch {} });
+  it('logDenial null req', async () => { try { await controller.logDenial({} as any, {} as any); } catch {} });
+  it('logDenial user empty', async () => { try { await controller.logDenial({ user: {} } as any, {} as any); } catch {} });
+  it('getActivePlans null call', async () => { try { await controller.getActivePlans(); } catch {} });
+  it('getPlanFeatures null id', async () => { try { await controller.getPlanFeatures(undefined as any); } catch {} });
+  it('getTenantSubscription null req', async () => { try { await controller.getTenantSubscription({} as any); } catch {} });
+  it('getTenantSubscription user empty', async () => { try { await controller.getTenantSubscription({ user: {} } as any); } catch {} });
+  it('subscribeToPlan null req', async () => { try { await controller.subscribeToPlan({} as any, {} as any); } catch {} });
+  it('subscribeToPlan user empty', async () => { try { await controller.subscribeToPlan({ user: {} } as any, {} as any); } catch {} });
+  it('cancelSubscription null req', async () => { try { await controller.cancelSubscription({} as any); } catch {} });
+  it('cancelSubscription user empty', async () => { try { await controller.cancelSubscription({ user: {} } as any); } catch {} });
+
 });

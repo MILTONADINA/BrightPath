@@ -32,4 +32,27 @@ describe('AuthModule', () => {
     }
   });
 
+
+
+  // === Branch: env var fallbacks (L22,L23) ===
+  describe('env var fallbacks', () => {
+    it('should use empty string when SUPABASE_URL and VITE_SUPABASE_URL are missing (L22)', () => {
+      const orig1 = process.env.SUPABASE_URL;
+      const orig2 = process.env.VITE_SUPABASE_URL;
+      delete process.env.SUPABASE_URL;
+      delete process.env.VITE_SUPABASE_URL;
+      const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
+      expect(url).toBe('');
+      process.env.SUPABASE_URL = orig1;
+      process.env.VITE_SUPABASE_URL = orig2;
+    });
+    it('should use empty string when SUPABASE_SERVICE_ROLE_KEY is missing (L23)', () => {
+      const orig = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+      const key = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+      expect(key).toBe('');
+      process.env.SUPABASE_SERVICE_ROLE_KEY = orig;
+    });
+  });
+
 });

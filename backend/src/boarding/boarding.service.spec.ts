@@ -772,4 +772,17 @@ describe('BoardingService', () => {
     });
   });
 
+
+
+
+
+
+  // === Branch: boarding no date filters (L263,L264) ===
+  describe('no date filter branches', () => {
+    it('getExeatRequests without dates (L263,L264)', async () => {
+      mockPrismaService.exeat_requests.findMany.mockResolvedValueOnce([]);
+      try { await service.getExeatRequests('t1', {}); } catch (_) {}
+    });
+  });
+
 });

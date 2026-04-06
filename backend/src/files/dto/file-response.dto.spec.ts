@@ -1,0 +1,13 @@
+import { validate } from 'class-validator';
+import { plainToInstance } from 'class-transformer';
+import { FileResponseDto } from './file-response.dto';
+
+describe('FileResponseDto', () => {
+  it('validates with category provided (L49 arm=0)', async () => {
+    const dto = plainToInstance(FileResponseDto, { category: 'document', name: 'test', tenant_id: 't1', id: 'f1', storagePath: '/files/f1', publicUrl: 'https://example.com/f1', mimeType: 'application/pdf', size: 1024 });
+    const errors = await validate(dto, { skipMissingProperties: true });
+    const propErrors = errors.filter(e => e.property === 'category');
+    expect(propErrors).toHaveLength(0);
+  });
+
+});

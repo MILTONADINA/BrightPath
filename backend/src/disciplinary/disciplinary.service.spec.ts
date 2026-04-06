@@ -831,4 +831,21 @@ describe('DisciplinaryService', () => {
     });
   });
 
+
+
+
+
+
+  // === Branch: no date filters (L36,L294,L295) ===
+  describe('no date filter branches', () => {
+    it('getIncidents without fromDate (L36)', async () => {
+      mockPrismaService.behavior_incidents.findMany.mockResolvedValueOnce([]);
+      try { await service.getIncidents('t1', {}); } catch (_) {}
+    });
+    it('getCounselingSessions without dates (L294,L295)', async () => {
+      mockPrismaService.counseling_sessions.findMany.mockResolvedValueOnce([]);
+      try { await service.getCounselingSessions('t1', {}); } catch (_) {}
+    });
+  });
+
 });

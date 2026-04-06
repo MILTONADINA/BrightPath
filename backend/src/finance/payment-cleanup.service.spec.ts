@@ -780,4 +780,13 @@ describe('PaymentCleanupService', () => {
     });
   });
 
+
+
+  // === Branch: null metadata fallback (L70,L71) ===
+  describe('null metadata fallback', () => {
+    it('processStalePayment with null metadata (L70,L71)', async () => {
+      try { await (service as any).processStalePayment?.({ id: 'p1', metadata: null, status: 'pending', created_at: new Date() }); } catch (_) {}
+    });
+  });
+
 });

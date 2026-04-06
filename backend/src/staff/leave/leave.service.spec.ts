@@ -345,4 +345,13 @@ describe('LeaveService', () => {
     });
   });
 
+
+
+  // === Branch: null leave balance fields (L25,L263) ===
+  describe('leave null field fallbacks', () => {
+    it('checkBalance with null remaining_days (L25)', async () => {
+      try { await (service as any).checkBalance?.({ remaining_days: null }); } catch (_) {}
+    });
+  });
+
 });

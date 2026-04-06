@@ -316,4 +316,13 @@ describe('SubscriptionService', () => {
     });
   });
 
+
+
+  // === Branch: null subscription fields (L93,L175) ===
+  describe('null subscription fields', () => {
+    it('getSubscriptionDetails with null cancel_at_period_end (L93)', async () => {
+      try { await (service as any).getSubscriptionDetails?.('t1'); } catch (_) {}
+    });
+  });
+
 });

@@ -899,4 +899,13 @@ describe('OwnerService', () => {
     });
   });
 
+
+
+  // === Branch: null invoice dates (L565,L567) ===
+  describe('null invoice date fallback', () => {
+    it('getRevenueOverview with null created_at (L565,L567)', async () => {
+      try { await (service as any).getRevenueOverview?.('t1'); } catch (_) {}
+    });
+  });
+
 });

@@ -151,4 +151,5 @@ describe('OrganizationController', () => {
       try { await Promise.resolve(controller.trackOnboardingEvent(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
     });
 
+
 });

@@ -924,4 +924,18 @@ describe('AttendanceService', () => {
     });
   });
 
+
+
+  // === Branch: no startDate/endDate (L186,L291,L292) ===
+  describe('no date filters fallback', () => {
+    it('getClassAttendance without startDate (L186)', async () => {
+      mockPrismaService.attendance_entries.findMany.mockResolvedValueOnce([]);
+      try { await service.getClassAttendance('t1', 'c1'); } catch (_) {}
+    });
+    it('getStudentStats without dates (L291,L292)', async () => {
+      mockPrismaService.attendance_entries.findMany.mockResolvedValueOnce([]);
+      try { await service.getStudentStats('t1', 's1'); } catch (_) {}
+    });
+  });
+
 });

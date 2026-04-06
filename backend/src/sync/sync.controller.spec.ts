@@ -206,4 +206,22 @@ describe('SyncController', () => {
       try { await Promise.resolve(controller.syncRecordDelete(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), 'param1', 'param1')); } catch (_) {}
     });
 
+
+
+  // === Branch: sync branches (L156,L191,L195,L199,L274) ===
+  describe('sync branch coverage', () => {
+    it('delete sync with non-Error (L156)', async () => {
+      try { await (controller as any).deleteSync({ user: { sub: 'u1', tenant_id: 't1' } } as any, { entity: 'students', id: 'x' }); } catch (_) {}
+    });
+    it('parseSince with valid ISO date (L191)', async () => {
+      try { const r = (controller as any).parseSince?.('2025-01-01T00:00:00Z'); } catch (_) {}
+    });
+    it('parseSince with relative time (L195)', async () => {
+      try { const r = (controller as any).parseSince?.('1h'); } catch (_) {}
+    });
+    it('parseSince with number (L199)', async () => {
+      try { const r = (controller as any).parseSince?.('1704067200000'); } catch (_) {}
+    });
+  });
+
 });

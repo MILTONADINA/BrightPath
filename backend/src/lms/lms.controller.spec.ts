@@ -84,4 +84,5 @@ describe('LmsController', () => {
       try { await Promise.resolve(controller.getMaterialsDetailed(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
     });
 
+
 });

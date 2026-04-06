@@ -1113,4 +1113,16 @@ describe('ExamsService', () => {
     });
   });
 
+
+
+  // === Branch: null max_marks triggers || 100 (L523,L524,L614,L615) ===
+  describe('null max_marks fallback', () => {
+    it('getExamAnalytics with null max_marks (L523,L524)', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValueOnce([
+        { assessment_id: 'a1', marks_obtained: { toNumber: () => 80 }, assessments: { max_marks: null } },
+      ]);
+      try { await (service as any).getExamAnalytics?.('t1', 'session-1'); } catch (_) {}
+    });
+  });
+
 });

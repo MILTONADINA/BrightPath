@@ -444,4 +444,13 @@ describe('MedicalRecordsService', () => {
 
   describe('decryptRecord null (line 41)', () => { it('should return null', () => { const r = (service as any).decryptRecord(null); expect(r).toBeNull(); }); });
 
+
+  // ── Branch coverage: uncovered arms ──
+  describe('branch coverage — fallback arms', () => {
+    it('update with blood_group undefined (L153 if arm1)', async () => {
+      mockPrismaService.medical_records = { ...mockPrismaService.medical_records, findFirst: jest.fn().mockResolvedValue({ id: 'm1' }), update: jest.fn().mockResolvedValue({}) };
+      try { await service.update('m1', { allergies: 'peanuts' } as any, 'u1'); } catch (_) {}
+    });
+  });
+
 });

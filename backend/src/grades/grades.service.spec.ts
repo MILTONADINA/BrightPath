@@ -1769,4 +1769,115 @@ describe('GradesService', () => {
     });
   });
 
+  // ── Branch coverage: uncovered arms ──
+  describe('branch coverage — fallback arms', () => {
+    it('calculateLetterGrade sorts by minScore with null values (L493 ?? arms)', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 's1', student_enrollments: [],
+      });
+      mockPrismaService.grading_systems.findFirst.mockResolvedValue({
+        grade_ranges: [
+          { letter: 'A', minScore: null, maxScore: 100 },
+          { letter: 'B', minScore: null, maxScore: 80 },
+        ],
+      });
+      mockPrismaService.grades.findMany.mockResolvedValue([{
+        term_id: 't1', subject_id: 'sub1', marks_obtained: 75, max_marks: 100,
+        subjects: { name: 'Math', code: 'M' }, assessments: {},
+      }]);
+      mockPrismaService.terms.findMany.mockResolvedValue([
+        { id: 't1', name: 'T1', start_date: new Date() },
+      ]);
+      const result = await service.generateTranscript('s1', 'tn1');
+      expect(result).toBeDefined();
+    });
+
+    it('calculateLetterGrade returns lowest grade with fallback to grade field (L502 ?? arms)', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 's1', student_enrollments: [],
+      });
+      mockPrismaService.grading_systems.findFirst.mockResolvedValue({
+        grade_ranges: [
+          { grade: 'Pass', minScore: 50, maxScore: 100 },
+          { grade: 'Fail', minScore: 0, maxScore: 49 },
+        ],
+      });
+      mockPrismaService.grades.findMany.mockResolvedValue([{
+        term_id: 't1', subject_id: 'sub1', marks_obtained: 10, max_marks: 100,
+        subjects: { name: 'Math', code: 'M' }, assessments: {},
+      }]);
+      mockPrismaService.terms.findMany.mockResolvedValue([
+        { id: 't1', name: 'T1', start_date: new Date() },
+      ]);
+      const result = await service.generateTranscript('s1', 'tn1');
+      expect(result).toBeDefined();
+    });
+
+    it('updateAssessment with only type field (L603 data.type branch)', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+      mockPrismaService.assessments.update.mockResolvedValue({ id: 'a1' });
+      const result = await service.updateAssessment('a1', 'tn1', { type: 'quiz' } as any);
+      expect(result).toBeDefined();
+    });
+
+    it('importGrades with assessment having null subject_id/class_section_id/term_id (L774-777 ?? arms)', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1', subject_id: null, class_section_id: null, term_id: null, max_marks: 100,
+      });
+      mockPrismaService.grading_systems.findFirst.mockResolvedValue(null);
+      mockPrismaService.grades.findFirst.mockResolvedValue(null);
+      mockPrismaService.grades.create.mockResolvedValue({ id: 'g1' });
+      mockPrismaService.$transaction.mockImplementation((cb: any) => cb(mockPrismaService));
+      const result = await service.importGrades(
+        'a1', [{ student_id: 's1', score: 85 }], 'tn1', 'u1',
+      );
+      expect(result.imported_count).toBe(1);
+    });
+
+    it('importGrades catches error on upsert (L790 error message fallback)', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1', subject_id: 'sub1', class_section_id: 'cs1', term_id: 't1', max_marks: 100,
+      });
+      mockPrismaService.grading_systems.findFirst.mockResolvedValue(null);
+      mockPrismaService.$transaction.mockRejectedValue('string error');
+      const result = await service.importGrades(
+        'a1', [{ student_id: 's1', score: 85 }], 'tn1', 'u1',
+      );
+      expect(result.error_count).toBe(1);
+    });
+
+    it('generateTranscript adds new subject to existing term (L977 if branch)', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 's1', student_enrollments: [{ class_sections: { name: 'G1' } }],
+      });
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        {
+          term_id: 't1', subject_id: 'sub1', marks_obtained: 80, max_marks: 100,
+          subjects: { name: 'Math', code: 'M' }, assessments: {},
+        },
+        {
+          term_id: 't1', subject_id: 'sub2', marks_obtained: 70, max_marks: 100,
+          subjects: { name: 'Science', code: 'S' }, assessments: {},
+        },
+      ]);
+      mockPrismaService.grading_systems.findFirst.mockResolvedValue(null);
+      mockPrismaService.terms.findMany.mockResolvedValue([
+        { id: 't1', name: 'Term 1', start_date: new Date() },
+      ]);
+      const result = await service.generateTranscript('s1', 'tn1');
+      expect(result.history[0].subjects).toHaveLength(2);
+    });
+
+    it('generateTranscript with empty grades (L1007 arm1)', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 's1', student_enrollments: [],
+      });
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      mockPrismaService.grading_systems.findFirst.mockResolvedValue(null);
+      mockPrismaService.terms.findMany.mockResolvedValue([]);
+      const result = await service.generateTranscript('s1', 'tn1');
+      expect(result.history).toHaveLength(0);
+    });
+  });
+
 });

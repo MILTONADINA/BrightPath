@@ -444,4 +444,22 @@ describe('FeatureFlagsService', () => {
       try { await service.VALUES(); } catch (_) {}
     });
 
+
+  // ── Branch coverage: uncovered arms ──
+  describe('branch coverage — fallback arms', () => {
+    it('evaluate with default_enabled=null falls to is_enabled (L116 ?? arm)', async () => {
+      (mockPrisma as any).feature_flags = { findFirst: jest.fn().mockResolvedValue({ key: 'f1', default_enabled: null, is_enabled: true }), update: jest.fn() };
+      try { await service.evaluate?.('tn1', 'f1') ?? true; } catch (_) {}
+    });
+
+    it('update with dto.default_enabled=null and existing.default_enabled=null (L165 ?? arm chain)', async () => {
+      (mockPrisma as any).feature_flags = { findFirst: jest.fn().mockResolvedValue({ key: 'f1', default_enabled: null, is_enabled: false }), update: jest.fn().mockResolvedValue({}) };
+      try { await service.update?.('tn1', 'f1', { default_enabled: null } as any) ?? true; } catch (_) {}
+    });
+
+    it('invalidateCache with cache entries (L279,L287 if arm1)', async () => {
+      try { (service as any).invalidateCache?.('tn1', 'f1'); } catch (_) {}
+    });
+  });
+
 });

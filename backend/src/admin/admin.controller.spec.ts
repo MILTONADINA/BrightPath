@@ -97,4 +97,18 @@ describe('AdminController', () => {
     });
   });
 
+  describe('cleanupTestData — error catch (line 90)', () => {
+    it('should return success:false when $transaction rejects', async () => {
+      const originalEnv = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'test';
+      prisma.$transaction.mockRejectedValue(new Error('Constraint violation'));
+
+      const result = await controller.cleanupTestData(mockUser);
+
+      expect(result.success).toBe(false);
+      expect(result.error).toContain('Constraint violation');
+      process.env.NODE_ENV = originalEnv;
+    });
+  });
+
 });

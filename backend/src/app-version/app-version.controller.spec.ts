@@ -37,6 +37,13 @@ describe('AppVersionController', () => {
         expect((controller as any)._defaultStoreUrl('unknown')).toContain('vercel.app');
       }
     });
+
+    it('should return Windows store URL for windows platform (line 153)', () => {
+      if (typeof (controller as any)._defaultStoreUrl === 'function') {
+        const result = (controller as any)._defaultStoreUrl('windows');
+        expect(result).toContain('apps.microsoft.com');
+      }
+    });
   });
 
 });

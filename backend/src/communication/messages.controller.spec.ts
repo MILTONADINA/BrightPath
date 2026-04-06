@@ -76,4 +76,20 @@ describe('MessagesController (communication)', () => {
 
   describe('markAsRead (lines 55-56)', () => { it('should call service', async () => { mockService.markAsRead = jest.fn().mockResolvedValue({}); if (typeof controller.markAsRead === 'function') { await controller.markAsRead('m1', { user: { sub: 'u1', tenant_id: 't1' } } as any); } }); });
 
+  describe('findOne (lines 55-56)', () => {
+    it('should extract tenant_id and call messagesService.findOne', async () => {
+      mockService.findOne.mockResolvedValue({ id: 'msg-1', content: 'Hello' });
+      const result = await controller.findOne('msg-1', req);
+      expect(mockService.findOne).toHaveBeenCalledWith('msg-1', 't1');
+      expect(result).toEqual({ id: 'msg-1', content: 'Hello' });
+    });
+
+    it('should use empty string when tenant_id is undefined', async () => {
+      mockService.findOne.mockResolvedValue({ id: 'msg-1' });
+      const noTenantReq = { user: { sub: 'u1' } } as any;
+      await controller.findOne('msg-1', noTenantReq);
+      expect(mockService.findOne).toHaveBeenCalledWith('msg-1', '');
+    });
+  });
+
 });

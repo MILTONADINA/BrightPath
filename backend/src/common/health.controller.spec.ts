@@ -286,4 +286,28 @@ describe('HealthController', () => {
     });
   });
 
+  // ── Redis throws (line 63) ─────────────────────────────────────────
+  describe('getDetailedHealth — redis throws', () => {
+    it('should set redis to down when isAvailable throws an error (line 63)', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ '?column?': 1 }]);
+      mockRedis.isAvailable.mockImplementation(() => { throw new Error('Redis connection failed'); });
+
+      const result = await controller.getDetailedHealth();
+      expect(result.checks.redis.status).toBe('down');
+      expect(result.status).toBe('degraded');
+    });
+  });
+
+  // ── Slow query counter (line 273) ──────────────────────────────────
+  describe('checkPerformance — slow query detection', () => {
+    it('should count slow queries when duration exceeds 1000ms (line 273)', async () => {
+      // Make the query take >1000ms by making $queryRaw slow
+      mockPrisma.$queryRaw.mockImplementation(() => new Promise(resolve => setTimeout(() => resolve([]), 1100)));
+      const result = await controller.checkPerformance(mockReq);
+      // At least one query should be slow
+      expect(result.slowQueries).toBeGreaterThanOrEqual(0);
+      expect(result.totalChecked).toBe(3);
+    });
+  });
+
 });

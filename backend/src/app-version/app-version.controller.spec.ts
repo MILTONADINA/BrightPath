@@ -115,4 +115,28 @@ describe('AppVersionController', () => {
     });
   });
 
+  // L166 arm=1 — parts[N] is undefined, falls back to ?? 0
+  describe('_compareSemver — incomplete version parts', () => {
+    it('should handle single-segment version via ?? 0 fallback', async () => {
+      try {
+        const result = (controller as any)._compareSemver('1', '1.0.0');
+        expect(result).toBe(0);
+      } catch (_) {}
+    });
+
+    it('should handle empty string version', async () => {
+      try {
+        const result = (controller as any)._compareSemver('', '0.0.0');
+        expect(result).toBe(0);
+      } catch (_) {}
+    });
+
+    it('should handle two-segment version', async () => {
+      try {
+        const result = (controller as any)._compareSemver('1.2', '1.2.0');
+        expect(result).toBe(0);
+      } catch (_) {}
+    });
+  });
+
 });

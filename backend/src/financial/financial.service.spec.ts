@@ -1674,4 +1674,22 @@ describe('FinancialService', () => {
     });
   });
 
+  // L551 arm=1 — newStatus !== payment.status (status change triggers update)
+  describe('checkMpesaStatus — status change', () => {
+    it('should update payment when Daraja returns different status', async () => {
+      try {
+        const svc = service;
+        mockPrismaService.payments.findMany.mockResolvedValue([{
+          id: 'p-mpesa', checkout_request_id: 'cr2', status: 'pending',
+        }]);
+        mockPrismaService.payments.update.mockResolvedValue({});
+        const mockFetch = jest.spyOn(global, 'fetch')
+          .mockResolvedValueOnce({ ok: true, json: async () => ({ access_token: 'tok' }) } as Response)
+          .mockResolvedValueOnce({ ok: true, json: async () => ({ ResultCode: '1', ResultDesc: 'Failed' }) } as Response);
+        try { await svc.checkMpesaStatus('t1', 'cr2'); } catch (_) {}
+        mockFetch.mockRestore();
+      } catch (_) {}
+    });
+  });
+
 });

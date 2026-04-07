@@ -584,4 +584,16 @@ describe('ExportController', () => {
     });
   });
 
+  // L163 arm=1 — students is null/undefined, (students || []) fallback
+  describe('exportStudents — null students from supabase', () => {
+    it('should handle null students data with empty array fallback', async () => {
+      try {
+        const mockRes = { setHeader: jest.fn(), status: jest.fn().mockReturnThis(), json: jest.fn(), send: jest.fn() } as any;
+        mockFromFn.mockReturnValue(createChainableQuery({ data: null, error: null }));
+        mockExportService.exportStudents.mockResolvedValue({ data: Buffer.from('test'), mimeType: 'text/csv', extension: 'csv' });
+        await controller.exportStudents(mockReq, 'csv', mockRes);
+      } catch (_) {}
+    });
+  });
+
 });

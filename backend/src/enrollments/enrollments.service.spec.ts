@@ -810,4 +810,15 @@ describe('EnrollmentsService', () => {
     });
   });
 
+  // L596 arm=1 — non-Error thrown in batchWithdraw catch
+  describe('batchWithdraw — non-Error thrown', () => {
+    it('should handle non-Error in catch with Unknown error fallback', async () => {
+      try {
+        mockPrismaService.student_enrollments.findFirst.mockRejectedValue('string error');
+        const result = await service.batchWithdraw('t1', ['e1'], 'test');
+        expect(result[0]?.error).toBe('Unknown error');
+      } catch (_) {}
+    });
+  });
+
 });

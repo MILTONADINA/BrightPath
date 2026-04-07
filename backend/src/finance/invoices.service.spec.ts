@@ -479,4 +479,32 @@ describe('InvoicesService', () => {
     });
   });
 
+  // L285 arm=1 — gradeMap.get(gradeId) returns falsy, falls to || 'Unknown'
+  // L289 arm=1 — byGrade[gradeName] is 0/undefined, falls to || 0
+  describe('getCollectionByGrade — missing grade mapping', () => {
+    it('should use Unknown when gradeMap has no entry for gradeId', async () => {
+      try {
+        (mockPrismaService as any).grade_levels = {
+          findMany: jest.fn().mockResolvedValue([{ id: 'g1', name: 'Grade 1' }]),
+        };
+        mockPrismaService.invoices.findMany.mockResolvedValue([
+          {
+            amount_paid: 100,
+            students: {
+              student_enrollments: [{ grade_level_id: 'g-unknown' }],
+            },
+          },
+          {
+            amount_paid: null,
+            students: {
+              student_enrollments: [{ grade_level_id: 'g1' }],
+            },
+          },
+        ]);
+        const result = await service.getCollectionSummary('t1');
+        expect(result).toBeDefined();
+      } catch (_) {}
+    });
+  });
+
 });

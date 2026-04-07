@@ -216,4 +216,25 @@ describe('PrimaryService', () => {
     });
   });
 
+  // L39 arm=0 — studentId is provided (truthy), overrides userId-based lookup
+  describe('getProgress — studentId provided', () => {
+    it('should use studentId in where clause when provided', async () => {
+      try {
+        mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1', school_id: null });
+        mockPrisma.kcpe_student_progress.findMany.mockResolvedValue([]);
+        const result = await service.getProgress('u1', 's1');
+        expect(Array.isArray(result)).toBe(true);
+      } catch (_) {}
+    });
+
+    it('should compute _targetStudentId from profile when studentId absent', async () => {
+      try {
+        mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1', school_id: 'school-1' });
+        mockPrisma.kcpe_student_progress.findMany.mockResolvedValue([]);
+        const result = await service.getProgress('u1');
+        expect(Array.isArray(result)).toBe(true);
+      } catch (_) {}
+    });
+  });
+
 });

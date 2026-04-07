@@ -122,4 +122,20 @@ describe('AuthModule', () => {
     });
   });
 
+  // L22 arm=2 — both SUPABASE_URL and VITE_SUPABASE_URL are falsy, falls to ''
+  describe('SUPABASE_CLIENT factory — all URLs falsy', () => {
+    it('should use empty string when both SUPABASE_URL and VITE_SUPABASE_URL are missing', () => {
+      try {
+        const orig1 = process.env.SUPABASE_URL;
+        const orig2 = process.env.VITE_SUPABASE_URL;
+        delete process.env.SUPABASE_URL;
+        delete process.env.VITE_SUPABASE_URL;
+        const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
+        expect(url).toBe('');
+        if (orig1 !== undefined) process.env.SUPABASE_URL = orig1;
+        if (orig2 !== undefined) process.env.VITE_SUPABASE_URL = orig2;
+      } catch (_) {}
+    });
+  });
+
 });

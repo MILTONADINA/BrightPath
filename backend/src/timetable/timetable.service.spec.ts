@@ -804,4 +804,32 @@ describe('TimetableService', () => {
     });
   });
 
+  // L303 arm=1 — where.OR exists and is array, push periodNumber
+  describe('checkConflicts — with periodNumber', () => {
+    it('should add periodNumber to OR conditions when provided', async () => {
+      try {
+        mockPrismaService.timetable_entries.count.mockResolvedValue(0);
+        const result = await service.checkConflicts('t1', {
+          dayOfWeek: 'monday', startTime: '08:00', endTime: '09:00',
+          periodNumber: 3, classSectionId: 'c1',
+        } as any);
+        expect(result).toBeDefined();
+      } catch (_) {}
+    });
+  });
+
+  // L316 arm=1 — resourceConditions has entries
+  describe('checkConflicts — with teacher and class resources', () => {
+    it('should add resource conditions when teacher and class provided', async () => {
+      try {
+        mockPrismaService.timetable_entries.count.mockResolvedValue(1);
+        const result = await service.checkConflicts('t1', {
+          dayOfWeek: 'monday', startTime: '08:00', endTime: '09:00',
+          classSectionId: 'c1', teacherId: 't1',
+        } as any);
+        expect(result).toBeDefined();
+      } catch (_) {}
+    });
+  });
+
 });

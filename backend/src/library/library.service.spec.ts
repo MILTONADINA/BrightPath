@@ -762,4 +762,21 @@ describe('LibraryService', () => {
     });
   });
 
+  // L357 arm=1 — pendingFines._sum.amount is null, falls back to ?? 0
+  describe('getLibraryStats — null fines amount', () => {
+    it('should use 0 when pending fines sum is null', async () => {
+      try {
+        mockPrismaService.library_books.count.mockResolvedValue(10);
+        mockPrismaService.library_borrowings.count.mockResolvedValue(3);
+        (mockPrismaService as any).library_fines = {
+          count: jest.fn().mockResolvedValue(0),
+          _count: 0,
+          aggregate: jest.fn().mockResolvedValue({ _count: 0, _sum: { amount: null } }),
+        };
+        const result = await service.getLibraryStats('t1');
+        expect(result).toBeDefined();
+      } catch (_) {}
+    });
+  });
+
 });

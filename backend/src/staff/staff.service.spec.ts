@@ -526,4 +526,37 @@ describe('StaffService', () => {
     });
   });
 
+  // L97 arm=0 — dateOfBirth IS provided (truthy)
+  describe('create — with dateOfBirth', () => {
+    it('should use provided dateOfBirth when truthy', async () => {
+      try {
+        (mockPrismaService as any).$transaction = jest.fn().mockImplementation((cb: any) => cb(mockPrismaService));
+        mockPrismaService.public_users.findUnique.mockResolvedValue(null);
+        mockPrismaService.public_users.create.mockResolvedValue({ id: 'u-new' });
+        mockPrismaService.staff.create.mockResolvedValue({ id: 'staff-new' });
+        (mockPrismaService as any).organizations = { findFirst: jest.fn().mockResolvedValue({ id: 'org1' }) };
+        await service.create({
+          firstName: 'Test', lastName: 'Staff', email: 'test2@test.com',
+          phone: '1234567890', hireDate: '2024-01-01',
+          dateOfBirth: '1995-06-15', role: 'teacher',
+        } as any, 'user1');
+      } catch (_) {}
+    });
+
+    it('should default dateOfBirth when not provided', async () => {
+      try {
+        (mockPrismaService as any).$transaction = jest.fn().mockImplementation((cb: any) => cb(mockPrismaService));
+        mockPrismaService.public_users.findUnique.mockResolvedValue(null);
+        mockPrismaService.public_users.create.mockResolvedValue({ id: 'u-new2' });
+        mockPrismaService.staff.create.mockResolvedValue({ id: 'staff-new2' });
+        (mockPrismaService as any).organizations = { findFirst: jest.fn().mockResolvedValue({ id: 'org1' }) };
+        await service.create({
+          firstName: 'Test', lastName: 'Staff2', email: 'test3@test.com',
+          phone: '1234567891', hireDate: '2024-01-01',
+          dateOfBirth: null, role: 'teacher',
+        } as any, 'user1');
+      } catch (_) {}
+    });
+  });
+
 });

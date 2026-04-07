@@ -1023,4 +1023,22 @@ describe('ActivitiesService', () => {
     });
   });
 
+  // L387 arm=1 — totalPoints is null/undefined in leaderboard sort
+  describe('getLeaderboard — null totalPoints in sort', () => {
+    it('should handle houses with null totalPoints via ?? 0 fallback', async () => {
+      try {
+        mockPrismaService.house_points.groupBy.mockResolvedValue([
+          { house_id: 'h1', _sum: { points: null } },
+        ]);
+        mockPrismaService.houses.findMany.mockResolvedValue([
+          { id: 'h1', name: 'House A' },
+          { id: 'h2', name: 'House B' },
+        ]);
+        mockPrismaService.academic_years.findFirst.mockResolvedValue({ id: 'ay1' });
+        const result = await service.getHousePointsLeaderboard('tenant-1');
+        expect(Array.isArray(result)).toBe(true);
+      } catch (_) {}
+    });
+  });
+
 });

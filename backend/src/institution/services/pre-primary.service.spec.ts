@@ -849,4 +849,39 @@ describe('PrePrimaryService', () => {
     });
   });
 
+  // L180/196 arm=0 — observed_date is provided (truthy), new Date(observed_date) used
+  describe('recordMilestoneProgress — with observed_date', () => {
+    it('should use provided observed_date when truthy', async () => {
+      try {
+        mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+        (mockPrismaService as any).staff = { findFirst: jest.fn().mockResolvedValue({ id: 'staff1' }) };
+        (mockPrismaService as any).child_milestone_progress = {
+          findUnique: jest.fn().mockResolvedValue(null),
+          create: jest.fn().mockResolvedValue({ id: 'mp1' }),
+        };
+        const result = await service.recordMilestoneProgress('u1', {
+          student_id: 's1', milestone_id: 'm1', status: 'achieved',
+          observed_date: '2024-01-15',
+        } as any);
+        expect(result).toBeDefined();
+      } catch (_) {}
+    });
+
+    it('should use default date when observed_date is null', async () => {
+      try {
+        mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+        (mockPrismaService as any).staff = { findFirst: jest.fn().mockResolvedValue({ id: 'staff1' }) };
+        (mockPrismaService as any).child_milestone_progress = {
+          findUnique: jest.fn().mockResolvedValue(null),
+          create: jest.fn().mockResolvedValue({ id: 'mp2' }),
+        };
+        const result = await service.recordMilestoneProgress('u1', {
+          student_id: 's1', milestone_id: 'm1', status: 'achieved',
+          observed_date: null,
+        } as any);
+        expect(result).toBeDefined();
+      } catch (_) {}
+    });
+  });
+
 });

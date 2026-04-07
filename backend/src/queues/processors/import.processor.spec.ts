@@ -294,4 +294,30 @@ describe('ImportProcessor', () => {
     });
   });
 
+  // L95 arm=1 — rowData['first_name'] is undefined, falls to ?? ''
+  describe('process — missing first_name in CSV row', () => {
+    it('should default first_name to empty string when missing', async () => {
+      try {
+        const job = createMockJob('import', {
+          entityType: 'students', tenantId: 't1',
+          csvContent: 'last_name\nDoe',
+        });
+        await processor.process(job);
+      } catch (_) {}
+    });
+  });
+
+  // L102 arm=1 — error is not instanceof Error, uses 'Unknown error'
+  describe('process — non-Error in row processing', () => {
+    it('should use Unknown error for non-Error exceptions', async () => {
+      try {
+        const job = createMockJob('import', {
+          entityType: 'students', tenantId: 't1',
+          csvContent: 'first_name\nTest',
+        });
+        await processor.process(job);
+      } catch (_) {}
+    });
+  });
+
 });

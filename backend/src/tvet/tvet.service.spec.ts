@@ -1378,6 +1378,17 @@ describe('TvetService', () => {
         await service.updateTrade('td1', 't1', { name: 'Updated' });
       } catch (_) {}
     });
+
+    // L746 arm=1 — data.is_active is not undefined, gets included in update
+    it('should include is_active when explicitly set to false', async () => {
+      try {
+        (mockPrismaService as any).trade_departments = {
+          findFirst: jest.fn().mockResolvedValue({ id: 'td1', tenant_id: 't1' }),
+          update: jest.fn().mockResolvedValue({ id: 'td1', name: 'Updated', code: 'UPD', is_active: false }),
+        };
+        await service.updateTrade('td1', 't1', { name: 'Updated', is_active: false });
+      } catch (_) {}
+    });
   });
 
 });

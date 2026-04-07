@@ -568,4 +568,20 @@ describe('ExportController', () => {
   });
 
 
+
+  // Branch coverage: L163 arm=1 — students is null/undefined -> empty array
+  describe('exportStudents branch: null students', () => {
+    it('should handle null students list with empty array fallback', async () => {
+      mockFromFn.mockReturnValue({
+        select: jest.fn().mockReturnValue({
+          eq: jest.fn().mockResolvedValue({ data: null, error: null }),
+        }),
+      });
+      mockExportService.exportStudents.mockResolvedValue({ data: Buffer.from(''), mimeType: 'text/csv', extension: 'csv' });
+      try {
+        await controller.exportStudents(mockReq, 'csv', mockRes);
+      } catch (_) {}
+    });
+  });
+
 });

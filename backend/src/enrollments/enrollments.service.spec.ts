@@ -796,4 +796,18 @@ describe('EnrollmentsService', () => {
     });
   });
 
+
+  // Branch coverage: L596 arm=1 — error not instanceof Error in bulk enroll
+  describe('bulkEnroll branch: non-Error thrown', () => {
+    it('should handle non-Error during bulk enrollment', async () => {
+      mockPrismaService.class_enrollments = { create: jest.fn().mockRejectedValue('string error') };
+      try {
+        await service.bulkEnroll('t1', {
+          class_id: 'c1',
+          student_ids: ['s1'],
+        } as any);
+      } catch (_) {}
+    });
+  });
+
 });

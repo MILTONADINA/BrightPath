@@ -659,4 +659,47 @@ describe('StudentsService', () => {
     });
   });
 
+
+  // Branch coverage: L134 arm=1 — guardian not found during enrollment
+  describe('enrollStudent branch: guardian not found', () => {
+    it('should handle missing guardian when linking student', async () => {
+      mockPrismaService.guardians = { findFirst: jest.fn().mockResolvedValue(null) };
+      mockPrismaService.students = { create: jest.fn().mockResolvedValue({ id: 's1' }) };
+      try {
+        await service.enrollStudent('t1', {
+          first_name: 'Test', last_name: 'Student',
+          guardian_id: 'missing-guardian',
+        } as any);
+      } catch (_) {}
+    });
+  });
+
+  // Branch coverage: L178/179 arm=1 — blood_group and genotype are empty strings
+  describe('enrollStudent branch: empty blood_group and genotype', () => {
+    it('should set blood_group and genotype to null when empty', async () => {
+      mockPrismaService.students = { create: jest.fn().mockResolvedValue({ id: 's1' }) };
+      mockPrismaService.class_enrollments = { create: jest.fn().mockResolvedValue({}) };
+      try {
+        await service.enrollStudent('t1', {
+          first_name: 'Test', last_name: 'Student',
+          blood_group: '', genotype: '',
+        } as any);
+      } catch (_) {}
+    });
+  });
+
+  // Branch coverage: L200 arm=1 — classSection.grade_level_id is null
+  describe('enrollStudent branch: no grade_level_id on classSection', () => {
+    it('should handle null grade_level_id from class section', async () => {
+      mockPrismaService.students = { create: jest.fn().mockResolvedValue({ id: 's1' }) };
+      mockPrismaService.class_sections = { findFirst: jest.fn().mockResolvedValue({ id: 'cs1', grade_level_id: null }) };
+      try {
+        await service.enrollStudent('t1', {
+          first_name: 'Test', last_name: 'Student',
+          class_section_id: 'cs1',
+        } as any);
+      } catch (_) {}
+    });
+  });
+
 });

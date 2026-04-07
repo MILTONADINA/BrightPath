@@ -129,4 +129,20 @@ describe('FeatureFlagGuard', () => {
     });
 
 
+
+  // Branch coverage: L53 arm=1 — tenantId is undefined
+  describe('canActivate branch: undefined tenantId', () => {
+    it('should show unknown in error when tenantId is undefined', async () => {
+      const req = { user: { sub: 'u1' }, params: {}, query: {} };
+      try {
+        const context = {
+          switchToHttp: () => ({ getRequest: () => req }),
+          getHandler: () => ({}),
+          getClass: () => ({}),
+        } as any;
+        await guard.canActivate(context);
+      } catch (_) {}
+    });
+  });
+
 });

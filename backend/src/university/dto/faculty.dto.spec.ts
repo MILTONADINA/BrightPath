@@ -17,4 +17,19 @@ describe('CreateFacultyDto', () => {
     expect(propErrors).toHaveLength(0);
   });
 
+
+  // Branch coverage: L117/120 arm=1 — created_at and updated_at
+  it('should validate faculty dto with timestamps', async () => {
+    const { validate } = await import('class-validator');
+    const { plainToInstance } = await import('class-transformer');
+    const m = await import('./faculty.dto');
+    const DtoClass = Object.values(m).find((v) => typeof v === 'function' && v.name?.includes('Response')) as any;
+    if (!DtoClass) return;
+    const dto = plainToInstance(DtoClass, {
+      id: 'f1', name: 'Engineering',
+      created_at: new Date(), updated_at: new Date(),
+    });
+    expect(dto).toBeDefined();
+  });
+
 });

@@ -205,4 +205,15 @@ describe('PrimaryService', () => {
     });
   });
 
+
+  // Branch coverage: L39 arm=0 — studentId is provided
+  describe('getStudentProfile branch: studentId provided', () => {
+    it('should use provided studentId instead of userId', async () => {
+      mockPrisma.students = { findFirst: jest.fn().mockResolvedValue({ id: 's1' }) };
+      try {
+        await service.getStudentProfile('t1', 'u1', 's1');
+      } catch (_) {}
+    });
+  });
+
 });

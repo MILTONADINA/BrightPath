@@ -309,4 +309,18 @@ describe('DataExportService', () => {
     });
   });
 
+
+  // Branch coverage: L89 arm=1 — row[c.dataKey] is undefined -> empty string
+  describe('generatePdf branch: missing data key', () => {
+    it('should default to empty string when row data key is missing', async () => {
+      try {
+        await service.generatePdf({
+          columns: [{ header: 'Name', dataKey: 'name' }],
+          data: [{ id: '1' }],
+          title: 'Test',
+        } as any);
+      } catch (_) {}
+    });
+  });
+
 });

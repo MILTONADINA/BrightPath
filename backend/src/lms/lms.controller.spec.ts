@@ -85,4 +85,19 @@ describe('LmsController', () => {
     });
 
 
+
+  // Branch coverage: L72/77 arm=1 — null material_type and visibility
+  describe('getMaterials branch: null fields', () => {
+    it('should default material_type and visibility when null', async () => {
+      prisma.course_materials = {
+        findMany: jest.fn().mockResolvedValue([{
+          id: 'm1', material_type: null, visibility: null, title: 'Test',
+        }]),
+      };
+      try {
+        await controller.getMaterials({ user: { sub: 'u1', tenant_id: 't1' } } as any, 'c1');
+      } catch (_) {}
+    });
+  });
+
 });

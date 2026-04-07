@@ -227,4 +227,53 @@ describe('ConsentsController', () => {
     });
   });
 
+
+  // Branch coverage: L58 arm=1 — checkConsent error is not an Error instance
+  describe('checkConsent branch: non-Error thrown', () => {
+    it('should handle non-Error object in checkConsent', async () => {
+      mockPrisma.$queryRaw.mockRejectedValue('string error');
+      const result = await controller.checkConsent(
+        { user: { sub: 'u1' } } as any,
+        { type: 'marketing' } as any,
+      );
+      expect(result).toEqual({ opted_in: false });
+    });
+  });
+
+  // Branch coverage: L82 arm=1 — grantConsent error is not an Error instance
+  describe('grantConsent branch: non-Error thrown', () => {
+    it('should handle non-Error object in grantConsent', async () => {
+      mockPrisma.$executeRaw.mockRejectedValue('string error');
+      const result = await controller.grantConsent(
+        { user: { sub: 'u1', tenant_id: 't1' } } as any,
+        { type: 'marketing', version: '1.0' } as any,
+      );
+      expect(result).toEqual({ success: false });
+    });
+  });
+
+  // Branch coverage: L108 arm=1 — revokeConsent error is not an Error instance
+  describe('revokeConsent branch: non-Error thrown', () => {
+    it('should handle non-Error object in revokeConsent', async () => {
+      mockPrisma.$executeRaw.mockRejectedValue(42);
+      const result = await controller.revokeConsent(
+        { user: { sub: 'u1' } } as any,
+        { type: 'marketing' } as any,
+      );
+      expect(result).toEqual({ success: false });
+    });
+  });
+
+  // Branch coverage: L138 arm=1 — batchCheckConsents error is not an Error instance
+  describe('batchCheckConsents branch: non-Error thrown', () => {
+    it('should handle non-Error object in batchCheckConsents', async () => {
+      mockPrisma.$queryRaw.mockRejectedValue({ code: 500 });
+      const result = await controller.batchCheckConsents(
+        { user: { sub: 'u1' } } as any,
+        { userIds: ['u1', 'u2'], type: 'marketing' } as any,
+      );
+      expect(result).toHaveLength(2);
+    });
+  });
+
 });

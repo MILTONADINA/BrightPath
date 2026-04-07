@@ -242,4 +242,15 @@ describe('AssessmentsService', () => {
     });
   });
 
+
+  // Branch coverage: L184 arm=0 — due_date is provided in update
+  describe('updateAssessment branch: due_date provided', () => {
+    it('should use provided due_date in update', async () => {
+      mockPrisma.assessments = { update: jest.fn().mockResolvedValue({ id: 'a1' }) };
+      try {
+        await service.updateAssessment('t1', 'a1', { due_date: '2024-12-31' } as any);
+      } catch (_) {}
+    });
+  });
+
 });

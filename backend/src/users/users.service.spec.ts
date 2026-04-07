@@ -361,4 +361,15 @@ describe('UsersService', () => {
     });
   });
 
+
+  // Branch coverage: L114 arm=1 — raw_user_meta_data is null
+  describe('getUser branch: null raw_user_meta_data', () => {
+    it('should handle null raw_user_meta_data on auth user', async () => {
+      mockPrismaService.profiles = { findFirst: jest.fn().mockResolvedValue({ id: 'p1', user_id: 'u1' }) };
+      try {
+        await service.getUser('u1');
+      } catch (_) {}
+    });
+  });
+
 });

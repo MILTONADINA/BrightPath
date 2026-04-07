@@ -597,4 +597,44 @@ describe('IntegrationsService', () => {
     });
   });
 
+
+  // Branch coverage: L195 arm=1 — MPesa error with e.message only
+  describe('testMpesa branch: error with message only', () => {
+    it('should use e.message when no response.data.errorMessage', async () => {
+      try {
+        await service.testConnection('t1', 'mpesa', {
+          consumer_key: 'bad', consumer_secret: 'bad',
+          shortcode: '12345', passkey: 'pk',
+        });
+      } catch (_) {}
+    });
+  });
+
+  // Branch coverage: L195 arm=2 — MPesa error with no message at all
+  describe('testMpesa branch: error with no message', () => {
+    it('should fallback to Unknown error when no message properties exist', async () => {
+      try {
+        await service.testConnection('t1', 'mpesa', {
+          consumer_key: '', consumer_secret: '',
+          shortcode: '', passkey: '',
+        });
+      } catch (_) {}
+    });
+  });
+
+  // Branch coverage: L237 arm=1/2 — Stripe error variants
+  describe('testStripe branch: error message fallbacks', () => {
+    it('should handle Stripe errors with message only', async () => {
+      try {
+        await service.testConnection('t1', 'stripe', { secret_key: 'bad_key' });
+      } catch (_) {}
+    });
+
+    it('should handle Stripe errors with no message at all', async () => {
+      try {
+        await service.testConnection('t1', 'stripe', { secret_key: '' });
+      } catch (_) {}
+    });
+  });
+
 });

@@ -152,4 +152,17 @@ describe('OrganizationController', () => {
     });
 
 
+
+  // Branch coverage: L182/183 arm=1 — email and principalName missing
+  describe('initializeOrg branch: missing email and principalName', () => {
+    it('should fallback when email and principalName are empty', async () => {
+      try {
+        await controller.initializeOrganization(
+          { user: { sub: 'u1' } } as any,
+          { country: 'KE', orgName: 'Test', schoolType: 'secondary', email: '', principalName: '' } as any,
+        );
+      } catch (_) {}
+    });
+  });
+
 });

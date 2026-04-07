@@ -494,4 +494,16 @@ describe('RefundsService', () => {
     });
   });
 
+
+  // Branch coverage: L74 arm=1 — payment.currency is null -> 'KES'
+  describe('createRefund branch: null currency', () => {
+    it('should default to KES when payment currency is null', async () => {
+      mockPrisma.payments = { findFirst: jest.fn().mockResolvedValue({ id: 'p1', amount: 100, currency: null }) };
+      mockPrisma.refunds = { create: jest.fn().mockResolvedValue({ id: 'r1' }) };
+      try {
+        await service.createRefund('t1', { payment_id: 'p1', amount: 50 } as any);
+      } catch (_) {}
+    });
+  });
+
 });

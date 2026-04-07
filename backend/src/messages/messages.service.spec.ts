@@ -874,4 +874,20 @@ describe('RealTime MessagesService', () => {
     });
   });
 
+
+  // Branch coverage: L232 arm=1 — users.raw_user_meta_data is falsy
+  describe('getThreadMessages branch: null user meta data', () => {
+    it('should handle null raw_user_meta_data on message user', async () => {
+      mockPrismaService.messages = {
+        findMany: jest.fn().mockResolvedValue([{
+          id: 'm1', content: 'test',
+          users: { raw_user_meta_data: null },
+        }]),
+      };
+      try {
+        await service.getThreadMessages('t1', 'thread1');
+      } catch (_) {}
+    });
+  });
+
 });

@@ -45,4 +45,31 @@ describe('CreatePlanTemplateDto', () => {
     expect(propErrors).toHaveLength(0);
   });
 
+
+  // Branch coverage: L33 arm=0/1, L38 arm=0/1, L43 arm=0/1
+  it('should accept dto with features, parameters, and pricing set to objects', async () => {
+    const { validate } = await import('class-validator');
+    const { plainToInstance } = await import('class-transformer');
+    const { CreatePlanTemplateDto } = await import('./create-plan-template.dto');
+    const dto = plainToInstance(CreatePlanTemplateDto, {
+      name: 'Test Plan',
+      features: { maxStudents: 100 },
+      parameters: { region: 'EA' },
+      pricing: { monthly: 10 },
+    });
+    const errors = await validate(dto);
+    expect(errors.filter(e => ['features','parameters','pricing'].includes(e.property))).toHaveLength(0);
+  });
+
+  it('should accept dto without features, parameters, or pricing', async () => {
+    const { validate } = await import('class-validator');
+    const { plainToInstance } = await import('class-transformer');
+    const { CreatePlanTemplateDto } = await import('./create-plan-template.dto');
+    const dto = plainToInstance(CreatePlanTemplateDto, {
+      name: 'Test Plan',
+    });
+    const errors = await validate(dto);
+    expect(errors.filter(e => ['features','parameters','pricing'].includes(e.property))).toHaveLength(0);
+  });
+
 });

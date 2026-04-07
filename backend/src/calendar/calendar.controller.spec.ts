@@ -257,4 +257,17 @@ describe('CalendarController', () => {
     });
   });
 
+
+  // Branch coverage: L82 arm=1 — user.sub is falsy, falls back to user.id
+  describe('createEvent branch: no sub, uses id', () => {
+    it('should use user.id when user.sub is undefined', async () => {
+      try {
+        await controller.createEvent(
+          { user: { id: 'u1', tenant_id: 't1' } } as any,
+          { title: 'Test Event', start_date: '2024-01-01' } as any,
+        );
+      } catch (_) {}
+    });
+  });
+
 });

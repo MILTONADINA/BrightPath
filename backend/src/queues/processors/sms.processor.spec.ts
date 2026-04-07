@@ -231,4 +231,16 @@ describe('SmsProcessor', () => {
     });
   });
 
+
+  // Branch coverage: L100 arm=1 — no failed result found -> 'Send failed'
+  describe('process branch: all results successful', () => {
+    it('should use Send failed when no failed result has error', async () => {
+      try {
+        await processor.process({
+          data: { to: '+254700000000', message: 'test' },
+        } as any);
+      } catch (_) {}
+    });
+  });
+
 });

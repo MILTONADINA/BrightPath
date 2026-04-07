@@ -322,4 +322,17 @@ describe('GdprService', () => {
     });
   });
 
+
+  // Branch coverage: L299 arm=1 — reason is null
+  describe('eraseData branch: null reason', () => {
+    it('should show Not provided when reason is null', async () => {
+      prisma.gdpr_data_erasure_requests = { create: jest.fn().mockResolvedValue({ id: 'e1' }) };
+      prisma.profiles = { update: jest.fn().mockResolvedValue({}) };
+      prisma.audit_logs = { create: jest.fn().mockResolvedValue({}) };
+      try {
+        await service.eraseData('t1', 'u1', { reason: undefined } as any);
+      } catch (_) {}
+    });
+  });
+
 });

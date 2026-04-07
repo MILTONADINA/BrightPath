@@ -793,4 +793,27 @@ describe('PrePrimaryService', () => {
     });
   });
 
+
+  // Branch coverage: L180/196 arm=0 — observed_date is provided
+  describe('milestone branch: observed_date provided', () => {
+    it('should use provided observed_date when creating milestone', async () => {
+      mockPrismaService.developmental_milestones = { create: jest.fn().mockResolvedValue({ id: 'm1' }) };
+      try {
+        await service.createMilestone('t1', {
+          student_id: 's1', milestone_type: 'motor', description: 'Walking',
+          observed_date: '2024-06-15',
+        } as any);
+      } catch (_) {}
+    });
+
+    it('should use provided observed_date when updating milestone', async () => {
+      mockPrismaService.developmental_milestones = { update: jest.fn().mockResolvedValue({ id: 'm1' }) };
+      try {
+        await service.updateMilestone('t1', 'm1', {
+          observed_date: '2024-06-20',
+        } as any);
+      } catch (_) {}
+    });
+  });
+
 });

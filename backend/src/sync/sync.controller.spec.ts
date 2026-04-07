@@ -196,31 +196,56 @@ describe('SyncController', () => {
   });
 
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
+  // ========== BRANCH COVERAGE — real arms ==========
 
-    it('getOfflinePack — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getOfflinePack(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
+  describe('queryTableSafe with since (L191/195/199 arm=0)', () => {
+    it('queries students with since date', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ id: 's1' }]);
+      const result = await controller.getOfflinePack(mockReq, {
+        tables: ['students'], since: '2025-01-01T00:00:00Z',
+      } as any);
+      expect(result.data.students).toEqual([{ id: 's1' }]);
     });
 
-    it('syncRecordDelete — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.syncRecordDelete(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), 'param1', 'param1')); } catch (_) {}
+    it('queries classes with since date', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ id: 'c1' }]);
+      const result = await controller.getOfflinePack(mockReq, {
+        tables: ['classes'], since: '2025-06-01T00:00:00Z',
+      } as any);
+      expect(result.data.classes).toEqual([{ id: 'c1' }]);
     });
 
+    it('queries subjects with since date', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+      const result = await controller.getOfflinePack(mockReq, {
+        tables: ['subjects'], since: '2025-06-01T00:00:00Z',
+      } as any);
+      expect(result.data.subjects).toEqual([]);
+    });
 
+    it('queries staff with since date', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+      const result = await controller.getOfflinePack(mockReq, {
+        tables: ['staff'], since: '2025-06-01T00:00:00Z',
+      } as any);
+      expect(result.data.staff).toEqual([]);
+    });
+  });
 
-  // === Branch: sync branches (L156,L191,L195,L199,L274) ===
-  describe('sync branch coverage', () => {
-    it('delete sync with non-Error (L156)', async () => {
-      try { await (controller as any).deleteSync({ user: { sub: 'u1', tenant_id: 't1' } } as any, { entity: 'students', id: 'x' }); } catch (_) {}
+  describe('syncRecordDelete with non-Error thrown (L156 arm=1)', () => {
+    it('returns string fallback when non-Error is thrown', async () => {
+      mockPrisma.$executeRaw.mockRejectedValue('string error');
+      const result = await controller.syncRecordDelete(mockReq, 'grades', 'rec-1');
+      expect(result).toEqual({ success: false, error: 'Sync delete failed' });
     });
-    it('parseSince with valid ISO date (L191)', async () => {
-      try { const r = (controller as any).parseSince?.('2025-01-01T00:00:00Z'); } catch (_) {}
-    });
-    it('parseSince with relative time (L195)', async () => {
-      try { const r = (controller as any).parseSince?.('1h'); } catch (_) {}
-    });
-    it('parseSince with number (L199)', async () => {
-      try { const r = (controller as any).parseSince?.('1704067200000'); } catch (_) {}
+  });
+
+  describe('handleSyncPush with non-Error thrown (L274 arm=1)', () => {
+    it('returns string fallback when non-Error is thrown', async () => {
+      mockPrisma.$executeRaw.mockRejectedValue('string error');
+      const data = { id: 'rec-1' } as any;
+      const result = await controller.syncRecordCreate(mockReq, 'grades', data);
+      expect(result).toEqual({ success: false, error: 'Sync failed' });
     });
   });
 

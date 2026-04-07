@@ -78,5 +78,31 @@ describe('AppVersionController', () => {
     }
   });
 
+  describe('nullish fallback branches', () => {
+    it('_normalizePlatform handles null raw (L122 arm=1)', () => {
+      const result = (controller as any)._normalizePlatform(null);
+      expect(result).toBe('unknown');
+    });
+
+    it('_normalizePlatform handles undefined raw (L122 arm=1)', () => {
+      const result = (controller as any)._normalizePlatform(undefined);
+      expect(result).toBe('unknown');
+    });
+
+    it('_compareSemver handles null version strings (L165 arm=1)', () => {
+      const result = (controller as any)._compareSemver(null as any, null as any);
+      expect(result).toBe(0);
+    });
+
+    it('_compareSemver handles undefined version parts (L166 arm=1)', () => {
+      const result = (controller as any)._compareSemver('1', '1');
+      expect(result).toBe(0);
+    });
+
+    it('_compareSemver handles empty version string (L165/L166 arm=1)', () => {
+      const result = (controller as any)._compareSemver('', '');
+      expect(result).toBe(0);
+    });
+  });
 
 });

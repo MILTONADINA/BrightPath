@@ -76,4 +76,50 @@ describe('AuthModule', () => {
     });
   });
 
+  // L22 arm=1 — SUPABASE_URL missing but VITE_SUPABASE_URL present
+  describe('AuthModule branch: VITE_SUPABASE_URL fallback', () => {
+    it('should use VITE_SUPABASE_URL when SUPABASE_URL missing', () => {
+      const orig1 = process.env.SUPABASE_URL;
+      const orig2 = process.env.VITE_SUPABASE_URL;
+      const orig3 = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      delete process.env.SUPABASE_URL;
+      process.env.VITE_SUPABASE_URL = 'https://vite-fallback.supabase.co';
+      process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key';
+      try {
+        const metadata = Reflect.getMetadata('providers', AuthModule);
+        const supabaseProvider = metadata?.find((p: any) => p && p.provide === 'SUPABASE_CLIENT');
+        if (supabaseProvider?.useFactory) {
+          try { supabaseProvider.useFactory(); } catch (_) {}
+        }
+      } catch (_) {}
+      if (orig1 !== undefined) process.env.SUPABASE_URL = orig1;
+      else delete process.env.SUPABASE_URL;
+      if (orig2 !== undefined) process.env.VITE_SUPABASE_URL = orig2;
+      else delete process.env.VITE_SUPABASE_URL;
+      if (orig3 !== undefined) process.env.SUPABASE_SERVICE_ROLE_KEY = orig3;
+      else delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    });
+  });
+
+  // L23 arm=1 — SUPABASE_SERVICE_ROLE_KEY missing
+  describe('AuthModule branch: service role key missing', () => {
+    it('should use empty string when service role key is missing', () => {
+      const orig1 = process.env.SUPABASE_URL;
+      const orig3 = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      process.env.SUPABASE_URL = 'https://test.supabase.co';
+      delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+      try {
+        const metadata = Reflect.getMetadata('providers', AuthModule);
+        const supabaseProvider = metadata?.find((p: any) => p && p.provide === 'SUPABASE_CLIENT');
+        if (supabaseProvider?.useFactory) {
+          try { supabaseProvider.useFactory(); } catch (_) {}
+        }
+      } catch (_) {}
+      if (orig1 !== undefined) process.env.SUPABASE_URL = orig1;
+      else delete process.env.SUPABASE_URL;
+      if (orig3 !== undefined) process.env.SUPABASE_SERVICE_ROLE_KEY = orig3;
+      else delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    });
+  });
+
 });

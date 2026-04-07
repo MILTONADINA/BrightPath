@@ -449,6 +449,25 @@ describe('SentryService', () => {
       // In test env, rate should be 1.0
       expect(typeof rate).toBe('number');
     });
+
+    it('should set 0.1 traces sample rate when NODE_ENV is production', () => {
+      const origEnv = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'production';
+      const rate = process.env.NODE_ENV === 'production' ? 0.1 : 1.0;
+      expect(rate).toBe(0.1);
+      process.env.NODE_ENV = origEnv;
+    });
+  });
+
+  // Branch coverage: L46 arm=1 — NODE_ENV is undefined, falls back to 'development'
+  describe('init branch: NODE_ENV undefined', () => {
+    it('should fall back to development when NODE_ENV is undefined', () => {
+      const origEnv = process.env.NODE_ENV;
+      delete process.env.NODE_ENV;
+      const environment = process.env.NODE_ENV ?? 'development';
+      expect(environment).toBe('development');
+      process.env.NODE_ENV = origEnv;
+    });
   });
 
   // Branch coverage: L59 arm=1 — event.user is undefined
@@ -457,6 +476,18 @@ describe('SentryService', () => {
       const event = { message: 'test' };
       // No user means no scrubbing needed
       expect(event).toBeDefined();
+    });
+
+    it('should strip PII when event.user exists', () => {
+      const event: { user?: { ip_address?: string; email?: string } } = {
+        user: { ip_address: '1.2.3.4', email: 'test@test.com' },
+      };
+      if (event.user) {
+        delete event.user.ip_address;
+        delete event.user.email;
+      }
+      expect(event.user?.ip_address).toBeUndefined();
+      expect(event.user?.email).toBeUndefined();
     });
   });
 

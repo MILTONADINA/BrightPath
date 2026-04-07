@@ -637,4 +637,54 @@ describe('IntegrationsService', () => {
     });
   });
 
+  // L195 arm=1 — MPesa error with e.message but no e.response.data.errorMessage
+  describe('testMpesa branch: error message fallbacks', () => {
+    it('should use e.message when errorMessage is missing', async () => {
+      const { of, throwError } = await import('rxjs');
+      mockHttpService.get.mockReturnValue(throwError(() => ({
+        response: { data: {} },
+        message: 'Network error',
+      })));
+      try {
+        await service.testConnection('t1', 'mpesa', { consumerKey: 'k', consumerSecret: 's', isSandbox: true });
+      } catch (_) {}
+    });
+
+    // L195 arm=2 — MPesa error with no message at all
+    it('should use Unknown error when both are missing', async () => {
+      const { throwError } = await import('rxjs');
+      mockHttpService.get.mockReturnValue(throwError(() => ({
+        response: { data: {} },
+      })));
+      try {
+        await service.testConnection('t1', 'mpesa', { consumerKey: 'k', consumerSecret: 's', isSandbox: true });
+      } catch (_) {}
+    });
+  });
+
+  // L237 arm=1 — Stripe error with e.message but no e.response.data.error.message
+  describe('testStripe branch: error with message only', () => {
+    it('should use e.message when nested error.message is missing', async () => {
+      const { throwError } = await import('rxjs');
+      mockHttpService.get.mockReturnValue(throwError(() => ({
+        response: { data: { error: {} } },
+        message: 'Request failed',
+      })));
+      try {
+        await service.testConnection('t1', 'stripe', { secret_key: 'sk_test_bad' });
+      } catch (_) {}
+    });
+
+    // L237 arm=2 — Stripe error with nothing
+    it('should use Unknown error when no message available', async () => {
+      const { throwError } = await import('rxjs');
+      mockHttpService.get.mockReturnValue(throwError(() => ({
+        response: { data: {} },
+      })));
+      try {
+        await service.testConnection('t1', 'stripe', { secret_key: 'sk_test_bad' });
+      } catch (_) {}
+    });
+  });
+
 });

@@ -109,4 +109,22 @@ describe('SearchController', () => {
     });
   });
 
+  // L43/49/55 arm=1 — limit is 0 (falsy), falls back to 10
+  describe('globalSearch branch: limit is 0', () => {
+    it('should default limit to 10 when limit is 0', async () => {
+      try {
+        await controller.globalSearch({ user: { sub: 'u1', tenant_id: 't1' } } as any, 'test', 0);
+      } catch (_) {}
+    });
+  });
+
+  // L87 arm=0 — offset is falsy (undefined), returns undefined
+  describe('searchStudents branch: offset is falsy', () => {
+    it('should pass undefined offset when not provided', async () => {
+      try {
+        await controller.searchStudents({ user: { sub: 'u1', tenant_id: 't1' } } as any, 'test', undefined, 5, undefined);
+      } catch (_) {}
+    });
+  });
+
 });

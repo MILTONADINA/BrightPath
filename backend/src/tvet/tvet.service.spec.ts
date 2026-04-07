@@ -1367,12 +1367,15 @@ describe('TvetService', () => {
   });
 
 
-  // Branch coverage: L746 arm=1 — is_active is undefined (not in update spread)
-  describe('updateProgram branch: undefined is_active', () => {
+  // Branch coverage: L746 arm=1 — is_active is undefined in updateTrade
+  describe('updateTrade: undefined is_active (L746 arm=1)', () => {
     it('should exclude is_active when undefined', async () => {
-      mockPrismaService.tvet_programs = { update: jest.fn().mockResolvedValue({ id: 'tp1' }) };
+      (mockPrismaService as any).trade_departments = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'td1', tenant_id: 't1' }),
+        update: jest.fn().mockResolvedValue({ id: 'td1', name: 'Updated', code: 'UPD', trade_category: null, description: null, is_active: true }),
+      };
       try {
-        await service.updateProgram('t1', 'tp1', { name: 'Updated' } as any);
+        await service.updateTrade('td1', 't1', { name: 'Updated' });
       } catch (_) {}
     });
   });

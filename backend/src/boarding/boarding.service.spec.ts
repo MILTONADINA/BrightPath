@@ -843,12 +843,22 @@ describe('BoardingService', () => {
     });
   });
 
-  // Branch coverage: L263/264 arm=1 — no fromDate or toDate
-  describe('findExeatRequests branch: no date filters', () => {
-    it('should query exeat requests without date filters', async () => {
+  // Branch coverage: L263 arm=1 — fromDate absent, only toDate
+  describe('findExeatRequests: only toDate (L263 arm=1)', () => {
+    it('should apply only toDate filter', async () => {
       mockPrismaService.exeat_requests.findMany.mockResolvedValue([]);
       try {
-        await service.findExeatRequests('t1', {});
+        await service.findExeatRequests('t1', { toDate: new Date('2026-06-30') });
+      } catch (_) {}
+    });
+  });
+
+  // Branch coverage: L264 arm=1 — toDate absent, only fromDate
+  describe('findExeatRequests: only fromDate (L264 arm=1)', () => {
+    it('should apply only fromDate filter', async () => {
+      mockPrismaService.exeat_requests.findMany.mockResolvedValue([]);
+      try {
+        await service.findExeatRequests('t1', { fromDate: new Date('2026-01-01') });
       } catch (_) {}
     });
   });

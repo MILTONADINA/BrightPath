@@ -881,11 +881,11 @@ describe('DisciplinaryService', () => {
     });
   });
 
-  // Branch coverage: L294/295 arm=1 — toDate only in counseling (no fromDate)
-  describe('findCounselingSessions branch: toDate only', () => {
-    it('should set only toDate on session_date when fromDate is undefined', async () => {
+  // Branch coverage: L294/295 arm=1 — fromDate only in counseling (no toDate)
+  describe('findCounselingSessions branch: fromDate only (L295 arm=1)', () => {
+    it('should set only fromDate on session_date when toDate is undefined', async () => {
       mockPrismaService.counseling_sessions.findMany.mockResolvedValue([]);
-      const result = await service.findCounselingSessions('t1', { toDate: new Date('2026-12-31') });
+      const result = await service.findCounselingSessions('t1', { fromDate: new Date('2026-01-01') });
       expect(result).toEqual([]);
     });
   });

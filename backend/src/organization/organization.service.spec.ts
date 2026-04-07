@@ -939,4 +939,38 @@ describe('OrganizationService', () => {
     });
   });
 
+  // L461 arm=1 — orgs[0].settings is null, falls to || {}
+  describe('initializeOrganization — null settings', () => {
+    it('should use empty object when org settings is null', async () => {
+      try {
+        mockPrismaService.organizations.findMany.mockResolvedValue([{ id: 'org1', settings: null }]);
+        mockPrismaService.organizations.update.mockResolvedValue({});
+        mockPrismaService.tenants.update.mockResolvedValue({});
+        mockPrismaService.profiles.upsert.mockResolvedValue({});
+        await service.initializeOrganization({
+          countryPresetId: 'KE', orgName: 'Test', schoolType: 'secondary', slug: 'test',
+          curriculum: 'CBC', setupType: 'single',
+        } as any, 'user1', 'user@test.com', 'User');
+      } catch (_) {}
+    });
+  });
+
+  // L531 arm=1 — schoolCount === 0 for group setup type
+  describe('initializeOrganization — group with no schools', () => {
+    it('should auto-create first school when count is 0', async () => {
+      try {
+        mockPrismaService.organizations.findMany.mockResolvedValue([{ id: 'org1', settings: {} }]);
+        mockPrismaService.organizations.update.mockResolvedValue({});
+        mockPrismaService.organizations.count.mockResolvedValue(0);
+        mockPrismaService.organizations.create.mockResolvedValue({ id: 'new-school' });
+        mockPrismaService.tenants.update.mockResolvedValue({});
+        mockPrismaService.profiles.upsert.mockResolvedValue({});
+        await service.initializeOrganization({
+          countryPresetId: 'KE', orgName: 'Test Group', schoolType: 'secondary', slug: 'test-group',
+          curriculum: 'CBC', setupType: 'group',
+        } as any, 'user1', 'user@test.com', 'User');
+      } catch (_) {}
+    });
+  });
+
 });

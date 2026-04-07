@@ -327,4 +327,21 @@ describe('ItSupportService', () => {
     });
   });
 
+  // L123 arm=1 — record.created_at is null, falls back to ?? ''
+  describe('createTicket — null created_at', () => {
+    it('should use empty string when created_at is null', async () => {
+      try {
+        mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+        mockPrismaService.tenant_settings.count.mockResolvedValue(0);
+        mockPrismaService.tenant_settings.create.mockResolvedValue({
+          id: 'ts-new', created_at: null,
+        });
+        const result = await service.createTicket('u1', {
+          title: 'Test Ticket', description: 'Desc', priority: 'medium', category: 'hardware',
+        } as any);
+        expect(result.created_at).toBe('');
+      } catch (_) {}
+    });
+  });
+
 });

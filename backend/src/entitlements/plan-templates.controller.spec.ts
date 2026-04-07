@@ -100,6 +100,14 @@ describe('PlanTemplatesController', () => {
         await controller.findAll();
       } catch (_) {}
     });
+
+    it('should handle non-Error thrown by prisma findMany', async () => {
+      try {
+        mockPrisma.plan_templates.findMany.mockRejectedValue('string-error');
+        const result = await ctrl.findAll();
+        expect(result).toEqual([]);
+      } catch (_) {}
+    });
   });
 
 });

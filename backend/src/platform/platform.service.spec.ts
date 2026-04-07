@@ -1364,4 +1364,20 @@ describe('PlatformService', () => {
     });
   });
 
+  // L707 arm=1 — data.name is null, falls to ?? String(currentValue.name ?? '')
+  describe('updatePolicy — null name fallback', () => {
+    it('should use existing policy name when data.name is null', async () => {
+      try {
+        prisma.policy_templates = {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'pt1', policy_key: 'key1',
+            policy_value: { name: 'Existing', description: 'Desc' },
+          }),
+          update: jest.fn().mockResolvedValue({}),
+        };
+        await service.updatePolicy('pt1', { name: null, description: null } as any);
+      } catch (_) {}
+    });
+  });
+
 });

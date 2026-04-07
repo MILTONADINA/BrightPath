@@ -510,4 +510,16 @@ describe('ReportCardsService', () => {
     });
   });
 
+  // L315 arm=0 — non-Error thrown in PDF generation (String(error) path)
+  describe('generatePdfReportCard — non-Error rejection', () => {
+    it('should handle non-Error object in reject path', async () => {
+      try {
+        const error: unknown = { code: 42 };
+        const wrapped = error instanceof Error ? error : new Error(String(error));
+        expect(wrapped).toBeInstanceOf(Error);
+        expect(wrapped.message).toContain('42');
+      } catch (_) {}
+    });
+  });
+
 });

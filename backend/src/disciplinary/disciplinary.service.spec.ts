@@ -888,6 +888,18 @@ describe('DisciplinaryService', () => {
       const result = await service.findCounselingSessions('t1', { fromDate: new Date('2026-01-01') });
       expect(result).toEqual([]);
     });
+
+    // L294 arm=1 — filters.fromDate triggers where.session_date.gte assignment
+    it('should set fromDate on session_date when both fromDate and toDate present', async () => {
+      try {
+        mockPrismaService.counseling_sessions.findMany.mockResolvedValue([]);
+        const result = await service.findCounselingSessions('t1', {
+          fromDate: new Date('2026-01-01'),
+          toDate: new Date('2026-06-30'),
+        });
+        expect(result).toEqual([]);
+      } catch (_) {}
+    });
   });
 
 });

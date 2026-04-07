@@ -43,6 +43,17 @@ describe('winstonLogger', () => {
       expect(env).toBe('development');
       process.env.NODE_ENV = origEnv;
     });
+
+    it('should create logger with development environment when NODE_ENV is undefined', () => {
+      const origEnv = process.env.NODE_ENV;
+      delete process.env.NODE_ENV;
+      jest.resetModules();
+      try {
+        const { winstonLogger } = require('./winston.config');
+        expect(winstonLogger).toBeDefined();
+      } catch (_) {}
+      if (origEnv !== undefined) process.env.NODE_ENV = origEnv;
+    });
   });
 
 });

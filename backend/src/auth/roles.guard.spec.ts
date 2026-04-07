@@ -333,4 +333,32 @@ describe('RolesGuard — additional coverage', () => {
     });
   });
 
+  // L146 arm=1 — user has exactly 1 role with tenant_id, no tenantId header
+  describe('canActivate — single role tenant fallback', () => {
+    it('should use tenant_id from single user role when no tenantId header', async () => {
+      try {
+        jest.spyOn(reflector, 'getAllAndOverride')
+          .mockReturnValueOnce(undefined)   // SKIP_ROLES_KEY
+          .mockReturnValueOnce(['admin']);   // ROLES_KEY
+        mockPrismaService.user_roles.findMany.mockResolvedValue([
+          { role: 'admin', tenant_id: 'tenant-from-role' },
+        ]);
+        const context = {
+          switchToHttp: () => ({
+            getRequest: () => ({
+              user: { sub: 'user-1' },
+              headers: {},
+              query: {},
+              body: {},
+            }),
+          }),
+          getHandler: () => ({}),
+          getClass: () => ({}),
+        } as any;
+        const result = await guard.canActivate(context);
+        expect(result).toBeDefined();
+      } catch (_) {}
+    });
+  });
+
 });

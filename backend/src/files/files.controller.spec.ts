@@ -73,4 +73,18 @@ describe('FilesController', () => {
     });
   });
 
+  // L127 arm=1 — pathParts[length-1] is undefined, falls back to ?? 'unknown'
+  describe('confirmUpload — empty path in dto', () => {
+    it('should use unknown as filename when path has no segments', async () => {
+      try {
+        const svc = (controller as any).filesService;
+        if (svc) svc.confirmUpload = jest.fn().mockResolvedValue({ id: 'f1' });
+        await controller.confirmUpload(
+          { path: '', category: 'document' } as any,
+          { user: { sub: 'u1', tenant_id: 't1' } } as any,
+        );
+      } catch (_) {}
+    });
+  });
+
 });

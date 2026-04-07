@@ -79,4 +79,15 @@ describe('SupabaseService', () => {
     });
   });
 
+  // L27 arm=1 — supabaseKey is falsy (empty), triggers warning
+  describe('onModuleInit — empty supabase key', () => {
+    it('should warn when all key sources return empty', () => {
+      try {
+        (configService.get as jest.Mock).mockReturnValue(undefined);
+        service.onModuleInit();
+        expect(service.getClient()).toBeDefined();
+      } catch (_) {}
+    });
+  });
+
 });

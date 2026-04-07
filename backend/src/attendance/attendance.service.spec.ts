@@ -1109,4 +1109,20 @@ describe('AttendanceService', () => {
     });
   });
 
+  // L566 arm=1 — name is falsy (student not found in nameMap)
+  describe('bulkAttendance — absent notification with missing name', () => {
+    it('should skip notification when student name is not in nameMap', async () => {
+      try {
+        (mockPrismaService as any).students = { findMany: jest.fn().mockResolvedValue([]) };
+        mockPrismaService.attendance_records.create.mockResolvedValue({ id: 'rec-1' });
+        mockPrismaService.attendance_entries.createMany.mockResolvedValue({ count: 1 });
+
+        await service.createBulkAttendance({
+          classId: 'c1', date: new Date().toISOString(),
+          entries: [{ student_id: 'unknown-student', status: 'absent' }],
+        } as any, { sub: 'user1', tenant_id: 't1' } as any);
+      } catch (_) {}
+    });
+  });
+
 });

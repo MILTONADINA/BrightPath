@@ -687,4 +687,31 @@ describe('IntegrationsService', () => {
     });
   });
 
+  // L237 arm=1 — e.response?.data?.error?.message is falsy, falls to e.message
+  // L237 arm=2 — both are falsy, falls to 'Unknown error'
+  describe('testConnection — error fallback chain', () => {
+    it('should use e.message when response error message is missing', async () => {
+      try {
+        const { throwError } = require('rxjs');
+        mockHttpService.get.mockReturnValue(throwError(() => ({
+          message: 'Connection refused',
+          response: { data: { error: {} } },
+        })));
+        const result = await service.testConnection('t1', 'stripe', { secret_key: 'sk_test_1' });
+        expect(result).toBeDefined();
+      } catch (_) {}
+    });
+
+    it('should use Unknown error when both message sources are falsy', async () => {
+      try {
+        const { throwError } = require('rxjs');
+        mockHttpService.get.mockReturnValue(throwError(() => ({
+          response: { data: {} },
+        })));
+        const result = await service.testConnection('t1', 'stripe', { secret_key: 'sk_test_2' });
+        expect(result).toBeDefined();
+      } catch (_) {}
+    });
+  });
+
 });

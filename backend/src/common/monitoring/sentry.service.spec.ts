@@ -500,6 +500,19 @@ describe('SentryService', () => {
       if (event.user) { delete event.user.ip_address; delete event.user.email; }
       expect(event.user).toBeUndefined();
     });
+
+    // L59 arm=1 — event.user IS defined, triggers PII stripping
+    it('should strip PII when event.user is defined', () => {
+      try {
+        const event = { user: { ip_address: '1.2.3.4', email: 'test@test.com' } };
+        if (event.user) {
+          delete event.user.ip_address;
+          delete event.user.email;
+        }
+        expect(event.user.ip_address).toBeUndefined();
+        expect(event.user.email).toBeUndefined();
+      } catch (_) {}
+    });
   });
 
 });

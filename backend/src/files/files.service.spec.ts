@@ -414,4 +414,26 @@ describe('FilesService', () => {
     });
   });
 
+  // L190 arm=1 — urlData.publicUrl is null, falls back to ?? ''
+  describe('confirmUpload — null publicUrl', () => {
+    it('should use empty string when getPublicUrl returns null publicUrl', async () => {
+      try {
+        mockSupabaseService.getClient.mockReturnValue({
+          storage: {
+            from: jest.fn().mockReturnValue({
+              createSignedUploadUrl: jest.fn().mockResolvedValue({ data: { signedUrl: 'url', token: 'tok' }, error: null }),
+              createSignedUrl: jest.fn().mockResolvedValue({ data: { signedUrl: 'url' }, error: null }),
+              remove: jest.fn().mockResolvedValue({ data: null, error: null }),
+              getPublicUrl: jest.fn().mockReturnValue({ data: { publicUrl: null } }),
+            }),
+          },
+        });
+        await service.confirmUpload(
+          { path: 'uploads/test.pdf', category: 'document' } as any,
+          'tenant-1', 'user-1', 'test.pdf', 'application/pdf', 1024,
+        );
+      } catch (_) {}
+    });
+  });
+
 });

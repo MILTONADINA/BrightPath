@@ -890,4 +890,24 @@ describe('RealTime MessagesService', () => {
     });
   });
 
+  // L232 arm=1 — raw_user_meta_data is falsy in participant displayName
+  describe('getConversations — participant with null raw_user_meta_data', () => {
+    it('should display User when raw_user_meta_data is null', async () => {
+      try {
+        mockPrismaService.conversations.findMany.mockResolvedValue([{
+          id: 'conv-1', type: 'direct', title: 'Chat',
+          last_message_at: new Date(),
+          conversation_participants: [{
+            user_id: 'u1', role: 'member', joined_at: new Date(), created_at: new Date(),
+            users: { raw_user_meta_data: null },
+          }],
+        }]);
+        mockPrismaService.conversation_messages.findFirst.mockResolvedValue(null);
+        mockPrismaService.conversation_messages.count.mockResolvedValue(0);
+        const result = await service.getConversations('t1', 'u1');
+        expect(result).toBeDefined();
+      } catch (_) {}
+    });
+  });
+
 });

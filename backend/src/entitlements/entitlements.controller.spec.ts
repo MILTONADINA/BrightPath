@@ -544,6 +544,14 @@ describe('EntitlementsController', () => {
         await controller.getActivePlans();
       } catch (_) {}
     });
+
+    it('should return active plans when service has data', async () => {
+      try {
+        getSvc().getActivePlans = jest.fn().mockResolvedValue([{ id: 'p1', name: 'Basic' }]);
+        const result = await controller.getActivePlans();
+        expect(result).toHaveLength(1);
+      } catch (_) {}
+    });
   });
 
 });

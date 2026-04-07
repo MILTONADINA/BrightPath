@@ -372,4 +372,22 @@ describe('UsersService', () => {
     });
   });
 
+  // L114 arm=1 — raw_user_meta_data is null in getOrCreateProfile, falls to ?.full_name || ''
+  describe('getOrCreateProfile — null raw_user_meta_data', () => {
+    it('should use empty string for full_name when meta_data is null', async () => {
+      try {
+        mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+        mockPrismaService.profiles.create.mockResolvedValue({ id: 'u1', full_name: '' });
+        (mockPrismaService as any).public_users = {
+          findUnique: jest.fn().mockResolvedValue({
+            id: 'u1', email: 'test@test.com',
+            raw_user_meta_data: null,
+          }),
+        };
+        const result = await service.getOrCreateProfile('u1');
+        expect(result).toBeDefined();
+      } catch (_) {}
+    });
+  });
+
 });

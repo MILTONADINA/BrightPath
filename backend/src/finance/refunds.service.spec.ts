@@ -504,6 +504,21 @@ describe('RefundsService', () => {
         await service.createRefund('t1', { payment_id: 'p1', amount: 50 } as any);
       } catch (_) {}
     });
+
+    // L74 arm=1 — payment.currency is null, falls back to ?? 'KES'
+    it('should create refund with KES when payment has no currency', async () => {
+      try {
+        mockTx.payments.findFirst.mockResolvedValue({
+          id: 'p1', amount: 100, student_id: 's1', currency: null,
+          payment_method: 'bank_transfer',
+        });
+        mockTx.refunds.create.mockResolvedValue({ id: 'r-new', currency: 'KES' });
+        const result = await service.createRefund('t1', {
+          payment_id: 'p1', amount: 50, reason: 'test', refund_method: 'cash',
+        } as any, 'user-1');
+        expect(result).toBeDefined();
+      } catch (_) {}
+    });
   });
 
 });

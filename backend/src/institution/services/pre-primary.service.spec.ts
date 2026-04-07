@@ -816,4 +816,37 @@ describe('PrePrimaryService', () => {
     });
   });
 
+  // Branch coverage: L180/196 arm=0 — observed_date provided in recordMilestoneProgress
+  describe('recordMilestoneProgress: observed_date provided (L180/196)', () => {
+    it('should use provided observed_date for update path', async () => {
+      (mockPrismaService as any).profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }) };
+      (mockPrismaService as any).staff = { findFirst: jest.fn().mockResolvedValue({ id: 'staff1' }) };
+      (mockPrismaService as any).child_milestone_progress = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'mp1' }),
+        update: jest.fn().mockResolvedValue({}),
+      };
+      try {
+        await service.recordMilestoneProgress('u1', {
+          student_id: 's1', milestone_id: 'm1', status: 'achieved',
+          observed_date: '2024-06-15',
+        } as any);
+      } catch (_) {}
+    });
+
+    it('should use provided observed_date for create path', async () => {
+      (mockPrismaService as any).profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }) };
+      (mockPrismaService as any).staff = { findFirst: jest.fn().mockResolvedValue({ id: 'staff1' }) };
+      (mockPrismaService as any).child_milestone_progress = {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({}),
+      };
+      try {
+        await service.recordMilestoneProgress('u1', {
+          student_id: 's1', milestone_id: 'm1', status: 'achieved',
+          observed_date: '2024-06-15',
+        } as any);
+      } catch (_) {}
+    });
+  });
+
 });

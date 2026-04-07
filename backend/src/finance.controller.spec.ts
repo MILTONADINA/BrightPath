@@ -1270,13 +1270,19 @@ describe('FinanceController', () => {
 
 
 
-  // Branch coverage: L126/146 arm=1 — student profile name is undefined
-  describe('finance controller branch: missing student profile', () => {
+  // Branch coverage: L126/146 arm=1 — student profile name is null
+  describe('exportReport: missing student profile (L126/146 arm=1)', () => {
     it('should default to N/A when student profile name is missing', async () => {
-      mockPrisma.invoices = { findMany: jest.fn().mockResolvedValue([{ id: 'inv1', students: { profiles: null } }]) };
-      mockPrisma.payments = { findMany: jest.fn().mockResolvedValue([{ id: 'p1', students: null }]) };
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrisma.invoices.findMany.mockResolvedValue([
+        { id: 'inv1', created_at: new Date(), invoice_number: 'INV001', total_amount: 100, status: 'pending', students: { profiles: { full_name: null } } },
+      ]);
+      mockPrisma.payments.findMany.mockResolvedValue([
+        { id: 'p1', created_at: new Date(), payment_reference: 'REF001', amount: 50, payment_method: 'cash', status: 'completed', students: null },
+      ]);
+      const mockRes = { setHeader: jest.fn(), end: jest.fn() };
       try {
-        await controller.getFinanceDashboard({ user: { sub: 'u1', tenant_id: 't1' } } as any);
+        await controller.exportReport({ user: { sub: 'u1' } } as any, mockRes as any);
       } catch (_) {}
     });
   });

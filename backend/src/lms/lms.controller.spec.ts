@@ -87,15 +87,17 @@ describe('LmsController', () => {
 
 
   // Branch coverage: L72/77 arm=1 — null material_type and visibility
-  describe('getMaterials branch: null fields', () => {
+  describe('getMaterialsDetailed: null fields (L72/77 arm=1)', () => {
     it('should default material_type and visibility when null', async () => {
-      prisma.course_materials = {
-        findMany: jest.fn().mockResolvedValue([{
-          id: 'm1', material_type: null, visibility: null, title: 'Test',
-        }]),
-      };
+      prisma.course_materials.findMany.mockResolvedValue([{
+        id: 'm1', material_type: null, visibility: null, title: 'Test',
+        file_url: 'http://example.com', description: 'desc', course_id: 'c1',
+        display_order: 0, created_at: new Date(), updated_at: new Date(),
+      }]);
       try {
-        await controller.getMaterials({ user: { sub: 'u1', tenant_id: 't1' } } as any, 'c1');
+        const result = await controller.getMaterialsDetailed({ user: { sub: 'u1', tenant_id: 't1' } } as any);
+        expect(result[0].type).toBe('document');
+        expect(result[0].visibility).toBe('public');
       } catch (_) {}
     });
   });

@@ -933,16 +933,19 @@ describe('OwnerService', () => {
 
 
   // Branch coverage: L565/567 arm=1 — null created_at and new month entry
-  describe('getFinanceSummary branch: null created_at on invoice', () => {
+  describe('getDashboardMetrics: null created_at on invoice (L565/567)', () => {
     it('should handle null created_at and new month entries', async () => {
-      mockPrisma.invoices = {
-        findMany: jest.fn().mockResolvedValue([
-          { id: 'inv1', created_at: null, amount_paid: 100 },
-          { id: 'inv2', created_at: new Date(), amount_paid: 200 },
-        ]),
-      };
+      (mockPrisma as any).students = { count: jest.fn().mockResolvedValue(10), findMany: jest.fn().mockResolvedValue([{ enrollment_date: new Date() }]), groupBy: jest.fn() };
+      (mockPrisma as any).staff = { count: jest.fn().mockResolvedValue(5), findMany: jest.fn(), findFirst: jest.fn(), groupBy: jest.fn() };
+      (mockPrisma as any).schools = { count: jest.fn().mockResolvedValue(1), findMany: jest.fn().mockResolvedValue([]) };
+      (mockPrisma as any).invoices = { aggregate: jest.fn().mockResolvedValue({ _sum: { amount_paid: 1000 } }), findMany: jest.fn().mockResolvedValue([
+        { created_at: null, amount_paid: 100 },
+        { created_at: new Date(), amount_paid: 200 },
+      ]) };
+      (mockPrisma as any).attendance_records = { findMany: jest.fn().mockResolvedValue([]) };
+
       try {
-        await service.getFinanceSummary('t1');
+        await service.getDashboardMetrics('t1');
       } catch (_) {}
     });
   });

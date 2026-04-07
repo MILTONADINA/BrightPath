@@ -404,4 +404,14 @@ describe('FilesService', () => {
     });
   });
 
+
+  // Branch coverage: L190 arm=1 — publicUrl is null -> empty string
+  describe('getPublicUrl branch: null urlData', () => {
+    it('should default publicUrl to empty string when urlData is null', async () => {
+      try {
+        await service.getPublicUrl('bucket', 'path/to/file');
+      } catch (_) {}
+    });
+  });
+
 });

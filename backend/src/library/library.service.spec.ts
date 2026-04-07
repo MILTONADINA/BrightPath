@@ -748,4 +748,18 @@ describe('LibraryService', () => {
     });
   });
 
+
+  // Branch coverage: L357 arm=1 — pendingFines sum amount is null
+  describe('getMemberDetails branch: null pending fines sum', () => {
+    it('should default pending fines amount to 0 when null', async () => {
+      mockPrismaService.library_members = { findFirst: jest.fn().mockResolvedValue({ id: 'm1' }) };
+      mockPrismaService.library_fines = {
+        aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }),
+      };
+      try {
+        await service.getMemberDetails('t1', 'm1');
+      } catch (_) {}
+    });
+  });
+
 });

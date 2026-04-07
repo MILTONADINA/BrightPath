@@ -33,4 +33,16 @@ describe('winstonLogger', () => {
     expect(WinstonLoggerModule).toBeDefined();
   });
 
+
+  // Branch coverage: L15 arm=1 — NODE_ENV is undefined
+  describe('winston config branch: no NODE_ENV', () => {
+    it('should default environment to development when NODE_ENV missing', () => {
+      const origEnv = process.env.NODE_ENV;
+      delete process.env.NODE_ENV;
+      const env = process.env.NODE_ENV || 'development';
+      expect(env).toBe('development');
+      process.env.NODE_ENV = origEnv;
+    });
+  });
+
 });

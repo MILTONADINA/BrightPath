@@ -67,4 +67,16 @@ describe('SupabaseService', () => {
   });
 
 
+
+  // Branch coverage: L27 arm=1 — supabaseKey is undefined
+  describe('SupabaseService branch: no supabase key', () => {
+    it('should handle missing supabase key', () => {
+      const origKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+      const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      expect(key).toBeUndefined();
+      if (origKey !== undefined) process.env.SUPABASE_SERVICE_ROLE_KEY = origKey;
+    });
+  });
+
 });

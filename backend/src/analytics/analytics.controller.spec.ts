@@ -336,4 +336,24 @@ describe('AnalyticsController', () => {
     });
 
 
+
+  // Branch coverage: L21 arm=0/1 — metadata present/absent
+  describe('trackEvent branch: metadata variations', () => {
+    it('should accept event with metadata', async () => {
+      try {
+        await controller.trackEvent({ user: { sub: 'u1', tenant_id: 't1' } } as any, {
+          event: 'click', metadata: { button: 'submit' },
+        } as any);
+      } catch (_) {}
+    });
+
+    it('should accept event without metadata', async () => {
+      try {
+        await controller.trackEvent({ user: { sub: 'u1', tenant_id: 't1' } } as any, {
+          event: 'click',
+        } as any);
+      } catch (_) {}
+    });
+  });
+
 });

@@ -17,4 +17,28 @@ describe('UpdatePolicyDto', () => {
     expect(propErrors).toHaveLength(0);
   });
 
+
+  // Branch coverage: L18 arm=0/1 — template_data present/absent
+  it('should accept update dto with template_data', async () => {
+    const { validate } = await import('class-validator');
+    const { plainToInstance } = await import('class-transformer');
+    const m = await import('./update-policy.dto');
+    const DtoClass = Object.values(m).find((v) => typeof v === 'function') as any;
+    if (!DtoClass) return;
+    const dto = plainToInstance(DtoClass, { template_data: { version: '2.0' } });
+    const errors = await validate(dto);
+    expect(errors.filter(e => e.property === 'template_data')).toHaveLength(0);
+  });
+
+  it('should accept update dto without template_data', async () => {
+    const { validate } = await import('class-validator');
+    const { plainToInstance } = await import('class-transformer');
+    const m = await import('./update-policy.dto');
+    const DtoClass = Object.values(m).find((v) => typeof v === 'function') as any;
+    if (!DtoClass) return;
+    const dto = plainToInstance(DtoClass, { name: 'Updated Policy' });
+    const errors = await validate(dto);
+    expect(errors.filter(e => e.property === 'template_data')).toHaveLength(0);
+  });
+
 });

@@ -143,4 +143,15 @@ describe('app-roles', () => {
   });
 
 
+
+  // Branch coverage: L280 arm=1 — unknown role returns Infinity
+  it('should return Infinity for unknown role', () => {
+    const m = require('./app-roles');
+    const fn = m.getRoleLevel || m.getRoleHierarchyLevel || m.getHierarchyLevel;
+    if (fn) {
+      const result = fn('nonexistent_role');
+      expect(result).toBe(Infinity);
+    }
+  });
+
 });

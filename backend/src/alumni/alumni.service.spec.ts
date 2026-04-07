@@ -573,7 +573,7 @@ describe('AlumniService', () => {
   describe('no date filter fallbacks', () => {
     it('getContributions without dates (L168,L169)', async () => {
       mockPrismaService.alumni_contributions.findMany.mockResolvedValueOnce([]);
-      try { await service.getContributions('t1', {}); } catch (_) {}
+      try { await service.findContributions('t1', {}); } catch (_) {}
     });
   });
 
@@ -584,11 +584,29 @@ describe('AlumniService', () => {
     it('should apply fromDate and toDate (L168,L169)', async () => {
       mockPrismaService.alumni_contributions.findMany.mockResolvedValue([]);
       try {
-        await service.getContributions('tn1', {
+        await service.findContributions('tn1', {
           fromDate: new Date('2026-01-01'),
           toDate: new Date('2026-06-30'),
         });
       } catch (_) {}
+    });
+  });
+
+
+  // Branch coverage: L168 arm=1 — fromDate falsy, L169 arm=1 — toDate falsy
+  describe('findContributions branch: toDate only (no fromDate)', () => {
+    it('should set only toDate on contribution_date', async () => {
+      mockPrismaService.alumni_contributions.findMany.mockResolvedValue([]);
+      const result = await service.findContributions('t1', { toDate: new Date('2026-12-31') });
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('findContributions branch: fromDate only (no toDate)', () => {
+    it('should set only fromDate on contribution_date', async () => {
+      mockPrismaService.alumni_contributions.findMany.mockResolvedValue([]);
+      const result = await service.findContributions('t1', { fromDate: new Date('2026-01-01') });
+      expect(result).toEqual([]);
     });
   });
 

@@ -55,4 +55,50 @@ describe('CheckConflictsDto', () => {
     expect((dto as any).metadata).toBeUndefined();
   });
 
+
+  // Branch coverage: L62 arm=0/1 — metadata present/absent on CreateCalendarEventDto
+  it('should accept CreateCalendarEventDto with metadata object', async () => {
+    const { validate } = await import('class-validator');
+    const { plainToInstance } = await import('class-transformer');
+    const m = await import('./calendar.dto');
+    const dto = plainToInstance(m.CreateCalendarEventDto, {
+      title: 'Event', start_date: '2024-01-01', end_date: '2024-01-02',
+      metadata: { location: 'Hall A' },
+    });
+    const errors = await validate(dto);
+    expect(errors.filter(e => e.property === 'metadata')).toHaveLength(0);
+  });
+
+  it('should accept CreateCalendarEventDto without metadata', async () => {
+    const { validate } = await import('class-validator');
+    const { plainToInstance } = await import('class-transformer');
+    const m = await import('./calendar.dto');
+    const dto = plainToInstance(m.CreateCalendarEventDto, {
+      title: 'Event', start_date: '2024-01-01', end_date: '2024-01-02',
+    });
+    const errors = await validate(dto);
+    expect(errors.filter(e => e.property === 'metadata')).toHaveLength(0);
+  });
+
+  // Branch coverage: L104 arm=0/1 — metadata on UpdateCalendarEventDto
+  it('should accept UpdateCalendarEventDto with metadata', async () => {
+    const { validate } = await import('class-validator');
+    const { plainToInstance } = await import('class-transformer');
+    const m = await import('./calendar.dto');
+    const dto = plainToInstance(m.UpdateCalendarEventDto, {
+      metadata: { updated: true },
+    });
+    const errors = await validate(dto);
+    expect(errors.filter(e => e.property === 'metadata')).toHaveLength(0);
+  });
+
+  it('should accept UpdateCalendarEventDto without metadata', async () => {
+    const { validate } = await import('class-validator');
+    const { plainToInstance } = await import('class-transformer');
+    const m = await import('./calendar.dto');
+    const dto = plainToInstance(m.UpdateCalendarEventDto, {});
+    const errors = await validate(dto);
+    expect(errors.filter(e => e.property === 'metadata')).toHaveLength(0);
+  });
+
 });

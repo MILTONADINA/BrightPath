@@ -182,4 +182,17 @@ describe('AssetsController', () => {
     });
 
 
+
+  // Branch coverage: L102/103 arm=0 — page and limit params provided
+  describe('listAssets branch: page and limit provided', () => {
+    it('should use provided page and limit values', async () => {
+      try {
+        await controller.findAll(
+          { user: { sub: 'u1', tenant_id: 't1' } } as any,
+          '2', '50',
+        );
+      } catch (_) {}
+    });
+  });
+
 });

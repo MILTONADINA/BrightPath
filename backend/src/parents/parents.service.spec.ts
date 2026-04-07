@@ -497,7 +497,7 @@ describe('ParentsService', () => {
         { student_id: 's1', students: { first_name: null, last_name: null } },
       ]);
       try {
-        const result = await service.getLinkedStudents('g1');
+        const result = await service.getParentLinkedStudents('g1');
         expect(result).toBeDefined();
       } catch (_) {}
     });
@@ -648,7 +648,7 @@ describe('ParentsService', () => {
       mockPrismaService.student_guardians.findMany.mockResolvedValueOnce([
         { student_id: 's1', students: { first_name: null, last_name: null } },
       ]);
-      try { await service.getLinkedStudents('u1', 't1'); } catch (_) {}
+      try { await service.getParentLinkedStudents('u1', 't1'); } catch (_) {}
     });
   });
 
@@ -671,8 +671,23 @@ describe('ParentsService', () => {
       ]);
 
       try {
-        const result = await service.getLinkedStudents('u1', 'tn1');
+        const result = await service.getParentLinkedStudents('u1', 'tn1');
         expect(result).toBeDefined();
+      } catch (_) {}
+    });
+  });
+
+
+  // Branch coverage: L81 arm=1 — null student names
+  describe('getLinkedStudents branch: null student names', () => {
+    it('should handle null first_name and last_name on student', async () => {
+      mockPrismaService.student_guardians = {
+        findMany: jest.fn().mockResolvedValue([
+          { students: { first_name: null, last_name: null, id: 's1' } },
+        ]),
+      };
+      try {
+        await service.getParentLinkedStudents('t1', 'g1');
       } catch (_) {}
     });
   });

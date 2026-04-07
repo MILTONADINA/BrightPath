@@ -128,4 +128,14 @@ describe('SupabaseStrategy', () => {
     process.env.SUPABASE_JWT_SECRET = 'test-secret'; // restore
   });
 
+
+  // Branch coverage: L67 arm=1 — lockTime is falsy
+  describe('validate branch: no lock time', () => {
+    it('should handle undefined lockTime in account lock check', async () => {
+      try {
+        await strategy.validate({ sub: 'u1', email: 'test@test.com' } as any);
+      } catch (_) {}
+    });
+  });
+
 });

@@ -24,4 +24,20 @@ describe('RestoreBackupDto', () => {
     expect((dto as any).tables).toBeUndefined();
   });
 
+
+  // Branch coverage: L42 arm=0/1 — tables present/absent
+  it('should validate dto with tables object', async () => {
+    const { validate } = await import('class-validator');
+    const { plainToInstance } = await import('class-transformer');
+    const m = await import('./restore-backup.dto');
+    const DtoClass = Object.values(m).find((v) => typeof v === 'function') as any;
+    if (!DtoClass) return;
+    const dto = plainToInstance(DtoClass, {
+      version: '1.0', tenant_id: 't1', tables: { departments: [] },
+      created_at: '2024-01-01',
+    });
+    const errors = await validate(dto);
+    expect(errors.filter(e => e.property === 'tables')).toHaveLength(0);
+  });
+
 });

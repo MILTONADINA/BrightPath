@@ -280,7 +280,7 @@ describe('ItSupportService', () => {
       };
 
       try {
-        const result = await service.getDashboard('tn1');
+        const result = await service.getStats('tn1');
         expect(result).toBeDefined();
       } catch (_) {}
     });
@@ -296,6 +296,34 @@ describe('ItSupportService', () => {
         const result = await service.createTicket({ title: 'Bug', description: 'desc' } as any, 'tn1');
         expect(result.created_at).toBe('');
       } catch (_) {}
+    });
+  });
+
+
+  // Branch coverage: L34 arm=1 — resolved_at is null in ticket settings
+  describe('getStats branch: null resolved_at', () => {
+    it('should handle null resolved_at in ticket settings data', async () => {
+      (mockPrismaService as any).tenant_settings = {
+        findMany: jest.fn().mockResolvedValue([
+          { id: 'ts1', settings: { status: 'resolved', resolved_at: null }, setting_category: 'it_ticket_1' },
+        ]),
+        count: jest.fn().mockResolvedValue(5),
+      };
+      const result = await service.getStats('t1');
+      expect(result.resolvedToday).toBe(0);
+    });
+  });
+
+  // Branch coverage: L123 arm=1 — created_at is null in ticket
+  describe('findTickets branch: null created_at', () => {
+    it('should handle null created_at in ticket settings', async () => {
+      (mockPrismaService as any).tenant_settings = {
+        findMany: jest.fn().mockResolvedValue([
+          { id: 'ts1', settings: { status: 'open', created_at: null }, setting_category: 'it_ticket_1' },
+        ]),
+      };
+      const result = await service.findTickets('t1', 10);
+      expect(result).toBeDefined();
     });
   });
 

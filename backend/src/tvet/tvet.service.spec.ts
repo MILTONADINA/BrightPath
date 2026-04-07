@@ -1366,4 +1366,15 @@ describe('TvetService', () => {
     });
   });
 
+
+  // Branch coverage: L746 arm=1 — is_active is undefined (not in update spread)
+  describe('updateProgram branch: undefined is_active', () => {
+    it('should exclude is_active when undefined', async () => {
+      mockPrismaService.tvet_programs = { update: jest.fn().mockResolvedValue({ id: 'tp1' }) };
+      try {
+        await service.updateProgram('t1', 'tp1', { name: 'Updated' } as any);
+      } catch (_) {}
+    });
+  });
+
 });

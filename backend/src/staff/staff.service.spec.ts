@@ -508,4 +508,18 @@ describe('StaffService', () => {
     });
   });
 
+
+  // Branch coverage: L97 arm=0 — dateOfBirth is provided
+  describe('createStaff branch: dateOfBirth provided', () => {
+    it('should use provided dateOfBirth', async () => {
+      mockPrismaService.staff = { create: jest.fn().mockResolvedValue({ id: 'st1' }) };
+      try {
+        await service.createStaff('t1', {
+          first_name: 'Test', last_name: 'Staff',
+          dateOfBirth: '1990-01-01',
+        } as any);
+      } catch (_) {}
+    });
+  });
+
 });

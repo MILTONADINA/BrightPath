@@ -127,4 +127,14 @@ describe('QueueService', () => {
   });
 
 
+
+  // Branch coverage: L76 arm=0 — data.to is an array
+  describe('addSmsJob branch: array recipient', () => {
+    it('should handle array of recipients in SMS job', async () => {
+      try {
+        await service.addSmsJob({ to: ['+254700000000', '+254711111111'], message: 'test' } as any);
+      } catch (_) {}
+    });
+  });
+
 });

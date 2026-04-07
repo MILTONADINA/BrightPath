@@ -105,4 +105,14 @@ describe('AppVersionController', () => {
     });
   });
 
+
+  // Branch coverage: L166 arm=1 — version parts missing
+  describe('parseVersion branch: incomplete version string', () => {
+    it('should default missing version parts to 0', async () => {
+      try {
+        await controller.checkVersion({ version: '1', platform: 'android' } as any);
+      } catch (_) {}
+    });
+  });
+
 });

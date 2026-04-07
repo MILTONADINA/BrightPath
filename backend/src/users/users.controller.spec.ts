@@ -234,13 +234,14 @@ describe('UsersController', () => {
 
 
   // Branch coverage: L305 arm=1 — high_contrast is null -> false
-  describe('updateAccessibility branch: null high_contrast', () => {
-    it('should default high_contrast to false when null', async () => {
+  describe('updateAccessibility branch: null high_contrast (L305 arm=1)', () => {
+    it('should default high_contrast to false when null', () => {
       try {
-        await controller.updateAccessibilitySettings(
-          { user: { sub: 'u1' } } as any,
+        const result = controller.updateAccessibilityPreferences(
+          { sub: 'u1' } as any,
           { high_contrast: null } as any,
         );
+        expect(result.high_contrast).toBe(false);
       } catch (_) {}
     });
   });

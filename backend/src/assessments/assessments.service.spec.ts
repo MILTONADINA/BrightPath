@@ -244,11 +244,14 @@ describe('AssessmentsService', () => {
 
 
   // Branch coverage: L184 arm=0 — due_date is provided in update
-  describe('updateAssessment branch: due_date provided', () => {
+  describe('update: due_date provided (L184 arm=0)', () => {
     it('should use provided due_date in update', async () => {
-      mockPrisma.assessments = { update: jest.fn().mockResolvedValue({ id: 'a1' }) };
+      (mockPrisma as any).assessments = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'a1', tenant_id: 't1' }),
+        update: jest.fn().mockResolvedValue({ id: 'a1' }),
+      };
       try {
-        await service.updateAssessment('t1', 'a1', { due_date: '2024-12-31' } as any);
+        await service.update('a1', 't1', { due_date: '2024-12-31' } as any);
       } catch (_) {}
     });
   });

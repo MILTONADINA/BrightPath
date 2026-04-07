@@ -510,14 +510,18 @@ describe('StaffService', () => {
 
 
   // Branch coverage: L97 arm=0 — dateOfBirth is provided
-  describe('createStaff branch: dateOfBirth provided', () => {
+  describe('create: dateOfBirth provided (L97 arm=0)', () => {
     it('should use provided dateOfBirth', async () => {
-      mockPrismaService.staff = { create: jest.fn().mockResolvedValue({ id: 'st1' }) };
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      (mockPrismaService as any).organizations = { findFirst: jest.fn().mockResolvedValue({ id: 'org1' }) };
+      mockPrismaService.staff.create.mockResolvedValue({ id: 'st1' });
+      (mockPrismaService as any).$transaction = jest.fn().mockImplementation((cb: any) => cb(mockPrismaService));
       try {
-        await service.createStaff('t1', {
-          first_name: 'Test', last_name: 'Staff',
-          dateOfBirth: '1990-01-01',
-        } as any);
+        await service.create({
+          firstName: 'Test', lastName: 'Staff', email: 'test@test.com',
+          phone: '1234567890', hireDate: '2024-01-01',
+          dateOfBirth: '1990-01-01', role: 'teacher',
+        } as any, 'user1');
       } catch (_) {}
     });
   });

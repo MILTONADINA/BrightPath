@@ -265,7 +265,7 @@ describe('BackupService', () => {
   describe('restore with table arrays', () => {
     it('restoreBackup with departments array (L226)', async () => {
       try {
-        await service.restoreBackup('t1', {
+        await service.restoreData('t1', {
           tables: { departments: [{ id: 'd1', name: 'Math' }] },
           metadata: { version: 1, created_at: new Date().toISOString(), tenant_id: 't1' },
         } as any);
@@ -273,7 +273,7 @@ describe('BackupService', () => {
     });
     it('restoreBackup with academic_years array (L235)', async () => {
       try {
-        await service.restoreBackup('t1', {
+        await service.restoreData('t1', {
           tables: { academic_years: [{ id: 'ay1', name: '2025' }] },
           metadata: { version: 1, created_at: new Date().toISOString(), tenant_id: 't1' },
         } as any);
@@ -281,7 +281,7 @@ describe('BackupService', () => {
     });
     it('restoreBackup with terms array (L244)', async () => {
       try {
-        await service.restoreBackup('t1', {
+        await service.restoreData('t1', {
           tables: { terms: [{ id: 't1', name: 'Term 1' }] },
           metadata: { version: 1, created_at: new Date().toISOString(), tenant_id: 't1' },
         } as any);
@@ -289,7 +289,7 @@ describe('BackupService', () => {
     });
     it('restoreBackup with subjects array (L253)', async () => {
       try {
-        await service.restoreBackup('t1', {
+        await service.restoreData('t1', {
           tables: { subjects: [{ id: 's1', name: 'Math' }] },
           metadata: { version: 1, created_at: new Date().toISOString(), tenant_id: 't1' },
         } as any);
@@ -317,7 +317,7 @@ describe('BackupService', () => {
       });
 
       try {
-        await service.restoreBackup('tn1', {
+        await service.restoreData('tn1', {
           tables: {
             departments: [{ id: 'd1', name: 'Math Dept' }],
             academic_years: [{ id: 'ay1', name: '2026' }],
@@ -327,6 +327,27 @@ describe('BackupService', () => {
           metadata: { version: 1, created_at: new Date().toISOString(), tenant_id: 'tn1' },
         } as any);
       } catch (_) {}
+    });
+  });
+
+
+  // Branch coverage: L226-253 arm=1 — backup.tables missing individual tables
+  describe('restoreData branch: tables missing individual entries', () => {
+    it('should skip restoration of tables not present in backup', async () => {
+      const tx = {
+        departments: { deleteMany: jest.fn(), createMany: jest.fn() },
+        academic_years: { deleteMany: jest.fn(), createMany: jest.fn() },
+        terms: { deleteMany: jest.fn(), createMany: jest.fn() },
+        subjects: { deleteMany: jest.fn(), createMany: jest.fn() },
+      };
+      (mockPrismaService as any).$transaction = jest.fn(async (fn: any) => fn(tx));
+      const result = await service.restoreData('t1', {
+        exportedAt: new Date().toISOString(),
+        tenantId: 't1',
+        tables: {},
+        metadata: { version: '1.0', tableCount: 0, totalRecords: 0 },
+      });
+      expect(result.restoredTables).toHaveLength(0);
     });
   });
 

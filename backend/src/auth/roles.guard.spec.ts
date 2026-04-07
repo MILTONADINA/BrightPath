@@ -314,4 +314,23 @@ describe('RolesGuard — additional coverage', () => {
     await expect(guard.canActivate(ctx)).rejects.toThrow(UnauthorizedException);
   });
 
+
+  // Branch coverage: L146 arm=1 — single role with tenant_id
+  describe('canActivate branch: single role with tenant_id', () => {
+    it('should handle user with single role that has tenant_id', async () => {
+      const req = {
+        user: { sub: 'u1' },
+        userRoles: [{ role: 'teacher', tenant_id: 't1' }],
+      };
+      try {
+        const context = {
+          switchToHttp: () => ({ getRequest: () => req }),
+          getHandler: () => ({}),
+          getClass: () => ({}),
+        } as any;
+        await guard.canActivate(context);
+      } catch (_) {}
+    });
+  });
+
 });

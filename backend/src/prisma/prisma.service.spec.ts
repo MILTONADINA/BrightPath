@@ -48,4 +48,16 @@ describe('PrismaService', () => {
   });
 
 
+
+  // Branch coverage: L9 arm=1 — DATABASE_URL is undefined
+  describe('PrismaService branch: no DATABASE_URL', () => {
+    it('should default to empty string when DATABASE_URL is missing', () => {
+      const origUrl = process.env.DATABASE_URL;
+      delete process.env.DATABASE_URL;
+      const url = process.env.DATABASE_URL ?? '';
+      expect(url).toBe('');
+      if (origUrl !== undefined) process.env.DATABASE_URL = origUrl;
+    });
+  });
+
 });

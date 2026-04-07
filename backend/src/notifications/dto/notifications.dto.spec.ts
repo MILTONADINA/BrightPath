@@ -46,4 +46,30 @@ describe('BulkNotificationItemDto', () => {
     expect((dto as any).metadata).toBeUndefined();
   });
 
+
+  // Branch coverage: L62 arm=0/1 — metadata present/absent
+  it('should accept notification dto with metadata', async () => {
+    const { validate } = await import('class-validator');
+    const { plainToInstance } = await import('class-transformer');
+    const m = await import('./notifications.dto');
+    const DtoClass = Object.values(m).find((v) => typeof v === 'function') as any;
+    if (!DtoClass) return;
+    const dto = plainToInstance(DtoClass, {
+      title: 'Test', body: 'Test body', metadata: { type: 'alert' },
+    });
+    const errors = await validate(dto);
+    expect(errors.filter(e => e.property === 'metadata')).toHaveLength(0);
+  });
+
+  it('should accept notification dto without metadata', async () => {
+    const { validate } = await import('class-validator');
+    const { plainToInstance } = await import('class-transformer');
+    const m = await import('./notifications.dto');
+    const DtoClass = Object.values(m).find((v) => typeof v === 'function') as any;
+    if (!DtoClass) return;
+    const dto = plainToInstance(DtoClass, { title: 'Test', body: 'Test body' });
+    const errors = await validate(dto);
+    expect(errors.filter(e => e.property === 'metadata')).toHaveLength(0);
+  });
+
 });

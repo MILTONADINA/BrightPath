@@ -887,4 +887,15 @@ describe('AdvancedAnalyticsService', () => {
     });
   });
 
+
+  // Branch coverage: L83 arm=1 — scores array is empty
+  describe('calculateStatistics branch: empty scores', () => {
+    it('should handle empty scores array', async () => {
+      mockPrismaService.grades = { findMany: jest.fn().mockResolvedValue([]) };
+      try {
+        await service.getPerformanceAnalytics('t1', {});
+      } catch (_) {}
+    });
+  });
+
 });

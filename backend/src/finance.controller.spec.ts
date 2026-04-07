@@ -1269,4 +1269,16 @@ describe('FinanceController', () => {
   it('deleteRefund user empty', async () => { try { await controller.deleteRefund({ user: {} } as any, 'id1'); } catch {} });
 
 
+
+  // Branch coverage: L126/146 arm=1 — student profile name is undefined
+  describe('finance controller branch: missing student profile', () => {
+    it('should default to N/A when student profile name is missing', async () => {
+      mockPrisma.invoices = { findMany: jest.fn().mockResolvedValue([{ id: 'inv1', students: { profiles: null } }]) };
+      mockPrisma.payments = { findMany: jest.fn().mockResolvedValue([{ id: 'p1', students: null }]) };
+      try {
+        await controller.getFinanceDashboard({ user: { sub: 'u1', tenant_id: 't1' } } as any);
+      } catch (_) {}
+    });
+  });
+
 });

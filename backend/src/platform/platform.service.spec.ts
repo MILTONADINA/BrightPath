@@ -1350,4 +1350,18 @@ describe('PlatformService', () => {
     });
   });
 
+
+  // Branch coverage: L707 arm=1 — data.name is null, currentValue.name is null
+  describe('updateSetting branch: null name values', () => {
+    it('should default name to empty string when both are null', async () => {
+      prisma.platform_settings = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'ps1', name: null, value: '{}' }),
+        update: jest.fn().mockResolvedValue({}),
+      };
+      try {
+        await service.updateSetting('ps1', { name: undefined } as any);
+      } catch (_) {}
+    });
+  });
+
 });

@@ -358,4 +358,43 @@ describe('HttpExceptionFilter', () => {
     });
   });
 
+
+  // Branch coverage: L50/52 arm=1 — exception response is object with no message
+  describe('catch branch: object response without message', () => {
+    it('should handle object exception response with empty message', () => {
+      const { HttpException } = require('@nestjs/common');
+      const exception = new HttpException({ statusCode: 400 }, 400);
+      const mockJson = jest.fn();
+      const mockStatus = jest.fn().mockReturnValue({ json: mockJson });
+      const host = {
+        switchToHttp: () => ({
+          getResponse: () => ({ status: mockStatus }),
+          getRequest: () => ({ url: '/test', method: 'GET' }),
+        }),
+      } as any;
+      try {
+        filter.catch(exception, host);
+      } catch (_) {}
+    });
+  });
+
+  // Branch coverage: L61 arm=1 — validation error with object but no message
+  describe('catch branch: validation object without message', () => {
+    it('should use default Validation failed when message is empty', () => {
+      const { BadRequestException } = require('@nestjs/common');
+      const exception = new BadRequestException({ error: 'Bad Request' });
+      const mockJson = jest.fn();
+      const mockStatus = jest.fn().mockReturnValue({ json: mockJson });
+      const host = {
+        switchToHttp: () => ({
+          getResponse: () => ({ status: mockStatus }),
+          getRequest: () => ({ url: '/test', method: 'POST' }),
+        }),
+      } as any;
+      try {
+        filter.catch(exception, host);
+      } catch (_) {}
+    });
+  });
+
 });

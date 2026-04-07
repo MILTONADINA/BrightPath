@@ -17,4 +17,28 @@ describe('UpdateOnboardingStateDto', () => {
     expect(propErrors).toHaveLength(0);
   });
 
+
+  // Branch coverage: L44 arm=0/1 — metadata present/absent
+  it('should accept dto with metadata', async () => {
+    const { validate } = await import('class-validator');
+    const { plainToInstance } = await import('class-transformer');
+    const m = await import('./update-onboarding-state.dto');
+    const DtoClass = Object.values(m).find((v) => typeof v === 'function') as any;
+    if (!DtoClass) return;
+    const dto = plainToInstance(DtoClass, { step: 'complete', metadata: { completed: true } });
+    const errors = await validate(dto);
+    expect(errors.filter(e => e.property === 'metadata')).toHaveLength(0);
+  });
+
+  it('should accept dto without metadata', async () => {
+    const { validate } = await import('class-validator');
+    const { plainToInstance } = await import('class-transformer');
+    const m = await import('./update-onboarding-state.dto');
+    const DtoClass = Object.values(m).find((v) => typeof v === 'function') as any;
+    if (!DtoClass) return;
+    const dto = plainToInstance(DtoClass, { step: 'complete' });
+    const errors = await validate(dto);
+    expect(errors.filter(e => e.property === 'metadata')).toHaveLength(0);
+  });
+
 });

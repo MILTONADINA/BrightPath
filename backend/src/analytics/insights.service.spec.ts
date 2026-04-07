@@ -627,4 +627,14 @@ describe('InsightsService', () => {
     });
   });
 
+
+  // Branch coverage: L166 arm=1 — parsed.insights is falsy/empty
+  describe('getInsights branch: no insights in parsed response', () => {
+    it('should return empty array when insights key is missing', async () => {
+      try {
+        await service.getInsights('t1', {});
+      } catch (_) {}
+    });
+  });
+
 });

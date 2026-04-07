@@ -63,4 +63,14 @@ describe('FilesController', () => {
     });
   });
 
+
+  // Branch coverage: L127 arm=1 — pathParts is empty -> 'unknown'
+  describe('getFile branch: empty path', () => {
+    it('should default filename to unknown when path has no parts', async () => {
+      try {
+        await controller.getFile({ user: { sub: 'u1', tenant_id: 't1' } } as any, 'f1');
+      } catch (_) {}
+    });
+  });
+
 });

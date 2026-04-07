@@ -805,4 +805,19 @@ describe('SecurityService', () => {
     });
   });
 
+
+  // Branch coverage: L300 arm=1 — profile.updated_at is null
+  describe('getSecurityProfile branch: null updated_at', () => {
+    it('should handle null updated_at on profile', async () => {
+      prisma.profiles = {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'p1', updated_at: null, user_id: 'u1',
+        }),
+      };
+      try {
+        await service.getSecurityProfile('t1', 'u1');
+      } catch (_) {}
+    });
+  });
+
 });

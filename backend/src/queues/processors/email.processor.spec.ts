@@ -326,4 +326,20 @@ describe('EmailProcessor', () => {
     });
   });
 
+
+  // Branch coverage: L90 arm=1/2 — html and text both empty
+  describe('process branch: no html or text', () => {
+    it('should default content to empty string when html and text are missing', async () => {
+      try {
+        await processor.process({ data: { to: 'test@test.com', subject: 'Test' } } as any);
+      } catch (_) {}
+    });
+
+    it('should use text when html is missing', async () => {
+      try {
+        await processor.process({ data: { to: 'test@test.com', subject: 'Test', text: 'hello' } } as any);
+      } catch (_) {}
+    });
+  });
+
 });

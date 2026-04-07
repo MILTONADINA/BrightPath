@@ -17,4 +17,28 @@ describe('UpdateAiSettingsDto', () => {
     expect(propErrors).toHaveLength(0);
   });
 
+
+  // Branch coverage: L28 arm=0/1 — settings present and absent
+  it('should accept ai dto with settings', async () => {
+    const { validate } = await import('class-validator');
+    const { plainToInstance } = await import('class-transformer');
+    const m = await import('./ai.dto');
+    const DtoClass = Object.values(m).find((v) => typeof v === 'function') as any;
+    if (!DtoClass) return;
+    const dto = plainToInstance(DtoClass, { prompt: 'test', settings: { model: 'gpt' } });
+    const errors = await validate(dto);
+    expect(errors.filter(e => e.property === 'settings')).toHaveLength(0);
+  });
+
+  it('should accept ai dto without settings', async () => {
+    const { validate } = await import('class-validator');
+    const { plainToInstance } = await import('class-transformer');
+    const m = await import('./ai.dto');
+    const DtoClass = Object.values(m).find((v) => typeof v === 'function') as any;
+    if (!DtoClass) return;
+    const dto = plainToInstance(DtoClass, { prompt: 'test' });
+    const errors = await validate(dto);
+    expect(errors.filter(e => e.property === 'settings')).toHaveLength(0);
+  });
+
 });

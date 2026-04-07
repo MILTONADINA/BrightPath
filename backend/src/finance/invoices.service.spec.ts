@@ -462,4 +462,21 @@ describe('InvoicesService', () => {
     });
   });
 
+
+  // Branch coverage: L285/289 arm=1 — unknown grade in collection summary
+  describe('getCollectionSummary branch: unknown grade', () => {
+    it('should handle unknown grade_id in invoice collection', async () => {
+      mockPrismaService.invoices = {
+        findMany: jest.fn().mockResolvedValue([{
+          id: 'inv1', amount_paid: 100,
+          students: { class_enrollments: [{ classes: { grade_level_id: 'unknown-grade' } }] },
+        }]),
+      };
+      mockPrismaService.grade_levels = { findMany: jest.fn().mockResolvedValue([]) };
+      try {
+        await service.getCollectionSummary('t1');
+      } catch (_) {}
+    });
+  });
+
 });

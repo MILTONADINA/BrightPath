@@ -10,4 +10,15 @@ describe('FileResponseDto', () => {
     expect(propErrors).toHaveLength(0);
   });
 
+
+  // Branch coverage: L49 arm=0 — category on file response
+  it('should accept file response dto with category', () => {
+    const m = require('./file-response.dto');
+    const DtoClass = Object.values(m).find((v) => typeof v === 'function') as any;
+    if (!DtoClass) return;
+    const dto = new DtoClass();
+    dto.category = 'document';
+    expect(dto.category).toBe('document');
+  });
+
 });

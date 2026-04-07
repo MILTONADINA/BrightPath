@@ -17,4 +17,19 @@ describe('SaveCredentialsDto', () => {
     expect(propErrors).toHaveLength(0);
   });
 
+
+  // Branch coverage: L15 arm=0/1 — credentials present/absent
+  it('should validate dto with credentials object', async () => {
+    const { validate } = await import('class-validator');
+    const { plainToInstance } = await import('class-transformer');
+    const m = await import('./save-credentials.dto');
+    const DtoClass = Object.values(m).find((v) => typeof v === 'function') as any;
+    if (!DtoClass) return;
+    const dto = plainToInstance(DtoClass, {
+      provider: 'mpesa', credentials: { key: 'val' },
+    });
+    const errors = await validate(dto);
+    expect(errors.filter(e => e.property === 'credentials')).toHaveLength(0);
+  });
+
 });

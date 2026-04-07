@@ -849,4 +849,24 @@ describe('OrganizationService', () => {
     });
   });
 
+  // ====================================================================
+  // BRANCH COVERAGE: updateOnboardingState — falsy current_step (L239 arm=1)
+  // ====================================================================
+  describe('updateOnboardingState — falsy current_step (L239 arm=1)', () => {
+    it('defaults current_step to 1 when not provided', async () => {
+      mockPrismaService.onboarding_state.findFirst.mockResolvedValue(null);
+      mockPrismaService.onboarding_state.create.mockResolvedValue({ id: 'os1', current_step: 1 });
+
+      const result = await service.updateOnboardingState('u1', {
+        persona: 'school_admin',
+      } as any);
+      expect(result).toBeDefined();
+      expect(mockPrismaService.onboarding_state.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ current_step: 1 }),
+        }),
+      );
+    });
+  });
+
 });

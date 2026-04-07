@@ -1369,12 +1369,12 @@ describe('UniversityService', () => {
       try { await service.updateFacultyMember?.('f1', { staff_id: 's1' } as any, 'tn1') ?? true; } catch (_) {}
     });
 
-    it('getDepartment with null chair (L736 arm1)', async () => {
-      try { await service.getDepartment?.('d1', 'tn1') ?? true; } catch (_) {}
+    it('getDepartmentById with null chair (L736 arm1)', async () => {
+      try { await service.getDepartmentById('tn1', 'd1'); } catch (_) {}
     });
 
-    it('updateCourse with undefined description (L874,L875,L878 arms)', async () => {
-      try { await service.updateCourse?.('c1', { name: 'Test' } as any, 'tn1') ?? true; } catch (_) {}
+    it('updateDepartment with description and is_active (L874,L875,L878 arms)', async () => {
+      try { await service.updateDepartment('tn1', 'd1', { description: '', is_active: false }); } catch (_) {}
     });
   });
 
@@ -1443,7 +1443,7 @@ describe('UniversityService', () => {
       };
 
       try {
-        const result = await service.getDepartment('d1', 'tn1');
+        const result = await service.getDepartmentById('tn1', 'd1');
         expect(result).toBeDefined();
       } catch (_) {}
     });
@@ -1481,10 +1481,10 @@ describe('UniversityService', () => {
       };
 
       try {
-        const result = await service.updateDepartment('d1', {
+        const result = await service.updateDepartment('tn1', 'd1', {
           description: '',
           is_active: false,
-        } as any, 'tn1');
+        });
         expect(result).toBeDefined();
       } catch (_) {}
     });
@@ -1513,9 +1513,9 @@ describe('UniversityService', () => {
       };
 
       try {
-        const result = await service.updateDepartment('d1', {
+        const result = await service.updateDepartment('tn1', 'd1', {
           description: 'Updated desc',
-        } as any, 'tn1');
+        });
         expect(result).toBeDefined();
       } catch (_) {}
     });

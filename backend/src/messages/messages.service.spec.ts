@@ -821,60 +821,56 @@ describe('RealTime MessagesService', () => {
   });
 
   // ====================================================================
-  // BRANCH COVERAGE: getConversationDetail — various null fallbacks
-  // L232 arm=1: p.users with raw_user_meta_data check
-  // L301 arm=0: conv.conversation_messages.length > 0 → has messages
-  // L314 arm=2: joined_at || created_at || new Date() → both null
-  // L318 arm=1: conv.last_message_at?.toISOString() || null
-  // L320 arm=1: conv.created_at || new Date()
+  // BRANCH COVERAGE: getConversation — various null fallbacks
   // ====================================================================
-  describe('getConversationDetail — null field fallbacks', () => {
-    it('should handle conversation with messages and null timestamps (L301,L314,L318,L320)', async () => {
+  describe('getConversation — null field fallbacks', () => {
+    it('handles conv with messages and null timestamps (L301,L314,L318,L320)', async () => {
       mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
-        id: 'p1',
-        last_read_at: null,
+        id: 'p1', user_id: 'u1', last_read_at: null,
       });
       mockPrismaService.conversations.findFirst.mockResolvedValue({
-        id: 'conv-1',
-        type: 'direct',
-        title: 'Chat',
-        last_message_at: null,
-        created_at: null,
+        id: 'conv-1', type: 'direct', title: 'Chat',
+        last_message_at: null, created_at: null,
         conversation_participants: [
-          {
-            user_id: 'u1',
-            users: { raw_user_meta_data: null },
-            role: null,
-            joined_at: null,
-            created_at: null,
-          },
-          {
-            user_id: 'u2',
-            users: null,
-            role: 'member',
-            joined_at: null,
-            created_at: null,
-          },
+          { user_id: 'u1', users: { raw_user_meta_data: null }, role: null, joined_at: null, created_at: null },
+          { user_id: 'u2', users: null, role: 'member', joined_at: null, created_at: null },
         ],
-        conversation_messages: [
-          {
-            id: 'msg-1',
-            content: 'Hello',
-            sender_id: 'u2',
-            created_at: new Date(),
-            updated_at: new Date(),
-            is_deleted: false,
-            message_type: 'text',
-            users: { id: 'u2' },
-          },
-        ],
+        conversation_messages: [{
+          id: 'msg-1', content: 'Hello', sender_id: 'u2',
+          created_at: new Date(), updated_at: new Date(),
+          is_deleted: false, message_type: 'text', users: { id: 'u2' },
+        }],
       });
       mockPrismaService.conversation_messages.count.mockResolvedValue(0);
 
-      try {
-        const result = await service.getConversationDetail('conv-1', 'u1', 'tn1');
-        expect(result).toBeDefined();
-      } catch (_) {}
+      const result = await service.getConversation('conv-1', 'u1', 'tn1');
+      expect(result).toBeDefined();
+      expect(result.lastMessage).toBeDefined();
+      expect(result.lastMessageAt).toBeNull();
+    });
+  });
+
+  // ====================================================================
+  // BRANCH COVERAGE: listConversations — L232 arm=1 (p.users falsy)
+  // ====================================================================
+  describe('listConversations — users null fallback (L232 arm=1)', () => {
+    it('handles participant with null users object', async () => {
+      mockPrismaService.conversation_participants.findMany.mockResolvedValue([
+        { conversation_id: 'conv-1' },
+      ]);
+      mockPrismaService.conversations.findMany.mockResolvedValue([{
+        id: 'conv-1', type: null, title: 'Test',
+        last_message_at: null, created_at: null,
+        conversation_participants: [
+          { user_id: 'u1', users: null, role: null, joined_at: null, created_at: null },
+        ],
+        conversation_messages: [],
+      }]);
+      mockPrismaService.conversation_messages.count.mockResolvedValue(0);
+
+      const result = await service.listConversations('u1', 'tn1');
+      expect(result).toBeDefined();
+      expect(result[0].participants[0].displayName).toBeUndefined();
     });
   });
 

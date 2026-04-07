@@ -120,31 +120,70 @@ describe('SubjectsController', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
+  // ========== BRANCH COVERAGE — falsy tenant_id arms ==========
+  describe('falsy tenant_id branches', () => {
+    let ctrl2: SubjectsController;
+    const mockPrisma2 = {
+      subjects: {
+        findMany: jest.fn().mockResolvedValue([]),
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'x' }),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
+      student_course_enrollments: {
+        create: jest.fn().mockResolvedValue({ id: 'e1' }),
+      },
+    };
+    const falsyReq = { user: { sub: 'u1', tenant_id: '', id: 'u1' } } as any;
 
-    it('findAll — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findAll(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    beforeEach(async () => {
+      const mod = await Test.createTestingModule({
+        controllers: [SubjectsController],
+        providers: [{ provide: PrismaService, useValue: mockPrisma2 }],
+      })
+        .overrideGuard(SupabaseGuard).useValue({ canActivate: () => true })
+        .overrideGuard(RolesGuard).useValue({ canActivate: () => true })
+        .compile();
+      ctrl2 = mod.get<SubjectsController>(SubjectsController);
     });
 
-    it('findOne — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findOne('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    it('findAll with falsy tenant_id passes undefined where (L49 arm=1)', async () => {
+      await ctrl2.findAll(falsyReq);
+      expect(mockPrisma2.subjects.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: undefined }),
+      );
     });
 
-    it('create — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.create(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
+    it('findOne with falsy tenant_id omits tenant_id from where (L70 arm=1)', async () => {
+      await ctrl2.findOne('s1', falsyReq);
+      expect(mockPrisma2.subjects.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 's1' } }),
+      );
     });
 
-    it('update — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.update('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
+    it('update with falsy tenant_id omits tenant_id from where (L115 arm=1)', async () => {
+      await ctrl2.update('s1', falsyReq, { name: 'Bio' } as any);
+      expect(mockPrisma2.subjects.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 's1' } }),
+      );
     });
 
-    it('remove — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.remove('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    it('remove with falsy tenant_id omits tenant_id from where (L137 arm=1)', async () => {
+      await ctrl2.remove('s1', falsyReq);
+      expect(mockPrisma2.subjects.deleteMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 's1' } }),
+      );
     });
 
-    it('enrollStudent — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.enrollStudent(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
+    it('enrollStudent with falsy tenant_id falls back to empty string (L176 arm=1)', async () => {
+      await ctrl2.enrollStudent(falsyReq, { studentId: 'stu1', courseId: 'c1' } as any);
+      expect(mockPrisma2.student_course_enrollments.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ tenant_id: '' }),
+        }),
+      );
     });
-
+  });
 
 });

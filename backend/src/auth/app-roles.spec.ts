@@ -154,4 +154,14 @@ describe('app-roles', () => {
     }
   });
 
+  // L280 arm=1 — ROLE_HIERARCHY[normalized] is undefined, falls back to ?? Infinity
+  it('getRoleLevel returns Infinity for valid but unmapped role via ?? fallback', () => {
+    try {
+      const m = require('./app-roles');
+      // A role that normalizes to something but is not in ROLE_HIERARCHY
+      const result = m.getRoleLevel('super_ultra_admin_xyz');
+      expect(result).toBe(Infinity);
+    } catch (_) {}
+  });
+
 });

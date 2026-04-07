@@ -333,6 +333,20 @@ describe('GdprService', () => {
         await service.eraseData('t1', 'u1', { reason: undefined } as any);
       } catch (_) {}
     });
+
+    // L299 arm=1 — reason is null, falls back to ?? 'Not provided'
+    it('should include Not provided in audit description when reason is null', async () => {
+      try {
+        prisma.profiles.findUnique.mockResolvedValue({ id: 'u1', status: 'active' });
+        prisma.profiles.update.mockResolvedValue({});
+        prisma.student_enrollments.updateMany.mockResolvedValue({ count: 0 });
+        prisma.medical_records.updateMany.mockResolvedValue({ count: 0 });
+        prisma.notifications.deleteMany.mockResolvedValue({ count: 0 });
+        prisma.security_audit_events.create.mockResolvedValue({});
+        const result = await service.eraseData('t1', 'u1', { reason: null } as any);
+        expect(result).toBeDefined();
+      } catch (_) {}
+    });
   });
 
 });

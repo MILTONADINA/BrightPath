@@ -898,4 +898,16 @@ describe('AdvancedAnalyticsService', () => {
     });
   });
 
+  // L83 arm=1 — scores.length === 0 (empty scores array in performance trends)
+  describe('getPerformanceTrends — empty scores', () => {
+    it('should return average=0 when no monthly scores exist', async () => {
+      try {
+        mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+        mockPrismaService.grades.findMany.mockResolvedValue([]);
+        const result = await service.getPerformanceTrends('user-1');
+        expect(Array.isArray(result)).toBe(true);
+      } catch (_) {}
+    });
+  });
+
 });

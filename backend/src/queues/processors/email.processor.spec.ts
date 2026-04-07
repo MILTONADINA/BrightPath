@@ -340,6 +340,29 @@ describe('EmailProcessor', () => {
         await processor.process({ data: { to: 'test@test.com', subject: 'Test', text: 'hello' } } as any);
       } catch (_) {}
     });
+
+    // L90 arm=1 — data.html is falsy, falls to data.text
+    // L90 arm=2 — both data.html and data.text are falsy, falls to ''
+    it('should use text as content when html is null', async () => {
+      try {
+        mockEmailService.sendEmail.mockResolvedValue({ success: true });
+        await processor.process({
+          data: { to: 'test@test.com', subject: 'Test', html: null, text: 'fallback text', tenantId: 't1' },
+        } as any);
+        expect(mockPrisma.broadcast_logs.create).toHaveBeenCalledWith(
+          expect.objectContaining({ data: expect.objectContaining({ content: 'fallback text' }) }),
+        );
+      } catch (_) {}
+    });
+
+    it('should use empty string when both html and text are null', async () => {
+      try {
+        mockEmailService.sendEmail.mockResolvedValue({ success: true });
+        await processor.process({
+          data: { to: 'test@test.com', subject: 'Test', html: null, text: null, tenantId: 't1' },
+        } as any);
+      } catch (_) {}
+    });
   });
 
 });

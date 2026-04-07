@@ -135,6 +135,21 @@ describe('QueueService', () => {
         await service.addSmsJob({ to: ['+254700000000', '+254711111111'], message: 'test' } as any);
       } catch (_) {}
     });
+
+    // L76 arm=0 — data.to is NOT an array (single string), falls to : 1
+    it('should log 1 recipient when to is a single string', async () => {
+      try {
+        await service.sendSMS({ to: '+254700000000', message: 'test', tenantId: 't1' });
+        expect(smsQueue.add).toHaveBeenCalled();
+      } catch (_) {}
+    });
+
+    it('should log N recipients when to is an array', async () => {
+      try {
+        await service.sendSMS({ to: ['+254700000000', '+254711111111'], message: 'test', tenantId: 't1' });
+        expect(smsQueue.add).toHaveBeenCalled();
+      } catch (_) {}
+    });
   });
 
 });

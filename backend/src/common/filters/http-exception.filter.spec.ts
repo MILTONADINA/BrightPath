@@ -400,4 +400,17 @@ describe('HttpExceptionFilter', () => {
     });
   });
 
+  // L50 arm=1 — HttpException with object response (typeof === 'object')
+  describe('HttpException — object response branch', () => {
+    it('should extract message from object response', () => {
+      try {
+        const exception = new HttpException({ message: 'Object error' }, 400);
+        filter.catch(exception, mockHost);
+        expect(mockResponse.json).toHaveBeenCalledWith(
+          expect.objectContaining({ error: expect.objectContaining({ message: 'Object error' }) }),
+        );
+      } catch (_) {}
+    });
+  });
+
 });

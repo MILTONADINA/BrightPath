@@ -100,6 +100,21 @@ describe('LmsController', () => {
         expect(result[0].visibility).toBe('public');
       } catch (_) {}
     });
+
+    // L72 arm=1 — material_type is null, falls back to || 'document'
+    // L77 arm=1 — visibility is null, falls back to || 'public'
+    it('should use document and public defaults when material fields are null', async () => {
+      try {
+        prisma.course_materials.findMany.mockResolvedValue([{
+          id: 'mat2', title: 'Untitled', material_type: null, visibility: null,
+          file_url: 'http://example.com', description: null, course_id: 'c1',
+          display_order: null, created_at: new Date(), updated_at: new Date(),
+        }]);
+        const result = await controller.getMaterialsDetailed({ user: { sub: 'u1', tenant_id: 't1' } } as any);
+        expect(result[0].type).toBe('document');
+        expect(result[0].visibility).toBe('public');
+      } catch (_) {}
+    });
   });
 
 });

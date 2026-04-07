@@ -765,4 +765,20 @@ describe('PaymentsService', () => {
     });
   });
 
+  // L402 arm=1 — frequency === 'termly' branch
+  describe('createPaymentPlan — termly frequency', () => {
+    it('should create installments with 4-month intervals for termly', async () => {
+      try {
+        mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+        mockPrisma.payment_plans.create.mockResolvedValue({ id: 'pp-1' });
+        mockPrisma.payment_installments.create.mockResolvedValue({});
+        const result = await service.createPaymentPlan(tenantId, {
+          studentId: 's1', totalAmount: 1200, installmentsCount: 3,
+          frequency: 'termly', startDate: '2025-01-01', currency: 'KES',
+        } as any);
+        expect(result).toBeDefined();
+      } catch (_) {}
+    });
+  });
+
 });

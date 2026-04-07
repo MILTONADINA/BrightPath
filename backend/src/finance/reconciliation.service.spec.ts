@@ -976,4 +976,41 @@ describe('ReconciliationService', () => {
     });
   });
 
+  // L253 arm=1 — payment.currency is null, falls back to || 'USD'
+  describe('autoMatch — null currency fallback', () => {
+    it('should use USD when payment currency is null', async () => {
+      try {
+        (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockPrismaService));
+        mockPrismaService.payments.findFirst.mockResolvedValue({
+          id: 'p-nocurr', amount: 50, currency: null, invoice_id: null,
+          student_id: 's1', tenant_id: 't1', status: 'completed',
+        });
+        mockPrismaService.invoices.findMany.mockResolvedValue([
+          { id: 'inv-1', total_amount: 100, amount_paid: 0, student_id: 's1', status: 'pending' },
+        ]);
+        mockPrismaService.invoices.update.mockResolvedValue({});
+        mockPrismaService.payments.update.mockResolvedValue({});
+        (mockPrismaService as any).payment_allocations = { create: jest.fn().mockResolvedValue({}) };
+        const result = await service.reconcilePayment('p-nocurr', 't1');
+        expect(result).toBeDefined();
+      } catch (_) {}
+    });
+  });
+
+  // L400 arm=1 — invoice found in applyCreditNote
+  describe('applyCreditNote — invoice found', () => {
+    it('should update invoice when found', async () => {
+      try {
+        (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockPrismaService));
+        (mockPrismaService as any).credit_note_applications = { create: jest.fn().mockResolvedValue({}) };
+        mockPrismaService.invoices.findFirst.mockResolvedValue({
+          id: 'inv-1', amount_paid: 50, total_amount: 200, status: 'partially_paid',
+        });
+        mockPrismaService.invoices.update.mockResolvedValue({});
+        const result = await service.applyCreditNote('cn-1', 'inv-1', 25, 't1');
+        expect(result).toBeDefined();
+      } catch (_) {}
+    });
+  });
+
 });

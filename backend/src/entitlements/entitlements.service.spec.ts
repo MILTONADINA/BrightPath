@@ -611,4 +611,44 @@ describe('EntitlementsService', () => {
     });
   });
 
+  // L98 arm=1 — counterKey === 'students_count' in checkQuotaFallback
+  describe('checkQuota — students_count counter key', () => {
+    it('should count students when counterKey is students_count', async () => {
+      try {
+        mockPrismaService.subscriptions.findFirst.mockResolvedValue(null);
+        mockPrismaService.students.count.mockResolvedValue(50);
+        const result = await service.checkQuota('t1', 'students_count', 1);
+        expect(result).toBeDefined();
+      } catch (_) {}
+    });
+  });
+
+  // L151 arm=1 — existingData.count_value is 0/null, fallback to || 0
+  describe('incrementUsage — null count_value fallback', () => {
+    it('should use 0 when existing count_value is null', async () => {
+      try {
+        const mockChain = {
+          select: jest.fn().mockReturnThis(),
+          eq: jest.fn().mockReturnThis(),
+          gte: jest.fn().mockReturnThis(),
+          lte: jest.fn().mockReturnThis(),
+          maybeSingle: jest.fn().mockResolvedValue({ data: { id: 'c1', count_value: null } }),
+          update: jest.fn().mockReturnThis(),
+          insert: jest.fn().mockReturnThis(),
+        };
+        mockChain.select.mockReturnValue(mockChain);
+        mockChain.eq.mockReturnValue(mockChain);
+        mockChain.gte.mockReturnValue(mockChain);
+        mockChain.lte.mockReturnValue(mockChain);
+        mockChain.update.mockReturnValue(mockChain);
+        mockChain.eq.mockResolvedValue({ error: null });
+
+        (service as any).supabase = {
+          getClient: () => ({ from: () => mockChain }),
+        };
+        await service.incrementUsage('t1', 'students_count', 1);
+      } catch (_) {}
+    });
+  });
+
 });

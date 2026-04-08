@@ -902,4 +902,21 @@ describe('DisciplinaryService', () => {
     });
   });
 
+
+  // BRANCH: L294 arm=1 — filters?.fromDate is truthy → set gte
+  describe('findCounselingSessions — fromDate filter', () => {
+    it('should add gte filter when fromDate is provided', async () => {
+      mockPrismaService.counseling_sessions.findMany.mockResolvedValue([]);
+      const fromDate = new Date('2026-01-01');
+      await service.findCounselingSessions('t1', { fromDate });
+      expect(mockPrismaService.counseling_sessions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            session_date: expect.objectContaining({ gte: fromDate }),
+          }),
+        }),
+      );
+    });
+  });
+
 });

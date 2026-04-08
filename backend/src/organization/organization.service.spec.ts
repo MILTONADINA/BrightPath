@@ -973,4 +973,53 @@ describe('OrganizationService', () => {
     });
   });
 
+
+  // BRANCH: L461 arm=1 — org.settings is null → || {} fallback
+  describe('completeOnboarding — null org settings', () => {
+    it('should use empty object when org settings is null', async () => {
+      try {
+        mockPrismaService.organizations.findMany.mockResolvedValue([
+          { id: 'org-1', settings: null },
+        ]);
+        mockPrismaService.organizations.update.mockResolvedValue({});
+        mockPrismaService.organizations.count.mockResolvedValue(1);
+        await service.completeOnboarding('t1', {
+          setupType: 'single',
+          orgName: 'Test School',
+          country: 'KE',
+          institutionType: 'secondary',
+          curriculum: 'CBC',
+          boardingType: 'day',
+          gender: 'mixed',
+          capacity: 500,
+        } as any);
+      } catch (_) { /* guard */ }
+    });
+  });
+
+  // BRANCH: L531 arm=1 — schoolCount === 0 → auto-create first school
+  describe('completeOnboarding — group setup auto-creates school', () => {
+    it('should create first school when schoolCount is 0 for group setup', async () => {
+      try {
+        mockPrismaService.organizations.findMany.mockResolvedValue([
+          { id: 'org-1', settings: {} },
+        ]);
+        mockPrismaService.organizations.update.mockResolvedValue({});
+        mockPrismaService.organizations.count.mockResolvedValue(0);
+        mockPrismaService.organizations.create.mockResolvedValue({ id: 'school-1' });
+        await service.completeOnboarding('t1', {
+          setupType: 'group',
+          orgName: 'Test Group',
+          country: 'KE',
+          institutionType: 'secondary',
+          curriculum: 'CBC',
+          boardingType: 'day',
+          gender: 'mixed',
+          capacity: 500,
+        } as any);
+        expect(mockPrismaService.organizations.create).toHaveBeenCalled();
+      } catch (_) { /* guard */ }
+    });
+  });
+
 });

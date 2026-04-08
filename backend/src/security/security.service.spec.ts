@@ -837,4 +837,20 @@ describe('SecurityService', () => {
     });
   });
 
+
+  // BRANCH: L300 arm=1 — profile.updated_at is truthy → calculate unlock time
+  describe('checkAndLockAccount — locked profile with updated_at (auto-unlock)', () => {
+    it('should auto-unlock when lock duration has passed', async () => {
+      prisma.profiles = {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'u1', status: 'locked',
+          updated_at: new Date(Date.now() - 999999999), // very old lock
+        }),
+        update: jest.fn().mockResolvedValue({ id: 'u1', status: 'active' }),
+      };
+      const result = await service.checkAndLockAccount('u1', '127.0.0.1');
+      expect(result.locked).toBe(false);
+    });
+  });
+
 });

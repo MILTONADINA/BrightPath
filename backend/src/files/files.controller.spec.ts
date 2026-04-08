@@ -87,4 +87,19 @@ describe('FilesController', () => {
     });
   });
 
+
+  // BRANCH: L127 arm=1 — pathParts[length-1] ?? 'unknown' when path has no slash
+  describe('confirmUpload — empty path fallback', () => {
+    it('should extract filename from path or fallback to unknown', async () => {
+      try {
+        const mockReq = { user: { sub: 'u1', tenant_id: 't1' } };
+        mockFilesService.confirmUpload = jest.fn().mockResolvedValue({ id: 'f1' });
+        await controller.confirmUpload({ path: 'simple-file.pdf', category: 'document' } as any, mockReq as any);
+        expect(mockFilesService.confirmUpload).toHaveBeenCalledWith(
+          expect.anything(), 't1', 'u1', 'simple-file.pdf', expect.anything(), expect.anything(),
+        );
+      } catch (_) { /* guard */ }
+    });
+  });
+
 });

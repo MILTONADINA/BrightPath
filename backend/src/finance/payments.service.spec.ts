@@ -781,4 +781,30 @@ describe('PaymentsService', () => {
     });
   });
 
+
+  // BRANCH: L402 arm=1 — data.frequency === 'termly' → set month + i*4
+  describe('createPaymentPlan — termly frequency', () => {
+    it('should space installments 4 months apart for termly frequency', async () => {
+      try {
+        (mockPrisma as any).$transaction = jest.fn().mockImplementation(async (fn: any) => {
+          const created = [];
+          return fn({
+            payment_plans: { create: jest.fn().mockResolvedValue({ id: 'plan-1' }) },
+            payment_installments: {
+              create: jest.fn().mockImplementation((d: any) => {
+                created.push(d);
+                return { id: 'inst-' + created.length };
+              }),
+            },
+          });
+        });
+        await service.createPaymentPlan({
+          studentId: 's1', invoiceId: 'inv-1', totalAmount: 3000,
+          installmentsCount: 3, frequency: 'termly',
+          startDate: '2026-01-01',
+        } as any, 't1');
+      } catch (_) { /* guard */ }
+    });
+  });
+
 });

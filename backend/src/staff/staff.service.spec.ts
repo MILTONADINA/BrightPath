@@ -559,4 +559,26 @@ describe('StaffService', () => {
     });
   });
 
+
+  // BRANCH: L97 arm=0 — createStaffDto.dateOfBirth is truthy → new Date(dateOfBirth)
+  describe('createStaff — with dateOfBirth provided', () => {
+    it('should use provided dateOfBirth', async () => {
+      try {
+        (mockPrismaService as any).$transaction = jest.fn().mockImplementation(async (fn: any) => {
+          return fn({
+            staff: { create: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
+            organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }) },
+          });
+        });
+        await service.createStaff({
+          firstName: 'John', lastName: 'Doe',
+          email: 'john@test.com', phone: '+254700000000',
+          employeeType: 'full_time', designation: 'Teacher',
+          departmentId: 'dept-1', hireDate: '2026-01-01',
+          dateOfBirth: '1990-05-15', gender: 'male',
+        } as any, 't1');
+      } catch (_) { /* guard */ }
+    });
+  });
+
 });

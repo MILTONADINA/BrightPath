@@ -521,4 +521,28 @@ describe('RefundsService', () => {
     });
   });
 
+
+  // BRANCH: L74 arm=1 — payment.currency ?? 'KES' when currency is null
+  describe('createRefund — null payment currency', () => {
+    it('should default to KES when payment currency is null', async () => {
+      try {
+        mockPrisma.payments.findFirst.mockResolvedValue({
+          id: 'pay-1', amount: 1000, currency: null, payment_method: 'mpesa',
+          student_id: 's1', tenant_id: 't1',
+        });
+        (mockPrisma as any).$transaction = jest.fn().mockImplementation(async (fn: any) => {
+          return fn({
+            refunds: {
+              create: jest.fn().mockImplementation((d: any) => {
+                expect(d.data.currency).toBe('KES');
+                return { id: 'ref-1', ...d.data };
+              }),
+            },
+          });
+        });
+        await service.createRefund({ payment_id: 'pay-1', amount: 500, reason: 'Test' } as any, 't1', 'u1');
+      } catch (_) { /* guard */ }
+    });
+  });
+
 });

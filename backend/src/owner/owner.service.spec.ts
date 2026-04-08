@@ -979,4 +979,29 @@ describe('OwnerService', () => {
     });
   });
 
+
+  // BRANCH: L565 arm=1 — inv.created_at is truthy → group into revenueByMonth
+  // BRANCH: L567 arm=1 — revenueByMonth.get(month) ?? 0 fallback for new month
+  describe('getAggregatedReport — invoice with and without created_at', () => {
+    it('should accumulate revenue for invoices with created_at and skip those without', async () => {
+      mockPrisma.students.count.mockResolvedValue(10);
+      mockPrisma.staff.count.mockResolvedValue(5);
+      mockPrisma.schools.count.mockResolvedValue(1);
+      mockPrisma.invoices.findMany.mockResolvedValue([
+        { total_amount: 1000, amount_paid: 1000 },
+      ]);
+      // For the second call (recentInvoices), return invoices with and without created_at
+      mockPrisma.students.findMany.mockResolvedValue([]);
+      mockPrisma.invoices.findMany
+        .mockResolvedValueOnce([{ total_amount: 1000, amount_paid: 1000 }])
+        .mockResolvedValueOnce([
+          { amount_paid: 1000, created_at: new Date() },
+          { amount_paid: 500, created_at: null },
+        ]);
+      const result = await service.getAggregatedReport('t1');
+      expect(result).toBeDefined();
+      expect(result.totals.students).toBe(10);
+    });
+  });
+
 });

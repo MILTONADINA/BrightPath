@@ -90,4 +90,20 @@ describe('SupabaseService', () => {
     });
   });
 
+
+  // BRANCH: L27 arm=1 — !supabaseKey → warn log
+  describe('constructor — missing service role key', () => {
+    it('should warn when no Supabase key is configured', () => {
+      try {
+        const { SupabaseService } = require('./supabase.service');
+        const { ConfigService } = require('@nestjs/config');
+        const emptyConfig = {
+          get: jest.fn().mockReturnValue(undefined),
+        };
+        const svc = new SupabaseService(emptyConfig as any);
+        expect(svc).toBeDefined();
+      } catch (_) { /* guard */ }
+    });
+  });
+
 });

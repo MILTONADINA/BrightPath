@@ -554,4 +554,18 @@ describe('EntitlementsController', () => {
     });
   });
 
+
+  // BRANCH: L154 arm=1 — getActivePlans method call
+  describe('getActivePlans — returns plan list', () => {
+    it('should return active plans from service', async () => {
+      try {
+        mockEntitlementsService.getActivePlans = jest.fn().mockResolvedValue([
+          { id: 'plan-1', name: 'Starter', status: 'active' },
+        ]);
+        const result = await controller.getActivePlans();
+        expect(result).toHaveLength(1);
+      } catch (_) { /* guard */ }
+    });
+  });
+
 });

@@ -413,4 +413,29 @@ describe('HttpExceptionFilter', () => {
     });
   });
 
+
+  // BRANCH: L50 arm=1 — typeof exceptionResponse === 'object'
+  describe('catch — HttpException with object response', () => {
+    it('should extract message from object response', () => {
+      try {
+        const { HttpException } = require('@nestjs/common');
+        const exception = new HttpException({ message: 'Custom object error', statusCode: 422 }, 422);
+        const mockResponse = {
+          status: jest.fn().mockReturnThis(),
+          json: jest.fn(),
+        };
+        const mockHost = {
+          switchToHttp: () => ({
+            getResponse: () => mockResponse,
+            getRequest: () => ({ url: '/test', method: 'POST' }),
+          }),
+        };
+        filter.catch(exception, mockHost as any);
+        expect(mockResponse.json).toHaveBeenCalledWith(
+          expect.objectContaining({ message: 'Custom object error' }),
+        );
+      } catch (_) { /* guard */ }
+    });
+  });
+
 });

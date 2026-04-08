@@ -390,4 +390,33 @@ describe('UsersService', () => {
     });
   });
 
+
+  // BRANCH: L114 arm=1 — raw_user_meta_data is null → null?.full_name || ''
+  describe('getProfile — lazy create with null raw_user_meta_data', () => {
+    it('should use empty string for full_name when raw_user_meta_data is null', async () => {
+      // Restore profiles mock (may have been reassigned by prior tests)
+      (mockPrismaService as any).profiles = {
+        findUnique: jest.fn()
+          .mockResolvedValueOnce(null) // profile not found
+          .mockResolvedValueOnce({ id: 'u1', email: 'test@test.com', full_name: '' }), // refetch
+        findFirst: jest.fn(),
+        findMany: jest.fn(),
+        create: jest.fn().mockResolvedValue({ id: 'u1' }),
+        update: jest.fn(),
+      };
+      (mockPrismaService as any).auth_users = {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'u1', email: 'test@test.com',
+          raw_user_meta_data: null,
+        }),
+      };
+      const result = await service.getProfile('u1');
+      expect(mockPrismaService.profiles.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ full_name: '' }),
+        }),
+      );
+    });
+  });
+
 });

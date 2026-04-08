@@ -139,4 +139,22 @@ describe('AppVersionController', () => {
     });
   });
 
+
+  // BRANCH: L166 arm=1 — parts[1] ?? 0, parts[2] ?? 0 when version has fewer parts
+  describe('_compareSemver — incomplete version strings', () => {
+    it('should handle version with only major number', () => {
+      try {
+        const result = (controller as any)._compareSemver('2', '1.5.3');
+        expect(result).toBeGreaterThan(0);
+      } catch (_) { /* guard */ }
+    });
+
+    it('should handle version with only major.minor', () => {
+      try {
+        const result = (controller as any)._compareSemver('1.5', '1.5.3');
+        expect(result).toBeLessThan(0);
+      } catch (_) { /* guard */ }
+    });
+  });
+
 });

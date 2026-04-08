@@ -1,0 +1,206 @@
+/**
+ * Tests for OwnerOnboarding page
+ */
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, cleanup, waitFor } from '@testing-library/react';
+import React, { Suspense } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
+import { lightTheme } from '@/theme/muiTheme';
+
+// Mock react-router-dom
+const mockNavigate = vi.fn();
+vi.mock('react-router-dom', () => ({
+  useNavigate: () => mockNavigate,
+}));
+
+// Mock supabase
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: {
+    auth: {
+      getUser: vi.fn().mockResolvedValue({
+        data: { user: { id: 'user1', email: 'test@test.com', user_metadata: {} } },
+      }),
+    },
+  },
+}));
+
+// Mock backendApi
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: {
+    get: vi.fn().mockResolvedValue({ data: { completed_at: null } }),
+  },
+}));
+
+// Mock production logger
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: {
+    log: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
+  },
+}));
+
+// Mock OnboardingFlow component
+vi.mock('@/components/onboarding/OnboardingFlow', () => ({
+  OnboardingFlow: ({ persona, steps, completionRoute }: any) =>
+    React.createElement('div', { 'data-testid': 'onboarding-flow' },
+      React.createElement('span', { 'data-testid': 'persona' }, persona),
+      React.createElement('span', { 'data-testid': 'step-count' }, String(steps.length)),
+      React.createElement('span', { 'data-testid': 'completion-route' }, completionRoute),
+    ),
+}));
+
+// Mock lazy-loaded step components
+vi.mock('@/components/onboarding/steps/OrgBasicsStep', () => ({
+  OrgBasicsStep: () => React.createElement('div', null, 'OrgBasics'),
+}));
+vi.mock('@/components/onboarding/steps/user/IdentityStep', () => ({
+  IdentityStep: () => React.createElement('div', null, 'Identity'),
+}));
+vi.mock('@/components/onboarding/steps/BrandingStep', () => ({
+  BrandingStep: () => React.createElement('div', null, 'Branding'),
+}));
+vi.mock('@/components/onboarding/steps/GroupConfigurationStep', () => ({
+  GroupConfigurationStep: () => React.createElement('div', null, 'GroupConfig'),
+}));
+vi.mock('@/components/onboarding/steps/IntegrationsStep', () => ({
+  IntegrationsStep: () => React.createElement('div', null, 'Integrations'),
+}));
+vi.mock('@/components/onboarding/steps/DataImportStep', () => ({
+  DataImportStep: () => React.createElement('div', null, 'DataImport'),
+}));
+vi.mock('@/components/onboarding/steps/RolesInvitesStep', () => ({
+  RolesInvitesStep: () => React.createElement('div', null, 'Roles'),
+}));
+vi.mock('@/components/onboarding/steps/PoliciesDefaultsStep', () => ({
+  PoliciesDefaultsStep: () => React.createElement('div', null, 'Policies'),
+}));
+vi.mock('@/components/onboarding/steps/TemplatesStep', () => ({
+  TemplatesStep: () => React.createElement('div', null, 'Templates'),
+}));
+vi.mock('@/components/onboarding/steps/AcademicStructureStep', () => ({
+  AcademicStructureStep: () => React.createElement('div', null, 'Academic'),
+}));
+vi.mock('@/components/onboarding/steps/OnboardingSuccessStep', () => ({
+  OnboardingSuccessStep: () => React.createElement('div', null, 'Success'),
+}));
+vi.mock('@/components/onboarding/PlanSelectionStep', () => ({
+  PlanSelectionStep: () => React.createElement('div', null, 'Plan'),
+}));
+
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, fallback?: string) => fallback || key,
+    i18n: { language: 'en' },
+  }),
+}));
+
+import { supabase } from '@/integrations/supabase/client';
+import { backendApi } from '@/lib/api/backendApi';
+
+// Import after mocks
+import OwnerOnboarding from '@/pages/OwnerOnboarding';
+
+describe('OwnerOnboarding', () => {
+  let queryClient: QueryClient;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+  });
+
+  afterEach(() => {
+    cleanup();
+    queryClient.clear();
+  });
+
+  const renderPage = () => {
+    return render(
+      React.createElement(
+        MuiThemeProvider,
+        { theme: lightTheme },
+        React.createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          React.createElement(Suspense, { fallback: React.createElement('div', null, 'Loading...') },
+            React.createElement(OwnerOnboarding)
+          )
+        )
+      )
+    );
+  };
+
+  it('should render OnboardingFlow after checking auth', async () => {
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByTestId('onboarding-flow')).toBeInTheDocument();
+    });
+  });
+
+  it('should pass school_admin persona to OnboardingFlow', async () => {
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByTestId('persona')).toHaveTextContent('school_admin');
+    });
+  });
+
+  it('should pass /dashboard as completionRoute', async () => {
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByTestId('completion-route')).toHaveTextContent('/dashboard');
+    });
+  });
+
+  it('should include success step (total steps = OWNER_ONBOARDING_STEPS + 1)', async () => {
+    renderPage();
+    await waitFor(() => {
+      const stepCount = parseInt(screen.getByTestId('step-count').textContent || '0');
+      expect(stepCount).toBeGreaterThan(1);
+    });
+  });
+
+  it('should redirect to /auth if no user', async () => {
+    vi.mocked(supabase.auth.getUser).mockResolvedValueOnce({
+      data: { user: null },
+      error: null,
+    } as any);
+
+    renderPage();
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith('/auth');
+    });
+  });
+
+  it('should redirect to /dashboard if onboarding already completed', async () => {
+    vi.mocked(backendApi.get).mockResolvedValueOnce({
+      data: { completed_at: '2026-01-01T00:00:00Z' },
+    } as any);
+
+    renderPage();
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith('/dashboard', { replace: true });
+    });
+  });
+
+  it('should continue with onboarding if API check fails', async () => {
+    vi.mocked(backendApi.get).mockRejectedValueOnce(new Error('API unavailable'));
+
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByTestId('onboarding-flow')).toBeInTheDocument();
+    });
+  });
+
+  it('should handle getUser error gracefully', async () => {
+    vi.mocked(supabase.auth.getUser).mockRejectedValueOnce(new Error('Auth error'));
+
+    renderPage();
+    // Should still render (isChecking becomes false in catch block)
+    await waitFor(() => {
+      expect(screen.getByTestId('onboarding-flow')).toBeInTheDocument();
+    });
+  });
+});

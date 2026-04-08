@@ -1,0 +1,916 @@
+/**
+ * Tests for platform.ts API service layer
+ *
+ * Mocks backendApi and tests each exported function.
+ */
+
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+vi.mock('@/lib/api/backend-api-client', () => ({
+  backendApi: {
+    get: vi.fn(),
+    post: vi.fn(),
+    patch: vi.fn(),
+    put: vi.fn(),
+    delete: vi.fn(),
+  },
+}));
+
+vi.mock('@/types/common', () => ({
+  PlanTemplate: {},
+}));
+
+import { backendApi } from '@/lib/api/backend-api-client';
+import {
+  fetchPlatformStats,
+  fetchTenants,
+  fetchTenantById,
+  updateTenant,
+  fetchTenantAnalytics,
+  fetchSubscriptionPlans,
+  upsertSubscriptionPlan,
+  fetchPlatformRevenue,
+  fetchSupportTickets,
+  updateSupportTicket,
+  fetchPlatformAuditLogs,
+  fetchSecurityAuditLogs,
+  fetchScheduledJobs,
+  updateScheduledJob,
+  fetchSystemHealth,
+  fetchLiveActivityFeed,
+  fetchTransferRequests,
+  reviewTransferRequest,
+  fetchTenantSubscription,
+  upsertTenantSubscription,
+  fetchAllPlans,
+  fetchApiKeys,
+  saveApiKeys,
+  fetchChangelogEntries,
+  saveChangelogEntries,
+  fetchMaintenanceConfig,
+  saveMaintenanceConfig,
+  fetchOrphanedHODs,
+  fetchDepartmentsForAudit,
+  assignHodToDepartment,
+  fetchPlatformMetrics,
+  fetchPlatformTenantsList,
+  fetchPaymentIssues,
+  fetchQuotaBreaches,
+  fetchTenantsForDirectory,
+  fetchTenantRegistry,
+  suspendTenant,
+  activateTenant,
+  fetchTenantPrincipal,
+  fetchTenantsWithPlans,
+  fetchFilteredAuditLogs,
+  fetchAuditLogActions,
+  fetchAuditLogEntityTypes,
+  fetchRateLimitConfigs,
+  updateRateLimitConfig,
+  fetchTenantsOnboardingStatus,
+  fetchCustomReports,
+  saveCustomReport,
+  deleteCustomReport,
+  fetchMrrData,
+  fetchMonthlyRevenue,
+  fetchRevenueByPlan,
+  fetchRevenueByCountry,
+  fetchTopPayingTenants,
+  fetchOutstandingInvoices,
+  runCustomReport,
+  fetchPlatformDashboardMetrics,
+  fetchPlatformDashboardTenants,
+  fetchPlatformPaymentIssues,
+  fetchTenantDirectoryList,
+  fetchTenantRegistryList,
+  platformSuspendTenant,
+  platformActivateTenant,
+  fetchTenantPrincipalUser,
+  fetchPlatformAuditLogsFiltered,
+  fetchAuditLogUniqueActions,
+  fetchAuditLogUniqueEntityTypes,
+  fetchPlanCatalog,
+  fetchPlanFeatures,
+  deletePlanCatalogItem,
+  createNetwork,
+  fetchNetworks,
+  fetchPlatformMaintenanceMode,
+  updatePlatformMaintenanceMode,
+  checkPlatformAdminRole,
+  fetchRateLimitConfigsList,
+  updateRateLimitConfigById,
+} from '@/lib/api/platform';
+
+const mockGet = vi.mocked(backendApi.get);
+const mockPost = vi.mocked(backendApi.post);
+const mockPatch = vi.mocked(backendApi.patch);
+const mockPut = vi.mocked(backendApi.put);
+const mockDelete = vi.mocked(backendApi.delete);
+
+describe('Platform API', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  // ============================================================================
+  // PLATFORM DASHBOARD
+  // ============================================================================
+
+  describe('fetchPlatformStats', () => {
+    it('should get platform stats', async () => {
+      const stats = { totalTenants: 10, activeTenants: 8, totalUsers: 500, monthlyRevenue: 50000 };
+      mockGet.mockResolvedValue({ data: stats });
+      const res = await fetchPlatformStats();
+      expect(mockGet).toHaveBeenCalledWith('/platform/stats');
+      expect(res).toEqual(stats);
+    });
+  });
+
+  // ============================================================================
+  // TENANT MANAGEMENT
+  // ============================================================================
+
+  describe('fetchTenants', () => {
+    it('should get all tenants', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 't1' }] });
+      const res = await fetchTenants();
+      expect(mockGet).toHaveBeenCalledWith('/platform/tenants');
+      expect(res).toEqual([{ id: 't1' }]);
+    });
+  });
+
+  describe('fetchTenantById', () => {
+    it('should get tenant by ID', async () => {
+      mockGet.mockResolvedValue({ data: { id: 't1', name: 'Tenant 1' } });
+      const res = await fetchTenantById('t1');
+      expect(mockGet).toHaveBeenCalledWith('/platform/tenants/t1');
+      expect(res?.name).toBe('Tenant 1');
+    });
+  });
+
+  describe('updateTenant', () => {
+    it('should patch tenant', async () => {
+      mockPatch.mockResolvedValue({ data: undefined });
+      await updateTenant('t1', { name: 'Updated' });
+      expect(mockPatch).toHaveBeenCalledWith('/platform/tenants/t1', { name: 'Updated' });
+    });
+  });
+
+  describe('fetchTenantAnalytics', () => {
+    it('should get tenant analytics', async () => {
+      mockGet.mockResolvedValue({ data: { studentCount: 100, staffCount: 20, classCount: 10 } });
+      const res = await fetchTenantAnalytics('t1');
+      expect(mockGet).toHaveBeenCalledWith('/platform/tenants/t1/analytics');
+      expect(res.studentCount).toBe(100);
+    });
+  });
+
+  // ============================================================================
+  // SUBSCRIPTION & BILLING
+  // ============================================================================
+
+  describe('fetchSubscriptionPlans', () => {
+    it('should get subscription plans', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'p1' }] });
+      const res = await fetchSubscriptionPlans();
+      expect(mockGet).toHaveBeenCalledWith('/platform/subscription-plans');
+      expect(res).toEqual([{ id: 'p1' }]);
+    });
+  });
+
+  describe('upsertSubscriptionPlan', () => {
+    it('should post plan', async () => {
+      mockPost.mockResolvedValue({ data: undefined });
+      await upsertSubscriptionPlan({ name: 'Basic', price: 100 });
+      expect(mockPost).toHaveBeenCalledWith('/platform/subscription-plans', { name: 'Basic', price: 100 });
+    });
+  });
+
+  describe('fetchPlatformRevenue', () => {
+    it('should get revenue for date range', async () => {
+      mockGet.mockResolvedValue({ data: 50000 });
+      const res = await fetchPlatformRevenue('2026-01-01', '2026-03-31');
+      expect(mockGet).toHaveBeenCalledWith('/platform/revenue', {
+        params: { startDate: '2026-01-01', endDate: '2026-03-31' },
+      });
+      expect(res).toBe(50000);
+    });
+  });
+
+  // ============================================================================
+  // SUPPORT TICKETS
+  // ============================================================================
+
+  describe('fetchSupportTickets', () => {
+    it('should get tickets with status filter', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'tk1' }] });
+      const res = await fetchSupportTickets('open');
+      expect(mockGet).toHaveBeenCalledWith('/platform/support-tickets', {
+        params: { status: 'open' },
+      });
+      expect(res).toEqual([{ id: 'tk1' }]);
+    });
+  });
+
+  describe('updateSupportTicket', () => {
+    it('should patch ticket', async () => {
+      mockPatch.mockResolvedValue({ data: undefined });
+      await updateSupportTicket('tk1', { status: 'closed' });
+      expect(mockPatch).toHaveBeenCalledWith('/platform/support-tickets/tk1', { status: 'closed' });
+    });
+  });
+
+  // ============================================================================
+  // AUDIT LOGS
+  // ============================================================================
+
+  describe('fetchPlatformAuditLogs', () => {
+    it('should get audit logs with default limit', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'al1' }] });
+      const res = await fetchPlatformAuditLogs();
+      expect(mockGet).toHaveBeenCalledWith('/platform/audit-logs', { params: { limit: 100 } });
+      expect(res).toEqual([{ id: 'al1' }]);
+    });
+  });
+
+  describe('fetchSecurityAuditLogs', () => {
+    it('should get security audit logs', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchSecurityAuditLogs(50);
+      expect(mockGet).toHaveBeenCalledWith('/platform/audit-logs/security', { params: { limit: 50 } });
+    });
+  });
+
+  // ============================================================================
+  // SCHEDULED JOBS
+  // ============================================================================
+
+  describe('fetchScheduledJobs', () => {
+    it('should get scheduled jobs', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'j1' }] });
+      const res = await fetchScheduledJobs();
+      expect(mockGet).toHaveBeenCalledWith('/platform/scheduled-jobs');
+      expect(res).toEqual([{ id: 'j1' }]);
+    });
+  });
+
+  describe('updateScheduledJob', () => {
+    it('should patch job', async () => {
+      mockPatch.mockResolvedValue({ data: undefined });
+      await updateScheduledJob('j1', { status: 'active' });
+      expect(mockPatch).toHaveBeenCalledWith('/platform/scheduled-jobs/j1', { status: 'active' });
+    });
+  });
+
+  // ============================================================================
+  // SYSTEM HEALTH
+  // ============================================================================
+
+  describe('fetchSystemHealth', () => {
+    it('should get system health', async () => {
+      const health = { database: 'ok', storage: 'ok', functions: 'ok', lastChecked: '2026-04-07' };
+      mockGet.mockResolvedValue({ data: health });
+      const res = await fetchSystemHealth();
+      expect(mockGet).toHaveBeenCalledWith('/platform/system/health');
+      expect(res).toEqual(health);
+    });
+  });
+
+  describe('fetchLiveActivityFeed', () => {
+    it('should get activity feed', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'act1' }] });
+      const res = await fetchLiveActivityFeed(25);
+      expect(mockGet).toHaveBeenCalledWith('/platform/system/activity', { params: { limit: 25 } });
+      expect(res).toEqual([{ id: 'act1' }]);
+    });
+  });
+
+  // ============================================================================
+  // TRANSFER REQUESTS
+  // ============================================================================
+
+  describe('fetchTransferRequests', () => {
+    it('should get transfer requests', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'tr1' }] });
+      const res = await fetchTransferRequests();
+      expect(mockGet).toHaveBeenCalledWith('/platform/transfer-requests');
+      expect(res).toEqual([{ id: 'tr1' }]);
+    });
+  });
+
+  describe('reviewTransferRequest', () => {
+    it('should review transfer request', async () => {
+      mockPost.mockResolvedValue({ data: { success: true, status: 'approved', message: 'OK' } });
+      const res = await reviewTransferRequest('tr1', { action: 'approve' });
+      expect(mockPost).toHaveBeenCalledWith('/platform/transfer-requests/tr1/review', { action: 'approve' });
+      expect(res.success).toBe(true);
+    });
+  });
+
+  // ============================================================================
+  // TENANT SUBSCRIPTIONS
+  // ============================================================================
+
+  describe('fetchTenantSubscription', () => {
+    it('should get tenant subscription', async () => {
+      mockGet.mockResolvedValue({ data: { id: 'sub1' } });
+      const res = await fetchTenantSubscription('t1');
+      expect(mockGet).toHaveBeenCalledWith('/platform/tenants/t1/subscription');
+      expect(res?.id).toBe('sub1');
+    });
+  });
+
+  describe('upsertTenantSubscription', () => {
+    it('should create/update subscription', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'sub1' } });
+      const res = await upsertTenantSubscription('t1', { plan_id: 'p1' });
+      expect(mockPost).toHaveBeenCalledWith('/platform/tenants/t1/subscription', { plan_id: 'p1' });
+      expect(res.id).toBe('sub1');
+    });
+  });
+
+  // ============================================================================
+  // API KEYS & CHANGELOG
+  // ============================================================================
+
+  describe('fetchApiKeys', () => {
+    it('should get API keys', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'k1' }] });
+      const res = await fetchApiKeys();
+      expect(mockGet).toHaveBeenCalledWith('/platform/api-keys');
+      expect(res).toEqual([{ id: 'k1' }]);
+    });
+  });
+
+  describe('saveApiKeys', () => {
+    it('should save API keys', async () => {
+      mockPut.mockResolvedValue({ data: undefined });
+      await saveApiKeys([]);
+      expect(mockPut).toHaveBeenCalledWith('/platform/api-keys', { keys: [] });
+    });
+  });
+
+  describe('fetchChangelogEntries', () => {
+    it('should get changelog', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'ch1' }] });
+      const res = await fetchChangelogEntries();
+      expect(mockGet).toHaveBeenCalledWith('/platform/changelog');
+      expect(res).toEqual([{ id: 'ch1' }]);
+    });
+  });
+
+  describe('saveChangelogEntries', () => {
+    it('should save changelog', async () => {
+      mockPut.mockResolvedValue({ data: undefined });
+      await saveChangelogEntries([]);
+      expect(mockPut).toHaveBeenCalledWith('/platform/changelog', { entries: [] });
+    });
+  });
+
+  // ============================================================================
+  // MAINTENANCE
+  // ============================================================================
+
+  describe('fetchMaintenanceConfig', () => {
+    it('should get maintenance config', async () => {
+      mockGet.mockResolvedValue({ data: { enabled: false } });
+      const res = await fetchMaintenanceConfig();
+      expect(mockGet).toHaveBeenCalledWith('/platform/maintenance');
+      expect(res.enabled).toBe(false);
+    });
+  });
+
+  describe('saveMaintenanceConfig', () => {
+    it('should save maintenance config', async () => {
+      mockPut.mockResolvedValue({ data: undefined });
+      await saveMaintenanceConfig({ enabled: true, message: 'Down for maintenance' });
+      expect(mockPut).toHaveBeenCalledWith('/platform/maintenance', { enabled: true, message: 'Down for maintenance' });
+    });
+  });
+
+  // ============================================================================
+  // HOD AUDIT
+  // ============================================================================
+
+  describe('fetchOrphanedHODs', () => {
+    it('should get orphaned HODs', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'h1' }] });
+      const res = await fetchOrphanedHODs('t1');
+      expect(mockGet).toHaveBeenCalledWith('/platform/hod-audit/orphaned');
+      expect(res).toEqual([{ id: 'h1' }]);
+    });
+  });
+
+  describe('fetchDepartmentsForAudit', () => {
+    it('should get departments', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'd1' }] });
+      const res = await fetchDepartmentsForAudit('t1');
+      expect(mockGet).toHaveBeenCalledWith('/platform/departments');
+      expect(res).toEqual([{ id: 'd1' }]);
+    });
+  });
+
+  describe('assignHodToDepartment', () => {
+    it('should assign HOD', async () => {
+      mockPost.mockResolvedValue({ data: { success: true } });
+      const res = await assignHodToDepartment('h1', 'd1');
+      expect(mockPost).toHaveBeenCalledWith('/platform/hod-audit/assign', {
+        hodId: 'h1', departmentId: 'd1',
+      });
+      expect(res.success).toBe(true);
+    });
+  });
+
+  // ============================================================================
+  // PLATFORM METRICS & TENANTS LIST
+  // ============================================================================
+
+  describe('fetchPlatformMetrics', () => {
+    it('should get metrics', async () => {
+      mockGet.mockResolvedValue({ data: { total_tenants: 20 } });
+      const res = await fetchPlatformMetrics();
+      expect(mockGet).toHaveBeenCalledWith('/platform/metrics');
+      expect(res.total_tenants).toBe(20);
+    });
+  });
+
+  describe('fetchPlatformTenantsList', () => {
+    it('should get tenants with search', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 't1' }] });
+      const res = await fetchPlatformTenantsList('test');
+      expect(mockGet).toHaveBeenCalledWith('/platform/tenants', {
+        params: { search: 'test' },
+      });
+      expect(res).toEqual([{ id: 't1' }]);
+    });
+
+    it('should get tenants without search', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchPlatformTenantsList();
+      expect(mockGet).toHaveBeenCalledWith('/platform/tenants', {
+        params: undefined,
+      });
+    });
+  });
+
+  describe('fetchPaymentIssues', () => {
+    it('should get payment issues', async () => {
+      mockGet.mockResolvedValue({ data: [{ tenant_id: 't1' }] });
+      const res = await fetchPaymentIssues();
+      expect(mockGet).toHaveBeenCalledWith('/platform/payment-issues');
+      expect(res).toEqual([{ tenant_id: 't1' }]);
+    });
+  });
+
+  describe('fetchQuotaBreaches', () => {
+    it('should get quota breaches', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      const res = await fetchQuotaBreaches();
+      expect(mockGet).toHaveBeenCalledWith('/platform/quota-breaches');
+      expect(res).toEqual([]);
+    });
+  });
+
+  // ============================================================================
+  // TENANT DIRECTORY
+  // ============================================================================
+
+  describe('fetchTenantsForDirectory', () => {
+    it('should get directory tenants', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 't1' }] });
+      const res = await fetchTenantsForDirectory();
+      expect(mockGet).toHaveBeenCalledWith('/platform/tenants/directory');
+      expect(res).toEqual([{ id: 't1' }]);
+    });
+  });
+
+  describe('fetchTenantRegistry', () => {
+    it('should get tenant registry', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 't1' }] });
+      const res = await fetchTenantRegistry();
+      expect(mockGet).toHaveBeenCalledWith('/platform/tenants/registry');
+      expect(res).toEqual([{ id: 't1' }]);
+    });
+  });
+
+  describe('suspendTenant', () => {
+    it('should suspend tenant', async () => {
+      mockPost.mockResolvedValue({ data: { success: true } });
+      const res = await suspendTenant('t1');
+      expect(mockPost).toHaveBeenCalledWith('/platform/tenants/t1/suspend');
+      expect(res.success).toBe(true);
+    });
+  });
+
+  describe('activateTenant', () => {
+    it('should activate tenant', async () => {
+      mockPost.mockResolvedValue({ data: { success: true } });
+      const res = await activateTenant('t1');
+      expect(mockPost).toHaveBeenCalledWith('/platform/tenants/t1/activate');
+      expect(res.success).toBe(true);
+    });
+  });
+
+  describe('fetchTenantPrincipal', () => {
+    it('should get tenant principal', async () => {
+      mockGet.mockResolvedValue({ data: { id: 'p1', name: 'Principal' } });
+      const res = await fetchTenantPrincipal('t1');
+      expect(mockGet).toHaveBeenCalledWith('/platform/tenants/t1/principal');
+      expect(res?.name).toBe('Principal');
+    });
+  });
+
+  // ============================================================================
+  // FILTERED AUDIT LOGS
+  // ============================================================================
+
+  describe('fetchFilteredAuditLogs', () => {
+    it('should get filtered logs', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'al1' }] });
+      const filters = { action: 'login', tenant_id: 't1' };
+      const res = await fetchFilteredAuditLogs(filters);
+      expect(mockGet).toHaveBeenCalledWith('/platform/audit-logs/filtered', { params: filters });
+      expect(res).toEqual([{ id: 'al1' }]);
+    });
+  });
+
+  describe('fetchAuditLogActions', () => {
+    it('should get unique actions', async () => {
+      mockGet.mockResolvedValue({ data: ['login', 'logout'] });
+      const res = await fetchAuditLogActions();
+      expect(mockGet).toHaveBeenCalledWith('/platform/audit-logs/actions');
+      expect(res).toEqual(['login', 'logout']);
+    });
+  });
+
+  describe('fetchAuditLogEntityTypes', () => {
+    it('should get entity types', async () => {
+      mockGet.mockResolvedValue({ data: ['user', 'tenant'] });
+      const res = await fetchAuditLogEntityTypes();
+      expect(mockGet).toHaveBeenCalledWith('/platform/audit-logs/entity-types');
+      expect(res).toEqual(['user', 'tenant']);
+    });
+  });
+
+  // ============================================================================
+  // RATE LIMITS
+  // ============================================================================
+
+  describe('fetchRateLimitConfigs', () => {
+    it('should get rate limit configs', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'rl1' }] });
+      const res = await fetchRateLimitConfigs();
+      expect(mockGet).toHaveBeenCalledWith('/platform/rate-limits');
+      expect(res).toEqual([{ id: 'rl1' }]);
+    });
+  });
+
+  describe('updateRateLimitConfig', () => {
+    it('should patch rate limit config', async () => {
+      mockPatch.mockResolvedValue({ data: { id: 'rl1', max_requests: 200 } });
+      const res = await updateRateLimitConfig('rl1', { max_requests: 200 });
+      expect(mockPatch).toHaveBeenCalledWith('/platform/rate-limits/rl1', { max_requests: 200 });
+      expect(res.max_requests).toBe(200);
+    });
+  });
+
+  // ============================================================================
+  // ONBOARDING, REPORTS, REVENUE
+  // ============================================================================
+
+  describe('fetchTenantsOnboardingStatus', () => {
+    it('should get onboarding status', async () => {
+      mockGet.mockResolvedValue({ data: [{ tenant_id: 't1' }] });
+      const res = await fetchTenantsOnboardingStatus();
+      expect(mockGet).toHaveBeenCalledWith('/platform/onboarding-status');
+      expect(res).toEqual([{ tenant_id: 't1' }]);
+    });
+  });
+
+  describe('fetchCustomReports', () => {
+    it('should get custom reports', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      const res = await fetchCustomReports();
+      expect(mockGet).toHaveBeenCalledWith('/platform/custom-reports');
+      expect(res).toEqual([]);
+    });
+  });
+
+  describe('saveCustomReport', () => {
+    it('should save report', async () => {
+      const report = { id: 'r1', name: 'Test', query_type: 'sql', parameters: {}, created_at: '', updated_at: '' };
+      mockPost.mockResolvedValue({ data: report });
+      const res = await saveCustomReport(report);
+      expect(mockPost).toHaveBeenCalledWith('/platform/custom-reports', report);
+      expect(res.id).toBe('r1');
+    });
+  });
+
+  describe('deleteCustomReport', () => {
+    it('should delete report', async () => {
+      mockDelete.mockResolvedValue({ data: undefined });
+      await deleteCustomReport('r1');
+      expect(mockDelete).toHaveBeenCalledWith('/platform/custom-reports/r1');
+    });
+  });
+
+  describe('fetchMrrData', () => {
+    it('should get MRR data', async () => {
+      mockGet.mockResolvedValue({ data: { current_mrr: 50000 } });
+      const res = await fetchMrrData();
+      expect(mockGet).toHaveBeenCalledWith('/platform/revenue/mrr');
+      expect(res.current_mrr).toBe(50000);
+    });
+  });
+
+  describe('fetchMonthlyRevenue', () => {
+    it('should get monthly revenue', async () => {
+      mockGet.mockResolvedValue({ data: [{ month: '2026-01', revenue: 10000 }] });
+      const res = await fetchMonthlyRevenue();
+      expect(mockGet).toHaveBeenCalledWith('/platform/revenue/monthly');
+      expect(res[0].revenue).toBe(10000);
+    });
+  });
+
+  describe('fetchRevenueByPlan', () => {
+    it('should get revenue by plan', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchRevenueByPlan();
+      expect(mockGet).toHaveBeenCalledWith('/platform/revenue/by-plan');
+    });
+  });
+
+  describe('fetchRevenueByCountry', () => {
+    it('should get revenue by country', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchRevenueByCountry();
+      expect(mockGet).toHaveBeenCalledWith('/platform/revenue/by-country');
+    });
+  });
+
+  describe('fetchTopPayingTenants', () => {
+    it('should get top tenants', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchTopPayingTenants();
+      expect(mockGet).toHaveBeenCalledWith('/platform/revenue/top-tenants');
+    });
+  });
+
+  describe('fetchOutstandingInvoices', () => {
+    it('should get outstanding invoices', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchOutstandingInvoices();
+      expect(mockGet).toHaveBeenCalledWith('/platform/revenue/outstanding');
+    });
+  });
+
+  describe('runCustomReport', () => {
+    it('should run report', async () => {
+      const result = { columns: ['id'], rows: [], total_rows: 0, execution_time_ms: 50 };
+      mockPost.mockResolvedValue({ data: result });
+      const res = await runCustomReport('r1', { filter: 'active' });
+      expect(mockPost).toHaveBeenCalledWith('/platform/custom-reports/r1/run', { parameters: { filter: 'active' } });
+      expect(res).toEqual(result);
+    });
+  });
+
+  // ============================================================================
+  // PLATFORM DASHBOARD HELPERS
+  // ============================================================================
+
+  describe('fetchPlatformDashboardMetrics', () => {
+    it('should get dashboard metrics', async () => {
+      mockGet.mockResolvedValue({ data: { totalTenants: 10 } });
+      const res = await fetchPlatformDashboardMetrics();
+      expect(mockGet).toHaveBeenCalledWith('/platform/dashboard/metrics');
+      expect(res.totalTenants).toBe(10);
+    });
+  });
+
+  describe('fetchPlatformDashboardTenants', () => {
+    it('should get dashboard tenants with search', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchPlatformDashboardTenants('query');
+      expect(mockGet).toHaveBeenCalledWith('/platform/dashboard/tenants', {
+        params: { search: 'query' },
+      });
+    });
+  });
+
+  describe('fetchPlatformPaymentIssues', () => {
+    it('should get payment issues', async () => {
+      mockGet.mockResolvedValue({ data: { count: 2, tenants: [] } });
+      const res = await fetchPlatformPaymentIssues();
+      expect(mockGet).toHaveBeenCalledWith('/platform/dashboard/payment-issues');
+      expect(res.count).toBe(2);
+    });
+  });
+
+  // ============================================================================
+  // TENANT DIRECTORY HELPERS
+  // ============================================================================
+
+  describe('fetchTenantDirectoryList', () => {
+    it('should get directory list', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchTenantDirectoryList();
+      expect(mockGet).toHaveBeenCalledWith('/platform/tenants/list');
+    });
+  });
+
+  describe('fetchTenantRegistryList', () => {
+    it('should get registry list', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchTenantRegistryList();
+      expect(mockGet).toHaveBeenCalledWith('/platform/tenants/registry-list');
+    });
+  });
+
+  describe('platformSuspendTenant', () => {
+    it('should suspend tenant (void)', async () => {
+      mockPost.mockResolvedValue({ data: undefined });
+      await platformSuspendTenant('t1');
+      expect(mockPost).toHaveBeenCalledWith('/platform/tenants/t1/suspend');
+    });
+  });
+
+  describe('platformActivateTenant', () => {
+    it('should activate tenant (void)', async () => {
+      mockPost.mockResolvedValue({ data: undefined });
+      await platformActivateTenant('t1');
+      expect(mockPost).toHaveBeenCalledWith('/platform/tenants/t1/activate');
+    });
+  });
+
+  describe('fetchTenantPrincipalUser', () => {
+    it('should get principal user', async () => {
+      mockGet.mockResolvedValue({ data: { id: 'u1', full_name: 'John' } });
+      const res = await fetchTenantPrincipalUser('t1');
+      expect(mockGet).toHaveBeenCalledWith('/platform/tenants/t1/principal-user');
+      expect(res?.full_name).toBe('John');
+    });
+  });
+
+  // ============================================================================
+  // AUDIT LOG HELPERS
+  // ============================================================================
+
+  describe('fetchPlatformAuditLogsFiltered', () => {
+    it('should get filtered audit logs', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchPlatformAuditLogsFiltered({ action: 'login' });
+      expect(mockGet).toHaveBeenCalledWith('/platform/audit-logs/search', {
+        params: { action: 'login' },
+      });
+    });
+  });
+
+  describe('fetchAuditLogUniqueActions', () => {
+    it('should get unique actions', async () => {
+      mockGet.mockResolvedValue({ data: ['create'] });
+      const res = await fetchAuditLogUniqueActions();
+      expect(mockGet).toHaveBeenCalledWith('/platform/audit-logs/actions');
+      expect(res).toEqual(['create']);
+    });
+  });
+
+  describe('fetchAuditLogUniqueEntityTypes', () => {
+    it('should get unique entity types', async () => {
+      mockGet.mockResolvedValue({ data: ['user'] });
+      const res = await fetchAuditLogUniqueEntityTypes();
+      expect(mockGet).toHaveBeenCalledWith('/platform/audit-logs/entity-types');
+      expect(res).toEqual(['user']);
+    });
+  });
+
+  // ============================================================================
+  // PLAN CATALOG
+  // ============================================================================
+
+  describe('fetchPlanCatalog', () => {
+    it('should get plan catalog', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'p1' }] });
+      const res = await fetchPlanCatalog();
+      expect(mockGet).toHaveBeenCalledWith('/platform/plan-catalog');
+      expect(res).toEqual([{ id: 'p1' }]);
+    });
+  });
+
+  describe('fetchPlanFeatures', () => {
+    it('should get plan features', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'f1' }] });
+      const res = await fetchPlanFeatures();
+      expect(mockGet).toHaveBeenCalledWith('/platform/plan-features');
+      expect(res).toEqual([{ id: 'f1' }]);
+    });
+  });
+
+  describe('deletePlanCatalogItem', () => {
+    it('should delete plan', async () => {
+      mockDelete.mockResolvedValue({ data: undefined });
+      await deletePlanCatalogItem('p1');
+      expect(mockDelete).toHaveBeenCalledWith('/platform/plan-catalog/p1');
+    });
+  });
+
+  // ============================================================================
+  // NETWORKS
+  // ============================================================================
+
+  describe('createNetwork', () => {
+    it('should create network', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'n1', name: 'Network 1' } });
+      const res = await createNetwork({ name: 'Network 1' });
+      expect(mockPost).toHaveBeenCalledWith('/platform/networks', { name: 'Network 1' });
+      expect(res.name).toBe('Network 1');
+    });
+  });
+
+  describe('fetchNetworks', () => {
+    it('should get networks', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchNetworks();
+      expect(mockGet).toHaveBeenCalledWith('/platform/networks');
+    });
+  });
+
+  // ============================================================================
+  // MAINTENANCE MODE HELPERS
+  // ============================================================================
+
+  describe('fetchPlatformMaintenanceMode', () => {
+    it('should get maintenance mode', async () => {
+      mockGet.mockResolvedValue({ data: { enabled: false, message: '' } });
+      const res = await fetchPlatformMaintenanceMode();
+      expect(mockGet).toHaveBeenCalledWith('/platform/maintenance-mode');
+      expect(res.enabled).toBe(false);
+    });
+  });
+
+  describe('updatePlatformMaintenanceMode', () => {
+    it('should update maintenance mode', async () => {
+      mockPut.mockResolvedValue({ data: undefined });
+      await updatePlatformMaintenanceMode({ enabled: true });
+      expect(mockPut).toHaveBeenCalledWith('/platform/maintenance-mode', { enabled: true });
+    });
+  });
+
+  // ============================================================================
+  // PLATFORM ADMIN CHECK
+  // ============================================================================
+
+  describe('checkPlatformAdminRole', () => {
+    it('should return true for admin', async () => {
+      mockGet.mockResolvedValue({ data: { isPlatformAdmin: true } });
+      const res = await checkPlatformAdminRole('u1');
+      expect(mockGet).toHaveBeenCalledWith('/platform/check-admin/u1');
+      expect(res).toBe(true);
+    });
+
+    it('should return false on error', async () => {
+      mockGet.mockRejectedValue(new Error('fail'));
+      const res = await checkPlatformAdminRole('u1');
+      expect(res).toBe(false);
+    });
+  });
+
+  // ============================================================================
+  // RATE LIMIT CONFIG HELPERS
+  // ============================================================================
+
+  describe('fetchRateLimitConfigsList', () => {
+    it('should get rate limit configs list', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchRateLimitConfigsList();
+      expect(mockGet).toHaveBeenCalledWith('/platform/rate-limits');
+    });
+  });
+
+  describe('updateRateLimitConfigById', () => {
+    it('should update rate limit by ID', async () => {
+      mockPatch.mockResolvedValue({ data: undefined });
+      await updateRateLimitConfigById('rl1', { max_requests: 300 });
+      expect(mockPatch).toHaveBeenCalledWith('/platform/rate-limits/rl1', { max_requests: 300 });
+    });
+  });
+
+  // ============================================================================
+  // MISC
+  // ============================================================================
+
+  describe('fetchAllPlans', () => {
+    it('should get all plans', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchAllPlans();
+      expect(mockGet).toHaveBeenCalledWith('/platform/plans');
+    });
+  });
+
+  describe('fetchTenantsWithPlans', () => {
+    it('should get tenants with plans', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchTenantsWithPlans();
+      expect(mockGet).toHaveBeenCalledWith('/platform/tenants?include=plan');
+    });
+  });
+});

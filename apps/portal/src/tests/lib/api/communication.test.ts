@@ -1,0 +1,905 @@
+/**
+ * Tests for communication.ts API service layer
+ *
+ * Mocks backendApi and tests each exported function.
+ */
+
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: {
+    get: vi.fn(),
+    post: vi.fn(),
+    patch: vi.fn(),
+    delete: vi.fn(),
+  },
+}));
+
+import { backendApi } from '@/lib/api/backendApi';
+import {
+  sendMessage,
+  fetchInbox,
+  fetchSentMessages,
+  markMessageRead,
+  deleteMessage,
+  createAnnouncement,
+  fetchAnnouncements,
+  updateAnnouncement,
+  deleteAnnouncement,
+  fetchNotifications,
+  markNotificationRead,
+  markAllNotificationsRead,
+  createNotification,
+  getUnreadNotificationCount,
+  fetchCommunicationSettings,
+  updateCommunicationSettings,
+  fetchCommunicationPermissions,
+  updateCommunicationPermission,
+  fetchAllowedRecipients,
+  fetchMessageApprovals,
+  approveOrRejectMessage,
+  fetchBroadcastLogs,
+  createBroadcastLog,
+  updateBroadcastLog,
+  getDeliveryStatus,
+  updateDeliveryTracking,
+  setupDefaultTemplates,
+  sendWhatsAppMessage,
+  fetchWebhookEndpoints,
+  createWebhookEndpoint,
+  updateWebhookEndpoint,
+  deleteWebhookEndpoint,
+  fetchWebhookDeliveries,
+  retryWebhookDelivery,
+  checkMpesaConfigured,
+  checkSmsConfigured,
+  checkWhatsappConfigured,
+  checkAirtelConfigured,
+  checkMtnConfigured,
+  fetchBroadcastRecipientCounts,
+  fetchAutomationWorkflows,
+  createAutomationWorkflow,
+  updateAutomationWorkflow,
+  toggleAutomationWorkflow,
+  deleteAutomationWorkflow,
+  fetchWorkflowExecutions,
+  fetchTenantCommunications,
+  createCommunicationDraft,
+  fetchCommunicationRecipients,
+  addCommunicationRecipients,
+  sendCommunicationById,
+  fetchUnreadParentMessages,
+  fetchStudentAnnouncements,
+  sendBroadcastByRecipientType,
+  fetchBroadcastLogById,
+  fetchMessageDeliveryRecipients,
+  retryFailedDelivery,
+  fetchClassEnrollmentIds,
+  fetchDepartmentStaffIds,
+  fetchProfilePhoneNumbers,
+  createBulkNotificationRecords,
+  updateNotificationStatuses,
+  fetchAllRecipients,
+  fetchMessageStats,
+  fetchTenantInstitutionLevel,
+  fetchSandboxSettings,
+  updateSandboxMode,
+  fetchStudentCommunicationMessages,
+  sendParentToSchoolMessage,
+} from '@/lib/api/communication';
+
+const mockGet = vi.mocked(backendApi.get);
+const mockPost = vi.mocked(backendApi.post);
+const mockPatch = vi.mocked(backendApi.patch);
+const mockDelete = vi.mocked(backendApi.delete);
+
+describe('Communication API', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  // ============================================================================
+  // MESSAGING
+  // ============================================================================
+
+  describe('sendMessage', () => {
+    it('should post to /communication/messages', async () => {
+      const result = { message: { id: 'm1' }, recipients: [] };
+      mockPost.mockResolvedValue({ data: result });
+      const input = { recipient_ids: ['u1'], subject: 'Hi', body: 'Hello' };
+      const res = await sendMessage(input);
+      expect(mockPost).toHaveBeenCalledWith('/communication/messages', input);
+      expect(res).toEqual(result);
+    });
+  });
+
+  describe('fetchInbox', () => {
+    it('should get inbox with userId and limit', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'm1' }] });
+      const res = await fetchInbox('user1', 25);
+      expect(mockGet).toHaveBeenCalledWith('/communication/messages/inbox', {
+        params: { userId: 'user1', limit: 25 },
+      });
+      expect(res).toEqual([{ id: 'm1' }]);
+    });
+
+    it('should use default limit of 50', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchInbox('user1');
+      expect(mockGet).toHaveBeenCalledWith('/communication/messages/inbox', {
+        params: { userId: 'user1', limit: 50 },
+      });
+    });
+  });
+
+  describe('fetchSentMessages', () => {
+    it('should get sent messages', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 's1' }] });
+      const res = await fetchSentMessages('user1', 10);
+      expect(mockGet).toHaveBeenCalledWith('/communication/messages/sent', {
+        params: { userId: 'user1', limit: 10 },
+      });
+      expect(res).toEqual([{ id: 's1' }]);
+    });
+  });
+
+  describe('markMessageRead', () => {
+    it('should post to mark message read', async () => {
+      mockPost.mockResolvedValue({ data: undefined });
+      await markMessageRead('rec1');
+      expect(mockPost).toHaveBeenCalledWith('/communication/messages/rec1/read');
+    });
+  });
+
+  describe('deleteMessage', () => {
+    it('should delete a message', async () => {
+      mockDelete.mockResolvedValue({ data: undefined });
+      await deleteMessage('rec1');
+      expect(mockDelete).toHaveBeenCalledWith('/communication/messages/rec1');
+    });
+  });
+
+  // ============================================================================
+  // ANNOUNCEMENTS
+  // ============================================================================
+
+  describe('createAnnouncement', () => {
+    it('should post announcement data', async () => {
+      const announcement = { id: 'a1', title: 'Test' };
+      mockPost.mockResolvedValue({ data: announcement });
+      const input = { title: 'Test', content: 'Body', target_audience: 'all' as const };
+      const res = await createAnnouncement(input);
+      expect(mockPost).toHaveBeenCalledWith('/communication/announcements', input);
+      expect(res).toEqual(announcement);
+    });
+  });
+
+  describe('fetchAnnouncements', () => {
+    it('should get announcements with params', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchAnnouncements({ targetAudience: ['all', 'all_staff'], isPublished: true, limit: 10 });
+      expect(mockGet).toHaveBeenCalledWith('/communication/announcements', {
+        params: { targetAudience: 'all,all_staff', isPublished: true, limit: 10 },
+      });
+    });
+
+    it('should handle empty params', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchAnnouncements();
+      expect(mockGet).toHaveBeenCalledWith('/communication/announcements', {
+        params: { targetAudience: undefined, isPublished: undefined, limit: undefined },
+      });
+    });
+  });
+
+  describe('updateAnnouncement', () => {
+    it('should patch announcement', async () => {
+      mockPatch.mockResolvedValue({ data: { id: 'a1', title: 'Updated' } });
+      const res = await updateAnnouncement('a1', { title: 'Updated' });
+      expect(mockPatch).toHaveBeenCalledWith('/communication/announcements/a1', { title: 'Updated' });
+      expect(res.title).toBe('Updated');
+    });
+  });
+
+  describe('deleteAnnouncement', () => {
+    it('should delete announcement', async () => {
+      mockDelete.mockResolvedValue({ data: undefined });
+      await deleteAnnouncement('a1');
+      expect(mockDelete).toHaveBeenCalledWith('/communication/announcements/a1');
+    });
+  });
+
+  // ============================================================================
+  // NOTIFICATIONS
+  // ============================================================================
+
+  describe('fetchNotifications', () => {
+    it('should get notifications with defaults', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchNotifications('u1');
+      expect(mockGet).toHaveBeenCalledWith('/communication/notifications', {
+        params: { userId: 'u1', limit: 50 },
+      });
+    });
+  });
+
+  describe('markNotificationRead', () => {
+    it('should post to mark notification read', async () => {
+      mockPost.mockResolvedValue({ data: undefined });
+      await markNotificationRead('n1');
+      expect(mockPost).toHaveBeenCalledWith('/communication/notifications/n1/read');
+    });
+  });
+
+  describe('markAllNotificationsRead', () => {
+    it('should post to mark all read', async () => {
+      mockPost.mockResolvedValue({ data: undefined });
+      await markAllNotificationsRead('u1');
+      expect(mockPost).toHaveBeenCalledWith('/communication/notifications/read-all', { userId: 'u1' });
+    });
+  });
+
+  describe('createNotification', () => {
+    it('should post notification', async () => {
+      const notification = { id: 'n1', user_id: 'u1', title: 'Test', message: 'Msg', type: 'info' as const, created_at: '' };
+      mockPost.mockResolvedValue({ data: notification });
+      const input = { user_id: 'u1', title: 'Test', message: 'Msg', type: 'info' as const };
+      const res = await createNotification(input);
+      expect(mockPost).toHaveBeenCalledWith('/communication/notifications', input);
+      expect(res).toEqual(notification);
+    });
+  });
+
+  describe('getUnreadNotificationCount', () => {
+    it('should return count', async () => {
+      mockGet.mockResolvedValue({ data: { count: 5 } });
+      const res = await getUnreadNotificationCount('u1');
+      expect(mockGet).toHaveBeenCalledWith('/communication/notifications/unread-count', {
+        params: { userId: 'u1' },
+      });
+      expect(res).toBe(5);
+    });
+  });
+
+  // ============================================================================
+  // COMMUNICATION SETTINGS & PERMISSIONS
+  // ============================================================================
+
+  describe('fetchCommunicationSettings', () => {
+    it('should get communication settings', async () => {
+      const settings = { id: 's1', sms_enabled: true };
+      mockGet.mockResolvedValue({ data: settings });
+      const res = await fetchCommunicationSettings();
+      expect(mockGet).toHaveBeenCalledWith('/communication/settings');
+      expect(res).toEqual(settings);
+    });
+  });
+
+  describe('updateCommunicationSettings', () => {
+    it('should post updated settings', async () => {
+      const settings = { id: 's1', sms_enabled: false };
+      mockPost.mockResolvedValue({ data: settings });
+      const res = await updateCommunicationSettings('t1', { sms_enabled: false });
+      expect(mockPost).toHaveBeenCalledWith('/communication/settings', { sms_enabled: false });
+      expect(res).toEqual(settings);
+    });
+  });
+
+  describe('fetchCommunicationPermissions', () => {
+    it('should get permissions list', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'p1' }] });
+      const res = await fetchCommunicationPermissions();
+      expect(mockGet).toHaveBeenCalledWith('/communication/permissions');
+      expect(res).toEqual([{ id: 'p1' }]);
+    });
+  });
+
+  describe('updateCommunicationPermission', () => {
+    it('should post permission update', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'p1' } });
+      const res = await updateCommunicationPermission('t1', 'teacher', 'sms', { can_send: true });
+      expect(mockPost).toHaveBeenCalledWith('/communication/permissions', {
+        role: 'teacher', channel: 'sms', can_send: true,
+      });
+      expect(res).toEqual({ id: 'p1' });
+    });
+  });
+
+  describe('fetchAllowedRecipients', () => {
+    it('should get allowed recipients', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'r1' }] });
+      const res = await fetchAllowedRecipients('u1');
+      expect(mockGet).toHaveBeenCalledWith('/communication/allowed-recipients', {
+        params: { userId: 'u1' },
+      });
+      expect(res).toEqual([{ id: 'r1' }]);
+    });
+  });
+
+  // ============================================================================
+  // MESSAGE APPROVALS
+  // ============================================================================
+
+  describe('fetchMessageApprovals', () => {
+    it('should get approvals', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'ap1' }] });
+      const res = await fetchMessageApprovals();
+      expect(mockGet).toHaveBeenCalledWith('/communication/approvals');
+      expect(res).toEqual([{ id: 'ap1' }]);
+    });
+  });
+
+  describe('approveOrRejectMessage', () => {
+    it('should post approval review', async () => {
+      mockPost.mockResolvedValue({ data: { status: 'approved' } });
+      const res = await approveOrRejectMessage('ap1', 'approved');
+      expect(mockPost).toHaveBeenCalledWith('/communication/approvals/ap1/review', {
+        status: 'approved', rejectionReason: undefined,
+      });
+      expect(res).toEqual({ status: 'approved' });
+    });
+
+    it('should post rejection with reason', async () => {
+      mockPost.mockResolvedValue({ data: { status: 'rejected' } });
+      await approveOrRejectMessage('ap1', 'rejected', 'Inappropriate');
+      expect(mockPost).toHaveBeenCalledWith('/communication/approvals/ap1/review', {
+        status: 'rejected', rejectionReason: 'Inappropriate',
+      });
+    });
+  });
+
+  // ============================================================================
+  // BROADCAST LOGS
+  // ============================================================================
+
+  describe('fetchBroadcastLogs', () => {
+    it('should get broadcast logs', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'b1' }] });
+      const res = await fetchBroadcastLogs();
+      expect(mockGet).toHaveBeenCalledWith('/communication/broadcasts');
+      expect(res).toEqual([{ id: 'b1' }]);
+    });
+  });
+
+  describe('createBroadcastLog', () => {
+    it('should post broadcast data', async () => {
+      const broadcastData = {
+        broadcastType: 'single_tenant',
+        subject: 'Test',
+        content: 'Body',
+        channels: ['sms'],
+        recipientCount: 100,
+      };
+      mockPost.mockResolvedValue({ data: { id: 'b1' } });
+      const res = await createBroadcastLog(broadcastData);
+      expect(mockPost).toHaveBeenCalledWith('/communication/broadcasts', broadcastData);
+      expect(res).toEqual({ id: 'b1' });
+    });
+  });
+
+  describe('updateBroadcastLog', () => {
+    it('should patch broadcast log', async () => {
+      mockPatch.mockResolvedValue({ data: undefined });
+      await updateBroadcastLog('b1', 't1', { sentCount: 50, deliveredCount: 45 });
+      expect(mockPatch).toHaveBeenCalledWith('/communication/broadcasts/b1', {
+        sentCount: 50, deliveredCount: 45,
+      });
+    });
+  });
+
+  // ============================================================================
+  // DELIVERY TRACKING
+  // ============================================================================
+
+  describe('getDeliveryStatus', () => {
+    it('should get delivery status', async () => {
+      const status = { id: 'd1', messageId: 'm1', channel: 'sms', status: 'delivered' };
+      mockGet.mockResolvedValue({ data: status });
+      const res = await getDeliveryStatus('m1');
+      expect(mockGet).toHaveBeenCalledWith('/communication/delivery/m1');
+      expect(res).toEqual(status);
+    });
+  });
+
+  describe('updateDeliveryTracking', () => {
+    it('should post delivery update', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'd1' } });
+      const res = await updateDeliveryTracking({ messageId: 'm1', status: 'delivered' });
+      expect(mockPost).toHaveBeenCalledWith('/communication/delivery/track', {
+        messageId: 'm1', status: 'delivered',
+      });
+      expect(res).toEqual({ id: 'd1' });
+    });
+  });
+
+  // ============================================================================
+  // TEMPLATES
+  // ============================================================================
+
+  describe('setupDefaultTemplates', () => {
+    it('should post templates', async () => {
+      const input = { templates: [{ name: 'Welcome', category: 'onboarding', body: 'Hello', channel: ['sms'], variables: ['name'] }] };
+      mockPost.mockResolvedValue({ data: { success: true } });
+      const res = await setupDefaultTemplates(input);
+      expect(mockPost).toHaveBeenCalledWith('/communication/templates/defaults', input);
+      expect(res).toEqual({ success: true });
+    });
+  });
+
+  // ============================================================================
+  // WHATSAPP
+  // ============================================================================
+
+  describe('sendWhatsAppMessage', () => {
+    it('should post whatsapp message', async () => {
+      const params = { tenant_id: 't1', to: '+254700000000', message: 'Hello' };
+      mockPost.mockResolvedValue({ data: { id: 'w1' } });
+      const res = await sendWhatsAppMessage(params);
+      expect(mockPost).toHaveBeenCalledWith('/communication/whatsapp/send', params);
+      expect(res).toEqual({ id: 'w1' });
+    });
+  });
+
+  // ============================================================================
+  // WEBHOOK ENDPOINTS
+  // ============================================================================
+
+  describe('fetchWebhookEndpoints', () => {
+    it('should get webhook endpoints', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'wh1' }] });
+      const res = await fetchWebhookEndpoints();
+      expect(mockGet).toHaveBeenCalledWith('/communication/webhooks');
+      expect(res).toEqual([{ id: 'wh1' }]);
+    });
+  });
+
+  describe('createWebhookEndpoint', () => {
+    it('should post webhook', async () => {
+      const params = { name: 'Hook1', url: 'https://example.com', events: ['message.sent'], secret: 'sec' };
+      mockPost.mockResolvedValue({ data: { id: 'wh1', ...params } });
+      const res = await createWebhookEndpoint(params);
+      expect(mockPost).toHaveBeenCalledWith('/communication/webhooks', params);
+      expect(res.id).toBe('wh1');
+    });
+  });
+
+  describe('updateWebhookEndpoint', () => {
+    it('should patch webhook', async () => {
+      mockPatch.mockResolvedValue({ data: { id: 'wh1', name: 'Updated' } });
+      const res = await updateWebhookEndpoint('wh1', { name: 'Updated' });
+      expect(mockPatch).toHaveBeenCalledWith('/communication/webhooks/wh1', { name: 'Updated' });
+      expect(res.name).toBe('Updated');
+    });
+  });
+
+  describe('deleteWebhookEndpoint', () => {
+    it('should delete webhook', async () => {
+      mockDelete.mockResolvedValue({ data: undefined });
+      await deleteWebhookEndpoint('wh1');
+      expect(mockDelete).toHaveBeenCalledWith('/communication/webhooks/wh1');
+    });
+  });
+
+  describe('fetchWebhookDeliveries', () => {
+    it('should get deliveries for webhook', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'wd1' }] });
+      const res = await fetchWebhookDeliveries('wh1', 25);
+      expect(mockGet).toHaveBeenCalledWith('/communication/webhooks/wh1/deliveries', { params: { limit: 25 } });
+      expect(res).toEqual([{ id: 'wd1' }]);
+    });
+  });
+
+  describe('retryWebhookDelivery', () => {
+    it('should retry delivery', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'wd1', status: 'retrying' } });
+      const res = await retryWebhookDelivery('wd1');
+      expect(mockPost).toHaveBeenCalledWith('/communication/webhooks/deliveries/wd1/retry');
+      expect(res.status).toBe('retrying');
+    });
+  });
+
+  // ============================================================================
+  // INTEGRATION STATUS CHECKS
+  // ============================================================================
+
+  describe('checkMpesaConfigured', () => {
+    it('should return true when configured', async () => {
+      mockGet.mockResolvedValue({ data: { configured: true } });
+      const res = await checkMpesaConfigured();
+      expect(res).toBe(true);
+    });
+
+    it('should return false when not configured', async () => {
+      mockGet.mockResolvedValue({ data: { configured: false } });
+      const res = await checkMpesaConfigured();
+      expect(res).toBe(false);
+    });
+
+    it('should return false on error', async () => {
+      mockGet.mockRejectedValue(new Error('Network'));
+      const res = await checkMpesaConfigured();
+      expect(res).toBe(false);
+    });
+
+    it('should return false when data is null', async () => {
+      mockGet.mockResolvedValue({ data: null });
+      const res = await checkMpesaConfigured();
+      expect(res).toBe(false);
+    });
+  });
+
+  describe('checkSmsConfigured', () => {
+    it('should return configured status', async () => {
+      mockGet.mockResolvedValue({ data: { configured: true } });
+      expect(await checkSmsConfigured()).toBe(true);
+    });
+
+    it('should return false on error', async () => {
+      mockGet.mockRejectedValue(new Error('fail'));
+      expect(await checkSmsConfigured()).toBe(false);
+    });
+  });
+
+  describe('checkWhatsappConfigured', () => {
+    it('should return configured status', async () => {
+      mockGet.mockResolvedValue({ data: { configured: true } });
+      expect(await checkWhatsappConfigured()).toBe(true);
+    });
+
+    it('should return false on error', async () => {
+      mockGet.mockRejectedValue(new Error('fail'));
+      expect(await checkWhatsappConfigured()).toBe(false);
+    });
+  });
+
+  describe('checkAirtelConfigured', () => {
+    it('should return configured status', async () => {
+      mockGet.mockResolvedValue({ data: { configured: true } });
+      expect(await checkAirtelConfigured()).toBe(true);
+    });
+
+    it('should return false on error', async () => {
+      mockGet.mockRejectedValue(new Error('fail'));
+      expect(await checkAirtelConfigured()).toBe(false);
+    });
+  });
+
+  describe('checkMtnConfigured', () => {
+    it('should return configured status', async () => {
+      mockGet.mockResolvedValue({ data: { configured: true } });
+      expect(await checkMtnConfigured()).toBe(true);
+    });
+
+    it('should return false on error', async () => {
+      mockGet.mockRejectedValue(new Error('fail'));
+      expect(await checkMtnConfigured()).toBe(false);
+    });
+  });
+
+  // ============================================================================
+  // BROADCAST RECIPIENT COUNTS
+  // ============================================================================
+
+  describe('fetchBroadcastRecipientCounts', () => {
+    it('should get recipient counts', async () => {
+      const counts = { all: 100, all_parents: 50, all_staff: 30, all_students: 20 };
+      mockGet.mockResolvedValue({ data: counts });
+      const res = await fetchBroadcastRecipientCounts();
+      expect(mockGet).toHaveBeenCalledWith('/communication/broadcast/recipient-counts');
+      expect(res).toEqual(counts);
+    });
+  });
+
+  // ============================================================================
+  // AUTOMATION WORKFLOWS
+  // ============================================================================
+
+  describe('fetchAutomationWorkflows', () => {
+    it('should get workflows', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'wf1' }] });
+      const res = await fetchAutomationWorkflows();
+      expect(mockGet).toHaveBeenCalledWith('/communication/workflows');
+      expect(res).toEqual([{ id: 'wf1' }]);
+    });
+  });
+
+  describe('createAutomationWorkflow', () => {
+    it('should post workflow', async () => {
+      const workflow = { name: 'Test', trigger_type: 'event' as const, trigger_config: {}, actions: [], is_enabled: true };
+      mockPost.mockResolvedValue({ data: { id: 'wf1', ...workflow } });
+      const res = await createAutomationWorkflow(workflow);
+      expect(mockPost).toHaveBeenCalledWith('/communication/workflows', workflow);
+      expect(res.id).toBe('wf1');
+    });
+  });
+
+  describe('updateAutomationWorkflow', () => {
+    it('should patch workflow', async () => {
+      mockPatch.mockResolvedValue({ data: { id: 'wf1', name: 'Updated' } });
+      const res = await updateAutomationWorkflow('wf1', { name: 'Updated' });
+      expect(mockPatch).toHaveBeenCalledWith('/communication/workflows/wf1', { name: 'Updated' });
+      expect(res.name).toBe('Updated');
+    });
+  });
+
+  describe('toggleAutomationWorkflow', () => {
+    it('should toggle workflow', async () => {
+      mockPost.mockResolvedValue({ data: undefined });
+      await toggleAutomationWorkflow('wf1', false);
+      expect(mockPost).toHaveBeenCalledWith('/communication/workflows/wf1/toggle', { enabled: false });
+    });
+  });
+
+  describe('deleteAutomationWorkflow', () => {
+    it('should delete workflow', async () => {
+      mockDelete.mockResolvedValue({ data: undefined });
+      await deleteAutomationWorkflow('wf1');
+      expect(mockDelete).toHaveBeenCalledWith('/communication/workflows/wf1');
+    });
+  });
+
+  describe('fetchWorkflowExecutions', () => {
+    it('should get executions with limit', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'ex1' }] });
+      const res = await fetchWorkflowExecutions('wf1', 10);
+      expect(mockGet).toHaveBeenCalledWith('/communication/workflows/wf1/executions', { params: { limit: 10 } });
+      expect(res).toEqual([{ id: 'ex1' }]);
+    });
+  });
+
+  // ============================================================================
+  // EXTENDED COMMUNICATION METHODS
+  // ============================================================================
+
+  describe('fetchTenantCommunications', () => {
+    it('should get tenant communications', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'c1' }] });
+      const res = await fetchTenantCommunications('t1', 10);
+      expect(mockGet).toHaveBeenCalledWith('/communications', {
+        params: { tenantId: 't1', limit: 10 },
+      });
+      expect(res).toEqual([{ id: 'c1' }]);
+    });
+  });
+
+  describe('createCommunicationDraft', () => {
+    it('should post draft', async () => {
+      const payload = { type: 'sms', body: 'Hello' };
+      mockPost.mockResolvedValue({ data: { id: 'd1' } });
+      const res = await createCommunicationDraft(payload);
+      expect(mockPost).toHaveBeenCalledWith('/communications', payload);
+      expect(res).toEqual({ id: 'd1' });
+    });
+  });
+
+  describe('fetchCommunicationRecipients', () => {
+    it('should get recipients by type', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'r1' }] });
+      const res = await fetchCommunicationRecipients('students', 's1');
+      expect(mockGet).toHaveBeenCalledWith('/communications/recipients/students', {
+        params: { schoolId: 's1' },
+      });
+      expect(res).toEqual([{ id: 'r1' }]);
+    });
+  });
+
+  describe('addCommunicationRecipients', () => {
+    it('should post recipients', async () => {
+      const payload = {
+        communicationId: 'c1',
+        recipients: [{ recipient_id: 'r1', recipient_type: 'student' as const }],
+      };
+      mockPost.mockResolvedValue({ data: { success: true } });
+      const res = await addCommunicationRecipients(payload);
+      expect(mockPost).toHaveBeenCalledWith('/communications/recipients', payload);
+      expect(res).toEqual({ success: true });
+    });
+  });
+
+  describe('sendCommunicationById', () => {
+    it('should send communication', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'c1' } });
+      const res = await sendCommunicationById('c1');
+      expect(mockPost).toHaveBeenCalledWith('/communications/c1/send');
+      expect(res).toEqual({ id: 'c1' });
+    });
+  });
+
+  describe('fetchUnreadParentMessages', () => {
+    it('should get unread messages', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'm1' }] });
+      const res = await fetchUnreadParentMessages('p1');
+      expect(mockGet).toHaveBeenCalledWith('/communications/messages/unread', {
+        params: { parentProfileId: 'p1' },
+      });
+      expect(res).toEqual([{ id: 'm1' }]);
+    });
+  });
+
+  describe('fetchStudentAnnouncements', () => {
+    it('should get student announcements', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'a1' }] });
+      const res = await fetchStudentAnnouncements('st1');
+      expect(mockGet).toHaveBeenCalledWith('/communications/announcements/student', {
+        params: { studentId: 'st1' },
+      });
+      expect(res).toEqual([{ id: 'a1' }]);
+    });
+  });
+
+  describe('sendBroadcastByRecipientType', () => {
+    it('should send broadcast', async () => {
+      const input = { subject: 'Test', body: 'Body', recipientType: 'all_parents' };
+      mockPost.mockResolvedValue({ data: { message: {}, recipientCount: 50 } });
+      const res = await sendBroadcastByRecipientType(input);
+      expect(mockPost).toHaveBeenCalledWith('/communication/messages/broadcast', input);
+      expect(res.recipientCount).toBe(50);
+    });
+  });
+
+  // ============================================================================
+  // DELIVERY TRACKING EXTENDED
+  // ============================================================================
+
+  describe('fetchBroadcastLogById', () => {
+    it('should get broadcast log by ID', async () => {
+      mockGet.mockResolvedValue({ data: { id: 'b1' } });
+      const res = await fetchBroadcastLogById('b1');
+      expect(mockGet).toHaveBeenCalledWith('/communication/broadcasts/b1');
+      expect(res).toEqual({ id: 'b1' });
+    });
+  });
+
+  describe('fetchMessageDeliveryRecipients', () => {
+    it('should get delivery recipients', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'r1' }] });
+      const res = await fetchMessageDeliveryRecipients('m1', 'sms');
+      expect(mockGet).toHaveBeenCalledWith('/communication/delivery/m1/recipients', {
+        params: { channel: 'sms' },
+      });
+      expect(res).toEqual([{ id: 'r1' }]);
+    });
+  });
+
+  describe('retryFailedDelivery', () => {
+    it('should retry delivery', async () => {
+      mockPost.mockResolvedValue({ data: undefined });
+      await retryFailedDelivery('n1');
+      expect(mockPost).toHaveBeenCalledWith('/communication/delivery/n1/retry');
+    });
+  });
+
+  // ============================================================================
+  // RECIPIENT RESOLUTION
+  // ============================================================================
+
+  describe('fetchClassEnrollmentIds', () => {
+    it('should get class enrollment IDs', async () => {
+      mockGet.mockResolvedValue({ data: ['s1', 's2'] });
+      const res = await fetchClassEnrollmentIds('c1');
+      expect(mockGet).toHaveBeenCalledWith('/communication/recipients/class/c1');
+      expect(res).toEqual(['s1', 's2']);
+    });
+  });
+
+  describe('fetchDepartmentStaffIds', () => {
+    it('should get department staff IDs', async () => {
+      mockGet.mockResolvedValue({ data: ['st1'] });
+      const res = await fetchDepartmentStaffIds('d1');
+      expect(mockGet).toHaveBeenCalledWith('/communication/recipients/department/d1');
+      expect(res).toEqual(['st1']);
+    });
+  });
+
+  describe('fetchProfilePhoneNumbers', () => {
+    it('should get phone numbers', async () => {
+      mockPost.mockResolvedValue({ data: [{ id: 'p1', phone: '+254700000' }] });
+      const res = await fetchProfilePhoneNumbers(['p1']);
+      expect(mockPost).toHaveBeenCalledWith('/communication/recipients/phones', { profileIds: ['p1'] });
+      expect(res).toEqual([{ id: 'p1', phone: '+254700000' }]);
+    });
+  });
+
+  describe('createBulkNotificationRecords', () => {
+    it('should create bulk notifications', async () => {
+      mockPost.mockResolvedValue({ data: [{ id: 'n1' }] });
+      const res = await createBulkNotificationRecords([{ type: 'sms' }]);
+      expect(mockPost).toHaveBeenCalledWith('/communication/notifications/bulk', {
+        notifications: [{ type: 'sms' }],
+      });
+      expect(res).toEqual([{ id: 'n1' }]);
+    });
+  });
+
+  describe('updateNotificationStatuses', () => {
+    it('should update statuses', async () => {
+      mockPost.mockResolvedValue({ data: undefined });
+      await updateNotificationStatuses(['n1', 'n2'], { status: 'delivered' });
+      expect(mockPost).toHaveBeenCalledWith('/communication/notifications/update-statuses', {
+        ids: ['n1', 'n2'], statusData: { status: 'delivered' },
+      });
+    });
+  });
+
+  // ============================================================================
+  // RECIPIENTS LIST
+  // ============================================================================
+
+  describe('fetchAllRecipients', () => {
+    it('should get all recipients', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'r1' }] });
+      const res = await fetchAllRecipients('student');
+      expect(mockGet).toHaveBeenCalledWith('/communication/recipients', {
+        params: { filterType: 'student' },
+      });
+      expect(res).toEqual([{ id: 'r1' }]);
+    });
+  });
+
+  // ============================================================================
+  // MESSAGE STATS
+  // ============================================================================
+
+  describe('fetchMessageStats', () => {
+    it('should get message stats', async () => {
+      const stats = { sent: 10, received: 20, unread: 5, total: 30 };
+      mockGet.mockResolvedValue({ data: stats });
+      const res = await fetchMessageStats();
+      expect(mockGet).toHaveBeenCalledWith('/communication/messages/stats');
+      expect(res).toEqual(stats);
+    });
+  });
+
+  // ============================================================================
+  // TENANT SETTINGS HELPERS
+  // ============================================================================
+
+  describe('fetchTenantInstitutionLevel', () => {
+    it('should return institution level', async () => {
+      mockGet.mockResolvedValue({ data: { institution_level: 'secondary' } });
+      const res = await fetchTenantInstitutionLevel();
+      expect(res).toBe('secondary');
+    });
+  });
+
+  describe('fetchSandboxSettings', () => {
+    it('should get sandbox settings', async () => {
+      const settings = { communication_sandbox_mode: true, sandbox_approved_by: null, sandbox_approved_at: null };
+      mockGet.mockResolvedValue({ data: settings });
+      const res = await fetchSandboxSettings();
+      expect(mockGet).toHaveBeenCalledWith('/communication/sandbox');
+      expect(res).toEqual(settings);
+    });
+  });
+
+  describe('updateSandboxMode', () => {
+    it('should update sandbox mode', async () => {
+      mockPost.mockResolvedValue({ data: undefined });
+      await updateSandboxMode(true);
+      expect(mockPost).toHaveBeenCalledWith('/communication/sandbox', { enabled: true });
+    });
+  });
+
+  // ============================================================================
+  // PARENT COMMUNICATION CENTER
+  // ============================================================================
+
+  describe('fetchStudentCommunicationMessages', () => {
+    it('should get student messages', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'm1' }] });
+      const res = await fetchStudentCommunicationMessages('st1');
+      expect(mockGet).toHaveBeenCalledWith('/communication/messages/student/st1');
+      expect(res).toEqual([{ id: 'm1' }]);
+    });
+  });
+
+  describe('sendParentToSchoolMessage', () => {
+    it('should send parent message', async () => {
+      mockPost.mockResolvedValue({ data: undefined });
+      await sendParentToSchoolMessage('st1', 'Hello teacher');
+      expect(mockPost).toHaveBeenCalledWith('/communication/messages/parent-to-school', {
+        studentId: 'st1', body: 'Hello teacher',
+      });
+    });
+  });
+});

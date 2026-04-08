@@ -1,0 +1,303 @@
+/**
+ * Tests for enrollments.ts API service layer
+ *
+ * Mocks backendApi and tests each exported function.
+ */
+
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: {
+    get: vi.fn(),
+    post: vi.fn(),
+    patch: vi.fn(),
+    delete: vi.fn(),
+  },
+}));
+
+import { backendApi } from '@/lib/api/backendApi';
+import {
+  fetchEnrollments,
+  fetchEnrollmentsByStudent,
+  fetchClassEnrollments,
+  fetchStudentEnrollmentsWithDetails,
+  fetchClassEnrollmentsWithDetails,
+  fetchClassEnrollmentStats,
+  createEnrollment,
+  bulkEnroll,
+  withdrawEnrollment,
+  transferEnrollment,
+  promoteEnrollments,
+  getEnrollmentStats,
+  bulkEnrollWithAuth,
+  bulkPromoteWithAuth,
+  checkExistingEnrollment,
+  getClassCapacity,
+  getActiveEnrollmentCount,
+  createEnrollmentWithTenant,
+  getEnrollmentById,
+  updateEnrollmentById,
+  completeEnrollment,
+  createTransferEnrollment,
+  deleteEnrollmentById,
+  bulkEnrollStudents,
+  batchEnrollStudents,
+  batchPromoteStudents,
+  batchWithdrawStudents,
+  fetchSchoolIdByTenant,
+  fetchBatchOperations,
+  createBatchOperation,
+  cancelBatchOperation,
+} from '@/lib/api/enrollments';
+
+const mockGet = vi.mocked(backendApi.get);
+const mockPost = vi.mocked(backendApi.post);
+const mockPatch = vi.mocked(backendApi.patch);
+const mockDelete = vi.mocked(backendApi.delete);
+
+describe('enrollments API', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  // ========== Fetch Functions ==========
+
+  it('fetchEnrollments passes filters', async () => {
+    mockGet.mockResolvedValueOnce({ data: [{ id: 'e1' }] } as any);
+    const result = await fetchEnrollments({ status: 'active' });
+    expect(mockGet).toHaveBeenCalledWith('/enrollments', { params: { status: 'active' } });
+    expect(result).toEqual([{ id: 'e1' }]);
+  });
+
+  it('fetchEnrollmentsByStudent calls correct endpoint', async () => {
+    mockGet.mockResolvedValueOnce({ data: [] } as any);
+    await fetchEnrollmentsByStudent('s1');
+    expect(mockGet).toHaveBeenCalledWith('/enrollments/student/s1');
+  });
+
+  it('fetchClassEnrollments defaults status to active', async () => {
+    mockGet.mockResolvedValueOnce({ data: [] } as any);
+    await fetchClassEnrollments('cs1');
+    expect(mockGet).toHaveBeenCalledWith('/enrollments/class/cs1', { params: { status: 'active' } });
+  });
+
+  it('fetchStudentEnrollmentsWithDetails calls detailed endpoint', async () => {
+    mockGet.mockResolvedValueOnce({ data: [{ id: 'e1' }] } as any);
+    const result = await fetchStudentEnrollmentsWithDetails('s1');
+    expect(mockGet).toHaveBeenCalledWith('/enrollments/student/s1/detailed');
+    expect(result).toEqual([{ id: 'e1' }]);
+  });
+
+  it('fetchClassEnrollmentsWithDetails defaults to enrolled', async () => {
+    mockGet.mockResolvedValueOnce({ data: [] } as any);
+    await fetchClassEnrollmentsWithDetails('cs1', 't1');
+    expect(mockGet).toHaveBeenCalledWith('/enrollments/class/cs1/detailed', { params: { status: 'enrolled' } });
+  });
+
+  it('fetchClassEnrollmentStats returns stats', async () => {
+    const stats = { total: 30, active: 25, pending: 3, withdrawn: 2 };
+    mockGet.mockResolvedValueOnce({ data: stats } as any);
+    const result = await fetchClassEnrollmentStats('cs1');
+    expect(result).toEqual(stats);
+  });
+
+  // ========== Mutation Functions ==========
+
+  it('createEnrollment posts data', async () => {
+    const input = { student_id: 's1', class_section_id: 'cs1', grade_level_id: 'g1', academic_year_id: 'ay1' };
+    mockPost.mockResolvedValueOnce({ data: { id: 'e1', ...input } } as any);
+    const result = await createEnrollment(input);
+    expect(mockPost).toHaveBeenCalledWith('/enrollments', input);
+    expect(result.id).toBe('e1');
+  });
+
+  it('bulkEnroll posts array of enrollments', async () => {
+    const enrollments = [
+      { student_id: 's1', class_section_id: 'cs1', grade_level_id: 'g1', academic_year_id: 'ay1' },
+    ];
+    mockPost.mockResolvedValueOnce({ data: [{ id: 'e1' }] } as any);
+    const result = await bulkEnroll(enrollments);
+    expect(mockPost).toHaveBeenCalledWith('/enrollments/bulk', { enrollments });
+    expect(result).toHaveLength(1);
+  });
+
+  it('withdrawEnrollment posts with reason', async () => {
+    mockPost.mockResolvedValueOnce({} as any);
+    await withdrawEnrollment('e1', 'Moving away');
+    expect(mockPost).toHaveBeenCalledWith('/enrollments/e1/withdraw', { reason: 'Moving away' });
+  });
+
+  it('transferEnrollment posts transfer data', async () => {
+    mockPost.mockResolvedValueOnce({ data: { id: 'e2' } } as any);
+    const result = await transferEnrollment('e1', 'cs2', 'g2');
+    expect(mockPost).toHaveBeenCalledWith('/enrollments/e1/transfer', {
+      newClassSectionId: 'cs2',
+      newGradeLevelId: 'g2',
+    });
+    expect(result.id).toBe('e2');
+  });
+
+  it('promoteEnrollments returns promoted/failed counts', async () => {
+    mockPost.mockResolvedValueOnce({ data: { promoted: 20, failed: 2 } } as any);
+    const result = await promoteEnrollments('cs1', 'cs2', 'g2', 'ay2');
+    expect(result).toEqual({ promoted: 20, failed: 2 });
+  });
+
+  it('getEnrollmentStats returns totals', async () => {
+    mockGet.mockResolvedValueOnce({ data: { total: 100, active: 80, withdrawn: 20 } } as any);
+    const result = await getEnrollmentStats('ay1');
+    expect(result).toEqual({ total: 100, active: 80, withdrawn: 20 });
+  });
+
+  // ========== Bulk Operations with Auth ==========
+
+  it('bulkEnrollWithAuth posts student IDs', async () => {
+    mockPost.mockResolvedValueOnce({ data: { success: 5, failed: 0 } } as any);
+    const result = await bulkEnrollWithAuth(['s1', 's2'], 'cs1', 'ay1');
+    expect(result).toEqual({ success: 5, failed: 0 });
+  });
+
+  it('bulkPromoteWithAuth posts enrollment IDs', async () => {
+    mockPost.mockResolvedValueOnce({ data: { success: 3, failed: 1 } } as any);
+    const result = await bulkPromoteWithAuth(['e1', 'e2'], 'cs2', 'ay2');
+    expect(result).toEqual({ success: 3, failed: 1 });
+  });
+
+  // ========== Detailed CRUD ==========
+
+  it('checkExistingEnrollment queries with params', async () => {
+    mockGet.mockResolvedValueOnce({ data: null } as any);
+    const result = await checkExistingEnrollment('s1', 'cs1', 'ay1');
+    expect(result).toBeNull();
+  });
+
+  it('getClassCapacity returns capacity number', async () => {
+    mockGet.mockResolvedValueOnce({ data: { capacity: 40 } } as any);
+    const result = await getClassCapacity('cs1');
+    expect(result).toBe(40);
+  });
+
+  it('getActiveEnrollmentCount returns count', async () => {
+    mockGet.mockResolvedValueOnce({ data: { count: 35 } } as any);
+    const result = await getActiveEnrollmentCount('cs1');
+    expect(result).toBe(35);
+  });
+
+  it('createEnrollmentWithTenant posts data', async () => {
+    const input = { student_id: 's1', class_section_id: 'cs1', grade_level_id: 'g1', academic_year_id: 'ay1' };
+    mockPost.mockResolvedValueOnce({ data: { id: 'e1' } } as any);
+    await createEnrollmentWithTenant(input);
+    expect(mockPost).toHaveBeenCalledWith('/enrollments', input);
+  });
+
+  it('getEnrollmentById returns enrollment', async () => {
+    mockGet.mockResolvedValueOnce({ data: { id: 'e1' } } as any);
+    const result = await getEnrollmentById('e1');
+    expect(result).toEqual({ id: 'e1' });
+  });
+
+  it('updateEnrollmentById patches enrollment', async () => {
+    mockPatch.mockResolvedValueOnce({ data: { id: 'e1', status: 'withdrawn' } } as any);
+    const result = await updateEnrollmentById('e1', 't1', { status: 'withdrawn' });
+    expect(mockPatch).toHaveBeenCalledWith('/enrollments/e1', { status: 'withdrawn' });
+    expect(result.status).toBe('withdrawn');
+  });
+
+  it('completeEnrollment posts to complete endpoint', async () => {
+    mockPost.mockResolvedValueOnce({} as any);
+    await completeEnrollment('e1');
+    expect(mockPost).toHaveBeenCalledWith('/enrollments/e1/complete');
+  });
+
+  it('createTransferEnrollment posts transfer data', async () => {
+    mockPost.mockResolvedValueOnce({ data: { id: 'e2' } } as any);
+    await createTransferEnrollment('s1', 'cs2', 'g2', 'ay2');
+    expect(mockPost).toHaveBeenCalledWith('/enrollments/transfer-new', expect.objectContaining({
+      studentId: 's1',
+      newClassId: 'cs2',
+    }));
+  });
+
+  it('deleteEnrollmentById calls delete', async () => {
+    mockDelete.mockResolvedValueOnce({} as any);
+    await deleteEnrollmentById('e1');
+    expect(mockDelete).toHaveBeenCalledWith('/enrollments/e1');
+  });
+
+  it('bulkEnrollStudents posts bulk data', async () => {
+    mockPost.mockResolvedValueOnce({ data: { enrolled: [{ id: 'e1' }], failed: [] } } as any);
+    const result = await bulkEnrollStudents(['s1'], 'cs1', 'g1', 'ay1');
+    expect(result.enrolled).toHaveLength(1);
+    expect(result.failed).toHaveLength(0);
+  });
+
+  // ========== Batch Operations ==========
+
+  it('batchEnrollStudents posts params', async () => {
+    mockPost.mockResolvedValueOnce({ data: [{ studentId: 's1', success: true }] } as any);
+    const result = await batchEnrollStudents({
+      studentIds: ['s1'],
+      classSectionId: 'cs1',
+      gradeLevelId: 'g1',
+      academicYearId: 'ay1',
+    });
+    expect(result).toHaveLength(1);
+  });
+
+  it('batchPromoteStudents posts params', async () => {
+    mockPost.mockResolvedValueOnce({ data: [{ enrollmentId: 'e1', success: true }] } as any);
+    const result = await batchPromoteStudents({
+      enrollmentIds: ['e1'],
+      toClassSectionId: 'cs2',
+      toGradeLevelId: 'g2',
+      academicYearId: 'ay2',
+    });
+    expect(result).toHaveLength(1);
+  });
+
+  it('batchWithdrawStudents posts IDs and reason', async () => {
+    mockPost.mockResolvedValueOnce({ data: [{ enrollmentId: 'e1', success: true }] } as any);
+    const result = await batchWithdrawStudents(['e1'], 'Graduated');
+    expect(result).toHaveLength(1);
+  });
+
+  // ========== School/Tenant Lookup ==========
+
+  it('fetchSchoolIdByTenant returns school ID', async () => {
+    mockGet.mockResolvedValueOnce({ data: { school_id: 'sch1' } } as any);
+    const result = await fetchSchoolIdByTenant();
+    expect(result).toBe('sch1');
+  });
+
+  it('fetchSchoolIdByTenant returns null on error', async () => {
+    mockGet.mockRejectedValueOnce(new Error('fail'));
+    const result = await fetchSchoolIdByTenant();
+    expect(result).toBeNull();
+  });
+
+  it('fetchSchoolIdByTenant returns null when no school_id', async () => {
+    mockGet.mockResolvedValueOnce({ data: { school_id: null } } as any);
+    const result = await fetchSchoolIdByTenant();
+    expect(result).toBeNull();
+  });
+
+  // ========== Batch Operations API ==========
+
+  it('fetchBatchOperations returns operations', async () => {
+    mockGet.mockResolvedValueOnce({ data: [{ id: 'op1' }] } as any);
+    const result = await fetchBatchOperations('enrollment', 'pending');
+    expect(result).toHaveLength(1);
+  });
+
+  it('createBatchOperation creates operation', async () => {
+    mockPost.mockResolvedValueOnce({ data: { id: 'op1', type: 'enrollment' } } as any);
+    const result = await createBatchOperation('enrollment', [{ student_id: 's1' }]);
+    expect(result.type).toBe('enrollment');
+  });
+
+  it('cancelBatchOperation posts cancel', async () => {
+    mockPost.mockResolvedValueOnce({} as any);
+    await cancelBatchOperation('op1');
+    expect(mockPost).toHaveBeenCalledWith('/enrollments/batch-operations/op1/cancel');
+  });
+});

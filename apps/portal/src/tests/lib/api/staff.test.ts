@@ -1,0 +1,430 @@
+/**
+ * Tests for staff.ts API service layer
+ *
+ * Mocks backendApi and tests each exported function.
+ */
+
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+const mockGet = vi.fn();
+const mockPost = vi.fn();
+const mockPatch = vi.fn();
+const mockDelete = vi.fn();
+
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: {
+    get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+    patch: (...args: unknown[]) => mockPatch(...args),
+    delete: (...args: unknown[]) => mockDelete(...args),
+  },
+}));
+
+import {
+  fetchStaff,
+  fetchStaffById,
+  createStaff,
+  updateStaff,
+  deleteStaff,
+  assignSubjectToStaff,
+  removeSubjectAssignment,
+  fetchStaffAssignments,
+  createLeaveRequest,
+  approveLeaveRequest,
+  rejectLeaveRequest,
+  fetchLeaveRequests,
+  getStaffLeaveBalance,
+  fetchUserRoles,
+  fetchUserMaxRoleLevel,
+  fetchDepartments,
+  fetchDepartmentStats,
+  getStaffStatistics,
+  fetchUserHODDepartment,
+  getSchoolInstitutionLevel,
+  fetchDepartmentPresets,
+  assignHOD,
+  fetchHODAssignments,
+  fetchDepartmentStatsBulk,
+  fetchOrphanedHODsCount,
+  deleteDepartment,
+  fetchEligibleHODStaff,
+  fetchPendingInvitations,
+} from '@/lib/api/staff';
+
+describe('Staff API Service', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  // ============ Staff CRUD ============
+
+  describe('fetchStaff', () => {
+    it('calls GET /staff with params', async () => {
+      mockGet.mockResolvedValueOnce({ data: { data: [], total: 0 } });
+      const result = await fetchStaff({ page: 1, limit: 10, search: 'John' });
+      expect(mockGet).toHaveBeenCalledWith('/staff', {
+        params: {
+          page: 1,
+          limit: 10,
+          search: 'John',
+          employmentStatus: undefined,
+          department: undefined,
+          employmentType: undefined,
+          organizationId: undefined,
+        },
+      });
+      expect(result).toEqual({ data: [], total: 0 });
+    });
+
+    it('passes status as employmentStatus', async () => {
+      mockGet.mockResolvedValueOnce({ data: [] });
+      await fetchStaff({ status: 'active', department: 'math', employmentType: 'full_time' });
+      expect(mockGet).toHaveBeenCalledWith('/staff', {
+        params: expect.objectContaining({
+          employmentStatus: 'active',
+          department: 'math',
+          employmentType: 'full_time',
+        }),
+      });
+    });
+  });
+
+  describe('fetchStaffById', () => {
+    it('calls GET /staff/:id', async () => {
+      const staff = { id: 's1', staff_number: 'S001' };
+      mockGet.mockResolvedValueOnce({ data: staff });
+      const result = await fetchStaffById('s1');
+      expect(mockGet).toHaveBeenCalledWith('/staff/s1');
+      expect(result).toEqual(staff);
+    });
+  });
+
+  describe('createStaff', () => {
+    it('calls POST /staff', async () => {
+      const input = { fullName: 'Test', email: 'test@test.com', department: 'IT' };
+      mockPost.mockResolvedValueOnce({ data: { id: 's1' } });
+      const result = await createStaff(input);
+      expect(mockPost).toHaveBeenCalledWith('/staff', input);
+      expect(result).toEqual({ id: 's1' });
+    });
+  });
+
+  describe('updateStaff', () => {
+    it('calls PATCH /staff/:id', async () => {
+      mockPatch.mockResolvedValueOnce({ data: { id: 's1', phone: '123' } });
+      const result = await updateStaff('s1', { phone: '123' });
+      expect(mockPatch).toHaveBeenCalledWith('/staff/s1', { phone: '123' });
+      expect(result).toEqual({ id: 's1', phone: '123' });
+    });
+  });
+
+  describe('deleteStaff', () => {
+    it('soft-deletes by updating employment_status to terminated', async () => {
+      mockPatch.mockResolvedValueOnce({ data: { id: 's1', employment_status: 'terminated' } });
+      const result = await deleteStaff('s1');
+      expect(mockPatch).toHaveBeenCalledWith('/staff/s1', expect.objectContaining({
+        employment_status: 'terminated',
+      }));
+      expect(result).toEqual(expect.objectContaining({ employment_status: 'terminated' }));
+    });
+  });
+
+  // ============ Assignments ============
+
+  describe('assignSubjectToStaff', () => {
+    it('calls POST /staff/assignments', async () => {
+      const input = { staffId: 's1', subjectId: 'sub1', classId: 'c1', academicYearId: 'ay1', isClassTeacher: true };
+      mockPost.mockResolvedValueOnce({ data: { id: 'a1' } });
+      const result = await assignSubjectToStaff(input);
+      expect(mockPost).toHaveBeenCalledWith('/staff/assignments', input);
+      expect(result).toEqual({ id: 'a1' });
+    });
+  });
+
+  describe('removeSubjectAssignment', () => {
+    it('calls DELETE /staff/assignments/:id', async () => {
+      mockDelete.mockResolvedValueOnce({ data: { success: true } });
+      const result = await removeSubjectAssignment('a1');
+      expect(mockDelete).toHaveBeenCalledWith('/staff/assignments/a1');
+      expect(result).toEqual({ success: true });
+    });
+  });
+
+  describe('fetchStaffAssignments', () => {
+    it('calls GET /staff/:id/assignments with optional academicYearId', async () => {
+      mockGet.mockResolvedValueOnce({ data: [{ id: 'a1' }] });
+      const result = await fetchStaffAssignments('s1', 'ay1');
+      expect(mockGet).toHaveBeenCalledWith('/staff/s1/assignments', { params: { academicYearId: 'ay1' } });
+      expect(result).toEqual([{ id: 'a1' }]);
+    });
+
+    it('works without academicYearId', async () => {
+      mockGet.mockResolvedValueOnce({ data: [] });
+      await fetchStaffAssignments('s1');
+      expect(mockGet).toHaveBeenCalledWith('/staff/s1/assignments', { params: { academicYearId: undefined } });
+    });
+  });
+
+  // ============ Leave Management ============
+
+  describe('createLeaveRequest', () => {
+    it('calls POST /staff/leave/requests with mapped fields', async () => {
+      mockPost.mockResolvedValueOnce({ data: { id: 'lr1', status: 'pending' } });
+      const result = await createLeaveRequest({
+        staff_id: 's1',
+        leave_type: 'annual',
+        start_date: '2025-01-01',
+        end_date: '2025-01-05',
+        reason: 'Vacation',
+      });
+      expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests', {
+        staffId: 's1',
+        leaveType: 'annual',
+        startDate: '2025-01-01',
+        endDate: '2025-01-05',
+        reason: 'Vacation',
+      });
+      expect(result.status).toBe('pending');
+    });
+  });
+
+  describe('approveLeaveRequest', () => {
+    it('calls POST /staff/leave/requests/:id/approve', async () => {
+      mockPost.mockResolvedValueOnce({ data: { id: 'lr1', status: 'approved' } });
+      const result = await approveLeaveRequest('lr1', 'admin1');
+      expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/approve');
+      expect(result.status).toBe('approved');
+    });
+  });
+
+  describe('rejectLeaveRequest', () => {
+    it('calls POST /staff/leave/requests/:id/reject with reason', async () => {
+      mockPost.mockResolvedValueOnce({ data: { id: 'lr1', status: 'rejected' } });
+      const result = await rejectLeaveRequest('lr1', 'admin1', 'Not enough coverage');
+      expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/reject', { reason: 'Not enough coverage' });
+      expect(result.status).toBe('rejected');
+    });
+  });
+
+  describe('fetchLeaveRequests', () => {
+    it('fetches by staffId and filters by status', async () => {
+      mockGet.mockResolvedValueOnce({
+        data: [
+          { id: 'lr1', status: 'pending' },
+          { id: 'lr2', status: 'approved' },
+        ],
+      });
+      const result = await fetchLeaveRequests({ staffId: 's1', status: 'pending' });
+      expect(mockGet).toHaveBeenCalledWith('/staff/leave/requests/staff/s1');
+      expect(result).toEqual([{ id: 'lr1', status: 'pending' }]);
+    });
+
+    it('fetches all leave requests without staffId', async () => {
+      mockGet.mockResolvedValueOnce({ data: [{ id: 'lr1' }] });
+      const result = await fetchLeaveRequests({ status: 'approved' });
+      expect(mockGet).toHaveBeenCalledWith('/staff/leave/requests', {
+        params: { status: 'approved' },
+      });
+      expect(result).toEqual([{ id: 'lr1' }]);
+    });
+
+    it('returns all when staffId provided but no status filter', async () => {
+      const items = [{ id: 'lr1', status: 'pending' }, { id: 'lr2', status: 'approved' }];
+      mockGet.mockResolvedValueOnce({ data: items });
+      const result = await fetchLeaveRequests({ staffId: 's1' });
+      expect(result).toEqual(items);
+    });
+  });
+
+  describe('getStaffLeaveBalance', () => {
+    it('calls GET /staff/leave/balance/:staffId', async () => {
+      mockGet.mockResolvedValueOnce({ data: { annual: 20, sick: 10 } });
+      const result = await getStaffLeaveBalance('s1', 2025);
+      expect(mockGet).toHaveBeenCalledWith('/staff/leave/balance/s1');
+      expect(result).toEqual({ annual: 20, sick: 10 });
+    });
+  });
+
+  // ============ User Roles ============
+
+  describe('fetchUserRoles', () => {
+    it('calls GET /users/:id/roles', async () => {
+      mockGet.mockResolvedValueOnce({ data: [{ role: 'teacher' }] });
+      const result = await fetchUserRoles('u1');
+      expect(mockGet).toHaveBeenCalledWith('/users/u1/roles');
+      expect(result).toEqual([{ role: 'teacher' }]);
+    });
+  });
+
+  describe('fetchUserMaxRoleLevel', () => {
+    it('calls GET /users/:id/max-role-level and returns maxLevel', async () => {
+      mockGet.mockResolvedValueOnce({ data: { maxLevel: 5 } });
+      const result = await fetchUserMaxRoleLevel('u1');
+      expect(mockGet).toHaveBeenCalledWith('/users/u1/max-role-level');
+      expect(result).toBe(5);
+    });
+  });
+
+  // ============ Departments ============
+
+  describe('fetchDepartments', () => {
+    it('calls GET /departments with optional schoolId', async () => {
+      mockGet.mockResolvedValueOnce({ data: [{ id: 'd1', name: 'Math' }] });
+      const result = await fetchDepartments('t1', 'school1');
+      expect(mockGet).toHaveBeenCalledWith('/departments', { params: { schoolId: 'school1' } });
+      expect(result).toEqual([{ id: 'd1', name: 'Math' }]);
+    });
+  });
+
+  describe('fetchDepartmentStats', () => {
+    it('calls GET /departments/:id/stats', async () => {
+      const stats = { staffCount: 5, coursesCount: 10, activeAssessments: 3, pendingGrades: 2, passRate: 85 };
+      mockGet.mockResolvedValueOnce({ data: stats });
+      const result = await fetchDepartmentStats('d1');
+      expect(mockGet).toHaveBeenCalledWith('/departments/d1/stats');
+      expect(result).toEqual(stats);
+    });
+  });
+
+  describe('getStaffStatistics', () => {
+    it('calls GET /staff/stats', async () => {
+      const stats = { total: 50, active: 45, onLeave: 5, teaching: 30, nonTeaching: 20, fullTime: 40, partTime: 8, contract: 2 };
+      mockGet.mockResolvedValueOnce({ data: stats });
+      const result = await getStaffStatistics('org1');
+      expect(mockGet).toHaveBeenCalledWith('/staff/stats');
+      expect(result).toEqual(stats);
+    });
+  });
+
+  // ============ HOD ============
+
+  describe('fetchUserHODDepartment', () => {
+    it('returns HOD department data', async () => {
+      const dept = { id: 'h1', department_id: 'd1', department_name: 'Science', staff_count: 10, course_count: 5 };
+      mockGet.mockResolvedValueOnce({ data: dept });
+      const result = await fetchUserHODDepartment('u1');
+      expect(mockGet).toHaveBeenCalledWith('/staff/u1/hod-department');
+      expect(result).toEqual(dept);
+    });
+
+    it('returns null on error', async () => {
+      mockGet.mockRejectedValueOnce(new Error('Not found'));
+      const result = await fetchUserHODDepartment('u1');
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('getSchoolInstitutionLevel', () => {
+    it('returns institution level', async () => {
+      mockGet.mockResolvedValueOnce({ data: { level: 'secondary' } });
+      const result = await getSchoolInstitutionLevel();
+      expect(mockGet).toHaveBeenCalledWith('/staff/institution-level');
+      expect(result).toBe('secondary');
+    });
+
+    it('returns null on error', async () => {
+      mockGet.mockRejectedValueOnce(new Error('fail'));
+      const result = await getSchoolInstitutionLevel();
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('fetchDepartmentPresets', () => {
+    it('calls GET /staff/department-presets with optional level', async () => {
+      mockGet.mockResolvedValueOnce({ data: [{ id: 'p1', name: 'Science' }] });
+      const result = await fetchDepartmentPresets('secondary');
+      expect(mockGet).toHaveBeenCalledWith('/staff/department-presets', { params: { level: 'secondary' } });
+      expect(result).toEqual([{ id: 'p1', name: 'Science' }]);
+    });
+
+    it('passes undefined params when no level', async () => {
+      mockGet.mockResolvedValueOnce({ data: [] });
+      await fetchDepartmentPresets();
+      expect(mockGet).toHaveBeenCalledWith('/staff/department-presets', { params: undefined });
+    });
+  });
+
+  describe('assignHOD', () => {
+    it('calls POST /staff/hod-assignments', async () => {
+      mockPost.mockResolvedValueOnce({ data: { id: 'hod1' } });
+      const result = await assignHOD('d1', 's1', 'ay1');
+      expect(mockPost).toHaveBeenCalledWith('/staff/hod-assignments', {
+        departmentId: 'd1', staffId: 's1', academicYearId: 'ay1',
+      });
+      expect(result).toEqual({ id: 'hod1' });
+    });
+  });
+
+  describe('fetchHODAssignments', () => {
+    it('calls GET /staff/hod-assignments with optional departmentId', async () => {
+      mockGet.mockResolvedValueOnce({ data: [{ id: 'hod1' }] });
+      const result = await fetchHODAssignments('d1');
+      expect(mockGet).toHaveBeenCalledWith('/staff/hod-assignments', { params: { departmentId: 'd1' } });
+      expect(result).toEqual([{ id: 'hod1' }]);
+    });
+
+    it('passes undefined params when no departmentId', async () => {
+      mockGet.mockResolvedValueOnce({ data: [] });
+      await fetchHODAssignments();
+      expect(mockGet).toHaveBeenCalledWith('/staff/hod-assignments', { params: undefined });
+    });
+  });
+
+  // ============ Department Stats & Management ============
+
+  describe('fetchDepartmentStatsBulk', () => {
+    it('returns empty object for empty array', async () => {
+      const result = await fetchDepartmentStatsBulk([]);
+      expect(result).toEqual({});
+      expect(mockPost).not.toHaveBeenCalled();
+    });
+
+    it('calls POST /staff/departments/stats', async () => {
+      const stats = { d1: { staffCount: 5, coursesCount: 3 } };
+      mockPost.mockResolvedValueOnce({ data: stats });
+      const result = await fetchDepartmentStatsBulk(['d1']);
+      expect(mockPost).toHaveBeenCalledWith('/staff/departments/stats', { departmentIds: ['d1'] });
+      expect(result).toEqual(stats);
+    });
+  });
+
+  describe('fetchOrphanedHODsCount', () => {
+    it('returns count', async () => {
+      mockGet.mockResolvedValueOnce({ data: { count: 3 } });
+      const result = await fetchOrphanedHODsCount();
+      expect(result).toBe(3);
+    });
+
+    it('returns 0 on error', async () => {
+      mockGet.mockRejectedValueOnce(new Error('fail'));
+      const result = await fetchOrphanedHODsCount();
+      expect(result).toBe(0);
+    });
+  });
+
+  describe('deleteDepartment', () => {
+    it('calls DELETE /staff/departments/:id', async () => {
+      mockDelete.mockResolvedValueOnce({});
+      await deleteDepartment('d1');
+      expect(mockDelete).toHaveBeenCalledWith('/staff/departments/d1');
+    });
+  });
+
+  describe('fetchEligibleHODStaff', () => {
+    it('calls GET /staff/eligible-hod with schoolId param', async () => {
+      mockGet.mockResolvedValueOnce({ data: [{ id: 's1' }] });
+      const result = await fetchEligibleHODStaff('school1');
+      expect(mockGet).toHaveBeenCalledWith('/staff/eligible-hod', { params: { schoolId: 'school1' } });
+      expect(result).toEqual([{ id: 's1' }]);
+    });
+  });
+
+  describe('fetchPendingInvitations', () => {
+    it('calls GET /invitations with status=pending', async () => {
+      mockGet.mockResolvedValueOnce({ data: [{ id: 'inv1', status: 'pending' }] });
+      const result = await fetchPendingInvitations();
+      expect(mockGet).toHaveBeenCalledWith('/invitations', { params: { status: 'pending' } });
+      expect(result).toEqual([{ id: 'inv1', status: 'pending' }]);
+    });
+  });
+});

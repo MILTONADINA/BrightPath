@@ -1,0 +1,267 @@
+/**
+ * Extended tests for useAttendance hook
+ *
+ * Tests the actual hook with React Query, mocked backendApi, AuthContext,
+ * permissions, and audit logging.
+ */
+
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderHook, waitFor, act } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import React from 'react';
+
+// Mock dependencies
+vi.mock('@/lib/backend-api', () => ({
+  backendApi: {
+    get: vi.fn(),
+    post: vi.fn(),
+    patch: vi.fn(),
+    delete: vi.fn(),
+  },
+}));
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: vi.fn().mockReturnValue({
+    profile: { id: 'user-1', tenant_id: 'tenant-1' },
+  }),
+}));
+
+vi.mock('@/lib/authorization/checkPermissions', () => ({
+  requirePermission: vi.fn().mockResolvedValue(true),
+}));
+
+vi.mock('@/lib/audit/auditLogger', () => ({
+  logAuditEvent: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock('sonner', () => ({
+  toast: {
+    success: vi.fn(),
+    error: vi.fn(),
+  },
+}));
+
+import { useAttendance } from '@/hooks/useAttendance';
+import { backendApi } from '@/lib/backend-api';
+import { useAuth } from '@/contexts/AuthContext';
+import { requirePermission } from '@/lib/authorization/checkPermissions';
+import { logAuditEvent } from '@/lib/audit/auditLogger';
+import { toast } from 'sonner';
+
+const mockGet = vi.mocked(backendApi.get);
+const mockPost = vi.mocked(backendApi.post);
+const mockPatch = vi.mocked(backendApi.patch);
+const mockDelete = vi.mocked(backendApi.delete);
+
+function createWrapper() {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
+  return ({ children }: { children: React.ReactNode }) =>
+    React.createElement(QueryClientProvider, { client: queryClient }, children);
+}
+
+describe('useAttendance hook', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGet.mockResolvedValue({ data: [] } as any);
+  });
+
+  describe('query', () => {
+    it('should fetch attendance records', async () => {
+      const records = [{ id: 'rec-1', class_id: 'c1', date: '2025-01-15' }];
+      mockGet.mockResolvedValue({ data: records } as any);
+
+      const { result } = renderHook(() => useAttendance(), { wrapper: createWrapper() });
+
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      expect(result.current.attendanceRecords).toEqual(records);
+    });
+
+    it('should pass filter params to the API', async () => {
+      mockGet.mockResolvedValue({ data: [] } as any);
+
+      renderHook(() => useAttendance({ classId: 'class-1', date: '2025-01-15' }), {
+        wrapper: createWrapper(),
+      });
+
+      await waitFor(() => {
+        expect(mockGet).toHaveBeenCalledWith(
+          expect.stringContaining('class_id=class-1')
+        );
+      });
+    });
+
+    it('should return empty array when data is non-array', async () => {
+      mockGet.mockResolvedValue({ data: null } as any);
+
+      const { result } = renderHook(() => useAttendance(), { wrapper: createWrapper() });
+
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      expect(result.current.attendanceRecords).toEqual([]);
+    });
+  });
+
+  describe('createAttendanceSession', () => {
+    it('should create attendance and log audit event', async () => {
+      mockPost.mockResolvedValue({
+        data: { id: 'rec-new', class_id: 'c1', date: '2025-01-15' },
+      } as any);
+
+      const { result } = renderHook(() => useAttendance(), { wrapper: createWrapper() });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      await act(async () => {
+        await result.current.createAttendanceSession({
+          class_id: 'c1',
+          date: '2025-01-15',
+        });
+      });
+
+      expect(requirePermission).toHaveBeenCalledWith('user-1', 'create', 'attendance_records');
+      expect(mockPost).toHaveBeenCalledWith('/attendance/records', {
+        class_id: 'c1',
+        date: '2025-01-15',
+      });
+      expect(logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
+        action: 'attendance.created',
+        entityType: 'attendance_record',
+      }));
+      expect(toast.success).toHaveBeenCalledWith('Attendance session created successfully');
+    });
+
+    it('should show error toast on failure', async () => {
+      mockPost.mockRejectedValue(new Error('Server error'));
+
+      const { result } = renderHook(() => useAttendance(), { wrapper: createWrapper() });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      await act(async () => {
+        try {
+          await result.current.createAttendanceSession({
+            class_id: 'c1',
+            date: '2025-01-15',
+          });
+        } catch {
+          // Expected
+        }
+      });
+
+      expect(toast.error).toHaveBeenCalled();
+    });
+
+    it('should throw when not authenticated', async () => {
+      vi.mocked(useAuth).mockReturnValue({ profile: null } as any);
+
+      const { result } = renderHook(() => useAttendance(), { wrapper: createWrapper() });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      let errorCaught = false;
+      await act(async () => {
+        try {
+          await result.current.createAttendanceSession({
+            class_id: 'c1',
+            date: '2025-01-15',
+          });
+        } catch (e: any) {
+          errorCaught = true;
+          expect(e.message).toBe('Not authenticated');
+        }
+      });
+      expect(errorCaught).toBe(true);
+
+      // Restore mock
+      vi.mocked(useAuth).mockReturnValue({
+        profile: { id: 'user-1', tenant_id: 'tenant-1' },
+      } as any);
+    });
+  });
+
+  describe('bulkUpsertAttendance', () => {
+    it('should bulk upsert attendance entries', async () => {
+      const entries = [
+        { student_id: 'stu-1', status: 'present' as const },
+        { student_id: 'stu-2', status: 'absent' as const },
+      ];
+      mockPost.mockResolvedValue({ data: entries } as any);
+
+      const { result } = renderHook(() => useAttendance(), { wrapper: createWrapper() });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      await act(async () => {
+        await result.current.bulkUpsertAttendance(entries);
+      });
+
+      expect(requirePermission).toHaveBeenCalledWith('user-1', 'create', 'attendance_entries');
+      expect(mockPost).toHaveBeenCalledWith('/attendance/entries/bulk', entries);
+      expect(logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
+        action: 'attendance.bulk_upsert',
+        details: { count: 2 },
+      }));
+    });
+  });
+
+  describe('updateAttendance', () => {
+    it('should update an attendance record', async () => {
+      mockPatch.mockResolvedValue({
+        data: { id: 'rec-1', date: '2025-01-16' },
+      } as any);
+
+      const { result } = renderHook(() => useAttendance(), { wrapper: createWrapper() });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      act(() => {
+        result.current.updateAttendance({
+          id: 'rec-1',
+          data: { date: '2025-01-16' },
+        });
+      });
+
+      await waitFor(() => {
+        expect(mockPatch).toHaveBeenCalledWith('/attendance/records/rec-1', { date: '2025-01-16' });
+      });
+    });
+  });
+
+  describe('deleteAttendance', () => {
+    it('should delete an attendance record', async () => {
+      mockDelete.mockResolvedValue({} as any);
+
+      const { result } = renderHook(() => useAttendance(), { wrapper: createWrapper() });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      await act(async () => {
+        await result.current.deleteAttendance('rec-1');
+      });
+
+      expect(requirePermission).toHaveBeenCalledWith('user-1', 'delete', 'attendance_records', 'rec-1');
+      expect(mockDelete).toHaveBeenCalledWith('/attendance/records/rec-1');
+      expect(logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
+        action: 'attendance.deleted',
+      }));
+      expect(toast.success).toHaveBeenCalledWith('Attendance session deleted successfully');
+    });
+  });
+
+  describe('status flags', () => {
+    it('should expose isMarking flag', () => {
+      const { result } = renderHook(() => useAttendance(), { wrapper: createWrapper() });
+      expect(result.current.isMarking).toBe(false);
+    });
+
+    it('should expose isUpdating flag', () => {
+      const { result } = renderHook(() => useAttendance(), { wrapper: createWrapper() });
+      expect(result.current.isUpdating).toBe(false);
+    });
+
+    it('should expose isDeleting flag', () => {
+      const { result } = renderHook(() => useAttendance(), { wrapper: createWrapper() });
+      expect(result.current.isDeleting).toBe(false);
+    });
+  });
+});

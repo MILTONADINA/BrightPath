@@ -1,0 +1,317 @@
+/**
+ * Tests for lib/api/admin.ts
+ *
+ * Mocks backendApi, tests each exported function.
+ */
+
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+const mockGet = vi.fn();
+const mockPost = vi.fn();
+const mockPatch = vi.fn();
+const mockDelete = vi.fn();
+
+vi.mock('@/lib/api/backend-api-client', () => ({
+  backendApi: {
+    get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+    patch: (...args: unknown[]) => mockPatch(...args),
+    delete: (...args: unknown[]) => mockDelete(...args),
+  },
+}));
+
+import {
+  fetchAdminStats,
+  fetchUsersWithRoles,
+  fetchTenantUsersWithRoles,
+  fetchAllRoles,
+  fetchSchoolSettings,
+  updateSchoolSettings,
+  fetchTerms,
+  fetchAcademicYears,
+  fetchPrograms,
+  createProgram,
+  updateProgram,
+  deleteProgram,
+  fetchIntegrations,
+  updateIntegration,
+  connectIntegration,
+  testMpesaConnection,
+  createApiKey,
+  fetchSchoolProfile,
+  updateSchoolProfile,
+  fetchAcademicYearsForSettings,
+  fetchTermsForAcademicYear,
+  fetchCommunicationSettings,
+  saveCommunicationSettings,
+  fetchTenantConfig,
+  saveTenantConfig,
+  fetchResearchProjects,
+  fetchStaffSupervisors,
+  fetchProgramEnrollments,
+  saveResearchProject,
+  deleteResearchProject,
+  fetchProgramsWithDetails,
+  fetchProgramEnrollmentCounts,
+  saveProgramWithDetails,
+  fetchAdminRecentActivity,
+  fetchCostMetrics,
+} from '@/lib/api/admin';
+
+describe('admin API', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  // ---- Dashboard ----
+  it('fetchAdminStats returns stats', async () => {
+    mockGet.mockResolvedValue({ data: { totalStudents: 100, totalStaff: 20 } });
+    const stats = await fetchAdminStats('t1');
+    expect(stats.totalStudents).toBe(100);
+    expect(stats.totalStaff).toBe(20);
+    expect(stats.activeClasses).toBe(0);
+  });
+
+  // ---- Users & Roles ----
+  it('fetchUsersWithRoles returns users', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'u1', full_name: 'Alice' }] });
+    const users = await fetchUsersWithRoles('t1');
+    expect(users).toHaveLength(1);
+  });
+
+  it('fetchTenantUsersWithRoles returns users', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'u1' }] });
+    const users = await fetchTenantUsersWithRoles('t1');
+    expect(users).toHaveLength(1);
+    expect(mockGet).toHaveBeenCalledWith('/users/profiles-with-roles');
+  });
+
+  it('fetchAllRoles returns roles', async () => {
+    mockGet.mockResolvedValue({ data: [{ role: 'admin' }] });
+    const roles = await fetchAllRoles();
+    expect(roles).toEqual([{ role: 'admin' }]);
+  });
+
+  // ---- School Settings ----
+  it('fetchSchoolSettings returns settings', async () => {
+    mockGet.mockResolvedValue({ data: { id: 's1', name: 'Test School' } });
+    const settings = await fetchSchoolSettings('t1');
+    expect(settings!.name).toBe('Test School');
+  });
+
+  it('fetchSchoolSettings returns null on error', async () => {
+    mockGet.mockRejectedValue(new Error('fail'));
+    const settings = await fetchSchoolSettings('t1');
+    expect(settings).toBeNull();
+  });
+
+  it('updateSchoolSettings patches school', async () => {
+    mockPatch.mockResolvedValue({});
+    await updateSchoolSettings('s1', { name: 'New Name' });
+    expect(mockPatch).toHaveBeenCalledWith('/organization/schools/s1', { name: 'New Name' });
+  });
+
+  it('fetchTerms returns terms', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'term1', name: 'Term 1' }] });
+    const terms = await fetchTerms('t1');
+    expect(terms).toHaveLength(1);
+  });
+
+  it('fetchAcademicYears returns years', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'ay1' }] });
+    const years = await fetchAcademicYears('t1');
+    expect(years).toHaveLength(1);
+  });
+
+  // ---- Programs ----
+  it('fetchPrograms returns programs', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'p1', name: 'CS' }] });
+    const programs = await fetchPrograms('t1');
+    expect(programs).toHaveLength(1);
+  });
+
+  it('createProgram posts program', async () => {
+    mockPost.mockResolvedValue({});
+    await createProgram({ name: 'CS', tenant_id: 't1' } as never);
+    expect(mockPost).toHaveBeenCalledWith('/academic/programs', expect.objectContaining({ name: 'CS' }));
+  });
+
+  it('updateProgram patches program', async () => {
+    mockPatch.mockResolvedValue({});
+    await updateProgram('p1', { name: 'Updated' });
+    expect(mockPatch).toHaveBeenCalledWith('/academic/programs/p1', { name: 'Updated' });
+  });
+
+  it('deleteProgram deletes program', async () => {
+    mockDelete.mockResolvedValue({});
+    await deleteProgram('p1');
+    expect(mockDelete).toHaveBeenCalledWith('/academic/programs/p1');
+  });
+
+  // ---- Integrations ----
+  it('fetchIntegrations returns integrations', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'i1', name: 'M-Pesa', type: 'payment', is_enabled: true }] });
+    const integrations = await fetchIntegrations('t1');
+    expect(integrations).toHaveLength(1);
+  });
+
+  it('updateIntegration patches integration', async () => {
+    mockPatch.mockResolvedValue({});
+    await updateIntegration('i1', { is_enabled: false });
+    expect(mockPatch).toHaveBeenCalledWith('/integrations/i1', { is_enabled: false });
+  });
+
+  it('connectIntegration posts new integration', async () => {
+    mockPost.mockResolvedValue({});
+    await connectIntegration('t1', 'stripe', { api_key: 'sk_test' });
+    expect(mockPost).toHaveBeenCalledWith('/integrations', expect.objectContaining({ provider: 'stripe' }));
+  });
+
+  it('testMpesaConnection tests connection', async () => {
+    mockPost.mockResolvedValue({ data: { success: true } });
+    const result = await testMpesaConnection({ consumer_key: 'ck' });
+    expect(result.success).toBe(true);
+  });
+
+  it('createApiKey creates key', async () => {
+    mockPost.mockResolvedValue({ data: { key: 'bp_abc123' } });
+    const result = await createApiKey('t1', 'My Key', ['read']);
+    expect(result.key).toBe('bp_abc123');
+  });
+
+  // ---- School Profile ----
+  it('fetchSchoolProfile returns profile', async () => {
+    mockGet.mockResolvedValue({ data: { id: 's1', name: 'School' } });
+    const result = await fetchSchoolProfile('s1');
+    expect(result!.name).toBe('School');
+  });
+
+  it('updateSchoolProfile patches profile', async () => {
+    mockPatch.mockResolvedValue({});
+    await updateSchoolProfile('s1', { name: 'New School' });
+    expect(mockPatch).toHaveBeenCalledWith('/organization/schools/s1', { name: 'New School' });
+  });
+
+  it('fetchAcademicYearsForSettings returns data', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'ay1' }] });
+    const result = await fetchAcademicYearsForSettings('s1');
+    expect(result).toHaveLength(1);
+  });
+
+  it('fetchTermsForAcademicYear returns terms', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'term1' }] });
+    const result = await fetchTermsForAcademicYear('ay1');
+    expect(result).toHaveLength(1);
+  });
+
+  // ---- Communication Settings ----
+  it('fetchCommunicationSettings returns settings', async () => {
+    mockGet.mockResolvedValue({ data: { enable_sms: true, enable_whatsapp: false, enable_email: true } });
+    const result = await fetchCommunicationSettings('t1');
+    expect(result!.enable_sms).toBe(true);
+  });
+
+  it('saveCommunicationSettings posts settings', async () => {
+    mockPost.mockResolvedValue({});
+    await saveCommunicationSettings('t1', { enable_sms: true, enable_whatsapp: true, enable_email: true });
+    expect(mockPost).toHaveBeenCalledWith('/communication/settings', expect.objectContaining({ enable_sms: true }));
+  });
+
+  // ---- Tenant Config ----
+  it('fetchTenantConfig returns config', async () => {
+    mockGet.mockResolvedValue({ data: { config: { theme: 'dark' } } });
+    const result = await fetchTenantConfig('t1');
+    expect(result!.config.theme).toBe('dark');
+  });
+
+  it('saveTenantConfig posts config', async () => {
+    mockPost.mockResolvedValue({});
+    await saveTenantConfig('t1', { theme: 'light' });
+    expect(mockPost).toHaveBeenCalledWith('/organization/t1/config', { config: { theme: 'light' } });
+  });
+
+  // ---- Research Projects ----
+  it('fetchResearchProjects returns projects', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'rp1', title: 'AI in Education' }] });
+    const result = await fetchResearchProjects('t1');
+    expect(result).toHaveLength(1);
+  });
+
+  it('fetchStaffSupervisors maps response', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 's1', first_name: 'Dr', last_name: 'Smith' }] });
+    const result = await fetchStaffSupervisors('t1');
+    expect(result[0].profiles!.full_name).toBe('Dr Smith');
+  });
+
+  it('fetchProgramEnrollments returns enrollments', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'pe1' }] });
+    const result = await fetchProgramEnrollments('t1');
+    expect(result).toHaveLength(1);
+  });
+
+  it('saveResearchProject creates new project', async () => {
+    mockPost.mockResolvedValue({});
+    await saveResearchProject('t1', { title: 'New' } as never);
+    expect(mockPost).toHaveBeenCalledWith('/academic/research-projects', expect.objectContaining({ title: 'New' }));
+  });
+
+  it('saveResearchProject updates existing project', async () => {
+    mockPatch.mockResolvedValue({});
+    await saveResearchProject('t1', { title: 'Updated' } as never, 'rp1');
+    expect(mockPatch).toHaveBeenCalledWith('/academic/research-projects/rp1', expect.objectContaining({ title: 'Updated' }));
+  });
+
+  it('deleteResearchProject deletes project', async () => {
+    mockDelete.mockResolvedValue({});
+    await deleteResearchProject('rp1');
+    expect(mockDelete).toHaveBeenCalledWith('/academic/research-projects/rp1');
+  });
+
+  // ---- Programs Management ----
+  it('fetchProgramsWithDetails maps response', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'p1', name: 'CS', code: 'CS101', is_active: true }] });
+    const result = await fetchProgramsWithDetails('t1');
+    expect(result[0].program_name).toBe('CS');
+    expect(result[0].program_code).toBe('CS101');
+  });
+
+  it('fetchProgramEnrollmentCounts returns counts', async () => {
+    mockGet.mockResolvedValue({ data: { p1: 50 } });
+    const result = await fetchProgramEnrollmentCounts('t1');
+    expect(result.p1).toBe(50);
+  });
+
+  it('saveProgramWithDetails creates new program', async () => {
+    mockPost.mockResolvedValue({});
+    await saveProgramWithDetails('t1', 's1', { program_code: 'CS101', program_name: 'CS' } as never);
+    expect(mockPost).toHaveBeenCalled();
+  });
+
+  it('saveProgramWithDetails updates existing program', async () => {
+    mockPatch.mockResolvedValue({});
+    await saveProgramWithDetails('t1', 's1', { program_code: 'CS102', program_name: 'Updated' } as never, 'p1');
+    expect(mockPatch).toHaveBeenCalledWith('/academic/programs/p1', expect.any(Object));
+  });
+
+  // ---- Activity Logs ----
+  it('fetchAdminRecentActivity returns logs', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'log1', action: 'login' }] });
+    const result = await fetchAdminRecentActivity(5);
+    expect(result).toHaveLength(1);
+    expect(mockGet).toHaveBeenCalledWith('/security/audit-logs', { params: { limit: 5 } });
+  });
+
+  // ---- Cost Metrics ----
+  it('fetchCostMetrics returns metrics', async () => {
+    mockGet.mockResolvedValue({
+      data: {
+        apiRequests: { current: 100, estimated: 200, limit: 1000 },
+        databaseSize: { current: 50, estimated: 60, limit: 500 },
+        storage: { current: 10, estimated: 15, limit: 100 },
+        realtimeConnections: { current: 5, estimated: 5, limit: 50 },
+        estimatedMonthlyCost: 25,
+        costBreakdown: { database: 10, storage: 5, api: 5, realtime: 5 },
+      },
+    });
+    const result = await fetchCostMetrics();
+    expect(result.estimatedMonthlyCost).toBe(25);
+  });
+});

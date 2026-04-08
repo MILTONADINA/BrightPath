@@ -1,0 +1,305 @@
+/**
+ * Tests for integrations API service
+ */
+
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+const mockGet = vi.fn();
+const mockPost = vi.fn();
+const mockPatch = vi.fn();
+
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: {
+    get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+    patch: (...args: unknown[]) => mockPatch(...args),
+  },
+}));
+
+// Mock global fetch for Google APIs
+const mockFetch = vi.fn();
+vi.stubGlobal('fetch', mockFetch);
+
+import {
+  fetchMpesaSettings,
+  saveMpesaSettings,
+  testMpesaConnection,
+  fetchBankAccountSettings,
+  saveBankAccountSettings,
+  fetchCountryIntegrationConfig,
+  fetchGoogleClassroomIntegration,
+  syncClassroomCourses,
+  fetchGoogleCourses,
+  fetchGoogleGrades,
+} from '@/lib/api/integrations';
+
+describe('Integrations API', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  // ===== M-Pesa Settings =====
+  describe('M-Pesa Settings', () => {
+    it('fetchMpesaSettings returns settings', async () => {
+      const settings = { id: '1', shortcode: '174379', is_enabled: true };
+      mockGet.mockResolvedValue({ data: settings });
+
+      const result = await fetchMpesaSettings();
+      expect(mockGet).toHaveBeenCalledWith('/integrations/mpesa');
+      expect(result).toEqual(settings);
+    });
+
+    it('fetchMpesaSettings returns null when not configured', async () => {
+      mockGet.mockResolvedValue({ data: null });
+      const result = await fetchMpesaSettings();
+      expect(result).toBeNull();
+    });
+
+    it('saveMpesaSettings creates new settings', async () => {
+      mockPost.mockResolvedValue({ data: {} });
+
+      await saveMpesaSettings('tenant-1', {
+        shortcode: '174379',
+        consumer_key: 'key',
+        consumer_secret: 'secret',
+        passkey: 'passkey',
+        is_sandbox: true,
+        is_enabled: true,
+      });
+
+      expect(mockPost).toHaveBeenCalledWith('/integrations/mpesa', {
+        shortcode: '174379',
+        consumer_key: 'key',
+        consumer_secret: 'secret',
+        passkey: 'passkey',
+        environment: 'sandbox',
+        is_enabled: true,
+      });
+    });
+
+    it('saveMpesaSettings updates existing settings', async () => {
+      mockPatch.mockResolvedValue({ data: {} });
+
+      await saveMpesaSettings('tenant-1', {
+        shortcode: '174379',
+        consumer_key: 'key',
+        consumer_secret: 'secret',
+        passkey: 'passkey',
+        is_sandbox: false,
+        is_enabled: true,
+      }, 'existing-id');
+
+      expect(mockPatch).toHaveBeenCalledWith('/integrations/mpesa/existing-id', {
+        shortcode: '174379',
+        consumer_key: 'key',
+        consumer_secret: 'secret',
+        passkey: 'passkey',
+        environment: 'production',
+        is_enabled: true,
+      });
+    });
+
+    it('saveMpesaSettings trims whitespace from fields', async () => {
+      mockPost.mockResolvedValue({ data: {} });
+
+      await saveMpesaSettings('tenant-1', {
+        shortcode: '  174379  ',
+        consumer_key: '  key  ',
+        consumer_secret: '  secret  ',
+        passkey: '  passkey  ',
+        is_sandbox: true,
+        is_enabled: true,
+      });
+
+      const call = mockPost.mock.calls[0];
+      expect(call[1].shortcode).toBe('174379');
+      expect(call[1].consumer_key).toBe('key');
+      expect(call[1].consumer_secret).toBe('secret');
+      expect(call[1].passkey).toBe('passkey');
+    });
+
+    it('testMpesaConnection returns success', async () => {
+      const testResult = { success: true };
+      mockPost.mockResolvedValue({ data: testResult });
+
+      const result = await testMpesaConnection({
+        shortcode: '174379',
+        consumer_key: 'key',
+        consumer_secret: 'secret',
+        is_sandbox: true,
+      });
+
+      expect(mockPost).toHaveBeenCalledWith('/integrations/mpesa/test', expect.objectContaining({
+        shortcode: '174379',
+      }));
+      expect(result.success).toBe(true);
+    });
+
+    it('testMpesaConnection returns failure with error', async () => {
+      const testResult = { success: false, error: 'Invalid credentials' };
+      mockPost.mockResolvedValue({ data: testResult });
+
+      const result = await testMpesaConnection({
+        shortcode: '174379',
+        consumer_key: 'bad-key',
+        consumer_secret: 'bad-secret',
+        is_sandbox: true,
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('Invalid credentials');
+    });
+  });
+
+  // ===== Bank Account Settings =====
+  describe('Bank Account Settings', () => {
+    it('fetchBankAccountSettings returns settings', async () => {
+      const settings = { bank_name: 'KCB', account_number: '123456789' };
+      mockGet.mockResolvedValue({ data: settings });
+
+      const result = await fetchBankAccountSettings();
+      expect(mockGet).toHaveBeenCalledWith('/integrations/bank-accounts/default');
+      expect(result).toEqual(settings);
+    });
+
+    it('fetchBankAccountSettings returns null when not configured', async () => {
+      mockGet.mockResolvedValue({ data: null });
+      const result = await fetchBankAccountSettings();
+      expect(result).toBeNull();
+    });
+
+    it('saveBankAccountSettings posts settings', async () => {
+      mockPost.mockResolvedValue({ data: {} });
+
+      await saveBankAccountSettings({
+        bank_name: 'KCB',
+        account_name: 'BrightPath School',
+        account_number: '123456789',
+        currency: 'KES',
+        country_code: 'KE',
+        is_active: true,
+        is_default: true,
+      });
+
+      expect(mockPost).toHaveBeenCalledWith('/integrations/bank-accounts', expect.objectContaining({
+        bank_name: 'KCB',
+        account_number: '123456789',
+      }));
+    });
+  });
+
+  // ===== Country Config =====
+  describe('Country Integration Config', () => {
+    it('fetchCountryIntegrationConfig returns config', async () => {
+      const config = { id: '1', name: 'Kenya', payment_gateways: [] };
+      mockGet.mockResolvedValue({ data: config });
+
+      const result = await fetchCountryIntegrationConfig('tenant-1');
+      expect(mockGet).toHaveBeenCalledWith('/integrations/country-config/tenant-1');
+      expect(result).toEqual(config);
+    });
+
+    it('returns null for unknown tenant', async () => {
+      mockGet.mockResolvedValue({ data: null });
+      const result = await fetchCountryIntegrationConfig('unknown');
+      expect(result).toBeNull();
+    });
+  });
+
+  // ===== Google Classroom =====
+  describe('Google Classroom Integration', () => {
+    it('fetchGoogleClassroomIntegration returns integration', async () => {
+      const integration = { id: '1', provider: 'google_classroom' };
+      mockGet.mockResolvedValue({ data: integration });
+
+      const result = await fetchGoogleClassroomIntegration();
+      expect(mockGet).toHaveBeenCalledWith('/integrations/google-classroom');
+      expect(result).toEqual(integration);
+    });
+
+    it('syncClassroomCourses posts courses', async () => {
+      mockPost.mockResolvedValue({ data: {} });
+      const courses = [{ id: 'c1', name: 'Math 101', section: 'A', courseState: 'ACTIVE', enrollmentCode: 'XYZ' }];
+
+      await syncClassroomCourses(courses, 'tenant-1');
+      expect(mockPost).toHaveBeenCalledWith('/integrations/google-classroom/sync', { courses });
+    });
+
+    it('fetchGoogleCourses fetches from Google API', async () => {
+      mockFetch.mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ courses: [{ id: 'c1', name: 'Math' }] }),
+      });
+
+      const result = await fetchGoogleCourses('access-token');
+      expect(result).toEqual([{ id: 'c1', name: 'Math' }]);
+      expect(mockFetch).toHaveBeenCalledWith(
+        'https://classroom.googleapis.com/v1/courses',
+        expect.objectContaining({
+          headers: { Authorization: 'Bearer access-token' },
+        })
+      );
+    });
+
+    it('fetchGoogleCourses returns empty array when no courses', async () => {
+      mockFetch.mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({}),
+      });
+
+      const result = await fetchGoogleCourses('token');
+      expect(result).toEqual([]);
+    });
+
+    it('fetchGoogleCourses throws on API error', async () => {
+      mockFetch.mockResolvedValue({ ok: false, status: 401 });
+      await expect(fetchGoogleCourses('bad-token')).rejects.toThrow('Failed to fetch courses');
+    });
+
+    it('fetchGoogleGrades fetches assignments from Google API', async () => {
+      mockFetch.mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ courseWork: [{ id: 'cw1', title: 'HW1' }] }),
+      });
+
+      const result = await fetchGoogleGrades('token');
+      expect(result).toEqual([{ id: 'cw1', title: 'HW1' }]);
+    });
+
+    it('fetchGoogleGrades returns empty array when no courseWork', async () => {
+      mockFetch.mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({}),
+      });
+
+      const result = await fetchGoogleGrades('token');
+      expect(result).toEqual([]);
+    });
+
+    it('fetchGoogleGrades throws on API error', async () => {
+      mockFetch.mockResolvedValue({ ok: false, status: 403 });
+      await expect(fetchGoogleGrades('bad-token')).rejects.toThrow('Failed to fetch assignments');
+    });
+  });
+
+  // ===== Error Handling =====
+  describe('Error handling', () => {
+    it('propagates backend API errors', async () => {
+      mockGet.mockRejectedValue(new Error('Unauthorized'));
+      await expect(fetchMpesaSettings()).rejects.toThrow('Unauthorized');
+    });
+
+    it('propagates post errors', async () => {
+      mockPost.mockRejectedValue(new Error('Server error'));
+      await expect(saveBankAccountSettings({
+        bank_name: 'Test',
+        account_name: 'Test',
+        account_number: '123',
+        currency: 'KES',
+        country_code: 'KE',
+        is_active: true,
+        is_default: true,
+      })).rejects.toThrow('Server error');
+    });
+  });
+});

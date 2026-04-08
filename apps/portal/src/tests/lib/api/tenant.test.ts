@@ -1,0 +1,483 @@
+/**
+ * Tests for tenant.ts API service layer
+ */
+
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+const mockGet = vi.fn();
+const mockPost = vi.fn();
+const mockPatch = vi.fn();
+const mockDelete = vi.fn();
+
+vi.mock('@/lib/api/backend-api-client', () => ({
+  backendApi: {
+    get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+    patch: (...args: unknown[]) => mockPatch(...args),
+    delete: (...args: unknown[]) => mockDelete(...args),
+  },
+}));
+
+import {
+  fetchTenantPlan,
+  fetchTenantEntitlements,
+  fetchPlanDefinitions,
+  fetchTenantConfig,
+  updateTenantConfig,
+  fetchFeatureFlags,
+  updateFeatureFlag,
+  fetchTenantFeatureFlags,
+  toggleFeatureFlag,
+  createFeatureFlag,
+  getTenantIdFromAuth,
+  fetchTenantConfigTable,
+  fetchSupportedLocales,
+  fetchUserLocalePreference,
+  updateUserLocalePreference,
+  fetchPricingTiers,
+  fetchTenantTier,
+  fetchTenantTierDetails,
+  fetchTenantUsage,
+  fetchCurrentUsage,
+  fetchBillingInvoices,
+  downloadInvoice,
+  fetchPaymentMethods,
+  addPaymentMethod,
+  removePaymentMethod,
+  setDefaultPaymentMethod,
+  upgradePlan,
+  downgradePlan,
+  cancelPlan,
+  getTenantCountryPresetId,
+  fetchDetailedCountryPreset,
+  fetchCountryPresets,
+  fetchTranslations,
+  createTranslation,
+  updateTranslation,
+  fetchCurrentTransferRequest,
+  fetchPendingTransferRequests,
+  createTransferRequest,
+  cancelTransferRequest,
+  decidePrincipalTransfer,
+} from '@/lib/api/tenant';
+
+describe('tenant API', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  // ============================
+  // PLANS
+  // ============================
+
+  describe('fetchTenantPlan', () => {
+    it('should GET /organization/plan', async () => {
+      mockGet.mockResolvedValue({ data: { id: 'p1', plan_tier: 'pro' } });
+      const result = await fetchTenantPlan();
+      expect(mockGet).toHaveBeenCalledWith('/organization/plan');
+      expect(result?.plan_tier).toBe('pro');
+    });
+  });
+
+  describe('fetchTenantEntitlements', () => {
+    it('should GET /organization/entitlements', async () => {
+      mockGet.mockResolvedValue({ data: [{ feature_key: 'sms', is_enabled: true }] });
+      const result = await fetchTenantEntitlements();
+      expect(result[0].feature_key).toBe('sms');
+    });
+  });
+
+  describe('fetchPlanDefinitions', () => {
+    it('should GET /organization/plans', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'plan1', tier: 'free' }] });
+      const result = await fetchPlanDefinitions();
+      expect(result).toHaveLength(1);
+    });
+  });
+
+  // ============================
+  // CONFIG
+  // ============================
+
+  describe('fetchTenantConfig', () => {
+    it('should GET /organization/config', async () => {
+      mockGet.mockResolvedValue({ data: { id: 'cfg1', timezone: 'Africa/Nairobi' } });
+      const result = await fetchTenantConfig();
+      expect(result?.timezone).toBe('Africa/Nairobi');
+    });
+  });
+
+  describe('updateTenantConfig', () => {
+    it('should PATCH /organization/config', async () => {
+      mockPatch.mockResolvedValue({ data: { id: 'cfg1', language: 'sw' } });
+      const result = await updateTenantConfig('ten1', { language: 'sw' });
+      expect(mockPatch).toHaveBeenCalledWith('/organization/config', { language: 'sw' });
+      expect(result.language).toBe('sw');
+    });
+  });
+
+  // ============================
+  // FEATURE FLAGS
+  // ============================
+
+  describe('fetchFeatureFlags', () => {
+    it('should GET /organization/feature-flags', async () => {
+      mockGet.mockResolvedValue({ data: [{ feature_key: 'dark_mode', is_enabled: true }] });
+      const result = await fetchFeatureFlags();
+      expect(result).toHaveLength(1);
+    });
+  });
+
+  describe('updateFeatureFlag', () => {
+    it('should PATCH /organization/feature-flags/:key', async () => {
+      mockPatch.mockResolvedValue({});
+      await updateFeatureFlag('ten1', 'dark_mode', false);
+      expect(mockPatch).toHaveBeenCalledWith('/organization/feature-flags/dark_mode', { isEnabled: false });
+    });
+  });
+
+  describe('fetchTenantFeatureFlags', () => {
+    it('should GET /organization/feature-flags', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      const result = await fetchTenantFeatureFlags();
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('toggleFeatureFlag', () => {
+    it('should PATCH /organization/feature-flags/:id/toggle', async () => {
+      mockPatch.mockResolvedValue({});
+      await toggleFeatureFlag('ff1', true);
+      expect(mockPatch).toHaveBeenCalledWith('/organization/feature-flags/ff1/toggle', { isEnabled: true });
+    });
+  });
+
+  describe('createFeatureFlag', () => {
+    it('should POST /organization/feature-flags', async () => {
+      const flag = { tenant_id: 'ten1', feature_key: 'beta', is_enabled: true, metadata: {} };
+      mockPost.mockResolvedValue({ data: { id: 'ff1', ...flag } });
+      const result = await createFeatureFlag(flag);
+      expect(mockPost).toHaveBeenCalledWith('/organization/feature-flags', flag);
+      expect(result.id).toBe('ff1');
+    });
+  });
+
+  // ============================
+  // AUTH CONTEXT
+  // ============================
+
+  describe('getTenantIdFromAuth', () => {
+    it('should GET /auth/context and return tenantId', async () => {
+      mockGet.mockResolvedValue({ data: { tenantId: 'ten1' } });
+      const result = await getTenantIdFromAuth();
+      expect(result).toBe('ten1');
+    });
+  });
+
+  describe('fetchTenantConfigTable', () => {
+    it('should GET /organization/config/detailed', async () => {
+      mockGet.mockResolvedValue({ data: { key: 'val' } });
+      const result = await fetchTenantConfigTable();
+      expect(result).toEqual({ key: 'val' });
+    });
+  });
+
+  // ============================
+  // LOCALES
+  // ============================
+
+  describe('fetchSupportedLocales', () => {
+    it('should GET /organization/locales', async () => {
+      mockGet.mockResolvedValue({ data: [{ locale_code: 'en', is_default: true }] });
+      const result = await fetchSupportedLocales();
+      expect(result[0].locale_code).toBe('en');
+    });
+  });
+
+  describe('fetchUserLocalePreference', () => {
+    it('should GET /users/:id/locale-preference', async () => {
+      mockGet.mockResolvedValue({ data: { locale_code: 'sw' } });
+      const result = await fetchUserLocalePreference('u1');
+      expect(mockGet).toHaveBeenCalledWith('/users/u1/locale-preference');
+      expect(result?.locale_code).toBe('sw');
+    });
+  });
+
+  describe('updateUserLocalePreference', () => {
+    it('should PATCH /users/:id/locale-preference', async () => {
+      mockPatch.mockResolvedValue({});
+      await updateUserLocalePreference('u1', 'ten1', { locale_code: 'fr' });
+      expect(mockPatch).toHaveBeenCalledWith('/users/u1/locale-preference', { locale_code: 'fr' });
+    });
+  });
+
+  // ============================
+  // PRICING
+  // ============================
+
+  describe('fetchPricingTiers', () => {
+    it('should GET /organization/pricing-tiers', async () => {
+      mockGet.mockResolvedValue({ data: [{ name: 'free', price_monthly: 0 }] });
+      const result = await fetchPricingTiers();
+      expect(result[0].price_monthly).toBe(0);
+    });
+  });
+
+  describe('fetchTenantTier', () => {
+    it('should GET /organization/tier and return tier string', async () => {
+      mockGet.mockResolvedValue({ data: { tier: 'pro' } });
+      const result = await fetchTenantTier();
+      expect(result).toBe('pro');
+    });
+  });
+
+  describe('fetchTenantTierDetails', () => {
+    it('should GET /organization/tier/details', async () => {
+      mockGet.mockResolvedValue({ data: { tier: 'pro', max_students: 500 } });
+      const result = await fetchTenantTierDetails();
+      expect(result.tier).toBe('pro');
+    });
+  });
+
+  // ============================
+  // USAGE & BILLING
+  // ============================
+
+  describe('fetchTenantUsage', () => {
+    it('should GET /organization/usage with optional params', async () => {
+      mockGet.mockResolvedValue({ data: [{ student_count: 100 }] });
+      const result = await fetchTenantUsage('ten1', '2026-01-01', '2026-03-31');
+      expect(mockGet).toHaveBeenCalledWith('/organization/usage', { params: { periodStart: '2026-01-01', periodEnd: '2026-03-31' } });
+      expect(result[0].student_count).toBe(100);
+    });
+  });
+
+  describe('fetchCurrentUsage', () => {
+    it('should GET /organization/usage/current', async () => {
+      mockGet.mockResolvedValue({ data: { student_count: 50 } });
+      const result = await fetchCurrentUsage();
+      expect(result?.student_count).toBe(50);
+    });
+  });
+
+  describe('fetchBillingInvoices', () => {
+    it('should GET /organization/billing/invoices', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'inv1', status: 'paid' }] });
+      const result = await fetchBillingInvoices();
+      expect(result[0].status).toBe('paid');
+    });
+  });
+
+  describe('downloadInvoice', () => {
+    it('should GET /organization/billing/invoices/:id/download and return url', async () => {
+      mockGet.mockResolvedValue({ data: { url: 'https://example.com/inv.pdf' } });
+      const result = await downloadInvoice('inv1');
+      expect(result).toBe('https://example.com/inv.pdf');
+    });
+  });
+
+  // ============================
+  // PAYMENT METHODS
+  // ============================
+
+  describe('fetchPaymentMethods', () => {
+    it('should GET /organization/billing/payment-methods', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'pm1', type: 'mpesa' }] });
+      const result = await fetchPaymentMethods();
+      expect(result[0].type).toBe('mpesa');
+    });
+  });
+
+  describe('addPaymentMethod', () => {
+    it('should POST to /organization/billing/payment-methods', async () => {
+      const method = { tenant_id: 'ten1', type: 'card' as const, is_default: true };
+      mockPost.mockResolvedValue({ data: { id: 'pm1', ...method } });
+      const result = await addPaymentMethod(method);
+      expect(result.id).toBe('pm1');
+    });
+  });
+
+  describe('removePaymentMethod', () => {
+    it('should DELETE /organization/billing/payment-methods/:id', async () => {
+      mockDelete.mockResolvedValue({});
+      await removePaymentMethod('pm1');
+      expect(mockDelete).toHaveBeenCalledWith('/organization/billing/payment-methods/pm1');
+    });
+  });
+
+  describe('setDefaultPaymentMethod', () => {
+    it('should POST to /organization/billing/payment-methods/:id/set-default', async () => {
+      mockPost.mockResolvedValue({});
+      await setDefaultPaymentMethod('pm1');
+      expect(mockPost).toHaveBeenCalledWith('/organization/billing/payment-methods/pm1/set-default');
+    });
+  });
+
+  // ============================
+  // PLAN CHANGES
+  // ============================
+
+  describe('upgradePlan', () => {
+    it('should POST to /organization/plan/upgrade', async () => {
+      mockPost.mockResolvedValue({});
+      await upgradePlan('plan2', 'yearly');
+      expect(mockPost).toHaveBeenCalledWith('/organization/plan/upgrade', { planId: 'plan2', billingCycle: 'yearly' });
+    });
+  });
+
+  describe('downgradePlan', () => {
+    it('should POST to /organization/plan/downgrade', async () => {
+      mockPost.mockResolvedValue({});
+      await downgradePlan('plan1');
+      expect(mockPost).toHaveBeenCalledWith('/organization/plan/downgrade', { planId: 'plan1' });
+    });
+  });
+
+  describe('cancelPlan', () => {
+    it('should POST to /organization/plan/cancel', async () => {
+      mockPost.mockResolvedValue({});
+      await cancelPlan('Too expensive');
+      expect(mockPost).toHaveBeenCalledWith('/organization/plan/cancel', { reason: 'Too expensive' });
+    });
+  });
+
+  // ============================
+  // COUNTRY PRESETS
+  // ============================
+
+  describe('getTenantCountryPresetId', () => {
+    it('should return country_preset_id from /organization/country-preset', async () => {
+      mockGet.mockResolvedValue({ data: { country_preset_id: 'cp1' } });
+      const result = await getTenantCountryPresetId();
+      expect(result).toBe('cp1');
+    });
+
+    it('should return null on error', async () => {
+      mockGet.mockRejectedValue(new Error('Not found'));
+      const result = await getTenantCountryPresetId();
+      expect(result).toBeNull();
+    });
+
+    it('should return null when no country_preset_id', async () => {
+      mockGet.mockResolvedValue({ data: {} });
+      const result = await getTenantCountryPresetId();
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('fetchDetailedCountryPreset', () => {
+    it('should GET /organization/country-presets/:id when presetId provided', async () => {
+      mockGet.mockResolvedValue({ data: { id: 'cp1', country_code: 'KE' } });
+      const result = await fetchDetailedCountryPreset('cp1');
+      expect(mockGet).toHaveBeenCalledWith('/organization/country-presets/cp1');
+      expect(result?.country_code).toBe('KE');
+    });
+
+    it('should GET /organization/country-preset/detailed when no presetId', async () => {
+      mockGet.mockResolvedValue({ data: { id: 'cp1' } });
+      await fetchDetailedCountryPreset();
+      expect(mockGet).toHaveBeenCalledWith('/organization/country-preset/detailed');
+    });
+
+    it('should return null on error', async () => {
+      mockGet.mockRejectedValue(new Error('Not found'));
+      const result = await fetchDetailedCountryPreset('bad');
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('fetchCountryPresets', () => {
+    it('should GET /organization/country-presets', async () => {
+      mockGet.mockResolvedValue({ data: [{ country_code: 'KE' }, { country_code: 'NG' }] });
+      const result = await fetchCountryPresets();
+      expect(result).toHaveLength(2);
+    });
+  });
+
+  // ============================
+  // TRANSLATIONS
+  // ============================
+
+  describe('fetchTranslations', () => {
+    it('should GET /organization/translations with optional language', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchTranslations('sw');
+      expect(mockGet).toHaveBeenCalledWith('/organization/translations', { params: { language: 'sw' } });
+    });
+
+    it('should GET without language filter', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchTranslations();
+      expect(mockGet).toHaveBeenCalledWith('/organization/translations', { params: undefined });
+    });
+  });
+
+  describe('createTranslation', () => {
+    it('should POST to /organization/translations', async () => {
+      const translation = { key: 'welcome', language: 'sw', value: 'Karibu' };
+      mockPost.mockResolvedValue({ data: { id: 't1', ...translation } });
+      const result = await createTranslation(translation);
+      expect(result.key).toBe('welcome');
+    });
+  });
+
+  describe('updateTranslation', () => {
+    it('should PATCH /organization/translations/:id', async () => {
+      mockPatch.mockResolvedValue({ data: { id: 't1', value: 'Updated' } });
+      const result = await updateTranslation('t1', { value: 'Updated' });
+      expect(mockPatch).toHaveBeenCalledWith('/organization/translations/t1', { value: 'Updated' });
+      expect(result.value).toBe('Updated');
+    });
+  });
+
+  // ============================
+  // PRINCIPAL TRANSFER
+  // ============================
+
+  describe('fetchCurrentTransferRequest', () => {
+    it('should GET /organization/transfer-request/current', async () => {
+      mockGet.mockResolvedValue({ data: { id: 'tr1', status: 'pending' } });
+      const result = await fetchCurrentTransferRequest();
+      expect(result?.status).toBe('pending');
+    });
+
+    it('should return null on error', async () => {
+      mockGet.mockRejectedValue(new Error('Not found'));
+      const result = await fetchCurrentTransferRequest();
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('fetchPendingTransferRequests', () => {
+    it('should GET /organization/transfer-requests/pending', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'tr1' }] });
+      const result = await fetchPendingTransferRequests();
+      expect(result).toHaveLength(1);
+    });
+  });
+
+  describe('createTransferRequest', () => {
+    it('should POST to /organization/transfer-request', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'tr1', status: 'pending' } });
+      const result = await createTransferRequest('newPrincipal1', 'Retiring');
+      expect(mockPost).toHaveBeenCalledWith('/organization/transfer-request', { newPrincipalId: 'newPrincipal1', reason: 'Retiring' });
+      expect(result.status).toBe('pending');
+    });
+  });
+
+  describe('cancelTransferRequest', () => {
+    it('should POST to /organization/transfer-requests/:id/cancel', async () => {
+      mockPost.mockResolvedValue({});
+      await cancelTransferRequest('tr1');
+      expect(mockPost).toHaveBeenCalledWith('/organization/transfer-requests/tr1/cancel');
+    });
+  });
+
+  describe('decidePrincipalTransfer', () => {
+    it('should POST to /organization/transfer-requests/:id/decide', async () => {
+      mockPost.mockResolvedValue({});
+      await decidePrincipalTransfer('tr1', true, 'Approved');
+      expect(mockPost).toHaveBeenCalledWith('/organization/transfer-requests/tr1/decide', { approved: true, notes: 'Approved' });
+    });
+  });
+});

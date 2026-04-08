@@ -1,0 +1,843 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: {
+    get: vi.fn(),
+    post: vi.fn(),
+    patch: vi.fn(),
+    delete: vi.fn(),
+  },
+}));
+
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: { error: vi.fn(), warn: vi.fn(), log: vi.fn() },
+}));
+
+import { backendApi } from '@/lib/api/backendApi';
+import {
+  fetchStudents,
+  fetchStudentById,
+  createStudent,
+  updateStudent,
+  deleteStudent,
+  getStudentStats,
+  bulkImportStudents,
+  fetchStudentsForExport,
+  fetchStaffForExport,
+  fetchStudentsBasicList,
+  fetchStudentCertificates,
+  fetchStudentAchievements,
+  fetchCounselingSessions,
+  createCounselingSession,
+  getCurrentUserContext,
+  importStudentsViaEdgeFunction,
+  fetchStudentProfile,
+  fetchStudentCoursesCount,
+  fetchStudentRecentGrades,
+  fetchStudentAllGrades,
+  fetchStudentGradeSubjects,
+  fetchStudentFees,
+  fetchStudentPayments,
+  fetchStudentFeeSummary,
+  fetchStudentAttendance,
+  fetchStudentAttendanceSummary,
+  fetchStudentMaterials,
+  fetchLibraryBooks,
+  fetchStudentBookLoans,
+  fetchStudentAnnouncements,
+  fetchStudentTimetableSlots,
+  fetchChildrenForParent,
+  fetchStudentProfileWithEnrollments,
+  fetchStudentCoursesCountByClass,
+  fetchRecentGradesWithAssessments,
+  fetchStudentIdByProfile,
+  fetchTermsForStudent,
+  fetchStudentGradesWithDetails,
+  fetchStudentInvoices,
+  fetchPaymentsForInvoices,
+  fetchStudentAttendanceRecords,
+  fetchStudentTimetableByClass,
+  fetchStudentAnnouncementsWithFilters,
+  fetchStudentAssignmentsWithStatus,
+  fetchAssignmentDetail,
+  fetchLibraryBooksForStudent,
+  fetchStudentBookLoansDetailed,
+  fetchStudentLearningMaterials,
+  fetchStudentSchoolAnnouncements,
+  fetchStudentMessages,
+  fetchStudentIdByUserIdForLibrary,
+  fetchBorrowedBooksWithDetails,
+  fetchStudentWithEnrollmentsForMaterials,
+  fetchEnrolledSubjectsFromTimetable,
+  fetchCourseMaterialsForStudent,
+  fetchStudentActivities,
+  fetchClassParents,
+  fetchAllParents,
+  fetchStudentTranscriptInfo,
+  fetchStudentTranscriptHistory,
+} from '@/lib/api/students';
+
+const mockGet = vi.mocked(backendApi.get);
+const mockPost = vi.mocked(backendApi.post);
+const mockPatch = vi.mocked(backendApi.patch);
+const mockDelete = vi.mocked(backendApi.delete);
+
+describe('Students API', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  // =========================================================================
+  // CORE STUDENT OPERATIONS
+  // =========================================================================
+
+  describe('fetchStudents', () => {
+    it('should fetch students with default params', async () => {
+      mockGet.mockResolvedValue({ data: { data: [{ id: 's1' }], meta: { total: 1 } } } as never);
+      const result = await fetchStudents();
+      expect(mockGet).toHaveBeenCalledWith('/students', {
+        params: { page: 1, limit: undefined, search: undefined, status: undefined, class_id: undefined },
+      });
+      expect(result).toEqual({ students: [{ id: 's1' }], total: 1 });
+    });
+
+    it('should compute page from offset and limit', async () => {
+      mockGet.mockResolvedValue({ data: { data: [], meta: { total: 0 } } } as never);
+      await fetchStudents({ offset: 20, limit: 10 });
+      expect(mockGet).toHaveBeenCalledWith('/students', expect.objectContaining({
+        params: expect.objectContaining({ page: 3 }),
+      }));
+    });
+
+    it('should pass search and status params', async () => {
+      mockGet.mockResolvedValue({ data: { data: [], meta: { total: 0 } } } as never);
+      await fetchStudents({ search: 'John', status: 'active', classId: 'c1' });
+      expect(mockGet).toHaveBeenCalledWith('/students', {
+        params: expect.objectContaining({ search: 'John', status: 'active', class_id: 'c1' }),
+      });
+    });
+  });
+
+  describe('fetchStudentById', () => {
+    it('should fetch a student by ID', async () => {
+      const student = { id: 's1', first_name: 'John' };
+      mockGet.mockResolvedValue({ data: student } as never);
+      const result = await fetchStudentById('s1');
+      expect(mockGet).toHaveBeenCalledWith('/students/s1');
+      expect(result).toEqual(student);
+    });
+  });
+
+  describe('createStudent', () => {
+    it('should create a student', async () => {
+      const input = { organization_id: 'org1', first_name: 'Jane', last_name: 'Doe', date_of_birth: '2010-01-01', gender: 'female' as const, enrollment_date: '2024-01-01' };
+      const created = { id: 's2', ...input };
+      mockPost.mockResolvedValue({ data: created } as never);
+      const result = await createStudent(input);
+      expect(mockPost).toHaveBeenCalledWith('/students', input);
+      expect(result).toEqual(created);
+    });
+  });
+
+  describe('updateStudent', () => {
+    it('should update a student', async () => {
+      const updates = { first_name: 'Janet' };
+      mockPatch.mockResolvedValue({ data: { id: 's1', ...updates } } as never);
+      const result = await updateStudent('s1', updates);
+      expect(mockPatch).toHaveBeenCalledWith('/students/s1', updates);
+      expect(result.first_name).toBe('Janet');
+    });
+  });
+
+  describe('deleteStudent', () => {
+    it('should soft delete a student', async () => {
+      mockDelete.mockResolvedValue({} as never);
+      await deleteStudent('s1');
+      expect(mockDelete).toHaveBeenCalledWith('/students/s1');
+    });
+  });
+
+  describe('getStudentStats', () => {
+    it('should return student stats', async () => {
+      mockGet.mockResolvedValue({ data: { total: 42 } } as never);
+      const result = await getStudentStats('org1');
+      expect(mockGet).toHaveBeenCalledWith('/students/stats');
+      expect(result).toEqual({ total: 42 });
+    });
+  });
+
+  describe('bulkImportStudents', () => {
+    it('should bulk import students', async () => {
+      const students = [{ organization_id: 'o1', first_name: 'A', last_name: 'B', date_of_birth: '2010-01-01', gender: 'male' as const, enrollment_date: '2024-01-01' }];
+      mockPost.mockResolvedValue({ data: [{ id: 's1' }] } as never);
+      const result = await bulkImportStudents(students);
+      expect(mockPost).toHaveBeenCalledWith('/students/bulk', { students });
+      expect(result).toEqual([{ id: 's1' }]);
+    });
+  });
+
+  // =========================================================================
+  // EXPORT FUNCTIONS
+  // =========================================================================
+
+  describe('fetchStudentsForExport', () => {
+    it('should fetch students for export', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: '1' }] } as never);
+      const result = await fetchStudentsForExport('school1');
+      expect(mockGet).toHaveBeenCalledWith('/export/students/json', { params: { tenantId: 'school1' } });
+      expect(result).toEqual([{ id: '1' }]);
+    });
+
+    it('should return empty array when data is null', async () => {
+      mockGet.mockResolvedValue({ data: null } as never);
+      const result = await fetchStudentsForExport('school1');
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('fetchStaffForExport', () => {
+    it('should fetch staff for export', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'st1' }] } as never);
+      const result = await fetchStaffForExport('school1');
+      expect(mockGet).toHaveBeenCalledWith('/export/staff/json', { params: { tenantId: 'school1' } });
+      expect(result).toEqual([{ id: 'st1' }]);
+    });
+
+    it('should return empty array when data is null', async () => {
+      mockGet.mockResolvedValue({ data: null } as never);
+      const result = await fetchStaffForExport('school1');
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('fetchStudentsBasicList', () => {
+    it('should fetch basic list', async () => {
+      const list = [{ id: '1', admission_number: 'A1', full_name: 'Test' }];
+      mockGet.mockResolvedValue({ data: list } as never);
+      const result = await fetchStudentsBasicList();
+      expect(mockGet).toHaveBeenCalledWith('/students/basic-list');
+      expect(result).toEqual(list);
+    });
+
+    it('should return empty array when data is null', async () => {
+      mockGet.mockResolvedValue({ data: null } as never);
+      const result = await fetchStudentsBasicList();
+      expect(result).toEqual([]);
+    });
+  });
+
+  // =========================================================================
+  // CERTIFICATES, ACHIEVEMENTS, COUNSELING
+  // =========================================================================
+
+  describe('fetchStudentCertificates', () => {
+    it('should fetch certificates for a student', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'c1' }] } as never);
+      const result = await fetchStudentCertificates('s1');
+      expect(mockGet).toHaveBeenCalledWith('/students/s1/certificates');
+      expect(result).toEqual([{ id: 'c1' }]);
+    });
+
+    it('should return empty array when studentId is undefined', async () => {
+      const result = await fetchStudentCertificates(undefined);
+      expect(mockGet).not.toHaveBeenCalled();
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('fetchStudentAchievements', () => {
+    it('should fetch achievements for a student', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'a1' }] } as never);
+      const result = await fetchStudentAchievements('s1');
+      expect(mockGet).toHaveBeenCalledWith('/students/s1/achievements');
+      expect(result).toEqual([{ id: 'a1' }]);
+    });
+
+    it('should return empty array when studentId is undefined', async () => {
+      const result = await fetchStudentAchievements(undefined);
+      expect(mockGet).not.toHaveBeenCalled();
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('fetchCounselingSessions', () => {
+    it('should fetch counseling sessions with studentId', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'cs1' }] } as never);
+      const result = await fetchCounselingSessions('s1', 'c1');
+      expect(mockGet).toHaveBeenCalledWith('/students/counseling/sessions', {
+        params: { studentId: 's1', counselorId: 'c1' },
+      });
+      expect(result).toEqual([{ id: 'cs1' }]);
+    });
+  });
+
+  describe('createCounselingSession', () => {
+    it('should create a counseling session', async () => {
+      const input = { student_id: 's1', counselor_id: 'c1', session_date: '2024-01-01' };
+      mockPost.mockResolvedValue({ data: { id: 'cs1', ...input } } as never);
+      const result = await createCounselingSession(input);
+      expect(mockPost).toHaveBeenCalledWith('/students/counseling/sessions', input);
+      expect(result).toEqual({ id: 'cs1', ...input });
+    });
+  });
+
+  // =========================================================================
+  // IMPORT
+  // =========================================================================
+
+  describe('getCurrentUserContext', () => {
+    it('should get current user context', async () => {
+      const ctx = { userId: 'u1', tenant_id: 't1', school_id: 's1' };
+      mockGet.mockResolvedValue({ data: ctx } as never);
+      const result = await getCurrentUserContext();
+      expect(mockGet).toHaveBeenCalledWith('/auth/context');
+      expect(result).toEqual(ctx);
+    });
+  });
+
+  describe('importStudentsViaEdgeFunction', () => {
+    it('should import students', async () => {
+      const students = [{ admission_number: 'A1', full_name: 'Test' }];
+      const response = { successful: 1, failed: 0, context: {} };
+      mockPost.mockResolvedValue({ data: response } as never);
+      const result = await importStudentsViaEdgeFunction(students);
+      expect(mockPost).toHaveBeenCalledWith('/admin/students/import', { students, send_invitation_email: true });
+      expect(result).toEqual(response);
+    });
+  });
+
+  // =========================================================================
+  // STUDENT DASHBOARD
+  // =========================================================================
+
+  describe('fetchStudentProfile', () => {
+    it('should fetch student profile by profileId', async () => {
+      const profile = { id: 's1', admission_number: 'A1' };
+      mockGet.mockResolvedValue({ data: profile } as never);
+      const result = await fetchStudentProfile('p1');
+      expect(mockGet).toHaveBeenCalledWith('/students/profile/p1');
+      expect(result).toEqual(profile);
+    });
+  });
+
+  describe('fetchStudentCoursesCount', () => {
+    it('should return courses count', async () => {
+      mockGet.mockResolvedValue({ data: { count: 5 } } as never);
+      const result = await fetchStudentCoursesCount('s1');
+      expect(mockGet).toHaveBeenCalledWith('/students/s1/courses/count');
+      expect(result).toBe(5);
+    });
+  });
+
+  describe('fetchStudentRecentGrades', () => {
+    it('should fetch recent grades with default limit', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'g1' }] } as never);
+      const result = await fetchStudentRecentGrades('s1');
+      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', { params: { limit: 5 } });
+      expect(result).toEqual([{ id: 'g1' }]);
+    });
+
+    it('should pass custom limit', async () => {
+      mockGet.mockResolvedValue({ data: [] } as never);
+      await fetchStudentRecentGrades('s1', 10);
+      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', { params: { limit: 10 } });
+    });
+  });
+
+  describe('fetchStudentAllGrades', () => {
+    it('should fetch all grades', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'g1' }] } as never);
+      const result = await fetchStudentAllGrades('s1');
+      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1');
+      expect(result).toEqual([{ id: 'g1' }]);
+    });
+  });
+
+  describe('fetchStudentGradeSubjects', () => {
+    it('should fetch subjects for a class', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'sub1' }] } as never);
+      const result = await fetchStudentGradeSubjects('c1');
+      expect(mockGet).toHaveBeenCalledWith('/classes/c1/subjects');
+      expect(result).toEqual([{ id: 'sub1' }]);
+    });
+  });
+
+  describe('fetchStudentFees', () => {
+    it('should fetch fees for a student', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'f1', amount: 100 }] } as never);
+      const result = await fetchStudentFees('s1');
+      expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/fees');
+      expect(result).toEqual([{ id: 'f1', amount: 100 }]);
+    });
+  });
+
+  describe('fetchStudentPayments', () => {
+    it('should fetch payments for a student', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'p1', amount: 50 }] } as never);
+      const result = await fetchStudentPayments('s1');
+      expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/payments');
+      expect(result).toEqual([{ id: 'p1', amount: 50 }]);
+    });
+  });
+
+  describe('fetchStudentFeeSummary', () => {
+    it('should fetch fee summary', async () => {
+      mockGet.mockResolvedValue({ data: { total: 1000, paid: 500 } } as never);
+      const result = await fetchStudentFeeSummary('s1');
+      expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/summary');
+      expect(result).toEqual({ total: 1000, paid: 500 });
+    });
+  });
+
+  describe('fetchStudentAttendance', () => {
+    it('should fetch attendance without date params', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'a1', date: '2024-01-01', status: 'present' }] } as never);
+      const result = await fetchStudentAttendance('s1');
+      expect(mockGet).toHaveBeenCalledWith('/attendance/student/s1', { params: { fromDate: undefined, toDate: undefined } });
+      expect(result).toEqual([{ id: 'a1', date: '2024-01-01', status: 'present' }]);
+    });
+
+    it('should pass date range params', async () => {
+      mockGet.mockResolvedValue({ data: [] } as never);
+      await fetchStudentAttendance('s1', '2024-01-01', '2024-01-31');
+      expect(mockGet).toHaveBeenCalledWith('/attendance/student/s1', {
+        params: { fromDate: '2024-01-01', toDate: '2024-01-31' },
+      });
+    });
+  });
+
+  describe('fetchStudentAttendanceSummary', () => {
+    it('should fetch attendance summary', async () => {
+      mockGet.mockResolvedValue({ data: { present: 20, absent: 5 } } as never);
+      const result = await fetchStudentAttendanceSummary('s1');
+      expect(mockGet).toHaveBeenCalledWith('/attendance/student/s1/summary');
+      expect(result).toEqual({ present: 20, absent: 5 });
+    });
+  });
+
+  describe('fetchStudentMaterials', () => {
+    it('should fetch learning materials by classId', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'm1', title: 'Math' }] } as never);
+      const result = await fetchStudentMaterials('c1');
+      expect(mockGet).toHaveBeenCalledWith('/academic/materials', { params: { classId: 'c1' } });
+      expect(result).toEqual([{ id: 'm1', title: 'Math' }]);
+    });
+  });
+
+  describe('fetchLibraryBooks', () => {
+    it('should fetch library books with search', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'b1', title: 'Physics' }] } as never);
+      const result = await fetchLibraryBooks('t1', 'Physics');
+      expect(mockGet).toHaveBeenCalledWith('/library/books', { params: { search: 'Physics' } });
+      expect(result).toEqual([{ id: 'b1', title: 'Physics' }]);
+    });
+  });
+
+  describe('fetchStudentBookLoans', () => {
+    it('should fetch student book loans', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'l1', book_id: 'b1' }] } as never);
+      const result = await fetchStudentBookLoans('s1');
+      expect(mockGet).toHaveBeenCalledWith('/library/borrowings', { params: { borrowerId: 's1' } });
+      expect(result).toEqual([{ id: 'l1', book_id: 'b1' }]);
+    });
+  });
+
+  describe('fetchStudentAnnouncements', () => {
+    it('should fetch announcements with classId', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'an1' }] } as never);
+      const result = await fetchStudentAnnouncements('t1', 'c1');
+      expect(mockGet).toHaveBeenCalledWith('/communication/announcements', {
+        params: { target_audience: 'student', classId: 'c1' },
+      });
+      expect(result).toEqual([{ id: 'an1' }]);
+    });
+  });
+
+  describe('fetchStudentTimetableSlots', () => {
+    it('should fetch timetable slots', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'ts1' }] } as never);
+      const result = await fetchStudentTimetableSlots('c1');
+      expect(mockGet).toHaveBeenCalledWith('/classes/c1/timetable');
+      expect(result).toEqual([{ id: 'ts1' }]);
+    });
+  });
+
+  // =========================================================================
+  // PARENT DASHBOARD
+  // =========================================================================
+
+  describe('fetchChildrenForParent', () => {
+    it('should fetch children for parent', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 's1', admission_number: 'A1' }] } as never);
+      const result = await fetchChildrenForParent('p1');
+      expect(mockGet).toHaveBeenCalledWith('/parents/p1/children');
+      expect(result).toEqual([{ id: 's1', admission_number: 'A1' }]);
+    });
+  });
+
+  // =========================================================================
+  // EXTENDED - STUDENT HOME PAGE
+  // =========================================================================
+
+  describe('fetchStudentProfileWithEnrollments', () => {
+    it('should fetch profile with enrollments', async () => {
+      mockGet.mockResolvedValue({ data: { id: 's1', student_enrollments: [] } } as never);
+      const result = await fetchStudentProfileWithEnrollments('p1');
+      expect(mockGet).toHaveBeenCalledWith('/students/profile/p1/enrollments');
+      expect(result).toEqual({ id: 's1', student_enrollments: [] });
+    });
+  });
+
+  describe('fetchStudentCoursesCountByClass', () => {
+    it('should fetch courses count by class', async () => {
+      mockGet.mockResolvedValue({ data: { count: 8 } } as never);
+      const result = await fetchStudentCoursesCountByClass('c1');
+      expect(mockGet).toHaveBeenCalledWith('/classes/c1/subjects/count');
+      expect(result).toBe(8);
+    });
+  });
+
+  describe('fetchRecentGradesWithAssessments', () => {
+    it('should fetch recent grades with assessments', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'g1', score: 90 }] } as never);
+      const result = await fetchRecentGradesWithAssessments('s1', 3);
+      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1/with-assessments', { params: { limit: 3 } });
+      expect(result).toEqual([{ id: 'g1', score: 90 }]);
+    });
+
+    it('should use default limit of 5', async () => {
+      mockGet.mockResolvedValue({ data: [] } as never);
+      await fetchRecentGradesWithAssessments('s1');
+      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1/with-assessments', { params: { limit: 5 } });
+    });
+  });
+
+  // =========================================================================
+  // GRADES PAGE
+  // =========================================================================
+
+  describe('fetchStudentIdByProfile', () => {
+    it('should fetch student ID by profile', async () => {
+      mockGet.mockResolvedValue({ data: { id: 's1' } } as never);
+      const result = await fetchStudentIdByProfile('p1');
+      expect(mockGet).toHaveBeenCalledWith('/students/by-profile/p1/id');
+      expect(result).toEqual({ id: 's1' });
+    });
+  });
+
+  describe('fetchTermsForStudent', () => {
+    it('should fetch academic terms', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 't1', name: 'Term 1' }] } as never);
+      const result = await fetchTermsForStudent('t1');
+      expect(mockGet).toHaveBeenCalledWith('/academic/terms');
+      expect(result).toEqual([{ id: 't1', name: 'Term 1' }]);
+    });
+  });
+
+  describe('fetchStudentGradesWithDetails', () => {
+    it('should fetch grades with details and termId', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'g1', marks_obtained: 85 }] } as never);
+      const result = await fetchStudentGradesWithDetails('s1', 'term1');
+      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1/detailed', { params: { termId: 'term1' } });
+      expect(result).toEqual([{ id: 'g1', marks_obtained: 85 }]);
+    });
+
+    it('should fetch without termId', async () => {
+      mockGet.mockResolvedValue({ data: [] } as never);
+      await fetchStudentGradesWithDetails('s1');
+      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1/detailed', { params: { termId: undefined } });
+    });
+  });
+
+  // =========================================================================
+  // FEES PAGE
+  // =========================================================================
+
+  describe('fetchStudentInvoices', () => {
+    it('should fetch invoices for a student', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'inv1', total_amount: 500 }] } as never);
+      const result = await fetchStudentInvoices('s1');
+      expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/invoices');
+      expect(result).toEqual([{ id: 'inv1', total_amount: 500 }]);
+    });
+  });
+
+  describe('fetchPaymentsForInvoices', () => {
+    it('should fetch payments for invoice IDs', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'pay1' }] } as never);
+      const result = await fetchPaymentsForInvoices(['inv1', 'inv2']);
+      expect(mockGet).toHaveBeenCalledWith('/finance/payments/by-invoices', {
+        params: { invoiceIds: 'inv1,inv2' },
+      });
+      expect(result).toEqual([{ id: 'pay1' }]);
+    });
+  });
+
+  // =========================================================================
+  // BATCH API
+  // =========================================================================
+
+  describe('fetchStudentAttendanceRecords', () => {
+    it('should fetch attendance records with date range', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'ar1' }] } as never);
+      const result = await fetchStudentAttendanceRecords('s1', 't1', '2024-01-01', '2024-01-31');
+      expect(mockGet).toHaveBeenCalledWith('/attendance/student/s1/records', {
+        params: { fromDate: '2024-01-01', toDate: '2024-01-31' },
+      });
+      expect(result).toEqual([{ id: 'ar1' }]);
+    });
+  });
+
+  describe('fetchStudentTimetableByClass', () => {
+    it('should fetch timetable by class', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'tt1' }] } as never);
+      const result = await fetchStudentTimetableByClass('c1');
+      expect(mockGet).toHaveBeenCalledWith('/timetable/class/c1');
+      expect(result).toEqual([{ id: 'tt1' }]);
+    });
+  });
+
+  describe('fetchStudentAnnouncementsWithFilters', () => {
+    it('should fetch announcements with classId and limit', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'a1' }] } as never);
+      const result = await fetchStudentAnnouncementsWithFilters('t1', { classId: 'c1', limit: 10 });
+      expect(mockGet).toHaveBeenCalledWith('/communication/announcements', {
+        params: { classId: 'c1', limit: 10 },
+      });
+      expect(result).toEqual([{ id: 'a1' }]);
+    });
+
+    it('should handle no options', async () => {
+      mockGet.mockResolvedValue({ data: [] } as never);
+      await fetchStudentAnnouncementsWithFilters();
+      expect(mockGet).toHaveBeenCalledWith('/communication/announcements', {
+        params: { classId: undefined, limit: undefined },
+      });
+    });
+  });
+
+  describe('fetchStudentAssignmentsWithStatus', () => {
+    it('should fetch assignments for class and student', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'as1' }] } as never);
+      const result = await fetchStudentAssignmentsWithStatus('s1', 'c1');
+      expect(mockGet).toHaveBeenCalledWith('/assignments/class/c1', { params: { studentId: 's1' } });
+      expect(result).toEqual([{ id: 'as1' }]);
+    });
+  });
+
+  describe('fetchAssignmentDetail', () => {
+    it('should fetch assignment detail', async () => {
+      mockGet.mockResolvedValue({ data: { id: 'as1', title: 'HW1' } } as never);
+      const result = await fetchAssignmentDetail('as1');
+      expect(mockGet).toHaveBeenCalledWith('/assignments/as1');
+      expect(result).toEqual({ id: 'as1', title: 'HW1' });
+    });
+  });
+
+  describe('fetchLibraryBooksForStudent', () => {
+    it('should fetch available library books with search', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'b1' }] } as never);
+      const result = await fetchLibraryBooksForStudent('t1', 'math');
+      expect(mockGet).toHaveBeenCalledWith('/library/books', { params: { available: true, search: 'math' } });
+      expect(result).toEqual([{ id: 'b1' }]);
+    });
+  });
+
+  describe('fetchStudentBookLoansDetailed', () => {
+    it('should fetch detailed book loans', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'bl1' }] } as never);
+      const result = await fetchStudentBookLoansDetailed('s1');
+      expect(mockGet).toHaveBeenCalledWith('/library/borrowings/student/s1');
+      expect(result).toEqual([{ id: 'bl1' }]);
+    });
+  });
+
+  describe('fetchStudentLearningMaterials', () => {
+    it('should fetch learning materials for class', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'lm1' }] } as never);
+      const result = await fetchStudentLearningMaterials('c1');
+      expect(mockGet).toHaveBeenCalledWith('/academic/materials', { params: { classId: 'c1' } });
+      expect(result).toEqual([{ id: 'lm1' }]);
+    });
+  });
+
+  // =========================================================================
+  // COMMUNICATIONS
+  // =========================================================================
+
+  describe('fetchStudentSchoolAnnouncements', () => {
+    it('should fetch school announcements with default limit', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'sa1' }] } as never);
+      const result = await fetchStudentSchoolAnnouncements();
+      expect(mockGet).toHaveBeenCalledWith('/communication/announcements', {
+        params: { type: 'announcement', limit: 50 },
+      });
+      expect(result).toEqual([{ id: 'sa1' }]);
+    });
+
+    it('should accept custom limit', async () => {
+      mockGet.mockResolvedValue({ data: [] } as never);
+      await fetchStudentSchoolAnnouncements('t1', 20);
+      expect(mockGet).toHaveBeenCalledWith('/communication/announcements', {
+        params: { type: 'announcement', limit: 20 },
+      });
+    });
+  });
+
+  describe('fetchStudentMessages', () => {
+    it('should fetch messages for profile', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'm1', subject: 'Hello' }] } as never);
+      const result = await fetchStudentMessages('p1', 't1', 25);
+      expect(mockGet).toHaveBeenCalledWith('/communication/messages/inbox', {
+        params: { recipientId: 'p1', limit: 25 },
+      });
+      expect(result).toEqual([{ id: 'm1', subject: 'Hello' }]);
+    });
+  });
+
+  // =========================================================================
+  // LIBRARY PAGE
+  // =========================================================================
+
+  describe('fetchStudentIdByUserIdForLibrary', () => {
+    it('should fetch student ID for library', async () => {
+      mockGet.mockResolvedValue({ data: { id: 's1' } } as never);
+      const result = await fetchStudentIdByUserIdForLibrary('u1');
+      expect(mockGet).toHaveBeenCalledWith('/students/by-profile/u1/id');
+      expect(result).toEqual({ id: 's1' });
+    });
+  });
+
+  describe('fetchBorrowedBooksWithDetails', () => {
+    it('should fetch borrowed books with details', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'bb1' }] } as never);
+      const result = await fetchBorrowedBooksWithDetails('s1');
+      expect(mockGet).toHaveBeenCalledWith('/library/borrowings/student/s1/detailed');
+      expect(result).toEqual([{ id: 'bb1' }]);
+    });
+  });
+
+  // =========================================================================
+  // MATERIALS PAGE
+  // =========================================================================
+
+  describe('fetchStudentWithEnrollmentsForMaterials', () => {
+    it('should fetch student with enrollments', async () => {
+      mockGet.mockResolvedValue({ data: { id: 's1' } } as never);
+      const result = await fetchStudentWithEnrollmentsForMaterials('p1');
+      expect(mockGet).toHaveBeenCalledWith('/students/profile/p1/enrollments');
+      expect(result).toEqual({ id: 's1' });
+    });
+  });
+
+  describe('fetchEnrolledSubjectsFromTimetable', () => {
+    it('should fetch enrolled subjects', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'sub1' }] } as never);
+      const result = await fetchEnrolledSubjectsFromTimetable(['c1', 'c2']);
+      expect(mockGet).toHaveBeenCalledWith('/academic/subjects/by-classes', {
+        params: { classIds: 'c1,c2' },
+      });
+      expect(result).toEqual([{ id: 'sub1' }]);
+    });
+
+    it('should return empty array for no classIds', async () => {
+      const result = await fetchEnrolledSubjectsFromTimetable([]);
+      expect(mockGet).not.toHaveBeenCalled();
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('fetchCourseMaterialsForStudent', () => {
+    it('should fetch course materials', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'cm1' }] } as never);
+      const result = await fetchCourseMaterialsForStudent(['c1', 'c2']);
+      expect(mockGet).toHaveBeenCalledWith('/academic/materials/by-courses', {
+        params: { courseIds: 'c1,c2' },
+      });
+      expect(result).toEqual([{ id: 'cm1' }]);
+    });
+  });
+
+  // =========================================================================
+  // ACTIVITY LOG
+  // =========================================================================
+
+  describe('fetchStudentActivities', () => {
+    it('should fetch student activities', async () => {
+      const activities = [{ id: 'act1', type: 'grade', description: 'Got A', timestamp: '2024-01-01' }];
+      mockGet.mockResolvedValue({ data: activities } as never);
+      const result = await fetchStudentActivities('s1');
+      expect(mockGet).toHaveBeenCalledWith('/students/s1/activities');
+      expect(result).toEqual(activities);
+    });
+
+    it('should return empty array on error', async () => {
+      mockGet.mockRejectedValue(new Error('Network error'));
+      const result = await fetchStudentActivities('s1');
+      expect(result).toEqual([]);
+    });
+  });
+
+  // =========================================================================
+  // PARENT HELPERS
+  // =========================================================================
+
+  describe('fetchClassParents', () => {
+    it('should fetch parents for a class', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'p1', full_name: 'Parent One' }] } as never);
+      const result = await fetchClassParents('c1');
+      expect(mockGet).toHaveBeenCalledWith('/classes/c1/parents');
+      expect(result).toEqual([{ id: 'p1', full_name: 'Parent One' }]);
+    });
+
+    it('should return empty array for empty classId', async () => {
+      const result = await fetchClassParents('');
+      expect(mockGet).not.toHaveBeenCalled();
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('fetchAllParents', () => {
+    it('should fetch all parents for a school', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'p1' }] } as never);
+      const result = await fetchAllParents('school1');
+      expect(mockGet).toHaveBeenCalledWith('/organization/schools/school1/parents');
+      expect(result).toEqual([{ id: 'p1' }]);
+    });
+
+    it('should return empty array for empty schoolId', async () => {
+      const result = await fetchAllParents('');
+      expect(mockGet).not.toHaveBeenCalled();
+      expect(result).toEqual([]);
+    });
+  });
+
+  // =========================================================================
+  // TRANSCRIPT
+  // =========================================================================
+
+  describe('fetchStudentTranscriptInfo', () => {
+    it('should fetch transcript info', async () => {
+      const info = { name: 'John', admissionNumber: 'A1', class: '10A', stream: 'Science' };
+      mockGet.mockResolvedValue({ data: info } as never);
+      const result = await fetchStudentTranscriptInfo('s1');
+      expect(mockGet).toHaveBeenCalledWith('/students/s1/transcript-info');
+      expect(result).toEqual(info);
+    });
+
+    it('should return null on error', async () => {
+      mockGet.mockRejectedValue(new Error('Not found'));
+      const result = await fetchStudentTranscriptInfo('s1');
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('fetchStudentTranscriptHistory', () => {
+    it('should fetch transcript history', async () => {
+      mockGet.mockResolvedValue({ data: [{ term: 'T1', grades: [] }] } as never);
+      const result = await fetchStudentTranscriptHistory('s1');
+      expect(mockGet).toHaveBeenCalledWith('/students/s1/transcript-history');
+      expect(result).toEqual([{ term: 'T1', grades: [] }]);
+    });
+  });
+});

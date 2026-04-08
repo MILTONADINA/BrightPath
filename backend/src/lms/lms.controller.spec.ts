@@ -117,4 +117,24 @@ describe('LmsController', () => {
     });
   });
 
+
+  // BRANCH: L72 arm=1 — material.material_type is null → || 'document'
+  // BRANCH: L77 arm=1 — material.visibility is null → || 'public'
+  describe('getMaterialsDetailed — null type and visibility fallbacks', () => {
+    it('should default material_type to document and visibility to public', async () => {
+      prisma.course_materials.findMany.mockResolvedValue([
+        {
+          id: 'm1', title: 'Lecture Notes', material_type: null,
+          file_url: '/files/notes.pdf', description: 'Notes',
+          course_id: 'c1', visibility: null, display_order: 1,
+          created_at: new Date(), updated_at: new Date(),
+        },
+      ]);
+      const mockReqWithTenant = { tenantId: 't1', user: { sub: 'u1', tenant_id: 't1' } } as any;
+      const result = await controller.getMaterialsDetailed(mockReqWithTenant);
+      expect(result[0].type).toBe('document');
+      expect(result[0].visibility).toBe('public');
+    });
+  });
+
 });

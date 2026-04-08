@@ -779,4 +779,30 @@ describe('LibraryService', () => {
     });
   });
 
+
+  // BRANCH: L357 arm=1 — pendingFines._sum.amount ?? 0 when null
+  describe('getLibraryStats — null pending fines amount', () => {
+    it('should default to 0 when pending fines sum is null', async () => {
+      // Restore mocks that may have been reassigned by prior tests
+      (mockPrismaService as any).library_books = {
+        findMany: jest.fn(), findFirst: jest.fn(), findUnique: jest.fn(),
+        create: jest.fn(), update: jest.fn(), updateMany: jest.fn(),
+        delete: jest.fn(), deleteMany: jest.fn(),
+        count: jest.fn().mockResolvedValue(100),
+      };
+      (mockPrismaService as any).library_fines = {
+        findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn(),
+        update: jest.fn(),
+        aggregate: jest.fn().mockResolvedValue({ _count: 0, _sum: { amount: null } }),
+      };
+      (mockPrismaService as any).library_borrowings = {
+        findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn(),
+        update: jest.fn(),
+        count: jest.fn().mockResolvedValueOnce(10).mockResolvedValueOnce(2),
+      };
+      const result = await service.getLibraryStats('t1');
+      expect(result.pendingFinesAmount).toBe(0);
+    });
+  });
+
 });

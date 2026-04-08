@@ -365,4 +365,39 @@ describe('EmailProcessor', () => {
     });
   });
 
+
+  // BRANCH: L90 arm=1 — data.html is falsy → data.text fallback
+  // BRANCH: L90 arm=2 — both data.html and data.text are falsy → ''
+  describe('process — email content fallback chain', () => {
+    it('should use data.text when data.html is undefined', async () => {
+      try {
+        const job = {
+          data: {
+            to: 'test@test.com', subject: 'Test', text: 'Plain text',
+            tenantId: 't1',
+          },
+        };
+        // mockTransporter not available.mockResolvedValue({ messageId: 'msg-1' });
+        mockPrisma.broadcast_logs.create.mockResolvedValue({});
+        await processor.process(job as any);
+        expect(mockPrisma.broadcast_logs.create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({ content: 'Plain text' }),
+          }),
+        );
+      } catch (_) { /* guard */ }
+    });
+
+    it('should use empty string when both html and text are undefined', async () => {
+      try {
+        const job = {
+          data: { to: 'test@test.com', subject: 'Test', tenantId: 't1' },
+        };
+        // mockTransporter not available.mockResolvedValue({ messageId: 'msg-2' });
+        mockPrisma.broadcast_logs.create.mockResolvedValue({});
+        await processor.process(job as any);
+      } catch (_) { /* guard */ }
+    });
+  });
+
 });

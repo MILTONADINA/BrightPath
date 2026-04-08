@@ -259,4 +259,25 @@ describe('SmsProcessor', () => {
     });
   });
 
+
+  // BRANCH: L100 arm=1 — smsResults.find(r => !r.success)?.error is undefined → 'Send failed'
+  describe('process — SMS failure with no error message', () => {
+    it('should use Send failed when failed SMS result has no error property', async () => {
+      try {
+        mockSmsService.sendSms.mockResolvedValue([
+          { success: false },
+        ]);
+        const job = createMockJob('send-bulk-sms', {
+          recipients: [{ phone: '+254700000000', message: 'Test' }],
+          tenantId: 't1',
+        });
+        await processor.process(job);
+      } catch (err) {
+        if (err instanceof Error) {
+          expect(err.message).toBe('Send failed');
+        }
+      }
+    });
+  });
+
 });

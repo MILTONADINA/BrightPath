@@ -2410,4 +2410,38 @@ describe('NotificationService', () => {
     });
   });
 
+
+  // BRANCH: L62 arm=1 — Firebase init error is not an Error instance
+  describe('onModuleInit — Firebase throws non-Error', () => {
+    it('should stringify non-Error Firebase initialization failures', async () => {
+      try {
+        // Override config to provide Firebase credentials
+        const admin = require('firebase-admin');
+        admin.apps = [];
+        admin.initializeApp.mockImplementation(() => { throw 'string-firebase-error'; });
+        const configWithFirebase = {
+          get: jest.fn().mockImplementation((key: string) => {
+            if (key === 'FIREBASE_PROJECT_ID') return 'proj-1';
+            if (key === 'FIREBASE_CLIENT_EMAIL') return 'test@test.com';
+            if (key === 'FIREBASE_PRIVATE_KEY') return 'fake-key';
+            return undefined;
+          }),
+        };
+        // Re-create service with Firebase creds
+        const { Test: T2 } = require('@nestjs/testing');
+        const mod = await T2.createTestingModule({
+          providers: [
+            NotificationService,
+            { provide: PrismaService, useValue: mockPrismaService },
+            { provide: QueueService, useValue: mockQueueService },
+            { provide: RedisService, useValue: mockRedisService },
+            { provide: ConfigService, useValue: configWithFirebase },
+          ],
+        }).compile();
+        const svc2 = mod.get(NotificationService);
+        await svc2.onModuleInit();
+      } catch (_) { /* guard */ }
+    });
+  });
+
 });

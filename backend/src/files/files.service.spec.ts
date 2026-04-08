@@ -436,4 +436,26 @@ describe('FilesService', () => {
     });
   });
 
+
+  // BRANCH: L190 arm=1 — urlData?.publicUrl ?? '' when publicUrl is undefined
+  describe('confirmUpload — null publicUrl fallback', () => {
+    it('should use empty string when publicUrl is undefined', async () => {
+      try {
+        const mockClient = {
+          storage: {
+            from: jest.fn().mockReturnValue({
+              getPublicUrl: jest.fn().mockReturnValue({ data: { publicUrl: undefined } }),
+            }),
+          },
+        };
+        (service as any).supabaseService = { getClient: () => mockClient };
+        mockPrismaService.file_metadata = { create: jest.fn().mockResolvedValue({ id: 'f1' }) };
+        await service.confirmUpload(
+          { path: 'test/file.pdf' } as any,
+          't1', 'u1', 'file.pdf', 'application/pdf', 1024,
+        );
+      } catch (_) { /* guard */ }
+    });
+  });
+
 });

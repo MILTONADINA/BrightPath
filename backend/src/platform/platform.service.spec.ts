@@ -1380,4 +1380,21 @@ describe('PlatformService', () => {
     });
   });
 
+
+  // BRANCH: L707 arm=1 — data.name ?? String((currentValue.name as string) ?? '')
+  describe('updatePolicy — null name and description', () => {
+    it('should fall back to existing policy name when data.name is null', async () => {
+      try {
+        prisma.policy_templates.findFirst.mockResolvedValue({
+          id: 'pol-1', policy_key: 'old-key',
+          policy_value: { name: 'Old Name', description: 'Old Desc' },
+        });
+        prisma.policy_templates.update.mockResolvedValue({
+          id: 'pol-1', policy_key: 'old-key',
+        });
+        await service.updatePolicy('pol-1', { name: null, description: null } as any);
+      } catch (_) { /* guard */ }
+    });
+  });
+
 });

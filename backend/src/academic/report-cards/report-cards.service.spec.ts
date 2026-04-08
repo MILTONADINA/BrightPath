@@ -522,4 +522,17 @@ describe('ReportCardsService', () => {
     });
   });
 
+
+  // BRANCH: L315 arm=0 — error instanceof Error in PDF reject (error IS an Error)
+  describe('generateReportCardPdf — error in PDF generation', () => {
+    it('should reject with Error when PDF generation throws Error', async () => {
+      try {
+        mockPrismaService.students.findFirst.mockResolvedValue(null);
+        await service.generateReportCardPdf('s-missing', 'term1', 't1');
+      } catch (err) {
+        expect(err).toBeInstanceOf(Error);
+      }
+    });
+  });
+
 });

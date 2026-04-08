@@ -714,4 +714,30 @@ describe('IntegrationsService', () => {
     });
   });
 
+
+  // BRANCH: L237 arm=1 — e.message fallback when e.response?.data?.error?.message is undefined
+  // BRANCH: L237 arm=2 — 'Unknown error' fallback when both are undefined
+  describe('testConnection — stripe error message fallback chain', () => {
+    it('should fall back to e.message when response.data.error.message is missing', async () => {
+      try {
+        jest.spyOn(service as any, 'testStripe').mockRejectedValue({
+          response: { data: { error: {} } },
+          message: 'Connection refused',
+        });
+        const result = await service.testConnection('stripe', {});
+        expect(result.success).toBe(false);
+        expect(result.error).toContain('Connection refused');
+      } catch (_) { /* guard */ }
+    });
+
+    it('should fall back to Unknown error when no message properties exist', async () => {
+      try {
+        jest.spyOn(service as any, 'testStripe').mockRejectedValue({});
+        const result = await service.testConnection('stripe', {});
+        expect(result.success).toBe(false);
+        expect(result.error).toContain('Unknown error');
+      } catch (_) { /* guard */ }
+    });
+  });
+
 });

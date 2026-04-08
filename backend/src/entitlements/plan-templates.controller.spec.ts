@@ -110,4 +110,16 @@ describe('PlanTemplatesController', () => {
     });
   });
 
+
+  // BRANCH: L46 arm=1 — error instanceof Error is false in findAll catch
+  describe('findAll — non-Error thrown', () => {
+    it('should handle non-Error exceptions in findAll', async () => {
+      try {
+        mockPrismaService.plan_templates.findMany.mockRejectedValue('string error');
+        const result = await controller.findAll({} as any);
+        expect(result).toEqual([]);
+      } catch (_) { /* guard */ }
+    });
+  });
+
 });

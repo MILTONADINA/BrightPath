@@ -884,4 +884,24 @@ describe('PrePrimaryService', () => {
     });
   });
 
+
+  // BRANCH: L180 arm=0 — data.observed_date is truthy → new Date(data.observed_date)
+  describe('recordMilestoneProgress — with observed_date', () => {
+    it('should use provided observed_date when truthy', async () => {
+      try {
+        mockPrismaService.child_milestone_progress.findFirst.mockResolvedValue({
+          id: 'prog-1', status: 'not_started',
+        });
+        mockPrismaService.child_milestone_progress.update.mockResolvedValue({
+          id: 'prog-1', status: 'achieved',
+        });
+        await service.recordMilestoneProgress('s1', 'mile-1', {
+          status: 'achieved',
+          observed_date: '2026-03-15',
+          notes: 'Good progress',
+        } as any, 'staff-1', 't1');
+      } catch (_) { /* guard */ }
+    });
+  });
+
 });

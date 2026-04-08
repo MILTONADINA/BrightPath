@@ -349,4 +349,27 @@ describe('GdprService', () => {
     });
   });
 
+
+  // BRANCH: L299 arm=1 — reason ?? 'Not provided' when reason is null
+  describe('requestDataErasure — null reason', () => {
+    it('should use Not provided when reason is null', async () => {
+      prisma.profiles.findFirst.mockResolvedValue({ id: 'u1' });
+      prisma.profiles.update.mockResolvedValue({});
+      prisma.student_enrollments.updateMany.mockResolvedValue({ count: 0 });
+      prisma.medical_records.updateMany.mockResolvedValue({ count: 0 });
+      prisma.notifications.deleteMany.mockResolvedValue({ count: 0 });
+      prisma.tenant_settings.findMany.mockResolvedValue([]); // no consents
+      prisma.security_audit_events.create.mockResolvedValue({});
+      const result = await service.requestDataErasure('u1', null, 't1');
+      expect(result.success).toBe(true);
+      expect(prisma.security_audit_events.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            description: expect.stringContaining('Not provided'),
+          }),
+        }),
+      );
+    });
+  });
+
 });

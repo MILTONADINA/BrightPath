@@ -832,4 +832,53 @@ describe('TimetableService', () => {
     });
   });
 
+
+  // BRANCH: L303 arm=1 — where.OR && Array.isArray(where.OR) → push periodNumber
+  // BRANCH: L316 arm=1 — resourceConditions.length > 0 → add AND clause
+  describe('checkConflicts — with periodNumber and resources', () => {
+    it('should add period and resource conditions to conflict query', async () => {
+      // Restore mocks that may have been reassigned by prior tests
+      (mockPrismaService as any).timetables = {
+        create: jest.fn(), findMany: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue({ id: 'tt-active', status: 'active' }),
+        update: jest.fn(), updateMany: jest.fn(), delete: jest.fn(), count: jest.fn(),
+      };
+      (mockPrismaService as any).timetable_entries = {
+        create: jest.fn(), findMany: jest.fn(), findFirst: jest.fn(),
+        update: jest.fn(), delete: jest.fn(), deleteMany: jest.fn(),
+        createMany: jest.fn(), count: jest.fn().mockResolvedValue(0),
+      };
+      const result = await service.checkConflicts('t1', {
+        dayOfWeek: 'monday',
+        startTime: '08:00',
+        endTime: '09:00',
+        periodNumber: 3,
+        classSectionId: 'cs-1',
+        teacherId: 'teacher-1',
+      });
+      expect(result.hasConflict).toBe(false);
+    });
+
+    it('should check conflicts without resource conditions', async () => {
+      // Restore mocks
+      (mockPrismaService as any).timetables = {
+        create: jest.fn(), findMany: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue({ id: 'tt-active', status: 'active' }),
+        update: jest.fn(), updateMany: jest.fn(), delete: jest.fn(), count: jest.fn(),
+      };
+      (mockPrismaService as any).timetable_entries = {
+        create: jest.fn(), findMany: jest.fn(), findFirst: jest.fn(),
+        update: jest.fn(), delete: jest.fn(), deleteMany: jest.fn(),
+        createMany: jest.fn(), count: jest.fn().mockResolvedValue(1),
+      };
+      // No classSectionId or teacherId → resourceConditions empty → L316 arm=1
+      const result = await service.checkConflicts('t1', {
+        dayOfWeek: 'monday',
+        startTime: '08:00',
+        endTime: '09:00',
+      });
+      expect(result.hasConflict).toBe(true);
+    });
+  });
+
 });

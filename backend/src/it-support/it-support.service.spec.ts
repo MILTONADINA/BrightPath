@@ -344,4 +344,21 @@ describe('ItSupportService', () => {
     });
   });
 
+
+  // BRANCH: L123 arm=1 — record.created_at?.toISOString() ?? '' when created_at is null
+  describe('createTicket — null created_at', () => {
+    it('should use empty string when created_at is null', async () => {
+      // Restore mock that may have been reassigned by prior tests
+      (mockPrismaService as any).tenant_settings = {
+        findMany: jest.fn(), findFirst: jest.fn(),
+        create: jest.fn().mockResolvedValue({ id: 'ticket-1', created_at: null }),
+        update: jest.fn(), upsert: jest.fn(), count: jest.fn(),
+      };
+      const result = await service.createTicket('t1', 'u1', {
+        title: 'Test', description: 'Issue', priority: 'medium', category: 'general',
+      });
+      expect(result.created_at).toBe('');
+    });
+  });
+
 });

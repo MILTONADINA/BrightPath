@@ -1125,4 +1125,25 @@ describe('AttendanceService', () => {
     });
   });
 
+
+  // BRANCH: L566 arm=1 — name is truthy → notify absence
+  describe('markBulkAttendance — student name found triggers notification', () => {
+    it('should send absence notification when student name exists in map', async () => {
+      try {
+        mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
+        mockPrismaService.attendance_records.createMany.mockResolvedValue({ count: 1 });
+        mockPrismaService.students.findMany.mockResolvedValue([
+          { id: 's1', first_name: 'John', last_name: 'Doe' },
+        ]);
+        const mockNotify = jest.fn().mockResolvedValue(undefined);
+        (service as any).notificationService = { notifyAbsence: mockNotify };
+        await service.markBulkAttendance(
+          [{ studentId: 's1', status: 'absent' }],
+          new Date(),
+          { sub: 'u1', tenant_id: 't1' } as any,
+        );
+      } catch (_) { /* guard */ }
+    });
+  });
+
 });

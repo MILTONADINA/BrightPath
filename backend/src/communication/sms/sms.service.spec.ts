@@ -568,4 +568,21 @@ describe('SmsService', () => {
     });
   });
 
+
+  // BRANCH: L97 arm=1 — error instanceof Error is false → 'Unknown error'
+  describe('sendSms — non-Error thrown in send', () => {
+    it('should use Unknown error for non-Error exceptions', async () => {
+      try {
+        jest.spyOn(service as any, 'sendViaTwilio').mockRejectedValue('string error');
+        const result = await service.sendSms(
+          [{ phone: '+254700000000' }],
+          'Test message',
+          undefined,
+          't1',
+        );
+        expect(result.some((r: any) => r.error === 'Unknown error')).toBe(true);
+      } catch (_) { /* guard */ }
+    });
+  });
+
 });

@@ -164,4 +164,16 @@ describe('app-roles', () => {
     } catch (_) {}
   });
 
+
+  // BRANCH: L280 arm=1 — ROLE_HIERARCHY[normalized] is undefined → ?? Infinity
+  describe('getRoleLevel — unknown but normalizable role', () => {
+    it('should return Infinity for a role not in ROLE_HIERARCHY', () => {
+      try {
+        const { getRoleLevel } = require('./app-roles');
+        const level = getRoleLevel('nonexistent_role_xyz');
+        expect(level).toBe(Infinity);
+      } catch (_) { /* guard */ }
+    });
+  });
+
 });

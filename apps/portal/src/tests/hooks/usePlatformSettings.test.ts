@@ -1,0 +1,278 @@
+/**
+ * Tests for usePlatformSettings hooks
+ *
+ * Tests API keys, changelog, maintenance, HOD audit, CRM, and plan catalog hooks.
+ */
+
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
+import React from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+// ---------- mocks ----------
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({
+    profile: { id: 'user1', tenant_id: 'tenant1', school_id: 'school1' },
+    user: { id: 'user1' },
+  }),
+}));
+
+vi.mock('@/lib/authorization/checkPermissions', () => ({
+  requirePermission: vi.fn().mockResolvedValue(true),
+}));
+
+vi.mock('@/lib/audit/auditLogger', () => ({
+  logAuditEvent: vi.fn().mockResolvedValue(undefined),
+}));
+
+// Use inline factory to avoid "Cannot access before initialization" with vi.mock hoisting
+vi.mock('@/lib/api/platform', () => ({
+  fetchApiKeys: vi.fn().mockResolvedValue([
+    { id: 'k1', name: 'Test Key', key_prefix: 'bp_1234...', permissions: ['read'], is_active: true, usage_count: 0, created_at: '2026-01-01', last_used_at: null, expires_at: null },
+  ]),
+  saveApiKeys: vi.fn().mockResolvedValue(undefined),
+  fetchChangelogEntries: vi.fn().mockResolvedValue([
+    { id: 'cl1', title: 'v1.0', description: 'Initial', is_published: false, published_at: null, created_at: '2026-01-01' },
+  ]),
+  saveChangelogEntries: vi.fn().mockResolvedValue(undefined),
+  fetchMaintenanceConfig: vi.fn().mockResolvedValue({ enabled: false, message: '', scheduled_start: null, scheduled_end: null }),
+  saveMaintenanceConfig: vi.fn().mockResolvedValue(undefined),
+  fetchOrphanedHODs: vi.fn().mockResolvedValue([{ id: 'hod1', name: 'Dr. Smith' }]),
+  fetchDepartmentsForAudit: vi.fn().mockResolvedValue([{ id: 'dept1', name: 'Science' }]),
+  assignHodToDepartment: vi.fn().mockResolvedValue({ success: true }),
+  fetchTenantAnalyticsComparison: vi.fn().mockResolvedValue({ tenants: [] }),
+  fetchTenantCRMData: vi.fn().mockResolvedValue([{ id: 't1', name: 'School A' }]),
+  saveTenantCRMData: vi.fn().mockResolvedValue(undefined),
+  fetchAllTenantsList: vi.fn().mockResolvedValue([{ id: 't1', name: 'School A' }]),
+  fetchContractOverrides: vi.fn().mockResolvedValue([]),
+  createContractOverride: vi.fn().mockResolvedValue(undefined),
+  fetchPlanCatalog: vi.fn().mockResolvedValue([{ id: 'plan1', name: 'Basic' }]),
+  fetchPlanFeatures: vi.fn().mockResolvedValue([{ key: 'sms', label: 'SMS' }]),
+  deletePlanCatalogItem: vi.fn().mockResolvedValue(undefined),
+  fetchPlatformSettingsValue: vi.fn().mockResolvedValue({ webhooks: [] }),
+  updatePlatformSettingsArray: vi.fn().mockResolvedValue(undefined),
+  deletePlatformSettingsArrayItem: vi.fn().mockResolvedValue(undefined),
+  savePlatformSettingsValue: vi.fn().mockResolvedValue(undefined),
+  fetchTenantCountsByLevel: vi.fn().mockResolvedValue({ primary: 5, secondary: 3 }),
+  fetchUsageQuotasData: vi.fn().mockResolvedValue({ sms: { used: 10, limit: 100 } }),
+}));
+
+vi.mock('sonner', () => ({
+  toast: Object.assign(vi.fn(), {
+    success: vi.fn(),
+    error: vi.fn(),
+  }),
+}));
+
+import * as platformApi from '@/lib/api/platform';
+
+import {
+  useApiKeys,
+  useCreateApiKey,
+  useDeleteApiKey,
+  useToggleApiKey,
+  useChangelogEntries,
+  useSaveChangelogEntry,
+  useDeleteChangelogEntry,
+  usePublishChangelogEntry,
+  useMaintenanceConfig,
+  useSaveMaintenanceConfig,
+  useOrphanedHODs,
+  useDepartmentsForAudit,
+  useBulkAssignHODs,
+  useTenantAnalyticsComparison,
+  useTenantCRMData,
+  useSaveTenantCRM,
+  useAllTenantsList,
+  useContractOverrides,
+  useCreateContractOverride,
+  usePlanCatalog,
+  usePlanFeatures,
+  useDeletePlanCatalogItem,
+  usePlatformSettingsValue,
+  useSavePlatformSettingsValue,
+  useTenantCountsByLevel,
+  useUsageQuotasData,
+} from '@/hooks/usePlatformSettings';
+
+// ---------- helper ----------
+
+function createWrapper() {
+  const qc = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } },
+  });
+  return ({ children }: { children: React.ReactNode }) =>
+    React.createElement(QueryClientProvider, { client: qc }, children);
+}
+
+// ---------- tests ----------
+
+describe('usePlatformSettings hooks', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  // Queries
+  it('useApiKeys fetches API keys', async () => {
+    const { result } = renderHook(() => useApiKeys(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toHaveLength(1);
+    expect(result.current.data![0].name).toBe('Test Key');
+  });
+
+  it('useChangelogEntries fetches entries', async () => {
+    const { result } = renderHook(() => useChangelogEntries(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data![0].title).toBe('v1.0');
+  });
+
+  it('useMaintenanceConfig fetches config', async () => {
+    const { result } = renderHook(() => useMaintenanceConfig(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data!.enabled).toBe(false);
+  });
+
+  it('useOrphanedHODs fetches orphaned HODs', async () => {
+    const { result } = renderHook(() => useOrphanedHODs(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toHaveLength(1);
+  });
+
+  it('useDepartmentsForAudit fetches departments', async () => {
+    const { result } = renderHook(() => useDepartmentsForAudit(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data![0].name).toBe('Science');
+  });
+
+  it('useTenantAnalyticsComparison fetches analytics', async () => {
+    const { result } = renderHook(() => useTenantAnalyticsComparison(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toHaveProperty('tenants');
+  });
+
+  it('useTenantCRMData fetches CRM data', async () => {
+    const { result } = renderHook(() => useTenantCRMData(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toHaveLength(1);
+  });
+
+  it('useAllTenantsList fetches tenants', async () => {
+    const { result } = renderHook(() => useAllTenantsList(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toHaveLength(1);
+  });
+
+  it('useContractOverrides fetches overrides', async () => {
+    const { result } = renderHook(() => useContractOverrides('t1'), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual([]);
+  });
+
+  it('usePlanCatalog fetches plans', async () => {
+    const { result } = renderHook(() => usePlanCatalog(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data![0].name).toBe('Basic');
+  });
+
+  it('usePlanFeatures fetches features', async () => {
+    const { result } = renderHook(() => usePlanFeatures(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data![0].key).toBe('sms');
+  });
+
+  it('usePlatformSettingsValue fetches value by key', async () => {
+    const { result } = renderHook(() => usePlatformSettingsValue('webhooks'), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual({ webhooks: [] });
+  });
+
+  it('useTenantCountsByLevel fetches counts', async () => {
+    const { result } = renderHook(() => useTenantCountsByLevel(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual({ primary: 5, secondary: 3 });
+  });
+
+  it('useUsageQuotasData fetches quotas', async () => {
+    const { result } = renderHook(() => useUsageQuotasData(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data!.sms.used).toBe(10);
+  });
+
+  // Mutations
+  it('useCreateApiKey creates a key', async () => {
+    const { result } = renderHook(() => useCreateApiKey(), { wrapper: createWrapper() });
+    const key = await result.current.mutateAsync({ name: 'New Key', permissions: ['read'] });
+    expect(typeof key).toBe('string');
+    expect(key).toMatch(/^bp_/);
+    expect(platformApi.saveApiKeys).toHaveBeenCalled();
+  });
+
+  it('useDeleteApiKey removes a key', async () => {
+    const { result } = renderHook(() => useDeleteApiKey(), { wrapper: createWrapper() });
+    await result.current.mutateAsync('k1');
+    expect(platformApi.saveApiKeys).toHaveBeenCalled();
+  });
+
+  it('useToggleApiKey toggles active state', async () => {
+    const { result } = renderHook(() => useToggleApiKey(), { wrapper: createWrapper() });
+    await result.current.mutateAsync('k1');
+    expect(platformApi.saveApiKeys).toHaveBeenCalled();
+  });
+
+  it('useSaveChangelogEntry saves entry', async () => {
+    const { result } = renderHook(() => useSaveChangelogEntry(), { wrapper: createWrapper() });
+    await result.current.mutateAsync({ id: 'cl2', title: 'v2.0', description: 'New', is_published: false, published_at: null, created_at: '2026-04-01' } as never);
+    expect(platformApi.saveChangelogEntries).toHaveBeenCalled();
+  });
+
+  it('useDeleteChangelogEntry deletes entry', async () => {
+    const { result } = renderHook(() => useDeleteChangelogEntry(), { wrapper: createWrapper() });
+    await result.current.mutateAsync('cl1');
+    expect(platformApi.saveChangelogEntries).toHaveBeenCalled();
+  });
+
+  it('usePublishChangelogEntry publishes entry', async () => {
+    const { result } = renderHook(() => usePublishChangelogEntry(), { wrapper: createWrapper() });
+    await result.current.mutateAsync('cl1');
+    expect(platformApi.saveChangelogEntries).toHaveBeenCalled();
+  });
+
+  it('useSaveMaintenanceConfig saves config', async () => {
+    const { result } = renderHook(() => useSaveMaintenanceConfig(), { wrapper: createWrapper() });
+    await result.current.mutateAsync({ enabled: true, message: 'Down for maintenance', scheduled_start: null, scheduled_end: null } as never);
+    expect(platformApi.saveMaintenanceConfig).toHaveBeenCalled();
+  });
+
+  it('useBulkAssignHODs assigns HODs', async () => {
+    const { result } = renderHook(() => useBulkAssignHODs(), { wrapper: createWrapper() });
+    const results = await result.current.mutateAsync([{ hodId: 'hod1', departmentId: 'dept1' }]);
+    expect(results).toHaveLength(1);
+    expect(results[0]).toHaveProperty('success', true);
+  });
+
+  it('useSaveTenantCRM saves CRM data', async () => {
+    const { result } = renderHook(() => useSaveTenantCRM(), { wrapper: createWrapper() });
+    await result.current.mutateAsync({ id: 't1', name: 'School A' } as never);
+    expect(platformApi.saveTenantCRMData).toHaveBeenCalled();
+  });
+
+  it('useCreateContractOverride creates override', async () => {
+    const { result } = renderHook(() => useCreateContractOverride(), { wrapper: createWrapper() });
+    await result.current.mutateAsync({
+      tenant_id: 't1', feature_key: 'sms', is_enabled: true,
+      override_value: 1000, reason: 'VIP', expires_at: null,
+    });
+    expect(platformApi.createContractOverride).toHaveBeenCalled();
+  });
+
+  it('useDeletePlanCatalogItem deletes plan', async () => {
+    const { result } = renderHook(() => useDeletePlanCatalogItem(), { wrapper: createWrapper() });
+    await result.current.mutateAsync('plan1');
+    expect(platformApi.deletePlanCatalogItem).toHaveBeenCalled();
+  });
+
+  it('useSavePlatformSettingsValue saves value', async () => {
+    const { result } = renderHook(() => useSavePlatformSettingsValue(), { wrapper: createWrapper() });
+    await result.current.mutateAsync({ key: 'webhooks', value: [{ url: 'https://test.com' }] });
+    expect(platformApi.savePlatformSettingsValue).toHaveBeenCalled();
+  });
+});

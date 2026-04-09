@@ -13,41 +13,42 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/hooks/queries/useLibrary', () => ({
-  LibraryBorrowing: vi.fn()
+vi.mock('@/hooks/useOnboardingAnalytics', () => ({
+  useOnboardingFunnelData: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useActiveUserMetrics: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useEngagementMetrics: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
+}));
+
+vi.mock('@/components/shared/PageHeader', () => ({
+  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
 }));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
   CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
   CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
+  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
+  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>
 }));
 
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+vi.mock('@/components/ui/progress', () => ({
+  Progress: ({ children, ...props }: any) => <div data-testid="progress" {...props}>{children}</div>
 }));
 
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
-
-import { CirculationTab, OverdueTab } from '@/pages/support/librarian/CirculationTab';
+import OnboardingAnalyticsDashboard from '@/pages/analytics/OnboardingAnalyticsDashboard';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
-describe('CirculationTab', () => {
-  it('renders CirculationTab without crashing', () => {
-    const { container } = wrap(<CirculationTab recentLoans={undefined as any} onReturn={undefined as any} />);
-    expect(container).toBeTruthy();
-  });
-
-  it('renders OverdueTab without crashing', () => {
-    const { container } = wrap(<OverdueTab overdueLoans={undefined as any} onReturn={undefined as any} />);
+describe('OnboardingAnalyticsDashboard', () => {
+  it('renders without crashing', () => {
+    const { container } = wrap(<OnboardingAnalyticsDashboard />);
     expect(container).toBeTruthy();
   });
 });

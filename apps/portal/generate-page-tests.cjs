@@ -96,14 +96,16 @@ function generateDummyProps(content, componentName) {
     else if (p === 'onSave' || p === 'onSubmit' || p === 'onConfirm' || p === 'onCreate' || p === 'onDelete' || p === 'onUpdate') propMap[p] = '{vi.fn()}';
     else if (p === 'onSuccess' || p === 'onError' || p === 'onChange' || p === 'onSelect') propMap[p] = '{vi.fn()}';
     else if (p === 'children') {} // skip
-    else if (p === 'title' || p === 'name' || p === 'label' || p === 'description') propMap[p] = '="test"';
-    else if (p === 'id' || p === 'studentId' || p === 'student_id' || p === 'tenantId' || p === 'tenant_id') propMap[p] = '="id1"';
+    else if (p === 'title' || p === 'name' || p === 'label' || p === 'description' || p === 'message' || p === 'placeholder' || p === 'type' || p === 'status' || p === 'subject' || p === 'body' || p === 'content' || p === 'email' || p === 'phone' || p === 'role' || p === 'category' || p === 'severity' || p === 'priority') propMap[p] = '="test"';
+    else if (p === 'id' || p === 'studentId' || p === 'student_id' || p === 'tenantId' || p === 'tenant_id' || p === 'userId' || p === 'user_id' || p === 'courseId' || p === 'course_id' || p === 'classId' || p === 'class_id' || p === 'departmentId' || p === 'assessmentId' || p === 'examId' || p === 'invoiceId' || p === 'paymentId' || p === 'templateId' || p === 'webhookId' || p === 'recordId' || p === 'eventId') propMap[p] = '="id1"';
     else if (p.endsWith('Id') || p.endsWith('_id')) propMap[p] = '="id1"';
-    else if (p === 'data' || p === 'items' || p === 'records' || p === 'rows' || p === 'columns' || p === 'options' || p === 'activities') propMap[p] = '{[]}';
-    else if (p === 'settings' || p === 'config' || p === 'values' || p === 'formData' || p === 'initialValues' || p === 'defaultValues') propMap[p] = '{{}}';
-    else if (p === 'loading' || p === 'isLoading' || p === 'disabled' || p === 'isOpen' || p === 'visible') propMap[p] = '{false}';
-    else if (p === 'selected' || p === 'value') propMap[p] = '{null}';
-    else if (p === 'count' || p === 'total' || p === 'page' || p === 'limit' || p === 'offset') propMap[p] = '{0}';
+    else if (p === 'data' || p === 'items' || p === 'records' || p === 'rows' || p === 'columns' || p === 'options' || p === 'activities' || p === 'students' || p === 'teachers' || p === 'classes' || p === 'subjects' || p === 'courses' || p === 'grades' || p === 'assessments' || p === 'invoices' || p === 'payments' || p === 'logs' || p === 'events' || p === 'sessions' || p === 'results' || p === 'entries' || p === 'slots' || p === 'departments' || p === 'announcements' || p === 'messages' || p === 'notifications' || p === 'tabs' || p === 'fields' || p === 'routes' || p === 'vehicles' || p === 'drivers' || p === 'stops' || p === 'books' || p === 'members' || p === 'clubs' || p === 'programs' || p === 'milestones' || p === 'attachments' || p === 'submissions' || p === 'materials' || p === 'plans' || p === 'features' || p === 'quotas' || p === 'experiments' || p === 'tickets' || p === 'templates' || p === 'webhooks' || p === 'keys' || p === 'rules' || p === 'combinations') propMap[p] = '{[]}';
+    else if (p === 'settings' || p === 'config' || p === 'values' || p === 'formData' || p === 'initialValues' || p === 'defaultValues' || p === 'filters' || p === 'metadata' || p === 'stats' || p === 'summary' || p === 'metrics' || p === 'school' || p === 'institution' || p === 'profile' || p === 'student' || p === 'teacher' || p === 'parent' || p === 'child' || p === 'course' || p === 'assessment' || p === 'invoice' || p === 'payment' || p === 'template' || p === 'webhook' || p === 'record' || p === 'event' || p === 'session' || p === 'schedule' || p === 'timetable' || p === 'slot' || p === 'department' || p === 'subject' || p === 'grade' || p === 'report' || p === 'plan' || p === 'subscription' || p === 'tenant' || p === 'organization' || p === 'network') propMap[p] = '{{}}';
+    else if (p === 'loading' || p === 'isLoading' || p === 'disabled' || p === 'isOpen' || p === 'visible' || p === 'editing' || p === 'isEditing' || p === 'isSubmitting' || p === 'isDeleting' || p === 'isPending' || p === 'showDialog' || p === 'show') propMap[p] = '{false}';
+    else if (p === 'selected' || p === 'value' || p === 'selectedItem' || p === 'editingItem' || p === 'currentItem') propMap[p] = '{null}';
+    else if (p === 'count' || p === 'total' || p === 'page' || p === 'limit' || p === 'offset' || p === 'step' || p === 'index' || p === 'tabIndex') propMap[p] = '{0}';
+    else if (p.startsWith('on') || p.startsWith('handle') || p.startsWith('set')) propMap[p] = '{vi.fn()}';
+    else if (p === 'className' || p === 'sx') propMap[p] = '=""';
     else propMap[p] = '={undefined as any}';
   }
 
@@ -168,7 +170,7 @@ function generateMocksForPage(content, relPath) {
           const mockObj = {};
           for (const name of names) {
             if (name.startsWith('use')) {
-              mockObj[name] = `() => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })`;
+              mockObj[name] = `() => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })`;
             } else if (name === 'SUPPORTED_LANGUAGES') {
               mockObj[name] = `['en', 'fr', 'sw']`;
             } else {
@@ -228,10 +230,20 @@ function generateMocksForPage(content, relPath) {
         const defaultImport = importLine[2];
         if (namedImports) {
           const names = namedImports.split(',').map(n => n.trim()).filter(Boolean).filter(n => !n.startsWith('type '));
-          const mockEntries = names.map(n => `  ${n}: ({ children, ...props }: any) => <div data-testid="${n.toLowerCase()}" {...props}>{children}</div>`).join(',\n');
+          const mockEntries = names.map(n => {
+            if (n.startsWith('use')) {
+              // Hooks from component modules
+              return `  ${n}: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn(), isRunning: false, startTour: vi.fn(), steps: [], currentStep: 0, setCurrentStep: vi.fn(), isActive: false })`;
+            }
+            return `  ${n}: ({ children, ...props }: any) => <div data-testid="${n.toLowerCase()}" {...props}>{children}</div>`;
+          }).join(',\n');
           mocks.push(`vi.mock('${imp}', () => ({\n${mockEntries}\n}));`);
         } else if (defaultImport) {
-          mocks.push(`vi.mock('${imp}', () => ({ default: ({ children, ...props }: any) => <div data-testid="${defaultImport.toLowerCase()}" {...props}>{children}</div> }));`);
+          if (defaultImport.startsWith('use')) {
+            mocks.push(`vi.mock('${imp}', () => ({ default: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), isPending: false, refetch: vi.fn() }) }));`);
+          } else {
+            mocks.push(`vi.mock('${imp}', () => ({ default: ({ children, ...props }: any) => <div data-testid="${defaultImport.toLowerCase()}" {...props}>{children}</div> }));`);
+          }
         }
       }
     }
@@ -259,7 +271,7 @@ function generateMocksForPage(content, relPath) {
             let mockEntries;
             if (isHookImport) {
               mockEntries = names.map(n => {
-                if (n.startsWith('use')) return `  ${n}: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })`;
+                if (n.startsWith('use')) return `  ${n}: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })`;
                 return `  ${n}: vi.fn()`;
               }).join(',\n');
             } else {
@@ -268,7 +280,7 @@ function generateMocksForPage(content, relPath) {
             mocks.push(`vi.mock('${absImport}', () => ({\n${mockEntries}\n}));`);
           } else if (defaultImport) {
             if (isHookImport || defaultImport.startsWith('use')) {
-              mocks.push(`vi.mock('${absImport}', () => ({ default: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), isPending: false, refetch: vi.fn() }) }));`);
+              mocks.push(`vi.mock('${absImport}', () => ({ default: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), isPending: false, refetch: vi.fn() }) }));`);
             } else {
               mocks.push(`vi.mock('${absImport}', () => ({ default: (props: any) => <div data-testid="${defaultImport}">{props.children || '${defaultImport}'}</div> }));`);
             }

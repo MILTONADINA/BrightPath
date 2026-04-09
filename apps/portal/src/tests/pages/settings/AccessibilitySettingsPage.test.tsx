@@ -13,40 +13,44 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/hooks/queries/useLibrary', () => ({
-  LibraryBook: vi.fn()
+vi.mock('@/hooks/useAccessibility', () => ({
+  useAccessibility: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
+}));
+
+vi.mock('@/components/shared/PageHeader', () => ({
+  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
 }));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
   CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
   CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
+  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
+  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>
 }));
 
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+vi.mock('@/components/ui/switch', () => ({
+  Switch: ({ children, ...props }: any) => <div data-testid="switch" {...props}>{children}</div>
 }));
 
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
+vi.mock('@/components/ui/label', () => ({
+  Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
 }));
 
-vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
-}));
-
-import { CatalogTab } from '@/pages/support/librarian/CatalogTab';
+import AccessibilitySettingsPage from '@/pages/settings/AccessibilitySettingsPage';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
-describe('CatalogTab', () => {
-  it('renders CatalogTab without crashing', () => {
-    const { container } = wrap(<CatalogTab catalog={undefined as any} catalogLoading={undefined as any} searchTerm={undefined as any} onSearchTermChange={undefined as any} onIssueBook={undefined as any} />);
+describe('AccessibilitySettingsPage', () => {
+  it('renders without crashing', () => {
+    const { container } = wrap(<AccessibilitySettingsPage />);
     expect(container).toBeTruthy();
   });
 });

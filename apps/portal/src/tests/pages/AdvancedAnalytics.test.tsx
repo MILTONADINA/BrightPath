@@ -13,6 +13,14 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+vi.mock('@/hooks/useReportTemplates', () => ({
+  useReportTemplates: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+}));
+
+vi.mock('@/components/analytics/ReportBuilder', () => ({
+  ReportBuilder: ({ children, ...props }: any) => <div data-testid="reportbuilder" {...props}>{children}</div>
+}));
+
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
   CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
@@ -21,28 +29,31 @@ vi.mock('@/components/ui/card', () => ({
   CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
 }));
 
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
 vi.mock('@/components/ui/badge', () => ({
   Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
 }));
 
-vi.mock('@/components/ui/progress', () => ({
-  Progress: ({ children, ...props }: any) => <div data-testid="progress" {...props}>{children}</div>
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
 }));
 
-import { CourseOverviewTab } from '@/pages/university/department-chair/CourseOverviewTab';
+vi.mock('@/components/ui/tabs', () => ({
+  Tabs: ({ children, ...props }: any) => <div data-testid="tabs" {...props}>{children}</div>,
+  TabsContent: ({ children, ...props }: any) => <div data-testid="tabscontent" {...props}>{children}</div>,
+  TabsList: ({ children, ...props }: any) => <div data-testid="tabslist" {...props}>{children}</div>,
+  TabsTrigger: ({ children, ...props }: any) => <div data-testid="tabstrigger" {...props}>{children}</div>
+}));
+
+import AdvancedAnalytics from '@/pages/AdvancedAnalytics';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
-describe('CourseOverviewTab', () => {
-  it('renders CourseOverviewTab without crashing', () => {
-    const { container } = wrap(<CourseOverviewTab courses={undefined as any} coursesLoading={undefined as any} onCreateSection={undefined as any} />);
+describe('AdvancedAnalytics', () => {
+  it('renders without crashing', () => {
+    const { container } = wrap(<AdvancedAnalytics />);
     expect(container).toBeTruthy();
   });
 });

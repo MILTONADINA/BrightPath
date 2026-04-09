@@ -1,0 +1,366 @@
+/**
+ * Tests for financial.ts — Subscription Billing, Bank Accounts, Payment Gateways,
+ * Mobile Money, Households, Payment Gateway Settings
+ */
+
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+const mockGet = vi.fn();
+const mockPost = vi.fn();
+const mockPatch = vi.fn();
+const mockDelete = vi.fn();
+
+vi.mock('@/lib/api/backend-api-client', () => ({
+  backendApi: {
+    get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+    patch: (...args: unknown[]) => mockPatch(...args),
+    delete: (...args: unknown[]) => mockDelete(...args),
+  },
+}));
+
+import {
+  // Subscription billing
+  fetchSubscriptionPayments,
+  fetchBillingHistory,
+  generateSubscriptionInvoice,
+  recordSubscriptionPayment,
+  updateSubscriptionInvoice,
+  fetchOrganizationBillingContact,
+  cancelSubscriptionInvoice,
+  // Payment gateway settings
+  fetchMpesaSettings,
+  fetchStripeSettings,
+  upsertMpesaSettings,
+  upsertStripeSettings,
+  testMpesaConnection,
+  testStripeConnection,
+  // Payment analytics
+  fetchPaymentAnalytics,
+  fetchAllSubscriptionInvoices,
+  fetchRecentSubscriptionInvoices,
+  fetchUpcomingDueInvoices,
+  // Bank accounts
+  fetchBankAccounts,
+  fetchBankTransactions,
+  syncBankAccount,
+  fetchBankAccountById,
+  createBankAccountManual,
+  // Payment gateways
+  fetchPaymentGateways,
+  configurePaymentGateway,
+  togglePaymentGateway,
+  fetchPaymentTransactions,
+  // Mobile money
+  initiateMTNPayment,
+  initiateAirtelPayment,
+  // Households
+  fetchHouseholds,
+  createHousehold,
+  updateHousehold,
+  linkStudentToHousehold,
+} from '@/lib/api/financial';
+
+describe('Financial API — Subscription Billing', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('fetchSubscriptionPayments without tenantId', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await fetchSubscriptionPayments();
+    expect(mockGet).toHaveBeenCalledWith('/finance/subscription-payments', { params: undefined });
+  });
+
+  it('fetchSubscriptionPayments with tenantId', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'sp1' }] });
+    const result = await fetchSubscriptionPayments('t1');
+    expect(mockGet).toHaveBeenCalledWith('/finance/subscription-payments', { params: { tenantId: 't1' } });
+    expect(result).toHaveLength(1);
+  });
+
+  it('fetchBillingHistory without tenantId', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await fetchBillingHistory();
+    expect(mockGet).toHaveBeenCalledWith('/finance/billing-history', { params: undefined });
+  });
+
+  it('fetchBillingHistory with tenantId', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'bh1', type: 'invoice' }] });
+    const result = await fetchBillingHistory('t1');
+    expect(mockGet).toHaveBeenCalledWith('/finance/billing-history', { params: { tenantId: 't1' } });
+    expect(result[0].type).toBe('invoice');
+  });
+
+  it('generateSubscriptionInvoice calls POST', async () => {
+    mockPost.mockResolvedValue({ data: { invoiceId: 'inv1' } });
+    const result = await generateSubscriptionInvoice('t1', { amount: 100, description: 'Monthly', due_date: '2026-05-01' });
+    expect(mockPost).toHaveBeenCalledWith('/finance/tenants/t1/invoices', { amount: 100, description: 'Monthly', due_date: '2026-05-01' });
+    expect(result.invoiceId).toBe('inv1');
+  });
+
+  it('recordSubscriptionPayment calls POST', async () => {
+    mockPost.mockResolvedValue({ data: { paymentId: 'pay1' } });
+    const result = await recordSubscriptionPayment('inv1', { amount: 100, method: 'mpesa' });
+    expect(mockPost).toHaveBeenCalledWith('/finance/invoices/inv1/payments', { amount: 100, method: 'mpesa' });
+    expect(result.paymentId).toBe('pay1');
+  });
+
+  it('updateSubscriptionInvoice calls PATCH', async () => {
+    mockPatch.mockResolvedValue({});
+    await updateSubscriptionInvoice('inv1', { amount: 200 });
+    expect(mockPatch).toHaveBeenCalledWith('/finance/invoices/inv1', { amount: 200 });
+  });
+
+  it('fetchOrganizationBillingContact returns data', async () => {
+    mockGet.mockResolvedValue({ data: { name: 'John', email: 'j@x.com' } });
+    const result = await fetchOrganizationBillingContact('org1');
+    expect(mockGet).toHaveBeenCalledWith('/finance/organizations/org1/billing-contact');
+    expect(result?.name).toBe('John');
+  });
+
+  it('fetchOrganizationBillingContact returns null on error', async () => {
+    mockGet.mockRejectedValue(new Error('not found'));
+    const result = await fetchOrganizationBillingContact('org1');
+    expect(result).toBeNull();
+  });
+
+  it('cancelSubscriptionInvoice calls POST', async () => {
+    mockPost.mockResolvedValue({});
+    await cancelSubscriptionInvoice('inv1');
+    expect(mockPost).toHaveBeenCalledWith('/finance/invoices/inv1/cancel');
+  });
+});
+
+describe('Financial API — Payment Gateway Settings', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('fetchMpesaSettings returns settings', async () => {
+    const settings = { consumer_key: 'ck', is_enabled: true };
+    mockGet.mockResolvedValue({ data: settings });
+    const result = await fetchMpesaSettings();
+    expect(result).toEqual(settings);
+  });
+
+  it('fetchMpesaSettings returns null on error', async () => {
+    mockGet.mockRejectedValue(new Error('fail'));
+    const result = await fetchMpesaSettings();
+    expect(result).toBeNull();
+  });
+
+  it('fetchStripeSettings returns settings', async () => {
+    mockGet.mockResolvedValue({ data: { publishable_key: 'pk_test', is_enabled: true } });
+    const result = await fetchStripeSettings();
+    expect(result?.publishable_key).toBe('pk_test');
+  });
+
+  it('fetchStripeSettings returns null on error', async () => {
+    mockGet.mockRejectedValue(new Error('fail'));
+    const result = await fetchStripeSettings();
+    expect(result).toBeNull();
+  });
+
+  it('upsertMpesaSettings calls POST', async () => {
+    const settings = { consumer_key: 'ck', consumer_secret: 'cs', business_shortcode: '123', passkey: 'pk', is_sandbox: true, is_enabled: true };
+    mockPost.mockResolvedValue({});
+    await upsertMpesaSettings(settings);
+    expect(mockPost).toHaveBeenCalledWith('/finance/settings/mpesa', settings);
+  });
+
+  it('upsertStripeSettings calls POST', async () => {
+    const settings = { publishable_key: 'pk', secret_key: 'sk', is_enabled: true };
+    mockPost.mockResolvedValue({});
+    await upsertStripeSettings(settings);
+    expect(mockPost).toHaveBeenCalledWith('/finance/settings/stripe', settings);
+  });
+
+  it('testMpesaConnection calls POST', async () => {
+    mockPost.mockResolvedValue({ data: { success: true, message: 'OK' } });
+    const result = await testMpesaConnection();
+    expect(mockPost).toHaveBeenCalledWith('/finance/settings/mpesa/test');
+    expect(result.success).toBe(true);
+  });
+
+  it('testStripeConnection calls POST', async () => {
+    mockPost.mockResolvedValue({ data: { success: false, message: 'Invalid key' } });
+    const result = await testStripeConnection();
+    expect(mockPost).toHaveBeenCalledWith('/finance/settings/stripe/test');
+    expect(result.success).toBe(false);
+  });
+});
+
+describe('Financial API — Payment Analytics & Dashboard', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('fetchPaymentAnalytics calls GET', async () => {
+    const analytics = { total_collected: 5000, collection_rate: 85 };
+    mockGet.mockResolvedValue({ data: analytics });
+    const result = await fetchPaymentAnalytics();
+    expect(mockGet).toHaveBeenCalledWith('/finance/analytics/payments');
+    expect(result.total_collected).toBe(5000);
+  });
+
+  it('fetchAllSubscriptionInvoices calls GET', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'si1' }] });
+    const result = await fetchAllSubscriptionInvoices();
+    expect(mockGet).toHaveBeenCalledWith('/finance/subscription-invoices/all');
+    expect(result).toHaveLength(1);
+  });
+
+  it('fetchRecentSubscriptionInvoices uses default limit', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await fetchRecentSubscriptionInvoices();
+    expect(mockGet).toHaveBeenCalledWith('/finance/subscription-invoices/recent', { params: { limit: 10 } });
+  });
+
+  it('fetchRecentSubscriptionInvoices uses custom limit', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await fetchRecentSubscriptionInvoices(5);
+    expect(mockGet).toHaveBeenCalledWith('/finance/subscription-invoices/recent', { params: { limit: 5 } });
+  });
+
+  it('fetchUpcomingDueInvoices uses default days', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await fetchUpcomingDueInvoices();
+    expect(mockGet).toHaveBeenCalledWith('/finance/subscription-invoices/upcoming', { params: { days: 30 } });
+  });
+
+  it('fetchUpcomingDueInvoices uses custom days', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'ud1' }] });
+    await fetchUpcomingDueInvoices(7);
+    expect(mockGet).toHaveBeenCalledWith('/finance/subscription-invoices/upcoming', { params: { days: 7 } });
+  });
+});
+
+describe('Financial API — Bank Accounts', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('fetchBankAccounts calls GET', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'ba1', account_name: 'Main' }] });
+    const result = await fetchBankAccounts();
+    expect(mockGet).toHaveBeenCalledWith('/finance/bank-accounts');
+    expect(result[0].account_name).toBe('Main');
+  });
+
+  it('fetchBankTransactions calls GET with default limit', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await fetchBankTransactions('ba1');
+    expect(mockGet).toHaveBeenCalledWith('/finance/bank-accounts/ba1/transactions', { params: { limit: 100 } });
+  });
+
+  it('fetchBankTransactions calls GET with custom limit', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'bt1', type: 'credit' }] });
+    const result = await fetchBankTransactions('ba1', 10);
+    expect(mockGet).toHaveBeenCalledWith('/finance/bank-accounts/ba1/transactions', { params: { limit: 10 } });
+    expect(result[0].type).toBe('credit');
+  });
+
+  it('syncBankAccount calls POST', async () => {
+    mockPost.mockResolvedValue({ data: { success: true } });
+    const result = await syncBankAccount('ba1');
+    expect(mockPost).toHaveBeenCalledWith('/finance/bank-accounts/ba1/sync');
+    expect(result.success).toBe(true);
+  });
+
+  it('fetchBankAccountById calls GET', async () => {
+    mockGet.mockResolvedValue({ data: { id: 'ba1', bank_name: 'KCB' } });
+    const result = await fetchBankAccountById('ba1');
+    expect(mockGet).toHaveBeenCalledWith('/finance/bank-accounts/ba1');
+    expect(result.bank_name).toBe('KCB');
+  });
+
+  it('createBankAccountManual calls POST', async () => {
+    const input = { name: 'Savings', bank_name: 'Equity', account_number: '123', account_type: 'savings', currency: 'KES', balance: 0 };
+    mockPost.mockResolvedValue({ data: { id: 'ba2', ...input } });
+    const result = await createBankAccountManual(input);
+    expect(mockPost).toHaveBeenCalledWith('/finance/bank-accounts', input);
+    expect(result.id).toBe('ba2');
+  });
+});
+
+describe('Financial API — Payment Gateways', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('fetchPaymentGateways calls GET', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'gw1', name: 'Stripe', is_enabled: true }] });
+    const result = await fetchPaymentGateways();
+    expect(mockGet).toHaveBeenCalledWith('/finance/payment-gateways');
+    expect(result[0].name).toBe('Stripe');
+  });
+
+  it('configurePaymentGateway calls POST with settings', async () => {
+    mockPost.mockResolvedValue({ data: { id: 'gw1', name: 'Stripe' } });
+    const result = await configurePaymentGateway('gw1', { api_key: 'sk_test' });
+    expect(mockPost).toHaveBeenCalledWith('/finance/payment-gateways/gw1/configure', { api_key: 'sk_test' });
+    expect(result.id).toBe('gw1');
+  });
+
+  it('togglePaymentGateway calls POST', async () => {
+    mockPost.mockResolvedValue({});
+    await togglePaymentGateway('gw1', false);
+    expect(mockPost).toHaveBeenCalledWith('/finance/payment-gateways/gw1/toggle', { enabled: false });
+  });
+
+  it('fetchPaymentTransactions calls GET with optional params', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'pt1', amount: 500 }] });
+    const result = await fetchPaymentTransactions('gw1', 50);
+    expect(mockGet).toHaveBeenCalledWith('/finance/payment-transactions', { params: { gatewayId: 'gw1', limit: 50 } });
+    expect(result[0].amount).toBe(500);
+  });
+
+  it('fetchPaymentTransactions uses default limit', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await fetchPaymentTransactions();
+    expect(mockGet).toHaveBeenCalledWith('/finance/payment-transactions', { params: { gatewayId: undefined, limit: 100 } });
+  });
+});
+
+describe('Financial API — Mobile Money', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('initiateMTNPayment calls POST', async () => {
+    const input = { phone: '+256700000', amount: 5000, reference: 'ref1' };
+    mockPost.mockResolvedValue({ data: { success: true, status: 'pending' } });
+    const result = await initiateMTNPayment(input);
+    expect(mockPost).toHaveBeenCalledWith('/finance/payments/mtn/initiate', input);
+    expect(result.status).toBe('pending');
+  });
+
+  it('initiateAirtelPayment calls POST', async () => {
+    const input = { phone: '+254700000', amount: 3000, reference: 'ref2' };
+    mockPost.mockResolvedValue({ data: { success: true, transaction_id: 'atx1', status: 'completed' } });
+    const result = await initiateAirtelPayment(input);
+    expect(mockPost).toHaveBeenCalledWith('/finance/payments/airtel/initiate', input);
+    expect(result.transaction_id).toBe('atx1');
+  });
+});
+
+describe('Financial API — Households', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('fetchHouseholds calls GET', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'h1', name: 'Smith Family' }] });
+    const result = await fetchHouseholds();
+    expect(mockGet).toHaveBeenCalledWith('/finance/households');
+    expect(result[0].name).toBe('Smith Family');
+  });
+
+  it('createHousehold calls POST', async () => {
+    const input = { name: 'Jones Family', primary_contact_name: 'Mrs Jones' };
+    mockPost.mockResolvedValue({ data: { id: 'h2', ...input } });
+    const result = await createHousehold(input);
+    expect(mockPost).toHaveBeenCalledWith('/finance/households', input);
+    expect(result.id).toBe('h2');
+  });
+
+  it('updateHousehold calls PATCH', async () => {
+    mockPatch.mockResolvedValue({ data: { id: 'h1', name: 'Smith-Jones' } });
+    const result = await updateHousehold('h1', { name: 'Smith-Jones' });
+    expect(mockPatch).toHaveBeenCalledWith('/finance/households/h1', { name: 'Smith-Jones' });
+    expect(result.name).toBe('Smith-Jones');
+  });
+
+  it('linkStudentToHousehold calls POST', async () => {
+    mockPost.mockResolvedValue({});
+    await linkStudentToHousehold('h1', 's1');
+    expect(mockPost).toHaveBeenCalledWith('/finance/households/h1/students', { studentId: 's1' });
+  });
+});

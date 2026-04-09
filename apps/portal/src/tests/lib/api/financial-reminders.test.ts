@@ -1,0 +1,256 @@
+/**
+ * Tests for financial.ts — Fee Reminders, Message Templates, Payment Plans
+ *
+ * Covers functions not tested by financial.test.ts or financial-extended.test.ts.
+ */
+
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+const mockGet = vi.fn();
+const mockPost = vi.fn();
+const mockPatch = vi.fn();
+const mockDelete = vi.fn();
+
+vi.mock('@/lib/api/backend-api-client', () => ({
+  backendApi: {
+    get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+    patch: (...args: unknown[]) => mockPatch(...args),
+    delete: (...args: unknown[]) => mockDelete(...args),
+  },
+}));
+
+import {
+  fetchFeeReminderRules,
+  createFeeReminderRule,
+  updateFeeReminderRule,
+  deleteFeeReminderRule,
+  toggleFeeReminderRule,
+  fetchFeeReminderLogs,
+  fetchFeeReminderStats,
+  fetchMessageTemplates,
+  createMessageTemplate,
+  updateMessageTemplate,
+  deleteMessageTemplate,
+  triggerFeeReminders,
+  fetchPaymentPlans,
+  createPaymentPlan,
+  updatePaymentPlanProgress,
+  fetchPaymentPlansWithDetails,
+  fetchPaymentHistoryForTimeline,
+  fetchStudentsListBasic,
+  checkDuplicatePayment,
+  fetchFinancialReportByTerm,
+  fetchAcademicYearsBySchool,
+  fetchFinanceSummaryStats,
+} from '@/lib/api/financial';
+
+describe('Financial API — Fee Reminders', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  // ========== Fee Reminder Rules ==========
+
+  it('fetchFeeReminderRules calls GET /finance/fee-reminders/rules', async () => {
+    const rules = [{ id: 'r1', name: 'Before Due' }];
+    mockGet.mockResolvedValue({ data: rules });
+    const result = await fetchFeeReminderRules();
+    expect(mockGet).toHaveBeenCalledWith('/finance/fee-reminders/rules');
+    expect(result).toEqual(rules);
+  });
+
+  it('createFeeReminderRule calls POST with rule data', async () => {
+    const rule = { name: 'After Due', trigger_type: 'after_due' as const, days_offset: 7, channels: ['sms'], is_enabled: true };
+    mockPost.mockResolvedValue({ data: { id: 'r2', ...rule } });
+    const result = await createFeeReminderRule(rule);
+    expect(mockPost).toHaveBeenCalledWith('/finance/fee-reminders/rules', rule);
+    expect(result.id).toBe('r2');
+  });
+
+  it('updateFeeReminderRule calls PATCH with updates', async () => {
+    mockPatch.mockResolvedValue({ data: { id: 'r1', name: 'Updated' } });
+    const result = await updateFeeReminderRule('r1', { name: 'Updated' });
+    expect(mockPatch).toHaveBeenCalledWith('/finance/fee-reminders/rules/r1', { name: 'Updated' });
+    expect(result.name).toBe('Updated');
+  });
+
+  it('deleteFeeReminderRule calls DELETE', async () => {
+    mockDelete.mockResolvedValue({});
+    await deleteFeeReminderRule('r1');
+    expect(mockDelete).toHaveBeenCalledWith('/finance/fee-reminders/rules/r1');
+  });
+
+  it('toggleFeeReminderRule calls POST with enabled flag', async () => {
+    mockPost.mockResolvedValue({});
+    await toggleFeeReminderRule('r1', false);
+    expect(mockPost).toHaveBeenCalledWith('/finance/fee-reminders/rules/r1/toggle', { enabled: false });
+  });
+
+  it('fetchFeeReminderLogs calls GET with optional ruleId', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await fetchFeeReminderLogs('r1', 50);
+    expect(mockGet).toHaveBeenCalledWith('/finance/fee-reminders/logs', { params: { ruleId: 'r1', limit: 50 } });
+  });
+
+  it('fetchFeeReminderLogs uses default limit', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await fetchFeeReminderLogs();
+    expect(mockGet).toHaveBeenCalledWith('/finance/fee-reminders/logs', { params: { ruleId: undefined, limit: 100 } });
+  });
+
+  it('fetchFeeReminderStats calls GET', async () => {
+    const stats = { total_sent: 100, total_delivered: 95, total_failed: 5, delivery_rate: 95 };
+    mockGet.mockResolvedValue({ data: stats });
+    const result = await fetchFeeReminderStats();
+    expect(mockGet).toHaveBeenCalledWith('/finance/fee-reminders/stats');
+    expect(result.delivery_rate).toBe(95);
+  });
+
+  it('triggerFeeReminders calls POST with optional ruleId', async () => {
+    mockPost.mockResolvedValue({ data: { triggered: 10, errors: 0 } });
+    const result = await triggerFeeReminders('r1');
+    expect(mockPost).toHaveBeenCalledWith('/finance/fee-reminders/trigger', { ruleId: 'r1' });
+    expect(result.triggered).toBe(10);
+  });
+
+  it('triggerFeeReminders works without ruleId', async () => {
+    mockPost.mockResolvedValue({ data: { triggered: 25, errors: 2 } });
+    const result = await triggerFeeReminders();
+    expect(mockPost).toHaveBeenCalledWith('/finance/fee-reminders/trigger', { ruleId: undefined });
+    expect(result.errors).toBe(2);
+  });
+});
+
+describe('Financial API — Message Templates', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('fetchMessageTemplates calls GET without type filter', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 't1', name: 'Default' }] });
+    const result = await fetchMessageTemplates();
+    expect(mockGet).toHaveBeenCalledWith('/finance/message-templates', { params: undefined });
+    expect(result).toHaveLength(1);
+  });
+
+  it('fetchMessageTemplates calls GET with type filter', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await fetchMessageTemplates('sms');
+    expect(mockGet).toHaveBeenCalledWith('/finance/message-templates', { params: { type: 'sms' } });
+  });
+
+  it('createMessageTemplate calls POST', async () => {
+    const template = { name: 'New', type: 'email' as const, body: 'Hello', variables: ['name'], is_default: false };
+    mockPost.mockResolvedValue({ data: { id: 't2', ...template } });
+    const result = await createMessageTemplate(template);
+    expect(mockPost).toHaveBeenCalledWith('/finance/message-templates', template);
+    expect(result.id).toBe('t2');
+  });
+
+  it('updateMessageTemplate calls PATCH', async () => {
+    mockPatch.mockResolvedValue({ data: { id: 't1', body: 'Updated body' } });
+    const result = await updateMessageTemplate('t1', { body: 'Updated body' });
+    expect(mockPatch).toHaveBeenCalledWith('/finance/message-templates/t1', { body: 'Updated body' });
+    expect(result.body).toBe('Updated body');
+  });
+
+  it('deleteMessageTemplate calls DELETE', async () => {
+    mockDelete.mockResolvedValue({});
+    await deleteMessageTemplate('t1');
+    expect(mockDelete).toHaveBeenCalledWith('/finance/message-templates/t1');
+  });
+});
+
+describe('Financial API — Payment Plans', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('fetchPaymentPlans calls GET without studentId', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await fetchPaymentPlans();
+    expect(mockGet).toHaveBeenCalledWith('/finance/payment-plans', { params: undefined });
+  });
+
+  it('fetchPaymentPlans calls GET with studentId', async () => {
+    const plans = [{ id: 'pp1', total_amount: 5000 }];
+    mockGet.mockResolvedValue({ data: plans });
+    const result = await fetchPaymentPlans('s1');
+    expect(mockGet).toHaveBeenCalledWith('/finance/payment-plans', { params: { studentId: 's1' } });
+    expect(result[0].total_amount).toBe(5000);
+  });
+
+  it('createPaymentPlan calls POST', async () => {
+    const plan = { student_id: 's1', total_amount: 5000, installments: 3, payment_schedule: [], status: 'active' as const };
+    mockPost.mockResolvedValue({ data: { id: 'pp2', ...plan } });
+    const result = await createPaymentPlan(plan);
+    expect(mockPost).toHaveBeenCalledWith('/finance/payment-plans', plan);
+    expect(result.id).toBe('pp2');
+  });
+
+  it('updatePaymentPlanProgress calls PATCH with installment index', async () => {
+    mockPatch.mockResolvedValue({ data: { id: 'pp1', status: 'active' } });
+    const result = await updatePaymentPlanProgress('pp1', 0, 'paid');
+    expect(mockPatch).toHaveBeenCalledWith('/finance/payment-plans/pp1/installments/0', { status: 'paid' });
+    expect(result.id).toBe('pp1');
+  });
+
+  it('fetchPaymentPlansWithDetails calls GET', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'pp1', student: { first_name: 'John' } }] });
+    const result = await fetchPaymentPlansWithDetails();
+    expect(mockGet).toHaveBeenCalledWith('/finance/payment-plans/detailed');
+    expect(result[0].student.first_name).toBe('John');
+  });
+
+  it('fetchPaymentHistoryForTimeline calls GET with params', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'ph1', amount: 100 }] });
+    const result = await fetchPaymentHistoryForTimeline({ studentId: 's1', limit: 5 });
+    expect(mockGet).toHaveBeenCalledWith('/finance/payments/history', { params: { studentId: 's1', limit: 5 } });
+    expect(result[0].amount).toBe(100);
+  });
+});
+
+describe('Financial API — Miscellaneous', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('fetchStudentsListBasic calls GET', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 's1', admission_number: 'A001' }] });
+    const result = await fetchStudentsListBasic();
+    expect(mockGet).toHaveBeenCalledWith('/finance/students/list-basic');
+    expect(result[0].admission_number).toBe('A001');
+  });
+
+  it('checkDuplicatePayment returns data on match', async () => {
+    const dup = { id: 'p1', amount: 500, status: 'completed' };
+    mockGet.mockResolvedValue({ data: dup });
+    const result = await checkDuplicatePayment('txn123', 'mpesa');
+    expect(mockGet).toHaveBeenCalledWith('/finance/payments/check-duplicate', {
+      params: { transactionId: 'txn123', paymentMethod: 'mpesa' },
+    });
+    expect(result).toEqual(dup);
+  });
+
+  it('checkDuplicatePayment returns null on error', async () => {
+    mockGet.mockRejectedValue(new Error('not found'));
+    const result = await checkDuplicatePayment('txn999', 'card');
+    expect(result).toBeNull();
+  });
+
+  it('fetchFinancialReportByTerm calls GET with termId', async () => {
+    const report = { totalExpected: 1000, totalCollected: 800, collectionRate: '80%' };
+    mockGet.mockResolvedValue({ data: report });
+    const result = await fetchFinancialReportByTerm('term1');
+    expect(mockGet).toHaveBeenCalledWith('/finance/reports/by-term', { params: { termId: 'term1' } });
+    expect(result.totalExpected).toBe(1000);
+  });
+
+  it('fetchAcademicYearsBySchool calls GET with schoolId', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'ay1', name: '2025/2026' }] });
+    const result = await fetchAcademicYearsBySchool('sch1');
+    expect(mockGet).toHaveBeenCalledWith('/academic/years', { params: { schoolId: 'sch1' } });
+    expect(result[0].name).toBe('2025/2026');
+  });
+
+  it('fetchFinanceSummaryStats calls GET', async () => {
+    const stats = { totalRevenue: 50000, totalPending: 10000, paidCount: 40 };
+    mockGet.mockResolvedValue({ data: stats });
+    const result = await fetchFinanceSummaryStats();
+    expect(mockGet).toHaveBeenCalledWith('/finance/summary-stats');
+    expect(result.totalRevenue).toBe(50000);
+  });
+});

@@ -1,0 +1,51 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom');
+  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+});
+
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+
+vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+
+vi.mock('@/components/ui/tabs', () => ({
+  Tabs: ({ children, ...props }: any) => <div data-testid="tabs" {...props}>{children}</div>,
+  TabsContent: ({ children, ...props }: any) => <div data-testid="tabscontent" {...props}>{children}</div>,
+  TabsList: ({ children, ...props }: any) => <div data-testid="tabslist" {...props}>{children}</div>,
+  TabsTrigger: ({ children, ...props }: any) => <div data-testid="tabstrigger" {...props}>{children}</div>
+}));
+
+vi.mock('@/components/mfa/MFASetup', () => ({
+  MFASetup: ({ children, ...props }: any) => <div data-testid="mfasetup" {...props}>{children}</div>
+}));
+
+vi.mock('@/components/security/AuditLogViewer', () => ({
+  AuditLogViewer: ({ children, ...props }: any) => <div data-testid="auditlogviewer" {...props}>{children}</div>
+}));
+
+vi.mock('@/components/security/SecurityEventsList', () => ({
+  SecurityEventsList: ({ children, ...props }: any) => <div data-testid="securityeventslist" {...props}>{children}</div>
+}));
+
+vi.mock('@/components/security/ActiveSessionsList', () => ({
+  ActiveSessionsList: ({ children, ...props }: any) => <div data-testid="activesessionslist" {...props}>{children}</div>
+}));
+
+import SecurityDashboard from '@/pages/SecurityDashboard';
+
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const wrap = (ui: React.ReactElement) => render(
+  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+);
+
+describe('SecurityDashboard', () => {
+  it('renders without crashing', () => {
+    const { container } = wrap(<SecurityDashboard />);
+    expect(container).toBeTruthy();
+  });
+});

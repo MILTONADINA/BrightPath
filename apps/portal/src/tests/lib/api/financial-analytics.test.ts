@@ -1,0 +1,163 @@
+/**
+ * Tests for financial.ts — Analytics, Revenue Trends, MRR, Collection Rate,
+ * Subscription Invoices, Plan Instances, Tenants
+ *
+ * Covers subscription analytics functions not tested elsewhere.
+ */
+
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+const mockGet = vi.fn();
+const mockPost = vi.fn();
+
+vi.mock('@/lib/api/backend-api-client', () => ({
+  backendApi: {
+    get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+  },
+}));
+
+import {
+  fetchMonthlyRevenueTrend,
+  fetchMRR,
+  fetchAvgInvoice,
+  fetchCollectionRate,
+  fetchSubscriptionInvoices,
+  fetchPaymentMethodDistribution,
+  fetchAllPlanInstances,
+  fetchAllTenants,
+} from '@/lib/api/financial';
+
+describe('Financial API — Subscription Analytics', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  describe('fetchMonthlyRevenueTrend', () => {
+    it('calls GET /finance/analytics/monthly-revenue', async () => {
+      const trend = [
+        { month: '2026-01', revenue: 50000, invoice_count: 100, paid_count: 90 },
+        { month: '2026-02', revenue: 55000, invoice_count: 110, paid_count: 100 },
+      ];
+      mockGet.mockResolvedValue({ data: trend });
+
+      const result = await fetchMonthlyRevenueTrend();
+      expect(mockGet).toHaveBeenCalledWith('/finance/analytics/monthly-revenue');
+      expect(result).toHaveLength(2);
+      expect(result[0].month).toBe('2026-01');
+      expect(result[0].revenue).toBe(50000);
+    });
+
+    it('returns empty array when no data', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      const result = await fetchMonthlyRevenueTrend();
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('fetchMRR', () => {
+    it('calls GET /finance/analytics/mrr', async () => {
+      const mrr = { current_mrr: 15000, previous_mrr: 12000, growth_percentage: 25 };
+      mockGet.mockResolvedValue({ data: mrr });
+
+      const result = await fetchMRR();
+      expect(mockGet).toHaveBeenCalledWith('/finance/analytics/mrr');
+      expect(result.current_mrr).toBe(15000);
+      expect(result.growth_percentage).toBe(25);
+    });
+  });
+
+  describe('fetchAvgInvoice', () => {
+    it('calls GET /finance/analytics/avg-invoice', async () => {
+      const avg = { average_amount: 5000, median_amount: 4500, total_invoices: 200 };
+      mockGet.mockResolvedValue({ data: avg });
+
+      const result = await fetchAvgInvoice();
+      expect(mockGet).toHaveBeenCalledWith('/finance/analytics/avg-invoice');
+      expect(result.average_amount).toBe(5000);
+      expect(result.total_invoices).toBe(200);
+    });
+  });
+
+  describe('fetchCollectionRate', () => {
+    it('calls GET /finance/analytics/collection-rate', async () => {
+      const rate = { collection_rate: 85.5, total_invoiced: 100000, total_collected: 85500 };
+      mockGet.mockResolvedValue({ data: rate });
+
+      const result = await fetchCollectionRate();
+      expect(mockGet).toHaveBeenCalledWith('/finance/analytics/collection-rate');
+      expect(result.collection_rate).toBe(85.5);
+      expect(result.total_invoiced).toBe(100000);
+      expect(result.total_collected).toBe(85500);
+    });
+  });
+
+  describe('fetchSubscriptionInvoices', () => {
+    it('calls GET /finance/subscription-invoices', async () => {
+      const invoices = [
+        { id: 'si1', tenant_id: 't1', amount: 5000, status: 'paid', due_date: '2026-03-01' },
+        { id: 'si2', tenant_id: 't2', amount: 7500, status: 'pending', due_date: '2026-04-01' },
+      ];
+      mockGet.mockResolvedValue({ data: invoices });
+
+      const result = await fetchSubscriptionInvoices();
+      expect(mockGet).toHaveBeenCalledWith('/finance/subscription-invoices');
+      expect(result).toHaveLength(2);
+      expect(result[0].status).toBe('paid');
+      expect(result[1].status).toBe('pending');
+    });
+  });
+
+  describe('fetchPaymentMethodDistribution', () => {
+    it('calls GET /finance/analytics/payment-methods', async () => {
+      const distribution = [
+        { method: 'mpesa', count: 150, total_amount: 750000, percentage: 60 },
+        { method: 'bank_transfer', count: 50, total_amount: 500000, percentage: 20 },
+        { method: 'card', count: 50, total_amount: 250000, percentage: 20 },
+      ];
+      mockGet.mockResolvedValue({ data: distribution });
+
+      const result = await fetchPaymentMethodDistribution();
+      expect(mockGet).toHaveBeenCalledWith('/finance/analytics/payment-methods');
+      expect(result).toHaveLength(3);
+      expect(result[0].method).toBe('mpesa');
+      expect(result[0].percentage).toBe(60);
+    });
+  });
+
+  describe('fetchAllPlanInstances', () => {
+    it('calls GET /finance/plan-instances', async () => {
+      const instances = [
+        { id: 'pi1', tenant_id: 't1', plan_name: 'Pro', status: 'active' },
+        { id: 'pi2', tenant_id: 't2', plan_name: 'Starter', status: 'expired' },
+      ];
+      mockGet.mockResolvedValue({ data: instances });
+
+      const result = await fetchAllPlanInstances();
+      expect(mockGet).toHaveBeenCalledWith('/finance/plan-instances');
+      expect(result).toHaveLength(2);
+      expect(result[0].plan_name).toBe('Pro');
+      expect(result[1].status).toBe('expired');
+    });
+  });
+
+  describe('fetchAllTenants', () => {
+    it('calls GET /finance/tenants', async () => {
+      const tenants = [
+        { id: 't1', name: 'School A', status: 'active', created_at: '2025-01-01' },
+        { id: 't2', name: 'School B', status: 'suspended', created_at: '2025-06-01' },
+      ];
+      mockGet.mockResolvedValue({ data: tenants });
+
+      const result = await fetchAllTenants();
+      expect(mockGet).toHaveBeenCalledWith('/finance/tenants');
+      expect(result).toHaveLength(2);
+      expect(result[0].name).toBe('School A');
+      expect(result[1].status).toBe('suspended');
+    });
+
+    it('returns empty array for no tenants', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      const result = await fetchAllTenants();
+      expect(result).toEqual([]);
+    });
+  });
+});

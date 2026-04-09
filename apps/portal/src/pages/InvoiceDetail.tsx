@@ -1,6 +1,7 @@
 import { useState } from "react";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
+import BlockIcon from "@mui/icons-material/Block";
 import DownloadIcon from "@mui/icons-material/Download";
 import { useParams, useNavigate } from "react-router-dom";
 import { DashboardLayout } from "@/components/DashboardLayout";
@@ -116,7 +117,7 @@ const InvoiceDetail = () => {
                 onClick={() => setIsVoidDialogOpen(true)}
                 sx={{ color: 'error.main', '&:hover': { color: 'error.dark' } }}
               >
-                <Ban sx={{ mr: 1, height: 16, width: 16 }} />
+                <BlockIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Void Invoice
               </Button>
             )}

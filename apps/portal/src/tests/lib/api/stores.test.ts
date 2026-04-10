@@ -1,0 +1,165 @@
+/**
+ * Tests for lib/api/stores.ts
+ */
+
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+const mockGet = vi.fn();
+const mockPost = vi.fn();
+const mockPatch = vi.fn();
+
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: {
+    get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+    patch: (...args: unknown[]) => mockPatch(...args),
+  },
+}));
+
+import {
+  fetchStoresStats,
+  fetchStoreItems,
+  fetchStoreItem,
+  updateStoreItemQuantity,
+  fetchStoreTransactions,
+  createStoreTransaction,
+  adjustStock,
+  fetchStoreRequisitions,
+  processRequisition,
+} from '@/lib/api/stores';
+
+describe('api/stores', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGet.mockResolvedValue({ data: [] });
+    mockPost.mockResolvedValue({ data: { id: 'new' } });
+    mockPatch.mockResolvedValue({ data: { id: 'updated' } });
+  });
+
+  // ---- Stats ----
+
+  it('fetchStoresStats calls GET /assets/stores/stats', async () => {
+    mockGet.mockResolvedValue({ data: { totalItems: 200, lowStock: 10, outOfStock: 3, pendingRequests: 5 } });
+    const result = await fetchStoresStats();
+    expect(mockGet).toHaveBeenCalledWith('/assets/stores/stats');
+    expect(result.totalItems).toBe(200);
+    expect(result.lowStock).toBe(10);
+  });
+
+  // ---- Store Items ----
+
+  it('fetchStoreItems calls GET /assets/stores/items with search and limit params', async () => {
+    const items = [{ id: 'i1', name: 'Chalk', current_quantity: 100 }];
+    mockGet.mockResolvedValue({ data: items });
+    const result = await fetchStoreItems(undefined, 'chalk', 30);
+    expect(mockGet).toHaveBeenCalledWith('/assets/stores/items', {
+      params: { search: 'chalk', limit: '30' },
+    });
+    expect(result[0].name).toBe('Chalk');
+  });
+
+  it('fetchStoreItems uses default limit 50 and returns empty array when null', async () => {
+    mockGet.mockResolvedValue({ data: null });
+    const result = await fetchStoreItems();
+    expect(mockGet).toHaveBeenCalledWith('/assets/stores/items', {
+      params: { search: undefined, limit: '50' },
+    });
+    expect(result).toEqual([]);
+  });
+
+  it('fetchStoreItem calls GET /assets/stores/items/:id', async () => {
+    const item = { id: 'i1', name: 'Marker', current_quantity: 50 };
+    mockGet.mockResolvedValue({ data: item });
+    const result = await fetchStoreItem('i1');
+    expect(mockGet).toHaveBeenCalledWith('/assets/stores/items/i1');
+    expect(result.name).toBe('Marker');
+  });
+
+  it('updateStoreItemQuantity calls PATCH /assets/stores/items/:id with current_quantity', async () => {
+    const item = { id: 'i1', current_quantity: 75 };
+    mockPatch.mockResolvedValue({ data: item });
+    const result = await updateStoreItemQuantity('i1', 75);
+    expect(mockPatch).toHaveBeenCalledWith('/assets/stores/items/i1', { current_quantity: 75 });
+    expect(result.current_quantity).toBe(75);
+  });
+
+  // ---- Transactions ----
+
+  it('fetchStoreTransactions calls GET /assets/stores/transactions with limit', async () => {
+    const txns = [{ id: 'tx1', type: 'stock_in', quantity: 20 }];
+    mockGet.mockResolvedValue({ data: txns });
+    const result = await fetchStoreTransactions(undefined, 10);
+    expect(mockGet).toHaveBeenCalledWith('/assets/stores/transactions', {
+      params: { limit: '10' },
+    });
+    expect(result[0].type).toBe('stock_in');
+  });
+
+  it('fetchStoreTransactions returns empty array when null', async () => {
+    mockGet.mockResolvedValue({ data: null });
+    const result = await fetchStoreTransactions();
+    expect(result).toEqual([]);
+  });
+
+  it('createStoreTransaction calls POST /assets/stores/transactions', async () => {
+    const txn = { id: 'tx1', item_id: 'i1', type: 'stock_in', quantity: 50 };
+    mockPost.mockResolvedValue({ data: txn });
+    const result = await createStoreTransaction('t1', {
+      item_id: 'i1',
+      type: 'stock_in',
+      quantity: 50,
+      reason: 'Restocking',
+    });
+    expect(mockPost).toHaveBeenCalledWith('/assets/stores/transactions', expect.objectContaining({ item_id: 'i1', type: 'stock_in' }));
+    expect(result.id).toBe('tx1');
+  });
+
+  // ---- adjustStock ----
+
+  it('adjustStock creates a transaction and updates quantity for stock_in', async () => {
+    const txn = { id: 'tx1', type: 'stock_in', quantity: 20 };
+    const item = { id: 'i1', current_quantity: 120 };
+    mockPost.mockResolvedValue({ data: txn });
+    mockPatch.mockResolvedValue({ data: item });
+
+    const result = await adjustStock('t1', 'i1', 100, 20, 'in', 'Restocking');
+    expect(mockPost).toHaveBeenCalledWith('/assets/stores/transactions', expect.objectContaining({ type: 'stock_in', quantity: 20 }));
+    expect(mockPatch).toHaveBeenCalledWith('/assets/stores/items/i1', { current_quantity: 120 });
+    expect(result.current_quantity).toBe(120);
+  });
+
+  it('adjustStock creates stock_out transaction and clamps quantity at 0', async () => {
+    const txn = { id: 'tx2', type: 'stock_out', quantity: 200 };
+    const item = { id: 'i1', current_quantity: 0 };
+    mockPost.mockResolvedValue({ data: txn });
+    mockPatch.mockResolvedValue({ data: item });
+
+    await adjustStock('t1', 'i1', 50, 200, 'out', 'Used');
+    // 50 - 200 < 0 → clamped to 0
+    expect(mockPatch).toHaveBeenCalledWith('/assets/stores/items/i1', { current_quantity: 0 });
+  });
+
+  // ---- Requisitions ----
+
+  it('fetchStoreRequisitions calls GET /assets/stores/requisitions with optional status', async () => {
+    const reqs = [{ id: 'req1', item_name: 'Pen', status: 'pending' }];
+    mockGet.mockResolvedValue({ data: reqs });
+    const result = await fetchStoreRequisitions(undefined, 'pending');
+    expect(mockGet).toHaveBeenCalledWith('/assets/stores/requisitions', { params: { status: 'pending' } });
+    expect(result[0].status).toBe('pending');
+  });
+
+  it('fetchStoreRequisitions calls without status param when not provided', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await fetchStoreRequisitions();
+    expect(mockGet).toHaveBeenCalledWith('/assets/stores/requisitions', { params: undefined });
+  });
+
+  it('processRequisition calls PATCH /assets/stores/requisitions/:id with status', async () => {
+    const req = { id: 'req1', status: 'approved' };
+    mockPatch.mockResolvedValue({ data: req });
+    const result = await processRequisition('req1', 'approved');
+    expect(mockPatch).toHaveBeenCalledWith('/assets/stores/requisitions/req1', { status: 'approved' });
+    expect(result.status).toBe('approved');
+  });
+});

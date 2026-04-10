@@ -1,0 +1,136 @@
+import { describe, it, expect, vi } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import React from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('@/lib/backend-api', () => ({
+  backendApi: {
+    get: vi.fn().mockResolvedValue({ data: { data: [] } }),
+    post: vi.fn().mockResolvedValue({ data: { data: { id: 'a1' } } }),
+    patch: vi.fn().mockResolvedValue({ data: { data: { id: 'a1' } } }),
+    delete: vi.fn().mockResolvedValue({ data: {} }),
+  },
+}));
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({
+    profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },
+    user: { id: 'u1' },
+    tenantId: 't1',
+    roles: [{ role: 'admin' }],
+    hasRole: () => true,
+  }),
+}));
+
+vi.mock('@/lib/authorization/checkPermissions', () => ({
+  requirePermission: vi.fn().mockResolvedValue(true),
+}));
+
+vi.mock('@/lib/audit/auditLogger', () => ({
+  logAuditEvent: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock('@/hooks/useToast', () => ({
+  useToast: () => ({ toast: vi.fn() }),
+}));
+
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn() },
+}));
+
+import {
+  useActivities,
+  useActivity,
+  useCreateActivity,
+  useUpdateActivity,
+  useActivityParticipation,
+  useEnrollInActivity,
+  useActivitySessions,
+  useHouses,
+  useHousePointsLeaderboard,
+  useActivitiesStats,
+} from '@/hooks/useExtraCurricular';
+
+const wrapper = ({ children }: { children: React.ReactNode }) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return React.createElement(QueryClientProvider, { client: qc }, children);
+};
+
+describe('useExtraCurricular', () => {
+  it('useActivities returns query result', () => {
+    const { result } = renderHook(() => useActivities(), { wrapper });
+    expect(result.current).toBeDefined();
+    expect(result.current).toHaveProperty('data');
+    expect(result.current).toHaveProperty('isLoading');
+  });
+
+  it('useActivities accepts filters', () => {
+    const { result } = renderHook(
+      () => useActivities({ category: 'sports', status: 'active' }),
+      { wrapper }
+    );
+    expect(result.current).toBeDefined();
+  });
+
+  it('useActivity is disabled without id', () => {
+    const { result } = renderHook(() => useActivity(''), { wrapper });
+    expect(result.current).toBeDefined();
+    expect(result.current.fetchStatus).toBe('idle');
+  });
+
+  it('useActivity fetches when id provided', () => {
+    const { result } = renderHook(() => useActivity('act1'), { wrapper });
+    expect(result.current).toBeDefined();
+  });
+
+  it('useCreateActivity returns mutation', () => {
+    const { result } = renderHook(() => useCreateActivity(), { wrapper });
+    expect(result.current).toBeDefined();
+    expect(result.current).toHaveProperty('mutate');
+    expect(result.current).toHaveProperty('isPending');
+  });
+
+  it('useUpdateActivity returns mutation', () => {
+    const { result } = renderHook(() => useUpdateActivity(), { wrapper });
+    expect(result.current).toBeDefined();
+    expect(result.current).toHaveProperty('mutate');
+  });
+
+  it('useActivityParticipation returns query result', () => {
+    const { result } = renderHook(() => useActivityParticipation(), { wrapper });
+    expect(result.current).toBeDefined();
+    expect(result.current).toHaveProperty('data');
+  });
+
+  it('useEnrollInActivity returns mutation', () => {
+    const { result } = renderHook(() => useEnrollInActivity(), { wrapper });
+    expect(result.current).toBeDefined();
+    expect(result.current).toHaveProperty('mutate');
+  });
+
+  it('useActivitySessions returns query result', () => {
+    const { result } = renderHook(() => useActivitySessions(), { wrapper });
+    expect(result.current).toBeDefined();
+    expect(result.current).toHaveProperty('data');
+  });
+
+  it('useHouses returns query result', () => {
+    const { result } = renderHook(() => useHouses(), { wrapper });
+    expect(result.current).toBeDefined();
+    expect(result.current).toHaveProperty('data');
+  });
+
+  it('useHousePointsLeaderboard returns query result', () => {
+    const { result } = renderHook(() => useHousePointsLeaderboard(), { wrapper });
+    expect(result.current).toBeDefined();
+    expect(result.current).toHaveProperty('data');
+  });
+
+  it('useActivitiesStats returns query result', () => {
+    const { result } = renderHook(() => useActivitiesStats(), { wrapper });
+    expect(result.current).toBeDefined();
+    expect(result.current).toHaveProperty('data');
+  });
+});

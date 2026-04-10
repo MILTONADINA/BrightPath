@@ -1,0 +1,201 @@
+/**
+ * Tests for lib/api/messages.ts
+ */
+
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+const mockGet = vi.fn();
+const mockPost = vi.fn();
+const mockDelete = vi.fn();
+
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: {
+    get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+    delete: (...args: unknown[]) => mockDelete(...args),
+  },
+}));
+
+import {
+  fetchMessages,
+  fetchMessageById,
+  fetchMessageThread,
+  sendMessage,
+  markAsRead,
+  markAsUnread,
+  archiveMessage,
+  deleteMessage,
+  getUnreadCount,
+  searchMessages,
+  fetchMessageChannels,
+  fetchMessageOptIns,
+  updateMessageOptIn,
+  fetchMessageDeliveryStatus,
+} from '@/lib/api/messages';
+
+describe('api/messages', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGet.mockResolvedValue({ data: [] });
+    mockPost.mockResolvedValue({ data: {} });
+    mockDelete.mockResolvedValue({ data: {} });
+  });
+
+  // ---- fetchMessages ----
+
+  it('fetchMessages defaults to inbox folder', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'm1' }] });
+    const result = await fetchMessages('user1');
+    expect(mockGet).toHaveBeenCalledWith('/messages', { params: { folder: 'inbox' } });
+    expect(result).toHaveLength(1);
+  });
+
+  it('fetchMessages passes specified folder', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await fetchMessages('user1', 'sent');
+    expect(mockGet).toHaveBeenCalledWith('/messages', { params: { folder: 'sent' } });
+  });
+
+  it('fetchMessages supports archived folder', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'm2' }, { id: 'm3' }] });
+    const result = await fetchMessages('user1', 'archived');
+    expect(mockGet).toHaveBeenCalledWith('/messages', { params: { folder: 'archived' } });
+    expect(result).toHaveLength(2);
+  });
+
+  // ---- fetchMessageById ----
+
+  it('fetchMessageById calls GET /messages/:id', async () => {
+    mockGet.mockResolvedValue({
+      data: { id: 'msg1', subject: 'Hello', content: 'World', is_read: false },
+    });
+    const result = await fetchMessageById('msg1');
+    expect(mockGet).toHaveBeenCalledWith('/messages/msg1');
+    expect(result.id).toBe('msg1');
+    expect(result.subject).toBe('Hello');
+  });
+
+  // ---- fetchMessageThread ----
+
+  it('fetchMessageThread calls GET /messages/thread/:parentId', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'reply1' }, { id: 'reply2' }] });
+    const result = await fetchMessageThread('parent1');
+    expect(mockGet).toHaveBeenCalledWith('/messages/thread/parent1');
+    expect(result).toHaveLength(2);
+  });
+
+  // ---- sendMessage ----
+
+  it('sendMessage posts to /messages with input', async () => {
+    mockPost.mockResolvedValue({ data: { id: 'new-msg', subject: 'Test' } });
+    const input = {
+      recipient_id: 'r1',
+      subject: 'Test',
+      content: 'Hello there',
+    };
+    const result = await sendMessage(input);
+    expect(mockPost).toHaveBeenCalledWith('/messages', input);
+    expect(result.id).toBe('new-msg');
+  });
+
+  it('sendMessage supports optional attachment_urls', async () => {
+    mockPost.mockResolvedValue({ data: { id: 'm10' } });
+    await sendMessage({
+      recipient_id: 'r2',
+      subject: 'With attachment',
+      content: 'See file',
+      attachment_urls: ['https://example.com/file.pdf'],
+    });
+    expect(mockPost).toHaveBeenCalledWith(
+      '/messages',
+      expect.objectContaining({ attachment_urls: ['https://example.com/file.pdf'] })
+    );
+  });
+
+  // ---- markAsRead / markAsUnread / archiveMessage ----
+
+  it('markAsRead posts to /messages/:id/read', async () => {
+    await markAsRead('msg1');
+    expect(mockPost).toHaveBeenCalledWith('/messages/msg1/read');
+  });
+
+  it('markAsUnread posts to /messages/:id/unread', async () => {
+    await markAsUnread('msg1');
+    expect(mockPost).toHaveBeenCalledWith('/messages/msg1/unread');
+  });
+
+  it('archiveMessage posts to /messages/:id/archive', async () => {
+    await archiveMessage('msg2');
+    expect(mockPost).toHaveBeenCalledWith('/messages/msg2/archive');
+  });
+
+  // ---- deleteMessage ----
+
+  it('deleteMessage calls DELETE /messages/:id', async () => {
+    await deleteMessage('msg3');
+    expect(mockDelete).toHaveBeenCalledWith('/messages/msg3');
+  });
+
+  // ---- getUnreadCount ----
+
+  it('getUnreadCount returns count from /messages/unread-count', async () => {
+    mockGet.mockResolvedValue({ data: { count: 7 } });
+    const result = await getUnreadCount();
+    expect(mockGet).toHaveBeenCalledWith('/messages/unread-count');
+    expect(result).toBe(7);
+  });
+
+  // ---- searchMessages ----
+
+  it('searchMessages calls GET /messages/search with query param', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'found1' }] });
+    const result = await searchMessages('user1', 'budget report');
+    expect(mockGet).toHaveBeenCalledWith('/messages/search', {
+      params: { query: 'budget report' },
+    });
+    expect(result).toHaveLength(1);
+  });
+
+  // ---- fetchMessageChannels ----
+
+  it('fetchMessageChannels calls GET /messages/channels', async () => {
+    mockGet.mockResolvedValue({
+      data: [{ id: 'ch1', channel_type: 'email', is_active: true }],
+    });
+    const result = await fetchMessageChannels();
+    expect(mockGet).toHaveBeenCalledWith('/messages/channels');
+    expect(result[0].channel_type).toBe('email');
+  });
+
+  // ---- fetchMessageOptIns ----
+
+  it('fetchMessageOptIns calls GET /messages/opt-ins/:userId', async () => {
+    mockGet.mockResolvedValue({
+      data: [{ id: 'opt1', channel_type: 'sms', opted_in: true }],
+    });
+    const result = await fetchMessageOptIns('user1');
+    expect(mockGet).toHaveBeenCalledWith('/messages/opt-ins/user1');
+    expect(result[0].opted_in).toBe(true);
+  });
+
+  // ---- updateMessageOptIn ----
+
+  it('updateMessageOptIn posts to /messages/opt-ins/:userId', async () => {
+    await updateMessageOptIn('user1', 'tenant1', 'whatsapp', true);
+    expect(mockPost).toHaveBeenCalledWith('/messages/opt-ins/user1', {
+      channelType: 'whatsapp',
+      optedIn: true,
+    });
+  });
+
+  // ---- fetchMessageDeliveryStatus ----
+
+  it('fetchMessageDeliveryStatus calls GET /messages/:id/delivery-status', async () => {
+    mockGet.mockResolvedValue({
+      data: [{ id: 'd1', status: 'delivered', channel_type: 'email' }],
+    });
+    const result = await fetchMessageDeliveryStatus('msg1');
+    expect(mockGet).toHaveBeenCalledWith('/messages/msg1/delivery-status');
+    expect(result[0].status).toBe('delivered');
+  });
+});

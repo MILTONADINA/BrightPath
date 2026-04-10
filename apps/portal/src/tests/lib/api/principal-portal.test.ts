@@ -1,0 +1,231 @@
+/**
+ * Tests for lib/api/principal-portal.ts
+ */
+
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+const mockGet = vi.fn();
+const mockPost = vi.fn();
+const mockPatch = vi.fn();
+
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: {
+    get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+    patch: (...args: unknown[]) => mockPatch(...args),
+  },
+}));
+
+import { principalPortalService } from '@/lib/api/principal-portal';
+
+describe('api/principal-portal (principalPortalService)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGet.mockResolvedValue({ data: null });
+    mockPost.mockResolvedValue({ data: {} });
+    mockPatch.mockResolvedValue({ data: {} });
+  });
+
+  // ---- getPendingApprovals ----
+
+  it('getPendingApprovals calls GET /principal/approvals/counts', async () => {
+    mockGet.mockResolvedValue({
+      data: { assessments: 2, expenses: 3, leaveRequests: 1 },
+    });
+    const result = await principalPortalService.getPendingApprovals('school1');
+    expect(mockGet).toHaveBeenCalledWith('/principal/approvals/counts', {
+      params: { schoolId: 'school1' },
+    });
+    expect(result.assessments).toBe(2);
+    expect(result.expenses).toBe(3);
+  });
+
+  it('getPendingApprovals falls back to individual endpoints on error', async () => {
+    mockGet
+      .mockRejectedValueOnce(new Error('counts endpoint unavailable'))
+      .mockResolvedValueOnce({ data: { count: 4 } })  // assessments/count
+      .mockResolvedValueOnce({ data: { count: 1 } })  // expenses/count
+      .mockResolvedValueOnce({ data: { count: 2 } }); // leave-requests/count
+
+    const result = await principalPortalService.getPendingApprovals('school1');
+    expect(result.assessments).toBe(4);
+    expect(result.expenses).toBe(1);
+    expect(result.leaveRequests).toBe(2);
+  });
+
+  it('getPendingApprovals returns zeros when all fallbacks also fail', async () => {
+    mockGet.mockRejectedValue(new Error('all endpoints down'));
+    const result = await principalPortalService.getPendingApprovals('school1');
+    expect(result).toEqual({ assessments: 0, expenses: 0, leaveRequests: 0 });
+  });
+
+  // ---- getRecentCommunications ----
+
+  it('getRecentCommunications calls GET /notifications with params', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        { id: 'n1', subject: 'Fee Notice', channel: 'email', status: 'sent', created_at: '2026-01-10', metadata: null },
+      ],
+    });
+    const result = await principalPortalService.getRecentCommunications('tenant1');
+    expect(mockGet).toHaveBeenCalledWith('/notifications', expect.objectContaining({
+      params: expect.objectContaining({ tenantId: 'tenant1', limit: 5 }),
+    }));
+    expect(result[0].subject).toBe('Fee Notice');
+  });
+
+  it('getRecentCommunications returns empty array on error', async () => {
+    mockGet.mockRejectedValue(new Error('network error'));
+    const result = await principalPortalService.getRecentCommunications('tenant1');
+    expect(result).toEqual([]);
+  });
+
+  // ---- getUpcomingEvents ----
+
+  it('getUpcomingEvents calls GET /calendar/events with schoolId and future date', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        { id: 'ev1', title: 'Open Day', start_date: '2026-04-15', end_date: '2026-04-15', event_type: 'school' },
+      ],
+    });
+    const result = await principalPortalService.getUpcomingEvents('school1');
+    expect(mockGet).toHaveBeenCalledWith('/calendar/events', expect.objectContaining({
+      params: expect.objectContaining({ schoolId: 'school1', limit: 3 }),
+    }));
+    expect(result[0].title).toBe('Open Day');
+  });
+
+  it('getUpcomingEvents returns empty array on error', async () => {
+    mockGet.mockRejectedValue(new Error('unavailable'));
+    const result = await principalPortalService.getUpcomingEvents('school1');
+    expect(result).toEqual([]);
+  });
+
+  // ---- getSystemAlerts ----
+
+  it('getSystemAlerts calls GET /principal/system-alerts', async () => {
+    mockGet.mockResolvedValue({
+      data: [{ type: 'warning', message: 'Low storage', action: '/settings' }],
+    });
+    const result = await principalPortalService.getSystemAlerts('tenant1');
+    expect(mockGet).toHaveBeenCalledWith('/principal/system-alerts', {
+      params: { tenantId: 'tenant1' },
+    });
+    expect(result[0].type).toBe('warning');
+  });
+
+  it('getSystemAlerts returns empty array on error', async () => {
+    mockGet.mockRejectedValue(new Error('network'));
+    const result = await principalPortalService.getSystemAlerts('tenant1');
+    expect(result).toEqual([]);
+  });
+
+  // ---- getOverdueFees ----
+
+  it('getOverdueFees calls GET /finance/overdue-fees', async () => {
+    mockGet.mockResolvedValue({ data: { count: 10, total: 25000 } });
+    const result = await principalPortalService.getOverdueFees('tenant1');
+    expect(mockGet).toHaveBeenCalledWith('/finance/overdue-fees', {
+      params: { tenantId: 'tenant1' },
+    });
+    expect(result.count).toBe(10);
+    expect(result.total).toBe(25000);
+  });
+
+  it('getOverdueFees returns zeros on error', async () => {
+    mockGet.mockRejectedValue(new Error('timeout'));
+    const result = await principalPortalService.getOverdueFees('tenant1');
+    expect(result).toEqual({ count: 0, total: 0 });
+  });
+
+  // ---- getCurrentTerm ----
+
+  it('getCurrentTerm calls GET /academic/terms/current', async () => {
+    mockGet.mockResolvedValue({
+      data: { id: 'term1', name: 'Term 1', start_date: '2026-01-10', end_date: '2026-04-05' },
+    });
+    const result = await principalPortalService.getCurrentTerm('tenant1');
+    expect(mockGet).toHaveBeenCalledWith('/academic/terms/current', {
+      params: { tenantId: 'tenant1' },
+    });
+    expect(result?.name).toBe('Term 1');
+  });
+
+  // ---- getTotalActiveStudents ----
+
+  it('getTotalActiveStudents returns count from /students/count', async () => {
+    mockGet.mockResolvedValue({ data: { count: 450 } });
+    const result = await principalPortalService.getTotalActiveStudents('tenant1');
+    expect(mockGet).toHaveBeenCalledWith('/students/count', {
+      params: { tenantId: 'tenant1', enrollment_status: 'active' },
+    });
+    expect(result).toBe(450);
+  });
+
+  it('getTotalActiveStudents returns 0 when data is missing count', async () => {
+    mockGet.mockResolvedValue({ data: {} });
+    const result = await principalPortalService.getTotalActiveStudents('tenant1');
+    expect(result).toBe(0);
+  });
+
+  // ---- publishAssessments ----
+
+  it('publishAssessments patches /grades/assessments/publish', async () => {
+    await principalPortalService.publishAssessments('tenant1', ['a1', 'a2']);
+    expect(mockPatch).toHaveBeenCalledWith('/grades/assessments/publish', {
+      tenantId: 'tenant1',
+      assessmentIds: ['a1', 'a2'],
+    });
+  });
+
+  // ---- approveAssessment ----
+
+  it('approveAssessment patches /grades/assessments/:id/publish', async () => {
+    await principalPortalService.approveAssessment('tenant1', 'a1');
+    expect(mockPatch).toHaveBeenCalledWith('/grades/assessments/a1/publish', {
+      tenantId: 'tenant1',
+    });
+  });
+
+  // ---- approveLeaveRequest ----
+
+  it('approveLeaveRequest patches /staff/leave-requests/:id/approve', async () => {
+    await principalPortalService.approveLeaveRequest('tenant1', 'lr1', 'approver1');
+    expect(mockPatch).toHaveBeenCalledWith('/staff/leave-requests/lr1/approve', {
+      tenantId: 'tenant1',
+      approverId: 'approver1',
+    });
+  });
+
+  // ---- denyLeaveRequest ----
+
+  it('denyLeaveRequest patches /staff/leave-requests/:id/deny', async () => {
+    await principalPortalService.denyLeaveRequest('tenant1', 'lr1', 'approver1');
+    expect(mockPatch).toHaveBeenCalledWith('/staff/leave-requests/lr1/deny', {
+      tenantId: 'tenant1',
+      approverId: 'approver1',
+    });
+  });
+
+  // ---- sendAnnouncement ----
+
+  it('sendAnnouncement posts to /communication/announcements and returns new id', async () => {
+    mockPost.mockResolvedValue({ data: { id: 'ann1' } });
+    const result = await principalPortalService.sendAnnouncement(
+      'tenant1',
+      'author1',
+      '  Fee Reminder  ',
+      '  Please pay your fees by Friday  ',
+      'parents'
+    );
+    expect(mockPost).toHaveBeenCalledWith('/communication/announcements', {
+      tenantId: 'tenant1',
+      authorId: 'author1',
+      title: 'Fee Reminder',
+      content: 'Please pay your fees by Friday',
+      targetAudience: 'parents',
+      priority: 'normal',
+    });
+    expect(result).toBe('ann1');
+  });
+});

@@ -151,6 +151,37 @@ function generateMocksForPage(content, relPath) {
 });`);
   }
 
+  // Always mock lucide-react (child components may use icons even if parent doesn't)
+  mocks.push(`vi.mock('lucide-react', async (importOriginal) => {
+  const mod = await importOriginal() as Record<string, unknown>;
+  const mocked: Record<string, unknown> = {};
+  for (const [key, val] of Object.entries(mod)) {
+    if (typeof val === 'function' && /^[A-Z]/.test(key)) {
+      mocked[key] = (props: any) => <svg data-testid={'icon-' + key.toLowerCase()} {...props} />;
+    } else {
+      mocked[key] = val;
+    }
+  }
+  return mocked;
+});`);
+
+  // Mock date-fns if used
+  if (imports.some(i => i === 'date-fns' || i.startsWith('date-fns/'))) {
+    mocks.push(`vi.mock('date-fns', () => ({ format: () => '2024-01-01', formatDistanceToNow: () => '1 day ago', parseISO: (s: any) => new Date(s || '2024-01-01'), isValid: () => true, differenceInDays: () => 0, addDays: (d: any) => d, subDays: (d: any) => d, startOfMonth: (d: any) => d, endOfMonth: (d: any) => d, eachDayOfInterval: () => [], isWithinInterval: () => false, isSameDay: () => false, isBefore: () => false, isAfter: () => false, startOfWeek: (d: any) => d, endOfWeek: (d: any) => d, getDay: () => 0, getMonth: () => 0, getYear: () => 2024 }));`);
+  }
+
+  // Mock recharts if used
+  if (imports.some(i => i === 'recharts')) {
+    mocks.push(`vi.mock('recharts', () => ({ ResponsiveContainer: ({ children }: any) => <div>{children}</div>, BarChart: ({ children }: any) => <div>{children}</div>, Bar: () => null, XAxis: () => null, YAxis: () => null, CartesianGrid: () => null, Tooltip: () => null, Legend: () => null, LineChart: ({ children }: any) => <div>{children}</div>, Line: () => null, PieChart: ({ children }: any) => <div>{children}</div>, Pie: () => null, Cell: () => null, AreaChart: ({ children }: any) => <div>{children}</div>, Area: () => null, RadarChart: ({ children }: any) => <div>{children}</div>, Radar: () => null, PolarGrid: () => null, PolarAngleAxis: () => null, PolarRadiusAxis: () => null, ComposedChart: ({ children }: any) => <div>{children}</div>, Scatter: () => null }));`);
+  }
+
+  // Mock @/types/* if used (just empty objects)
+  for (const imp of imports) {
+    if (imp.startsWith('@/types/')) {
+      mocks.push(`vi.mock('${imp}', () => ({}));`);
+    }
+  }
+
   // Mock known module paths
   for (const imp of imports) {
     if (MODULE_MOCKS[imp]) {
@@ -158,29 +189,25 @@ function generateMocksForPage(content, relPath) {
     }
   }
 
-  // Mock hooks modules
-  const hookModules = new Map();
+  // Mock hooks modules - use a handler that auto-mocks any hook
+  const hookDefault = `() => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn(), isSuccess: true, isError: false, status: 'success', total: 0, count: 0, items: [], results: [], records: [], page: 1, pages: 1, hasNextPage: false })`;
+  const mockedHookModules = new Set();
   for (const imp of imports) {
-    if (imp.startsWith('@/hooks/') || imp.startsWith('@/contexts/')) {
-      if (!MODULE_MOCKS[imp]) {
-        // Read the import line to get named imports
-        const importLine = content.match(new RegExp(`import\\s+\\{([^}]+)\\}\\s+from\\s+['"]${imp.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"]`));
-        if (importLine) {
-          const names = importLine[1].split(',').map(n => n.trim()).filter(Boolean).filter(n => !n.startsWith('type '));
-          const mockObj = {};
-          for (const name of names) {
-            if (name.startsWith('use')) {
-              mockObj[name] = `() => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })`;
-            } else if (name === 'SUPPORTED_LANGUAGES') {
-              mockObj[name] = `['en', 'fr', 'sw']`;
-            } else {
-              mockObj[name] = `vi.fn()`;
-            }
-          }
-          const mockEntries = Object.entries(mockObj).map(([k, v]) => `  ${k}: ${v}`).join(',\n');
-          mocks.push(`vi.mock('${imp}', () => ({\n${mockEntries}\n}));`);
-        }
-      }
+    if ((imp.startsWith('@/hooks/') || imp.startsWith('@/contexts/')) && !MODULE_MOCKS[imp] && !mockedHookModules.has(imp)) {
+      mockedHookModules.add(imp);
+      // Use a handler that returns hook mocks for any use* export
+      mocks.push(`vi.mock('${imp}', async (importOriginal) => {
+  const mod = await importOriginal() as Record<string, unknown>;
+  const mocked: Record<string, unknown> = {};
+  for (const [key, val] of Object.entries(mod)) {
+    if (typeof val === 'function' && key.startsWith('use')) {
+      mocked[key] = ${hookDefault};
+    } else {
+      mocked[key] = val;
+    }
+  }
+  return mocked;
+});`);
     }
   }
 
@@ -233,14 +260,14 @@ function generateMocksForPage(content, relPath) {
           const mockEntries = names.map(n => {
             if (n.startsWith('use')) {
               // Hooks from component modules
-              return `  ${n}: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn(), isRunning: false, startTour: vi.fn(), steps: [], currentStep: 0, setCurrentStep: vi.fn(), isActive: false })`;
+              return `  ${n}: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn(), isSuccess: true, isError: false, status: 'success', total: 0, count: 0, items: [], results: [], records: [], page: 1, pages: 1, hasNextPage: false, isRunning: false, startTour: vi.fn(), steps: [], currentStep: 0, setCurrentStep: vi.fn(), isActive: false })`;
             }
             return `  ${n}: ({ children, ...props }: any) => <div data-testid="${n.toLowerCase()}" {...props}>{children}</div>`;
           }).join(',\n');
           mocks.push(`vi.mock('${imp}', () => ({\n${mockEntries}\n}));`);
         } else if (defaultImport) {
           if (defaultImport.startsWith('use')) {
-            mocks.push(`vi.mock('${imp}', () => ({ default: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), isPending: false, refetch: vi.fn() }) }));`);
+            mocks.push(`vi.mock('${imp}', () => ({ default: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), isPending: false, refetch: vi.fn(), isSuccess: true }) }));`);
           } else {
             mocks.push(`vi.mock('${imp}', () => ({ default: ({ children, ...props }: any) => <div data-testid="${defaultImport.toLowerCase()}" {...props}>{children}</div> }));`);
           }
@@ -271,7 +298,7 @@ function generateMocksForPage(content, relPath) {
             let mockEntries;
             if (isHookImport) {
               mockEntries = names.map(n => {
-                if (n.startsWith('use')) return `  ${n}: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })`;
+                if (n.startsWith('use')) return `  ${n}: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn(), isSuccess: true, isError: false, status: 'success', total: 0, count: 0, items: [], results: [], records: [], page: 1, pages: 1, hasNextPage: false })`;
                 return `  ${n}: vi.fn()`;
               }).join(',\n');
             } else {
@@ -280,7 +307,7 @@ function generateMocksForPage(content, relPath) {
             mocks.push(`vi.mock('${absImport}', () => ({\n${mockEntries}\n}));`);
           } else if (defaultImport) {
             if (isHookImport || defaultImport.startsWith('use')) {
-              mocks.push(`vi.mock('${absImport}', () => ({ default: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), isPending: false, refetch: vi.fn() }) }));`);
+              mocks.push(`vi.mock('${absImport}', () => ({ default: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), isPending: false, refetch: vi.fn(), isSuccess: true }) }));`);
             } else {
               mocks.push(`vi.mock('${absImport}', () => ({ default: (props: any) => <div data-testid="${defaultImport}">{props.children || '${defaultImport}'}</div> }));`);
             }

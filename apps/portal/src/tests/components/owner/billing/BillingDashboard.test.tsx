@@ -13,13 +13,44 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/hooks/useBillingDashboard', () => ({
-  useBillingDashboard: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
+vi.mock('lucide-react', async (importOriginal) => {
+  const mod = await importOriginal() as Record<string, unknown>;
+  const mocked: Record<string, unknown> = {};
+  for (const [key, val] of Object.entries(mod)) {
+    if (typeof val === 'function' && /^[A-Z]/.test(key)) {
+      mocked[key] = (props: any) => <svg data-testid={'icon-' + key.toLowerCase()} {...props} />;
+    } else {
+      mocked[key] = val;
+    }
+  }
+  return mocked;
+});
 
-vi.mock('@/hooks/useSubscriptionBilling', () => ({
-  useSubscriptionBilling: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
+vi.mock('@/hooks/useBillingDashboard', async (importOriginal) => {
+  const mod = await importOriginal() as Record<string, unknown>;
+  const mocked: Record<string, unknown> = {};
+  for (const [key, val] of Object.entries(mod)) {
+    if (typeof val === 'function' && key.startsWith('use')) {
+      mocked[key] = () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn(), isSuccess: true, isError: false, status: 'success', total: 0, count: 0, items: [], results: [], records: [], page: 1, pages: 1, hasNextPage: false });
+    } else {
+      mocked[key] = val;
+    }
+  }
+  return mocked;
+});
+
+vi.mock('@/hooks/useSubscriptionBilling', async (importOriginal) => {
+  const mod = await importOriginal() as Record<string, unknown>;
+  const mocked: Record<string, unknown> = {};
+  for (const [key, val] of Object.entries(mod)) {
+    if (typeof val === 'function' && key.startsWith('use')) {
+      mocked[key] = () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn(), isSuccess: true, isError: false, status: 'success', total: 0, count: 0, items: [], results: [], records: [], page: 1, pages: 1, hasNextPage: false });
+    } else {
+      mocked[key] = val;
+    }
+  }
+  return mocked;
+});
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,

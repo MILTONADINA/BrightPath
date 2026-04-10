@@ -1,0 +1,173 @@
+/**
+ * Tests for lib/api/attendance.ts
+ *
+ * Note: attendance.ts imports from '@/lib/api/backendApi'
+ */
+
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+const mockGet = vi.fn();
+const mockPost = vi.fn();
+const mockPatch = vi.fn();
+
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: {
+    get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+    patch: (...args: unknown[]) => mockPatch(...args),
+  },
+}));
+
+import {
+  markAttendance,
+  fetchAttendance,
+  submitAttendance,
+  getStudentAttendanceSummary,
+  getClassAttendance,
+  fetchAttendanceTrends,
+} from '@/lib/api/attendance';
+
+describe('api/attendance', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGet.mockResolvedValue({ data: [] });
+    mockPost.mockResolvedValue({ data: { id: 'new' } });
+    mockPatch.mockResolvedValue({ data: { id: 'updated' } });
+  });
+
+  // ---- Mark Attendance ----
+
+  it('markAttendance creates a record then bulk upserts entries', async () => {
+    mockPost
+      .mockResolvedValueOnce({ data: { id: 'rec1', class_id: 'c1', status: 'draft' } })
+      .mockResolvedValueOnce({ data: [{ id: 'entry1' }] });
+
+    const result = await markAttendance(
+      {
+        class_id: 'c1',
+        date: '2026-01-10',
+        entries: [
+          { student_id: 's1', status: 'present' },
+          { student_id: 's2', status: 'absent' },
+        ],
+      },
+      'teacher1'
+    );
+
+    // First POST: create the attendance record
+    expect(mockPost).toHaveBeenNthCalledWith(
+      1,
+      '/attendance/records',
+      expect.objectContaining({ class_id: 'c1', marked_by: 'teacher1', status: 'draft' })
+    );
+    // Second POST: bulk upsert entries
+    expect(mockPost).toHaveBeenNthCalledWith(
+      2,
+      '/attendance/entries/bulk',
+      expect.arrayContaining([
+        expect.objectContaining({ student_id: 's1', status: 'present', attendance_record_id: 'rec1' }),
+        expect.objectContaining({ student_id: 's2', status: 'absent' }),
+      ])
+    );
+
+    expect(result.record.id).toBe('rec1');
+    expect(result.entries).toHaveLength(1);
+  });
+
+  it('markAttendance supports different entry statuses', async () => {
+    mockPost
+      .mockResolvedValueOnce({ data: { id: 'rec2' } })
+      .mockResolvedValueOnce({ data: [] });
+
+    await markAttendance(
+      {
+        class_id: 'c2',
+        date: '2026-01-11',
+        entries: [
+          { student_id: 's3', status: 'late', arrival_time: '08:30' },
+          { student_id: 's4', status: 'excused', notes: 'Doctor appointment' },
+        ],
+      },
+      'teacher2'
+    );
+
+    const entriesCall = mockPost.mock.calls[1];
+    expect(entriesCall[1]).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ status: 'late', arrival_time: '08:30' }),
+        expect.objectContaining({ status: 'excused', notes: 'Doctor appointment' }),
+      ])
+    );
+  });
+
+  // ---- Fetch Attendance ----
+
+  it('fetchAttendance returns first record from GET /attendance/records', async () => {
+    mockGet.mockResolvedValue({
+      data: [{ id: 'rec1', class_id: 'c1', date: '2026-01-10', status: 'submitted' }],
+    });
+    const result = await fetchAttendance('c1', '2026-01-10');
+    expect(mockGet).toHaveBeenCalledWith('/attendance/records', {
+      params: { class_id: 'c1', date: '2026-01-10' },
+    });
+    expect(result!.id).toBe('rec1');
+  });
+
+  it('fetchAttendance returns null when no records', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    const result = await fetchAttendance('c1', '2026-01-10');
+    expect(result).toBeNull();
+  });
+
+  // ---- Submit Attendance ----
+
+  it('submitAttendance calls PATCH /attendance/records/:id with submitted status', async () => {
+    mockPatch.mockResolvedValue({ data: { id: 'rec1', status: 'submitted' } });
+    const result = await submitAttendance('rec1');
+    expect(mockPatch).toHaveBeenCalledWith('/attendance/records/rec1', { status: 'submitted' });
+    expect(result.status).toBe('submitted');
+  });
+
+  // ---- Student Summary ----
+
+  it('getStudentAttendanceSummary calls GET /attendance/stats/student/:id', async () => {
+    mockGet.mockResolvedValue({ data: { present: 20, absent: 3, late: 2, excused: 1 } });
+    const result = await getStudentAttendanceSummary('s1', '2026-01-01', '2026-01-31');
+    expect(mockGet).toHaveBeenCalledWith('/attendance/stats/student/s1', {
+      params: { startDate: '2026-01-01', endDate: '2026-01-31' },
+    });
+    expect(result.present).toBe(20);
+  });
+
+  // ---- Class Attendance ----
+
+  it('getClassAttendance calls GET /attendance/records with date range params', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'rec1' }, { id: 'rec2' }] });
+    const result = await getClassAttendance('c1', '2026-01-01', '2026-01-31');
+    expect(mockGet).toHaveBeenCalledWith('/attendance/records', {
+      params: { class_id: 'c1', startDate: '2026-01-01', endDate: '2026-01-31' },
+    });
+    expect(result).toHaveLength(2);
+  });
+
+  // ---- Attendance Trends ----
+
+  it('fetchAttendanceTrends calls GET /attendance/trends', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        { date: '2026-01-01', displayDate: 'Jan 1', attendanceRate: 0.95, present: 190, absent: 10 },
+        { date: '2026-01-02', displayDate: 'Jan 2', attendanceRate: 0.92, present: 184, absent: 16 },
+      ],
+    });
+    const result = await fetchAttendanceTrends('school1', 7);
+    expect(mockGet).toHaveBeenCalledWith('/attendance/trends', { params: { days: 7 } });
+    expect(result).toHaveLength(2);
+    expect(result[0].attendanceRate).toBe(0.95);
+  });
+
+  it('fetchAttendanceTrends uses default 7 days', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await fetchAttendanceTrends('school1');
+    expect(mockGet).toHaveBeenCalledWith('/attendance/trends', { params: { days: 7 } });
+  });
+});

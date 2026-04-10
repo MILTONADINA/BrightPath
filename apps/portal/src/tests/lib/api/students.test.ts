@@ -1,0 +1,210 @@
+/**
+ * Tests for lib/api/students.ts
+ */
+
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+const mockGet = vi.fn();
+const mockPost = vi.fn();
+const mockPatch = vi.fn();
+const mockDelete = vi.fn();
+
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: {
+    get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+    patch: (...args: unknown[]) => mockPatch(...args),
+    delete: (...args: unknown[]) => mockDelete(...args),
+  },
+}));
+
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: { log: vi.fn(), warn: vi.fn(), error: vi.fn() },
+}));
+
+import {
+  fetchStudents,
+  fetchStudentById,
+  createStudent,
+  updateStudent,
+  deleteStudent,
+  getStudentStats,
+  bulkImportStudents,
+  fetchStudentsForExport,
+  fetchStudentsBasicList,
+  fetchStudentProfile,
+  fetchStudentFees,
+  fetchStudentPayments,
+  fetchStudentAttendance,
+  fetchStudentInvoices,
+  fetchStudentMessages,
+  fetchChildrenForParent,
+  fetchStudentActivities,
+} from '@/lib/api/students';
+
+describe('api/students', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGet.mockResolvedValue({ data: [] });
+    mockPost.mockResolvedValue({ data: { id: 'new' } });
+    mockPatch.mockResolvedValue({ data: { id: 'updated' } });
+    mockDelete.mockResolvedValue({});
+  });
+
+  // ---- Core CRUD ----
+
+  it('fetchStudents calls GET /students and returns {students, total}', async () => {
+    mockGet.mockResolvedValue({ data: { data: [{ id: 's1', first_name: 'Alice' }], meta: { total: 1 } } });
+    const result = await fetchStudents({ limit: 10, status: 'active' });
+    expect(mockGet).toHaveBeenCalledWith('/students', expect.objectContaining({
+      params: expect.objectContaining({ limit: 10, status: 'active' }),
+    }));
+    expect(result.students).toHaveLength(1);
+    expect(result.total).toBe(1);
+  });
+
+  it('fetchStudents calculates page from offset and limit', async () => {
+    mockGet.mockResolvedValue({ data: { data: [], meta: { total: 100 } } });
+    await fetchStudents({ offset: 20, limit: 10 });
+    expect(mockGet).toHaveBeenCalledWith('/students', expect.objectContaining({
+      params: expect.objectContaining({ page: 3 }),
+    }));
+  });
+
+  it('fetchStudentById calls GET /students/:id', async () => {
+    mockGet.mockResolvedValue({ data: { id: 's1', first_name: 'Bob', admission_number: 'A001' } });
+    const result = await fetchStudentById('s1');
+    expect(mockGet).toHaveBeenCalledWith('/students/s1');
+    expect(result.first_name).toBe('Bob');
+  });
+
+  it('createStudent calls POST /students', async () => {
+    mockPost.mockResolvedValue({ data: { id: 's1', first_name: 'Carol' } });
+    const result = await createStudent({
+      organization_id: 'org1',
+      first_name: 'Carol',
+      last_name: 'Smith',
+      date_of_birth: '2010-01-01',
+      gender: 'female',
+      enrollment_date: '2026-01-15',
+    });
+    expect(mockPost).toHaveBeenCalledWith('/students', expect.objectContaining({ first_name: 'Carol' }));
+    expect(result.id).toBe('s1');
+  });
+
+  it('updateStudent calls PATCH /students/:id', async () => {
+    mockPatch.mockResolvedValue({ data: { id: 's1', first_name: 'Updated' } });
+    const result = await updateStudent('s1', { first_name: 'Updated' });
+    expect(mockPatch).toHaveBeenCalledWith('/students/s1', { first_name: 'Updated' });
+    expect(result.first_name).toBe('Updated');
+  });
+
+  it('deleteStudent calls DELETE /students/:id', async () => {
+    await deleteStudent('s1');
+    expect(mockDelete).toHaveBeenCalledWith('/students/s1');
+  });
+
+  it('getStudentStats calls GET /students/stats', async () => {
+    mockGet.mockResolvedValue({ data: { total: 850 } });
+    const result = await getStudentStats();
+    expect(mockGet).toHaveBeenCalledWith('/students/stats');
+    expect(result.total).toBe(850);
+  });
+
+  it('bulkImportStudents calls POST /students/bulk', async () => {
+    mockPost.mockResolvedValue({ data: [{ id: 's1' }, { id: 's2' }] });
+    const result = await bulkImportStudents([
+      { organization_id: 'org1', first_name: 'Alice', last_name: 'A', date_of_birth: '2010-01-01', gender: 'female', enrollment_date: '2026-01-01' },
+    ]);
+    expect(mockPost).toHaveBeenCalledWith('/students/bulk', { students: expect.any(Array) });
+    expect(result).toHaveLength(2);
+  });
+
+  // ---- Export / Lists ----
+
+  it('fetchStudentsForExport calls GET /export/students/json with tenantId param', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 's1', full_name: 'Alice' }] });
+    const result = await fetchStudentsForExport('sc1');
+    expect(mockGet).toHaveBeenCalledWith('/export/students/json', { params: { tenantId: 'sc1' } });
+    expect(result[0].full_name).toBe('Alice');
+  });
+
+  it('fetchStudentsBasicList calls GET /students/basic-list', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 's1', admission_number: 'A001', full_name: 'Alice' }] });
+    const result = await fetchStudentsBasicList();
+    expect(mockGet).toHaveBeenCalledWith('/students/basic-list');
+    expect(result[0].full_name).toBe('Alice');
+  });
+
+  // ---- Dashboard ----
+
+  it('fetchStudentProfile calls GET /students/profile/:id', async () => {
+    mockGet.mockResolvedValue({ data: { id: 's1', admission_number: 'A001' } });
+    const result = await fetchStudentProfile('p1');
+    expect(mockGet).toHaveBeenCalledWith('/students/profile/p1');
+    expect(result?.id).toBe('s1');
+  });
+
+  it('fetchStudentFees calls GET /finance/students/:id/fees', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'f1', amount: 5000 }] });
+    const result = await fetchStudentFees('s1');
+    expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/fees');
+    expect(result[0].amount).toBe(5000);
+  });
+
+  it('fetchStudentPayments calls GET /finance/students/:id/payments', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'pay1', amount: 2000 }] });
+    const result = await fetchStudentPayments('s1');
+    expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/payments');
+    expect(result[0].amount).toBe(2000);
+  });
+
+  it('fetchStudentAttendance calls GET /attendance/student/:id with date params', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'att1', date: '2026-01-10', status: 'present' }] });
+    const result = await fetchStudentAttendance('s1', '2026-01-01', '2026-01-31');
+    expect(mockGet).toHaveBeenCalledWith('/attendance/student/s1', {
+      params: { fromDate: '2026-01-01', toDate: '2026-01-31' },
+    });
+    expect(result[0].status).toBe('present');
+  });
+
+  it('fetchStudentInvoices calls GET /finance/students/:id/invoices', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'inv1', invoice_number: 'INV-001', total_amount: 10000, paid_amount: 0, status: 'unpaid', due_date: '2026-02-01', created_at: '2026-01-01' }] });
+    const result = await fetchStudentInvoices('s1');
+    expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/invoices');
+    expect(result[0].invoice_number).toBe('INV-001');
+  });
+
+  it('fetchStudentMessages calls GET /communication/messages/inbox with recipientId', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'msg1', subject: 'Hello', body: 'Test', created_at: '2026-01-01' }] });
+    const result = await fetchStudentMessages('p1');
+    expect(mockGet).toHaveBeenCalledWith('/communication/messages/inbox', {
+      params: { recipientId: 'p1', limit: 50 },
+    });
+    expect(result[0].subject).toBe('Hello');
+  });
+
+  // ---- Parent ----
+
+  it('fetchChildrenForParent calls GET /parents/:id/children', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'ch1', admission_number: 'A001', profile_id: 'p1', profiles: { id: 'p1', full_name: 'Jane' }, student_enrollments: [] }] });
+    const result = await fetchChildrenForParent('parent1');
+    expect(mockGet).toHaveBeenCalledWith('/parents/parent1/children');
+    expect(result[0].id).toBe('ch1');
+  });
+
+  // ---- Activity Log ----
+
+  it('fetchStudentActivities calls GET /students/:id/activities', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'act1', type: 'grade', description: 'Scored 90%', timestamp: '2026-01-10T09:00:00Z' }] });
+    const result = await fetchStudentActivities('s1');
+    expect(mockGet).toHaveBeenCalledWith('/students/s1/activities');
+    expect(result[0].type).toBe('grade');
+  });
+
+  it('fetchStudentActivities returns empty array on error', async () => {
+    mockGet.mockRejectedValue(new Error('Server error'));
+    const result = await fetchStudentActivities('s1');
+    expect(result).toEqual([]);
+  });
+});

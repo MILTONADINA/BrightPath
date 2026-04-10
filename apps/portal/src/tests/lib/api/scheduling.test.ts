@@ -1,0 +1,220 @@
+/**
+ * Tests for lib/api/scheduling.ts
+ */
+
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+const mockGet = vi.fn();
+const mockPost = vi.fn();
+const mockPatch = vi.fn();
+const mockDelete = vi.fn();
+
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: {
+    get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+    patch: (...args: unknown[]) => mockPatch(...args),
+    delete: (...args: unknown[]) => mockDelete(...args),
+  },
+}));
+
+import {
+  fetchTimetables,
+  fetchActiveTimetable,
+  fetchTimetableById,
+  createTimetable,
+  updateTimetable,
+  activateTimetable,
+  getTimetableStats,
+  fetchTimetableEntries,
+  createTimetableEntry,
+  deleteTimetableEntry,
+  clearTimetable,
+  getTeacherSchedule,
+  getClassSchedule,
+  fetchScheduleClasses,
+  fetchScheduleSubjects,
+  fetchScheduleTeachers,
+  fetchTransportRoutes,
+  fetchTransportVehicles,
+  fetchTransportAssignments,
+} from '@/lib/api/scheduling';
+
+describe('api/scheduling', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGet.mockResolvedValue({ data: [] });
+    mockPost.mockResolvedValue({ data: { id: 'new' } });
+    mockPatch.mockResolvedValue({ data: { id: 'updated' } });
+    mockDelete.mockResolvedValue({});
+  });
+
+  // ---- Timetables ----
+
+  it('fetchTimetables calls GET /timetables with optional params', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'tt1', name: 'Main' }] });
+    const result = await fetchTimetables('ay1', true);
+    expect(mockGet).toHaveBeenCalledWith('/timetables', {
+      params: { academicYearId: 'ay1', isActive: true },
+    });
+    expect(result[0].id).toBe('tt1');
+  });
+
+  it('fetchActiveTimetable calls GET /timetables/active', async () => {
+    mockGet.mockResolvedValue({ data: { id: 'tt1', is_active: true } });
+    const result = await fetchActiveTimetable();
+    expect(mockGet).toHaveBeenCalledWith('/timetables/active');
+    expect(result?.id).toBe('tt1');
+  });
+
+  it('fetchActiveTimetable returns null when none active', async () => {
+    mockGet.mockResolvedValue({ data: null });
+    const result = await fetchActiveTimetable();
+    expect(result).toBeNull();
+  });
+
+  it('fetchTimetableById calls GET /timetables/:id', async () => {
+    mockGet.mockResolvedValue({ data: { id: 'tt1', name: 'Term 1' } });
+    const result = await fetchTimetableById('tt1');
+    expect(mockGet).toHaveBeenCalledWith('/timetables/tt1');
+    expect(result.name).toBe('Term 1');
+  });
+
+  it('createTimetable calls POST /timetables', async () => {
+    const timetable = { id: 'tt1', name: 'New Timetable', organization_id: 'org1', academic_year_id: 'ay1', type: 'regular', effective_from: '2026-01-01', is_active: false, created_at: '2026-01-01', updated_at: '2026-01-01', tenant_id: 't1' };
+    mockPost.mockResolvedValue({ data: timetable });
+    const result = await createTimetable({
+      name: 'New Timetable',
+      organization_id: 'org1',
+      academic_year_id: 'ay1',
+      type: 'regular',
+      effective_from: '2026-01-01',
+      is_active: false,
+    });
+    expect(mockPost).toHaveBeenCalledWith('/timetables', expect.any(Object));
+    expect(result.id).toBe('tt1');
+  });
+
+  it('updateTimetable calls PATCH /timetables/:id', async () => {
+    mockPatch.mockResolvedValue({ data: { id: 'tt1', name: 'Updated' } });
+    const result = await updateTimetable('tt1', { name: 'Updated' });
+    expect(mockPatch).toHaveBeenCalledWith('/timetables/tt1', { name: 'Updated' });
+    expect(result.name).toBe('Updated');
+  });
+
+  it('activateTimetable calls POST /timetables/:id/activate', async () => {
+    mockPost.mockResolvedValue({ data: { id: 'tt1', is_active: true } });
+    const result = await activateTimetable('tt1');
+    expect(mockPost).toHaveBeenCalledWith('/timetables/tt1/activate');
+    expect(result.is_active).toBe(true);
+  });
+
+  it('getTimetableStats calls GET /timetables/stats', async () => {
+    mockGet.mockResolvedValue({ data: { totalTimetables: 3, hasActive: true, activeTimetableName: 'Term 1', totalEntries: 120 } });
+    const result = await getTimetableStats();
+    expect(mockGet).toHaveBeenCalledWith('/timetables/stats');
+    expect(result.totalTimetables).toBe(3);
+  });
+
+  // ---- Timetable Entries ----
+
+  it('fetchTimetableEntries calls GET /timetables/entries with params', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'e1' }] });
+    const result = await fetchTimetableEntries('tt1', 'cs1', 'teach1', 'Monday');
+    expect(mockGet).toHaveBeenCalledWith('/timetables/entries', {
+      params: { timetableId: 'tt1', classSectionId: 'cs1', teacherId: 'teach1', dayOfWeek: 'Monday' },
+    });
+    expect(result[0].id).toBe('e1');
+  });
+
+  it('createTimetableEntry calls POST /timetables/entries', async () => {
+    mockPost.mockResolvedValue({ data: { id: 'e1', day_of_week: 'Monday' } });
+    const result = await createTimetableEntry({
+      timetable_id: 'tt1',
+      class_section_id: 'cs1',
+      subject_id: 'sub1',
+      day_of_week: 'Monday',
+      period_number: 1,
+      start_time: '08:00',
+      end_time: '09:00',
+      created_at: '2026-01-01',
+      updated_at: '2026-01-01',
+      tenant_id: 't1',
+    });
+    expect(mockPost).toHaveBeenCalledWith('/timetables/entries', expect.any(Object));
+    expect(result.id).toBe('e1');
+  });
+
+  it('deleteTimetableEntry calls DELETE /timetables/entries/:id', async () => {
+    await deleteTimetableEntry('e1');
+    expect(mockDelete).toHaveBeenCalledWith('/timetables/entries/e1');
+  });
+
+  it('clearTimetable calls POST /timetables/:id/clear', async () => {
+    mockPost.mockResolvedValue({});
+    await clearTimetable('tt1');
+    expect(mockPost).toHaveBeenCalledWith('/timetables/tt1/clear');
+  });
+
+  // ---- Schedule Views ----
+
+  it('getTeacherSchedule calls GET /timetables/teacher/:id/schedule', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'e1', day_of_week: 'Tuesday' }] });
+    const result = await getTeacherSchedule('teach1');
+    expect(mockGet).toHaveBeenCalledWith('/timetables/teacher/teach1/schedule');
+    expect(result[0].day_of_week).toBe('Tuesday');
+  });
+
+  it('getClassSchedule calls GET /timetables/class/:id/schedule', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'e1', period_number: 2 }] });
+    const result = await getClassSchedule('cs1');
+    expect(mockGet).toHaveBeenCalledWith('/timetables/class/cs1/schedule');
+    expect(result[0].period_number).toBe(2);
+  });
+
+  // ---- Support Data ----
+
+  it('fetchScheduleClasses calls GET /classes', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'c1', name: 'Form 1A' }] });
+    const result = await fetchScheduleClasses();
+    expect(mockGet).toHaveBeenCalledWith('/classes');
+    expect(result[0].name).toBe('Form 1A');
+  });
+
+  it('fetchScheduleSubjects calls GET /academic/subjects', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 's1', name: 'Mathematics' }] });
+    const result = await fetchScheduleSubjects();
+    expect(mockGet).toHaveBeenCalledWith('/academic/subjects');
+    expect(result[0].name).toBe('Mathematics');
+  });
+
+  it('fetchScheduleTeachers calls GET /staff with role=teacher', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'st1', user_id: 'u1' }] });
+    const result = await fetchScheduleTeachers();
+    expect(mockGet).toHaveBeenCalledWith('/staff', { params: { role: 'teacher' } });
+    expect(result[0].id).toBe('st1');
+  });
+
+  // ---- Transport ----
+
+  it('fetchTransportRoutes calls GET /transport/routes', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'r1', name: 'Route A', is_active: true }] });
+    const result = await fetchTransportRoutes();
+    expect(mockGet).toHaveBeenCalledWith('/transport/routes');
+    expect(result[0].name).toBe('Route A');
+  });
+
+  it('fetchTransportVehicles calls GET /transport/vehicles', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'v1', registration_number: 'KBC 123' }] });
+    const result = await fetchTransportVehicles();
+    expect(mockGet).toHaveBeenCalledWith('/transport/vehicles');
+    expect(result[0].registration_number).toBe('KBC 123');
+  });
+
+  it('fetchTransportAssignments calls GET /transport/assignments', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'ta1', student_id: 's1', route_id: 'r1' }] });
+    const result = await fetchTransportAssignments();
+    expect(mockGet).toHaveBeenCalledWith('/transport/assignments');
+    expect(result[0].student_id).toBe('s1');
+  });
+});

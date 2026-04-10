@@ -1,0 +1,120 @@
+/**
+ * Tests for lib/api/rubrics.ts
+ */
+
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+const mockGet = vi.fn();
+const mockPost = vi.fn();
+const mockPatch = vi.fn();
+const mockDelete = vi.fn();
+
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: {
+    get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+    patch: (...args: unknown[]) => mockPatch(...args),
+    delete: (...args: unknown[]) => mockDelete(...args),
+  },
+}));
+
+import {
+  fetchRubrics,
+  fetchRubricDetails,
+  createRubric,
+  updateRubric,
+  deleteRubric,
+  fetchSubmissionRubricScores,
+  saveRubricScore,
+  calculateRubricScore,
+} from '@/lib/api/rubrics';
+
+describe('api/rubrics', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGet.mockResolvedValue({ data: [] });
+    mockPost.mockResolvedValue({ data: { id: 'new' } });
+    mockPatch.mockResolvedValue({ data: { id: 'updated' } });
+    mockDelete.mockResolvedValue({});
+  });
+
+  // ---- Rubric Queries ----
+
+  it('fetchRubrics calls GET /rubrics with activeOnly param', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'r1', name: 'Essay Rubric' }] });
+    const result = await fetchRubrics(undefined, true);
+    expect(mockGet).toHaveBeenCalledWith('/rubrics', { params: { activeOnly: true } });
+    expect(result).toHaveLength(1);
+    expect(result[0].id).toBe('r1');
+  });
+
+  it('fetchRubrics passes undefined activeOnly when not specified', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await fetchRubrics();
+    expect(mockGet).toHaveBeenCalledWith('/rubrics', { params: { activeOnly: undefined } });
+  });
+
+  it('fetchRubricDetails calls GET /rubrics/:id', async () => {
+    const rubric = { id: 'r1', name: 'Essay', criteria: [{ id: 'c1', levels: [] }] };
+    mockGet.mockResolvedValue({ data: rubric });
+    const result = await fetchRubricDetails('r1');
+    expect(mockGet).toHaveBeenCalledWith('/rubrics/r1');
+    expect(result.id).toBe('r1');
+  });
+
+  // ---- Rubric Mutations ----
+
+  it('createRubric calls POST /rubrics with input', async () => {
+    const rubric = { id: 'r1', name: 'Lab Rubric', max_points: 100 };
+    mockPost.mockResolvedValue({ data: rubric });
+    const result = await createRubric({ name: 'Lab Rubric', max_points: 100 });
+    expect(mockPost).toHaveBeenCalledWith('/rubrics', expect.objectContaining({ name: 'Lab Rubric', max_points: 100 }));
+    expect(result.id).toBe('r1');
+  });
+
+  it('updateRubric calls PATCH /rubrics/:id with updates', async () => {
+    const updated = { id: 'r1', name: 'Updated Rubric', max_points: 50 };
+    mockPatch.mockResolvedValue({ data: updated });
+    const result = await updateRubric('r1', { name: 'Updated Rubric', max_points: 50 });
+    expect(mockPatch).toHaveBeenCalledWith('/rubrics/r1', { name: 'Updated Rubric', max_points: 50 });
+    expect(result.name).toBe('Updated Rubric');
+  });
+
+  it('deleteRubric calls DELETE /rubrics/:id', async () => {
+    await deleteRubric('r1');
+    expect(mockDelete).toHaveBeenCalledWith('/rubrics/r1');
+  });
+
+  // ---- Rubric Scoring ----
+
+  it('fetchSubmissionRubricScores calls GET /rubrics/submissions/:id/scores', async () => {
+    const scores = [{ id: 'sc1', points_awarded: 8 }];
+    mockGet.mockResolvedValue({ data: scores });
+    const result = await fetchSubmissionRubricScores('sub1');
+    expect(mockGet).toHaveBeenCalledWith('/rubrics/submissions/sub1/scores');
+    expect(result).toHaveLength(1);
+    expect(result[0].id).toBe('sc1');
+  });
+
+  it('saveRubricScore calls POST /rubrics/submissions/:id/scores', async () => {
+    const score = { id: 'sc1', submission_id: 'sub1', criteria_id: 'cr1', points_awarded: 10 };
+    mockPost.mockResolvedValue({ data: score });
+    const result = await saveRubricScore({
+      submission_id: 'sub1',
+      criteria_id: 'cr1',
+      points_awarded: 10,
+    });
+    expect(mockPost).toHaveBeenCalledWith(
+      '/rubrics/submissions/sub1/scores',
+      expect.objectContaining({ submission_id: 'sub1', criteria_id: 'cr1', points_awarded: 10 })
+    );
+    expect(result.id).toBe('sc1');
+  });
+
+  it('calculateRubricScore calls GET /rubrics/submissions/:id/calculate and returns totalScore', async () => {
+    mockGet.mockResolvedValue({ data: { totalScore: 87 } });
+    const result = await calculateRubricScore('sub1');
+    expect(mockGet).toHaveBeenCalledWith('/rubrics/submissions/sub1/calculate');
+    expect(result).toBe(87);
+  });
+});

@@ -1,0 +1,178 @@
+/**
+ * Tests for lib/api/student-portal.ts
+ *
+ * Note: student-portal.ts also imports prodConsole — mocked to suppress output.
+ */
+
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+const mockGet = vi.fn();
+const mockPost = vi.fn();
+const mockPatch = vi.fn();
+
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: {
+    get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+    patch: (...args: unknown[]) => mockPatch(...args),
+  },
+}));
+
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: { log: vi.fn(), warn: vi.fn(), error: vi.fn() },
+}));
+
+import { studentPortalService } from '@/lib/api/student-portal';
+
+describe('api/student-portal - studentPortalService', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGet.mockResolvedValue({ data: null });
+    mockPost.mockResolvedValue({ data: {} });
+    mockPatch.mockResolvedValue({});
+  });
+
+  // ---- Student Profile ----
+
+  it('getStudentProfile calls GET /students/profile/:id/enrollments', async () => {
+    const profile = { id: 's1', admission_number: 'A001', student_enrollments: [] };
+    mockGet.mockResolvedValue({ data: profile });
+    const result = await studentPortalService.getStudentProfile('u1');
+    expect(mockGet).toHaveBeenCalledWith('/students/profile/u1/enrollments');
+    expect(result?.id).toBe('s1');
+  });
+
+  it('getStudentProfile returns null when not found', async () => {
+    mockGet.mockResolvedValue({ data: null });
+    const result = await studentPortalService.getStudentProfile('u1');
+    expect(result).toBeNull();
+  });
+
+  it('getCoursesCount calls GET /students/:id/courses/count and returns count', async () => {
+    mockGet.mockResolvedValue({ data: { count: 6 } });
+    const result = await studentPortalService.getCoursesCount('s1', 't1');
+    expect(mockGet).toHaveBeenCalledWith('/students/s1/courses/count');
+    expect(result).toBe(6);
+  });
+
+  // ---- Grades ----
+
+  it('getRecentGrades calls GET /grades/student/:id with limit=5', async () => {
+    const grades = [{ id: 'g1', score: 85 }];
+    mockGet.mockResolvedValue({ data: grades });
+    const result = await studentPortalService.getRecentGrades('s1');
+    expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', { params: { limit: 5 } });
+    expect(result[0].score).toBe(85);
+  });
+
+  it('getStudentGrades calls GET /grades/student/:id with termId param when provided', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'g1' }] });
+    await studentPortalService.getStudentGrades('s1', 'term1');
+    expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', { params: { termId: 'term1' } });
+  });
+
+  it('getStudentGrades omits params when termId is "all"', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await studentPortalService.getStudentGrades('s1', 'all');
+    expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', { params: undefined });
+  });
+
+  // ---- Finance ----
+
+  it('getStudentInvoices calls GET /finance/students/:id/invoices', async () => {
+    const invoices = [{ id: 'inv1', invoice_number: 'INV-001', total_amount: 5000, paid_amount: 3000, status: 'partial', due_date: '2026-03-01', created_at: '2026-01-01', description: null, terms: null, academic_years: null }];
+    mockGet.mockResolvedValue({ data: invoices });
+    const result = await studentPortalService.getStudentInvoices('s1', 't1');
+    expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/invoices');
+    expect(result[0].invoice_number).toBe('INV-001');
+  });
+
+  it('getStudentPayments calls GET /finance/payments/by-invoices with invoiceIds', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'pay1' }] });
+    const result = await studentPortalService.getStudentPayments(['inv1', 'inv2'], 't1');
+    expect(mockGet).toHaveBeenCalledWith('/finance/payments/by-invoices', {
+      params: { invoiceIds: 'inv1,inv2' },
+    });
+    expect(result[0].id).toBe('pay1');
+  });
+
+  it('getStudentPayments returns empty array when invoiceIds is empty', async () => {
+    const result = await studentPortalService.getStudentPayments([], 't1');
+    expect(mockGet).not.toHaveBeenCalled();
+    expect(result).toEqual([]);
+  });
+
+  // ---- Terms ----
+
+  it('getTerms calls GET /academic/terms', async () => {
+    const terms = [{ id: 'term1', name: 'Term 1', is_current: true }];
+    mockGet.mockResolvedValue({ data: terms });
+    const result = await studentPortalService.getTerms('t1');
+    expect(mockGet).toHaveBeenCalledWith('/academic/terms');
+    expect(result[0].is_current).toBe(true);
+  });
+
+  // ---- Timetable ----
+
+  it('getLegacyTimetableEntries calls GET /timetable/by-classes with joined classIds', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'e1' }] });
+    const result = await studentPortalService.getLegacyTimetableEntries(['cs1', 'cs2']);
+    expect(mockGet).toHaveBeenCalledWith('/timetable/by-classes', {
+      params: { classIds: 'cs1,cs2' },
+    });
+    expect(result).toHaveLength(1);
+  });
+
+  it('getLegacyTimetableEntries returns empty array when classIds is empty', async () => {
+    const result = await studentPortalService.getLegacyTimetableEntries([]);
+    expect(mockGet).not.toHaveBeenCalled();
+    expect(result).toEqual([]);
+  });
+
+  // ---- Files ----
+
+  it('getSignedUrl calls GET /files/:id and returns the signed URL', async () => {
+    mockGet.mockResolvedValue({ data: { signedUrl: 'https://cdn.example.com/signed/file' } });
+    const result = await studentPortalService.getSignedUrl('file1');
+    expect(mockGet).toHaveBeenCalledWith('/files/file1');
+    expect(result).toBe('https://cdn.example.com/signed/file');
+  });
+
+  it('getSignedUrl returns null on error', async () => {
+    mockGet.mockRejectedValue(new Error('Not found'));
+    const result = await studentPortalService.getSignedUrl('badfile');
+    expect(result).toBeNull();
+  });
+
+  // ---- Library ----
+
+  it('getBorrowedBooks calls GET /library/borrowings/student/:id', async () => {
+    const books = [{ id: 'lt1', book_id: 'b1', student_id: 's1', issue_date: '2026-01-01', due_date: '2026-01-15', status: 'borrowed' }];
+    mockGet.mockResolvedValue({ data: books });
+    const result = await studentPortalService.getBorrowedBooks('s1', 't1');
+    expect(mockGet).toHaveBeenCalledWith('/library/borrowings/student/s1');
+    expect(result[0].book_id).toBe('b1');
+  });
+
+  // ---- Parent ----
+
+  it('getParentChildren calls GET /parents/:id/children', async () => {
+    const children = [{ id: 'ch1', full_name: 'Jane Doe', admission_number: 'A001' }];
+    mockGet.mockResolvedValue({ data: children });
+    const result = await studentPortalService.getParentChildren('parent1');
+    expect(mockGet).toHaveBeenCalledWith('/parents/parent1/children');
+    expect(result[0].full_name).toBe('Jane Doe');
+  });
+
+  it('updateParentProfile calls PATCH /users/profile/:id', async () => {
+    mockPatch.mockResolvedValue({});
+    await studentPortalService.updateParentProfile('u1', { full_name: 'New Name' });
+    expect(mockPatch).toHaveBeenCalledWith('/users/profile/u1', { full_name: 'New Name' });
+  });
+
+  it('upsertNotificationPreferences calls POST /users/notification-preferences', async () => {
+    mockPost.mockResolvedValue({});
+    await studentPortalService.upsertNotificationPreferences('u1', 't1', { email_enabled: true, sms_enabled: false });
+    expect(mockPost).toHaveBeenCalledWith('/users/notification-preferences', { email_enabled: true, sms_enabled: false });
+  });
+});

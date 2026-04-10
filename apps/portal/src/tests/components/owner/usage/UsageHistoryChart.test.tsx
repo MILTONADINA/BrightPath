@@ -13,6 +13,21 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+vi.mock('lucide-react', async (importOriginal) => {
+  const mod = await importOriginal() as Record<string, unknown>;
+  const mocked: Record<string, unknown> = {};
+  for (const [key, val] of Object.entries(mod)) {
+    if (typeof val === 'function' && /^[A-Z]/.test(key)) {
+      mocked[key] = (props: any) => <svg data-testid={'icon-' + key.toLowerCase()} {...props} />;
+    } else {
+      mocked[key] = val;
+    }
+  }
+  return mocked;
+});
+
+vi.mock('recharts', () => ({ ResponsiveContainer: ({ children }: any) => <div>{children}</div>, BarChart: ({ children }: any) => <div>{children}</div>, Bar: () => null, XAxis: () => null, YAxis: () => null, CartesianGrid: () => null, Tooltip: () => null, Legend: () => null, LineChart: ({ children }: any) => <div>{children}</div>, Line: () => null, PieChart: ({ children }: any) => <div>{children}</div>, Pie: () => null, Cell: () => null, AreaChart: ({ children }: any) => <div>{children}</div>, Area: () => null, RadarChart: ({ children }: any) => <div>{children}</div>, Radar: () => null, PolarGrid: () => null, PolarAngleAxis: () => null, PolarRadiusAxis: () => null, ComposedChart: ({ children }: any) => <div>{children}</div>, Scatter: () => null }));
+
 vi.mock('@/lib/chart-colors', () => ({
   getChartColor: vi.fn()
 }));

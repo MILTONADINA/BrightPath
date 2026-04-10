@@ -1,0 +1,225 @@
+/**
+ * Tests for usePlatformAuditLogs hook
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderHook, waitFor, act } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import React from 'react';
+
+const mockFetchPlatformAuditLogsFiltered = vi.fn();
+const mockFetchAuditLogUniqueActions = vi.fn();
+const mockFetchAuditLogUniqueEntityTypes = vi.fn();
+const mockDownloadBlob = vi.fn();
+
+vi.mock('@/lib/api/platform', () => ({
+  fetchPlatformAuditLogsFiltered: (...args: unknown[]) => mockFetchPlatformAuditLogsFiltered(...args),
+  fetchAuditLogUniqueActions: (...args: unknown[]) => mockFetchAuditLogUniqueActions(...args),
+  fetchAuditLogUniqueEntityTypes: (...args: unknown[]) => mockFetchAuditLogUniqueEntityTypes(...args),
+}));
+
+vi.mock('@/lib/utils/download', () => ({
+  downloadBlob: (...args: unknown[]) => mockDownloadBlob(...args),
+}));
+
+vi.mock('sonner', () => ({
+  toast: {
+    success: vi.fn(),
+    error: vi.fn(),
+  },
+}));
+
+vi.mock('date-fns', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('date-fns')>();
+  return {
+    ...actual,
+    format: vi.fn(actual.format),
+  };
+});
+
+vi.mock('@/lib/production-logger', () => ({
+  default: { log: vi.fn(), error: vi.fn(), warn: vi.fn() },
+}));
+
+import { usePlatformAuditLogs } from '@/hooks/usePlatformAuditLogs';
+import { toast } from 'sonner';
+
+const sampleLogs = [
+  {
+    id: 'log-1',
+    tenant_id: 'tenant-1',
+    user_id: 'user-1',
+    action: 'login',
+    entity_type: 'user',
+    entity_id: 'user-1',
+    old_values: null,
+    new_values: null,
+    metadata: null,
+    ip_address: '192.168.1.1',
+    user_agent: 'Chrome/120',
+    created_at: '2026-04-01T10:00:00Z',
+  },
+  {
+    id: 'log-2',
+    tenant_id: 'tenant-2',
+    user_id: 'user-2',
+    action: 'create_student',
+    entity_type: 'student',
+    entity_id: 'student-1',
+    old_values: null,
+    new_values: { name: 'Alice' },
+    metadata: null,
+    ip_address: '10.0.0.1',
+    user_agent: 'Firefox/115',
+    created_at: '2026-04-01T11:00:00Z',
+  },
+];
+
+describe('usePlatformAuditLogs', () => {
+  let queryClient: QueryClient;
+
+  const wrapper = ({ children }: { children: React.ReactNode }) =>
+    React.createElement(QueryClientProvider, { client: queryClient }, children);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    mockFetchPlatformAuditLogsFiltered.mockResolvedValue(sampleLogs);
+    mockFetchAuditLogUniqueActions.mockResolvedValue(['login', 'create_student']);
+    mockFetchAuditLogUniqueEntityTypes.mockResolvedValue(['user', 'student']);
+  });
+
+  it('initialises with empty filters and showFilters=false', () => {
+    const { result } = renderHook(() => usePlatformAuditLogs(), { wrapper });
+
+    expect(result.current.filters).toEqual({
+      action: '',
+      entity_type: '',
+      tenant_id: '',
+      user_id: '',
+      dateFrom: '',
+      dateTo: '',
+      search: '',
+    });
+    expect(result.current.showFilters).toBe(false);
+  });
+
+  it('fetches audit logs on mount', async () => {
+    const { result } = renderHook(() => usePlatformAuditLogs(), { wrapper });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.logs).toEqual(sampleLogs);
+    expect(mockFetchPlatformAuditLogsFiltered).toHaveBeenCalled();
+  });
+
+  it('fetches unique actions and entity types', async () => {
+    const { result } = renderHook(() => usePlatformAuditLogs(), { wrapper });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.uniqueActions).toEqual(['login', 'create_student']);
+    expect(result.current.uniqueEntityTypes).toEqual(['user', 'student']);
+  });
+
+  it('updates filters via setFilters and refetches', async () => {
+    const { result } = renderHook(() => usePlatformAuditLogs(), { wrapper });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    act(() => {
+      result.current.setFilters((prev) => ({ ...prev, action: 'login' }));
+    });
+
+    await waitFor(() =>
+      expect(mockFetchPlatformAuditLogsFiltered).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'login' })
+      )
+    );
+  });
+
+  it('hasActiveFilters is false with empty filters', async () => {
+    const { result } = renderHook(() => usePlatformAuditLogs(), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.hasActiveFilters).toBe(false);
+  });
+
+  it('hasActiveFilters is true when any filter has a value', async () => {
+    const { result } = renderHook(() => usePlatformAuditLogs(), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    act(() => {
+      result.current.setFilters((prev) => ({ ...prev, action: 'login' }));
+    });
+
+    expect(result.current.hasActiveFilters).toBe(true);
+  });
+
+  it('clearFilters resets all filters to empty strings', async () => {
+    const { result } = renderHook(() => usePlatformAuditLogs(), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    act(() => {
+      result.current.setFilters((prev) => ({ ...prev, action: 'login', search: 'test' }));
+    });
+    act(() => {
+      result.current.clearFilters();
+    });
+
+    expect(result.current.filters.action).toBe('');
+    expect(result.current.filters.search).toBe('');
+    expect(result.current.hasActiveFilters).toBe(false);
+  });
+
+  it('toggleFilters flips showFilters', async () => {
+    const { result } = renderHook(() => usePlatformAuditLogs(), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.showFilters).toBe(false);
+    act(() => result.current.toggleFilters());
+    expect(result.current.showFilters).toBe(true);
+    act(() => result.current.toggleFilters());
+    expect(result.current.showFilters).toBe(false);
+  });
+
+  it('selectedLog is null by default and can be set', async () => {
+    const { result } = renderHook(() => usePlatformAuditLogs(), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.selectedLog).toBeNull();
+    act(() => result.current.setSelectedLog(sampleLogs[0]));
+    expect(result.current.selectedLog).toEqual(sampleLogs[0]);
+  });
+
+  it('handleExport downloads a CSV blob and shows success toast', async () => {
+    const { result } = renderHook(() => usePlatformAuditLogs(), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    await act(async () => {
+      await result.current.handleExport();
+    });
+
+    expect(mockDownloadBlob).toHaveBeenCalledWith(
+      expect.any(Blob),
+      expect.stringMatching(/^audit-logs-\d{4}-\d{2}-\d{2}\.csv$/)
+    );
+    expect(toast.success).toHaveBeenCalledWith('Audit logs exported successfully');
+  });
+
+  it('handleExport shows error toast when export fails', async () => {
+    mockDownloadBlob.mockImplementationOnce(() => {
+      throw new Error('Blob error');
+    });
+
+    const { result } = renderHook(() => usePlatformAuditLogs(), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    await act(async () => {
+      await result.current.handleExport();
+    });
+
+    expect(toast.error).toHaveBeenCalledWith('Failed to export audit logs');
+  });
+});

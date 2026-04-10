@@ -1,0 +1,178 @@
+/**
+ * Tests for usePlatformDashboardData hook
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderHook, waitFor, act } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import React from 'react';
+
+const mockFetchPlatformDashboardMetrics = vi.fn();
+const mockFetchPlatformDashboardTenants = vi.fn();
+const mockFetchPlatformPaymentIssues = vi.fn();
+
+vi.mock('@/lib/api/platform', () => ({
+  fetchPlatformDashboardMetrics: (...args: unknown[]) => mockFetchPlatformDashboardMetrics(...args),
+  fetchPlatformDashboardTenants: (...args: unknown[]) => mockFetchPlatformDashboardTenants(...args),
+  fetchPlatformPaymentIssues: (...args: unknown[]) => mockFetchPlatformPaymentIssues(...args),
+}));
+
+vi.mock('@/lib/production-logger', () => ({
+  default: { log: vi.fn(), error: vi.fn(), warn: vi.fn() },
+}));
+
+import { usePlatformDashboardData } from '@/hooks/usePlatformDashboardData';
+
+const sampleMetrics = {
+  total_tenants: 200,
+  active_tenants: 185,
+  mrr: 120000,
+  new_signups_this_month: 12,
+};
+
+const sampleTenantsRaw = [
+  {
+    id: 't-1',
+    name: 'Green Valley School',
+    type: 'primary',
+    subscription_plan: 'pro',
+    student_count: 350,
+    status: 'active',
+    created_date: '2024-01-15',
+  },
+  {
+    id: 't-2',
+    name: 'Sunrise Academy',
+    type: 'secondary',
+    subscription_plan: 'starter',
+    student_count: 180,
+    status: 'active',
+    created_date: '2024-03-20',
+  },
+];
+
+const samplePaymentIssues = [
+  { id: 'pi-1', tenant_id: 't-3', type: 'overdue', amount: 8000 },
+];
+
+describe('usePlatformDashboardData', () => {
+  let queryClient: QueryClient;
+
+  const wrapper = ({ children }: { children: React.ReactNode }) =>
+    React.createElement(QueryClientProvider, { client: queryClient }, children);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    mockFetchPlatformDashboardMetrics.mockResolvedValue(sampleMetrics);
+    mockFetchPlatformDashboardTenants.mockResolvedValue(sampleTenantsRaw);
+    mockFetchPlatformPaymentIssues.mockResolvedValue(samplePaymentIssues);
+  });
+
+  it('returns searchQuery and setSearchQuery', () => {
+    const { result } = renderHook(() => usePlatformDashboardData(), { wrapper });
+
+    expect(result.current.searchQuery).toBe('');
+    expect(typeof result.current.setSearchQuery).toBe('function');
+  });
+
+  it('fetches platform metrics on mount', async () => {
+    const { result } = renderHook(() => usePlatformDashboardData(), { wrapper });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.platformMetrics).toEqual(sampleMetrics);
+  });
+
+  it('fetches and maps tenants list into TenantRow shape', async () => {
+    const { result } = renderHook(() => usePlatformDashboardData(), { wrapper });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.tenantsList).toHaveLength(2);
+    expect(result.current.tenantsList![0]).toMatchObject({
+      id: 't-1',
+      name: 'Green Valley School',
+      type: 'primary',
+      subscription_plan: 'pro',
+      student_count: 350,
+      status: 'active',
+      created_date: '2024-01-15',
+    });
+  });
+
+  it('fetches payment issues on mount', async () => {
+    const { result } = renderHook(() => usePlatformDashboardData(), { wrapper });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.paymentIssues).toEqual(samplePaymentIssues);
+  });
+
+  it('quotaBreaches defaults to empty array', async () => {
+    const { result } = renderHook(() => usePlatformDashboardData(), { wrapper });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.quotaBreaches).toEqual([]);
+  });
+
+  it('isLoading is true while any query is in flight', () => {
+    mockFetchPlatformDashboardMetrics.mockReturnValue(new Promise(() => {}));
+    mockFetchPlatformDashboardTenants.mockResolvedValue([]);
+
+    const { result } = renderHook(() => usePlatformDashboardData(), { wrapper });
+
+    expect(result.current.isLoading).toBe(true);
+  });
+
+  it('isLoading is false when all queries resolve', async () => {
+    const { result } = renderHook(() => usePlatformDashboardData(), { wrapper });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+  });
+
+  it('criticalError is set when metrics query fails', async () => {
+    mockFetchPlatformDashboardMetrics.mockRejectedValue(new Error('Metrics error'));
+
+    const { result } = renderHook(() => usePlatformDashboardData(), { wrapper });
+
+    await waitFor(() => expect(result.current.criticalError).toBeTruthy());
+  });
+
+  it('criticalError is set when tenants query fails', async () => {
+    mockFetchPlatformDashboardTenants.mockRejectedValue(new Error('Tenants error'));
+
+    const { result } = renderHook(() => usePlatformDashboardData(), { wrapper });
+
+    await waitFor(() => expect(result.current.criticalError).toBeTruthy());
+  });
+
+  it('updating searchQuery triggers a new tenant fetch', async () => {
+    const { result } = renderHook(() => usePlatformDashboardData(), { wrapper });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    const callsBefore = mockFetchPlatformDashboardTenants.mock.calls.length;
+
+    act(() => {
+      result.current.setSearchQuery('Sunrise');
+    });
+
+    await waitFor(() =>
+      expect(mockFetchPlatformDashboardTenants.mock.calls.length).toBeGreaterThan(callsBefore)
+    );
+
+    expect(mockFetchPlatformDashboardTenants).toHaveBeenCalledWith('Sunrise');
+  });
+
+  it('passes undefined to tenants fetch when searchQuery is empty string', async () => {
+    const { result } = renderHook(() => usePlatformDashboardData(), { wrapper });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    // Empty string '' is falsy → passed as undefined
+    expect(mockFetchPlatformDashboardTenants).toHaveBeenCalledWith(undefined);
+  });
+});

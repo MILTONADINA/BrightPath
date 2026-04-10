@@ -1,0 +1,219 @@
+/**
+ * Tests for reauth.ts
+ *
+ * Mocks supabase auth, backendApi, and usernameAuth to test each exported function.
+ */
+
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: {
+    auth: {
+      getUser: vi.fn(),
+      signInWithPassword: vi.fn(),
+    },
+  },
+}));
+
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: {
+    get: vi.fn(),
+    post: vi.fn(),
+  },
+}));
+
+vi.mock('@/lib/auth/usernameAuth', () => ({
+  isReauthRequired: vi.fn(),
+  updateLastReauth: vi.fn(),
+}));
+
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: {
+    error: vi.fn(),
+    warn: vi.fn(),
+  },
+}));
+
+import { supabase } from '@/integrations/supabase/client';
+import { backendApi } from '@/lib/api/backendApi';
+import { isReauthRequired, updateLastReauth } from '@/lib/auth/usernameAuth';
+import {
+  checkReauthRequired,
+  performReauth,
+  logSensitiveAction,
+  isSensitiveEntity,
+  SENSITIVE_ENTITIES,
+} from '@/lib/auth/reauth';
+
+const mockAuthGetUser = vi.mocked(supabase.auth.getUser);
+const mockSignIn = vi.mocked(supabase.auth.signInWithPassword);
+const mockPost = vi.mocked(backendApi.post);
+const mockIsReauthRequired = vi.mocked(isReauthRequired);
+const mockUpdateLastReauth = vi.mocked(updateLastReauth);
+
+describe('Reauth', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  // ============================================================================
+  // checkReauthRequired
+  // ============================================================================
+
+  describe('checkReauthRequired', () => {
+    it('returns true when reauth is required', async () => {
+      mockIsReauthRequired.mockResolvedValue(true);
+      mockPost.mockResolvedValue({ data: {} });
+
+      const result = await checkReauthRequired('user-1', 'view', 'student_biodata');
+      expect(mockIsReauthRequired).toHaveBeenCalledWith('user-1');
+      expect(result).toBe(true);
+    });
+
+    it('returns false when reauth is not required', async () => {
+      mockIsReauthRequired.mockResolvedValue(false);
+
+      const result = await checkReauthRequired('user-1', 'view', 'grades');
+      expect(result).toBe(false);
+    });
+
+    it('returns true (fail-safe) when isReauthRequired throws', async () => {
+      mockIsReauthRequired.mockRejectedValue(new Error('DB error'));
+
+      const result = await checkReauthRequired('user-1', 'view', 'grades');
+      expect(result).toBe(true);
+    });
+  });
+
+  // ============================================================================
+  // performReauth
+  // ============================================================================
+
+  describe('performReauth', () => {
+    it('returns success when password is correct', async () => {
+      const user = { id: 'user-1', email: 'alice@example.com' };
+      mockAuthGetUser.mockResolvedValue({ data: { user } as any, error: null });
+      mockSignIn.mockResolvedValue({ data: { user } as any, error: null });
+      mockUpdateLastReauth.mockResolvedValue(undefined);
+
+      const result = await performReauth('correct-password');
+      expect(mockSignIn).toHaveBeenCalledWith({
+        email: 'alice@example.com',
+        password: 'correct-password',
+      });
+      expect(result.success).toBe(true);
+      expect(result.required).toBe(false);
+      expect(mockUpdateLastReauth).toHaveBeenCalledWith('user-1');
+    });
+
+    it('returns failure when not authenticated', async () => {
+      mockAuthGetUser.mockResolvedValue({ data: { user: null } as any, error: null });
+
+      const result = await performReauth('password');
+      expect(result.required).toBe(true);
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('Not authenticated');
+    });
+
+    it('returns failure when user has no email', async () => {
+      const user = { id: 'user-1', email: null };
+      mockAuthGetUser.mockResolvedValue({ data: { user } as any, error: null });
+
+      const result = await performReauth('password');
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('User email not found');
+    });
+
+    it('returns failure when password is wrong', async () => {
+      const user = { id: 'user-1', email: 'alice@example.com' };
+      mockAuthGetUser.mockResolvedValue({ data: { user } as any, error: null });
+      mockSignIn.mockResolvedValue({ data: { user: null } as any, error: new Error('Invalid credentials') as any });
+
+      const result = await performReauth('wrong-password');
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('Invalid password');
+    });
+
+    it('returns failure when supabase.auth.getUser throws', async () => {
+      mockAuthGetUser.mockRejectedValue(new Error('Auth service unavailable'));
+
+      const result = await performReauth('password');
+      expect(result.success).toBe(false);
+      expect(result.required).toBe(true);
+    });
+  });
+
+  // ============================================================================
+  // logSensitiveAction
+  // ============================================================================
+
+  describe('logSensitiveAction', () => {
+    it('posts to security log endpoint', async () => {
+      mockPost.mockResolvedValue({ data: {} });
+
+      await logSensitiveAction('user-1', 'view', 'student_biodata', 'stu-1', false);
+      expect(mockPost).toHaveBeenCalledWith('/security/sensitive-action-log', expect.objectContaining({
+        user_id: 'user-1',
+        action_type: 'view',
+        entity_type: 'student_biodata',
+        entity_id: 'stu-1',
+        reauth_completed: false,
+      }));
+    });
+
+    it('handles null entityId', async () => {
+      mockPost.mockResolvedValue({ data: {} });
+
+      await logSensitiveAction('user-1', 'modify', 'grades_unpublished', null, true);
+      expect(mockPost).toHaveBeenCalledWith('/security/sensitive-action-log', expect.objectContaining({
+        entity_id: null,
+        reauth_completed: true,
+      }));
+    });
+
+    it('handles API errors gracefully (no throw)', async () => {
+      mockPost.mockRejectedValue(new Error('Network error'));
+      await expect(logSensitiveAction('user-1', 'view', 'staff_salary', null, false)).resolves.toBeUndefined();
+    });
+  });
+
+  // ============================================================================
+  // isSensitiveEntity
+  // ============================================================================
+
+  describe('isSensitiveEntity', () => {
+    it('returns true for all defined sensitive entities', () => {
+      expect(isSensitiveEntity('student_biodata')).toBe(true);
+      expect(isSensitiveEntity('medical_notes')).toBe(true);
+      expect(isSensitiveEntity('financial_balance')).toBe(true);
+      expect(isSensitiveEntity('staff_salary')).toBe(true);
+      expect(isSensitiveEntity('grades_unpublished')).toBe(true);
+      expect(isSensitiveEntity('guardian_contacts')).toBe(true);
+      expect(isSensitiveEntity('role_change')).toBe(true);
+      expect(isSensitiveEntity('grade_override')).toBe(true);
+      expect(isSensitiveEntity('fee_waiver')).toBe(true);
+      expect(isSensitiveEntity('attendance_edit')).toBe(true);
+    });
+
+    it('returns false for non-sensitive entity types', () => {
+      expect(isSensitiveEntity('timetable')).toBe(false);
+      expect(isSensitiveEntity('announcements')).toBe(false);
+      expect(isSensitiveEntity('calendar')).toBe(false);
+      expect(isSensitiveEntity('')).toBe(false);
+    });
+  });
+
+  // ============================================================================
+  // SENSITIVE_ENTITIES constant
+  // ============================================================================
+
+  describe('SENSITIVE_ENTITIES', () => {
+    it('contains expected keys', () => {
+      expect(SENSITIVE_ENTITIES.STUDENT_BIODATA).toBe('student_biodata');
+      expect(SENSITIVE_ENTITIES.MEDICAL_NOTES).toBe('medical_notes');
+      expect(SENSITIVE_ENTITIES.STAFF_SALARY).toBe('staff_salary');
+      expect(SENSITIVE_ENTITIES.ROLE_CHANGE).toBe('role_change');
+      expect(SENSITIVE_ENTITIES.ATTENDANCE_EDIT).toBe('attendance_edit');
+    });
+  });
+});

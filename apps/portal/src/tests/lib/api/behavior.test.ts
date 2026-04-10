@@ -1,0 +1,173 @@
+/**
+ * Tests for lib/api/behavior.ts
+ */
+
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+const mockGet = vi.fn();
+const mockPost = vi.fn();
+const mockPatch = vi.fn();
+const mockDelete = vi.fn();
+
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: {
+    get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+    patch: (...args: unknown[]) => mockPatch(...args),
+    delete: (...args: unknown[]) => mockDelete(...args),
+  },
+}));
+
+import {
+  createHouse,
+  fetchHouses,
+  awardHousePoints,
+  getHousePointsLeaderboard,
+  createBehaviorIncident,
+  updateIncidentStatus,
+  fetchBehaviorIncidents,
+  createDisciplineAction,
+  completeDisciplineAction,
+  getStudentBehaviorSummary,
+} from '@/lib/api/behavior';
+
+describe('api/behavior', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGet.mockResolvedValue({ data: [] });
+    mockPost.mockResolvedValue({ data: {} });
+    mockPatch.mockResolvedValue({ data: {} });
+  });
+
+  // ---- House System ----
+
+  it('createHouse calls POST /activities/houses', async () => {
+    mockPost.mockResolvedValue({ data: { id: 'h1', name: 'Phoenix', points_total: 0 } });
+    const result = await createHouse({
+      organization_id: 'org1',
+      name: 'Phoenix',
+      color: 'red',
+    });
+    expect(mockPost).toHaveBeenCalledWith(
+      '/activities/houses',
+      expect.objectContaining({ name: 'Phoenix', organization_id: 'org1' })
+    );
+    expect(result.name).toBe('Phoenix');
+  });
+
+  it('fetchHouses calls GET /activities/houses', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'h1' }, { id: 'h2' }] });
+    const result = await fetchHouses();
+    expect(mockGet).toHaveBeenCalledWith('/activities/houses', { params: undefined });
+    expect(result).toHaveLength(2);
+  });
+
+  it('fetchHouses passes organizationId param', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await fetchHouses('org1');
+    expect(mockGet).toHaveBeenCalledWith('/activities/houses', {
+      params: { organizationId: 'org1' },
+    });
+  });
+
+  it('awardHousePoints calls POST /activities/house-points', async () => {
+    mockPost.mockResolvedValue({
+      data: { id: 'hp1', house_id: 'h1', points: 10, reason: 'Won match' },
+    });
+    const result = await awardHousePoints({
+      house_id: 'h1',
+      points: 10,
+      reason: 'Won match',
+      category: 'sports',
+      awarded_by: 'teacher1',
+    });
+    expect(mockPost).toHaveBeenCalledWith(
+      '/activities/house-points',
+      expect.objectContaining({ house_id: 'h1', points: 10 })
+    );
+    expect(result.points).toBe(10);
+  });
+
+  it('getHousePointsLeaderboard calls GET /activities/house-points/leaderboard', async () => {
+    mockGet.mockResolvedValue({ data: { h1: 120, h2: 85 } });
+    const result = await getHousePointsLeaderboard();
+    expect(mockGet).toHaveBeenCalledWith('/activities/house-points/leaderboard');
+    expect(result['h1']).toBe(120);
+  });
+
+  // ---- Behavior Incidents ----
+
+  it('createBehaviorIncident calls POST /disciplinary/incidents', async () => {
+    mockPost.mockResolvedValue({
+      data: { id: 'inc1', student_id: 's1', incident_type: 'misconduct', severity: 'minor' },
+    });
+    const result = await createBehaviorIncident({
+      student_id: 's1',
+      incident_type: 'misconduct',
+      severity: 'minor',
+      incident_date: '2026-01-10',
+      description: 'Talking in class',
+      reported_by: 'teacher1',
+    });
+    expect(mockPost).toHaveBeenCalledWith(
+      '/disciplinary/incidents',
+      expect.objectContaining({ student_id: 's1', incident_type: 'misconduct' })
+    );
+    expect(result.id).toBe('inc1');
+  });
+
+  it('updateIncidentStatus calls PATCH /disciplinary/incidents/:id', async () => {
+    mockPatch.mockResolvedValue({ data: { id: 'inc1', status: 'resolved' } });
+    const result = await updateIncidentStatus('inc1', 'resolved');
+    expect(mockPatch).toHaveBeenCalledWith('/disciplinary/incidents/inc1', {
+      status: 'resolved',
+    });
+    expect(result.status).toBe('resolved');
+  });
+
+  it('fetchBehaviorIncidents calls GET /disciplinary/incidents with params', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'inc1' }] });
+    const result = await fetchBehaviorIncidents({ studentId: 's1', status: 'reported' });
+    expect(mockGet).toHaveBeenCalledWith('/disciplinary/incidents', {
+      params: { studentId: 's1', status: 'reported' },
+    });
+    expect(result).toHaveLength(1);
+  });
+
+  // ---- Discipline Actions ----
+
+  it('createDisciplineAction calls POST /disciplinary/actions', async () => {
+    mockPost.mockResolvedValue({
+      data: { id: 'da1', incident_id: 'inc1', action_type: 'detention' },
+    });
+    const result = await createDisciplineAction({
+      incident_id: 'inc1',
+      action_type: 'detention',
+      action_date: '2026-01-11',
+      assigned_by: 'principal1',
+    });
+    expect(mockPost).toHaveBeenCalledWith(
+      '/disciplinary/actions',
+      expect.objectContaining({ incident_id: 'inc1', action_type: 'detention' })
+    );
+    expect(result.id).toBe('da1');
+  });
+
+  it('completeDisciplineAction calls PATCH /disciplinary/actions/:id/complete', async () => {
+    mockPatch.mockResolvedValue({ data: {} });
+    await completeDisciplineAction('da1', 'Student completed detention');
+    expect(mockPatch).toHaveBeenCalledWith('/disciplinary/actions/da1/complete', {
+      notes: 'Student completed detention',
+    });
+  });
+
+  it('getStudentBehaviorSummary calls GET /disciplinary/students/:id/summary', async () => {
+    mockGet.mockResolvedValue({
+      data: { total: 3, minor: 2, moderate: 1, major: 0, severe: 0, resolved: 2, pending: 1 },
+    });
+    const result = await getStudentBehaviorSummary('s1');
+    expect(mockGet).toHaveBeenCalledWith('/disciplinary/students/s1/summary');
+    expect(result.total).toBe(3);
+    expect(result.resolved).toBe(2);
+  });
+});

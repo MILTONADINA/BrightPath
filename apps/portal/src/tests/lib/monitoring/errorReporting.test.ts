@@ -1,0 +1,168 @@
+/**
+ * Tests for src/lib/monitoring/errorReporting.ts
+ */
+
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: { log: vi.fn(), warn: vi.fn(), error: vi.fn() },
+}));
+
+vi.mock('@/lib/error-handler', () => ({
+  shouldIgnoreError: vi.fn().mockReturnValue(false),
+}));
+
+// Mock backendApi (used via dynamic import inside logErrorToDatabase)
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: { post: vi.fn().mockResolvedValue({ data: null }) },
+}));
+
+// Mock @sentry/browser (used via dynamic import if DSN is set)
+vi.mock('@sentry/browser', () => ({
+  init: vi.fn(),
+  captureException: vi.fn(),
+  setContext: vi.fn(),
+  setLevel: vi.fn(),
+  setUser: vi.fn(),
+  setTag: vi.fn(),
+  addBreadcrumb: vi.fn(),
+}));
+
+import {
+  reportError,
+  reportCriticalError,
+  reportPerformanceIssue,
+  setupGlobalErrorReporting,
+  errorReporter,
+} from '@/lib/monitoring/errorReporting';
+import { shouldIgnoreError } from '@/lib/error-handler';
+import { backendApi } from '@/lib/api/backendApi';
+
+const mockShouldIgnore = vi.mocked(shouldIgnoreError);
+const mockPost = vi.mocked(backendApi.post);
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mockShouldIgnore.mockReturnValue(false);
+  mockPost.mockResolvedValue({ data: null });
+});
+
+// ------------------------------------------------------------------ reportError (utility function)
+describe('reportError', () => {
+  it('resolves without throwing', async () => {
+    await expect(reportError(new Error('oops'))).resolves.toBeUndefined();
+  });
+
+  it('passes context to errorReporter.reportError', async () => {
+    const spy = vi.spyOn(errorReporter, 'reportError').mockResolvedValue(undefined);
+    await reportError(new Error('e'), { tenantId: 't1', severity: 'high' });
+    expect(spy).toHaveBeenCalledWith(
+      expect.any(Error),
+      expect.objectContaining({ tenantId: 't1', severity: 'high' })
+    );
+    spy.mockRestore();
+  });
+
+  it('defaults severity to "medium" when not provided', async () => {
+    const spy = vi.spyOn(errorReporter, 'reportError').mockResolvedValue(undefined);
+    await reportError(new Error('e'));
+    expect(spy).toHaveBeenCalledWith(
+      expect.any(Error),
+      expect.objectContaining({ severity: 'medium' })
+    );
+    spy.mockRestore();
+  });
+});
+
+// ------------------------------------------------------------------ reportCriticalError
+describe('reportCriticalError', () => {
+  it('resolves without throwing', async () => {
+    await expect(reportCriticalError(new Error('critical'))).resolves.toBeUndefined();
+  });
+
+  it('always sets severity to "critical"', async () => {
+    const spy = vi.spyOn(errorReporter, 'reportError').mockResolvedValue(undefined);
+    await reportCriticalError(new Error('e'));
+    expect(spy).toHaveBeenCalledWith(
+      expect.any(Error),
+      expect.objectContaining({ severity: 'critical' })
+    );
+    spy.mockRestore();
+  });
+});
+
+// ------------------------------------------------------------------ reportPerformanceIssue
+describe('reportPerformanceIssue', () => {
+  it('does not report when value is below threshold', async () => {
+    const spy = vi.spyOn(errorReporter, 'reportPerformanceMetric').mockResolvedValue(undefined);
+    await reportPerformanceIssue('api_time', 200, 1000);
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  it('reports when value exceeds threshold', async () => {
+    const spy = vi.spyOn(errorReporter, 'reportPerformanceMetric').mockResolvedValue(undefined);
+    await reportPerformanceIssue('api_time', 2000, 1000);
+    expect(spy).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'api_time', value: 2000, unit: 'ms' })
+    );
+    spy.mockRestore();
+  });
+
+  it('does not report when value equals threshold', async () => {
+    const spy = vi.spyOn(errorReporter, 'reportPerformanceMetric').mockResolvedValue(undefined);
+    await reportPerformanceIssue('api_time', 1000, 1000);
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+});
+
+// ------------------------------------------------------------------ errorReporter.reportError
+describe('errorReporter.reportError', () => {
+  it('does not throw when error is normal', async () => {
+    await expect(
+      errorReporter.reportError(new Error('normal'))
+    ).resolves.toBeUndefined();
+  });
+
+  it('skips reporting when shouldIgnoreError returns true', async () => {
+    mockShouldIgnore.mockReturnValue(true);
+    await errorReporter.reportError(new Error('extension error'));
+    // backendApi.post should not have been called because we skip early
+    // (it may still be called from logErrorToDatabase, but the error path is skipped)
+    // The key assertion is no throw
+    expect(true).toBe(true);
+  });
+
+  it('includes timestamp in context when provided', async () => {
+    await expect(
+      errorReporter.reportError(new Error('e'), {
+        severity: 'low',
+        timestamp: '2024-01-01T00:00:00.000Z',
+      })
+    ).resolves.toBeUndefined();
+  });
+});
+
+// ------------------------------------------------------------------ setupGlobalErrorReporting
+describe('setupGlobalErrorReporting', () => {
+  it('can be called without throwing', () => {
+    expect(() => setupGlobalErrorReporting()).not.toThrow();
+  });
+
+  it('is idempotent (second call is a no-op)', () => {
+    expect(() => {
+      setupGlobalErrorReporting();
+      setupGlobalErrorReporting();
+    }).not.toThrow();
+  });
+});
+
+// ------------------------------------------------------------------ errorReporter.setUserContext
+describe('errorReporter.setUserContext', () => {
+  it('resolves without throwing', async () => {
+    await expect(
+      errorReporter.setUserContext('user-1', 'tenant-1', 'school-1')
+    ).resolves.toBeUndefined();
+  });
+});

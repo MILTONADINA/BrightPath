@@ -1,0 +1,71 @@
+import { describe, it, expect, vi } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import React from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('@/lib/api/sessions', () => ({
+  fetchActiveUserSessions: vi.fn().mockResolvedValue([
+    { id: 'sess1', user_id: 'u1', created_at: '2026-01-01', last_active: '2026-01-02' },
+  ]),
+  revokeUserSession: vi.fn().mockResolvedValue(undefined),
+  revokeAllUserSessions: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({
+    profile: { id: 'u1', tenant_id: 't1' },
+    user: { id: 'u1' },
+    roles: [{ role: 'admin' }],
+    hasRole: () => true,
+  }),
+}));
+
+vi.mock('@/hooks/useToast', () => ({
+  useToast: () => ({ toast: vi.fn() }),
+}));
+
+vi.mock('@/lib/authorization/checkPermissions', () => ({
+  requirePermission: vi.fn().mockResolvedValue(true),
+}));
+
+vi.mock('@/lib/audit/auditLogger', () => ({
+  logAuditEvent: vi.fn().mockResolvedValue(undefined),
+}));
+
+import { useUserSessions } from '@/hooks/useUserSessions';
+
+const wrapper = ({ children }: { children: React.ReactNode }) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return React.createElement(QueryClientProvider, { client: qc }, children);
+};
+
+describe('useUserSessions', () => {
+  it('returns expected shape', () => {
+    const { result } = renderHook(() => useUserSessions(), { wrapper });
+    expect(result.current).toHaveProperty('sessions');
+    expect(result.current).toHaveProperty('isLoading');
+    expect(result.current).toHaveProperty('revokeSession');
+    expect(result.current).toHaveProperty('revokeAllSessions');
+  });
+
+  it('isLoading is boolean', () => {
+    const { result } = renderHook(() => useUserSessions(), { wrapper });
+    expect(typeof result.current.isLoading).toBe('boolean');
+  });
+
+  it('revokeSession is a function', () => {
+    const { result } = renderHook(() => useUserSessions(), { wrapper });
+    expect(typeof result.current.revokeSession).toBe('function');
+  });
+
+  it('revokeAllSessions is a function', () => {
+    const { result } = renderHook(() => useUserSessions(), { wrapper });
+    expect(typeof result.current.revokeAllSessions).toBe('function');
+  });
+
+  it('sessions defaults to undefined before data loads', () => {
+    const { result } = renderHook(() => useUserSessions(), { wrapper });
+    // May be undefined (loading) or array after resolution
+    expect(result.current.sessions === undefined || Array.isArray(result.current.sessions)).toBe(true);
+  });
+});

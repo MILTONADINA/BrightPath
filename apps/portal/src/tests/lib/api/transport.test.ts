@@ -1,0 +1,374 @@
+/**
+ * Tests for transport.ts API service layer
+ *
+ * Mocks backendApi and tests each exported function.
+ */
+
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: {
+    get: vi.fn(),
+    post: vi.fn(),
+    patch: vi.fn(),
+    delete: vi.fn(),
+  },
+}));
+
+import { backendApi } from '@/lib/api/backendApi';
+import {
+  fetchTransportRoutes,
+  fetchTransportRoute,
+  createTransportRoute,
+  updateTransportRoute,
+  deleteTransportRoute,
+  createRouteStop,
+  fetchRouteStudents,
+  fetchStudentTransport,
+  assignStudentToRoute,
+  removeStudentFromRoute,
+  fetchTransportStats,
+  fetchVehicles,
+  fetchVehicle,
+  createVehicle,
+  updateVehicle,
+  fetchVehiclesDueService,
+  fetchTransportTrips,
+  fetchTodayTrips,
+  createTransportTrip,
+  updateTripStatus,
+  fetchFuelLogs,
+  createFuelLog,
+  fetchTransportOfficerStats,
+} from '@/lib/api/transport';
+
+const mockGet = vi.mocked(backendApi.get);
+const mockPost = vi.mocked(backendApi.post);
+const mockPatch = vi.mocked(backendApi.patch);
+const mockDelete = vi.mocked(backendApi.delete);
+
+describe('Transport API', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  // ============================================================================
+  // TRANSPORT ROUTES
+  // ============================================================================
+
+  describe('fetchTransportRoutes', () => {
+    it('fetches all transport routes', async () => {
+      const routes = [
+        { id: 'r1', route_name: 'Route A - Westlands', is_active: true },
+        { id: 'r2', route_name: 'Route B - Eastlands', is_active: true },
+      ];
+      mockGet.mockResolvedValue({ data: routes });
+      const result = await fetchTransportRoutes();
+      expect(mockGet).toHaveBeenCalledWith('/transport/routes');
+      expect(result).toHaveLength(2);
+      expect(result[0].route_name).toBe('Route A - Westlands');
+    });
+  });
+
+  describe('fetchTransportRoute', () => {
+    it('fetches a single route by ID', async () => {
+      const route = { id: 'r1', route_name: 'Route A', stops: [] };
+      mockGet.mockResolvedValue({ data: route });
+      const result = await fetchTransportRoute('r1');
+      expect(mockGet).toHaveBeenCalledWith('/transport/routes/r1');
+      expect(result.id).toBe('r1');
+    });
+  });
+
+  describe('createTransportRoute', () => {
+    it('creates a new transport route', async () => {
+      const input = {
+        route_name: 'Route C',
+        organization_id: 'org-1',
+        driver_name: 'John Doe',
+        capacity: 40,
+      };
+      const created = { id: 'r3', tenant_id: 't1', is_active: true, created_at: '', updated_at: '', ...input };
+      mockPost.mockResolvedValue({ data: created });
+      const result = await createTransportRoute(input);
+      expect(mockPost).toHaveBeenCalledWith('/transport/routes', input);
+      expect(result.route_name).toBe('Route C');
+    });
+  });
+
+  describe('updateTransportRoute', () => {
+    it('updates an existing route', async () => {
+      const updated = { id: 'r1', route_name: 'Route A Updated', is_active: false };
+      mockPatch.mockResolvedValue({ data: updated });
+      const result = await updateTransportRoute('r1', { is_active: false });
+      expect(mockPatch).toHaveBeenCalledWith('/transport/routes/r1', { is_active: false });
+      expect(result.is_active).toBe(false);
+    });
+  });
+
+  describe('deleteTransportRoute', () => {
+    it('deletes a route', async () => {
+      mockDelete.mockResolvedValue({ data: undefined });
+      await deleteTransportRoute('r1');
+      expect(mockDelete).toHaveBeenCalledWith('/transport/routes/r1');
+    });
+  });
+
+  // ============================================================================
+  // ROUTE STOPS
+  // ============================================================================
+
+  describe('createRouteStop', () => {
+    it('creates a new stop for a route', async () => {
+      const input = { route_id: 'r1', stop_name: 'Westlands Bus Stop', stop_order: 1 };
+      const created = { id: 's1', created_at: '', ...input };
+      mockPost.mockResolvedValue({ data: created });
+      const result = await createRouteStop(input);
+      expect(mockPost).toHaveBeenCalledWith('/transport/stops', input);
+      expect(result.stop_name).toBe('Westlands Bus Stop');
+    });
+  });
+
+  // ============================================================================
+  // STUDENT TRANSPORT
+  // ============================================================================
+
+  describe('fetchRouteStudents', () => {
+    it('fetches students assigned to a route', async () => {
+      const students = [{ id: 'st1', student_id: 'stu-1', route_id: 'r1' }];
+      mockGet.mockResolvedValue({ data: students });
+      const result = await fetchRouteStudents('r1');
+      expect(mockGet).toHaveBeenCalledWith('/transport/routes/r1/students');
+      expect(result).toHaveLength(1);
+    });
+  });
+
+  describe('fetchStudentTransport', () => {
+    it('fetches transport assignment for a student', async () => {
+      const assignment = { id: 'st1', student_id: 'stu-1', route_id: 'r1', route: { route_name: 'Route A' } };
+      mockGet.mockResolvedValue({ data: assignment });
+      const result = await fetchStudentTransport('stu-1');
+      expect(mockGet).toHaveBeenCalledWith('/transport/students/stu-1/assignment');
+      expect(result?.route?.route_name).toBe('Route A');
+    });
+
+    it('returns null when no assignment found', async () => {
+      mockGet.mockResolvedValue({ data: null });
+      const result = await fetchStudentTransport('stu-unknown');
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('assignStudentToRoute', () => {
+    it('assigns a student to a route', async () => {
+      const input = { student_id: 'stu-1', route_id: 'r1', start_date: '2026-01-01' };
+      const created = { id: 'st1', ...input };
+      mockPost.mockResolvedValue({ data: created });
+      const result = await assignStudentToRoute(input);
+      expect(mockPost).toHaveBeenCalledWith('/transport/assignments', input);
+      expect(result.id).toBe('st1');
+    });
+  });
+
+  describe('removeStudentFromRoute', () => {
+    it('removes a student transport assignment', async () => {
+      mockDelete.mockResolvedValue({ data: undefined });
+      await removeStudentFromRoute('st1');
+      expect(mockDelete).toHaveBeenCalledWith('/transport/assignments/st1');
+    });
+  });
+
+  // ============================================================================
+  // STATS
+  // ============================================================================
+
+  describe('fetchTransportStats', () => {
+    it('fetches transport statistics', async () => {
+      const stats = {
+        totalRoutes: 5,
+        totalStops: 30,
+        totalCapacity: 200,
+        totalPassengers: 180,
+        totalStudents: 175,
+        utilizationRate: 0.875,
+        monthlyRevenue: 50000,
+      };
+      mockGet.mockResolvedValue({ data: stats });
+      const result = await fetchTransportStats();
+      expect(mockGet).toHaveBeenCalledWith('/transport/stats');
+      expect(result.totalRoutes).toBe(5);
+      expect(result.utilizationRate).toBe(0.875);
+    });
+  });
+
+  // ============================================================================
+  // VEHICLES
+  // ============================================================================
+
+  describe('fetchVehicles', () => {
+    it('fetches all vehicles', async () => {
+      const vehicles = [
+        { id: 'v1', registration_number: 'KAA 123A', type: 'bus', capacity: 50, status: 'available' },
+      ];
+      mockGet.mockResolvedValue({ data: vehicles });
+      const result = await fetchVehicles();
+      expect(mockGet).toHaveBeenCalledWith('/transport/vehicles');
+      expect(result[0].registration_number).toBe('KAA 123A');
+    });
+  });
+
+  describe('fetchVehicle', () => {
+    it('fetches a single vehicle by ID', async () => {
+      mockGet.mockResolvedValue({ data: { id: 'v1', registration_number: 'KAA 123A' } });
+      const result = await fetchVehicle('v1');
+      expect(mockGet).toHaveBeenCalledWith('/transport/vehicles/v1');
+      expect(result.id).toBe('v1');
+    });
+  });
+
+  describe('createVehicle', () => {
+    it('creates a new vehicle', async () => {
+      const input = {
+        registration_number: 'KBB 456B',
+        type: 'van' as const,
+        capacity: 14,
+        status: 'available' as const,
+        created_at: '',
+        updated_at: '',
+      };
+      const created = { id: 'v2', tenant_id: 't1', ...input };
+      mockPost.mockResolvedValue({ data: created });
+      const result = await createVehicle('tenant-1', input);
+      expect(mockPost).toHaveBeenCalledWith('/transport/vehicles', input);
+      expect(result.registration_number).toBe('KBB 456B');
+    });
+  });
+
+  describe('updateVehicle', () => {
+    it('updates a vehicle', async () => {
+      mockPatch.mockResolvedValue({ data: { id: 'v1', status: 'maintenance' } });
+      const result = await updateVehicle('v1', { status: 'maintenance' });
+      expect(mockPatch).toHaveBeenCalledWith('/transport/vehicles/v1', { status: 'maintenance' });
+      expect(result.status).toBe('maintenance');
+    });
+  });
+
+  describe('fetchVehiclesDueService', () => {
+    it('fetches vehicles that need service', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'v1', service_due: true }] });
+      const result = await fetchVehiclesDueService();
+      expect(mockGet).toHaveBeenCalledWith('/transport/vehicles', { params: { serviceDue: 'true' } });
+      expect(result[0].service_due).toBe(true);
+    });
+  });
+
+  // ============================================================================
+  // TRIPS
+  // ============================================================================
+
+  describe('fetchTransportTrips', () => {
+    it('fetches trips with default limit', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchTransportTrips();
+      expect(mockGet).toHaveBeenCalledWith('/transport/trips', { params: { limit: '20' } });
+    });
+
+    it('fetches trips with custom limit', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchTransportTrips(undefined, 5);
+      expect(mockGet).toHaveBeenCalledWith('/transport/trips', { params: { limit: '5' } });
+    });
+  });
+
+  describe('fetchTodayTrips', () => {
+    it("fetches today's trips", async () => {
+      const trips = [{ id: 'tr1', status: 'in_progress', trip_date: '2026-04-09' }];
+      mockGet.mockResolvedValue({ data: trips });
+      const result = await fetchTodayTrips();
+      expect(mockGet).toHaveBeenCalledWith('/transport/trips/today');
+      expect(result[0].status).toBe('in_progress');
+    });
+  });
+
+  describe('createTransportTrip', () => {
+    it('creates a new trip', async () => {
+      const input = {
+        vehicle_id: 'v1',
+        trip_date: '2026-04-10',
+        status: 'scheduled' as const,
+      };
+      mockPost.mockResolvedValue({ data: { id: 'tr2', tenant_id: 't1', created_at: '', updated_at: '', ...input } });
+      const result = await createTransportTrip('tenant-1', input);
+      expect(mockPost).toHaveBeenCalledWith('/transport/trips', input);
+      expect(result.id).toBe('tr2');
+    });
+  });
+
+  describe('updateTripStatus', () => {
+    it('updates trip status', async () => {
+      mockPatch.mockResolvedValue({ data: { id: 'tr1', status: 'completed' } });
+      const result = await updateTripStatus('tr1', 'completed');
+      expect(mockPatch).toHaveBeenCalledWith('/transport/trips/tr1', { status: 'completed' });
+      expect(result.status).toBe('completed');
+    });
+  });
+
+  // ============================================================================
+  // FUEL LOGS
+  // ============================================================================
+
+  describe('fetchFuelLogs', () => {
+    it('fetches fuel logs with default limit', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchFuelLogs();
+      expect(mockGet).toHaveBeenCalledWith('/transport/fuel-logs', { params: { limit: '15' } });
+    });
+
+    it('fetches fuel logs with custom limit', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchFuelLogs(undefined, 5);
+      expect(mockGet).toHaveBeenCalledWith('/transport/fuel-logs', { params: { limit: '5' } });
+    });
+  });
+
+  describe('createFuelLog', () => {
+    it('creates a fuel log entry', async () => {
+      const input = {
+        vehicle_id: 'v1',
+        date: '2026-04-09',
+        liters: 60,
+        cost: 9000,
+        fuel_type: 'diesel',
+      };
+      mockPost.mockResolvedValue({ data: { id: 'fl1', tenant_id: 't1', created_at: '', ...input } });
+      const result = await createFuelLog('tenant-1', input);
+      expect(mockPost).toHaveBeenCalledWith('/transport/fuel-logs', input);
+      expect(result.liters).toBe(60);
+    });
+  });
+
+  // ============================================================================
+  // OFFICER STATS
+  // ============================================================================
+
+  describe('fetchTransportOfficerStats', () => {
+    it('fetches officer dashboard stats', async () => {
+      const stats = { totalVehicles: 8, activeRoutes: 5, todayTrips: 10, needsService: 2 };
+      mockGet.mockResolvedValue({ data: stats });
+      const result = await fetchTransportOfficerStats();
+      expect(mockGet).toHaveBeenCalledWith('/transport/officer-stats');
+      expect(result.needsService).toBe(2);
+    });
+  });
+
+  // ============================================================================
+  // Error propagation
+  // ============================================================================
+
+  describe('error propagation', () => {
+    it('propagates API errors', async () => {
+      mockGet.mockRejectedValue(new Error('Server error'));
+      await expect(fetchTransportRoutes()).rejects.toThrow('Server error');
+    });
+  });
+});

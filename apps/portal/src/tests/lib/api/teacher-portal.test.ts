@@ -1,0 +1,340 @@
+/**
+ * Tests for teacher-portal.ts API service layer
+ *
+ * Mocks backendApi and tests teacherPortalService methods.
+ */
+
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: {
+    get: vi.fn(),
+    post: vi.fn(),
+    patch: vi.fn(),
+    delete: vi.fn(),
+  },
+}));
+
+import { backendApi } from '@/lib/api/backendApi';
+import { teacherPortalService } from '@/lib/api/teacher-portal';
+
+const mockGet = vi.mocked(backendApi.get);
+const mockPost = vi.mocked(backendApi.post);
+
+describe('teacherPortalService', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  // ============================================================================
+  // getStaffId
+  // ============================================================================
+
+  describe('getStaffId', () => {
+    it('returns staff id when found', async () => {
+      mockGet.mockResolvedValue({ data: { id: 'staff-123' } });
+      const result = await teacherPortalService.getStaffId('user-1');
+      expect(mockGet).toHaveBeenCalledWith('/staff/by-user/user-1');
+      expect(result).toBe('staff-123');
+    });
+
+    it('returns null when no staff record found', async () => {
+      mockGet.mockResolvedValue({ data: null });
+      const result = await teacherPortalService.getStaffId('user-unknown');
+      expect(result).toBeNull();
+    });
+  });
+
+  // ============================================================================
+  // getTeacherClasses
+  // ============================================================================
+
+  describe('getTeacherClasses', () => {
+    it('returns list of classes for a teacher', async () => {
+      const classes = [
+        { id: 'cls1', name: 'Form 1A', studentCount: 30, courses: [] },
+        { id: 'cls2', name: 'Form 2B', studentCount: 25, courses: [] },
+      ];
+      mockGet.mockResolvedValue({ data: classes });
+      const result = await teacherPortalService.getTeacherClasses('staff-1', 'tenant-1');
+      expect(mockGet).toHaveBeenCalledWith('/teacher/staff-1/classes');
+      expect(result).toHaveLength(2);
+      expect(result[0].name).toBe('Form 1A');
+    });
+
+    it('returns empty array when no classes', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      const result = await teacherPortalService.getTeacherClasses('staff-1', 'tenant-1');
+      expect(result).toEqual([]);
+    });
+  });
+
+  // ============================================================================
+  // getClassRoster
+  // ============================================================================
+
+  describe('getClassRoster', () => {
+    it('returns students in a class', async () => {
+      const students = [
+        { id: 'stu1', admission_number: 'ADM001', profiles: { full_name: 'Alice K.' } },
+        { id: 'stu2', admission_number: 'ADM002', profiles: null },
+      ];
+      mockGet.mockResolvedValue({ data: students });
+      const result = await teacherPortalService.getClassRoster('class-1', 'tenant-1');
+      expect(mockGet).toHaveBeenCalledWith('/classes/class-1/roster');
+      expect(result).toHaveLength(2);
+      expect(result[0].admission_number).toBe('ADM001');
+    });
+  });
+
+  // ============================================================================
+  // getCurrentTerm
+  // ============================================================================
+
+  describe('getCurrentTerm', () => {
+    it('returns the current term', async () => {
+      mockGet.mockResolvedValue({ data: { id: 'term-1', name: 'Term 1 2026' } });
+      const result = await teacherPortalService.getCurrentTerm('tenant-1');
+      expect(mockGet).toHaveBeenCalledWith('/academic/terms/current');
+      expect(result).toEqual({ id: 'term-1', name: 'Term 1 2026' });
+    });
+
+    it('returns null when no current term', async () => {
+      mockGet.mockResolvedValue({ data: null });
+      const result = await teacherPortalService.getCurrentTerm('tenant-1');
+      expect(result).toBeNull();
+    });
+  });
+
+  // ============================================================================
+  // getTermAssessments
+  // ============================================================================
+
+  describe('getTermAssessments', () => {
+    it('fetches assessments for a term', async () => {
+      const assessments = [
+        { id: 'a1', name: 'CAT 1', type: 'cat', max_marks: 30, due_date: null, is_published: true },
+      ];
+      mockGet.mockResolvedValue({ data: assessments });
+      const result = await teacherPortalService.getTermAssessments('tenant-1', 'term-1');
+      expect(mockGet).toHaveBeenCalledWith('/assessments', { params: { termId: 'term-1' } });
+      expect(result[0].name).toBe('CAT 1');
+    });
+  });
+
+  // ============================================================================
+  // getLMSStats
+  // ============================================================================
+
+  describe('getLMSStats', () => {
+    it('returns LMS statistics for a teacher', async () => {
+      const stats = {
+        totalAssignments: 10,
+        pendingSubmissions: 3,
+        gradedSubmissions: 7,
+        totalForums: 2,
+        totalMaterials: 15,
+        recentActivity: 5,
+      };
+      mockGet.mockResolvedValue({ data: stats });
+      const result = await teacherPortalService.getLMSStats('user-1', 'tenant-1');
+      expect(mockGet).toHaveBeenCalledWith('/teacher/user-1/lms-stats');
+      expect(result.totalAssignments).toBe(10);
+      expect(result.pendingSubmissions).toBe(3);
+    });
+  });
+
+  // ============================================================================
+  // getGradesForAssessments
+  // ============================================================================
+
+  describe('getGradesForAssessments', () => {
+    it('returns grades when assessment IDs provided', async () => {
+      const grades = [{ score: 85, assessment_id: 'a1' }, { score: null, assessment_id: 'a2' }];
+      mockGet.mockResolvedValue({ data: grades });
+      const result = await teacherPortalService.getGradesForAssessments(['a1', 'a2']);
+      expect(mockGet).toHaveBeenCalledWith('/grades/by-assessments', {
+        params: { assessmentIds: 'a1,a2' },
+      });
+      expect(result).toHaveLength(2);
+    });
+
+    it('returns empty array when no assessment IDs provided', async () => {
+      const result = await teacherPortalService.getGradesForAssessments([]);
+      expect(mockGet).not.toHaveBeenCalled();
+      expect(result).toEqual([]);
+    });
+  });
+
+  // ============================================================================
+  // getTeacherClassSubjects
+  // ============================================================================
+
+  describe('getTeacherClassSubjects', () => {
+    it('returns class-subject combinations for a staff member', async () => {
+      const combos = [
+        { classId: 'c1', className: 'Form 1A', courseId: 'co1', courseName: 'Math', courseCode: 'MTH' },
+      ];
+      mockGet.mockResolvedValue({ data: combos });
+      const result = await teacherPortalService.getTeacherClassSubjects('staff-1');
+      expect(mockGet).toHaveBeenCalledWith('/teacher/staff-1/class-subjects');
+      expect(result[0].courseName).toBe('Math');
+    });
+  });
+
+  // ============================================================================
+  // getRecentLMSAssignments
+  // ============================================================================
+
+  describe('getRecentLMSAssignments', () => {
+    it('fetches recent LMS assignments with default limit', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await teacherPortalService.getRecentLMSAssignments('user-1', 'tenant-1');
+      expect(mockGet).toHaveBeenCalledWith('/assignments/lms/recent', {
+        params: { createdBy: 'user-1', limit: 5 },
+      });
+    });
+
+    it('respects custom limit', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await teacherPortalService.getRecentLMSAssignments('user-1', 'tenant-1', 10);
+      expect(mockGet).toHaveBeenCalledWith('/assignments/lms/recent', {
+        params: { createdBy: 'user-1', limit: 10 },
+      });
+    });
+  });
+
+  // ============================================================================
+  // getForumActivity
+  // ============================================================================
+
+  describe('getForumActivity', () => {
+    it('returns forum activity for teacher', async () => {
+      const activity = [{ id: 'f1', title: 'Discussion 1', post_count: 5, last_activity: '2026-04-01' }];
+      mockGet.mockResolvedValue({ data: activity });
+      const result = await teacherPortalService.getForumActivity('user-1', 'tenant-1', 5);
+      expect(mockGet).toHaveBeenCalledWith('/communication/forums/activity', {
+        params: { userId: 'user-1', limit: 5 },
+      });
+      expect(result[0].post_count).toBe(5);
+    });
+  });
+
+  // ============================================================================
+  // getClassStudentCount
+  // ============================================================================
+
+  describe('getClassStudentCount', () => {
+    it('returns student count for class', async () => {
+      mockGet.mockResolvedValue({ data: { count: 42 } });
+      const result = await teacherPortalService.getClassStudentCount('tenant-1', 'class-1');
+      expect(mockGet).toHaveBeenCalledWith('/classes/class-1/students/count');
+      expect(result).toBe(42);
+    });
+  });
+
+  // ============================================================================
+  // getTeacherAssignmentStats
+  // ============================================================================
+
+  describe('getTeacherAssignmentStats', () => {
+    it('returns assignment stats for teacher', async () => {
+      const stats = { total: 20, graded: 15, pending: 3, submitted: 18, overdue: 2 };
+      mockGet.mockResolvedValue({ data: stats });
+      const result = await teacherPortalService.getTeacherAssignmentStats('user-1', 'tenant-1');
+      expect(mockGet).toHaveBeenCalledWith('/teacher/user-1/assignment-stats');
+      expect(result.total).toBe(20);
+      expect(result.overdue).toBe(2);
+    });
+  });
+
+  // ============================================================================
+  // getTerms
+  // ============================================================================
+
+  describe('getTerms', () => {
+    it('returns all terms', async () => {
+      const terms = [
+        { id: 't1', name: 'Term 1', is_current: true },
+        { id: 't2', name: 'Term 2', is_current: false },
+      ];
+      mockGet.mockResolvedValue({ data: terms });
+      const result = await teacherPortalService.getTerms('tenant-1');
+      expect(mockGet).toHaveBeenCalledWith('/academic/terms');
+      expect(result).toHaveLength(2);
+      expect(result[0].is_current).toBe(true);
+    });
+  });
+
+  // ============================================================================
+  // getGradeCountsByAssessment
+  // ============================================================================
+
+  describe('getGradeCountsByAssessment', () => {
+    it('returns a Map of grade counts', async () => {
+      mockGet.mockResolvedValue({ data: { a1: 25, a2: 30 } });
+      const result = await teacherPortalService.getGradeCountsByAssessment('tenant-1', 'class-1', 'subject-1');
+      expect(mockGet).toHaveBeenCalledWith('/grades/counts', {
+        params: { classSectionId: 'class-1', subjectId: 'subject-1' },
+      });
+      expect(result).toBeInstanceOf(Map);
+      expect(result.get('a1')).toBe(25);
+      expect(result.get('a2')).toBe(30);
+    });
+  });
+
+  // ============================================================================
+  // getTeacherCourses
+  // ============================================================================
+
+  describe('getTeacherCourses', () => {
+    it('returns courses available for teacher', async () => {
+      const courses = [
+        { id: 'co1', name: 'Mathematics', code: 'MTH101', classes: [{ id: 'c1', name: 'Form 1A' }] },
+      ];
+      mockGet.mockResolvedValue({ data: courses });
+      const result = await teacherPortalService.getTeacherCourses('tenant-1');
+      expect(mockGet).toHaveBeenCalledWith('/academic/courses');
+      expect(result[0].code).toBe('MTH101');
+    });
+  });
+
+  // ============================================================================
+  // getClassEnrollments
+  // ============================================================================
+
+  describe('getClassEnrollments', () => {
+    it('returns enrollments for a class section', async () => {
+      const enrollments = [{ student_id: 's1' }, { student_id: 's2' }];
+      mockGet.mockResolvedValue({ data: enrollments });
+      const result = await teacherPortalService.getClassEnrollments('class-1');
+      expect(mockGet).toHaveBeenCalledWith('/classes/class-1/enrollments');
+      expect(result).toHaveLength(2);
+    });
+  });
+
+  // ============================================================================
+  // getAssessments
+  // ============================================================================
+
+  describe('getAssessments', () => {
+    it('returns basic assessments list', async () => {
+      const assessments = [{ id: 'a1', max_marks: 100 }, { id: 'a2', max_marks: 50 }];
+      mockGet.mockResolvedValue({ data: assessments });
+      const result = await teacherPortalService.getAssessments('tenant-1');
+      expect(mockGet).toHaveBeenCalledWith('/assessments');
+      expect(result[0].max_marks).toBe(100);
+    });
+  });
+
+  // ============================================================================
+  // Error propagation
+  // ============================================================================
+
+  describe('error propagation', () => {
+    it('propagates errors from backendApi', async () => {
+      mockGet.mockRejectedValue(new Error('Network error'));
+      await expect(teacherPortalService.getTeacherClasses('staff-1', 'tenant-1')).rejects.toThrow('Network error');
+    });
+  });
+});

@@ -1,0 +1,92 @@
+import { describe, it, expect } from 'vitest';
+import {
+  ATTENDANCE_STATUSES,
+  ATTENDANCE_STATUS_VALUES,
+} from '@/lib/constants/attendance';
+import type { AttendanceStatus } from '@/lib/constants/attendance';
+
+describe('ATTENDANCE_STATUSES', () => {
+  it('contains exactly four statuses', () => {
+    expect(ATTENDANCE_STATUSES).toHaveLength(4);
+  });
+
+  it('contains present, absent, late, and excused', () => {
+    const values = ATTENDANCE_STATUSES.map((s) => s.value);
+    expect(values).toContain('present');
+    expect(values).toContain('absent');
+    expect(values).toContain('late');
+    expect(values).toContain('excused');
+  });
+
+  it('every status has a non-empty label', () => {
+    for (const status of ATTENDANCE_STATUSES) {
+      expect(status.label.trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it('every status has a non-empty color class string', () => {
+    for (const status of ATTENDANCE_STATUSES) {
+      expect(status.color.trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it('present status has a green color class', () => {
+    const present = ATTENDANCE_STATUSES.find((s) => s.value === 'present');
+    expect(present?.color).toContain('green');
+  });
+
+  it('absent status has a red color class', () => {
+    const absent = ATTENDANCE_STATUSES.find((s) => s.value === 'absent');
+    expect(absent?.color).toContain('red');
+  });
+
+  it('late status has an orange color class', () => {
+    const late = ATTENDANCE_STATUSES.find((s) => s.value === 'late');
+    expect(late?.color).toContain('orange');
+  });
+
+  it('excused status has a blue color class', () => {
+    const excused = ATTENDANCE_STATUSES.find((s) => s.value === 'excused');
+    expect(excused?.color).toContain('blue');
+  });
+
+  it('all status values are unique', () => {
+    const values = ATTENDANCE_STATUSES.map((s) => s.value);
+    const unique = new Set(values);
+    expect(unique.size).toBe(values.length);
+  });
+});
+
+describe('ATTENDANCE_STATUS_VALUES', () => {
+  it('PRESENT equals "present"', () => {
+    expect(ATTENDANCE_STATUS_VALUES.PRESENT).toBe('present');
+  });
+
+  it('ABSENT equals "absent"', () => {
+    expect(ATTENDANCE_STATUS_VALUES.ABSENT).toBe('absent');
+  });
+
+  it('LATE equals "late"', () => {
+    expect(ATTENDANCE_STATUS_VALUES.LATE).toBe('late');
+  });
+
+  it('EXCUSED equals "excused"', () => {
+    expect(ATTENDANCE_STATUS_VALUES.EXCUSED).toBe('excused');
+  });
+
+  it('values are consistent with ATTENDANCE_STATUSES array', () => {
+    const arrayValues = ATTENDANCE_STATUSES.map((s) => s.value);
+    const enumValues = Object.values(ATTENDANCE_STATUS_VALUES);
+
+    for (const v of enumValues) {
+      expect(arrayValues).toContain(v);
+    }
+  });
+});
+
+describe('AttendanceStatus type', () => {
+  it('valid status values compile without error', () => {
+    const status: AttendanceStatus = 'present';
+    expect(['present', 'absent', 'late', 'excused']).toContain(status);
+  });
+});

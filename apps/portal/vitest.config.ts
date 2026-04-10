@@ -46,6 +46,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      // uuid is not installed in this project — provide a stub for tests
+      'uuid': path.resolve(__dirname, './src/tests/setup/uuid-stub.ts'),
     },
   },
 });

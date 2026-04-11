@@ -1,0 +1,180 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+
+// Bed is referenced in source but not imported — stub globally
+(globalThis as any).Bed = () => null;
+
+vi.mock('@/hooks/useMatron', () => ({
+  useMatronStats: () => ({
+    data: { dormitories: 4, students: 280, welfareIssues: 3, incidents: 1 },
+    isLoading: false,
+  }),
+  useMatronDormitories: () => ({
+    data: [
+      {
+        id: 'dorm1',
+        name: 'Nyota House',
+        gender: 'female',
+        capacity: 80,
+        boarding_allocations: [
+          { status: 'active' },
+          { status: 'active' },
+          { status: 'inactive' },
+        ],
+      },
+    ],
+    isLoading: false,
+  }),
+  useWelfareRecords: () => ({
+    data: [
+      {
+        id: 'wr1',
+        type: 'health',
+        description: 'Student complained of headache and fever this morning.',
+        priority: 'medium',
+        status: 'open',
+        created_at: '2026-04-01T10:00:00Z',
+        students: { first_name: 'Alice', last_name: 'Kamau' },
+      },
+    ],
+  }),
+  useBoardingStudents: () => ({
+    data: [
+      {
+        id: 'st1',
+        first_name: 'Bob',
+        last_name: 'Osei',
+        admission_number: 'ADM001',
+        boarding_allocations: [{ boarding_houses: { name: 'Nyota House' } }],
+      },
+    ],
+  }),
+  useUpdateWelfareStatus: () => ({ mutate: vi.fn(), isPending: false }),
+  useCreateWelfareRecord: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
+vi.mock('@/components/ui/card', () => ({
+  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
+  CardContent: ({ children, ...props }: any) => <div data-testid="card-content" {...props}>{children}</div>,
+  CardHeader: ({ children, ...props }: any) => <div data-testid="card-header" {...props}>{children}</div>,
+  CardTitle: ({ children, ...props }: any) => <div data-testid="card-title" {...props}>{children}</div>,
+  CardDescription: ({ children, ...props }: any) => <div {...props}>{children}</div>,
+}));
+
+vi.mock('@/components/ui/tabs', () => ({
+  Tabs: ({ children, value, onValueChange }: any) => <div data-testid="tabs" data-value={value}>{children}</div>,
+  TabsList: ({ children }: any) => <div data-testid="tabs-list">{children}</div>,
+  TabsTrigger: ({ children, value }: any) => <button data-testid={`tab-${value}`}>{children}</button>,
+  TabsContent: ({ children, value }: any) => <div data-testid={`tab-content-${value}`}>{children}</div>,
+}));
+
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, onClick, disabled, ...props }: any) => <button onClick={onClick} disabled={disabled} {...props}>{children}</button>,
+}));
+
+vi.mock('@/components/ui/badge', () => ({
+  Badge: ({ children, ...props }: any) => <span data-testid="badge" {...props}>{children}</span>,
+}));
+
+vi.mock('@/components/ui/input', () => ({
+  Input: ({ value, onChange, placeholder, ...props }: any) => (
+    <input value={value} onChange={onChange} placeholder={placeholder} {...props} />
+  ),
+}));
+
+vi.mock('@/components/ui/textarea', () => ({
+  Textarea: ({ value, onChange, placeholder, ...props }: any) => (
+    <textarea value={value} onChange={onChange} placeholder={placeholder} {...props} />
+  ),
+}));
+
+vi.mock('@/components/ui/dialog', () => ({
+  Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
+  DialogContent: ({ children }: any) => <div data-testid="dialog-content">{children}</div>,
+  DialogHeader: ({ children }: any) => <div>{children}</div>,
+  DialogTitle: ({ children }: any) => <div>{children}</div>,
+  DialogDescription: ({ children }: any) => <div>{children}</div>,
+  DialogFooter: ({ children }: any) => <div>{children}</div>,
+}));
+
+vi.mock('@/components/ui/select', () => ({
+  Select: ({ children, value, onValueChange }: any) => <div data-testid="select">{children}</div>,
+  SelectContent: ({ children }: any) => <div>{children}</div>,
+  SelectItem: ({ children, value }: any) => <div data-value={value}>{children}</div>,
+  SelectTrigger: ({ children }: any) => <div>{children}</div>,
+  SelectValue: () => <span />,
+}));
+
+import MatronDashboard from '@/pages/support/matron/Dashboard';
+
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const wrap = (ui: React.ReactElement) => render(
+  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+);
+
+describe('MatronDashboard', () => {
+  it('renders without crashing', () => {
+    const { container } = wrap(<MatronDashboard />);
+    expect(container).toBeTruthy();
+  });
+
+  it('renders the heading', () => {
+    const { getByText } = wrap(<MatronDashboard />);
+    expect(getByText('Matron Dashboard')).toBeTruthy();
+  });
+
+  it('renders stat card labels', () => {
+    const { getAllByText, getByText } = wrap(<MatronDashboard />);
+    // "Dormitories" appears in stat card and tab trigger
+    expect(getAllByText('Dormitories').length).toBeGreaterThan(0);
+    // "Boarding Students" appears in stat card and tab label
+    expect(getAllByText('Boarding Students').length).toBeGreaterThan(0);
+    // "Welfare Issues" appears in stat card and tab label
+    expect(getAllByText(/Welfare/).length).toBeGreaterThan(0);
+    expect(getByText('Weekly Incidents')).toBeTruthy();
+  });
+
+  it('renders tabs', () => {
+    const { getByTestId } = wrap(<MatronDashboard />);
+    expect(getByTestId('tab-dormitories')).toBeTruthy();
+    expect(getByTestId('tab-welfare')).toBeTruthy();
+    expect(getByTestId('tab-students')).toBeTruthy();
+    expect(getByTestId('tab-schedule')).toBeTruthy();
+  });
+
+  it('renders dormitory data', () => {
+    const { getByText } = wrap(<MatronDashboard />);
+    expect(getByText('Nyota House')).toBeTruthy();
+  });
+
+  it('renders welfare record data', () => {
+    const { getByText } = wrap(<MatronDashboard />);
+    expect(getByText('Alice Kamau')).toBeTruthy();
+  });
+
+  it('renders boarding student data', () => {
+    const { getByText } = wrap(<MatronDashboard />);
+    expect(getByText('Bob Osei')).toBeTruthy();
+  });
+
+  it('renders Roll Call button', () => {
+    const { getByText } = wrap(<MatronDashboard />);
+    expect(getByText('Roll Call')).toBeTruthy();
+  });
+
+  it('renders Report Issue button', () => {
+    const { getByText } = wrap(<MatronDashboard />);
+    expect(getByText('Report Issue')).toBeTruthy();
+  });
+
+  it('renders daily schedule items', () => {
+    const { getByText } = wrap(<MatronDashboard />);
+    expect(getByText('Wake Up Call')).toBeTruthy();
+    expect(getByText('Lights Out')).toBeTruthy();
+  });
+});

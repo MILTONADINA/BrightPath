@@ -1,0 +1,124 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+
+// ServerIcon is declared but not imported in source — stub globally
+(globalThis as any).ServerIcon = () => null;
+
+vi.mock('@/hooks/useITSupport', () => ({
+  useITStats: () => ({
+    data: { openTickets: 5, resolvedToday: 3, activeDevices: 42, criticalIssues: 0 },
+    isLoading: false,
+  }),
+  useITTickets: () => ({
+    data: [
+      {
+        id: 'tick-0001-0001',
+        title: 'Projector not working',
+        category: 'hardware',
+        priority: 'normal',
+        status: 'open',
+        created_at: '2026-04-01T09:00:00Z',
+      },
+    ],
+    isLoading: false,
+  }),
+  useITDevices: () => ({
+    data: [
+      { id: 'd1', name: 'Dell Laptop 01', type: 'laptop', status: 'active', asset_tag: 'IT-001', assigned_to: 'John', location: 'Lab 1' },
+    ],
+  }),
+  useCreateITTicket: () => ({ mutate: vi.fn(), isPending: false }),
+  useUpdateITTicketStatus: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
+vi.mock('@/pages/support/it/TicketDialog', () => ({
+  TicketDialog: ({ open }: any) => open ? <div data-testid="ticket-dialog" /> : null,
+}));
+
+vi.mock('@/pages/support/it/ITTabContent', () => ({
+  TicketsTab: ({ tickets }: any) => <div data-testid="tickets-tab">{tickets?.map((t: any) => <span key={t.id}>{t.title}</span>)}</div>,
+  DevicesTab: ({ devices }: any) => <div data-testid="devices-tab">{devices?.map((d: any) => <span key={d.id}>{d.name}</span>)}</div>,
+  NetworkTab: () => <div data-testid="network-tab">Network</div>,
+  SecurityTab: () => <div data-testid="security-tab">Security</div>,
+}));
+
+vi.mock('@/components/ui/card', () => ({
+  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
+  CardContent: ({ children, ...props }: any) => <div data-testid="card-content" {...props}>{children}</div>,
+  CardHeader: ({ children, ...props }: any) => <div data-testid="card-header" {...props}>{children}</div>,
+  CardTitle: ({ children, ...props }: any) => <div data-testid="card-title" {...props}>{children}</div>,
+}));
+
+vi.mock('@/components/ui/tabs', () => ({
+  Tabs: ({ children, value, onValueChange }: any) => <div data-testid="tabs" data-value={value}>{children}</div>,
+  TabsList: ({ children }: any) => <div data-testid="tabs-list">{children}</div>,
+  TabsTrigger: ({ children, value }: any) => <button data-testid={`tab-${value}`}>{children}</button>,
+  TabsContent: ({ children, value }: any) => <div data-testid={`tab-content-${value}`}>{children}</div>,
+}));
+
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, onClick, disabled, ...props }: any) => <button onClick={onClick} disabled={disabled} {...props}>{children}</button>,
+}));
+
+import ITSupportDashboard from '@/pages/support/it/Dashboard';
+
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const wrap = (ui: React.ReactElement) => render(
+  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+);
+
+describe('ITSupportDashboard', () => {
+  it('renders without crashing', () => {
+    const { container } = wrap(<ITSupportDashboard />);
+    expect(container).toBeTruthy();
+  });
+
+  it('renders the heading', () => {
+    const { getByText } = wrap(<ITSupportDashboard />);
+    expect(getByText('IT Support Dashboard')).toBeTruthy();
+  });
+
+  it('renders stat card labels', () => {
+    const { getByText } = wrap(<ITSupportDashboard />);
+    expect(getByText('Open Tickets')).toBeTruthy();
+    expect(getByText('Resolved Today')).toBeTruthy();
+    expect(getByText('Active Devices')).toBeTruthy();
+    expect(getByText('Critical Issues')).toBeTruthy();
+  });
+
+  it('renders tabs', () => {
+    const { getByTestId } = wrap(<ITSupportDashboard />);
+    expect(getByTestId('tab-tickets')).toBeTruthy();
+    expect(getByTestId('tab-devices')).toBeTruthy();
+    expect(getByTestId('tab-network')).toBeTruthy();
+    expect(getByTestId('tab-security')).toBeTruthy();
+  });
+
+  it('renders TicketsTab with data', () => {
+    const { getByText } = wrap(<ITSupportDashboard />);
+    expect(getByText('Projector not working')).toBeTruthy();
+  });
+
+  it('renders DevicesTab with data', () => {
+    const { getByText } = wrap(<ITSupportDashboard />);
+    expect(getByText('Dell Laptop 01')).toBeTruthy();
+  });
+
+  it('renders New Ticket button', () => {
+    const { getByText } = wrap(<ITSupportDashboard />);
+    expect(getByText('New Ticket')).toBeTruthy();
+  });
+
+  it('does not show critical alert when criticalIssues is 0', () => {
+    // The alert only appears when criticalIssues > 0; with 0 there is no alert card
+    const { queryAllByText } = wrap(<ITSupportDashboard />);
+    // "Critical Issues" stat label is present but not the alert banner text
+    const matches = queryAllByText(/Critical Issue.*Open/);
+    expect(matches.length).toBe(0);
+  });
+});

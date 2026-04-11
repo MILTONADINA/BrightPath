@@ -1,0 +1,87 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('@/hooks/useSessionManagement', () => ({
+  useActiveSessions: () => ({ data: [], isLoading: false }),
+  useSessionSettings: () => ({ data: {} }),
+  useUpdateSessionSettings: () => ({ mutate: vi.fn(), isPending: false }),
+  useRevokeSession: () => ({ mutate: vi.fn(), isPending: false }),
+  useLogoutAllDevices: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
+vi.mock('@/components/ui/card', () => ({
+  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
+  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
+  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
+  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
+  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
+}));
+
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>,
+}));
+
+vi.mock('@/components/ui/input', () => ({
+  Input: ({ ...props }: any) => <input data-testid="input" {...props} />,
+}));
+
+vi.mock('@/components/ui/label', () => ({
+  Label: ({ children, ...props }: any) => <label data-testid="label" {...props}>{children}</label>,
+}));
+
+vi.mock('@/components/ui/slider', () => ({
+  Slider: ({ ...props }: any) => <div data-testid="slider" {...props} />,
+}));
+
+import { SecuritySettingsTab } from '@/pages/settings/SecuritySettingsTab';
+
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const wrap = (ui: React.ReactElement) => render(
+  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+);
+
+const defaultProps = {
+  mergedSettings: {
+    idle_timeout_minutes: 30,
+    absolute_timeout_hours: 24,
+    remember_me_days: 30,
+    max_concurrent_sessions: 5,
+  },
+  localSettings: {},
+  setLocalSettings: vi.fn(),
+  handleSaveSettings: vi.fn(),
+  isSaving: false,
+};
+
+describe('SecuritySettingsTab', () => {
+  it('renders without crashing', () => {
+    const { container } = wrap(<SecuritySettingsTab {...defaultProps} />);
+    expect(container).toBeTruthy();
+  });
+
+  it('renders session timeout sliders', () => {
+    const { container } = wrap(<SecuritySettingsTab {...defaultProps} />);
+    expect(container.querySelectorAll('[data-testid="slider"]').length).toBeGreaterThan(0);
+  });
+
+  it('does not show save/cancel buttons when localSettings is empty', () => {
+    const { container } = wrap(<SecuritySettingsTab {...defaultProps} localSettings={{}} />);
+    // Save/Cancel only shown when localSettings has keys
+    expect(container.querySelectorAll('[data-testid="button"]').length).toBe(0);
+  });
+
+  it('shows save/cancel buttons when localSettings has changes', () => {
+    const { container } = wrap(
+      <SecuritySettingsTab {...defaultProps} localSettings={{ idle_timeout_minutes: 45 }} />
+    );
+    expect(container.querySelectorAll('[data-testid="button"]').length).toBeGreaterThan(0);
+  });
+
+  it('renders in saving state', () => {
+    const { container } = wrap(<SecuritySettingsTab {...defaultProps} isSaving={true} />);
+    expect(container).toBeTruthy();
+  });
+});

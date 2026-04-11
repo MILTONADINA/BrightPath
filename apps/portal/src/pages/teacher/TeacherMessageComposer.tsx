@@ -1,5 +1,7 @@
 import Box from "@mui/material/Box";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import DescriptionIcon from "@mui/icons-material/Description";
 import ChatBubbleIcon from "@mui/icons-material/ChatBubble";
 import MailIcon from "@mui/icons-material/Mail";
 import PeopleIcon from "@mui/icons-material/People";
@@ -19,10 +21,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { MESSAGE_TEMPLATES } from "./hooks/useTeacherMessagesLogic";
 import { MessageComposerSidebar } from "./MessageComposerSidebar";
 
-interface Props { channel: string; setChannel: (v: string) => void; recipientType: string; setRecipientType: (v: string) => void; selectedClassId: string; setSelectedClassId: (v: string) => void; selectedRecipients: string[]; setSelectedRecipients: (v: string[]) => void; subject: string; setSubject: (v: string) => void; body: string; setBody: (v: string) => void; selectedTemplate: string; isSendingMessage: boolean; teacherCourses: any; classParents: any; allParents: any; recipientCount: number; quotaBlocked: boolean; aiLoading: boolean; handleAISuggest: () => void; handleTemplateSelect: (id: string) => void; handleSend: () => void; [key: string]: any; }
+interface Props { channel: string; setChannel: (v: string) => void; recipientType: string; setRecipientType: (v: string) => void; selectedClassId: string; setSelectedClassId: (v: string) => void; selectedRecipients: string[]; setSelectedRecipients: (v: string[]) => void; subject: string; setSubject: (v: string) => void; body: string; setBody: (v: string) => void; selectedTemplate: string; isSendingMessage: boolean; teacherCourses: any; classParents: any; allParents: any; recipientCount: number; quotaBlocked: boolean; aiLoading: boolean; handleAISuggest: () => void; handleTemplateSelect: (id: string) => void; handleSend: () => void; quotaStatus?: any; [key: string]: any; }
 
 export function TeacherMessageComposer(props: Props) {
-  const { channel, setChannel, recipientType, setRecipientType, selectedClassId, setSelectedClassId, selectedRecipients, setSelectedRecipients, subject, setSubject, body, setBody, selectedTemplate, isSendingMessage, teacherCourses, classParents, allParents, recipientCount, quotaBlocked, aiLoading, handleAISuggest, handleTemplateSelect, handleSend } = props;
+  const { channel, setChannel, recipientType, setRecipientType, selectedClassId, setSelectedClassId, selectedRecipients, setSelectedRecipients, subject, setSubject, body, setBody, selectedTemplate, isSendingMessage, teacherCourses, classParents, allParents, recipientCount, quotaBlocked, aiLoading, handleAISuggest, handleTemplateSelect, handleSend, quotaStatus } = props;
   return (
       <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' } }}>
         {/* Message Composer */}

@@ -1,0 +1,137 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, user: { id: 'u1', staff_id: 's1' } }),
+}));
+
+vi.mock('@/hooks/queries/useStaff', () => ({
+  useCreateLeaveRequest: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useApproveLeaveRequest: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useRejectLeaveRequest: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
+
+vi.mock('@/components/ui/card', () => ({
+  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
+  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
+}));
+
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>,
+}));
+
+vi.mock('@/components/ui/badge', () => ({
+  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>,
+}));
+
+vi.mock('@/components/ui/input', () => ({
+  Input: ({ ...props }: any) => <input data-testid="input" {...props} />,
+}));
+
+vi.mock('@/components/ui/label', () => ({
+  Label: ({ children, ...props }: any) => <label data-testid="label" {...props}>{children}</label>,
+}));
+
+vi.mock('@/components/ui/textarea', () => ({
+  Textarea: ({ ...props }: any) => <textarea data-testid="textarea" {...props} />,
+}));
+
+vi.mock('@/components/ui/dialog', () => ({
+  Dialog: ({ children, ...props }: any) => <div data-testid="dialog" {...props}>{children}</div>,
+  DialogContent: ({ children, ...props }: any) => <div data-testid="dialogcontent" {...props}>{children}</div>,
+  DialogDescription: ({ children, ...props }: any) => <div data-testid="dialogdescription" {...props}>{children}</div>,
+  DialogFooter: ({ children, ...props }: any) => <div data-testid="dialogfooter" {...props}>{children}</div>,
+  DialogHeader: ({ children, ...props }: any) => <div data-testid="dialogheader" {...props}>{children}</div>,
+  DialogTitle: ({ children, ...props }: any) => <div data-testid="dialogtitle" {...props}>{children}</div>,
+}));
+
+vi.mock('@/components/ui/select', () => ({
+  Select: ({ children, ...props }: any) => <div data-testid="select" {...props}>{children}</div>,
+  SelectContent: ({ children, ...props }: any) => <div data-testid="selectcontent" {...props}>{children}</div>,
+  SelectItem: ({ children, ...props }: any) => <div data-testid="selectitem" {...props}>{children}</div>,
+  SelectTrigger: ({ children, ...props }: any) => <div data-testid="selecttrigger" {...props}>{children}</div>,
+  SelectValue: ({ ...props }: any) => <div data-testid="selectvalue" {...props} />,
+}));
+
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('date-fns', () => ({ format: vi.fn(() => 'Jan 01, 2025') }));
+
+import { LeaveRequestsList, CreateLeaveRequestDialog } from '@/pages/staff/LeaveManagementComponents';
+import type { LeaveRequest } from '@/pages/staff/LeaveManagementComponents';
+
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const wrap = (ui: React.ReactElement) => render(
+  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+);
+
+const sampleRequests: LeaveRequest[] = [
+  {
+    id: 'lr1',
+    staff_id: 's1',
+    leave_type: 'annual',
+    start_date: '2025-02-01',
+    end_date: '2025-02-05',
+    days_count: 5,
+    reason: 'Family vacation',
+    status: 'pending',
+    staff: { users: { profiles: { full_name: 'Jane Smith' } } },
+  },
+  {
+    id: 'lr2',
+    staff_id: 's2',
+    leave_type: 'sick',
+    start_date: '2025-01-10',
+    end_date: '2025-01-12',
+    days_count: 3,
+    reason: 'Medical leave',
+    status: 'approved',
+    staff: { users: { profiles: { full_name: 'John Doe' } } },
+  },
+];
+
+describe('LeaveRequestsList', () => {
+  it('renders without crashing with empty requests', () => {
+    const { container } = wrap(<LeaveRequestsList requests={[]} showActions={false} />);
+    expect(container).toBeTruthy();
+  });
+
+  it('shows empty state message when no requests', () => {
+    const { container } = wrap(<LeaveRequestsList requests={[]} showActions={false} />);
+    expect(container.textContent).toContain('No leave requests found');
+  });
+
+  it('renders a list of requests', () => {
+    const { container } = wrap(<LeaveRequestsList requests={sampleRequests} showActions={false} />);
+    expect(container.textContent).toContain('Jane Smith');
+    expect(container.textContent).toContain('John Doe');
+  });
+
+  it('renders approve/reject buttons when showActions is true and status is pending', () => {
+    const { container } = wrap(<LeaveRequestsList requests={sampleRequests} showActions={true} />);
+    const buttons = container.querySelectorAll('[data-testid="button"]');
+    expect(buttons.length).toBeGreaterThan(0);
+  });
+
+  it('renders no approve/reject buttons when showActions is false', () => {
+    const { container } = wrap(<LeaveRequestsList requests={sampleRequests} showActions={false} />);
+    // With showActions=false there are no Approve/Reject action buttons in the list rows.
+    // The reject dialog (always mounted) may render Cancel/Reject buttons — just verify
+    // that the list items themselves have no approve/reject controls by checking text.
+    expect(container.textContent).not.toContain('Approve');
+  });
+});
+
+describe('CreateLeaveRequestDialog', () => {
+  it('renders without crashing when closed', () => {
+    const { container } = wrap(<CreateLeaveRequestDialog open={false} onOpenChange={vi.fn()} />);
+    expect(container).toBeTruthy();
+  });
+
+  it('renders dialog structure', () => {
+    const { container } = wrap(<CreateLeaveRequestDialog open={false} onOpenChange={vi.fn()} />);
+    expect(container.querySelector('[data-testid="dialog"]')).toBeTruthy();
+  });
+});

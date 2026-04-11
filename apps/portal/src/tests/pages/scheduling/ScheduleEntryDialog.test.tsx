@@ -1,0 +1,105 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('@/components/ui/dialog', () => ({
+  Dialog: ({ children, ...props }: any) => <div data-testid="dialog" {...props}>{children}</div>,
+  DialogContent: ({ children, ...props }: any) => <div data-testid="dialogcontent" {...props}>{children}</div>,
+  DialogDescription: ({ children, ...props }: any) => <div data-testid="dialogdescription" {...props}>{children}</div>,
+  DialogFooter: ({ children, ...props }: any) => <div data-testid="dialogfooter" {...props}>{children}</div>,
+  DialogHeader: ({ children, ...props }: any) => <div data-testid="dialogheader" {...props}>{children}</div>,
+  DialogTitle: ({ children, ...props }: any) => <div data-testid="dialogtitle" {...props}>{children}</div>,
+  DialogTrigger: ({ children, ...props }: any) => <div data-testid="dialogtrigger" {...props}>{children}</div>,
+}));
+
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>,
+}));
+
+vi.mock('@/components/ui/select', () => ({
+  Select: ({ children, ...props }: any) => <div data-testid="select" {...props}>{children}</div>,
+  SelectContent: ({ children, ...props }: any) => <div data-testid="selectcontent" {...props}>{children}</div>,
+  SelectItem: ({ children, ...props }: any) => <div data-testid="selectitem" {...props}>{children}</div>,
+  SelectTrigger: ({ children, ...props }: any) => <div data-testid="selecttrigger" {...props}>{children}</div>,
+  SelectValue: ({ ...props }: any) => <div data-testid="selectvalue" {...props} />,
+}));
+
+vi.mock('@/components/ui/label', () => ({
+  Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>,
+}));
+
+import { ScheduleEntryDialog } from '@/pages/scheduling/ScheduleEntryDialog';
+
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const wrap = (ui: React.ReactElement) => render(
+  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+);
+
+const defaultFormData = {
+  class_id: '',
+  subject_id: '',
+  teacher_id: '',
+  day_of_week: '',
+  start_time: '',
+  end_time: '',
+  period_number: 1,
+  room: '',
+};
+
+describe('ScheduleEntryDialog', () => {
+  it('renders without crashing when closed', () => {
+    const { container } = wrap(
+      <ScheduleEntryDialog
+        open={false}
+        onOpenChange={vi.fn()}
+        formData={defaultFormData}
+        setFormData={vi.fn()}
+        timetableName="Test Timetable"
+        classes={[]}
+        subjects={[]}
+        teachers={[]}
+        onSubmit={vi.fn()}
+        isPending={false}
+      />
+    );
+    expect(container).toBeTruthy();
+  });
+
+  it('renders with data populated', () => {
+    const { container } = wrap(
+      <ScheduleEntryDialog
+        open={false}
+        onOpenChange={vi.fn()}
+        formData={{ ...defaultFormData, class_id: 'c1', subject_id: 's1' }}
+        setFormData={vi.fn()}
+        timetableName="Morning Schedule"
+        classes={[{ id: 'c1', name: 'Form 1A' }]}
+        subjects={[{ id: 's1', code: 'MTH', name: 'Mathematics' }]}
+        teachers={[{ id: 't1', profiles: { full_name: 'John Doe' } }]}
+        onSubmit={vi.fn()}
+        isPending={false}
+      />
+    );
+    expect(container).toBeTruthy();
+  });
+
+  it('renders in pending state', () => {
+    const { container } = wrap(
+      <ScheduleEntryDialog
+        open={false}
+        onOpenChange={vi.fn()}
+        formData={defaultFormData}
+        setFormData={vi.fn()}
+        timetableName="Test"
+        classes={undefined}
+        subjects={undefined}
+        teachers={undefined}
+        onSubmit={vi.fn()}
+        isPending={true}
+      />
+    );
+    expect(container).toBeTruthy();
+  });
+});

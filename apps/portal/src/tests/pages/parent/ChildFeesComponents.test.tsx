@@ -1,0 +1,146 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom');
+  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+});
+
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+
+vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+
+vi.mock('@/lib/utils', () => ({
+  formatCurrency: (n: number) => `KES ${n}`
+}));
+
+vi.mock('@/components/ui/card', () => ({
+  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
+  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
+  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
+  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
+  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
+}));
+
+vi.mock('@/components/ui/badge', () => ({
+  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
+}));
+
+vi.mock('@/components/ui/skeleton', () => ({
+  Skeleton: ({ children, ...props }: any) => <div data-testid="skeleton" {...props}>{children}</div>
+}));
+
+vi.mock('@/components/ui/alert', () => ({
+  Alert: ({ children, ...props }: any) => <div data-testid="alert" {...props}>{children}</div>,
+  AlertDescription: ({ children, ...props }: any) => <div data-testid="alertdescription" {...props}>{children}</div>
+}));
+
+vi.mock('@/components/ui/table', () => ({
+  Table: ({ children, ...props }: any) => <div data-testid="table" {...props}>{children}</div>,
+  TableBody: ({ children, ...props }: any) => <div data-testid="tablebody" {...props}>{children}</div>,
+  TableCell: ({ children, ...props }: any) => <div data-testid="tablecell" {...props}>{children}</div>,
+  TableHead: ({ children, ...props }: any) => <div data-testid="tablehead" {...props}>{children}</div>,
+  TableHeader: ({ children, ...props }: any) => <div data-testid="tableheader" {...props}>{children}</div>,
+  TableRow: ({ children, ...props }: any) => <div data-testid="tablerow" {...props}>{children}</div>
+}));
+
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+}));
+
+import { InvoicesTable, PaymentHistoryTable, getStatusIcon, getStatusBadgeVariant } from '@/pages/parent/ChildFeesComponents';
+
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const wrap = (ui: React.ReactElement) => render(
+  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+);
+
+describe('InvoicesTable', () => {
+  it('renders without crashing with no invoices', () => {
+    const { container } = wrap(<InvoicesTable isLoading={false} />);
+    expect(container).toBeTruthy();
+  });
+
+  it('shows skeletons when loading', () => {
+    const { getAllByTestId } = wrap(<InvoicesTable isLoading={true} />);
+    expect(getAllByTestId('skeleton').length).toBeGreaterThan(0);
+  });
+
+  it('shows empty alert when no invoices', () => {
+    const { getByTestId } = wrap(<InvoicesTable isLoading={false} invoices={[]} />);
+    expect(getByTestId('alert')).toBeTruthy();
+  });
+
+  it('renders table when invoices are provided', () => {
+    const invoices = [{
+      id: 'inv1',
+      invoice_number: 'INV-001',
+      description: 'Term 1 Fees',
+      due_date: '2025-03-01',
+      total_amount: 5000,
+      paid_amount: 2500,
+      status: 'partial',
+      terms: { name: 'Term 1' },
+      academic_years: { name: '2025' }
+    }];
+    const { getByTestId } = wrap(<InvoicesTable isLoading={false} invoices={invoices} childName="John Doe" />);
+    expect(getByTestId('table')).toBeTruthy();
+  });
+});
+
+describe('PaymentHistoryTable', () => {
+  it('renders without crashing', () => {
+    const { container } = wrap(<PaymentHistoryTable isLoading={false} />);
+    expect(container).toBeTruthy();
+  });
+
+  it('shows skeletons when loading', () => {
+    const { getAllByTestId } = wrap(<PaymentHistoryTable isLoading={true} />);
+    expect(getAllByTestId('skeleton').length).toBeGreaterThan(0);
+  });
+
+  it('shows empty alert when no payments', () => {
+    const { getByTestId } = wrap(<PaymentHistoryTable isLoading={false} payments={[]} />);
+    expect(getByTestId('alert')).toBeTruthy();
+  });
+
+  it('renders payment rows when payments provided', () => {
+    const payments = [{
+      id: 'p1',
+      paid_at: '2025-02-15',
+      created_at: '2025-02-15',
+      payment_method: 'mpesa',
+      payment_reference: 'REF123',
+      amount: 2500,
+      status: 'completed',
+      invoices: { invoice_number: 'INV-001', description: 'Term 1' }
+    }];
+    const { getByTestId } = wrap(<PaymentHistoryTable isLoading={false} payments={payments} />);
+    expect(getByTestId('table')).toBeTruthy();
+  });
+});
+
+describe('getStatusIcon', () => {
+  it('returns an element for known statuses', () => {
+    expect(getStatusIcon('paid')).toBeTruthy();
+    expect(getStatusIcon('partial')).toBeTruthy();
+    expect(getStatusIcon('pending')).toBeTruthy();
+    expect(getStatusIcon('overdue')).toBeTruthy();
+  });
+
+  it('returns default icon for unknown status', () => {
+    expect(getStatusIcon('unknown')).toBeTruthy();
+  });
+});
+
+describe('getStatusBadgeVariant', () => {
+  it('returns correct variants', () => {
+    expect(getStatusBadgeVariant('paid')).toBe('default');
+    expect(getStatusBadgeVariant('partial')).toBe('secondary');
+    expect(getStatusBadgeVariant('overdue')).toBe('destructive');
+    expect(getStatusBadgeVariant('pending')).toBe('outline');
+  });
+});

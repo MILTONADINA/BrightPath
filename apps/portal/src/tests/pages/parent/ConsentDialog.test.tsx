@@ -1,0 +1,143 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom');
+  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+});
+
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+
+vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+
+vi.mock('@/hooks/useParentalConsent', () => ({
+  useParentalConsent: () => ({ data: [], isLoading: false, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false })
+}));
+
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+}));
+
+vi.mock('@/components/ui/badge', () => ({
+  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
+}));
+
+vi.mock('@/components/ui/label', () => ({
+  Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
+}));
+
+vi.mock('@/components/ui/checkbox', () => ({
+  Checkbox: ({ ...props }: any) => <div data-testid="checkbox" {...props} />
+}));
+
+vi.mock('@/components/ui/dialog', () => ({
+  Dialog: ({ children, ...props }: any) => <div data-testid="dialog" {...props}>{children}</div>,
+  DialogContent: ({ children, ...props }: any) => <div data-testid="dialogcontent" {...props}>{children}</div>,
+  DialogDescription: ({ children, ...props }: any) => <div data-testid="dialogdescription" {...props}>{children}</div>,
+  DialogFooter: ({ children, ...props }: any) => <div data-testid="dialogfooter" {...props}>{children}</div>,
+  DialogHeader: ({ children, ...props }: any) => <div data-testid="dialogheader" {...props}>{children}</div>,
+  DialogTitle: ({ children, ...props }: any) => <div data-testid="dialogtitle" {...props}>{children}</div>
+}));
+
+vi.mock('@/components/ui/alert', () => ({
+  Alert: ({ children, ...props }: any) => <div data-testid="alert" {...props}>{children}</div>,
+  AlertDescription: ({ children, ...props }: any) => <div data-testid="alertdescription" {...props}>{children}</div>
+}));
+
+import { ConsentDialog } from '@/pages/parent/ConsentDialog';
+
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const wrap = (ui: React.ReactElement) => render(
+  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+);
+
+const consentTypes = [
+  { key: 'photo', title: 'Photo Consent', description: 'Allow photos', required: false },
+  { key: 'data', title: 'Data Sharing', description: 'Share data', required: true }
+];
+
+describe('ConsentDialog', () => {
+  it('renders without crashing with open=false', () => {
+    const { container } = wrap(
+      <ConsentDialog
+        open={false}
+        onOpenChange={vi.fn()}
+        studentId="s1"
+        studentName="Jane Doe"
+        currentConsents={[]}
+        consentTypes={consentTypes}
+        onSubmit={vi.fn()}
+        isLoading={false}
+      />
+    );
+    expect(container).toBeTruthy();
+  });
+
+  it('renders dialog with student name in title when open', () => {
+    const { getByText } = wrap(
+      <ConsentDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        studentId="s1"
+        studentName="Jane Doe"
+        currentConsents={[]}
+        consentTypes={consentTypes}
+        onSubmit={vi.fn()}
+        isLoading={false}
+      />
+    );
+    expect(getByText('Consent Preferences for Jane Doe')).toBeTruthy();
+  });
+
+  it('renders consent type items', () => {
+    const { getByText } = wrap(
+      <ConsentDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        studentId="s1"
+        studentName="Jane Doe"
+        currentConsents={[]}
+        consentTypes={consentTypes}
+        onSubmit={vi.fn()}
+        isLoading={false}
+      />
+    );
+    expect(getByText('Photo Consent')).toBeTruthy();
+    expect(getByText('Data Sharing')).toBeTruthy();
+  });
+
+  it('shows required badge for required consent types', () => {
+    const { getAllByTestId } = wrap(
+      <ConsentDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        studentId="s1"
+        studentName="Jane Doe"
+        currentConsents={[]}
+        consentTypes={consentTypes}
+        onSubmit={vi.fn()}
+        isLoading={false}
+      />
+    );
+    expect(getAllByTestId('badge').length).toBeGreaterThan(0);
+  });
+
+  it('renders cancel and save buttons', () => {
+    const { getAllByTestId } = wrap(
+      <ConsentDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        studentId="s1"
+        studentName="Jane Doe"
+        currentConsents={[]}
+        consentTypes={consentTypes}
+        onSubmit={vi.fn()}
+        isLoading={false}
+      />
+    );
+    expect(getAllByTestId('button').length).toBeGreaterThan(1);
+  });
+});

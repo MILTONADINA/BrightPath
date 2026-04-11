@@ -105,6 +105,8 @@ const CareerExploration: React.FC = () => {
     }
   });
 
+  const handleCreate = () => createMutation.mutate();
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}

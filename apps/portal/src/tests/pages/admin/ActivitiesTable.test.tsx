@@ -1,0 +1,161 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom');
+  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+});
+
+vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+
+vi.mock('@/hooks/useActivities', () => ({ useActivities: () => ({ data: [], isLoading: false }) }));
+
+vi.mock('@/components/ui/button', () => ({ Button: ({ children, ...p }: any) => <button {...p}>{children}</button> }));
+vi.mock('@/components/ui/card', () => ({ Card: ({ children, ...p }: any) => <div data-testid="card" {...p}>{children}</div> }));
+vi.mock('@/components/ui/badge', () => ({ Badge: ({ children }: any) => <span>{children}</span> }));
+vi.mock('@/components/ui/table', () => ({
+  Table: ({ children }: any) => <table>{children}</table>,
+  TableBody: ({ children }: any) => <tbody>{children}</tbody>,
+  TableCell: ({ children }: any) => <td>{children}</td>,
+  TableHead: ({ children }: any) => <th>{children}</th>,
+  TableHeader: ({ children }: any) => <thead>{children}</thead>,
+  TableRow: ({ children }: any) => <tr>{children}</tr>,
+}));
+vi.mock('@/components/ui/dropdown-menu', () => ({
+  DropdownMenu: ({ children }: any) => <div>{children}</div>,
+  DropdownMenuContent: ({ children }: any) => <div>{children}</div>,
+  DropdownMenuItem: ({ children, onClick }: any) => <button onClick={onClick}>{children}</button>,
+  DropdownMenuLabel: ({ children }: any) => <div>{children}</div>,
+  DropdownMenuSeparator: () => <hr />,
+  DropdownMenuTrigger: ({ children }: any) => <div>{children}</div>,
+}));
+vi.mock('@/components/shared/LoadingSpinner', () => ({ LoadingSpinner: () => <div data-testid="loading-spinner" /> }));
+
+import { ActivitiesTable, ParticipantsPanel } from '@/pages/admin/ActivitiesTable';
+
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const wrap = (ui: React.ReactElement) => render(
+  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+);
+
+const mockActivity = {
+  id: 'a1',
+  activity_name: 'Basketball Club',
+  activity_type: 'sports',
+  coordinator: { first_name: 'Jane', last_name: 'Doe' },
+  meeting_schedule: 'Mon & Wed 3-5pm',
+  participants: [{ count: 12 }],
+  is_active: true,
+};
+
+describe('ActivitiesTable', () => {
+  it('renders loading spinner when isLoading=true', () => {
+    wrap(
+      <ActivitiesTable
+        activities={undefined}
+        isLoading={true}
+        selectedActivityId=""
+        onCreateClick={vi.fn()}
+        onEditActivity={vi.fn()}
+        onDeleteActivity={vi.fn()}
+        onViewParticipants={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('loading-spinner')).toBeTruthy();
+  });
+
+  it('renders empty state when activities is empty array', () => {
+    wrap(
+      <ActivitiesTable
+        activities={[]}
+        isLoading={false}
+        selectedActivityId=""
+        onCreateClick={vi.fn()}
+        onEditActivity={vi.fn()}
+        onDeleteActivity={vi.fn()}
+        onViewParticipants={vi.fn()}
+      />
+    );
+    expect(screen.getByText('No activities created yet')).toBeTruthy();
+  });
+
+  it('renders activities in table', () => {
+    wrap(
+      <ActivitiesTable
+        activities={[mockActivity] as any}
+        isLoading={false}
+        selectedActivityId=""
+        onCreateClick={vi.fn()}
+        onEditActivity={vi.fn()}
+        onDeleteActivity={vi.fn()}
+        onViewParticipants={vi.fn()}
+      />
+    );
+    expect(screen.getByText('Basketball Club')).toBeTruthy();
+    expect(screen.getByText('Sports')).toBeTruthy();
+  });
+
+  it('calls onCreateClick when Create First Activity is clicked', () => {
+    const onCreateClick = vi.fn();
+    wrap(
+      <ActivitiesTable
+        activities={[]}
+        isLoading={false}
+        selectedActivityId=""
+        onCreateClick={onCreateClick}
+        onEditActivity={vi.fn()}
+        onDeleteActivity={vi.fn()}
+        onViewParticipants={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByText('Create First Activity'));
+    expect(onCreateClick).toHaveBeenCalled();
+  });
+});
+
+describe('ParticipantsPanel', () => {
+  it('renders panel heading with activity name', () => {
+    wrap(
+      <ParticipantsPanel
+        selectedActivityName="Basketball Club"
+        participation={[]}
+        isLoading={false}
+        onClose={vi.fn()}
+        onEnrollStudent={vi.fn()}
+        onRemoveParticipant={vi.fn()}
+      />
+    );
+    expect(screen.getByText('Participants: Basketball Club')).toBeTruthy();
+  });
+
+  it('renders loading spinner when isLoading=true', () => {
+    wrap(
+      <ParticipantsPanel
+        selectedActivityName="Test Activity"
+        participation={undefined}
+        isLoading={true}
+        onClose={vi.fn()}
+        onEnrollStudent={vi.fn()}
+        onRemoveParticipant={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('loading-spinner')).toBeTruthy();
+  });
+
+  it('renders empty state when participation is empty', () => {
+    wrap(
+      <ParticipantsPanel
+        selectedActivityName="Test Activity"
+        participation={[]}
+        isLoading={false}
+        onClose={vi.fn()}
+        onEnrollStudent={vi.fn()}
+        onRemoveParticipant={vi.fn()}
+      />
+    );
+    expect(screen.getByText('No students enrolled yet')).toBeTruthy();
+  });
+});

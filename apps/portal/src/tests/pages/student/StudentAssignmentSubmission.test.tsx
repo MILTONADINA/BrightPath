@@ -1,0 +1,135 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('@/components/ui/card', () => ({
+  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
+  CardContent: ({ children, ...props }: any) => <div data-testid="card-content" {...props}>{children}</div>,
+  CardHeader: ({ children, ...props }: any) => <div data-testid="card-header" {...props}>{children}</div>,
+  CardTitle: ({ children, ...props }: any) => <div data-testid="card-title" {...props}>{children}</div>,
+  CardDescription: ({ children, ...props }: any) => <div data-testid="card-description" {...props}>{children}</div>,
+}));
+
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, onClick, disabled, ...props }: any) => (
+    <button onClick={onClick} disabled={disabled} {...props}>{children}</button>
+  )
+}));
+
+vi.mock('@/components/ui/textarea', () => ({
+  Textarea: ({ value, onChange, ...props }: any) => <textarea value={value} onChange={onChange} {...props} />
+}));
+
+vi.mock('@/components/ui/label', () => ({
+  Label: ({ children, ...props }: any) => <label {...props}>{children}</label>
+}));
+
+import { StudentAssignmentSubmission } from '@/pages/student/StudentAssignmentSubmission';
+
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const wrap = (ui: React.ReactElement) => render(
+  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+);
+
+const dropzoneMock = {
+  getRootProps: () => ({ onClick: vi.fn() }),
+  getInputProps: () => ({}),
+  isDragActive: false,
+};
+
+const assignment = {
+  id: 'a1',
+  title: 'Test Assignment',
+  require_text_entry: true,
+  require_file_upload: false,
+  allowed_file_types: ['pdf', 'docx'],
+  max_file_size_mb: 10,
+  max_files: 3,
+};
+
+const baseProps = {
+  assignment,
+  submission: null,
+  canSubmit: true,
+  textContent: '',
+  setTextContent: vi.fn(),
+  submissionNotes: '',
+  setSubmissionNotes: vi.fn(),
+  uploadedFiles: [],
+  removeUploadedFile: vi.fn(),
+  handleDeleteExistingFile: vi.fn(),
+  handleSaveDraft: vi.fn(),
+  saveDraftPending: false,
+  setShowSubmitDialog: vi.fn(),
+  dropzone: dropzoneMock,
+};
+
+describe('StudentAssignmentSubmission', () => {
+  it('renders editable form when canSubmit is true', () => {
+    const { getByText } = wrap(<StudentAssignmentSubmission {...baseProps} />);
+    expect(getByText('Your Submission')).toBeTruthy();
+  });
+
+  it('renders save draft button', () => {
+    const { getByText } = wrap(<StudentAssignmentSubmission {...baseProps} />);
+    expect(getByText('Save Draft')).toBeTruthy();
+  });
+
+  it('renders submit assignment button', () => {
+    const { getByText } = wrap(<StudentAssignmentSubmission {...baseProps} />);
+    expect(getByText('Submit Assignment')).toBeTruthy();
+  });
+
+  it('renders saving state when saveDraftPending', () => {
+    const { getByText } = wrap(<StudentAssignmentSubmission {...baseProps} saveDraftPending={true} />);
+    expect(getByText('Saving...')).toBeTruthy();
+  });
+
+  it('renders read-only view for submitted assignment', () => {
+    const props = {
+      ...baseProps,
+      canSubmit: false,
+      submission: {
+        status: 'submitted',
+        submitted_at: new Date().toISOString(),
+        is_late: false,
+        text_content: 'My answer here',
+        files: [],
+      },
+    };
+    const { getByText } = wrap(<StudentAssignmentSubmission {...props} />);
+    expect(getByText('Submitted Successfully')).toBeTruthy();
+  });
+
+  it('shows submitted text content in read-only view', () => {
+    const props = {
+      ...baseProps,
+      canSubmit: false,
+      submission: {
+        status: 'submitted',
+        submitted_at: new Date().toISOString(),
+        is_late: false,
+        text_content: 'My brilliant answer',
+        files: [],
+      },
+    };
+    const { getByText } = wrap(<StudentAssignmentSubmission {...props} />);
+    expect(getByText('My brilliant answer')).toBeTruthy();
+  });
+
+  it('renders nothing when not canSubmit and no submission', () => {
+    const props = { ...baseProps, canSubmit: false, submission: null };
+    const { container } = wrap(<StudentAssignmentSubmission {...props} />);
+    // Component returns null — the wrapper renders but no card content
+    expect(container.querySelector('[data-testid="card"]')).toBeNull();
+  });
+
+  it('renders uploaded files list', () => {
+    const file = new File(['content'], 'test.pdf', { type: 'application/pdf' });
+    const props = { ...baseProps, uploadedFiles: [file] };
+    const { getByText } = wrap(<StudentAssignmentSubmission {...props} />);
+    expect(getByText('test.pdf')).toBeTruthy();
+  });
+});

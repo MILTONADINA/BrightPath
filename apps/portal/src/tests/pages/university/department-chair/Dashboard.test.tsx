@@ -1,0 +1,107 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom');
+  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+});
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test Chair' }, roles: [{ role: 'dept-chair' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' })
+}));
+
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() }
+}));
+
+vi.mock('@/hooks/useUniversity', () => ({
+  useDeptChairStats: () => ({ data: { courses: 8, sections: 12, staff: 5, enrollments: 200 }, isLoading: false }),
+  useDeptCourses: () => ({ data: [] }),
+  useDeptStaff: () => ({ data: [] }),
+}));
+
+vi.mock('@/lib/api/university', () => ({
+  assignInstructorToSection: vi.fn().mockResolvedValue({}),
+  createCourseSection: vi.fn().mockResolvedValue({}),
+}));
+
+vi.mock('@/hooks/useToast', () => ({
+  useToast: () => ({ toast: vi.fn() })
+}));
+
+vi.mock('@/pages/university/department-chair/CourseOverviewTab', () => ({
+  CourseOverviewTab: (props: any) => <div data-testid="courseoverviewtab" />
+}));
+
+vi.mock('@/components/ui/card', () => ({
+  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
+  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
+  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
+  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
+  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>
+}));
+
+vi.mock('@/components/ui/tabs', () => ({
+  Tabs: ({ children, ...props }: any) => <div data-testid="tabs" {...props}>{children}</div>,
+  TabsContent: ({ children, ...props }: any) => <div data-testid="tabscontent" {...props}>{children}</div>,
+  TabsList: ({ children, ...props }: any) => <div data-testid="tabslist" {...props}>{children}</div>,
+  TabsTrigger: ({ children, ...props }: any) => <div data-testid="tabstrigger" {...props}>{children}</div>
+}));
+
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>
+}));
+
+vi.mock('@/components/ui/badge', () => ({
+  Badge: ({ children, ...props }: any) => <span data-testid="badge" {...props}>{children}</span>
+}));
+
+vi.mock('@/components/ui/progress', () => ({
+  Progress: (props: any) => <div data-testid="progress" {...props} />
+}));
+
+vi.mock('@/components/ui/select', () => ({
+  Select: ({ children, ...props }: any) => <div data-testid="select" {...props}>{children}</div>,
+  SelectContent: ({ children, ...props }: any) => <div data-testid="selectcontent" {...props}>{children}</div>,
+  SelectItem: ({ children, ...props }: any) => <div data-testid="selectitem" {...props}>{children}</div>,
+  SelectTrigger: ({ children, ...props }: any) => <div data-testid="selecttrigger" {...props}>{children}</div>,
+  SelectValue: (props: any) => <span data-testid="selectvalue" {...props} />
+}));
+
+import DepartmentChairDashboard from '@/pages/university/department-chair/Dashboard';
+
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const wrap = (ui: React.ReactElement) => render(
+  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+);
+
+describe('DepartmentChairDashboard', () => {
+  it('renders without crashing', () => {
+    const { container } = wrap(<DepartmentChairDashboard />);
+    expect(container).toBeTruthy();
+  });
+
+  it('renders Department Chair Dashboard heading', () => {
+    const { getByText } = wrap(<DepartmentChairDashboard />);
+    expect(getByText('Department Chair Dashboard')).toBeTruthy();
+  });
+
+  it('renders stat cards', () => {
+    const { getAllByTestId } = wrap(<DepartmentChairDashboard />);
+    const cards = getAllByTestId('card');
+    expect(cards.length).toBeGreaterThan(0);
+  });
+
+  it('renders tabs', () => {
+    const { getByTestId } = wrap(<DepartmentChairDashboard />);
+    expect(getByTestId('tabs')).toBeTruthy();
+  });
+
+  it('renders CourseOverviewTab', () => {
+    const { getByTestId } = wrap(<DepartmentChairDashboard />);
+    expect(getByTestId('courseoverviewtab')).toBeTruthy();
+  });
+});

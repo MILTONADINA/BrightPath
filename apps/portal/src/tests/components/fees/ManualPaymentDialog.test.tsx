@@ -1,0 +1,204 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom');
+  return { ...actual, useNavigate: () => vi.fn() };
+});
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, user: { id: 'u1' } }),
+}));
+
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn() },
+}));
+
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+vi.mock('@/lib/api/financial', () => ({
+  verifyReceiptUniquenessViaBackend: vi.fn().mockResolvedValue(true),
+}));
+
+vi.mock('@/hooks/useFees', () => ({
+  usePayments: () => ({
+    recordPayment: vi.fn(),
+    isRecording: false,
+  }),
+}));
+
+vi.mock('@/components/ui/dialog', () => ({
+  Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
+  DialogContent: ({ children }: any) => <div>{children}</div>,
+  DialogHeader: ({ children }: any) => <div>{children}</div>,
+  DialogTitle: ({ children }: any) => <h2>{children}</h2>,
+}));
+
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, onClick, disabled, type, variant }: any) => (
+    <button onClick={onClick} disabled={disabled} type={type} data-variant={variant}>{children}</button>
+  ),
+}));
+
+vi.mock('@/components/ui/input', () => ({
+  Input: ({ id, type, placeholder, onChange, step, ...props }: any) => (
+    <input id={id} type={type} placeholder={placeholder} onChange={onChange} step={step} {...props} />
+  ),
+}));
+
+vi.mock('@/components/ui/label', () => ({
+  Label: ({ children, htmlFor }: any) => <label htmlFor={htmlFor}>{children}</label>,
+}));
+
+vi.mock('@/components/ui/textarea', () => ({
+  Textarea: ({ id, placeholder, rows, ...props }: any) => (
+    <textarea id={id} placeholder={placeholder} rows={rows} {...props} />
+  ),
+}));
+
+vi.mock('@/components/ui/select', () => ({
+  Select: ({ children, value, onValueChange }: any) => (
+    <div data-testid="select" data-value={value}>
+      <select value={value} onChange={(e) => onValueChange && onValueChange(e.target.value)}>
+        {children}
+      </select>
+    </div>
+  ),
+  SelectContent: ({ children }: any) => <>{children}</>,
+  SelectItem: ({ children, value }: any) => <option value={value}>{children}</option>,
+  SelectTrigger: ({ children }: any) => <div>{children}</div>,
+  SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
+}));
+
+vi.mock('@/components/ui/alert', () => ({
+  Alert: ({ children, variant }: any) => <div role="alert" data-variant={variant}>{children}</div>,
+  AlertDescription: ({ children }: any) => <span>{children}</span>,
+}));
+
+vi.mock('@/components/ui/badge', () => ({
+  Badge: ({ children, variant }: any) => <span data-testid="badge" data-variant={variant}>{children}</span>,
+}));
+
+vi.mock('@mui/material', () => ({
+  Box: ({ children, component, ...props }: any) => {
+    const Tag = component || 'div';
+    return <Tag {...props}>{children}</Tag>;
+  },
+}));
+
+vi.mock('@mui/icons-material/Cancel', () => ({ default: () => <span data-testid="cancel-icon" /> }));
+vi.mock('@mui/icons-material/CheckCircle', () => ({ default: () => <span data-testid="check-circle-icon" /> }));
+vi.mock('@mui/icons-material/Error', () => ({ default: () => <span data-testid="error-icon" /> }));
+vi.mock('@mui/icons-material/Upload', () => ({ default: () => <span data-testid="upload-icon" /> }));
+
+import { ManualPaymentDialog } from '@/components/fees/ManualPaymentDialog';
+
+const makeQc = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+const defaultProps = {
+  open: true,
+  onOpenChange: vi.fn(),
+  invoiceId: 'inv-1',
+  invoiceNumber: 'INV-2026-001',
+  outstandingAmount: 7500,
+};
+
+const wrap = (ui: React.ReactElement) =>
+  render(
+    <QueryClientProvider client={makeQc()}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>
+  );
+
+describe('ManualPaymentDialog', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('renders without crashing when open', () => {
+    const { container } = wrap(<ManualPaymentDialog {...defaultProps} />);
+    expect(container).toBeTruthy();
+  });
+
+  it('shows Record Manual Payment title', () => {
+    wrap(<ManualPaymentDialog {...defaultProps} />);
+    expect(screen.getByText('Record Manual Payment')).toBeInTheDocument();
+  });
+
+  it('does not render when closed', () => {
+    wrap(<ManualPaymentDialog {...defaultProps} open={false} />);
+    expect(screen.queryByTestId('dialog')).not.toBeInTheDocument();
+  });
+
+  it('shows invoice number in alert', () => {
+    wrap(<ManualPaymentDialog {...defaultProps} />);
+    expect(screen.getByText('INV-2026-001')).toBeInTheDocument();
+  });
+
+  it('shows outstanding amount in alert', () => {
+    wrap(<ManualPaymentDialog {...defaultProps} />);
+    expect(screen.getByText('KES 7,500')).toBeInTheDocument();
+  });
+
+  it('shows Payment Method selector', () => {
+    wrap(<ManualPaymentDialog {...defaultProps} />);
+    expect(screen.getByText('Payment Method *')).toBeInTheDocument();
+  });
+
+  it('shows Amount field', () => {
+    wrap(<ManualPaymentDialog {...defaultProps} />);
+    expect(screen.getByText('Amount (KES) *')).toBeInTheDocument();
+  });
+
+  it('shows Receipt/Reference Number field', () => {
+    wrap(<ManualPaymentDialog {...defaultProps} />);
+    expect(screen.getByText('Receipt/Reference Number *')).toBeInTheDocument();
+  });
+
+  it('shows Payer Name field', () => {
+    wrap(<ManualPaymentDialog {...defaultProps} />);
+    expect(screen.getByText('Payer Name *')).toBeInTheDocument();
+  });
+
+  it('shows Transaction Date field', () => {
+    wrap(<ManualPaymentDialog {...defaultProps} />);
+    expect(screen.getByText('Transaction Date *')).toBeInTheDocument();
+  });
+
+  it('shows Notes field', () => {
+    wrap(<ManualPaymentDialog {...defaultProps} />);
+    expect(screen.getByText('Notes (Optional)')).toBeInTheDocument();
+  });
+
+  it('shows upload receipt area', () => {
+    wrap(<ManualPaymentDialog {...defaultProps} />);
+    expect(screen.getByText('Upload Receipt Image (Optional)')).toBeInTheDocument();
+  });
+
+  it('shows Record Payment submit button', () => {
+    wrap(<ManualPaymentDialog {...defaultProps} />);
+    expect(screen.getByText('Record Payment')).toBeInTheDocument();
+  });
+
+  it('shows Cancel button', () => {
+    wrap(<ManualPaymentDialog {...defaultProps} />);
+    expect(screen.getByText('Cancel')).toBeInTheDocument();
+  });
+
+  it('calls onOpenChange when Cancel clicked', () => {
+    const onOpenChange = vi.fn();
+    wrap(<ManualPaymentDialog {...defaultProps} onOpenChange={onOpenChange} />);
+    fireEvent.click(screen.getByText('Cancel'));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('shows bank transfer fields when bank_transfer is selected', () => {
+    wrap(<ManualPaymentDialog {...defaultProps} />);
+    // Default is bank_transfer
+    expect(screen.getByText('Bank Name')).toBeInTheDocument();
+    expect(screen.getByText('Account Number')).toBeInTheDocument();
+  });
+});

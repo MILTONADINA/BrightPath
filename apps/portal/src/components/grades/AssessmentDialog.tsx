@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useCreateAssessment, useUpdateAssessment } from "@/hooks/useGrades";
+import { AssessmentMarksFields } from "@/components/grades/AssessmentMarksFields";
 import {
   useClassSections,
   useTerms,

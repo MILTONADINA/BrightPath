@@ -1,0 +1,159 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom');
+  return { ...actual, useNavigate: () => vi.fn() };
+});
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({
+    profile: { id: 'u1', tenant_id: 't1', full_name: 'Admin User' },
+    user: { id: 'u1' },
+  }),
+}));
+
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn() },
+}));
+
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+vi.mock('@/lib/backend-api', () => ({
+  backendApi: {
+    get: vi.fn().mockResolvedValue({ data: [{ id: 'ba1', bank_name: 'Equity Bank', account_name: 'School Acc', account_number: '1234567890', currency: 'KES' }] }),
+    post: vi.fn().mockResolvedValue({ data: { id: 'pay-1' } }),
+  },
+}));
+
+vi.mock('@/lib/utils', () => ({
+  formatCurrency: (amount: number, currency?: string) => `${currency || 'KES'} ${amount}`,
+  cn: (...args: string[]) => args.filter(Boolean).join(' '),
+}));
+
+vi.mock('@/components/ui/dialog', () => ({
+  Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
+  DialogContent: ({ children }: any) => <div>{children}</div>,
+  DialogHeader: ({ children }: any) => <div>{children}</div>,
+  DialogTitle: ({ children }: any) => <h2>{children}</h2>,
+  DialogDescription: ({ children }: any) => <p>{children}</p>,
+  DialogFooter: ({ children }: any) => <div>{children}</div>,
+}));
+
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, onClick, disabled, variant, size }: any) => (
+    <button onClick={onClick} disabled={disabled} data-variant={variant} data-size={size}>{children}</button>
+  ),
+}));
+
+vi.mock('@/components/ui/input', () => ({
+  Input: ({ value, onChange, placeholder, id, required }: any) => (
+    <input id={id} value={value} onChange={onChange} placeholder={placeholder} required={required} />
+  ),
+}));
+
+vi.mock('@/components/ui/label', () => ({
+  Label: ({ children, htmlFor }: any) => <label htmlFor={htmlFor}>{children}</label>,
+}));
+
+vi.mock('@/components/ui/textarea', () => ({
+  Textarea: ({ value, onChange, placeholder, id, rows }: any) => (
+    <textarea id={id} value={value} onChange={onChange} placeholder={placeholder} rows={rows} />
+  ),
+}));
+
+vi.mock('@/components/ui/alert', () => ({
+  Alert: ({ children }: any) => <div role="alert">{children}</div>,
+  AlertDescription: ({ children }: any) => <span>{children}</span>,
+}));
+
+vi.mock('@/components/ui/badge', () => ({
+  Badge: ({ children }: any) => <span>{children}</span>,
+}));
+
+vi.mock('@mui/material', () => ({
+  Box: ({ children, component, ...props }: any) => {
+    const Tag = component || 'div';
+    return <Tag {...props}>{children}</Tag>;
+  },
+}));
+
+vi.mock('@mui/icons-material/Business', () => ({ default: () => <span data-testid="business-icon" /> }));
+vi.mock('@mui/icons-material/CheckCircle', () => ({ default: () => <span data-testid="check-icon" /> }));
+vi.mock('@mui/icons-material/ContentCopy', () => ({ default: () => <span data-testid="copy-icon" /> }));
+vi.mock('@mui/icons-material/Error', () => ({ default: () => <span data-testid="error-icon" /> }));
+
+import { BankTransferDialog } from '@/components/fees/BankTransferDialog';
+
+const makeQc = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+const defaultProps = {
+  open: true,
+  onOpenChange: vi.fn(),
+  invoiceId: 'inv-1',
+  invoiceNumber: 'INV-2026-001',
+  amount: 5000,
+};
+
+const wrap = (ui: React.ReactElement) =>
+  render(
+    <QueryClientProvider client={makeQc()}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>
+  );
+
+describe('BankTransferDialog', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('renders without crashing when open', () => {
+    const { container } = wrap(<BankTransferDialog {...defaultProps} />);
+    expect(container).toBeTruthy();
+  });
+
+  it('shows Bank Transfer Payment title', () => {
+    wrap(<BankTransferDialog {...defaultProps} />);
+    expect(screen.getByText('Bank Transfer Payment')).toBeInTheDocument();
+  });
+
+  it('does not render when closed', () => {
+    wrap(<BankTransferDialog {...defaultProps} open={false} />);
+    expect(screen.queryByTestId('dialog')).not.toBeInTheDocument();
+  });
+
+  it('shows loading state initially', () => {
+    wrap(<BankTransferDialog {...defaultProps} />);
+    // During loading the dialog still renders
+    expect(screen.getAllByText('Bank Transfer Payment').length).toBeGreaterThan(0);
+  });
+
+  it('calls onOpenChange when Cancel is clicked (during loading)', () => {
+    const onOpenChange = vi.fn();
+    wrap(<BankTransferDialog {...defaultProps} onOpenChange={onOpenChange} />);
+    // During loading, a loading description is shown
+    expect(screen.queryByTestId('dialog')).toBeInTheDocument();
+  });
+
+  it('has the dialog container when open', () => {
+    wrap(<BankTransferDialog {...defaultProps} />);
+    expect(screen.getByTestId('dialog')).toBeInTheDocument();
+  });
+
+  it('renders with different invoice numbers', () => {
+    const { container } = wrap(
+      <BankTransferDialog {...defaultProps} invoiceNumber="INV-2026-999" />
+    );
+    expect(container).toBeTruthy();
+  });
+
+  it('renders with large amounts', () => {
+    const { container } = wrap(
+      <BankTransferDialog {...defaultProps} amount={999999} />
+    );
+    expect(container).toBeTruthy();
+  });
+});

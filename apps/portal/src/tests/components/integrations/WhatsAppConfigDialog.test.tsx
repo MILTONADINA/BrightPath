@@ -1,0 +1,149 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom');
+  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+});
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, isLoading: false, user: { id: 'u1' } }),
+}));
+
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
+}));
+
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+
+vi.mock('@/lib/api/settings', () => ({
+  fetchWhatsappDialogSettings: vi.fn().mockResolvedValue(null),
+  upsertWhatsappDialogSettings: vi.fn().mockResolvedValue({}),
+  testWhatsappConnection: vi.fn().mockResolvedValue({ success: true }),
+}));
+
+vi.mock('@/components/ui/dialog', () => ({
+  Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
+  DialogContent: ({ children }: any) => <div>{children}</div>,
+  DialogHeader: ({ children }: any) => <div>{children}</div>,
+  DialogTitle: ({ children }: any) => <h2>{children}</h2>,
+  DialogDescription: ({ children }: any) => <p>{children}</p>,
+  DialogFooter: ({ children }: any) => <div data-testid="dialog-footer">{children}</div>,
+}));
+
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, onClick, disabled, variant, ...props }: any) => (
+    <button onClick={onClick} disabled={disabled} data-variant={variant} {...props}>{children}</button>
+  ),
+}));
+
+vi.mock('@/components/ui/input', () => ({
+  Input: ({ value, onChange, placeholder, id, type, required, ...props }: any) => (
+    <input
+      data-testid={`input-${id}`}
+      value={value}
+      onChange={onChange}
+      placeholder={placeholder}
+      id={id}
+      type={type || 'text'}
+      required={required}
+      {...props}
+    />
+  ),
+}));
+
+vi.mock('@/components/ui/label', () => ({
+  Label: ({ children, ...props }: any) => <label {...props}>{children}</label>,
+}));
+
+vi.mock('@/components/ui/switch', () => ({
+  Switch: ({ checked, onCheckedChange, ...props }: any) => (
+    <input type="checkbox" checked={checked} onChange={(e) => onCheckedChange?.(e.target.checked)} {...props} />
+  ),
+}));
+
+vi.mock('@/components/ui/alert', () => ({
+  Alert: ({ children, ...props }: any) => <div data-testid="alert" {...props}>{children}</div>,
+  AlertDescription: ({ children, ...props }: any) => <div {...props}>{children}</div>,
+}));
+
+vi.mock('@/components/shared/LoadingSpinner', () => ({
+  LoadingSpinner: () => <div data-testid="loading-spinner" />,
+}));
+
+const makeQC = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const Wrapper = ({ children }: { children: React.ReactNode }) => (
+  <QueryClientProvider client={makeQC()}><MemoryRouter>{children}</MemoryRouter></QueryClientProvider>
+);
+
+describe('WhatsAppConfigDialog', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('renders nothing when open=false', async () => {
+    const { WhatsAppConfigDialog } = await import('@/components/integrations/WhatsAppConfigDialog');
+    const { container } = render(<Wrapper><WhatsAppConfigDialog open={false} onOpenChange={vi.fn()} /></Wrapper>);
+    expect(container.querySelector('[data-testid="dialog"]')).toBeNull();
+  });
+
+  it('renders dialog when open=true', async () => {
+    const { WhatsAppConfigDialog } = await import('@/components/integrations/WhatsAppConfigDialog');
+    render(<Wrapper><WhatsAppConfigDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
+    expect(screen.getByTestId('dialog')).toBeDefined();
+  });
+
+  it('renders WhatsApp dialog title', async () => {
+    const { WhatsAppConfigDialog } = await import('@/components/integrations/WhatsAppConfigDialog');
+    render(<Wrapper><WhatsAppConfigDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
+    expect(screen.getByText('WhatsApp Business Configuration')).toBeDefined();
+  });
+
+  it('renders Cancel button', async () => {
+    const { WhatsAppConfigDialog } = await import('@/components/integrations/WhatsAppConfigDialog');
+    render(<Wrapper><WhatsAppConfigDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
+    expect(screen.getByText('Cancel')).toBeDefined();
+  });
+
+  it('calls onOpenChange(false) when Cancel clicked', async () => {
+    const { WhatsAppConfigDialog } = await import('@/components/integrations/WhatsAppConfigDialog');
+    const onOpenChange = vi.fn();
+    render(<Wrapper><WhatsAppConfigDialog open={true} onOpenChange={onOpenChange} /></Wrapper>);
+    fireEvent.click(screen.getByText('Cancel'));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('renders loading spinner while fetching settings', async () => {
+    const { WhatsAppConfigDialog } = await import('@/components/integrations/WhatsAppConfigDialog');
+    render(<Wrapper><WhatsAppConfigDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
+    // isLoading=true initially — content area shows spinner
+    expect(screen.getByTestId('loading-spinner')).toBeDefined();
+  });
+
+  it('renders WhatsApp description text', async () => {
+    const { WhatsAppConfigDialog } = await import('@/components/integrations/WhatsAppConfigDialog');
+    render(<Wrapper><WhatsAppConfigDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
+    expect(screen.getByText(/WhatsApp Business API/i)).toBeDefined();
+  });
+
+  it('renders dialog-footer when open', async () => {
+    const { WhatsAppConfigDialog } = await import('@/components/integrations/WhatsAppConfigDialog');
+    render(<Wrapper><WhatsAppConfigDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
+    expect(screen.getByTestId('dialog-footer')).toBeDefined();
+  });
+
+  it('Save Configuration button is disabled when required fields empty', async () => {
+    const { WhatsAppConfigDialog } = await import('@/components/integrations/WhatsAppConfigDialog');
+    render(<Wrapper><WhatsAppConfigDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
+    const saveBtn = screen.getByText('Save Configuration') as HTMLButtonElement;
+    expect(saveBtn.disabled).toBe(true);
+  });
+
+  it('Test Connection button is disabled when required fields empty', async () => {
+    const { WhatsAppConfigDialog } = await import('@/components/integrations/WhatsAppConfigDialog');
+    render(<Wrapper><WhatsAppConfigDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
+    const testBtn = screen.getByText('Test Connection') as HTMLButtonElement;
+    expect(testBtn.disabled).toBe(true);
+  });
+});

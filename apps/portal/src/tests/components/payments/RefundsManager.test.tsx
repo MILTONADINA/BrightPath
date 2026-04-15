@@ -1,0 +1,192 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom');
+  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}) };
+});
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, roles: [], hasRole: () => false, isLoading: false }),
+}));
+
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
+}));
+
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
+
+vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+
+// RefundsManager calls useToast() without importing it — inject into globalThis
+(globalThis as any).useToast = () => ({ toast: vi.fn() });
+
+vi.mock('@/hooks/queries/usePayments', () => ({
+  useRefunds: vi.fn(() => ({ data: undefined, isLoading: false })),
+  useApproveRefund: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
+  useRejectRefund: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
+}));
+
+vi.mock('@/components/ui/card', () => ({
+  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
+  CardContent: ({ children, ...props }: any) => <div data-testid="card-content" {...props}>{children}</div>,
+  CardHeader: ({ children, ...props }: any) => <div data-testid="card-header" {...props}>{children}</div>,
+  CardTitle: ({ children, ...props }: any) => <div data-testid="card-title" {...props}>{children}</div>,
+  CardDescription: ({ children, ...props }: any) => <div {...props}>{children}</div>,
+}));
+
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, onClick, disabled, ...props }: any) => (
+    <button onClick={onClick} disabled={disabled} {...props}>{children}</button>
+  ),
+}));
+
+vi.mock('@/components/ui/table', () => ({
+  Table: ({ children, ...props }: any) => <table {...props}>{children}</table>,
+  TableHeader: ({ children, ...props }: any) => <thead {...props}>{children}</thead>,
+  TableBody: ({ children, ...props }: any) => <tbody {...props}>{children}</tbody>,
+  TableRow: ({ children, ...props }: any) => <tr {...props}>{children}</tr>,
+  TableHead: ({ children, ...props }: any) => <th {...props}>{children}</th>,
+  TableCell: ({ children, ...props }: any) => <td {...props}>{children}</td>,
+}));
+
+vi.mock('@/components/ui/badge', () => ({
+  Badge: ({ children, variant, ...props }: any) => (
+    <span data-testid="badge" data-variant={variant} {...props}>{children}</span>
+  ),
+}));
+
+import { RefundsManager } from '@/components/payments/RefundsManager';
+import { useRefunds, useApproveRefund, useRejectRefund } from '@/hooks/queries/usePayments';
+
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const wrap = (ui: React.ReactElement) =>
+  render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
+
+const mockRefunds = [
+  {
+    id: 'ref-1',
+    student: { full_name: 'Alice Mwangi' },
+    payment: { reference: 'PAY-001' },
+    currency: 'KES',
+    amount: 5000,
+    reason: 'Duplicate payment',
+    status: 'pending',
+    created_at: '2024-01-15T10:00:00Z',
+  },
+  {
+    id: 'ref-2',
+    student: { full_name: 'Bob Odhiambo' },
+    payment: { reference: 'PAY-002' },
+    currency: 'KES',
+    amount: 3000,
+    reason: 'Overpayment',
+    status: 'approved',
+    created_at: '2024-01-10T10:00:00Z',
+  },
+];
+
+describe('RefundsManager', () => {
+  it('renders the card', () => {
+    wrap(<RefundsManager />);
+    expect(screen.getByTestId('card')).toBeTruthy();
+  });
+
+  it('shows Refund Management title', () => {
+    wrap(<RefundsManager />);
+    expect(screen.getByText('Refund Management')).toBeTruthy();
+  });
+
+  it('shows description text', () => {
+    wrap(<RefundsManager />);
+    expect(screen.getByText('Process and track refund requests')).toBeTruthy();
+  });
+
+  it('shows loading spinner when isLoading is true', () => {
+    vi.mocked(useRefunds).mockReturnValueOnce({ data: undefined, isLoading: true } as any);
+    wrap(<RefundsManager />);
+    expect(screen.getByText('Loading refunds...')).toBeTruthy();
+  });
+
+  it('shows empty state when no refunds', () => {
+    vi.mocked(useRefunds).mockReturnValueOnce({ data: [], isLoading: false } as any);
+    wrap(<RefundsManager />);
+    expect(screen.getByText('No refund requests')).toBeTruthy();
+  });
+
+  it('shows empty state when data is undefined', () => {
+    vi.mocked(useRefunds).mockReturnValueOnce({ data: undefined, isLoading: false } as any);
+    wrap(<RefundsManager />);
+    expect(screen.getByText('No refund requests')).toBeTruthy();
+  });
+
+  it('renders refund rows when data is available', () => {
+    vi.mocked(useRefunds).mockReturnValueOnce({ data: mockRefunds, isLoading: false } as any);
+    wrap(<RefundsManager />);
+    expect(screen.getByText('Alice Mwangi')).toBeTruthy();
+    expect(screen.getByText('Bob Odhiambo')).toBeTruthy();
+  });
+
+  it('renders payment references', () => {
+    vi.mocked(useRefunds).mockReturnValueOnce({ data: mockRefunds, isLoading: false } as any);
+    wrap(<RefundsManager />);
+    expect(screen.getByText('PAY-001')).toBeTruthy();
+    expect(screen.getByText('PAY-002')).toBeTruthy();
+  });
+
+  it('renders amount with currency', () => {
+    vi.mocked(useRefunds).mockReturnValueOnce({ data: mockRefunds, isLoading: false } as any);
+    wrap(<RefundsManager />);
+    expect(screen.getByText('KES 5000.00')).toBeTruthy();
+  });
+
+  it('renders table headers', () => {
+    vi.mocked(useRefunds).mockReturnValueOnce({ data: mockRefunds, isLoading: false } as any);
+    wrap(<RefundsManager />);
+    expect(screen.getByText('Student')).toBeTruthy();
+    expect(screen.getByText('Amount')).toBeTruthy();
+    expect(screen.getByText('Status')).toBeTruthy();
+    expect(screen.getByText('Actions')).toBeTruthy();
+  });
+
+  it('shows Approve and Reject buttons for pending refunds', () => {
+    vi.mocked(useRefunds).mockReturnValueOnce({ data: [mockRefunds[0]], isLoading: false } as any);
+    wrap(<RefundsManager />);
+    expect(screen.getByText('Approve')).toBeTruthy();
+    expect(screen.getByText('Reject')).toBeTruthy();
+  });
+
+  it('does not show action buttons for approved refunds', () => {
+    vi.mocked(useRefunds).mockReturnValueOnce({ data: [mockRefunds[1]], isLoading: false } as any);
+    wrap(<RefundsManager />);
+    expect(screen.queryByText('Approve')).toBeNull();
+    expect(screen.queryByText('Reject')).toBeNull();
+  });
+
+  it('calls approveRefund.mutate when Approve is clicked', () => {
+    const mockMutate = vi.fn();
+    vi.mocked(useApproveRefund).mockReturnValueOnce({ mutate: mockMutate, isPending: false } as any);
+    vi.mocked(useRefunds).mockReturnValueOnce({ data: [mockRefunds[0]], isLoading: false } as any);
+    wrap(<RefundsManager />);
+    screen.getByText('Approve').click();
+    expect(mockMutate).toHaveBeenCalledWith('ref-1');
+  });
+
+  it('calls rejectRefund.mutate when Reject is clicked', () => {
+    const mockMutate = vi.fn();
+    vi.mocked(useRejectRefund).mockReturnValueOnce({ mutate: mockMutate, isPending: false } as any);
+    vi.mocked(useRefunds).mockReturnValueOnce({ data: [mockRefunds[0]], isLoading: false } as any);
+    wrap(<RefundsManager />);
+    screen.getByText('Reject').click();
+    expect(mockMutate).toHaveBeenCalledWith('ref-1');
+  });
+
+  it('shows reason in table', () => {
+    vi.mocked(useRefunds).mockReturnValueOnce({ data: [mockRefunds[0]], isLoading: false } as any);
+    wrap(<RefundsManager />);
+    expect(screen.getByText('Duplicate payment')).toBeTruthy();
+  });
+});

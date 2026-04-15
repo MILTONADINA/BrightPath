@@ -187,7 +187,7 @@ class _ConversationDetailScreenState
             messages: messagesState.messages,
             currentUserId: currentUserId,
             isLoading: messagesState.isLoading,
-            error: messagesState.error,
+            error: messagesState.error?.toString(),
             scrollController: _scrollController,
             onRetry: () => ref.invalidate(
                 conversationMessagesStateProvider(widget.conversationId)),

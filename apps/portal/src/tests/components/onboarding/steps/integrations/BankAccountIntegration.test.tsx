@@ -1,0 +1,157 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, cleanup } from '@testing-library/react';
+import React from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom');
+  return {
+    ...actual,
+    useNavigate: () => vi.fn(),
+    useParams: () => ({}),
+    useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }),
+  };
+});
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({
+    profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' },
+    roles: [{ role: 'admin' }],
+    hasRole: () => true,
+    isLoading: false,
+    user: { id: 'u1' },
+    tenantId: 't1',
+  }),
+}));
+
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
+}));
+
+vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
+
+vi.mock('@/hooks/useIntegrations', () => ({
+  useBankAccountSettings: () => ({ data: null, isLoading: false }),
+  useSaveBankAccountSettings: () => ({
+    mutateAsync: vi.fn().mockResolvedValue({}),
+    isPending: false,
+  }),
+}));
+
+vi.mock('@/components/ui/card', () => ({
+  Card: ({ children }: any) => <div data-testid="card">{children}</div>,
+  CardContent: ({ children, ...rest }: any) => <div data-testid="card-content" {...rest}>{children}</div>,
+  CardDescription: ({ children }: any) => <div data-testid="card-description">{children}</div>,
+  CardHeader: ({ children }: any) => <div data-testid="card-header">{children}</div>,
+  CardTitle: ({ children, ...rest }: any) => <div data-testid="card-title" {...rest}>{children}</div>,
+}));
+
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, onClick, disabled, ...rest }: any) => (
+    <button data-testid="button" onClick={onClick} disabled={disabled} {...rest}>{children}</button>
+  ),
+}));
+
+vi.mock('@/components/ui/input', () => ({
+  Input: (props: any) => <input data-testid="input" {...props} />,
+}));
+
+vi.mock('@/components/ui/label', () => ({
+  Label: ({ children, htmlFor }: any) => <label data-testid="label" htmlFor={htmlFor}>{children}</label>,
+}));
+
+vi.mock('@/components/ui/textarea', () => ({
+  Textarea: (props: any) => <textarea data-testid="textarea" {...props} />,
+}));
+
+vi.mock('@/components/ui/alert', () => ({
+  Alert: ({ children }: any) => <div data-testid="alert">{children}</div>,
+  AlertDescription: ({ children }: any) => <div data-testid="alert-description">{children}</div>,
+}));
+
+import { BankAccountIntegration } from '@/components/onboarding/steps/integrations/BankAccountIntegration';
+
+const createQC = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+const wrap = (ui: React.ReactElement, qc = createQC()) =>
+  render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>
+  );
+
+describe('BankAccountIntegration', () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => cleanup());
+
+  it('renders without crashing', () => {
+    const { container } = wrap(<BankAccountIntegration />);
+    expect(container).toBeTruthy();
+  });
+
+  it('renders the card component', () => {
+    wrap(<BankAccountIntegration />);
+    expect(screen.getByTestId('card')).toBeTruthy();
+  });
+
+  it('renders Bank Transfer Settings title', () => {
+    wrap(<BankAccountIntegration />);
+    expect(screen.getByTestId('card-title')).toBeTruthy();
+  });
+
+  it('renders card description', () => {
+    wrap(<BankAccountIntegration />);
+    expect(screen.getByTestId('card-description')).toBeTruthy();
+  });
+
+  it('renders Bank Name label', () => {
+    wrap(<BankAccountIntegration />);
+    const labels = screen.getAllByTestId('label');
+    const bankNameLabel = labels.find(l => l.getAttribute('for') === 'bank-name');
+    expect(bankNameLabel).toBeTruthy();
+  });
+
+  it('renders Account Name label', () => {
+    wrap(<BankAccountIntegration />);
+    const labels = screen.getAllByTestId('label');
+    const accountNameLabel = labels.find(l => l.getAttribute('for') === 'account-name');
+    expect(accountNameLabel).toBeTruthy();
+  });
+
+  it('renders Account Number label', () => {
+    wrap(<BankAccountIntegration />);
+    const labels = screen.getAllByTestId('label');
+    const accountNumberLabel = labels.find(l => l.getAttribute('for') === 'account-number');
+    expect(accountNumberLabel).toBeTruthy();
+  });
+
+  it('renders SWIFT Code label', () => {
+    wrap(<BankAccountIntegration />);
+    const labels = screen.getAllByTestId('label');
+    const swiftLabel = labels.find(l => l.getAttribute('for') === 'swift-code');
+    expect(swiftLabel).toBeTruthy();
+  });
+
+  it('renders save button', () => {
+    wrap(<BankAccountIntegration />);
+    const buttons = screen.getAllByTestId('button');
+    expect(buttons.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('renders payment instructions textarea', () => {
+    wrap(<BankAccountIntegration />);
+    expect(screen.getByTestId('textarea')).toBeTruthy();
+  });
+
+  it('renders alert with bank transfer info', () => {
+    wrap(<BankAccountIntegration />);
+    expect(screen.getByTestId('alert')).toBeTruthy();
+  });
+
+  it('accepts onComplete prop', () => {
+    const onComplete = vi.fn();
+    const { container } = wrap(<BankAccountIntegration onComplete={onComplete} />);
+    expect(container).toBeTruthy();
+  });
+});

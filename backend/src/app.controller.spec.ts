@@ -2,16 +2,32 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
+const mockSend = jest.fn();
+jest.mock('resend', () => ({
+  Resend: jest.fn().mockImplementation(() => ({
+    emails: { send: (...args: unknown[]) => mockSend(...args) },
+  })),
+}));
+
 describe('AppController', () => {
   let appController: AppController;
 
   beforeEach(async () => {
+    mockSend.mockReset();
+    mockSend.mockResolvedValue({ id: 'email_id' });
+
     const app: TestingModule = await Test.createTestingModule({
       controllers: [AppController],
       providers: [AppService],
     }).compile();
 
     appController = app.get<AppController>(AppController);
+  });
+
+  afterEach(() => {
+    delete process.env.RESEND_API_KEY;
+    delete process.env.MAIL_FROM;
+    delete process.env.EMAIL_FROM;
   });
 
   describe('root', () => {
@@ -26,18 +42,18 @@ describe('AppController', () => {
       const dto = { name: 'John', email: 'john@test.com', message: 'Hi' } as any;
       const result = await appController.submitContactForm(dto);
       expect(result).toEqual({ success: true });
+      expect(mockSend).not.toHaveBeenCalled();
     });
 
-    it('should return success even when email send fails', async () => {
+    it('should call resend when API key is set and return success', async () => {
       process.env.RESEND_API_KEY = 'test-key';
-      // resend import will fail since package not installed — caught gracefully
       const dto = {
         name: 'Jane', email: 'jane@test.com', schoolName: 'School',
         country: 'KE', message: 'Hello',
       } as any;
       const result = await appController.submitContactForm(dto);
       expect(result).toEqual({ success: true });
-      delete process.env.RESEND_API_KEY;
+      expect(mockSend).toHaveBeenCalledTimes(1);
     });
 
     it('should handle missing optional fields', async () => {
@@ -47,25 +63,24 @@ describe('AppController', () => {
       expect(result).toEqual({ success: true });
     });
 
-    it('should hit catch block (line 56) when Resend emails.send throws', async () => {
+    it('should hit catch block when Resend emails.send throws', async () => {
       process.env.RESEND_API_KEY = 'test-key';
-      // Spy on the logger to verify the catch runs
+      mockSend.mockRejectedValue(new Error('Resend failed'));
       const warnSpy = jest.spyOn((appController as any).logger, 'warn');
       const dto = {
         name: 'Error', email: 'err@test.com', schoolName: 'Fail School',
         country: 'KE', message: 'trigger error',
       } as any;
-      // The Resend SDK is installed but will fail with an invalid key, entering the catch
       const result = await appController.submitContactForm(dto);
       expect(result).toEqual({ success: true });
-      // Either the warn was called (if send threw) or the send succeeded silently
-      delete process.env.RESEND_API_KEY;
+      expect(warnSpy).toHaveBeenCalled();
       warnSpy.mockRestore();
     });
 
-    it('should log warning when Resend send throws (line 56)', async () => {
+    it('should log warning when Resend send throws', async () => {
       process.env.RESEND_API_KEY = 're_test_key';
-      // The Resend SDK with an invalid key will throw on .send()
+      mockSend.mockRejectedValue(new Error('Invalid API key'));
+      const warnSpy = jest.spyOn((appController as any).logger, 'warn');
       const dto = {
         name: 'Test',
         email: 'test@example.com',
@@ -73,28 +88,51 @@ describe('AppController', () => {
         country: 'KE',
         message: 'hello',
       } as any;
-
-      // This exercises the catch block at line 56 because the Resend SDK
-      // will fail with an invalid API key
       const result = await appController.submitContactForm(dto);
       expect(result).toEqual({ success: true });
-      delete process.env.RESEND_API_KEY;
+      expect(warnSpy).toHaveBeenCalled();
+      warnSpy.mockRestore();
+    });
+
+    it('should use MAIL_FROM when set', async () => {
+      process.env.RESEND_API_KEY = 'test-key';
+      process.env.MAIL_FROM = 'custom@example.com';
+      const dto = { name: 'X', email: 'x@test.com', message: 'hi' } as any;
+      await appController.submitContactForm(dto);
+      expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({ from: 'custom@example.com' }));
+    });
+
+    it('should use EMAIL_FROM fallback when MAIL_FROM not set', async () => {
+      process.env.RESEND_API_KEY = 'test-key';
+      delete process.env.MAIL_FROM;
+      process.env.EMAIL_FROM = 'fallback@example.com';
+      const dto = { name: 'X', email: 'x@test.com', message: 'hi' } as any;
+      await appController.submitContactForm(dto);
+      expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({ from: 'fallback@example.com' }));
+    });
+
+    it('should default from address when neither env is set', async () => {
+      process.env.RESEND_API_KEY = 'test-key';
+      delete process.env.MAIL_FROM;
+      delete process.env.EMAIL_FROM;
+      const dto = { name: 'X', email: 'x@test.com', message: 'hi' } as any;
+      await appController.submitContactForm(dto);
+      expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({ from: 'BrightPath <onboarding@resend.dev>' }));
     });
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
   it('getHello — defined', () => {
-    try { expect(appController.getHello()).toBeDefined(); } catch (_) {}
+    expect(appController.getHello()).toBeDefined();
   });
 
   it('submitContactForm — all fields present', async () => {
-    try {
-      await appController.submitContactForm({
-        name: 'A', email: 'a@b.com', schoolName: 'S', country: 'GH',
-        role: 'admin', phone: '+233', message: 'Hello world',
-      } as any);
-    } catch (_) {}
+    process.env.RESEND_API_KEY = 'test-key';
+    await appController.submitContactForm({
+      name: 'A', email: 'a@b.com', schoolName: 'S', country: 'GH',
+      role: 'admin', phone: '+233', message: 'Hello world',
+    } as any);
   });
 
   it('submitContactForm — empty dto', async () => {
@@ -103,9 +141,7 @@ describe('AppController', () => {
 
   it('submitContactForm — missing email', async () => {
     delete process.env.RESEND_API_KEY;
-    try {
-      await appController.submitContactForm({ name: 'N', message: 'M' } as any);
-    } catch (_) {}
+    await appController.submitContactForm({ name: 'N', message: 'M' } as any);
   });
 
 });

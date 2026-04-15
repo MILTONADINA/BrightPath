@@ -117,6 +117,37 @@ describe('OnboardingController', () => {
       expect(result.success).toBe(false);
       expect(result.error).toContain('TX failed');
     });
+
+    it('should reject when authenticated user email differs from invitation email', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
+        id: 'inv-1', tenant_id: 't1', school_id: 's1', role: 'teacher',
+        status: 'pending', display_name: 'Test', email: 'invited@test.com',
+        expires_at: new Date(Date.now() + 86400000),
+      });
+      const differentUser = { ...user, email: 'different@test.com' } as any;
+      const result = await controller.acceptInvitation(differentUser, { invitationToken: 'tok' } as any);
+      expect(result).toEqual({ success: false, error: 'This invitation was sent to a different email address' });
+    });
+
+    it('should swallow audit log creation errors (non-blocking)', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
+        id: 'inv-1', tenant_id: 't1', school_id: 's1', role: 'teacher',
+        status: 'pending', display_name: 'Test', email: 'test@test.com',
+        invited_by: 'admin-1',
+        expires_at: new Date(Date.now() + 86400000),
+      });
+      mockPrisma.user_invitations_v2.update.mockResolvedValue({});
+      mockPrisma.profiles.upsert.mockResolvedValue({});
+      mockPrisma.user_roles.create.mockResolvedValue({});
+      // Force audit_logs.create to reject — the .catch() should swallow it
+      mockPrisma.audit_logs.create.mockRejectedValueOnce(new Error('audit log db down'));
+
+      const result = await controller.acceptInvitation(user, { invitationToken: 'tok' } as any);
+      // Despite audit log failure, invitation acceptance should still return success
+      expect(result).toEqual({ success: true });
+      // Allow microtask queue to flush the catch handler
+      await new Promise((resolve) => setImmediate(resolve));
+    });
   });
 
   describe('getInvitationByToken', () => {

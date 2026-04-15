@@ -1,0 +1,162 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom');
+  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+});
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({
+    profile: { id: 'u1', tenant_id: 't1', school_id: 's1', full_name: 'Test User' },
+    isLoading: false,
+    user: { id: 'u1' },
+  }),
+}));
+
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
+}));
+
+vi.mock('@/hooks/useLibrary', () => ({
+  useAddBook: () => ({
+    mutateAsync: vi.fn().mockResolvedValue({}),
+    isPending: false,
+  }),
+}));
+
+vi.mock('@/components/library/bookSchema', () => ({
+  bookSchema: {
+    parse: vi.fn(),
+    safeParse: vi.fn(),
+  },
+  BOOK_CATEGORIES: ['Fiction', 'Non-Fiction', 'Science', 'Mathematics', 'History'],
+}), { virtual: true });
+
+vi.mock('@/components/ui/dialog', () => ({
+  Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
+  DialogContent: ({ children }: any) => <div>{children}</div>,
+  DialogHeader: ({ children }: any) => <div>{children}</div>,
+  DialogTitle: ({ children }: any) => <h2>{children}</h2>,
+  DialogDescription: ({ children }: any) => <p>{children}</p>,
+  DialogFooter: ({ children }: any) => <div data-testid="dialog-footer">{children}</div>,
+}));
+
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, onClick, disabled, type, variant, ...props }: any) => (
+    <button onClick={onClick} disabled={disabled} type={type || 'button'} data-variant={variant} {...props}>{children}</button>
+  ),
+}));
+
+vi.mock('@/components/ui/input', () => ({
+  Input: ({ value, onChange, placeholder, id, type, 'data-testid': testId, ...props }: any) => (
+    <input
+      data-testid={testId || `input-${id}`}
+      value={value}
+      onChange={onChange}
+      placeholder={placeholder}
+      id={id}
+      type={type || 'text'}
+      {...props}
+    />
+  ),
+}));
+
+vi.mock('@/components/ui/textarea', () => ({
+  Textarea: ({ value, onChange, placeholder, 'data-testid': testId, rows, ...props }: any) => (
+    <textarea data-testid={testId || 'textarea'} value={value} onChange={onChange} placeholder={placeholder} rows={rows} {...props} />
+  ),
+}));
+
+vi.mock('@/components/ui/select', () => ({
+  Select: ({ children, onValueChange, defaultValue }: any) => (
+    <div data-testid="select">{children}</div>
+  ),
+  SelectContent: ({ children }: any) => <>{children}</>,
+  SelectItem: ({ children, value }: any) => <option value={value}>{children}</option>,
+  SelectTrigger: ({ children, 'data-testid': testId, ...props }: any) => <div data-testid={testId || 'select-trigger'} {...props}>{children}</div>,
+  SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
+}));
+
+vi.mock('@/components/ui/form', () => ({
+  Form: ({ children }: any) => <div data-testid="form">{children}</div>,
+  FormControl: ({ children }: any) => <div>{children}</div>,
+  FormField: ({ render, name }: any) => render({ field: { value: '', onChange: vi.fn(), name } }),
+  FormItem: ({ children }: any) => <div>{children}</div>,
+  FormLabel: ({ children }: any) => <label>{children}</label>,
+  FormMessage: () => null,
+}));
+
+const makeQC = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const Wrapper = ({ children }: { children: React.ReactNode }) => (
+  <QueryClientProvider client={makeQC()}><MemoryRouter>{children}</MemoryRouter></QueryClientProvider>
+);
+
+describe('AddBookDialog', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('renders nothing when open=false', async () => {
+    const { AddBookDialog } = await import('@/components/library/BookDialog');
+    const { container } = render(<Wrapper><AddBookDialog open={false} onOpenChange={vi.fn()} /></Wrapper>);
+    expect(container.querySelector('[data-testid="dialog"]')).toBeNull();
+  });
+
+  it('renders dialog when open=true', async () => {
+    const { AddBookDialog } = await import('@/components/library/BookDialog');
+    render(<Wrapper><AddBookDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
+    expect(screen.getByTestId('dialog')).toBeDefined();
+  });
+
+  it('renders Add New Book title', async () => {
+    const { AddBookDialog } = await import('@/components/library/BookDialog');
+    render(<Wrapper><AddBookDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
+    expect(screen.getByText('Add New Book')).toBeDefined();
+  });
+
+  it('renders dialog description', async () => {
+    const { AddBookDialog } = await import('@/components/library/BookDialog');
+    render(<Wrapper><AddBookDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
+    expect(screen.getByText(/Add a new book to the library inventory/i)).toBeDefined();
+  });
+
+  it('renders form fields for book title', async () => {
+    const { AddBookDialog } = await import('@/components/library/BookDialog');
+    render(<Wrapper><AddBookDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
+    expect(screen.getByText('Book Title')).toBeDefined();
+  });
+
+  it('renders Cancel button', async () => {
+    const { AddBookDialog } = await import('@/components/library/BookDialog');
+    render(<Wrapper><AddBookDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
+    expect(screen.getByText('Cancel')).toBeDefined();
+  });
+
+  it('renders Add Book submit button', async () => {
+    const { AddBookDialog } = await import('@/components/library/BookDialog');
+    render(<Wrapper><AddBookDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
+    expect(screen.getByText('Add Book')).toBeDefined();
+  });
+
+  it('calls onOpenChange(false) when Cancel clicked', async () => {
+    const { AddBookDialog } = await import('@/components/library/BookDialog');
+    const onOpenChange = vi.fn();
+    render(<Wrapper><AddBookDialog open={true} onOpenChange={onOpenChange} /></Wrapper>);
+    fireEvent.click(screen.getByText('Cancel'));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('renders Author label', async () => {
+    const { AddBookDialog } = await import('@/components/library/BookDialog');
+    render(<Wrapper><AddBookDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
+    expect(screen.getByText('Author')).toBeDefined();
+  });
+
+  it('renders Category label', async () => {
+    const { AddBookDialog } = await import('@/components/library/BookDialog');
+    render(<Wrapper><AddBookDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
+    expect(screen.getByText('Category')).toBeDefined();
+  });
+});

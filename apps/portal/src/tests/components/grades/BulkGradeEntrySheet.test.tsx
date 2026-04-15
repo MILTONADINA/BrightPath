@@ -1,0 +1,186 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom');
+  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}) };
+});
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, roles: [], hasRole: () => false, isLoading: false }),
+}));
+
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
+}));
+
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
+
+vi.mock('@/hooks/useBulkOperations', () => ({
+  useBulkUpdateGrades: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
+
+vi.mock('@/hooks/useEnrollments', () => ({
+  useClassEnrollments: () => ({
+    data: [
+      {
+        student_id: 'stu-1',
+        students: {
+          profiles: { full_name: 'Alice Mwangi' },
+          admission_number: 'STU001',
+        },
+      },
+    ],
+    isLoading: false,
+  }),
+}));
+
+vi.mock('@/hooks/useGrades', () => ({
+  useAssessmentGrades: () => ({ data: [], isLoading: false }),
+  useAssessments: () => ({ data: [], isLoading: false }),
+  useDeleteAssessment: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useUpdateAssessmentStatus: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
+
+vi.mock('@/components/ui/card', () => ({
+  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
+  CardContent: ({ children, ...props }: any) => <div data-testid="card-content" {...props}>{children}</div>,
+  CardHeader: ({ children, ...props }: any) => <div data-testid="card-header" {...props}>{children}</div>,
+  CardTitle: ({ children, ...props }: any) => <div data-testid="card-title" {...props}>{children}</div>,
+  CardDescription: ({ children, ...props }: any) => <div {...props}>{children}</div>,
+}));
+
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, onClick, disabled, ...props }: any) => (
+    <button onClick={onClick} disabled={disabled} {...props}>{children}</button>
+  ),
+}));
+
+vi.mock('@/components/ui/badge', () => ({
+  Badge: ({ children, variant, ...props }: any) => <span data-testid="badge" data-variant={variant} {...props}>{children}</span>,
+}));
+
+vi.mock('@/components/ui/input', () => ({
+  Input: ({ id, value, onChange, type, placeholder, ...props }: any) => (
+    <input
+      data-testid={`input-${id || type || 'field'}`}
+      id={id}
+      value={value ?? ''}
+      onChange={onChange}
+      type={type}
+      placeholder={placeholder}
+      {...props}
+    />
+  ),
+}));
+
+vi.mock('@/components/ui/table', () => ({
+  Table: ({ children, ...props }: any) => <table {...props}>{children}</table>,
+  TableHeader: ({ children, ...props }: any) => <thead {...props}>{children}</thead>,
+  TableBody: ({ children, ...props }: any) => <tbody {...props}>{children}</tbody>,
+  TableRow: ({ children, ...props }: any) => <tr {...props}>{children}</tr>,
+  TableHead: ({ children, ...props }: any) => <th {...props}>{children}</th>,
+  TableCell: ({ children, ...props }: any) => <td {...props}>{children}</td>,
+}));
+
+vi.mock('@/components/ui/scroll-area', () => ({
+  ScrollArea: ({ children, ...props }: any) => <div data-testid="scroll-area" {...props}>{children}</div>,
+}));
+
+import { BulkGradeEntrySheet } from '@/components/grades/BulkGradeEntrySheet';
+
+const mockAssessment = {
+  id: 'assess-1',
+  name: 'Math Test',
+  class_id: 'class-1',
+  total_marks: 100,
+  passing_marks: 50,
+  assessment_type: 'exam',
+  date: '2025-01-15',
+  status: 'draft' as const,
+  workflow_status: 'draft',
+};
+
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const wrap = (ui: React.ReactElement) =>
+  render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
+
+describe('BulkGradeEntrySheet', () => {
+  it('renders the card', () => {
+    wrap(<BulkGradeEntrySheet assessment={mockAssessment as any} />);
+    expect(screen.getByTestId('card')).toBeTruthy();
+  });
+
+  it('shows Grade Entry Spreadsheet title', () => {
+    wrap(<BulkGradeEntrySheet assessment={mockAssessment as any} />);
+    expect(screen.getByText('Grade Entry Spreadsheet')).toBeTruthy();
+  });
+
+  it('shows assessment name in description', () => {
+    wrap(<BulkGradeEntrySheet assessment={mockAssessment as any} />);
+    expect(screen.getByText(/Math Test/)).toBeTruthy();
+  });
+
+  it('shows total marks in description', () => {
+    wrap(<BulkGradeEntrySheet assessment={mockAssessment as any} />);
+    expect(screen.getByText(/Total Marks: 100/)).toBeTruthy();
+  });
+
+  it('renders Save All button', () => {
+    wrap(<BulkGradeEntrySheet assessment={mockAssessment as any} />);
+    expect(screen.getByText('Save All')).toBeTruthy();
+  });
+
+  it('Save All button is disabled initially (no changes)', () => {
+    wrap(<BulkGradeEntrySheet assessment={mockAssessment as any} />);
+    const btn = screen.getByText('Save All').closest('button');
+    expect(btn?.disabled).toBe(true);
+  });
+
+  it('renders table with student rows from enrollment', () => {
+    wrap(<BulkGradeEntrySheet assessment={mockAssessment as any} />);
+    expect(screen.getByText('Alice Mwangi')).toBeTruthy();
+  });
+
+  it('renders student admission number', () => {
+    wrap(<BulkGradeEntrySheet assessment={mockAssessment as any} />);
+    expect(screen.getByText('STU001')).toBeTruthy();
+  });
+
+  it('renders column headers', () => {
+    wrap(<BulkGradeEntrySheet assessment={mockAssessment as any} />);
+    expect(screen.getByText('Student Name')).toBeTruthy();
+    expect(screen.getByText('Score')).toBeTruthy();
+    expect(screen.getByText('Grade')).toBeTruthy();
+    expect(screen.getByText('Remarks')).toBeTruthy();
+  });
+
+  it('renders scroll area', () => {
+    wrap(<BulkGradeEntrySheet assessment={mockAssessment as any} />);
+    expect(screen.getByTestId('scroll-area')).toBeTruthy();
+  });
+
+  it('renders card header and content', () => {
+    wrap(<BulkGradeEntrySheet assessment={mockAssessment as any} />);
+    expect(screen.getByTestId('card-header')).toBeTruthy();
+    expect(screen.getByTestId('card-content')).toBeTruthy();
+  });
+
+  it('shows Empty badge for student with no score', () => {
+    wrap(<BulkGradeEntrySheet assessment={mockAssessment as any} />);
+    expect(screen.getByText('Empty')).toBeTruthy();
+  });
+
+  it('shows row index number', () => {
+    wrap(<BulkGradeEntrySheet assessment={mockAssessment as any} />);
+    expect(screen.getByText('1')).toBeTruthy();
+  });
+
+  it('shows passing marks in description when present', () => {
+    wrap(<BulkGradeEntrySheet assessment={mockAssessment as any} />);
+    expect(screen.getByText(/Pass: 50/)).toBeTruthy();
+  });
+});

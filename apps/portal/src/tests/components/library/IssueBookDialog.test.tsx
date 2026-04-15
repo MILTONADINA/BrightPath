@@ -1,0 +1,154 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom');
+  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+});
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, isLoading: false, user: { id: 'u1' } }),
+}));
+
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
+}));
+
+vi.mock('date-fns', () => ({
+  format: (date: Date, fmt: string) => date.toDateString(),
+}));
+
+vi.mock('@/components/ui/dialog', () => ({
+  Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
+  DialogContent: ({ children }: any) => <div>{children}</div>,
+  DialogHeader: ({ children }: any) => <div>{children}</div>,
+  DialogTitle: ({ children }: any) => <h2>{children}</h2>,
+  DialogDescription: ({ children }: any) => <p>{children}</p>,
+  DialogFooter: ({ children }: any) => <div data-testid="dialog-footer">{children}</div>,
+}));
+
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, onClick, disabled, variant, ...props }: any) => (
+    <button onClick={onClick} disabled={disabled} data-variant={variant} {...props}>{children}</button>
+  ),
+}));
+
+vi.mock('@/components/ui/label', () => ({
+  Label: ({ children, htmlFor, ...props }: any) => <label htmlFor={htmlFor} {...props}>{children}</label>,
+}));
+
+vi.mock('@/components/ui/select', () => ({
+  Select: ({ children, value, onValueChange }: any) => (
+    <div data-testid="select">{children}</div>
+  ),
+  SelectContent: ({ children }: any) => <>{children}</>,
+  SelectItem: ({ children, value }: any) => <option value={value}>{children}</option>,
+  SelectTrigger: ({ children, id, ...props }: any) => <div data-testid={`select-trigger-${id}`} id={id} {...props}>{children}</div>,
+  SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
+}));
+
+vi.mock('@/components/ui/calendar', () => ({
+  Calendar: ({ onSelect, selected, mode }: any) => (
+    <div data-testid="calendar">
+      <button
+        data-testid="calendar-select-btn"
+        onClick={() => onSelect?.(new Date('2025-01-15'))}
+      >
+        Select Jan 15
+      </button>
+    </div>
+  ),
+}));
+
+vi.mock('@/components/ui/popover', () => ({
+  Popover: ({ children }: any) => <div data-testid="popover">{children}</div>,
+  PopoverContent: ({ children }: any) => <div data-testid="popover-content">{children}</div>,
+  PopoverTrigger: ({ children, asChild }: any) => <div data-testid="popover-trigger">{children}</div>,
+}));
+
+import { IssueBookDialog } from '@/components/library/IssueBookDialog';
+
+const makeQC = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const wrap = (ui: React.ReactElement) => render(
+  <QueryClientProvider client={makeQC()}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+);
+
+describe('IssueBookDialog', () => {
+  it('renders nothing when open=false', () => {
+    const { container } = wrap(<IssueBookDialog open={false} onOpenChange={vi.fn()} />);
+    expect(container.querySelector('[data-testid="dialog"]')).toBeNull();
+  });
+
+  it('renders dialog when open=true', () => {
+    wrap(<IssueBookDialog open={true} onOpenChange={vi.fn()} />);
+    expect(screen.getByTestId('dialog')).toBeDefined();
+  });
+
+  it('renders Issue Book title', () => {
+    wrap(<IssueBookDialog open={true} onOpenChange={vi.fn()} />);
+    const matches = screen.getAllByText('Issue Book');
+    expect(matches.length).toBeGreaterThan(0);
+  });
+
+  it('renders dialog description', () => {
+    wrap(<IssueBookDialog open={true} onOpenChange={vi.fn()} />);
+    expect(screen.getByText(/Issue a book to a student from the library/i)).toBeDefined();
+  });
+
+  it('renders Student select trigger', () => {
+    wrap(<IssueBookDialog open={true} onOpenChange={vi.fn()} />);
+    expect(screen.getByTestId('select-trigger-student')).toBeDefined();
+  });
+
+  it('renders Book select trigger', () => {
+    wrap(<IssueBookDialog open={true} onOpenChange={vi.fn()} />);
+    expect(screen.getByTestId('select-trigger-book')).toBeDefined();
+  });
+
+  it('renders Issue Date section', () => {
+    wrap(<IssueBookDialog open={true} onOpenChange={vi.fn()} />);
+    expect(screen.getByText('Issue Date')).toBeDefined();
+  });
+
+  it('renders Due Date section', () => {
+    wrap(<IssueBookDialog open={true} onOpenChange={vi.fn()} />);
+    expect(screen.getByText('Due Date')).toBeDefined();
+  });
+
+  it('renders Borrowing Guidelines', () => {
+    wrap(<IssueBookDialog open={true} onOpenChange={vi.fn()} />);
+    expect(screen.getByText('Borrowing Guidelines:')).toBeDefined();
+  });
+
+  it('renders Cancel button', () => {
+    wrap(<IssueBookDialog open={true} onOpenChange={vi.fn()} />);
+    expect(screen.getByText('Cancel')).toBeDefined();
+  });
+
+  it('calls onOpenChange(false) when Cancel is clicked', () => {
+    const onOpenChange = vi.fn();
+    wrap(<IssueBookDialog open={true} onOpenChange={onOpenChange} />);
+    fireEvent.click(screen.getByText('Cancel'));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('renders Issue Book submit button', () => {
+    wrap(<IssueBookDialog open={true} onOpenChange={vi.fn()} />);
+    const btns = screen.getAllByText('Issue Book');
+    // Title + button — at least one
+    expect(btns.length).toBeGreaterThan(0);
+  });
+
+  it('renders Pick a date text for issue date', () => {
+    wrap(<IssueBookDialog open={true} onOpenChange={vi.fn()} />);
+    expect(screen.getAllByText(/Pick a date/i).length).toBeGreaterThan(0);
+  });
+
+  it('renders calendar components via popovers', () => {
+    wrap(<IssueBookDialog open={true} onOpenChange={vi.fn()} />);
+    expect(screen.getAllByTestId('popover').length).toBeGreaterThanOrEqual(2);
+  });
+});

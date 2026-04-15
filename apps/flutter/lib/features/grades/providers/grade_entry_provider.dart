@@ -68,22 +68,20 @@ class GradeEntryState {
   int get filledCount => entries.where((e) => e.marksObtained != null).length;
 }
 
-class GradeEntryNotifier extends StateNotifier<GradeEntryState> {
-  final ApiClient _api;
-  final SyncQueueManager _syncQueue;
-  final bool _isOnline;
-  final String? _tenantId;
+class GradeEntryNotifier extends Notifier<GradeEntryState> {
+  late ApiClient _api;
+  late SyncQueueManager _syncQueue;
+  late bool _isOnline;
+  late String? _tenantId;
 
-  GradeEntryNotifier({
-    required ApiClient api,
-    required SyncQueueManager syncQueue,
-    required bool isOnline,
-    required String? tenantId,
-  })  : _api = api,
-        _syncQueue = syncQueue,
-        _isOnline = isOnline,
-        _tenantId = tenantId,
-        super(const GradeEntryState());
+  @override
+  GradeEntryState build() {
+    _api = ref.read(apiClientProvider);
+    _syncQueue = ref.read(syncQueueProvider);
+    _isOnline = ref.read(isOnlineProvider);
+    _tenantId = ref.read(authProvider).tenantId;
+    return const GradeEntryState();
+  }
 
   /// Load assessments for a given class.
   Future<void> loadAssessments(String classId) async {
@@ -228,19 +226,9 @@ class GradeEntryNotifier extends StateNotifier<GradeEntryState> {
 
 /// Provider for grade entry state.
 final gradeEntryProvider =
-    StateNotifierProvider.autoDispose<GradeEntryNotifier, GradeEntryState>(
-        (ref) {
-  final api = ref.read(apiClientProvider);
-  final syncQueue = ref.read(syncQueueProvider);
-  final isOnline = ref.read(isOnlineProvider);
-  final tenantId = ref.read(authProvider).tenantId;
-  return GradeEntryNotifier(
-    api: api,
-    syncQueue: syncQueue,
-    isOnline: isOnline,
-    tenantId: tenantId,
-  );
-});
+    NotifierProvider.autoDispose<GradeEntryNotifier, GradeEntryState>(
+  GradeEntryNotifier.new,
+);
 
 /// Classes provider reused from attendance -- teacher's assigned classes.
 final gradeClassesProvider =

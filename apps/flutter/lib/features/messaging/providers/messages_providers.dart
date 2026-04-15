@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/api/api_client.dart';
@@ -90,6 +91,14 @@ class ConversationMessagesController {
     _loadInitial();
     _subscribeToRealtime();
   }
+
+  /// Test-only constructor that skips async init and Supabase subscription.
+  @visibleForTesting
+  ConversationMessagesController.forTesting({
+    required MessagesRepository repo,
+    required this.conversationId,
+    required this.currentUserId,
+  }) : _repo = repo;
 
   void addListener(void Function() listener) => _listeners.add(listener);
   void removeListener(void Function() listener) => _listeners.remove(listener);

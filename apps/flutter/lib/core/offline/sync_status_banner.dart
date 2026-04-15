@@ -2,15 +2,36 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'sync_service.dart';
 
-/// Tracks whether the user has dismissed the sync failure banner.
-///
-/// Resets to false (showing) whenever the failed count changes, so the banner
-/// reappears after a new failure even if previously dismissed.
-final _bannerDismissedProvider = StateProvider<bool>((ref) => false);
+// ---------------------------------------------------------------------------
+// Notifiers for banner dismissed state and last-seen failure count
+// ---------------------------------------------------------------------------
+
+class _BannerDismissedNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void dismiss() => state = true;
+  void show() => state = false;
+}
+
+final _bannerDismissedProvider =
+    NotifierProvider<_BannerDismissedNotifier, bool>(
+  _BannerDismissedNotifier.new,
+);
+
+class _LastSeenFailedCountNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void update(int count) => state = count;
+}
 
 /// The failed count the last time the banner was shown or dismissed.
 /// Used to detect new failures and auto-un-dismiss.
-final _lastSeenFailedCountProvider = StateProvider<int>((ref) => 0);
+final _lastSeenFailedCountProvider =
+    NotifierProvider<_LastSeenFailedCountNotifier, int>(
+  _LastSeenFailedCountNotifier.new,
+);
 
 /// Production-ready banner that appears at the top of the screen when sync
 /// operations have permanently failed (exceeded max retries).
@@ -35,9 +56,10 @@ class SyncStatusBanner extends ConsumerWidget {
     // When failed count changes (new failures appeared), un-dismiss the banner
     if (syncState.failedCount != lastSeenCount && syncState.failedCount > 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        ref.read(_lastSeenFailedCountProvider.notifier).state =
-            syncState.failedCount;
-        ref.read(_bannerDismissedProvider.notifier).state = false;
+        ref.read(_lastSeenFailedCountProvider.notifier).update(
+          syncState.failedCount,
+        );
+        ref.read(_bannerDismissedProvider.notifier).show();
       });
     }
 
@@ -50,7 +72,7 @@ class SyncStatusBanner extends ConsumerWidget {
             failedCount: syncState.failedCount,
             onRetry: () => _retrySyncOperations(ref),
             onDismiss: () {
-              ref.read(_bannerDismissedProvider.notifier).state = true;
+              ref.read(_bannerDismissedProvider.notifier).dismiss();
             },
           ),
         Expanded(child: child),
@@ -120,7 +142,10 @@ class _SyncFailureBanner extends StatelessWidget {
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                child: const Text('Retry', style: TextStyle(fontWeight: FontWeight.bold)),
+                child: const Text(
+                  'Retry',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
               ),
               const SizedBox(width: 4),
               IconButton(

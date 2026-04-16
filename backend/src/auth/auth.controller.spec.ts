@@ -1,13 +1,17 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException, BadRequestException } from '@nestjs/common';
 import { AuthController } from './auth.controller';
+import { AuthDevController } from './auth-dev.controller';
+import { AuthIdentityController } from './auth-identity.controller';
+import { AuthUsernameController } from './auth-username.controller';
+import { AuthImpersonationController } from './auth-impersonation.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecurityService } from '../security/security.service';
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
 
 describe('AuthController', () => {
-  let controller: AuthController;
+  let controller: any;
   let mockPrisma: Record<string, jest.Mock>;
 
   const createMockPrisma = () => ({
@@ -26,7 +30,7 @@ describe('AuthController', () => {
     mockPrisma = createMockPrisma() as any;
 
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [AuthController],
+      controllers: [AuthController, AuthDevController, AuthIdentityController, AuthUsernameController, AuthImpersonationController],
       providers: [
         { provide: PrismaService, useValue: mockPrisma },
         { provide: SecurityService, useValue: {} },
@@ -38,7 +42,25 @@ describe('AuthController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<AuthController>(AuthController);
+    const subControllers = [
+      module.get(AuthController),
+      module.get(AuthDevController),
+      module.get(AuthIdentityController),
+      module.get(AuthUsernameController),
+      module.get(AuthImpersonationController),
+    ];
+    controller = {};
+    for (const ctrl of subControllers) {
+      let proto = Object.getPrototypeOf(ctrl);
+      while (proto && proto !== Object.prototype) {
+        for (const key of Object.getOwnPropertyNames(proto)) {
+          if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function' && !(key in controller)) {
+            controller[key] = (ctrl as any)[key].bind(ctrl);
+          }
+        }
+        proto = Object.getPrototypeOf(proto);
+      }
+    }
   });
 
   afterEach(() => {

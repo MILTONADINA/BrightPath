@@ -1,5 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { InstitutionController } from './institution.controller';
+import { InstitutionPrePrimaryController } from './institution-pre-primary.controller';
+import { InstitutionPrePrimaryLogsController } from './institution-pre-primary-logs.controller';
+import { InstitutionPrimaryController } from './institution-primary.controller';
+import { InstitutionJssController } from './institution-jss.controller';
+import { InstitutionJssClubsController } from './institution-jss-clubs.controller';
+import { InstitutionSecondaryController } from './institution-secondary.controller';
+import { InstitutionSecondaryUniController } from './institution-secondary-uni.controller';
 import { PrePrimaryService } from './services/pre-primary.service';
 import { PrimaryService } from './services/primary.service';
 import { JssService } from './services/jss.service';
@@ -9,7 +16,8 @@ import { RolesGuard } from '../auth/roles.guard';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 
 describe('InstitutionController', () => {
-  let controller: InstitutionController;
+  // controller is a merged proxy of all sub-controllers for backward-compatible tests
+  let controller: any;
 
   const mockPrePrimaryService = {
     findAll: jest.fn(),
@@ -83,7 +91,16 @@ describe('InstitutionController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [InstitutionController],
+      controllers: [
+        InstitutionController,
+        InstitutionPrePrimaryController,
+        InstitutionPrePrimaryLogsController,
+        InstitutionPrimaryController,
+        InstitutionJssController,
+        InstitutionJssClubsController,
+        InstitutionSecondaryController,
+        InstitutionSecondaryUniController,
+      ],
       providers: [
         { provide: PrePrimaryService, useValue: mockPrePrimaryService },
         { provide: PrimaryService, useValue: mockPrimaryService },
@@ -97,7 +114,28 @@ describe('InstitutionController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<InstitutionController>(InstitutionController);
+    // Build a proxy merging all sub-controller methods so existing tests work unchanged
+    const subControllers = [
+      module.get(InstitutionPrePrimaryController),
+      module.get(InstitutionPrePrimaryLogsController),
+      module.get(InstitutionPrimaryController),
+      module.get(InstitutionJssController),
+      module.get(InstitutionJssClubsController),
+      module.get(InstitutionSecondaryController),
+      module.get(InstitutionSecondaryUniController),
+    ];
+    controller = {};
+    for (const ctrl of subControllers) {
+      let proto = Object.getPrototypeOf(ctrl);
+      while (proto && proto !== Object.prototype) {
+        for (const key of Object.getOwnPropertyNames(proto)) {
+          if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
+            controller[key] = (ctrl as any)[key].bind(ctrl);
+          }
+        }
+        proto = Object.getPrototypeOf(proto);
+      }
+    }
   });
 
   afterEach(() => {

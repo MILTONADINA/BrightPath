@@ -1,5 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ReconciliationService } from './reconciliation.service';
+import { ReconciliationMatchingService } from './reconciliation-matching.service';
+import { ReconciliationCreditService } from './reconciliation-credit.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('ReconciliationService', () => {
@@ -25,6 +27,8 @@ describe('ReconciliationService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ReconciliationService,
+        ReconciliationMatchingService,
+        ReconciliationCreditService,
         { provide: PrismaService, useValue: mockPrismaService },
       ],
     }).compile();

@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { DisciplinaryService } from './disciplinary.service';
+import { DisciplinaryIncidentsService } from './disciplinary-incidents.service';
+import { DisciplinaryHearingsService } from './disciplinary-hearings.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('DisciplinaryService', () => {
@@ -49,6 +51,8 @@ describe('DisciplinaryService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         DisciplinaryService,
+        DisciplinaryIncidentsService,
+        DisciplinaryHearingsService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,

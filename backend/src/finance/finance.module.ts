@@ -2,10 +2,14 @@ import { Module } from '@nestjs/common';
 import { FeeStructuresService } from './fee-structures.service';
 import { InvoicesService } from './invoices.service';
 import { PaymentsService } from './payments.service';
+import { PaymentsQueryService } from './payments-query.service';
+import { PaymentsPlansService } from './payments-plans.service';
 import { FinanceController } from '../finance.controller';
 import { BillingController } from './billing.controller';
 
 import { ReconciliationService } from './reconciliation.service';
+import { ReconciliationMatchingService } from './reconciliation-matching.service';
+import { ReconciliationCreditService } from './reconciliation-credit.service';
 import { RefundsService } from './refunds.service';
 import { PaymentCleanupService } from './payment-cleanup.service';
 
@@ -15,7 +19,11 @@ import { PaymentCleanupService } from './payment-cleanup.service';
     FeeStructuresService,
     InvoicesService,
     PaymentsService,
+    PaymentsQueryService,
+    PaymentsPlansService,
     ReconciliationService,
+    ReconciliationMatchingService,
+    ReconciliationCreditService,
     RefundsService,
     PaymentCleanupService,
   ],

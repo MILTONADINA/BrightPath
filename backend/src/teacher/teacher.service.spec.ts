@@ -1,6 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { TeacherService } from './teacher.service';
+import { TeacherClassesService } from './teacher-classes.service';
+import { TeacherAssessmentsService } from './teacher-assessments.service';
+import { TeacherParentsService } from './teacher-parents.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('TeacherService', () => {
@@ -55,6 +58,9 @@ describe('TeacherService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         TeacherService,
+        TeacherClassesService,
+        TeacherAssessmentsService,
+        TeacherParentsService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,
@@ -921,10 +927,8 @@ describe('TeacherService', () => {
 
   describe('getGradeStatus', () => {
     it('should return graded vs total', async () => {
-      service['prisma'] = {
-        student_enrollments: { count: jest.fn().mockResolvedValue(30) },
-        grades: { count: jest.fn().mockResolvedValue(25) },
-      };
+      mockPrismaService.student_enrollments.count.mockResolvedValue(30);
+      mockPrismaService.grades.count.mockResolvedValue(25);
       const result = await service.getGradeStatus('c1', 's1', 't1');
       expect(result).toEqual({ graded: 25, total: 30 });
     });
@@ -932,36 +936,39 @@ describe('TeacherService', () => {
 
   describe('getClassStudentCount', () => {
     it('should return enrollment count', async () => {
-      service['prisma'] = {
-        student_enrollments: { count: jest.fn().mockResolvedValue(28) },
-      };
+      mockPrismaService.student_enrollments.count.mockResolvedValue(28);
       const result = await service.getClassStudentCount('c1', 't1');
       expect(result).toBe(28);
     });
   });
 
 
-  // ── Coverage: getAllParents (lines 651-666) ──
+  // ── Coverage: getAllParents ──
   describe('getAllParents', () => {
     it('should aggregate parents from all classes', async () => {
-      jest.spyOn(service, 'getMyClasses').mockResolvedValue([
-        { class_id: 'c1', class_name: 'Class 1', section_name: 'A', student_count: 5 },
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
+        { class_section_id: 'c1', subject_id: 's1', class_sections: { id: 'c1', name: 'C1', grade_levels: null, _count: { student_enrollments: 5 } }, subjects: { id: 's1', name: 'Math' } },
       ]);
-      jest.spyOn(service, 'getClassParents').mockResolvedValue([
-        { id: 'g1', user_id: 'u1', full_name: 'Parent 1', email: 'p1@test.com', phone: '123' },
-        { id: 'g2', user_id: 'u2', full_name: 'Parent 2', email: 'p2@test.com', phone: '456' },
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([
+        { student_id: 'stu1' }, { student_id: 'stu2' },
+      ]);
+      mockPrismaService.student_guardians.findMany.mockResolvedValue([
+        { student_id: 'stu1', guardians: { id: 'g1', user_id: 'u1', first_name: 'Parent', last_name: '1', email: 'p1@t.com', phone_primary: '123' } },
+        { student_id: 'stu2', guardians: { id: 'g2', user_id: 'u2', first_name: 'Parent', last_name: '2', email: 'p2@t.com', phone_primary: '456' } },
       ]);
       const result = await service.getAllParents('user-1', 'tenant-1');
       expect(result).toHaveLength(2);
     });
 
     it('should deduplicate parents across classes', async () => {
-      jest.spyOn(service, 'getMyClasses').mockResolvedValue([
-        { class_id: 'c1', class_name: 'C1', section_name: 'A', student_count: 5 },
-        { class_id: 'c2', class_name: 'C2', section_name: 'B', student_count: 5 },
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
+        { class_section_id: 'c1', subject_id: 's1', class_sections: { id: 'c1', name: 'C1', grade_levels: null, _count: { student_enrollments: 5 } }, subjects: { id: 's1', name: 'Math' } },
       ]);
-      jest.spyOn(service, 'getClassParents').mockResolvedValue([
-        { id: 'g1', user_id: 'u1', full_name: 'Parent 1', email: 'p@t.com', phone: '123' },
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([{ student_id: 'stu1' }]);
+      mockPrismaService.student_guardians.findMany.mockResolvedValue([
+        { student_id: 'stu1', guardians: { id: 'g1', user_id: 'u1', first_name: 'Parent', last_name: '1', email: 'p@t.com', phone_primary: '123' } },
       ]);
       const result = await service.getAllParents('user-1', 'tenant-1');
       expect(result).toHaveLength(1);

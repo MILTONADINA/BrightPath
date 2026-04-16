@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { RealTimeMessagesController } from './messages.controller';
+import { MessagesConversationsController } from './messages-conversations.controller';
 import { MessagesService } from './messages.service';
 import { MessagesConversationsService } from './messages-conversations.service';
 import { MessagesReadService } from './messages-read.service';
@@ -8,7 +9,7 @@ import { NotificationModule } from '../notifications/notification.module';
 
 @Module({
   imports: [PrismaModule, NotificationModule],
-  controllers: [RealTimeMessagesController],
+  controllers: [RealTimeMessagesController, MessagesConversationsController],
   providers: [MessagesService, MessagesConversationsService, MessagesReadService],
   exports: [MessagesService],
 })

@@ -1,11 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { HodController } from './hod.controller';
+import { HodDelegationsController } from './hod-delegations.controller';
 import { HodService } from './hod.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('HodController', () => {
   let controller: HodController;
+  let delegationsController: HodDelegationsController;
 
   const mockHodService = {
     findHodDepartment: jest.fn(),
@@ -30,7 +32,7 @@ describe('HodController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [HodController],
+      controllers: [HodController, HodDelegationsController],
       providers: [
         { provide: HodService, useValue: mockHodService },
       ],
@@ -42,6 +44,7 @@ describe('HodController', () => {
       .compile();
 
     controller = module.get<HodController>(HodController);
+    delegationsController = module.get<HodDelegationsController>(HodDelegationsController);
   });
 
   afterEach(() => {
@@ -119,12 +122,12 @@ describe('HodController', () => {
     });
   });
 
-  // ========== DELEGATIONS ==========
+  // ========== DELEGATIONS — now in HodDelegationsController ==========
 
   describe('findDelegations', () => {
     it('should list all delegations', () => {
       mockHodService.findDelegations.mockReturnValue([]);
-      const result = controller.findDelegations('d-1', mockReq);
+      const result = delegationsController.findDelegations('d-1', mockReq);
       expect(result).toEqual([]);
       expect(mockHodService.findDelegations).toHaveBeenCalledWith('d-1', 'tenant-1');
     });
@@ -133,7 +136,7 @@ describe('HodController', () => {
   describe('findActiveDelegations', () => {
     it('should list active delegations only', () => {
       mockHodService.findActiveDelegations.mockReturnValue([{ id: 'del-1', is_active: true }]);
-      const result = controller.findActiveDelegations('d-1', mockReq);
+      const result = delegationsController.findActiveDelegations('d-1', mockReq);
       expect(result).toHaveLength(1);
       expect(mockHodService.findActiveDelegations).toHaveBeenCalledWith('d-1', 'tenant-1');
     });
@@ -149,7 +152,7 @@ describe('HodController', () => {
         reason: 'Leave',
       };
       mockHodService.createDelegation.mockReturnValue({ id: 'delegation-1' });
-      const result = controller.createDelegation('d-1', dto as any, mockReq);
+      const result = delegationsController.createDelegation('d-1', dto as any, mockReq);
       expect(result).toEqual({ id: 'delegation-1' });
       expect(mockHodService.createDelegation).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -167,7 +170,7 @@ describe('HodController', () => {
     it('should handle undefined start_date and end_date', () => {
       const dto = { delegate_id: 'del-staff-1', permission_scope: ['grades'] };
       mockHodService.createDelegation.mockReturnValue({ id: 'delegation-2' });
-      controller.createDelegation('d-1', dto as any, mockReq);
+      delegationsController.createDelegation('d-1', dto as any, mockReq);
       expect(mockHodService.createDelegation).toHaveBeenCalledWith(
         expect.objectContaining({
           start_date: undefined,
@@ -180,18 +183,18 @@ describe('HodController', () => {
   describe('revokeDelegation', () => {
     it('should revoke a delegation', () => {
       mockHodService.revokeDelegation.mockReturnValue({ revoked: true });
-      const result = controller.revokeDelegation('del-1', mockReq);
+      const result = delegationsController.revokeDelegation('del-1', mockReq);
       expect(result).toEqual({ revoked: true });
       expect(mockHodService.revokeDelegation).toHaveBeenCalledWith('del-1', 'tenant-1');
     });
   });
 
-  // ========== GRADES ==========
+  // ========== GRADES — now in HodDelegationsController ==========
 
   describe('findPendingGrades', () => {
     it('should find pending grades for department', () => {
       mockHodService.findPendingGrades.mockReturnValue([{ id: 'g-1' }]);
-      const result = controller.findPendingGrades('d-1', mockReq);
+      const result = delegationsController.findPendingGrades('d-1', mockReq);
       expect(result).toEqual([{ id: 'g-1' }]);
       expect(mockHodService.findPendingGrades).toHaveBeenCalledWith('d-1', 'tenant-1');
     });
@@ -201,18 +204,18 @@ describe('HodController', () => {
     it('should verify grades with gradeIds and verifierId', () => {
       const dto = { gradeIds: ['g-1', 'g-2'] };
       mockHodService.verifyGrades.mockReturnValue({ verified: 2 });
-      const result = controller.verifyGrades(dto as any, mockReq);
+      const result = delegationsController.verifyGrades(dto as any, mockReq);
       expect(result).toEqual({ verified: 2 });
       expect(mockHodService.verifyGrades).toHaveBeenCalledWith(['g-1', 'g-2'], 'staff-1', 'tenant-1');
     });
   });
 
-  // ========== ANNOUNCEMENTS ==========
+  // ========== ANNOUNCEMENTS — now in HodDelegationsController ==========
 
   describe('findAnnouncements', () => {
     it('should list department announcements', () => {
       mockHodService.findDepartmentAnnouncements.mockReturnValue([]);
-      const result = controller.findAnnouncements(mockReq);
+      const result = delegationsController.findAnnouncements(mockReq);
       expect(result).toEqual([]);
       expect(mockHodService.findDepartmentAnnouncements).toHaveBeenCalledWith('staff-1', 'tenant-1');
     });
@@ -226,7 +229,7 @@ describe('HodController', () => {
         target_audience: 'all_staff',
       };
       mockHodService.createAnnouncement.mockReturnValue({ id: 'ann-1' });
-      const result = controller.createAnnouncement(dto as any, mockReq);
+      const result = delegationsController.createAnnouncement(dto as any, mockReq);
       expect(result).toEqual({ id: 'ann-1' });
       expect(mockHodService.createAnnouncement).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -245,77 +248,76 @@ describe('HodController', () => {
   // BRANCH COVERAGE — null/undefined tenant_id and sub (?? '' falsy paths)
   // =========================================================================
   const noTenantReq = () => ({ user: {} }) as any;
-  const getSvc = () => controller['hodService'] as any;
 
   describe('branch: findMyDepartment with no tenant_id/sub', () => {
     it('should fall back to empty strings', async () => {
-      getSvc().findHodDepartment = jest.fn().mockResolvedValue(null);
+      mockHodService.findHodDepartment.mockResolvedValue(null);
       await controller.findMyDepartment(noTenantReq());
-      expect(getSvc().findHodDepartment).toHaveBeenCalledWith('', '');
+      expect(mockHodService.findHodDepartment).toHaveBeenCalledWith('', '');
     });
   });
 
   describe('branch: findDepartment with no tenant_id', () => {
     it('should fall back to empty string', async () => {
-      getSvc().findDepartmentById = jest.fn().mockResolvedValue(null);
+      mockHodService.findDepartmentById.mockResolvedValue(null);
       await controller.findDepartment('d1', noTenantReq());
-      expect(getSvc().findDepartmentById).toHaveBeenCalledWith('d1', '');
+      expect(mockHodService.findDepartmentById).toHaveBeenCalledWith('d1', '');
     });
   });
 
   describe('branch: getStats with no tenant_id', () => {
     it('should fall back to empty string', async () => {
-      getSvc().getStats = jest.fn().mockResolvedValue({});
+      mockHodService.getStats.mockResolvedValue({});
       await controller.getStats('d1', noTenantReq());
-      expect(getSvc().getStats).toHaveBeenCalledWith('d1', '');
+      expect(mockHodService.getStats).toHaveBeenCalledWith('d1', '');
     });
   });
 
   describe('branch: findDepartmentStaff with no tenant_id', () => {
     it('should fall back to empty string', async () => {
-      getSvc().findDepartmentStaff = jest.fn().mockResolvedValue([]);
+      mockHodService.findDepartmentStaff.mockResolvedValue([]);
       await controller.findDepartmentStaff('d1', noTenantReq());
-      expect(getSvc().findDepartmentStaff).toHaveBeenCalledWith('d1', '');
+      expect(mockHodService.findDepartmentStaff).toHaveBeenCalledWith('d1', '');
     });
   });
 
   describe('branch: countDepartmentStaff with no tenant_id', () => {
     it('should fall back to empty string', async () => {
-      getSvc().countDepartmentStaff = jest.fn().mockResolvedValue(0);
+      mockHodService.countDepartmentStaff.mockResolvedValue(0);
       await controller.countDepartmentStaff('d1', noTenantReq());
-      expect(getSvc().countDepartmentStaff).toHaveBeenCalledWith('d1', '');
+      expect(mockHodService.countDepartmentStaff).toHaveBeenCalledWith('d1', '');
     });
   });
 
   describe('branch: findDepartmentSubjects with no tenant_id', () => {
     it('should fall back to empty string', async () => {
-      getSvc().findDepartmentSubjects = jest.fn().mockResolvedValue([]);
+      mockHodService.findDepartmentSubjects.mockResolvedValue([]);
       await controller.findDepartmentSubjects('d1', noTenantReq());
-      expect(getSvc().findDepartmentSubjects).toHaveBeenCalledWith('d1', '');
+      expect(mockHodService.findDepartmentSubjects).toHaveBeenCalledWith('d1', '');
     });
   });
 
   describe('branch: findDelegations with no tenant_id', () => {
     it('should fall back to empty string', async () => {
-      getSvc().findDelegations = jest.fn().mockResolvedValue([]);
-      await controller.findDelegations('d1', noTenantReq());
-      expect(getSvc().findDelegations).toHaveBeenCalledWith('d1', '');
+      mockHodService.findDelegations.mockResolvedValue([]);
+      await delegationsController.findDelegations('d1', noTenantReq());
+      expect(mockHodService.findDelegations).toHaveBeenCalledWith('d1', '');
     });
   });
 
   describe('branch: findActiveDelegations with no tenant_id', () => {
     it('should fall back to empty string', async () => {
-      getSvc().findActiveDelegations = jest.fn().mockResolvedValue([]);
-      await controller.findActiveDelegations('d1', noTenantReq());
-      expect(getSvc().findActiveDelegations).toHaveBeenCalledWith('d1', '');
+      mockHodService.findActiveDelegations.mockResolvedValue([]);
+      await delegationsController.findActiveDelegations('d1', noTenantReq());
+      expect(mockHodService.findActiveDelegations).toHaveBeenCalledWith('d1', '');
     });
   });
 
   describe('branch: createDelegation with no tenant_id/sub', () => {
     it('should fall back to empty strings', async () => {
-      getSvc().createDelegation = jest.fn().mockResolvedValue({});
-      await controller.createDelegation('d1', { delegate_id: 'del1', permission_scope: ['read'] } as any, noTenantReq());
-      expect(getSvc().createDelegation).toHaveBeenCalledWith(expect.objectContaining({
+      mockHodService.createDelegation.mockResolvedValue({});
+      await delegationsController.createDelegation('d1', { delegate_id: 'del1', permission_scope: ['read'] } as any, noTenantReq());
+      expect(mockHodService.createDelegation).toHaveBeenCalledWith(expect.objectContaining({
         tenant_id: '',
         delegator_id: '',
         department_id: 'd1',
@@ -325,16 +327,16 @@ describe('HodController', () => {
 
   describe('branch: createDelegation with date strings', () => {
     it('should convert date strings to Date objects', async () => {
-      getSvc().createDelegation = jest.fn().mockResolvedValue({});
+      mockHodService.createDelegation.mockResolvedValue({});
       const req = { user: { tenant_id: 't1', sub: 'u1' } } as any;
-      await controller.createDelegation('d1', {
+      await delegationsController.createDelegation('d1', {
         delegate_id: 'del1',
         permission_scope: ['read'],
         start_date: '2024-01-01',
         end_date: '2024-12-31',
         reason: 'leave',
       } as any, req);
-      expect(getSvc().createDelegation).toHaveBeenCalledWith(expect.objectContaining({
+      expect(mockHodService.createDelegation).toHaveBeenCalledWith(expect.objectContaining({
         start_date: expect.any(Date),
         end_date: expect.any(Date),
       }));
@@ -343,41 +345,41 @@ describe('HodController', () => {
 
   describe('branch: revokeDelegation with no tenant_id', () => {
     it('should fall back to empty string', async () => {
-      getSvc().revokeDelegation = jest.fn().mockResolvedValue({});
-      await controller.revokeDelegation('del1', noTenantReq());
-      expect(getSvc().revokeDelegation).toHaveBeenCalledWith('del1', '');
+      mockHodService.revokeDelegation.mockResolvedValue({});
+      await delegationsController.revokeDelegation('del1', noTenantReq());
+      expect(mockHodService.revokeDelegation).toHaveBeenCalledWith('del1', '');
     });
   });
 
   describe('branch: findPendingGrades with no tenant_id', () => {
     it('should fall back to empty string', async () => {
-      getSvc().findPendingGrades = jest.fn().mockResolvedValue([]);
-      await controller.findPendingGrades('d1', noTenantReq());
-      expect(getSvc().findPendingGrades).toHaveBeenCalledWith('d1', '');
+      mockHodService.findPendingGrades.mockResolvedValue([]);
+      await delegationsController.findPendingGrades('d1', noTenantReq());
+      expect(mockHodService.findPendingGrades).toHaveBeenCalledWith('d1', '');
     });
   });
 
   describe('branch: verifyGrades with no tenant_id/sub', () => {
     it('should fall back to empty strings', async () => {
-      getSvc().verifyGrades = jest.fn().mockResolvedValue({});
-      await controller.verifyGrades({ gradeIds: ['g1'] } as any, noTenantReq());
-      expect(getSvc().verifyGrades).toHaveBeenCalledWith(['g1'], '', '');
+      mockHodService.verifyGrades.mockResolvedValue({});
+      await delegationsController.verifyGrades({ gradeIds: ['g1'] } as any, noTenantReq());
+      expect(mockHodService.verifyGrades).toHaveBeenCalledWith(['g1'], '', '');
     });
   });
 
   describe('branch: findAnnouncements with no tenant_id/sub', () => {
     it('should fall back to empty strings', async () => {
-      getSvc().findDepartmentAnnouncements = jest.fn().mockResolvedValue([]);
-      await controller.findAnnouncements(noTenantReq());
-      expect(getSvc().findDepartmentAnnouncements).toHaveBeenCalledWith('', '');
+      mockHodService.findDepartmentAnnouncements.mockResolvedValue([]);
+      await delegationsController.findAnnouncements(noTenantReq());
+      expect(mockHodService.findDepartmentAnnouncements).toHaveBeenCalledWith('', '');
     });
   });
 
   describe('branch: createAnnouncement with no tenant_id/sub', () => {
     it('should fall back to empty strings', async () => {
-      getSvc().createAnnouncement = jest.fn().mockResolvedValue({});
-      await controller.createAnnouncement({ title: 'T', content: 'C', target_audience: 'all' } as any, noTenantReq());
-      expect(getSvc().createAnnouncement).toHaveBeenCalledWith(expect.objectContaining({
+      mockHodService.createAnnouncement.mockResolvedValue({});
+      await delegationsController.createAnnouncement({ title: 'T', content: 'C', target_audience: 'all' } as any, noTenantReq());
+      expect(mockHodService.createAnnouncement).toHaveBeenCalledWith(expect.objectContaining({
         tenant_id: '',
         author_id: '',
       }));
@@ -392,90 +394,90 @@ describe('HodController', () => {
     const reqNoUser = () => ({}) as any;
 
     it('findMyDepartment with undefined req.user', () => {
-      getSvc().findHodDepartment = jest.fn().mockResolvedValue({});
+      mockHodService.findHodDepartment.mockResolvedValue({});
       controller.findMyDepartment(reqNoUser());
-      expect(getSvc().findHodDepartment).toHaveBeenCalledWith('', '');
+      expect(mockHodService.findHodDepartment).toHaveBeenCalledWith('', '');
     });
 
     it('findDepartment with undefined req.user', () => {
-      getSvc().findDepartmentById = jest.fn().mockResolvedValue({});
+      mockHodService.findDepartmentById.mockResolvedValue({});
       controller.findDepartment('d1', reqNoUser());
-      expect(getSvc().findDepartmentById).toHaveBeenCalledWith('d1', '');
+      expect(mockHodService.findDepartmentById).toHaveBeenCalledWith('d1', '');
     });
 
     it('getStats with undefined req.user', () => {
-      getSvc().getStats = jest.fn().mockResolvedValue({});
+      mockHodService.getStats.mockResolvedValue({});
       controller.getStats('d1', reqNoUser());
-      expect(getSvc().getStats).toHaveBeenCalledWith('d1', '');
+      expect(mockHodService.getStats).toHaveBeenCalledWith('d1', '');
     });
 
     it('findDepartmentStaff with undefined req.user', () => {
-      getSvc().findDepartmentStaff = jest.fn().mockResolvedValue([]);
+      mockHodService.findDepartmentStaff.mockResolvedValue([]);
       controller.findDepartmentStaff('d1', reqNoUser());
-      expect(getSvc().findDepartmentStaff).toHaveBeenCalledWith('d1', '');
+      expect(mockHodService.findDepartmentStaff).toHaveBeenCalledWith('d1', '');
     });
 
     it('countDepartmentStaff with undefined req.user', () => {
-      getSvc().countDepartmentStaff = jest.fn().mockResolvedValue(0);
+      mockHodService.countDepartmentStaff.mockResolvedValue(0);
       controller.countDepartmentStaff('d1', reqNoUser());
-      expect(getSvc().countDepartmentStaff).toHaveBeenCalledWith('d1', '');
+      expect(mockHodService.countDepartmentStaff).toHaveBeenCalledWith('d1', '');
     });
 
     it('findDepartmentSubjects with undefined req.user', () => {
-      getSvc().findDepartmentSubjects = jest.fn().mockResolvedValue([]);
+      mockHodService.findDepartmentSubjects.mockResolvedValue([]);
       controller.findDepartmentSubjects('d1', reqNoUser());
-      expect(getSvc().findDepartmentSubjects).toHaveBeenCalledWith('d1', '');
+      expect(mockHodService.findDepartmentSubjects).toHaveBeenCalledWith('d1', '');
     });
 
     it('findDelegations with undefined req.user', () => {
-      getSvc().findDelegations = jest.fn().mockResolvedValue([]);
-      controller.findDelegations('d1', reqNoUser());
-      expect(getSvc().findDelegations).toHaveBeenCalledWith('d1', '');
+      mockHodService.findDelegations.mockResolvedValue([]);
+      delegationsController.findDelegations('d1', reqNoUser());
+      expect(mockHodService.findDelegations).toHaveBeenCalledWith('d1', '');
     });
 
     it('findActiveDelegations with undefined req.user', () => {
-      getSvc().findActiveDelegations = jest.fn().mockResolvedValue([]);
-      controller.findActiveDelegations('d1', reqNoUser());
-      expect(getSvc().findActiveDelegations).toHaveBeenCalledWith('d1', '');
+      mockHodService.findActiveDelegations.mockResolvedValue([]);
+      delegationsController.findActiveDelegations('d1', reqNoUser());
+      expect(mockHodService.findActiveDelegations).toHaveBeenCalledWith('d1', '');
     });
 
     it('createDelegation with undefined req.user', () => {
-      getSvc().createDelegation = jest.fn().mockResolvedValue({});
-      controller.createDelegation('d1', { delegate_id: 'del1', permission_scope: ['read'] } as any, reqNoUser());
-      expect(getSvc().createDelegation).toHaveBeenCalledWith(expect.objectContaining({
+      mockHodService.createDelegation.mockResolvedValue({});
+      delegationsController.createDelegation('d1', { delegate_id: 'del1', permission_scope: ['read'] } as any, reqNoUser());
+      expect(mockHodService.createDelegation).toHaveBeenCalledWith(expect.objectContaining({
         tenant_id: '',
         delegator_id: '',
       }));
     });
 
     it('revokeDelegation with undefined req.user', () => {
-      getSvc().revokeDelegation = jest.fn().mockResolvedValue({});
-      controller.revokeDelegation('del1', reqNoUser());
-      expect(getSvc().revokeDelegation).toHaveBeenCalledWith('del1', '');
+      mockHodService.revokeDelegation.mockResolvedValue({});
+      delegationsController.revokeDelegation('del1', reqNoUser());
+      expect(mockHodService.revokeDelegation).toHaveBeenCalledWith('del1', '');
     });
 
     it('findPendingGrades with undefined req.user', () => {
-      getSvc().findPendingGrades = jest.fn().mockResolvedValue([]);
-      controller.findPendingGrades('d1', reqNoUser());
-      expect(getSvc().findPendingGrades).toHaveBeenCalledWith('d1', '');
+      mockHodService.findPendingGrades.mockResolvedValue([]);
+      delegationsController.findPendingGrades('d1', reqNoUser());
+      expect(mockHodService.findPendingGrades).toHaveBeenCalledWith('d1', '');
     });
 
     it('verifyGrades with undefined req.user', () => {
-      getSvc().verifyGrades = jest.fn().mockResolvedValue({});
-      controller.verifyGrades({ gradeIds: ['g1'] } as any, reqNoUser());
-      expect(getSvc().verifyGrades).toHaveBeenCalledWith(['g1'], '', '');
+      mockHodService.verifyGrades.mockResolvedValue({});
+      delegationsController.verifyGrades({ gradeIds: ['g1'] } as any, reqNoUser());
+      expect(mockHodService.verifyGrades).toHaveBeenCalledWith(['g1'], '', '');
     });
 
     it('findAnnouncements with undefined req.user', () => {
-      getSvc().findDepartmentAnnouncements = jest.fn().mockResolvedValue([]);
-      controller.findAnnouncements(reqNoUser());
-      expect(getSvc().findDepartmentAnnouncements).toHaveBeenCalledWith('', '');
+      mockHodService.findDepartmentAnnouncements.mockResolvedValue([]);
+      delegationsController.findAnnouncements(reqNoUser());
+      expect(mockHodService.findDepartmentAnnouncements).toHaveBeenCalledWith('', '');
     });
 
     it('createAnnouncement with undefined req.user', () => {
-      getSvc().createAnnouncement = jest.fn().mockResolvedValue({});
-      controller.createAnnouncement({ title: 'T', content: 'C', target_audience: 'all' } as any, reqNoUser());
-      expect(getSvc().createAnnouncement).toHaveBeenCalledWith(expect.objectContaining({
+      mockHodService.createAnnouncement.mockResolvedValue({});
+      delegationsController.createAnnouncement({ title: 'T', content: 'C', target_audience: 'all' } as any, reqNoUser());
+      expect(mockHodService.createAnnouncement).toHaveBeenCalledWith(expect.objectContaining({
         tenant_id: '',
         author_id: '',
       }));
@@ -487,15 +489,15 @@ describe('HodController', () => {
   // =========================================================================
   describe('branch coverage — createDelegation date ternaries', () => {
     it('should parse start_date and end_date when provided', () => {
-      getSvc().createDelegation = jest.fn().mockResolvedValue({});
-      controller.createDelegation('d1', {
+      mockHodService.createDelegation.mockResolvedValue({});
+      delegationsController.createDelegation('d1', {
         delegate_id: 'del1',
         permission_scope: ['read'],
         start_date: '2024-01-01',
         end_date: '2024-12-31',
         reason: 'leave',
       } as any, mockReq);
-      expect(getSvc().createDelegation).toHaveBeenCalledWith(expect.objectContaining({
+      expect(mockHodService.createDelegation).toHaveBeenCalledWith(expect.objectContaining({
         start_date: expect.any(Date),
         end_date: expect.any(Date),
         reason: 'leave',
@@ -503,12 +505,12 @@ describe('HodController', () => {
     });
 
     it('should pass undefined dates when not provided', () => {
-      getSvc().createDelegation = jest.fn().mockResolvedValue({});
-      controller.createDelegation('d1', {
+      mockHodService.createDelegation.mockResolvedValue({});
+      delegationsController.createDelegation('d1', {
         delegate_id: 'del1',
         permission_scope: ['read'],
       } as any, mockReq);
-      expect(getSvc().createDelegation).toHaveBeenCalledWith(expect.objectContaining({
+      expect(mockHodService.createDelegation).toHaveBeenCalledWith(expect.objectContaining({
         start_date: undefined,
         end_date: undefined,
       }));
@@ -517,117 +519,117 @@ describe('HodController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('findMyDepartment — user absent', async () => {
-      try { await Promise.resolve(controller.findMyDepartment(({ } as any))); } catch (_) {}
-    });
+  it('findMyDepartment — user absent', async () => {
+    try { await Promise.resolve(controller.findMyDepartment(({} as any))); } catch (_) {}
+  });
 
-    it('findMyDepartment — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findMyDepartment(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('findMyDepartment — falsy tenant/sub', async () => {
+    try { await Promise.resolve(controller.findMyDepartment(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('findDepartment — user absent', async () => {
-      try { await Promise.resolve(controller.findDepartment('param1', ({ } as any))); } catch (_) {}
-    });
+  it('findDepartment — user absent', async () => {
+    try { await Promise.resolve(controller.findDepartment('param1', ({} as any))); } catch (_) {}
+  });
 
-    it('findDepartment — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findDepartment('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('findDepartment — falsy tenant/sub', async () => {
+    try { await Promise.resolve(controller.findDepartment('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('getStats — user absent', async () => {
-      try { await Promise.resolve(controller.getStats('param1', ({ } as any))); } catch (_) {}
-    });
+  it('getStats — user absent', async () => {
+    try { await Promise.resolve(controller.getStats('param1', ({} as any))); } catch (_) {}
+  });
 
-    it('getStats — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getStats('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getStats — falsy tenant/sub', async () => {
+    try { await Promise.resolve(controller.getStats('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('findDepartmentStaff — user absent', async () => {
-      try { await Promise.resolve(controller.findDepartmentStaff('param1', ({ } as any))); } catch (_) {}
-    });
+  it('findDepartmentStaff — user absent', async () => {
+    try { await Promise.resolve(controller.findDepartmentStaff('param1', ({} as any))); } catch (_) {}
+  });
 
-    it('findDepartmentStaff — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findDepartmentStaff('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('findDepartmentStaff — falsy tenant/sub', async () => {
+    try { await Promise.resolve(controller.findDepartmentStaff('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('countDepartmentStaff — user absent', async () => {
-      try { await Promise.resolve(controller.countDepartmentStaff('param1', ({ } as any))); } catch (_) {}
-    });
+  it('countDepartmentStaff — user absent', async () => {
+    try { await Promise.resolve(controller.countDepartmentStaff('param1', ({} as any))); } catch (_) {}
+  });
 
-    it('countDepartmentStaff — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.countDepartmentStaff('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('countDepartmentStaff — falsy tenant/sub', async () => {
+    try { await Promise.resolve(controller.countDepartmentStaff('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('findDepartmentSubjects — user absent', async () => {
-      try { await Promise.resolve(controller.findDepartmentSubjects('param1', ({ } as any))); } catch (_) {}
-    });
+  it('findDepartmentSubjects — user absent', async () => {
+    try { await Promise.resolve(controller.findDepartmentSubjects('param1', ({} as any))); } catch (_) {}
+  });
 
-    it('findDepartmentSubjects — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findDepartmentSubjects('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('findDepartmentSubjects — falsy tenant/sub', async () => {
+    try { await Promise.resolve(controller.findDepartmentSubjects('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('findDelegations — user absent', async () => {
-      try { await Promise.resolve(controller.findDelegations('param1', ({ } as any))); } catch (_) {}
-    });
+  it('findDelegations — user absent', async () => {
+    try { await Promise.resolve(delegationsController.findDelegations('param1', ({} as any))); } catch (_) {}
+  });
 
-    it('findDelegations — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findDelegations('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('findDelegations — falsy tenant/sub', async () => {
+    try { await Promise.resolve(delegationsController.findDelegations('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('findActiveDelegations — user absent', async () => {
-      try { await Promise.resolve(controller.findActiveDelegations('param1', ({ } as any))); } catch (_) {}
-    });
+  it('findActiveDelegations — user absent', async () => {
+    try { await Promise.resolve(delegationsController.findActiveDelegations('param1', ({} as any))); } catch (_) {}
+  });
 
-    it('findActiveDelegations — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findActiveDelegations('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('findActiveDelegations — falsy tenant/sub', async () => {
+    try { await Promise.resolve(delegationsController.findActiveDelegations('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('createDelegation — user absent', async () => {
-      try { await Promise.resolve(controller.createDelegation('param1', {} as any, ({ } as any))); } catch (_) {}
-    });
+  it('createDelegation — user absent', async () => {
+    try { await Promise.resolve(delegationsController.createDelegation('param1', {} as any, ({} as any))); } catch (_) {}
+  });
 
-    it('createDelegation — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.createDelegation('param1', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('createDelegation — falsy tenant/sub', async () => {
+    try { await Promise.resolve(delegationsController.createDelegation('param1', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('revokeDelegation — user absent', async () => {
-      try { await Promise.resolve(controller.revokeDelegation('param1', ({ } as any))); } catch (_) {}
-    });
+  it('revokeDelegation — user absent', async () => {
+    try { await Promise.resolve(delegationsController.revokeDelegation('param1', ({} as any))); } catch (_) {}
+  });
 
-    it('revokeDelegation — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.revokeDelegation('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('revokeDelegation — falsy tenant/sub', async () => {
+    try { await Promise.resolve(delegationsController.revokeDelegation('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('findPendingGrades — user absent', async () => {
-      try { await Promise.resolve(controller.findPendingGrades('param1', ({ } as any))); } catch (_) {}
-    });
+  it('findPendingGrades — user absent', async () => {
+    try { await Promise.resolve(delegationsController.findPendingGrades('param1', ({} as any))); } catch (_) {}
+  });
 
-    it('findPendingGrades — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findPendingGrades('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('findPendingGrades — falsy tenant/sub', async () => {
+    try { await Promise.resolve(delegationsController.findPendingGrades('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('verifyGrades — user absent', async () => {
-      try { await Promise.resolve(controller.verifyGrades({} as any, ({ } as any))); } catch (_) {}
-    });
+  it('verifyGrades — user absent', async () => {
+    try { await Promise.resolve(delegationsController.verifyGrades({} as any, ({} as any))); } catch (_) {}
+  });
 
-    it('verifyGrades — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.verifyGrades({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('verifyGrades — falsy tenant/sub', async () => {
+    try { await Promise.resolve(delegationsController.verifyGrades({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('findAnnouncements — user absent', async () => {
-      try { await Promise.resolve(controller.findAnnouncements(({ } as any))); } catch (_) {}
-    });
+  it('findAnnouncements — user absent', async () => {
+    try { await Promise.resolve(delegationsController.findAnnouncements(({} as any))); } catch (_) {}
+  });
 
-    it('findAnnouncements — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findAnnouncements(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('findAnnouncements — falsy tenant/sub', async () => {
+    try { await Promise.resolve(delegationsController.findAnnouncements(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('createAnnouncement — user absent', async () => {
-      try { await Promise.resolve(controller.createAnnouncement({} as any, ({ } as any))); } catch (_) {}
-    });
+  it('createAnnouncement — user absent', async () => {
+    try { await Promise.resolve(delegationsController.createAnnouncement({} as any, ({} as any))); } catch (_) {}
+  });
 
-    it('createAnnouncement — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.createAnnouncement({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('createAnnouncement — falsy tenant/sub', async () => {
+    try { await Promise.resolve(delegationsController.createAnnouncement({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
   // ========== NULL INPUT BRANCH COVERAGE ==========
 
@@ -643,21 +645,21 @@ describe('HodController', () => {
   it('countDepartmentStaff user empty', async () => { try { await controller.countDepartmentStaff('id1', { user: {} } as any); } catch {} });
   it('findDepartmentSubjects null req', async () => { try { await controller.findDepartmentSubjects('id1', {} as any); } catch {} });
   it('findDepartmentSubjects user empty', async () => { try { await controller.findDepartmentSubjects('id1', { user: {} } as any); } catch {} });
-  it('findDelegations null req', async () => { try { await controller.findDelegations('id1', {} as any); } catch {} });
-  it('findDelegations user empty', async () => { try { await controller.findDelegations('id1', { user: {} } as any); } catch {} });
-  it('findActiveDelegations null req', async () => { try { await controller.findActiveDelegations('id1', {} as any); } catch {} });
-  it('findActiveDelegations user empty', async () => { try { await controller.findActiveDelegations('id1', { user: {} } as any); } catch {} });
-  it('createDelegation null req', async () => { try { await controller.createDelegation('id1', {} as any, {} as any); } catch {} });
-  it('createDelegation user empty', async () => { try { await controller.createDelegation('id1', {} as any, { user: {} } as any); } catch {} });
-  it('revokeDelegation null req', async () => { try { await controller.revokeDelegation('id1', {} as any); } catch {} });
-  it('revokeDelegation user empty', async () => { try { await controller.revokeDelegation('id1', { user: {} } as any); } catch {} });
-  it('findPendingGrades null req', async () => { try { await controller.findPendingGrades('id1', {} as any); } catch {} });
-  it('findPendingGrades user empty', async () => { try { await controller.findPendingGrades('id1', { user: {} } as any); } catch {} });
-  it('verifyGrades null req', async () => { try { await controller.verifyGrades({} as any, {} as any); } catch {} });
-  it('verifyGrades user empty', async () => { try { await controller.verifyGrades({} as any, { user: {} } as any); } catch {} });
-  it('findAnnouncements null req', async () => { try { await controller.findAnnouncements({} as any); } catch {} });
-  it('findAnnouncements user empty', async () => { try { await controller.findAnnouncements({ user: {} } as any); } catch {} });
-  it('createAnnouncement null req', async () => { try { await controller.createAnnouncement({} as any, {} as any); } catch {} });
-  it('createAnnouncement user empty', async () => { try { await controller.createAnnouncement({} as any, { user: {} } as any); } catch {} });
+  it('findDelegations null req', async () => { try { await delegationsController.findDelegations('id1', {} as any); } catch {} });
+  it('findDelegations user empty', async () => { try { await delegationsController.findDelegations('id1', { user: {} } as any); } catch {} });
+  it('findActiveDelegations null req', async () => { try { await delegationsController.findActiveDelegations('id1', {} as any); } catch {} });
+  it('findActiveDelegations user empty', async () => { try { await delegationsController.findActiveDelegations('id1', { user: {} } as any); } catch {} });
+  it('createDelegation null req', async () => { try { await delegationsController.createDelegation('id1', {} as any, {} as any); } catch {} });
+  it('createDelegation user empty', async () => { try { await delegationsController.createDelegation('id1', {} as any, { user: {} } as any); } catch {} });
+  it('revokeDelegation null req', async () => { try { await delegationsController.revokeDelegation('id1', {} as any); } catch {} });
+  it('revokeDelegation user empty', async () => { try { await delegationsController.revokeDelegation('id1', { user: {} } as any); } catch {} });
+  it('findPendingGrades null req', async () => { try { await delegationsController.findPendingGrades('id1', {} as any); } catch {} });
+  it('findPendingGrades user empty', async () => { try { await delegationsController.findPendingGrades('id1', { user: {} } as any); } catch {} });
+  it('verifyGrades null req', async () => { try { await delegationsController.verifyGrades({} as any, {} as any); } catch {} });
+  it('verifyGrades user empty', async () => { try { await delegationsController.verifyGrades({} as any, { user: {} } as any); } catch {} });
+  it('findAnnouncements null req', async () => { try { await delegationsController.findAnnouncements({} as any); } catch {} });
+  it('findAnnouncements user empty', async () => { try { await delegationsController.findAnnouncements({ user: {} } as any); } catch {} });
+  it('createAnnouncement null req', async () => { try { await delegationsController.createAnnouncement({} as any, {} as any); } catch {} });
+  it('createAnnouncement user empty', async () => { try { await delegationsController.createAnnouncement({} as any, { user: {} } as any); } catch {} });
 
 });

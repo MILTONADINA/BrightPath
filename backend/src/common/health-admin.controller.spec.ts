@@ -1,0 +1,141 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { HealthAdminController } from './health-admin.controller';
+import { PrismaService } from '../prisma/prisma.service';
+import { RedisService } from '../redis/redis.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+describe('HealthAdminController', () => {
+  let controller: HealthAdminController;
+
+  const mockPrisma = {
+    $queryRaw: jest.fn(),
+    students: { count: jest.fn() },
+    invoices: { count: jest.fn() },
+    mpesa_settings: { findFirst: jest.fn() },
+  };
+
+  const mockRedis = {
+    isAvailable: jest.fn(),
+  };
+
+  const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [HealthAdminController],
+      providers: [
+        { provide: PrismaService, useValue: mockPrisma },
+        { provide: RedisService, useValue: mockRedis },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+
+    controller = module.get<HealthAdminController>(HealthAdminController);
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should be defined', () => {
+    expect(controller).toBeDefined();
+  });
+
+  describe('checkRlsPolicies', () => {
+    it('should return passed/failed counts for hardcoded tables', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+      const result = await controller.checkRlsPolicies();
+      expect(result).toHaveProperty('passed');
+      expect(result).toHaveProperty('failed');
+      expect(result.total).toBe(5);
+    });
+
+    it('should count failures when queries throw', async () => {
+      mockPrisma.$queryRaw.mockRejectedValue(new Error('RLS denied'));
+      const result = await controller.checkRlsPolicies();
+      expect(result.failed).toBe(5);
+      expect(result.passed).toBe(0);
+    });
+
+    it('should count mixed pass/fail correctly', async () => {
+      mockPrisma.$queryRaw
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([])
+        .mockRejectedValueOnce(new Error('denied'))
+        .mockResolvedValueOnce([])
+        .mockRejectedValueOnce(new Error('denied'));
+
+      const result = await controller.checkRlsPolicies();
+      expect(result.passed).toBe(3);
+      expect(result.failed).toBe(2);
+    });
+  });
+
+  describe('checkDataIntegrity', () => {
+    it('should return orphaned students and invalid invoices count', async () => {
+      mockPrisma.students.count.mockResolvedValue(2);
+      mockPrisma.invoices.count.mockResolvedValue(1);
+      const result = await controller.checkDataIntegrity(mockReq);
+      expect(result).toEqual({ orphanedStudents: 2, invalidInvoices: 1 });
+    });
+
+    it('should query without tenant_id filter when not provided', async () => {
+      mockPrisma.students.count.mockResolvedValue(0);
+      mockPrisma.invoices.count.mockResolvedValue(0);
+      const noTenantReq = { user: { sub: 'user-1' } } as any;
+      const result = await controller.checkDataIntegrity(noTenantReq);
+      expect(result).toEqual({ orphanedStudents: 0, invalidInvoices: 0 });
+    });
+  });
+
+  describe('checkPerformance', () => {
+    it('should count slow queries', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+      const result = await controller.checkPerformance(mockReq);
+      expect(result).toHaveProperty('slowQueries');
+      expect(result).toHaveProperty('totalChecked', 3);
+    });
+
+    it('should handle request without tenant_id', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+      const noTenantReq = { user: { sub: 'user-1' } } as any;
+      const result = await controller.checkPerformance(noTenantReq);
+      expect(result.totalChecked).toBe(3);
+    });
+  });
+
+  describe('checkSecurity', () => {
+    it('should return static security checks', () => {
+      const result = controller.checkSecurity();
+      expect(result.passed).toBe(2);
+      expect(result.total).toBe(2);
+      expect(result.checks).toHaveLength(2);
+    });
+  });
+
+  describe('checkIntegrations', () => {
+    it('should return integration status with mpesa configured', async () => {
+      mockPrisma.mpesa_settings = { findFirst: jest.fn().mockResolvedValue({ environment: 'production' }) };
+      const result = await controller.checkIntegrations(mockReq);
+      expect(result).toHaveProperty('integrations');
+      expect(result).toHaveProperty('sandboxCount');
+    });
+
+    it('should return sandbox status when no mpesa settings found', async () => {
+      mockPrisma.mpesa_settings = { findFirst: jest.fn().mockResolvedValue(null) };
+      const result = await controller.checkIntegrations(mockReq);
+      expect(result.integrations[0].configured).toBe(false);
+    });
+
+    it('should handle request without tenant_id', async () => {
+      const noTenantReq = { user: { sub: 'user-1' } } as any;
+      const result = await controller.checkIntegrations(noTenantReq);
+      expect(result.integrations).toHaveLength(3);
+    });
+  });
+});

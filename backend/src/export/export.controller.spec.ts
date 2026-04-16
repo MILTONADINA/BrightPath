@@ -1,5 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ExportController } from './export.controller';
+import { ExportStudentsController } from './export-students.controller';
+import { ExportGradesController } from './export-grades.controller';
 import { DataExportService } from './export.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -7,6 +9,8 @@ import { RolesGuard } from '../auth/roles.guard';
 
 describe('ExportController', () => {
   let controller: ExportController;
+  let studentsController: ExportStudentsController;
+  let gradesController: ExportGradesController;
 
   const mockExportService = {
     exportStudents: jest.fn(),
@@ -66,7 +70,7 @@ describe('ExportController', () => {
     };
 
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [ExportController],
+      controllers: [ExportController, ExportStudentsController, ExportGradesController],
       providers: [
         { provide: DataExportService, useValue: mockExportService },
         { provide: SupabaseService, useValue: mockSupabase },
@@ -79,6 +83,8 @@ describe('ExportController', () => {
       .compile();
 
     controller = module.get<ExportController>(ExportController);
+    studentsController = module.get<ExportStudentsController>(ExportStudentsController);
+    gradesController = module.get<ExportGradesController>(ExportGradesController);
   });
 
   afterEach(() => {
@@ -173,7 +179,7 @@ describe('ExportController', () => {
         extension: 'csv',
       });
 
-      await controller.exportStudents('csv', mockReq, mockRes);
+      await studentsController.exportStudents('csv', mockReq, mockRes);
 
       expect(mockExportService.exportStudents).toHaveBeenCalledWith(
         expect.arrayContaining([expect.objectContaining({ admission_number: 'ADM001' })]),
@@ -186,7 +192,7 @@ describe('ExportController', () => {
     it('should return 500 when supabase query fails', async () => {
       mockFromFn.mockReturnValue(createChainableQuery({ data: null, error: { message: 'Query failed' } }));
 
-      await controller.exportStudents('excel', mockReq, mockRes);
+      await studentsController.exportStudents('excel', mockReq, mockRes);
 
       expect(mockRes.status).toHaveBeenCalledWith(500);
       expect(mockRes.json).toHaveBeenCalledWith({ error: 'Query failed' });
@@ -231,7 +237,7 @@ describe('ExportController', () => {
         extension: 'pdf',
       });
 
-      await controller.exportGrades('pdf', 'student-1', 'term-1', mockRes);
+      await gradesController.exportGrades('pdf', 'student-1', 'term-1', mockRes);
 
       expect(mockExportService.exportGrades).toHaveBeenCalledWith(
         expect.arrayContaining([expect.objectContaining({ subject_name: 'Mathematics', score: 85 })]),
@@ -255,7 +261,7 @@ describe('ExportController', () => {
       };
       mockFromFn.mockReturnValue(gradesChain);
 
-      await controller.exportGrades('csv', 'student-1', 'term-1', mockRes);
+      await gradesController.exportGrades('csv', 'student-1', 'term-1', mockRes);
 
       expect(mockRes.status).toHaveBeenCalledWith(500);
       expect(mockRes.json).toHaveBeenCalledWith({ error: 'Grade query failed' });
@@ -264,7 +270,8 @@ describe('ExportController', () => {
 
   describe('export endpoint', () => {
     it('should have export method', () => {
-      expect(controller.exportStudents).toBeDefined();
+      expect(studentsController.exportStudents).toBeDefined();
+      expect(gradesController.exportGrades).toBeDefined();
     });
   });
 
@@ -390,7 +397,7 @@ describe('ExportController', () => {
       const res2 = { setHeader: jest.fn(), send: jest.fn(), status: jest.fn().mockReturnThis(), json: jest.fn() } as any;
       const req = { user: { sub: 'u1' } } as any;
       mockExportService.exportStudents.mockResolvedValue({ data: Buffer.from(''), mimeType: 'text/csv', extension: 'csv' });
-      await controller.exportStudents('csv', req, res2);
+      await studentsController.exportStudents('csv', req, res2);
       expect(res2.send).toHaveBeenCalled();
     });
   });
@@ -400,7 +407,7 @@ describe('ExportController', () => {
       mockFromFn.mockReturnValue(createChainableQuery({ data: null, error: { message: 'fail' } }));
       const res2 = { setHeader: jest.fn(), send: jest.fn(), status: jest.fn().mockReturnThis(), json: jest.fn() } as any;
       const req = { user: { tenant_id: 't1' } } as any;
-      await controller.exportStudents('csv', req, res2);
+      await studentsController.exportStudents('csv', req, res2);
       expect(res2.status).toHaveBeenCalledWith(500);
     });
   });
@@ -420,7 +427,7 @@ describe('ExportController', () => {
       mockFromFn.mockReturnValue(chain);
       const res2 = { setHeader: jest.fn(), send: jest.fn(), status: jest.fn().mockReturnThis(), json: jest.fn() } as any;
       mockExportService.exportGrades.mockResolvedValue({ data: Buffer.from(''), mimeType: 'text/csv', extension: 'csv' });
-      await controller.exportGrades('csv', 's1', 't1', res2);
+      await gradesController.exportGrades('csv', 's1', 't1', res2);
       expect(res2.send).toHaveBeenCalled();
     });
   });
@@ -433,7 +440,7 @@ describe('ExportController', () => {
       mockFromFn.mockReturnValue(chain);
       const res2 = { setHeader: jest.fn(), send: jest.fn(), status: jest.fn().mockReturnThis(), json: jest.fn() } as any;
       mockExportService.exportGrades.mockResolvedValue({ data: Buffer.from(''), mimeType: 'text/csv', extension: 'csv' });
-      await controller.exportGrades('csv', '', '', res2);
+      await gradesController.exportGrades('csv', '', '', res2);
       expect(res2.send).toHaveBeenCalled();
     });
   });
@@ -445,7 +452,7 @@ describe('ExportController', () => {
       };
       mockFromFn.mockReturnValue(chain);
       const res2 = { setHeader: jest.fn(), send: jest.fn(), status: jest.fn().mockReturnThis(), json: jest.fn() } as any;
-      await controller.exportGrades('csv', '', '', res2);
+      await gradesController.exportGrades('csv', '', '', res2);
       expect(res2.status).toHaveBeenCalledWith(500);
     });
   });
@@ -461,7 +468,7 @@ describe('ExportController', () => {
     });
 
     it('exportStudents — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.exportStudents('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), { status: () => ({ json: () => {} }), json: () => {}, header: () => {}, setHeader: () => {}, end: () => {} } as any)); } catch (_) {}
+      try { await Promise.resolve(studentsController.exportStudents('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), { status: () => ({ json: () => {} }), json: () => {}, header: () => {}, setHeader: () => {}, end: () => {} } as any)); } catch (_) {}
     });
 
     it('exportStudents — error handler non-Error', async () => {
@@ -511,7 +518,7 @@ describe('ExportController', () => {
         error: null,
       }));
       mockExportService.exportStudents.mockResolvedValue({ data: Buffer.from('test'), mimeType: 'text/csv', extension: 'csv' });
-      await controller.exportStudents('csv', mockReq, mockRes);
+      await studentsController.exportStudents('csv', mockReq, mockRes);
       expect(mockExportService.exportStudents).toHaveBeenCalled();
       const arg = mockExportService.exportStudents.mock.calls[0][0];
       expect(arg[0].enrollment_date).toBeNull();
@@ -535,7 +542,7 @@ describe('ExportController', () => {
       mockFromFn.mockReturnValue(chain);
       mockExportService.exportGrades.mockResolvedValue({ data: Buffer.from('test'), mimeType: 'text/csv', extension: 'csv' });
       try {
-        await controller.exportGrades('csv', 's1', 't1', mockRes);
+        await gradesController.exportGrades('csv', 's1', 't1', mockRes);
       } catch (_) {}
     });
 
@@ -559,7 +566,7 @@ describe('ExportController', () => {
       mockFromFn.mockReturnValue(chain);
       mockExportService.exportGrades.mockResolvedValue({ data: Buffer.from('test'), mimeType: 'text/csv', extension: 'csv' });
       try {
-        await controller.exportGrades('csv', 's1', 't1', mockRes);
+        await gradesController.exportGrades('csv', 's1', 't1', mockRes);
         const arg = mockExportService.exportGrades.mock.calls[0][0];
         expect(arg[0].score).toBe(0);
         expect(arg[0].grade).toBe('N/A');
@@ -579,7 +586,7 @@ describe('ExportController', () => {
       });
       mockExportService.exportStudents.mockResolvedValue({ data: Buffer.from(''), mimeType: 'text/csv', extension: 'csv' });
       try {
-        await controller.exportStudents(mockReq, 'csv', mockRes);
+        await studentsController.exportStudents(mockReq, 'csv', mockRes);
       } catch (_) {}
     });
   });
@@ -591,7 +598,7 @@ describe('ExportController', () => {
         const mockRes = { setHeader: jest.fn(), status: jest.fn().mockReturnThis(), json: jest.fn(), send: jest.fn() } as any;
         mockFromFn.mockReturnValue(createChainableQuery({ data: null, error: null }));
         mockExportService.exportStudents.mockResolvedValue({ data: Buffer.from('test'), mimeType: 'text/csv', extension: 'csv' });
-        await controller.exportStudents(mockReq, 'csv', mockRes);
+        await studentsController.exportStudents(mockReq, 'csv', mockRes);
       } catch (_) {}
     });
   });
@@ -614,7 +621,7 @@ describe('ExportController', () => {
           setHeader: jest.fn(),
           send: jest.fn(),
         };
-        await controller.exportStudents(
+        await studentsController.exportStudents(
           { user: { sub: 'u1', tenant_id: 't1' } } as any,
           mockRes as any,
         );

@@ -1,0 +1,121 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { GradesWorkflowController } from './grades-workflow.controller';
+import { GradesService } from './grades.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { DomainException } from '../common/errors/domain.exception';
+
+describe('GradesWorkflowController', () => {
+  let controller: GradesWorkflowController;
+
+  const mockGradesService = {
+    publish: jest.fn(),
+    publishBulk: jest.fn(),
+    setupGradingSystems: jest.fn(),
+    generateReportCard: jest.fn(),
+    generateTranscript: jest.fn(),
+    getGradeStatistics: jest.fn(),
+    verifyAssessmentAsHOD: jest.fn(),
+    verifyAssessmentAsExamOfficer: jest.fn(),
+    releaseGrades: jest.fn(),
+    rejectAssessment: jest.fn(),
+    importGrades: jest.fn(),
+    getAssessmentDetailWithStats: jest.fn(),
+  };
+
+  const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [GradesWorkflowController],
+      providers: [{ provide: GradesService, useValue: mockGradesService }],
+    })
+      .overrideGuard(SupabaseGuard).useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard).useValue({ canActivate: () => true })
+      .overrideGuard(ParentChildGuard).useValue({ canActivate: () => true })
+      .compile();
+
+    controller = module.get<GradesWorkflowController>(GradesWorkflowController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('should be defined', () => expect(controller).toBeDefined());
+
+  it('publish should call service', () => {
+    mockGradesService.publish.mockReturnValue({ published: true });
+    controller.publish('g-1', mockReq);
+    expect(mockGradesService.publish).toHaveBeenCalledWith('g-1', 'tenant-1', 'user-1');
+  });
+
+  it('publishBulk should call service', () => {
+    mockGradesService.publishBulk.mockReturnValue({ published: 3 });
+    controller.publishBulk({ ids: ['g-1', 'g-2'] } as any, mockReq);
+    expect(mockGradesService.publishBulk).toHaveBeenCalledWith(['g-1', 'g-2'], 'tenant-1', 'user-1');
+  });
+
+  it('setupGradingSystems should call service', () => {
+    mockGradesService.setupGradingSystems.mockReturnValue({ success: true });
+    controller.setupGradingSystems({ systems: [] } as any, mockReq);
+    expect(mockGradesService.setupGradingSystems).toHaveBeenCalledWith({ systems: [] }, 'tenant-1', 'user-1');
+  });
+
+  it('getReportCard should call service', () => {
+    mockGradesService.generateReportCard.mockReturnValue({});
+    controller.getReportCard('s-1', 'term-1', mockReq);
+    expect(mockGradesService.generateReportCard).toHaveBeenCalledWith('s-1', 'term-1', 'tenant-1');
+  });
+
+  it('getReportCard should throw when termId is missing', () => {
+    expect(() => controller.getReportCard('s-1', '', mockReq)).toThrow(DomainException);
+  });
+
+  it('getTranscript should call service', () => {
+    mockGradesService.generateTranscript.mockReturnValue({});
+    controller.getTranscript('s-1', mockReq);
+    expect(mockGradesService.generateTranscript).toHaveBeenCalledWith('s-1', 'tenant-1');
+  });
+
+  it('getGradeStatistics should call service', () => {
+    mockGradesService.getGradeStatistics.mockReturnValue({});
+    controller.getGradeStatistics({ classId: 'c-1', subjectId: 'sub-1', assessmentId: 'a-1' } as any, mockReq);
+    expect(mockGradesService.getGradeStatistics).toHaveBeenCalledWith('tenant-1', 'c-1', 'sub-1', 'a-1');
+  });
+
+  it('verifyAsHOD should call service', () => {
+    mockGradesService.verifyAssessmentAsHOD.mockReturnValue({});
+    controller.verifyAsHOD('a-1', { approved: true, notes: 'OK' } as any, mockReq);
+    expect(mockGradesService.verifyAssessmentAsHOD).toHaveBeenCalledWith('a-1', true, 'OK', 'user-1', 'tenant-1');
+  });
+
+  it('verifyAsExamOfficer should call service', () => {
+    mockGradesService.verifyAssessmentAsExamOfficer.mockReturnValue({});
+    controller.verifyAsExamOfficer('a-1', { approved: true } as any, mockReq);
+    expect(mockGradesService.verifyAssessmentAsExamOfficer).toHaveBeenCalledWith('a-1', true, '', 'user-1', 'tenant-1');
+  });
+
+  it('releaseGrades should call service', () => {
+    mockGradesService.releaseGrades.mockReturnValue({});
+    controller.releaseGrades('a-1', mockReq);
+    expect(mockGradesService.releaseGrades).toHaveBeenCalledWith('a-1', 'tenant-1');
+  });
+
+  it('rejectAssessment should call service', () => {
+    mockGradesService.rejectAssessment.mockReturnValue({});
+    controller.rejectAssessment('a-1', { reason: 'Errors' } as any, mockReq);
+    expect(mockGradesService.rejectAssessment).toHaveBeenCalledWith('a-1', 'Errors', 'tenant-1');
+  });
+
+  it('importGrades should call service', () => {
+    mockGradesService.importGrades.mockReturnValue({});
+    controller.importGrades('a-1', { grades: [] } as any, mockReq);
+    expect(mockGradesService.importGrades).toHaveBeenCalledWith('a-1', [], 'tenant-1', 'user-1');
+  });
+
+  it('getAssessmentDetail should call service', () => {
+    mockGradesService.getAssessmentDetailWithStats.mockReturnValue({});
+    controller.getAssessmentDetail('a-1', mockReq);
+    expect(mockGradesService.getAssessmentDetailWithStats).toHaveBeenCalledWith('a-1', 'tenant-1');
+  });
+});

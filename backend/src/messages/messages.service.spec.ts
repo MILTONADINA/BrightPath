@@ -1,5 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { MessagesService } from './messages.service';
+import { MessagesConversationsService } from './messages-conversations.service';
+import { MessagesReadService } from './messages-read.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notifications/notification.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -44,6 +46,8 @@ describe('RealTime MessagesService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         MessagesService,
+        MessagesConversationsService,
+        MessagesReadService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: NotificationService, useValue: mockNotificationService },
       ],

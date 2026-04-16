@@ -1,13 +1,15 @@
 import { Module } from '@nestjs/common';
 import { RealTimeMessagesController } from './messages.controller';
 import { MessagesService } from './messages.service';
+import { MessagesConversationsService } from './messages-conversations.service';
+import { MessagesReadService } from './messages-read.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { NotificationModule } from '../notifications/notification.module';
 
 @Module({
   imports: [PrismaModule, NotificationModule],
   controllers: [RealTimeMessagesController],
-  providers: [MessagesService],
+  providers: [MessagesService, MessagesConversationsService, MessagesReadService],
   exports: [MessagesService],
 })
 export class RealTimeMessagesModule {}

@@ -1,0 +1,238 @@
+/**
+ * Financial API — Payments, Gateways & Mobile Money
+ */
+
+import { backendApi } from '../backend-api-client';
+import type {
+  Payment, RecordPaymentInput, MpesaPaymentInput, MpesaPaymentResult,
+  StripePaymentIntentResult, MobileMoneyPaymentResult,
+  DuplicatePaymentResult, PaymentPlanWithDetails, PaymentHistoryItem,
+  PaymentPlan,
+} from './types';
+
+/**
+ * Record a payment
+ */
+export async function recordPayment(input: RecordPaymentInput, _userId: string) {
+    const { data } = await backendApi.post<Payment>('/finance/payments', input);
+    return data;
+}
+
+/**
+ * Fetch payments for a student
+ */
+export async function fetchStudentPayments(studentId: string) {
+    const { data } = await backendApi.get<Payment[]>('/finance/payments', {
+        params: { student_id: studentId }
+    });
+    return data;
+}
+
+// Fetch single payment by ID
+export async function getPaymentById(id: string): Promise<Payment | null> {
+  try {
+    const { data } = await backendApi.get<Payment>(`/finance/payments/${id}`);
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchPayments(params?: {
+  status?: string;
+  paymentMethod?: string;
+  fromDate?: string;
+  toDate?: string;
+  limit?: number;
+}) {
+  const { data } = await backendApi.get('/finance/payments', { params });
+  return data;
+}
+
+export async function recordPaymentFromHook(input: RecordPaymentInput) {
+  const { data } = await backendApi.post('/finance/payments', input);
+  return data;
+}
+
+export async function fetchPaymentsForExport(params?: { fromDate?: string; toDate?: string }) {
+  const { data } = await backendApi.get('/finance/payments/export', { params });
+  return data;
+}
+
+export async function fetchPaymentById(id: string) {
+  const { data } = await backendApi.get(`/finance/payments/${id}`);
+  return data;
+}
+
+export async function updatePayment(id: string, input: Partial<Payment>) {
+  const { data } = await backendApi.patch<Payment>(`/finance/payments/${id}`, input);
+  return data;
+}
+
+export async function getPaymentsByInvoice(invoiceId: string) {
+  const { data } = await backendApi.get(`/finance/invoices/${invoiceId}/payments`);
+  return data;
+}
+
+export async function createPendingPayment(input: {
+  invoiceId: string;
+  amount: number;
+  paymentIntentId: string;
+}): Promise<string> {
+  const { data } = await backendApi.post<{ paymentId: string }>('/finance/payments/pending', input);
+  return data.paymentId;
+}
+
+/**
+ * Fetch payments by invoice IDs
+ */
+export async function fetchPaymentsByInvoiceIds(invoiceIds: string[]) {
+  const { data } = await backendApi.get('/finance/payments/by-invoices', {
+    params: { invoiceIds: invoiceIds.join(',') },
+  });
+  return data;
+}
+
+// PDF & Email
+export async function generateReceiptPDF(paymentId: string): Promise<string> {
+  const { data } = await backendApi.post<{ url: string }>('/finance/receipts/pdf', { paymentId });
+  return data.url;
+}
+
+export async function sendReceiptEmail(paymentId: string, recipientEmail: string): Promise<void> {
+  await backendApi.post('/finance/receipts/email', { paymentId, recipientEmail });
+}
+
+// Receipt Verification
+export async function verifyReceipt(
+  receiptId: string,
+  input: { status: string; notes: string; verifiedBy?: string }
+): Promise<void> {
+  await backendApi.patch(`/finance/receipts/${receiptId}/verify`, input);
+}
+
+export async function verifyReceiptUniquenessViaBackend(
+  receiptNumber: string
+): Promise<boolean> {
+  const { data } = await backendApi.post<{ unique: boolean }>(
+    '/finance/payments/verify-receipt',
+    { receipt_number: receiptNumber }
+  );
+  return data.unique;
+}
+
+// Duplicate Check
+export async function checkDuplicatePayment(
+  transactionId: string,
+  paymentMethod: string
+): Promise<DuplicatePaymentResult | null> {
+  try {
+    const { data } = await backendApi.get<DuplicatePaymentResult | null>(
+      '/finance/payments/check-duplicate',
+      { params: { transactionId, paymentMethod } }
+    );
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+// M-Pesa
+export async function initiateMpesaPayment(input: MpesaPaymentInput): Promise<MpesaPaymentResult> {
+  const { data } = await backendApi.post<MpesaPaymentResult>('/finance/mpesa/initiate', input);
+  return data;
+}
+
+// Stripe
+export async function createStripePaymentIntent(
+  invoiceId: string,
+  amount: number
+): Promise<StripePaymentIntentResult> {
+  const { data } = await backendApi.post<StripePaymentIntentResult>('/finance/stripe/create-intent', {
+    invoiceId,
+    amount,
+  });
+  return data;
+}
+
+// MTN / Airtel
+export async function initiateMTNPayment(
+  input: { phone: string; amount: number; reference: string }
+): Promise<MobileMoneyPaymentResult> {
+  const { data } = await backendApi.post<MobileMoneyPaymentResult>(
+    '/finance/payments/mtn/initiate',
+    input
+  );
+  return data;
+}
+
+export async function initiateAirtelPayment(
+  input: { phone: string; amount: number; reference: string }
+): Promise<MobileMoneyPaymentResult> {
+  const { data } = await backendApi.post<MobileMoneyPaymentResult>(
+    '/finance/payments/airtel/initiate',
+    input
+  );
+  return data;
+}
+
+// Payment Plans
+export async function fetchPaymentPlansWithDetails(): Promise<PaymentPlanWithDetails[]> {
+  const { data } = await backendApi.get<PaymentPlanWithDetails[]>(
+    '/finance/payment-plans/detailed'
+  );
+  return data;
+}
+
+export async function fetchPaymentHistoryForTimeline(params: {
+  studentId?: string;
+  invoiceId?: string;
+  limit?: number;
+}): Promise<PaymentHistoryItem[]> {
+  const { data } = await backendApi.get<PaymentHistoryItem[]>(
+    '/finance/payments/history',
+    { params }
+  );
+  return data;
+}
+
+export async function fetchPaymentPlans(studentId?: string): Promise<PaymentPlan[]> {
+  const { data } = await backendApi.get<PaymentPlan[]>('/finance/payment-plans', {
+    params: studentId ? { studentId } : undefined,
+  });
+  return data;
+}
+
+export async function createPaymentPlan(
+  plan: Omit<PaymentPlan, 'id' | 'tenant_id' | 'created_at'>
+): Promise<PaymentPlan> {
+  const { data } = await backendApi.post<PaymentPlan>('/finance/payment-plans', plan);
+  return data;
+}
+
+export async function updatePaymentPlanProgress(
+  planId: string,
+  installmentIndex: number,
+  status: 'paid'
+): Promise<PaymentPlan> {
+  const { data } = await backendApi.patch<PaymentPlan>(
+    `/finance/payment-plans/${planId}/installments/${installmentIndex}`,
+    { status }
+  );
+  return data;
+}
+
+// Payment Analytics
+export interface PaymentAnalytics {
+  total_collected: number;
+  total_pending: number;
+  total_overdue: number;
+  collection_rate: number;
+  avg_payment_time_days: number;
+  payment_method_breakdown: Array<{ method: string; amount: number; count: number }>;
+}
+
+export async function fetchPaymentAnalytics(): Promise<PaymentAnalytics> {
+  const { data } = await backendApi.get<PaymentAnalytics>('/finance/analytics/payments');
+  return data;
+}

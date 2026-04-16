@@ -1,0 +1,232 @@
+/**
+ * Financial API — Payment Gateway Settings, Bank Accounts & Households
+ */
+
+import { backendApi } from '../backend-api-client';
+import type { CreateBankAccountInput } from './types';
+
+// ============================================================================
+// PAYMENT GATEWAY SETTINGS
+// ============================================================================
+
+export interface MpesaSettings {
+  consumer_key: string;
+  consumer_secret: string;
+  business_shortcode: string;
+  passkey: string;
+  is_sandbox: boolean;
+  is_enabled: boolean;
+}
+
+export interface StripeSettings {
+  publishable_key: string;
+  secret_key: string;
+  webhook_secret?: string;
+  is_enabled: boolean;
+}
+
+export async function fetchMpesaSettings(): Promise<MpesaSettings | null> {
+  try {
+    const { data } = await backendApi.get<MpesaSettings>('/finance/settings/mpesa');
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchStripeSettings(): Promise<StripeSettings | null> {
+  try {
+    const { data } = await backendApi.get<StripeSettings>('/finance/settings/stripe');
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function upsertMpesaSettings(settings: MpesaSettings): Promise<void> {
+  await backendApi.post('/finance/settings/mpesa', settings);
+}
+
+export async function upsertStripeSettings(settings: StripeSettings): Promise<void> {
+  await backendApi.post('/finance/settings/stripe', settings);
+}
+
+export async function testMpesaConnection(): Promise<{ success: boolean; message?: string }> {
+  const { data } = await backendApi.post<{ success: boolean; message?: string }>(
+    '/finance/settings/mpesa/test'
+  );
+  return data;
+}
+
+export async function testStripeConnection(): Promise<{ success: boolean; message?: string }> {
+  const { data } = await backendApi.post<{ success: boolean; message?: string }>(
+    '/finance/settings/stripe/test'
+  );
+  return data;
+}
+
+// ============================================================================
+// BANK ACCOUNTS
+// ============================================================================
+
+export interface BankAccount {
+  id: string;
+  tenant_id: string;
+  account_name: string;
+  account_number: string;
+  bank_name: string;
+  bank_code?: string;
+  is_primary: boolean;
+  balance?: number;
+  last_synced_at?: string;
+  created_at: string;
+}
+
+export interface BankTransaction {
+  id: string;
+  account_id: string;
+  type: 'credit' | 'debit';
+  amount: number;
+  description: string;
+  reference?: string;
+  balance_after: number;
+  transaction_date: string;
+  created_at: string;
+}
+
+export async function fetchBankAccounts(): Promise<BankAccount[]> {
+  const { data } = await backendApi.get<BankAccount[]>('/finance/bank-accounts');
+  return data;
+}
+
+export async function fetchBankTransactions(
+  accountId: string,
+  limit = 100
+): Promise<BankTransaction[]> {
+  const { data } = await backendApi.get<BankTransaction[]>(
+    `/finance/bank-accounts/${accountId}/transactions`,
+    { params: { limit } }
+  );
+  return data;
+}
+
+export async function syncBankAccount(accountId: string): Promise<{ success: boolean }> {
+  const { data } = await backendApi.post<{ success: boolean }>(
+    `/finance/bank-accounts/${accountId}/sync`
+  );
+  return data;
+}
+
+export async function fetchBankAccountById(id: string): Promise<BankAccount> {
+  const { data } = await backendApi.get<BankAccount>(`/finance/bank-accounts/${id}`);
+  return data;
+}
+
+export async function createBankAccountManual(
+  input: CreateBankAccountInput
+): Promise<BankAccount> {
+  const { data } = await backendApi.post<BankAccount>('/finance/bank-accounts', input);
+  return data;
+}
+
+// ============================================================================
+// PAYMENT GATEWAYS
+// ============================================================================
+
+export interface PaymentGateway {
+  id: string;
+  name: string;
+  type: 'stripe' | 'mpesa' | 'paypal' | 'manual';
+  is_configured: boolean;
+  is_enabled: boolean;
+  settings?: Record<string, unknown>;
+}
+
+export interface PaymentTransaction {
+  id: string;
+  gateway_id: string;
+  tenant_id: string;
+  amount: number;
+  currency: string;
+  status: 'pending' | 'completed' | 'failed' | 'refunded';
+  external_id?: string;
+  created_at: string;
+}
+
+export async function fetchPaymentGateways(): Promise<PaymentGateway[]> {
+  const { data } = await backendApi.get<PaymentGateway[]>('/finance/payment-gateways');
+  return data;
+}
+
+export async function configurePaymentGateway(
+  gatewayId: string,
+  settings: Record<string, unknown>
+): Promise<PaymentGateway> {
+  const { data } = await backendApi.post<PaymentGateway>(
+    `/finance/payment-gateways/${gatewayId}/configure`,
+    settings
+  );
+  return data;
+}
+
+export async function togglePaymentGateway(
+  gatewayId: string,
+  enabled: boolean
+): Promise<void> {
+  await backendApi.post(`/finance/payment-gateways/${gatewayId}/toggle`, { enabled });
+}
+
+export async function fetchPaymentTransactions(
+  gatewayId?: string,
+  limit = 100
+): Promise<PaymentTransaction[]> {
+  const { data } = await backendApi.get<PaymentTransaction[]>('/finance/payment-transactions', {
+    params: { gatewayId, limit },
+  });
+  return data;
+}
+
+// ============================================================================
+// HOUSEHOLDS
+// ============================================================================
+
+export interface Household {
+  id: string;
+  tenant_id: string;
+  name: string;
+  primary_contact_name?: string;
+  primary_contact_phone?: string;
+  primary_contact_email?: string;
+  address?: string;
+  created_at: string;
+}
+
+export async function fetchHouseholds(): Promise<Household[]> {
+  const { data } = await backendApi.get<Household[]>('/finance/households');
+  return data;
+}
+
+export async function createHousehold(
+  input: Omit<Household, 'id' | 'tenant_id' | 'created_at'>
+): Promise<Household> {
+  const { data } = await backendApi.post<Household>('/finance/households', input);
+  return data;
+}
+
+export async function updateHousehold(
+  householdId: string,
+  updates: Partial<Household>
+): Promise<Household> {
+  const { data } = await backendApi.patch<Household>(
+    `/finance/households/${householdId}`,
+    updates
+  );
+  return data;
+}
+
+export async function linkStudentToHousehold(
+  householdId: string,
+  studentId: string
+): Promise<void> {
+  await backendApi.post(`/finance/households/${householdId}/students`, { studentId });
+}

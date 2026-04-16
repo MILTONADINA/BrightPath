@@ -1,0 +1,281 @@
+/**
+ * Financial API — Shared Types
+ */
+
+export interface FeeStructure {
+    id: string;
+    tenant_id: string;
+    organization_id?: string | null;
+    academic_year_id: string;
+    name: string;
+    category: 'tuition' | 'boarding' | 'transport' | 'activity' | 'exam' | 'uniform' | 'books' | 'lunch' | 'miscellaneous';
+    amount: number;
+    billing_frequency: 'one_time' | 'per_term' | 'per_semester' | 'annual' | 'monthly';
+    grade_level_id?: string | null;
+    is_mandatory: boolean;
+    is_active: boolean;
+    created_at: string;
+    updated_at: string;
+}
+
+// Insert type for creating fee structures
+export type FeeStructureInsert = Omit<FeeStructure, 'id' | 'created_at' | 'updated_at' | 'is_active'> & {
+    is_active?: boolean;
+};
+
+export interface Invoice {
+    id: string;
+    tenant_id: string;
+    invoice_number: string;
+    student_id: string;
+    academic_year_id: string;
+    term_id?: string | null;
+    issue_date: string;
+    due_date: string;
+    subtotal: number;
+    discount_amount: number;
+    total_amount: number;
+    amount_paid: number;
+    balance: number; // Auto-calculated
+    status: 'draft' | 'issued' | 'partially_paid' | 'paid' | 'overdue' | 'canceled';
+    notes?: string | null;
+    created_by: string;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface InvoiceItem {
+    id: string;
+    tenant_id: string;
+    invoice_id: string;
+    fee_structure_id?: string | null;
+    description: string;
+    quantity: number;
+    unit_price: number;
+    amount: number; // Auto-calculated
+    created_at: string;
+}
+
+export interface Payment {
+    id: string;
+    tenant_id: string;
+    receipt_number: string;
+    student_id: string;
+    invoice_id?: string | null;
+    guardian_id?: string | null;
+    amount: number;
+    payment_method: 'mpesa' | 'bank_transfer' | 'cash' | 'cheque' | 'card' | 'airtel_money' | 'mtn_momo' | 'orange_money' | 'tigopesa';
+    payment_reference?: string | null;
+    phone_number?: string | null;
+    payment_date: string;
+    processed_by?: string | null;
+    status: 'pending' | 'completed' | 'failed' | 'reversed';
+    notes?: string | null;
+    metadata?: Record<string, unknown>;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface CreateInvoiceInput {
+    student_id: string;
+    academic_year_id: string;
+    term_id?: string;
+    due_date: string;
+    items: {
+        fee_structure_id?: string;
+        description: string;
+        quantity: number;
+        unit_price: number;
+    }[];
+    discount_amount?: number;
+    notes?: string;
+}
+
+export interface RecordPaymentInput {
+    student_id: string;
+    invoice_id?: string;
+    guardian_id?: string;
+    amount: number;
+    payment_method: Payment['payment_method'];
+    payment_reference?: string;
+    phone_number?: string;
+    payment_date: string;
+    notes?: string;
+}
+
+export interface CreateFeeStructureInput {
+    academic_year_id: string;
+    name: string;
+    category: FeeStructure['category'];
+    amount: number;
+    billing_frequency: FeeStructure['billing_frequency'];
+    grade_level_id?: string;
+    is_mandatory?: boolean;
+    description?: string;
+}
+
+export interface FeeStats {
+    totalInvoiced: number;
+    totalCollected: number;
+    totalOutstanding: number;
+    collectionRate: number;
+    invoiceCount: number;
+    paidInvoices: number;
+    pendingInvoices: number;
+    overdueInvoices: number;
+}
+
+export interface AcademicYear {
+  id: string;
+  name: string;
+  start_date: string;
+  end_date: string;
+  is_current?: boolean;
+}
+
+export interface BulkInvoiceInput {
+  studentIds: string[];
+  academicYearId: string;
+  termId?: string;
+  feeStructureIds: string[];
+  dueDate: string;
+}
+
+export interface MpesaPaymentInput {
+  invoiceId: string;
+  phoneNumber: string;
+  amount: number;
+}
+
+export interface MpesaPaymentResult {
+  paymentId: string;
+  checkoutRequestId: string;
+  status: 'initiated' | 'pending' | 'completed' | 'failed';
+}
+
+export interface StripePaymentIntentResult {
+  clientSecret: string;
+  paymentIntentId: string;
+}
+
+export interface MobileMoneyPaymentResult {
+  success: boolean;
+  transaction_id?: string;
+  error_message?: string;
+  status: 'pending' | 'completed' | 'failed';
+}
+
+export interface StudentFeeSearchResult {
+  id: string;
+  admission_number: string;
+  status: string;
+  profiles?: {
+    id: string;
+    full_name: string;
+    email: string;
+    phone: string;
+  } | null;
+}
+
+export interface StudentBasicInfo {
+  id: string;
+  admission_number: string;
+  profiles?: { full_name: string } | null;
+}
+
+export interface DuplicatePaymentResult {
+  id: string;
+  invoice_id: string | null;
+  amount: number;
+  transaction_id: string | null;
+  status: string;
+  created_at: string;
+  invoices?: {
+    id: string;
+    invoice_number: string;
+    students?: {
+      profiles?: { full_name: string } | null;
+    } | null;
+  } | null;
+}
+
+export interface PaymentPlanWithDetails {
+  id: string;
+  total_amount: number;
+  status: string;
+  student: {
+    first_name: string;
+    last_name: string;
+    admission_number: string;
+  };
+  installments: Array<{
+    id: string;
+    amount: number;
+    due_date: string;
+    status: string;
+    paid_date: string | null;
+  }>;
+}
+
+export interface PaymentHistoryItem {
+  id: string;
+  amount: number;
+  payment_method: string;
+  payment_date: string;
+  transaction_id: string;
+  status: string;
+}
+
+export interface FinancialReportByTerm {
+  totalExpected: number;
+  totalCollected: number;
+  totalOutstanding: number;
+  collectionRate: string;
+  paidCount: number;
+  pendingCount: number;
+  overdueCount: number;
+  invoices: Array<{
+    id: string;
+    total_amount: number;
+    paid_amount: number;
+    status: string;
+    due_date: string;
+    student_id: string;
+    students?: {
+      profiles?: { full_name: string } | null;
+    } | null;
+  }>;
+}
+
+export interface FinanceSummaryStats {
+  totalRevenue: number;
+  totalPending: number;
+  paidCount: number;
+  pendingCount: number;
+  overdueCount: number;
+  totalOutstanding: number;
+}
+
+export interface PaymentPlan {
+  id: string;
+  tenant_id: string;
+  student_id: string;
+  total_amount: number;
+  installments: number;
+  payment_schedule: Array<{
+    due_date: string;
+    amount: number;
+    status: 'pending' | 'paid' | 'overdue';
+  }>;
+  status: 'active' | 'completed' | 'cancelled';
+  created_at: string;
+}
+
+export interface CreateBankAccountInput {
+  name: string;
+  bank_name: string;
+  account_number: string;
+  account_type: string;
+  currency: string;
+  balance: number;
+}

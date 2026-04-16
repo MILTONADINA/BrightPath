@@ -1,0 +1,7 @@
+/**
+ * Platform API — Barrel re-export
+ */
+export * from './types';
+export * from './core';
+export * from './dashboard';
+export * from './revenue';

@@ -1,0 +1,238 @@
+/**
+ * Navigation items for teacher, parent, student, university, TVET roles
+ */
+
+import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import ChatIcon from "@mui/icons-material/Chat";
+import ClassIcon from "@mui/icons-material/Class";
+import DashboardIcon from "@mui/icons-material/Dashboard";
+import DescriptionIcon from "@mui/icons-material/Description";
+import EventAvailableIcon from "@mui/icons-material/EventAvailable";
+import GroupsIcon from "@mui/icons-material/Groups";
+import HomeIcon from "@mui/icons-material/Home";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import QuizIcon from "@mui/icons-material/Quiz";
+import SchoolIcon from "@mui/icons-material/School";
+import SettingsIcon from "@mui/icons-material/Settings";
+import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
+import BuildIcon from "@mui/icons-material/Build";
+import HandshakeIcon from "@mui/icons-material/Handshake";
+import EngineeringIcon from "@mui/icons-material/Engineering";
+import FolderIcon from "@mui/icons-material/Folder";
+
+import type { AddItemFn, CanAccessRouteFn } from "./types";
+
+// Aliases for backward compatibility
+const FolderKanban = FolderIcon;
+
+export function addAcademicNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {
+  // Teacher
+  if (canAccessRoute("/teacher/home")) {
+    addItem({
+      label: "Teaching",
+      href: "/teacher/home",
+      icon: DashboardIcon,
+    });
+    addItem({
+      label: "My Classes",
+      href: "/teacher/my-classes",
+      icon: PeopleIcon,
+    });
+    addItem({
+      label: "Attendance",
+      href: "/teacher/attendance",
+      icon: EventAvailableIcon,
+    });
+    addItem({
+      label: "Assessments",
+      href: "/teacher/assessments",
+      icon: QuizIcon,
+    });
+    addItem({
+      label: "Grade Entry",
+      href: "/teacher/grade-entry",
+      icon: DescriptionIcon,
+    });
+    addItem({
+      label: "Materials",
+      href: "/teacher/materials",
+      icon: FolderKanban,
+    });
+    addItem({
+      label: "Timetable",
+      href: "/teacher/timetable",
+      icon: CalendarTodayIcon,
+    });
+    addItem({
+      label: "Messages",
+      href: "/teacher/messages",
+      icon: ChatIcon,
+    });
+    addItem({
+      label: "Analytics",
+      href: "/teacher/analytics",
+      icon: BarChartIcon,
+    });
+  }
+
+  // Parent
+  if (canAccessRoute("/parent/home")) {
+    addItem({ label: "Parent", href: "/parent/home", icon: DashboardIcon });
+    addItem({
+      label: "Grades",
+      href: "/parent/child-grades",
+      icon: DescriptionIcon,
+    });
+    addItem({
+      label: "Attendance",
+      href: "/parent/child-attendance",
+      icon: AssignmentTurnedInIcon,
+    });
+    addItem({ label: "Fees", href: "/parent/child-fees", icon: AttachMoneyIcon });
+    addItem({
+      label: "Messages",
+      href: "/parent/messages",
+      icon: ChatIcon,
+    });
+    addItem({ label: "Profile", href: "/parent/profile", icon: SettingsIcon });
+  }
+
+  // Student
+  if (canAccessRoute("/student/home")) {
+    addItem({
+      label: "Student",
+      href: "/student/home",
+      icon: DashboardIcon,
+    });
+    addItem({ label: "Grades", href: "/student/grades", icon: DescriptionIcon });
+    addItem({
+      label: "Attendance",
+      href: "/student/attendance",
+      icon: AssignmentTurnedInIcon,
+    });
+    addItem({
+      label: "Timetable",
+      href: "/student/timetable",
+      icon: CalendarTodayIcon,
+    });
+    addItem({
+      label: "Materials",
+      href: "/student/materials",
+      icon: FolderKanban,
+    });
+    addItem({ label: "Fees", href: "/student/fees", icon: AttachMoneyIcon });
+    addItem({
+      label: "Announcements",
+      href: "/student/announcements",
+      icon: ChatIcon,
+    });
+  }
+
+  // Vice Chancellor (University)
+  if (canAccessRoute("/university/vc/dashboard")) {
+    addItem({
+      label: "University",
+      href: "/university/vc/dashboard",
+      icon: AccountBalanceIcon,
+    });
+    addItem({
+      label: "Faculty Overview",
+      href: "/university/vc/dashboard",
+      icon: SchoolIcon,
+    });
+  }
+
+  // Dean (University)
+  if (canAccessRoute("/university/dean/dashboard")) {
+    addItem({
+      label: "Dean",
+      href: "/university/dean/dashboard",
+      icon: AccountBalanceIcon,
+    });
+  }
+
+  // Lecturer (University)
+  if (canAccessRoute("/university/lecturer/dashboard")) {
+    addItem({
+      label: "Lecturer",
+      href: "/university/lecturer/dashboard",
+      icon: ClassIcon,
+    });
+  }
+
+  // Registrar (University)
+  if (canAccessRoute("/university/registrar/dashboard")) {
+    addItem({
+      label: "Registrar",
+      href: "/university/registrar/dashboard",
+      icon: DescriptionIcon,
+    });
+  }
+
+  // Department Chair (University)
+  if (canAccessRoute("/university/department-chair/dashboard")) {
+    addItem({
+      label: "Department",
+      href: "/university/department-chair/dashboard",
+      icon: GroupsIcon,
+    });
+  }
+
+  // TVET Principal
+  if (canAccessRoute("/tvet/principal/dashboard")) {
+    addItem({
+      label: "TVET Admin",
+      href: "/tvet/principal/dashboard",
+      icon: BuildIcon,
+    });
+  }
+
+  // TVET Instructor
+  if (canAccessRoute("/tvet/instructor/dashboard")) {
+    addItem({
+      label: "Instructor",
+      href: "/tvet/instructor/dashboard",
+      icon: EngineeringIcon,
+    });
+  }
+
+  // Industrial Liaison (TVET)
+  if (canAccessRoute("/tvet/liaison/dashboard")) {
+    addItem({
+      label: "Industry Liaison",
+      href: "/tvet/liaison/dashboard",
+      icon: HandshakeIcon,
+    });
+  }
+
+  // TVET HOD
+  if (canAccessRoute("/tvet/hod/dashboard")) {
+    addItem({
+      label: "Trade HOD",
+      href: "/tvet/hod/dashboard",
+      icon: MenuBookIcon,
+    });
+  }
+
+  // Workshop Supervisor (TVET)
+  if (canAccessRoute("/tvet/workshop/dashboard")) {
+    addItem({
+      label: "Workshop",
+      href: "/tvet/workshop/dashboard",
+      icon: BuildIcon,
+    });
+  }
+
+  // DVC (University)
+  if (canAccessRoute("/university/dvc/dashboard")) {
+    addItem({
+      label: "DVC Academic",
+      href: "/university/dvc/dashboard",
+      icon: AccountBalanceIcon,
+    });
+  }
+}

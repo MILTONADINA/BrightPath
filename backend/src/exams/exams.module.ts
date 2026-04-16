@@ -5,11 +5,12 @@ import { ExamsSeatingService } from './exams-seating.service';
 import { ExamsReportsService } from './exams-reports.service';
 import { ExamsPdfService } from './exams-pdf.service';
 import { ExamsController } from './exams.controller';
+import { ExamsCompletenessController } from './exams-completeness.controller';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [ExamsController],
+  controllers: [ExamsController, ExamsCompletenessController],
   providers: [ExamsService, ExamsSessionsService, ExamsSeatingService, ExamsReportsService, ExamsPdfService],
 })
 export class ExamsModule {}

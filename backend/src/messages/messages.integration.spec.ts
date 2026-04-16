@@ -26,6 +26,7 @@ import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import request = require('supertest');
 import { RealTimeMessagesController } from './messages.controller';
+import { MessagesConversationsController } from './messages-conversations.controller';
 import { MessagesService } from './messages.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -96,7 +97,7 @@ describe('Messages contract integration', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       imports: [ConfigModule.forRoot({ isGlobal: true })],
-      controllers: [RealTimeMessagesController],
+      controllers: [RealTimeMessagesController, MessagesConversationsController],
       providers: [
         { provide: MessagesService, useValue: mockService },
         { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },

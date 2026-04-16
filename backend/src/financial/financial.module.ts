@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { FinancialController } from './financial.controller';
+import { FinancialInvoicesController } from './financial-invoices.controller';
 import { FinancialService } from './financial.service';
 import { FinancialFeesService } from './financial-fees.service';
 import { FinancialMpesaService } from './financial-mpesa.service';
@@ -9,6 +10,6 @@ import { PrismaModule } from '../prisma/prisma.module';
 @Module({
   imports: [PrismaModule, ConfigModule],
   providers: [FinancialService, FinancialFeesService, FinancialMpesaService],
-  controllers: [FinancialController],
+  controllers: [FinancialController, FinancialInvoicesController],
 })
 export class FinancialModule {}

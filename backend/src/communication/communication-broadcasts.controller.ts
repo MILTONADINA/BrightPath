@@ -1,0 +1,85 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  UseGuards,
+  Request,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { CommunicationService } from './communication.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import type { AuthenticatedRequest } from '../types/express';
+import { CommCreateBroadcastDto } from './dto/comm-broadcast.dto';
+import { MarkNotificationsReadDto } from './dto/comm-notifications.dto';
+
+@ApiTags('Communication')
+@ApiBearerAuth('supabase-jwt')
+@Controller('communication')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class CommunicationBroadcastsController {
+  constructor(private readonly communicationService: CommunicationService) {}
+
+  // ============ NOTIFICATIONS ============
+
+  @Get('notifications')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT, UserRole.HOD)
+  @ApiOperation({ summary: 'Get notifications for the current user' })
+  @ApiResponse({ status: 200, description: 'Notification list' })
+  async getNotifications(@Request() req: AuthenticatedRequest) {
+    const userId = req.user?.sub || req.user?.userId || '';
+    const tenantId = req.user?.tenant_id || '';
+    return this.communicationService.getNotifications(userId, tenantId);
+  }
+
+  @Post('notifications/mark-read')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT, UserRole.HOD)
+  @ApiOperation({ summary: 'Mark notifications as read' })
+  @ApiResponse({ status: 200, description: 'Notifications marked as read' })
+  async markNotificationsRead(
+    @Request() req: AuthenticatedRequest,
+    @Body() dto: MarkNotificationsReadDto,
+  ) {
+    const userId = req.user?.sub || req.user?.userId || '';
+    const tenantId = req.user?.tenant_id || '';
+    return this.communicationService.markNotificationsRead(dto.ids, userId, tenantId);
+  }
+
+  // ============ BROADCASTS ============
+
+  @Post('broadcasts')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Send a broadcast message to a group (all parents, all teachers, etc.)' })
+  @ApiResponse({ status: 201, description: 'Broadcast sent' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  sendBroadcast(
+    @Request() req: AuthenticatedRequest,
+    @Body() dto: CommCreateBroadcastDto,
+  ) {
+    const tenantId = req.user?.tenant_id || '';
+    const senderId = req.user?.sub || req.user?.userId || '';
+    return this.communicationService.sendBroadcast({
+      tenant_id: tenantId,
+      sender_id: senderId,
+      message: dto.message,
+      recipient_type: dto.recipient_type,
+      filter_ids: dto.filter_ids,
+    });
+  }
+
+  @Get('broadcasts')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'List sent broadcasts' })
+  @ApiResponse({ status: 200, description: 'Broadcast history' })
+  async getBroadcasts(@Request() req: AuthenticatedRequest) {
+    const tenantId = req.user?.tenant_id || '';
+    return this.communicationService.getBroadcasts(tenantId);
+  }
+}

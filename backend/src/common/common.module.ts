@@ -3,12 +3,13 @@ import { APP_INTERCEPTOR, APP_FILTER } from '@nestjs/core';
 import { ResponseInterceptor } from './interceptors/response.interceptor';
 import { HttpExceptionFilter } from './filters/http-exception.filter';
 import { HealthController } from './health.controller';
+import { HealthAdminController } from './health-admin.controller';
 import { SentryService } from './monitoring/sentry.service';
 import { EncryptionService } from './encryption.service';
 
 @Global()
 @Module({
-  controllers: [HealthController],
+  controllers: [HealthController, HealthAdminController],
   providers: [
     SentryService,
     EncryptionService,

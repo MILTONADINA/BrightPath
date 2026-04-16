@@ -1,11 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { StaffController } from './staff.controller';
+import { StaffAssignmentsController } from './staff-assignments.controller';
 import { StaffService } from './staff.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('StaffController', () => {
   let controller: StaffController;
+  let assignmentsController: StaffAssignmentsController;
 
   const mockStaffService = {
     create: jest.fn(),
@@ -20,7 +22,7 @@ describe('StaffController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [StaffController],
+      controllers: [StaffController, StaffAssignmentsController],
       providers: [
         {
           provide: StaffService,
@@ -35,6 +37,7 @@ describe('StaffController', () => {
       .compile();
 
     controller = module.get<StaffController>(StaffController);
+    assignmentsController = module.get<StaffAssignmentsController>(StaffAssignmentsController);
   });
 
   afterEach(() => {
@@ -137,10 +140,12 @@ describe('StaffController', () => {
     });
   });
 
+  // ========== ASSIGNMENTS — now in StaffAssignmentsController ==========
+
   describe('assignSubject', () => {
     it('should call staffService.assignSubject with tenant_id', () => {
       mockStaffService.assignSubject.mockResolvedValue({ id: 'assign-1' });
-      const result = controller.assignSubject({ staff_id: 'staff-1', subject_id: 'subj-1' } as any, mockReq);
+      const result = assignmentsController.assignSubject({ staff_id: 'staff-1', subject_id: 'subj-1' } as any, mockReq);
       expect(mockStaffService.assignSubject).toHaveBeenCalledWith(
         expect.objectContaining({ tenantId: 'tenant-1' }),
       );
@@ -151,7 +156,7 @@ describe('StaffController', () => {
   describe('removeAssignment', () => {
     it('should call staffService.removeSubjectAssignment', () => {
       mockStaffService.removeSubjectAssignment.mockResolvedValue({ deleted: true });
-      const result = controller.removeAssignment('assign-1', mockReq);
+      const result = assignmentsController.removeAssignment('assign-1', mockReq);
       expect(mockStaffService.removeSubjectAssignment).toHaveBeenCalledWith('assign-1', 'tenant-1');
       return expect(result).resolves.toEqual({ deleted: true });
     });
@@ -160,7 +165,7 @@ describe('StaffController', () => {
   describe('getAssignments', () => {
     it('should call staffService.getAssignments with optional academicYearId', () => {
       mockStaffService.getAssignments.mockResolvedValue([]);
-      const result = controller.getAssignments('staff-1', mockReq, 'ay-1');
+      const result = assignmentsController.getAssignments('staff-1', mockReq, 'ay-1');
       expect(mockStaffService.getAssignments).toHaveBeenCalledWith('staff-1', 'tenant-1', 'ay-1');
       return expect(result).resolves.toEqual([]);
     });
@@ -197,17 +202,17 @@ describe('StaffController', () => {
 
     it('assignSubject with null tenant_id', async () => {
       mockStaffService.assignSubject = jest.fn().mockResolvedValue({});
-      try { await controller.assignSubject({} as any, reqNullTenant); } catch (_) {}
+      try { await assignmentsController.assignSubject({} as any, reqNullTenant); } catch (_) {}
     });
 
     it('removeSubjectAssignment with null tenant_id', async () => {
       mockStaffService.removeSubjectAssignment = jest.fn().mockResolvedValue({});
-      try { await controller.removeSubjectAssignment('a1', reqNullTenant); } catch (_) {}
+      try { await assignmentsController.removeAssignment('a1', reqNullTenant); } catch (_) {}
     });
 
     it('getAssignments with null tenant_id', async () => {
       mockStaffService.getAssignments = jest.fn().mockResolvedValue([]);
-      try { await controller.getAssignments('s1', reqNullTenant); } catch (_) {}
+      try { await assignmentsController.getAssignments('s1', reqNullTenant); } catch (_) {}
     });
   });
 
@@ -262,27 +267,27 @@ describe('StaffController', () => {
   });
 
   it('assignSubject — user absent', async () => {
-    try { await Promise.resolve(controller.assignSubject({} as any, ({} as any))); } catch (_) {}
+    try { await Promise.resolve(assignmentsController.assignSubject({} as any, ({} as any))); } catch (_) {}
   });
 
   it('assignSubject — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.assignSubject({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    try { await Promise.resolve(assignmentsController.assignSubject({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
   });
 
   it('removeAssignment — user absent', async () => {
-    try { await Promise.resolve(controller.removeAssignment('00000000-0000-0000-0000-000000000001', ({} as any))); } catch (_) {}
+    try { await Promise.resolve(assignmentsController.removeAssignment('00000000-0000-0000-0000-000000000001', ({} as any))); } catch (_) {}
   });
 
   it('removeAssignment — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.removeAssignment('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    try { await Promise.resolve(assignmentsController.removeAssignment('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
   });
 
   it('getAssignments — user absent', async () => {
-    try { await Promise.resolve(controller.getAssignments('00000000-0000-0000-0000-000000000001', ({} as any))); } catch (_) {}
+    try { await Promise.resolve(assignmentsController.getAssignments('00000000-0000-0000-0000-000000000001', ({} as any))); } catch (_) {}
   });
 
   it('getAssignments — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.getAssignments('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    try { await Promise.resolve(assignmentsController.getAssignments('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
   });
 
 });

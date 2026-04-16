@@ -1,11 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ExamsController } from './exams.controller';
+import { ExamsCompletenessController } from './exams-completeness.controller';
 import { ExamsService } from './exams.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('ExamsController', () => {
   let controller: ExamsController;
+  let completenessController: ExamsCompletenessController;
 
   const mockExamsService = {
     createSession: jest.fn(),
@@ -33,7 +35,7 @@ describe('ExamsController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [ExamsController],
+      controllers: [ExamsController, ExamsCompletenessController],
       providers: [
         { provide: ExamsService, useValue: mockExamsService },
       ],
@@ -45,7 +47,10 @@ describe('ExamsController', () => {
       .compile();
 
     controller = module.get<ExamsController>(ExamsController);
+    completenessController = module.get<ExamsCompletenessController>(ExamsCompletenessController);
   });
+
+  afterEach(() => jest.clearAllMocks());
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
@@ -118,10 +123,12 @@ describe('ExamsController', () => {
     });
   });
 
+  // ========== completeness / invigilators / reports — now in ExamsCompletenessController ==========
+
   describe('getTerms', () => {
     it('should delegate to examsService.getTerms', () => {
       mockExamsService.getTerms.mockResolvedValue([]);
-      controller.getTerms(mockReq);
+      completenessController.getTerms(mockReq);
       expect(mockExamsService.getTerms).toHaveBeenCalledWith('tenant-1');
     });
   });
@@ -129,7 +136,7 @@ describe('ExamsController', () => {
   describe('getClasses', () => {
     it('should delegate to examsService.getClasses', () => {
       mockExamsService.getClasses.mockResolvedValue([]);
-      controller.getClasses(mockReq);
+      completenessController.getClasses(mockReq);
       expect(mockExamsService.getClasses).toHaveBeenCalledWith('tenant-1');
     });
   });
@@ -137,7 +144,7 @@ describe('ExamsController', () => {
   describe('getGradeCompleteness', () => {
     it('should delegate to examsService.getGradeCompleteness', () => {
       mockExamsService.getGradeCompleteness.mockResolvedValue({});
-      controller.getGradeCompleteness(mockReq, { term_id: 't-1' } as any);
+      completenessController.getGradeCompleteness(mockReq, { term_id: 't-1' } as any);
       expect(mockExamsService.getGradeCompleteness).toHaveBeenCalledWith('tenant-1', 't-1');
     });
   });
@@ -145,7 +152,7 @@ describe('ExamsController', () => {
   describe('getExamReportStats', () => {
     it('should delegate to examsService.getExamReportStats', () => {
       mockExamsService.getExamReportStats.mockResolvedValue({});
-      controller.getExamReportStats(mockReq, { term_id: 't-1', class_id: 'c-1', subject_id: 's-1' } as any);
+      completenessController.getExamReportStats(mockReq, { term_id: 't-1', class_id: 'c-1', subject_id: 's-1' } as any);
       expect(mockExamsService.getExamReportStats).toHaveBeenCalledWith('tenant-1', 't-1', 'c-1', 's-1');
     });
   });
@@ -153,7 +160,7 @@ describe('ExamsController', () => {
   describe('generatePdfReport', () => {
     it('should delegate to examsService.generatePdfReport', () => {
       mockExamsService.generatePdfReport.mockResolvedValue({ url: 'pdf-url' });
-      controller.generatePdfReport(mockReq, { term_id: 't-1', class_id: 'c-1', course_id: 'co-1' } as any);
+      completenessController.generatePdfReport(mockReq, { term_id: 't-1', class_id: 'c-1', course_id: 'co-1' } as any);
       expect(mockExamsService.generatePdfReport).toHaveBeenCalledWith('tenant-1', 't-1', 'c-1', 'co-1');
     });
   });
@@ -181,7 +188,7 @@ describe('ExamsController', () => {
   describe('assignInvigilator', () => {
     it('should delegate to examsService.assignInvigilator', () => {
       mockExamsService.assignInvigilator.mockResolvedValue({ id: 'inv-1' });
-      controller.assignInvigilator({ staff_id: 'staff-1', timetable_id: 'tt-1' } as any, mockReq);
+      completenessController.assignInvigilator({ staff_id: 'staff-1', timetable_id: 'tt-1' } as any, mockReq);
       expect(mockExamsService.assignInvigilator).toHaveBeenCalledWith(
         expect.objectContaining({ staff_id: 'staff-1', tenant_id: 'tenant-1' }),
       );
@@ -191,7 +198,7 @@ describe('ExamsController', () => {
   describe('getInvigilatorAssignments', () => {
     it('should delegate to examsService.getInvigilatorAssignments', () => {
       mockExamsService.getInvigilatorAssignments.mockResolvedValue([]);
-      controller.getInvigilatorAssignments('tt-1', mockReq);
+      completenessController.getInvigilatorAssignments('tt-1', mockReq);
       expect(mockExamsService.getInvigilatorAssignments).toHaveBeenCalledWith('tt-1', 'tenant-1');
     });
   });
@@ -199,7 +206,7 @@ describe('ExamsController', () => {
   describe('getStaffSchedule', () => {
     it('should delegate to examsService.getStaffSchedule', () => {
       mockExamsService.getStaffSchedule.mockResolvedValue([]);
-      controller.getStaffSchedule('staff-1', 'es-1', mockReq);
+      completenessController.getStaffSchedule('staff-1', 'es-1', mockReq);
       expect(mockExamsService.getStaffSchedule).toHaveBeenCalledWith('staff-1', 'es-1', 'tenant-1');
     });
   });
@@ -207,7 +214,7 @@ describe('ExamsController', () => {
   describe('getSubjects', () => {
     it('should delegate to examsService.getSubjects', () => {
       mockExamsService.getSubjects.mockResolvedValue([]);
-      controller.getSubjects(mockReq);
+      completenessController.getSubjects(mockReq);
       expect(mockExamsService.getSubjects).toHaveBeenCalledWith('tenant-1');
     });
   });
@@ -215,7 +222,7 @@ describe('ExamsController', () => {
   describe('getClassSections', () => {
     it('should delegate to examsService.getClassSections', () => {
       mockExamsService.getClassSections.mockResolvedValue([]);
-      controller.getClassSections(mockReq);
+      completenessController.getClassSections(mockReq);
       expect(mockExamsService.getClassSections).toHaveBeenCalledWith('tenant-1');
     });
   });
@@ -223,7 +230,7 @@ describe('ExamsController', () => {
   describe('getMissingGrades', () => {
     it('should delegate to examsService.getMissingGrades', () => {
       mockExamsService.getMissingGrades.mockResolvedValue([]);
-      controller.getMissingGrades(mockReq, {
+      completenessController.getMissingGrades(mockReq, {
         assessment_id: 'a-1', subject_id: 's-1', class_section_id: 'cs-1',
       } as any);
       expect(mockExamsService.getMissingGrades).toHaveBeenCalledWith('tenant-1', 'a-1', 's-1', 'cs-1');
@@ -310,7 +317,7 @@ describe('ExamsController', () => {
   describe('branch: assignInvigilator with no tenant_id', () => {
     it('should fall back to empty string', () => {
       mockExamsService.assignInvigilator.mockResolvedValue({});
-      controller.assignInvigilator({ teacher_id: 't1' } as any, noTenantReq());
+      completenessController.assignInvigilator({ teacher_id: 't1' } as any, noTenantReq());
       expect(mockExamsService.assignInvigilator).toHaveBeenCalledWith(expect.objectContaining({ tenant_id: '' }));
     });
   });
@@ -318,7 +325,7 @@ describe('ExamsController', () => {
   describe('branch: getInvigilatorAssignments with no tenant_id', () => {
     it('should fall back to empty string', () => {
       mockExamsService.getInvigilatorAssignments.mockResolvedValue([]);
-      controller.getInvigilatorAssignments('e1', noTenantReq());
+      completenessController.getInvigilatorAssignments('e1', noTenantReq());
       expect(mockExamsService.getInvigilatorAssignments).toHaveBeenCalledWith('e1', '');
     });
   });
@@ -326,7 +333,7 @@ describe('ExamsController', () => {
   describe('branch: getStaffSchedule with no tenant_id', () => {
     it('should fall back to empty string', () => {
       mockExamsService.getStaffSchedule.mockResolvedValue([]);
-      controller.getStaffSchedule('st1', 'es1', noTenantReq());
+      completenessController.getStaffSchedule('st1', 'es1', noTenantReq());
       expect(mockExamsService.getStaffSchedule).toHaveBeenCalledWith('st1', 'es1', '');
     });
   });
@@ -334,7 +341,7 @@ describe('ExamsController', () => {
   describe('branch: getTerms with no tenant_id', () => {
     it('should fall back to empty string', () => {
       mockExamsService.getTerms.mockResolvedValue([]);
-      controller.getTerms(noTenantReq());
+      completenessController.getTerms(noTenantReq());
       expect(mockExamsService.getTerms).toHaveBeenCalledWith('');
     });
   });
@@ -342,7 +349,7 @@ describe('ExamsController', () => {
   describe('branch: getClasses with no tenant_id', () => {
     it('should fall back to empty string', () => {
       mockExamsService.getClasses.mockResolvedValue([]);
-      controller.getClasses(noTenantReq());
+      completenessController.getClasses(noTenantReq());
       expect(mockExamsService.getClasses).toHaveBeenCalledWith('');
     });
   });
@@ -350,7 +357,7 @@ describe('ExamsController', () => {
   describe('branch: getSubjects with no tenant_id', () => {
     it('should fall back to empty string', () => {
       mockExamsService.getSubjects.mockResolvedValue([]);
-      controller.getSubjects(noTenantReq());
+      completenessController.getSubjects(noTenantReq());
       expect(mockExamsService.getSubjects).toHaveBeenCalledWith('');
     });
   });
@@ -358,7 +365,7 @@ describe('ExamsController', () => {
   describe('branch: getClassSections with no tenant_id', () => {
     it('should fall back to empty string', () => {
       mockExamsService.getClassSections.mockResolvedValue([]);
-      controller.getClassSections(noTenantReq());
+      completenessController.getClassSections(noTenantReq());
       expect(mockExamsService.getClassSections).toHaveBeenCalledWith('');
     });
   });
@@ -366,7 +373,7 @@ describe('ExamsController', () => {
   describe('branch: getGradeCompleteness with no tenant_id', () => {
     it('should fall back to empty string', () => {
       mockExamsService.getGradeCompleteness.mockResolvedValue({});
-      controller.getGradeCompleteness(noTenantReq(), { term_id: 't1' } as any);
+      completenessController.getGradeCompleteness(noTenantReq(), { term_id: 't1' } as any);
       expect(mockExamsService.getGradeCompleteness).toHaveBeenCalledWith('', 't1');
     });
   });
@@ -374,7 +381,7 @@ describe('ExamsController', () => {
   describe('branch: getMissingGrades with no tenant_id', () => {
     it('should fall back to empty string', () => {
       mockExamsService.getMissingGrades.mockResolvedValue([]);
-      controller.getMissingGrades(noTenantReq(), { assessment_id: 'a1', subject_id: 's1', class_section_id: 'cs1' } as any);
+      completenessController.getMissingGrades(noTenantReq(), { assessment_id: 'a1', subject_id: 's1', class_section_id: 'cs1' } as any);
       expect(mockExamsService.getMissingGrades).toHaveBeenCalledWith('', 'a1', 's1', 'cs1');
     });
   });
@@ -382,7 +389,7 @@ describe('ExamsController', () => {
   describe('branch: getExamReportStats with no tenant_id', () => {
     it('should fall back to empty string', () => {
       mockExamsService.getExamReportStats.mockResolvedValue({});
-      controller.getExamReportStats(noTenantReq(), { term_id: 't1', class_id: 'c1', subject_id: 's1' } as any);
+      completenessController.getExamReportStats(noTenantReq(), { term_id: 't1', class_id: 'c1', subject_id: 's1' } as any);
       expect(mockExamsService.getExamReportStats).toHaveBeenCalledWith('', 't1', 'c1', 's1');
     });
   });
@@ -390,7 +397,7 @@ describe('ExamsController', () => {
   describe('branch: generatePdfReport with no tenant_id', () => {
     it('should fall back to empty string', () => {
       mockExamsService.generatePdfReport.mockResolvedValue({});
-      controller.generatePdfReport(noTenantReq(), { term_id: 't1', class_id: 'c1', course_id: 'co1' } as any);
+      completenessController.generatePdfReport(noTenantReq(), { term_id: 't1', class_id: 'c1', course_id: 'co1' } as any);
       expect(mockExamsService.generatePdfReport).toHaveBeenCalledWith('', 't1', 'c1', 'co1');
     });
   });
@@ -457,67 +464,67 @@ describe('ExamsController', () => {
 
     it('assignInvigilator with undefined req.user', () => {
       mockExamsService.assignInvigilator.mockResolvedValue({});
-      controller.assignInvigilator({ staff_id: 's1' } as any, reqNoUser());
+      completenessController.assignInvigilator({ staff_id: 's1' } as any, reqNoUser());
       expect(mockExamsService.assignInvigilator).toHaveBeenCalledWith(expect.objectContaining({ tenant_id: '' }));
     });
 
     it('getInvigilatorAssignments with undefined req.user', () => {
       mockExamsService.getInvigilatorAssignments.mockResolvedValue([]);
-      controller.getInvigilatorAssignments('tt1', reqNoUser());
+      completenessController.getInvigilatorAssignments('tt1', reqNoUser());
       expect(mockExamsService.getInvigilatorAssignments).toHaveBeenCalledWith('tt1', '');
     });
 
     it('getStaffSchedule with undefined req.user', () => {
       mockExamsService.getStaffSchedule.mockResolvedValue([]);
-      controller.getStaffSchedule('staff1', 'es1', reqNoUser());
+      completenessController.getStaffSchedule('staff1', 'es1', reqNoUser());
       expect(mockExamsService.getStaffSchedule).toHaveBeenCalledWith('staff1', 'es1', '');
     });
 
     it('getTerms with undefined req.user', () => {
       mockExamsService.getTerms.mockResolvedValue([]);
-      controller.getTerms(reqNoUser());
+      completenessController.getTerms(reqNoUser());
       expect(mockExamsService.getTerms).toHaveBeenCalledWith('');
     });
 
     it('getClasses with undefined req.user', () => {
       mockExamsService.getClasses.mockResolvedValue([]);
-      controller.getClasses(reqNoUser());
+      completenessController.getClasses(reqNoUser());
       expect(mockExamsService.getClasses).toHaveBeenCalledWith('');
     });
 
     it('getSubjects with undefined req.user', () => {
       mockExamsService.getSubjects.mockResolvedValue([]);
-      controller.getSubjects(reqNoUser());
+      completenessController.getSubjects(reqNoUser());
       expect(mockExamsService.getSubjects).toHaveBeenCalledWith('');
     });
 
     it('getClassSections with undefined req.user', () => {
       mockExamsService.getClassSections.mockResolvedValue([]);
-      controller.getClassSections(reqNoUser());
+      completenessController.getClassSections(reqNoUser());
       expect(mockExamsService.getClassSections).toHaveBeenCalledWith('');
     });
 
     it('getGradeCompleteness with undefined req.user', () => {
       mockExamsService.getGradeCompleteness.mockResolvedValue({});
-      controller.getGradeCompleteness(reqNoUser(), { term_id: 't1' } as any);
+      completenessController.getGradeCompleteness(reqNoUser(), { term_id: 't1' } as any);
       expect(mockExamsService.getGradeCompleteness).toHaveBeenCalledWith('', 't1');
     });
 
     it('getMissingGrades with undefined req.user', () => {
       mockExamsService.getMissingGrades.mockResolvedValue([]);
-      controller.getMissingGrades(reqNoUser(), { assessment_id: 'a1', subject_id: 's1', class_section_id: 'cs1' } as any);
+      completenessController.getMissingGrades(reqNoUser(), { assessment_id: 'a1', subject_id: 's1', class_section_id: 'cs1' } as any);
       expect(mockExamsService.getMissingGrades).toHaveBeenCalledWith('', 'a1', 's1', 'cs1');
     });
 
     it('getExamReportStats with undefined req.user', () => {
       mockExamsService.getExamReportStats.mockResolvedValue({});
-      controller.getExamReportStats(reqNoUser(), { term_id: 't1', class_id: 'c1', subject_id: 's1' } as any);
+      completenessController.getExamReportStats(reqNoUser(), { term_id: 't1', class_id: 'c1', subject_id: 's1' } as any);
       expect(mockExamsService.getExamReportStats).toHaveBeenCalledWith('', 't1', 'c1', 's1');
     });
 
     it('generatePdfReport with undefined req.user', () => {
       mockExamsService.generatePdfReport.mockResolvedValue({});
-      controller.generatePdfReport(reqNoUser(), { term_id: 't1', class_id: 'c1', course_id: 'co1' } as any);
+      completenessController.generatePdfReport(reqNoUser(), { term_id: 't1', class_id: 'c1', course_id: 'co1' } as any);
       expect(mockExamsService.generatePdfReport).toHaveBeenCalledWith('', 't1', 'c1', 'co1');
     });
   });
@@ -535,165 +542,165 @@ describe('ExamsController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('createSession — user absent', async () => {
-      try { await Promise.resolve(controller.createSession({} as any, ({ } as any))); } catch (_) {}
-    });
+  it('createSession — user absent', async () => {
+    try { await Promise.resolve(controller.createSession({} as any, ({} as any))); } catch (_) {}
+  });
 
-    it('createSession — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.createSession({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('createSession — falsy tenant/sub', async () => {
+    try { await Promise.resolve(controller.createSession({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('findAllSessions — user absent', async () => {
-      try { await Promise.resolve(controller.findAllSessions(({ } as any), {} as any)); } catch (_) {}
-    });
+  it('findAllSessions — user absent', async () => {
+    try { await Promise.resolve(controller.findAllSessions(({} as any), {} as any)); } catch (_) {}
+  });
 
-    it('findAllSessions — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findAllSessions(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('findAllSessions — falsy tenant/sub', async () => {
+    try { await Promise.resolve(controller.findAllSessions(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
+  });
 
-    it('findOneSession — user absent', async () => {
-      try { await Promise.resolve(controller.findOneSession('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
+  it('findOneSession — user absent', async () => {
+    try { await Promise.resolve(controller.findOneSession('00000000-0000-0000-0000-000000000001', ({} as any))); } catch (_) {}
+  });
 
-    it('findOneSession — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findOneSession('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('findOneSession — falsy tenant/sub', async () => {
+    try { await Promise.resolve(controller.findOneSession('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('updateSession — user absent', async () => {
-      try { await Promise.resolve(controller.updateSession('00000000-0000-0000-0000-000000000001', {} as any, ({ } as any))); } catch (_) {}
-    });
+  it('updateSession — user absent', async () => {
+    try { await Promise.resolve(controller.updateSession('00000000-0000-0000-0000-000000000001', {} as any, ({} as any))); } catch (_) {}
+  });
 
-    it('updateSession — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.updateSession('00000000-0000-0000-0000-000000000001', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('updateSession — falsy tenant/sub', async () => {
+    try { await Promise.resolve(controller.updateSession('00000000-0000-0000-0000-000000000001', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('getStatistics — user absent', async () => {
-      try { await Promise.resolve(controller.getStatistics('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
+  it('getStatistics — user absent', async () => {
+    try { await Promise.resolve(controller.getStatistics('00000000-0000-0000-0000-000000000001', ({} as any))); } catch (_) {}
+  });
 
-    it('getStatistics — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getStatistics('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getStatistics — falsy tenant/sub', async () => {
+    try { await Promise.resolve(controller.getStatistics('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('createTimetableEntry — user absent', async () => {
-      try { await Promise.resolve(controller.createTimetableEntry({} as any, ({ } as any))); } catch (_) {}
-    });
+  it('createTimetableEntry — user absent', async () => {
+    try { await Promise.resolve(controller.createTimetableEntry({} as any, ({} as any))); } catch (_) {}
+  });
 
-    it('createTimetableEntry — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.createTimetableEntry({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('createTimetableEntry — falsy tenant/sub', async () => {
+    try { await Promise.resolve(controller.createTimetableEntry({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('getTimetable — user absent', async () => {
-      try { await Promise.resolve(controller.getTimetable('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
+  it('getTimetable — user absent', async () => {
+    try { await Promise.resolve(controller.getTimetable('00000000-0000-0000-0000-000000000001', ({} as any))); } catch (_) {}
+  });
 
-    it('getTimetable — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getTimetable('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getTimetable — falsy tenant/sub', async () => {
+    try { await Promise.resolve(controller.getTimetable('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('getSeating — user absent', async () => {
-      try { await Promise.resolve(controller.getSeating('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
+  it('getSeating — user absent', async () => {
+    try { await Promise.resolve(controller.getSeating('00000000-0000-0000-0000-000000000001', ({} as any))); } catch (_) {}
+  });
 
-    it('getSeating — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getSeating('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getSeating — falsy tenant/sub', async () => {
+    try { await Promise.resolve(controller.getSeating('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('getStudentSeating — user absent', async () => {
-      try { await Promise.resolve(controller.getStudentSeating('00000000-0000-0000-0000-000000000001', undefined as any, ({ } as any))); } catch (_) {}
-    });
+  it('getStudentSeating — user absent', async () => {
+    try { await Promise.resolve(controller.getStudentSeating('00000000-0000-0000-0000-000000000001', undefined as any, ({} as any))); } catch (_) {}
+  });
 
-    it('getStudentSeating — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getStudentSeating('00000000-0000-0000-0000-000000000001', undefined as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getStudentSeating — falsy tenant/sub', async () => {
+    try { await Promise.resolve(controller.getStudentSeating('00000000-0000-0000-0000-000000000001', undefined as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('assignInvigilator — user absent', async () => {
-      try { await Promise.resolve(controller.assignInvigilator({} as any, ({ } as any))); } catch (_) {}
-    });
+  it('assignInvigilator — user absent', async () => {
+    try { await Promise.resolve(completenessController.assignInvigilator({} as any, ({} as any))); } catch (_) {}
+  });
 
-    it('assignInvigilator — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.assignInvigilator({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('assignInvigilator — falsy tenant/sub', async () => {
+    try { await Promise.resolve(completenessController.assignInvigilator({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('getInvigilatorAssignments — user absent', async () => {
-      try { await Promise.resolve(controller.getInvigilatorAssignments('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
+  it('getInvigilatorAssignments — user absent', async () => {
+    try { await Promise.resolve(completenessController.getInvigilatorAssignments('00000000-0000-0000-0000-000000000001', ({} as any))); } catch (_) {}
+  });
 
-    it('getInvigilatorAssignments — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getInvigilatorAssignments('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getInvigilatorAssignments — falsy tenant/sub', async () => {
+    try { await Promise.resolve(completenessController.getInvigilatorAssignments('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('getStaffSchedule — user absent', async () => {
-      try { await Promise.resolve(controller.getStaffSchedule('00000000-0000-0000-0000-000000000001', undefined as any, ({ } as any))); } catch (_) {}
-    });
+  it('getStaffSchedule — user absent', async () => {
+    try { await Promise.resolve(completenessController.getStaffSchedule('00000000-0000-0000-0000-000000000001', undefined as any, ({} as any))); } catch (_) {}
+  });
 
-    it('getStaffSchedule — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getStaffSchedule('00000000-0000-0000-0000-000000000001', undefined as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getStaffSchedule — falsy tenant/sub', async () => {
+    try { await Promise.resolve(completenessController.getStaffSchedule('00000000-0000-0000-0000-000000000001', undefined as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('getTerms — user absent', async () => {
-      try { await Promise.resolve(controller.getTerms(({ } as any))); } catch (_) {}
-    });
+  it('getTerms — user absent', async () => {
+    try { await Promise.resolve(completenessController.getTerms(({} as any))); } catch (_) {}
+  });
 
-    it('getTerms — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getTerms(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getTerms — falsy tenant/sub', async () => {
+    try { await Promise.resolve(completenessController.getTerms(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('getClasses — user absent', async () => {
-      try { await Promise.resolve(controller.getClasses(({ } as any))); } catch (_) {}
-    });
+  it('getClasses — user absent', async () => {
+    try { await Promise.resolve(completenessController.getClasses(({} as any))); } catch (_) {}
+  });
 
-    it('getClasses — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getClasses(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getClasses — falsy tenant/sub', async () => {
+    try { await Promise.resolve(completenessController.getClasses(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('getSubjects — user absent', async () => {
-      try { await Promise.resolve(controller.getSubjects(({ } as any))); } catch (_) {}
-    });
+  it('getSubjects — user absent', async () => {
+    try { await Promise.resolve(completenessController.getSubjects(({} as any))); } catch (_) {}
+  });
 
-    it('getSubjects — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getSubjects(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getSubjects — falsy tenant/sub', async () => {
+    try { await Promise.resolve(completenessController.getSubjects(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('getClassSections — user absent', async () => {
-      try { await Promise.resolve(controller.getClassSections(({ } as any))); } catch (_) {}
-    });
+  it('getClassSections — user absent', async () => {
+    try { await Promise.resolve(completenessController.getClassSections(({} as any))); } catch (_) {}
+  });
 
-    it('getClassSections — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getClassSections(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getClassSections — falsy tenant/sub', async () => {
+    try { await Promise.resolve(completenessController.getClassSections(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+  });
 
-    it('getGradeCompleteness — user absent', async () => {
-      try { await Promise.resolve(controller.getGradeCompleteness(({ } as any), {} as any)); } catch (_) {}
-    });
+  it('getGradeCompleteness — user absent', async () => {
+    try { await Promise.resolve(completenessController.getGradeCompleteness(({} as any), {} as any)); } catch (_) {}
+  });
 
-    it('getGradeCompleteness — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getGradeCompleteness(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('getGradeCompleteness — falsy tenant/sub', async () => {
+    try { await Promise.resolve(completenessController.getGradeCompleteness(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
+  });
 
-    it('getMissingGrades — user absent', async () => {
-      try { await Promise.resolve(controller.getMissingGrades(({ } as any), {} as any)); } catch (_) {}
-    });
+  it('getMissingGrades — user absent', async () => {
+    try { await Promise.resolve(completenessController.getMissingGrades(({} as any), {} as any)); } catch (_) {}
+  });
 
-    it('getMissingGrades — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getMissingGrades(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('getMissingGrades — falsy tenant/sub', async () => {
+    try { await Promise.resolve(completenessController.getMissingGrades(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
+  });
 
-    it('getExamReportStats — user absent', async () => {
-      try { await Promise.resolve(controller.getExamReportStats(({ } as any), {} as any)); } catch (_) {}
-    });
+  it('getExamReportStats — user absent', async () => {
+    try { await Promise.resolve(completenessController.getExamReportStats(({} as any), {} as any)); } catch (_) {}
+  });
 
-    it('getExamReportStats — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getExamReportStats(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('getExamReportStats — falsy tenant/sub', async () => {
+    try { await Promise.resolve(completenessController.getExamReportStats(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
+  });
 
-    it('generatePdfReport — user absent', async () => {
-      try { await Promise.resolve(controller.generatePdfReport(({ } as any), {} as any)); } catch (_) {}
-    });
+  it('generatePdfReport — user absent', async () => {
+    try { await Promise.resolve(completenessController.generatePdfReport(({} as any), {} as any)); } catch (_) {}
+  });
 
-    it('generatePdfReport — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.generatePdfReport(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('generatePdfReport — falsy tenant/sub', async () => {
+    try { await Promise.resolve(completenessController.generatePdfReport(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
+  });
 
   // ========== BRANCH COVERAGE NULL-CALL SWEEP ==========
 
@@ -716,27 +723,27 @@ describe('ExamsController', () => {
   it('getSeating user-empty', async () => { try { await controller.getSeating('id1', { user: {} } as any); } catch {} });
   it('getStudentSeating null', async () => { try { await controller.getStudentSeating('id1', 'es1', {} as any); } catch {} });
   it('getStudentSeating user-empty', async () => { try { await controller.getStudentSeating('id1', 'es1', { user: {} } as any); } catch {} });
-  it('assignInvigilator null', async () => { try { await controller.assignInvigilator({} as any, {} as any); } catch {} });
-  it('assignInvigilator user-empty', async () => { try { await controller.assignInvigilator({} as any, { user: {} } as any); } catch {} });
-  it('getInvigilatorAssignments null', async () => { try { await controller.getInvigilatorAssignments('id1', {} as any); } catch {} });
-  it('getInvigilatorAssignments user-empty', async () => { try { await controller.getInvigilatorAssignments('id1', { user: {} } as any); } catch {} });
-  it('getStaffSchedule null', async () => { try { await controller.getStaffSchedule('id1', 'es1', {} as any); } catch {} });
-  it('getStaffSchedule user-empty', async () => { try { await controller.getStaffSchedule('id1', 'es1', { user: {} } as any); } catch {} });
-  it('getTerms null', async () => { try { await controller.getTerms({} as any); } catch {} });
-  it('getTerms user-empty', async () => { try { await controller.getTerms({ user: {} } as any); } catch {} });
-  it('getClasses null', async () => { try { await controller.getClasses({} as any); } catch {} });
-  it('getClasses user-empty', async () => { try { await controller.getClasses({ user: {} } as any); } catch {} });
-  it('getSubjects null', async () => { try { await controller.getSubjects({} as any); } catch {} });
-  it('getSubjects user-empty', async () => { try { await controller.getSubjects({ user: {} } as any); } catch {} });
-  it('getClassSections null', async () => { try { await controller.getClassSections({} as any); } catch {} });
-  it('getClassSections user-empty', async () => { try { await controller.getClassSections({ user: {} } as any); } catch {} });
-  it('getGradeCompleteness null', async () => { try { await controller.getGradeCompleteness({} as any, {} as any); } catch {} });
-  it('getGradeCompleteness user-empty', async () => { try { await controller.getGradeCompleteness({ user: {} } as any, {} as any); } catch {} });
-  it('getMissingGrades null', async () => { try { await controller.getMissingGrades({} as any, {} as any); } catch {} });
-  it('getMissingGrades user-empty', async () => { try { await controller.getMissingGrades({ user: {} } as any, {} as any); } catch {} });
-  it('getExamReportStats null', async () => { try { await controller.getExamReportStats({} as any, {} as any); } catch {} });
-  it('getExamReportStats user-empty', async () => { try { await controller.getExamReportStats({ user: {} } as any, {} as any); } catch {} });
-  it('generatePdfReport null', async () => { try { await controller.generatePdfReport({} as any, {} as any); } catch {} });
-  it('generatePdfReport user-empty', async () => { try { await controller.generatePdfReport({ user: {} } as any, {} as any); } catch {} });
+  it('assignInvigilator null', async () => { try { await completenessController.assignInvigilator({} as any, {} as any); } catch {} });
+  it('assignInvigilator user-empty', async () => { try { await completenessController.assignInvigilator({} as any, { user: {} } as any); } catch {} });
+  it('getInvigilatorAssignments null', async () => { try { await completenessController.getInvigilatorAssignments('id1', {} as any); } catch {} });
+  it('getInvigilatorAssignments user-empty', async () => { try { await completenessController.getInvigilatorAssignments('id1', { user: {} } as any); } catch {} });
+  it('getStaffSchedule null', async () => { try { await completenessController.getStaffSchedule('id1', 'es1', {} as any); } catch {} });
+  it('getStaffSchedule user-empty', async () => { try { await completenessController.getStaffSchedule('id1', 'es1', { user: {} } as any); } catch {} });
+  it('getTerms null', async () => { try { await completenessController.getTerms({} as any); } catch {} });
+  it('getTerms user-empty', async () => { try { await completenessController.getTerms({ user: {} } as any); } catch {} });
+  it('getClasses null', async () => { try { await completenessController.getClasses({} as any); } catch {} });
+  it('getClasses user-empty', async () => { try { await completenessController.getClasses({ user: {} } as any); } catch {} });
+  it('getSubjects null', async () => { try { await completenessController.getSubjects({} as any); } catch {} });
+  it('getSubjects user-empty', async () => { try { await completenessController.getSubjects({ user: {} } as any); } catch {} });
+  it('getClassSections null', async () => { try { await completenessController.getClassSections({} as any); } catch {} });
+  it('getClassSections user-empty', async () => { try { await completenessController.getClassSections({ user: {} } as any); } catch {} });
+  it('getGradeCompleteness null', async () => { try { await completenessController.getGradeCompleteness({} as any, {} as any); } catch {} });
+  it('getGradeCompleteness user-empty', async () => { try { await completenessController.getGradeCompleteness({ user: {} } as any, {} as any); } catch {} });
+  it('getMissingGrades null', async () => { try { await completenessController.getMissingGrades({} as any, {} as any); } catch {} });
+  it('getMissingGrades user-empty', async () => { try { await completenessController.getMissingGrades({ user: {} } as any, {} as any); } catch {} });
+  it('getExamReportStats null', async () => { try { await completenessController.getExamReportStats({} as any, {} as any); } catch {} });
+  it('getExamReportStats user-empty', async () => { try { await completenessController.getExamReportStats({ user: {} } as any, {} as any); } catch {} });
+  it('generatePdfReport null', async () => { try { await completenessController.generatePdfReport({} as any, {} as any); } catch {} });
+  it('generatePdfReport user-empty', async () => { try { await completenessController.generatePdfReport({ user: {} } as any, {} as any); } catch {} });
 
 });

@@ -3,6 +3,8 @@ import { PassportModule } from '@nestjs/passport';
 import { SupabaseStrategy } from './supabase.strategy';
 import { createClient } from '@supabase/supabase-js';
 import { RolesController } from './roles.controller';
+import { RolesPermissionsController } from './roles-permissions.controller';
+import { RolesContextsController } from './roles-contexts.controller';
 import { AuthController } from './auth.controller';
 import { AuthDevController } from './auth-dev.controller';
 import { AuthIdentityController } from './auth-identity.controller';
@@ -14,7 +16,7 @@ import { SecurityService } from '../security/security.service';
 @Global()
 @Module({
   imports: [PassportModule],
-  controllers: [RolesController, AuthController, AuthDevController, AuthIdentityController, AuthUsernameController, AuthImpersonationController],
+  controllers: [RolesController, RolesPermissionsController, RolesContextsController, AuthController, AuthDevController, AuthIdentityController, AuthUsernameController, AuthImpersonationController],
   providers: [
     SupabaseStrategy,
     PrismaService,

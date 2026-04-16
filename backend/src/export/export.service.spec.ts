@@ -3,6 +3,7 @@ import { jsPDF } from 'jspdf';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 import { applyPlugin } from 'jspdf-autotable';
 import { DataExportService } from './export.service';
+import { ExportFormatsService } from './export-formats.service';
 
 // jspdf-autotable needs explicit plugin application in test (side-effect import doesn't work)
 applyPlugin(jsPDF);
@@ -12,7 +13,7 @@ describe('DataExportService', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [DataExportService],
+      providers: [DataExportService, ExportFormatsService],
     }).compile();
 
     service = module.get<DataExportService>(DataExportService);

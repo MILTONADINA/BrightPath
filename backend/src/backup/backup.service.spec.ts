@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { BackupService, BackupExportResult } from './backup.service';
+import { BackupRestoreService } from './backup-restore.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('BackupService', () => {
@@ -68,6 +69,7 @@ describe('BackupService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         BackupService,
+        BackupRestoreService,
         { provide: PrismaService, useValue: mockPrismaService },
       ],
     }).compile();

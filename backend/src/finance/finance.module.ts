@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { FeeStructuresService } from './fee-structures.service';
 import { InvoicesService } from './invoices.service';
+import { InvoicesQueryService } from './invoices-query.service';
+import { InvoicesAnalyticsService } from './invoices-analytics.service';
 import { PaymentsService } from './payments.service';
 import { PaymentsQueryService } from './payments-query.service';
 import { PaymentsPlansService } from './payments-plans.service';
@@ -21,6 +23,8 @@ import { PaymentProviderQueryService } from './payment-provider-query.service';
   providers: [
     FeeStructuresService,
     InvoicesService,
+    InvoicesQueryService,
+    InvoicesAnalyticsService,
     PaymentsService,
     PaymentsQueryService,
     PaymentsPlansService,

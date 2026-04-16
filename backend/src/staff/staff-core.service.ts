@@ -11,6 +11,7 @@ import { AuditService } from '../audit/audit.service';
 import { Prisma } from '@prisma/client';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { CreateStaffDto } from './dto/create-staff.dto';
+import { StaffCoreCrudService } from './staff-core-crud.service';
 
 @Injectable()
 export class StaffCoreService {
@@ -18,13 +19,10 @@ export class StaffCoreService {
     private prisma: PrismaService,
     @Inject('SUPABASE_CLIENT') private supabase: SupabaseClient,
     @Inject(forwardRef(() => AuditService)) private auditService: AuditService,
+    private crudService: StaffCoreCrudService,
   ) {}
 
-  async create(
-    createStaffDto: CreateStaffDto,
-    creatorId: string,
-    tenantId?: string,
-  ) {
+  async create(createStaffDto: CreateStaffDto, creatorId: string, tenantId?: string) {
     if (!tenantId && creatorId) {
       const creator = await this.prisma.profiles.findUnique({
         where: { id: creatorId },
@@ -50,9 +48,7 @@ export class StaffCoreService {
       });
 
     if (authError || !authData.user) {
-      throw new BadRequestException(
-        `Failed to create auth user: ${authError?.message}`,
-      );
+      throw new BadRequestException(`Failed to create auth user: ${authError?.message}`);
     }
 
     const userId = authData.user.id;
@@ -110,11 +106,8 @@ export class StaffCoreService {
       });
     } catch (error) {
       await this.supabase.auth.admin.deleteUser(userId);
-      const errorMessage =
-        error instanceof Error ? error.message : 'Unknown error';
-      throw new InternalServerErrorException(
-        `Failed to create staff records: ${errorMessage}`,
-      );
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      throw new InternalServerErrorException(`Failed to create staff records: ${errorMessage}`);
     }
   }
 
@@ -122,81 +115,30 @@ export class StaffCoreService {
     tx: Prisma.TransactionClient,
     tenantId: string,
   ): Promise<string> {
-    const org = await tx.organizations.findFirst({
-      where: { tenant_id: tenantId },
-    });
+    const org = await tx.organizations.findFirst({ where: { tenant_id: tenantId } });
     if (org) return org.id;
     throw new NotFoundException('Tenant has no organization defined.');
   }
 
-  async getStats(tenantId: string) {
-    const where: Prisma.staffWhereInput = { tenant_id: tenantId };
+  // ── Delegated to StaffCoreCrudService ──
 
-    const [total, active, onLeave, teaching, fullTime, partTime, contract] =
-      await Promise.all([
-        this.prisma.staff.count({ where }),
-        this.prisma.staff.count({ where: { ...where, employment_status: 'active' } }),
-        this.prisma.staff.count({ where: { ...where, employment_status: 'on_leave' } }),
-        this.prisma.staff.count({ where: { ...where, staffSubjectAssignments: { some: {} } } }),
-        this.prisma.staff.count({ where: { ...where, employee_type: 'full_time' } }),
-        this.prisma.staff.count({ where: { ...where, employee_type: 'part_time' } }),
-        this.prisma.staff.count({ where: { ...where, employee_type: 'contract' } }),
-      ]);
-
-    return { total, active, onLeave, teaching, nonTeaching: total - teaching, fullTime, partTime, contract };
+  getStats(tenantId: string) {
+    return this.crudService.getStats(tenantId);
   }
 
-  async findAll(params: {
-    tenantId: string;
-    organizationId?: string;
-    employmentType?: string;
-    employmentStatus?: string;
-    department?: string;
-    isTeachingStaff?: boolean;
-    search?: string;
-    page?: number;
-    limit?: number;
-  }) {
-    const { tenantId, organizationId, employmentType, employmentStatus, department, search, page = 1, limit = 50 } = params;
-    const where: Prisma.staffWhereInput = { tenant_id: tenantId };
-
-    if (organizationId) where.organization_id = organizationId;
-    if (employmentType) where.employee_type = employmentType;
-    if (employmentStatus) where.employment_status = employmentStatus;
-    if (department) where.department = department;
-    if (search) {
-      where.OR = [
-        { staff_number: { contains: search, mode: 'insensitive' } },
-        { designation: { contains: search, mode: 'insensitive' } },
-        { profiles: { full_name: { contains: search, mode: 'insensitive' } } },
-      ];
-    }
-
-    const skip = (page - 1) * limit;
-    const [data, total] = await Promise.all([
-      this.prisma.staff.findMany({ where, take: limit, skip, include: { users: true, profiles: true }, orderBy: { created_at: 'desc' } }),
-      this.prisma.staff.count({ where }),
-    ]);
-
-    return { data, meta: { total, page, limit } };
+  findAll(params: Parameters<StaffCoreCrudService['findAll']>[0]) {
+    return this.crudService.findAll(params);
   }
 
-  async findOne(id: string, tenantId: string) {
-    return this.prisma.staff.findFirst({
-      where: { id, tenant_id: tenantId },
-      include: { users: true, profiles: true },
-    });
+  findOne(id: string, tenantId: string) {
+    return this.crudService.findOne(id, tenantId);
   }
 
-  async update(id: string, tenantId: string, data: Prisma.staffUpdateInput) {
-    const existing = await this.prisma.staff.findFirst({ where: { id, tenant_id: tenantId } });
-    if (!existing) throw new BadRequestException('Staff member not found');
-    return this.prisma.staff.update({ where: { id }, data });
+  update(id: string, tenantId: string, data: Prisma.staffUpdateInput) {
+    return this.crudService.update(id, tenantId, data);
   }
 
-  async remove(id: string, tenantId: string) {
-    const existing = await this.prisma.staff.findFirst({ where: { id, tenant_id: tenantId } });
-    if (!existing) throw new BadRequestException('Staff member not found');
-    return this.prisma.staff.deleteMany({ where: { id, tenant_id: tenantId } });
+  remove(id: string, tenantId: string) {
+    return this.crudService.remove(id, tenantId);
   }
 }

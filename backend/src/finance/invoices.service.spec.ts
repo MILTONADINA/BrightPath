@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { InvoicesService } from './invoices.service';
+import { InvoicesQueryService } from './invoices-query.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 
@@ -40,6 +41,7 @@ describe('InvoicesService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         InvoicesService,
+        InvoicesQueryService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,

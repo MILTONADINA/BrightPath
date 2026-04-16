@@ -12,31 +12,13 @@ import {
   ParseUUIDPipe,
   BadRequestException,
 } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiParam,
-  ApiBearerAuth,
-} from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { TransportService } from './transport.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import {
-  CreateVehicleDto,
-  UpdateVehicleDto,
-  CreateDriverDto,
-  UpdateDriverDto,
-  AssignDriverToVehicleDto,
-  CreateRouteDto,
-  UpdateRouteDto,
-  CreateRouteStopDto,
-  UpdateRouteStopDto,
-  ReorderStopsDto,
-  AssignStudentDto,
-} from './dto/transport.dto';
+import { CreateVehicleDto, UpdateVehicleDto, CreateDriverDto, UpdateDriverDto } from './dto/transport.dto';
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
@@ -50,16 +32,10 @@ export class TransportController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create a vehicle' })
   @ApiResponse({ status: 201, description: 'Vehicle created' })
-  createVehicle(
-    @Body() data: CreateVehicleDto,
-    @Req() req: Request,
-  ) {
+  createVehicle(@Body() data: CreateVehicleDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.transportService.createVehicle({
-      ...data,
-      tenant_id: tenantId,
-    });
+    return this.transportService.createVehicle({ ...data, tenant_id: tenantId });
   }
 
   @Get('vehicles')
@@ -114,10 +90,7 @@ export class TransportController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create a driver' })
   @ApiResponse({ status: 201, description: 'Driver created' })
-  createDriver(
-    @Body() data: CreateDriverDto,
-    @Req() req: Request,
-  ) {
+  createDriver(@Body() data: CreateDriverDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
     return this.transportService.createDriver({ ...data, tenant_id: tenantId });
@@ -170,199 +143,4 @@ export class TransportController {
     return this.transportService.deleteDriver(id, tenantId);
   }
 
-  // ========== DRIVER-VEHICLE ASSIGNMENTS ==========
-  @Post('drivers/:driverId/assign-vehicle')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Assign a driver to a vehicle' })
-  @ApiParam({ name: 'driverId', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Driver assigned to vehicle' })
-  assignDriverToVehicle(
-    @Param('driverId', ParseUUIDPipe) driverId: string,
-    @Body() data: AssignDriverToVehicleDto,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.assignDriverToVehicle({
-      driverId,
-      vehicleId: data.vehicleId,
-      tenantId,
-    });
-  }
-
-  @Post('driver-assignments/:id/end')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'End a driver-vehicle assignment' })
-  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Assignment ended' })
-  endDriverAssignment(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.endDriverAssignment(id, tenantId);
-  }
-
-  // ========== ROUTES ==========
-  @Post('routes')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Create a transport route' })
-  @ApiResponse({ status: 201, description: 'Route created' })
-  createRoute(
-    @Body() data: CreateRouteDto,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.transportService.createRoute({ ...data, tenant_id: tenantId });
-  }
-
-  @Get('routes')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.PARENT)
-  @ApiOperation({ summary: 'List all routes' })
-  @ApiResponse({ status: 200, description: 'List of routes' })
-  findAllRoutes(
-    @Req() req: Request,
-    @Query('vehicleRegistration') vehicleRegistration?: string,
-    @Query('active') active?: string,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.findAllRoutes(tenantId, {
-      vehicleRegistration,
-      active: active === 'true' ? true : active === 'false' ? false : undefined,
-    });
-  }
-
-  @Get('routes/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.PARENT)
-  @ApiOperation({ summary: 'Get route by ID' })
-  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Route details' })
-  findRoute(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.findRouteById(id, tenantId);
-  }
-
-  @Patch('routes/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Update a route' })
-  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Route updated' })
-  updateRoute(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() data: UpdateRouteDto,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.updateRoute(id, tenantId, data);
-  }
-
-  @Delete('routes/:id')
-  @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Delete a route' })
-  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Route deleted' })
-  deleteRoute(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.deleteRoute(id, tenantId);
-  }
-
-  // ========== ROUTE STOPS ==========
-  @Post('routes/:routeId/stops')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Add a stop to a route' })
-  @ApiParam({ name: 'routeId', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Route stop added' })
-  addRouteStop(
-    @Param('routeId', ParseUUIDPipe) routeId: string,
-    @Body() data: CreateRouteStopDto,
-  ) {
-    // route_stops doesn't have tenant_id field
-    return this.transportService.addRouteStop({ ...data, route_id: routeId });
-  }
-
-  @Patch('stops/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Update a route stop' })
-  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Route stop updated' })
-  updateRouteStop(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() data: UpdateRouteStopDto,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.updateRouteStop(id, tenantId, data);
-  }
-
-  @Delete('stops/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Delete a route stop' })
-  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Route stop deleted' })
-  deleteRouteStop(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.deleteRouteStop(id, tenantId);
-  }
-
-  @Post('routes/:routeId/stops/reorder')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Reorder stops on a route' })
-  @ApiParam({ name: 'routeId', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Stops reordered' })
-  reorderStops(
-    @Param('routeId', ParseUUIDPipe) routeId: string,
-    @Body() data: ReorderStopsDto,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.reorderRouteStops(routeId, data.stops, tenantId);
-  }
-
-  // ========== STUDENT ASSIGNMENTS ==========
-  @Post('assignments')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Assign a student to a transport route' })
-  @ApiResponse({ status: 201, description: 'Student assigned to route' })
-  assignStudent(
-    @Body() data: AssignStudentDto,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.assignStudentToRoute({ ...data, tenantId });
-  }
-
-  @Delete('assignments/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Remove student from transport route' })
-  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Student removed from route' })
-  removeStudentAssignment(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.removeStudentFromRoute(id, tenantId);
-  }
-
-  @Get('assignments')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  @ApiOperation({ summary: 'List student transport assignments' })
-  @ApiResponse({ status: 200, description: 'List of student assignments' })
-  findAssignments(
-    @Req() req: Request,
-    @Query('routeId') routeId?: string,
-    @Query('studentId') studentId?: string,
-    @Query('active') active?: string,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.findStudentAssignments(tenantId, {
-      routeId,
-      studentId,
-      active: active === 'true' ? true : active === 'false' ? false : undefined,
-    });
-  }
-
-  // ========== STATS ==========
-  @Get('stats')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Get transport statistics' })
-  @ApiResponse({ status: 200, description: 'Transport statistics' })
-  getStats(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.getTransportStats(tenantId);
-  }
 }

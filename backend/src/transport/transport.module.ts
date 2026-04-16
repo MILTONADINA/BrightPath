@@ -1,5 +1,8 @@
 import { Module } from '@nestjs/common';
 import { TransportController } from './transport.controller';
+import { TransportRoutesController } from './transport-routes.controller';
+import { TransportAssignmentsController } from './transport-assignments.controller';
+import { TransportStudentAssignmentsController } from './transport-student-assignments.controller';
 import { TransportService } from './transport.service';
 import { TransportFleetService } from './transport-fleet.service';
 import { TransportRoutesService } from './transport-routes.service';
@@ -8,7 +11,7 @@ import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [TransportController],
+  controllers: [TransportController, TransportRoutesController, TransportAssignmentsController, TransportStudentAssignmentsController],
   providers: [
     TransportService,
     TransportFleetService,

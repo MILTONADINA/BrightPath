@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { FilesController } from './files.controller';
+import { FilesManagementController } from './files-management.controller';
 import { FilesService } from './files.service';
 import { FilesStorageService } from './files-storage.service';
 
@@ -12,7 +13,7 @@ import { FilesStorageService } from './files-storage.service';
  * Depends on SupabaseModule (global) for storage access.
  */
 @Module({
-  controllers: [FilesController],
+  controllers: [FilesController, FilesManagementController],
   providers: [FilesService, FilesStorageService],
   exports: [FilesService],
 })

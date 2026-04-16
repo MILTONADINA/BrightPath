@@ -7,7 +7,6 @@ import {
   Param,
   Query,
   Body,
-  Res,
   UseGuards,
   UnauthorizedException,
   ParseUUIDPipe,
@@ -19,7 +18,6 @@ import {
   ApiParam,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { Response } from 'express';
 import { CalendarService, CalendarEvent } from './calendar.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -31,9 +29,6 @@ import {
   UpdateCalendarEventDto,
   CalendarEventsQueryDto,
   UpcomingEventsQueryDto,
-  CreateAcademicYearCalendarDto,
-  CheckConflictsDto,
-  ExportCalendarQueryDto,
 } from './dto/calendar.dto';
 
 @ApiTags('Calendar')
@@ -148,71 +143,5 @@ export class CalendarController {
     const tenantId = await this.getTenantId(user.id);
     await this.calendarService.deleteEvent(id, tenantId);
     return { success: true };
-  }
-
-  // ============ EXPORT ============
-
-  @Get('export/ical')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD, UserRole.PARENT, UserRole.STUDENT, UserRole.OWNER)
-  @ApiOperation({ summary: 'Export calendar events as iCal (.ics) file' })
-  @ApiResponse({ status: 200, description: 'iCal file download' })
-  async exportToICal(
-    @CurrentUser() user: { id: string },
-    @Query() query: ExportCalendarQueryDto,
-    @Res() res: Response,
-  ) {
-    const tenantId = await this.getTenantId(user.id);
-    const events = await this.calendarService.getEvents(
-      tenantId,
-      new Date(query.startDate),
-      new Date(query.endDate),
-    );
-    const ical = await this.calendarService.exportToICal(events);
-    res.setHeader('Content-Type', 'text/calendar');
-    res.setHeader('Content-Disposition', `attachment; filename=calendar-${Date.now()}.ics`);
-    res.send(ical);
-  }
-
-  // ============ ACADEMIC YEAR ============
-
-  @Post('academic-year')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Create academic year calendar with terms' })
-  @ApiResponse({ status: 201, description: 'Academic year calendar created with term events' })
-  async createAcademicYearCalendar(
-    @Body() dto: CreateAcademicYearCalendarDto,
-    @CurrentUser() user: { id: string },
-  ) {
-    const tenantId = await this.getTenantId(user.id);
-    return this.calendarService.createAcademicYearCalendar(tenantId, {
-      name: dto.name,
-      startDate: new Date(dto.startDate),
-      endDate: new Date(dto.endDate),
-      terms: (dto.terms || []).map((t) => ({
-        name: t.name,
-        startDate: new Date(t.startDate),
-        endDate: new Date(t.endDate),
-      })),
-      holidays: [],
-    });
-  }
-
-  // ============ CONFLICTS ============
-
-  @Post('conflicts/check')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
-  @ApiOperation({ summary: 'Check for scheduling conflicts for given attendees and time range' })
-  @ApiResponse({ status: 200, description: 'Conflict check results' })
-  async checkConflicts(
-    @Body() dto: CheckConflictsDto,
-    @CurrentUser() user: { id: string },
-  ) {
-    const tenantId = await this.getTenantId(user.id);
-    return this.calendarService.checkConflicts(
-      tenantId,
-      new Date(dto.startDate),
-      new Date(dto.endDate),
-      dto.attendees,
-    );
   }
 }

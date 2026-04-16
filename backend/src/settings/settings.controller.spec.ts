@@ -1,11 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { SettingsController } from './settings.controller';
+import { SettingsIntegrationsController } from './settings-integrations.controller';
 import { SettingsService } from './settings.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('SettingsController', () => {
-  let controller: SettingsController;
+  // Proxy merging all sub-controllers so existing tests pass unchanged
+  let controller: SettingsController & SettingsIntegrationsController;
 
   const mockSettingsService = {
     findAISettings: jest.fn(),
@@ -28,7 +30,7 @@ describe('SettingsController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [SettingsController],
+      controllers: [SettingsController, SettingsIntegrationsController],
       providers: [
         { provide: SettingsService, useValue: mockSettingsService },
       ],
@@ -39,7 +41,16 @@ describe('SettingsController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<SettingsController>(SettingsController);
+    const _baseCtrl = module.get<SettingsController>(SettingsController);
+    const _intCtrl = module.get<SettingsIntegrationsController>(SettingsIntegrationsController);
+    controller = Object.assign(Object.create(null), _baseCtrl, _intCtrl) as any;
+    for (const ctrl of [_baseCtrl, _intCtrl]) {
+      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+        if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
+          (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
+        }
+      }
+    }
   });
 
   it('should be defined', () => {

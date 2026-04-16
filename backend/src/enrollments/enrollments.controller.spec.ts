@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { EnrollmentsController } from './enrollments.controller';
+import { EnrollmentsClassQueriesController } from './enrollments-class-queries.controller';
 import { EnrollmentsBulkController } from './enrollments-bulk.controller';
 import { EnrollmentsMutationsController } from './enrollments-mutations.controller';
 import { EnrollmentsService } from './enrollments.service';
@@ -8,11 +9,11 @@ import { RolesGuard } from '../auth/roles.guard';
 
 describe('EnrollmentsController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
-  let controller: EnrollmentsController & EnrollmentsBulkController & EnrollmentsMutationsController;
+  let controller: EnrollmentsController & EnrollmentsClassQueriesController & EnrollmentsBulkController & EnrollmentsMutationsController;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [EnrollmentsController, EnrollmentsBulkController, EnrollmentsMutationsController],
+      controllers: [EnrollmentsController, EnrollmentsClassQueriesController, EnrollmentsBulkController, EnrollmentsMutationsController],
       providers: [
         { provide: EnrollmentsService, useValue: {} },
       ],
@@ -24,11 +25,12 @@ describe('EnrollmentsController', () => {
       .compile();
 
     _baseCtrl = module.get<EnrollmentsController>(EnrollmentsController);
+    const _classCtrl = module.get<EnrollmentsClassQueriesController>(EnrollmentsClassQueriesController);
     _bulkCtrl = module.get<EnrollmentsBulkController>(EnrollmentsBulkController);
     _mutationsCtrl = module.get<EnrollmentsMutationsController>(EnrollmentsMutationsController);
-    controller = Object.assign(Object.create(null), _baseCtrl, _bulkCtrl, _mutationsCtrl) as any;
+    controller = Object.assign(Object.create(null), _baseCtrl, _classCtrl, _bulkCtrl, _mutationsCtrl) as any;
     // Bind methods from each sub-controller to their own instance for correct `this`
-    for (const ctrl of [_baseCtrl, _bulkCtrl, _mutationsCtrl]) {
+    for (const ctrl of [_baseCtrl, _classCtrl, _bulkCtrl, _mutationsCtrl]) {
       for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
         if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
           (controller as any)[key] = (ctrl as any)[key].bind(ctrl);

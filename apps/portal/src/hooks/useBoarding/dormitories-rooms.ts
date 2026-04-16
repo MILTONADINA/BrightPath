@@ -1,0 +1,150 @@
+/**
+ * Boarding - dormitories and rooms
+ */
+
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { backendApi } from "@/lib/backend-api";
+import { useToast } from "@/hooks/useToast";
+import { useAuth } from "@/contexts/AuthContext";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
+import type { Dormitory, DormitoryRoom } from './types';
+
+export function useDormitories(filters?: { type?: string; status?: string }) {
+  return useQuery({
+    queryKey: ["dormitories", filters],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (filters?.type) params.append("type", filters.type);
+      if (filters?.status) params.append("status", filters.status);
+      const { data } = await backendApi.get(`/boarding/dormitories?${params}`);
+      return data.data as Dormitory[];
+    },
+  });
+}
+
+export function useDormitory(id: string) {
+  return useQuery({
+    queryKey: ["dormitory", id],
+    queryFn: async () => {
+      const { data } = await backendApi.get(`/boarding/dormitories/${id}`);
+      return data.data;
+    },
+    enabled: !!id,
+  });
+}
+
+export function useCreateDormitory() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (dormitory: Partial<Dormitory>) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      await requirePermission(profile.id, "create", "dormitories");
+
+      const { data } = await backendApi.post("/boarding/dormitories", dormitory);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "dormitory.created",
+        entityType: "dormitory",
+        entityId: data.data?.id,
+        details: { name: dormitory.name },
+      });
+
+      return data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["dormitories"] });
+      toast({ title: "Dormitory created successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to create dormitory", variant: "destructive" });
+    },
+  })
+}
+
+export function useUpdateDormitory() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async ({ id, ...dormitory }: Partial<Dormitory> & { id: string }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      await requirePermission(profile.id, "update", "dormitories", id);
+
+      const { data } = await backendApi.put(`/boarding/dormitories/${id}`, dormitory);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "dormitory.updated",
+        entityType: "dormitory",
+        entityId: id,
+        details: { name: dormitory.name },
+      });
+
+      return data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["dormitories"] });
+      queryClient.invalidateQueries({ queryKey: ["dormitory"] });
+      toast({ title: "Dormitory updated successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to update dormitory", variant: "destructive" });
+    },
+  });
+}
+
+export function useDormitoryRooms(dormitoryId?: string) {
+  return useQuery({
+    queryKey: ["dormitory-rooms", dormitoryId],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (dormitoryId) params.append("dormitoryId", dormitoryId);
+      const { data } = await backendApi.get(`/boarding/rooms?${params}`);
+      return data.data as DormitoryRoom[];
+    },
+  });
+}
+
+export function useCreateRoom() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (room: Partial<DormitoryRoom>) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      await requirePermission(profile.id, "create", "dormitory_rooms");
+
+      const { data } = await backendApi.post("/boarding/rooms", room);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "room.created",
+        entityType: "dormitory_room",
+        entityId: data.data?.id,
+        details: { roomNumber: room.room_number, dormitoryId: room.dormitory_id },
+      });
+
+      return data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["dormitory-rooms"] });
+      toast({ title: "Room created successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to create room", variant: "destructive" });
+    },
+  });
+}

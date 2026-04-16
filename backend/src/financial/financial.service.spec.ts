@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { FinancialService } from './financial.service';
+import { FinancialFeesService } from './financial-fees.service';
+import { FinancialMpesaService } from './financial-mpesa.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('FinancialService', () => {
@@ -37,6 +39,8 @@ describe('FinancialService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FinancialService,
+        FinancialFeesService,
+        FinancialMpesaService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,
@@ -594,6 +598,8 @@ describe('FinancialService', () => {
         const module: TestingModule = await Test.createTestingModule({
           providers: [
             FinancialService,
+            FinancialFeesService,
+            FinancialMpesaService,
             { provide: PrismaService, useValue: livePrisma },
             {
               provide: ConfigService,
@@ -790,6 +796,8 @@ describe('FinancialService', () => {
         const module: TestingModule = await Test.createTestingModule({
           providers: [
             FinancialService,
+            FinancialFeesService,
+            FinancialMpesaService,
             { provide: PrismaService, useValue: livePrisma },
             {
               provide: ConfigService,
@@ -1065,6 +1073,8 @@ describe('FinancialService', () => {
       const module2 = await Test.createTestingModule({
         providers: [
           FinancialService,
+          FinancialFeesService,
+          FinancialMpesaService,
           { provide: PrismaService, useValue: mockPrismaService },
           {
             provide: ConfigService,
@@ -1111,6 +1121,8 @@ describe('FinancialService', () => {
       const module2 = await Test.createTestingModule({
         providers: [
           FinancialService,
+          FinancialFeesService,
+          FinancialMpesaService,
           { provide: PrismaService, useValue: mockPrismaService },
           {
             provide: ConfigService,
@@ -1141,6 +1153,8 @@ describe('FinancialService', () => {
       const module2 = await Test.createTestingModule({
         providers: [
           FinancialService,
+          FinancialFeesService,
+          FinancialMpesaService,
           { provide: PrismaService, useValue: mockPrismaService },
           {
             provide: ConfigService,
@@ -1485,6 +1499,8 @@ describe('FinancialService', () => {
       const mod = await T.createTestingModule({
         providers: [
           FinancialService,
+          FinancialFeesService,
+          FinancialMpesaService,
           { provide: PrismaService, useValue: mockPrismaService },
           {
             provide: ConfigService,
@@ -1523,6 +1539,8 @@ describe('FinancialService', () => {
       const mod = await T.createTestingModule({
         providers: [
           FinancialService,
+          FinancialFeesService,
+          FinancialMpesaService,
           { provide: PrismaService, useValue: mockPrismaService },
           {
             provide: ConfigService,
@@ -1563,6 +1581,8 @@ describe('FinancialService', () => {
       const mod = await T.createTestingModule({
         providers: [
           FinancialService,
+          FinancialFeesService,
+          FinancialMpesaService,
           { provide: PrismaService, useValue: mockPrismaService },
           {
             provide: ConfigService,
@@ -1604,6 +1624,8 @@ describe('FinancialService', () => {
       const mod = await T.createTestingModule({
         providers: [
           FinancialService,
+          FinancialFeesService,
+          FinancialMpesaService,
           { provide: PrismaService, useValue: mockPrismaService },
           {
             provide: ConfigService,
@@ -1641,6 +1663,8 @@ describe('FinancialService', () => {
       const mod = await T.createTestingModule({
         providers: [
           FinancialService,
+          FinancialFeesService,
+          FinancialMpesaService,
           { provide: PrismaService, useValue: mockPrismaService },
           {
             provide: ConfigService,

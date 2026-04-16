@@ -1,6 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException, ForbiddenException } from '@nestjs/common';
 import { OwnerService } from './owner.service';
+import { OwnerSchoolsService } from './owner-schools.service';
+import { OwnerAnalyticsService } from './owner-analytics.service';
+import { OwnerDashboardService } from './owner-dashboard.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('OwnerService', () => {
@@ -30,7 +33,13 @@ describe('OwnerService', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [OwnerService, { provide: PrismaService, useValue: mockPrisma }],
+      providers: [
+        OwnerService,
+        OwnerSchoolsService,
+        OwnerAnalyticsService,
+        OwnerDashboardService,
+        { provide: PrismaService, useValue: mockPrisma },
+      ],
     }).compile();
     service = module.get<OwnerService>(OwnerService);
     jest.clearAllMocks();

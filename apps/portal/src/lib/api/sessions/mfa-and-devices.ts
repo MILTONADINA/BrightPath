@@ -1,0 +1,218 @@
+import { backendApi } from '../backendApi';
+
+// ============================================
+// Backup Codes
+// ============================================
+
+export interface BackupCode {
+  id: string;
+  user_id: string;
+  code_hash: string;
+  is_used: boolean;
+  used_at?: string;
+  created_at: string;
+}
+
+export async function generateBackupCodes(userId: string): Promise<string[]> {
+  const { data } = await backendApi.post<{ codes: string[] }>(
+    `/security/mfa/${userId}/backup-codes`
+  );
+  return data.codes;
+}
+
+export async function fetchBackupCodesStatus(
+  userId: string
+): Promise<{ total: number; used: number }> {
+  const { data } = await backendApi.get<{ total: number; used: number }>(
+    `/security/mfa/${userId}/backup-codes/status`
+  );
+  return data;
+}
+
+export async function validateBackupCode(
+  userId: string,
+  code: string
+): Promise<{ valid: boolean }> {
+  const { data } = await backendApi.post<{ valid: boolean }>(
+    `/security/mfa/${userId}/backup-codes/validate`,
+    { code }
+  );
+  return data;
+}
+
+// ============================================
+// Trusted Devices
+// ============================================
+
+export interface TrustedDevice {
+  id: string;
+  user_id: string;
+  device_fingerprint: string;
+  device_name: string;
+  device_type: string;
+  browser: string;
+  os: string;
+  ip_address: string;
+  last_used_at: string;
+  created_at: string;
+}
+
+export async function fetchTrustedDevices(userId: string): Promise<TrustedDevice[]> {
+  const { data } = await backendApi.get<TrustedDevice[]>(
+    `/security/devices/${userId}/trusted`
+  );
+  return data;
+}
+
+export async function addTrustedDevice(
+  userId: string,
+  deviceInfo: Omit<TrustedDevice, 'id' | 'user_id' | 'created_at' | 'last_used_at'>
+): Promise<TrustedDevice> {
+  const { data } = await backendApi.post<TrustedDevice>(
+    `/security/devices/${userId}/trusted`,
+    deviceInfo
+  );
+  return data;
+}
+
+export async function removeTrustedDevice(deviceId: string): Promise<void> {
+  await backendApi.delete(`/security/devices/trusted/${deviceId}`);
+}
+
+export async function checkTrustedDevice(
+  userId: string,
+  fingerprint: string
+): Promise<{ isTrusted: boolean }> {
+  const { data } = await backendApi.post<{ isTrusted: boolean }>(
+    `/security/devices/${userId}/check`,
+    { fingerprint }
+  );
+  return data;
+}
+
+// ============================================
+// Login Attempts
+// ============================================
+
+export interface LoginAttempt {
+  id: string;
+  user_id?: string;
+  email: string;
+  ip_address: string;
+  user_agent: string;
+  success: boolean;
+  failure_reason?: string;
+  created_at: string;
+}
+
+export async function fetchLoginAttempts(
+  userId: string,
+  limit = 20
+): Promise<LoginAttempt[]> {
+  const { data } = await backendApi.get<LoginAttempt[]>(
+    `/security/login-attempts/${userId}`,
+    { params: { limit } }
+  );
+  return data;
+}
+
+export async function logLoginAttempt(
+  attempt: Omit<LoginAttempt, 'id' | 'created_at'>
+): Promise<void> {
+  await backendApi.post('/security/login-attempts', attempt);
+}
+
+export async function getFailedLoginCount(
+  _identifier: string,
+  _windowMinutes = 30
+): Promise<number> {
+  const { data } = await backendApi.get<{ count: number }>('/security/login-attempts/failed-count');
+  return data.count;
+}
+
+export async function clearLoginAttempts(userId: string): Promise<void> {
+  await backendApi.delete(`/security/login-attempts/${userId}`);
+}
+
+// ============================================
+// IP Whitelist
+// ============================================
+
+export interface IPWhitelistEntry {
+  id: string;
+  tenant_id: string;
+  ip_address: string;
+  description?: string;
+  is_active: boolean;
+  created_at: string;
+  expires_at?: string;
+}
+
+export async function fetchIPWhitelist(): Promise<IPWhitelistEntry[]> {
+  const { data } = await backendApi.get<IPWhitelistEntry[]>('/security/ip-whitelist');
+  return data;
+}
+
+export async function addIPToWhitelist(
+  entry: Omit<IPWhitelistEntry, 'id' | 'created_at'>
+): Promise<IPWhitelistEntry> {
+  const { data } = await backendApi.post<IPWhitelistEntry>('/security/ip-whitelist', entry);
+  return data;
+}
+
+export async function removeIPFromWhitelist(id: string): Promise<void> {
+  await backendApi.delete(`/security/ip-whitelist/${id}`);
+}
+
+export async function checkIPWhitelist(
+  ip: string,
+  _tenantId?: string
+): Promise<{ isWhitelisted: boolean }> {
+  const { data } = await backendApi.post<{ isWhitelisted: boolean }>(
+    '/security/ip-whitelist/check',
+    { ip }
+  );
+  return data;
+}
+
+// ============================================================================
+// SECURITY AUDIT EVENTS
+// ============================================================================
+
+export interface SecurityAuditEvent {
+  id: string;
+  tenant_id: string;
+  user_id?: string;
+  event_type: string;
+  severity: 'low' | 'medium' | 'high' | 'critical';
+  description: string;
+  ip_address?: string;
+  user_agent?: string;
+  metadata?: Record<string, unknown>;
+  resolved: boolean;
+  resolved_at?: string;
+  resolved_by?: string;
+  created_at: string;
+}
+
+export async function fetchSecurityAuditEvents(
+  limit = 100
+): Promise<SecurityAuditEvent[]> {
+  const { data } = await backendApi.get<SecurityAuditEvent[]>('/security/audit-events', {
+    params: { limit },
+  });
+  return data;
+}
+
+export async function createSecurityAuditEvent(
+  event: Omit<SecurityAuditEvent, 'id' | 'created_at' | 'resolved' | 'resolved_at' | 'resolved_by'>
+): Promise<SecurityAuditEvent> {
+  const { data } = await backendApi.post<SecurityAuditEvent>('/security/audit-events', event);
+  return data;
+}
+
+export async function resolveSecurityAuditEvent(eventId: string): Promise<void> {
+  await backendApi.post(`/security/audit-events/${eventId}/resolve`);
+}
+
+// ============================================================================

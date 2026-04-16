@@ -1,0 +1,166 @@
+/**
+ * Platform API — Core operations (dashboard, tenants, subscriptions, support, audit, jobs, health)
+ */
+
+import { backendApi } from '../backend-api-client';
+import type {
+  PlatformStats, Tenant, SupportTicket, SubscriptionPlan,
+  AuditLogEntry, ScheduledJob, TransferRequest,
+  ReviewTransferRequestPayload, ReviewTransferRequestResponse,
+  TenantSubscription, UpsertTenantSubscriptionPayload, RateLimitConfig,
+} from './types';
+import { PlanTemplate } from "@/types/common";
+
+// Dashboard
+export async function fetchPlatformStats(): Promise<PlatformStats> {
+    const { data } = await backendApi.get<PlatformStats>('/platform/stats');
+    return data;
+}
+
+// Tenant Management
+export async function fetchTenants(): Promise<Tenant[]> {
+    const { data } = await backendApi.get<Tenant[]>('/platform/tenants');
+    return data;
+}
+
+export async function fetchTenantById(id: string): Promise<Tenant | null> {
+    const { data } = await backendApi.get<Tenant>(`/platform/tenants/${id}`);
+    return data;
+}
+
+export async function updateTenant(id: string, tenant: Partial<Tenant>) {
+    await backendApi.patch(`/platform/tenants/${id}`, tenant);
+}
+
+export async function fetchTenantAnalytics(tenantId: string) {
+    const { data } = await backendApi.get<{ studentCount: number; staffCount: number; classCount: number }>(`/platform/tenants/${tenantId}/analytics`);
+    return data;
+}
+
+// Subscription & Billing
+export async function fetchSubscriptionPlans(): Promise<SubscriptionPlan[]> {
+    const { data } = await backendApi.get<SubscriptionPlan[]>('/platform/subscription-plans');
+    return data;
+}
+
+export async function upsertSubscriptionPlan(plan: Partial<SubscriptionPlan>) {
+    await backendApi.post('/platform/subscription-plans', plan);
+}
+
+export async function fetchPlatformRevenue(startDate: string, endDate: string) {
+    const { data } = await backendApi.get<number>('/platform/revenue', {
+        params: { startDate, endDate }
+    });
+    return data;
+}
+
+// Support Tickets
+export async function fetchSupportTickets(status?: string): Promise<SupportTicket[]> {
+    const { data } = await backendApi.get<SupportTicket[]>('/platform/support-tickets', {
+        params: { status }
+    });
+    return data;
+}
+
+export async function updateSupportTicket(id: string, ticket: Partial<SupportTicket>) {
+    await backendApi.patch(`/platform/support-tickets/${id}`, ticket);
+}
+
+// Audit Logs
+export async function fetchPlatformAuditLogs(limit = 100): Promise<AuditLogEntry[]> {
+    const { data } = await backendApi.get<AuditLogEntry[]>('/platform/audit-logs', {
+        params: { limit }
+    });
+    return data;
+}
+
+export async function fetchSecurityAuditLogs(limit = 100) {
+    const { data } = await backendApi.get<AuditLogEntry[]>('/platform/audit-logs/security', {
+        params: { limit }
+    });
+    return data;
+}
+
+// Scheduled Jobs
+export async function fetchScheduledJobs(): Promise<ScheduledJob[]> {
+    const { data } = await backendApi.get<ScheduledJob[]>('/platform/scheduled-jobs');
+    return data;
+}
+
+export async function updateScheduledJob(id: string, job: Partial<ScheduledJob>) {
+    await backendApi.patch(`/platform/scheduled-jobs/${id}`, job);
+}
+
+// System Health
+export async function fetchSystemHealth() {
+    const { data } = await backendApi.get<{ database: string; storage: string; functions: string; lastChecked: string }>('/platform/system/health');
+    return data;
+}
+
+export async function fetchLiveActivityFeed(limit = 50) {
+    const { data } = await backendApi.get<AuditLogEntry[]>('/platform/system/activity', {
+        params: { limit }
+    });
+    return data;
+}
+
+// Transfer Requests
+export async function fetchTransferRequests(): Promise<TransferRequest[]> {
+    const { data } = await backendApi.get<TransferRequest[]>('/platform/transfer-requests');
+    return data;
+}
+
+export async function reviewTransferRequest(
+    requestId: string,
+    payload: ReviewTransferRequestPayload
+): Promise<ReviewTransferRequestResponse> {
+    const { data } = await backendApi.post<ReviewTransferRequestResponse>(
+        `/platform/transfer-requests/${requestId}/review`,
+        payload
+    );
+    return data;
+}
+
+// Tenant Subscriptions
+export async function fetchTenantSubscription(tenantId: string): Promise<TenantSubscription | null> {
+    const { data } = await backendApi.get<TenantSubscription | null>(`/platform/tenants/${tenantId}/subscription`);
+    return data;
+}
+
+export async function upsertTenantSubscription(
+    tenantId: string,
+    payload: UpsertTenantSubscriptionPayload
+): Promise<TenantSubscription> {
+    const { data } = await backendApi.post<TenantSubscription>(
+        `/platform/tenants/${tenantId}/subscription`,
+        payload
+    );
+    return data;
+}
+
+// Plans
+export async function fetchAllPlans(): Promise<PlanTemplate[]> {
+  const { data } = await backendApi.get<PlanTemplate[]>('/platform/plans');
+  return data;
+}
+
+// Rate Limits
+export async function fetchRateLimitConfigs(): Promise<RateLimitConfig[]> {
+  const { data } = await backendApi.get<RateLimitConfig[]>('/platform/rate-limits');
+  return data;
+}
+
+export async function updateRateLimitConfig(id: string, config: Partial<RateLimitConfig>): Promise<RateLimitConfig> {
+  const { data } = await backendApi.patch<RateLimitConfig>(`/platform/rate-limits/${id}`, config);
+  return data;
+}
+
+// Platform Layout
+export async function checkPlatformAdminRole(userId: string): Promise<boolean> {
+  try {
+    const { data } = await backendApi.get<{ isPlatformAdmin: boolean }>(`/platform/check-admin/${userId}`);
+    return data.isPlatformAdmin;
+  } catch {
+    return false;
+  }
+}

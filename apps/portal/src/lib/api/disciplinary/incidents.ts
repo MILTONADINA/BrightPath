@@ -1,0 +1,198 @@
+/**
+ * Disciplinary API - Incidents & Actions
+ */
+
+import { backendApi } from '../backendApi';
+import type {
+  DisciplinaryIncident,
+  BehaviorIncident,
+  DisciplinaryAction,
+  IncidentFilters,
+} from './types';
+
+// ============================================================================
+// INCIDENTS
+// ============================================================================
+
+type CreateIncidentInput = Omit<
+  DisciplinaryIncident,
+  | 'id'
+  | 'tenant_id'
+  | 'status'
+  | 'parent_notified'
+  | 'created_at'
+  | 'updated_at'
+  | 'students'
+  | 'reporter'
+>;
+
+/**
+ * Fetch disciplinary incidents with optional filters.
+ */
+export async function fetchDisciplinaryIncidents(
+  filters?: IncidentFilters
+): Promise<BehaviorIncident[]> {
+  const { data } = await backendApi.get<BehaviorIncident[]>(
+    '/disciplinary/incidents',
+    { params: filters }
+  );
+  return data;
+}
+
+/**
+ * Alias for fetchDisciplinaryIncidents with explicit filters.
+ */
+export async function fetchIncidentsWithFilters(
+  filters?: IncidentFilters
+): Promise<BehaviorIncident[]> {
+  return fetchDisciplinaryIncidents(filters);
+}
+
+/**
+ * Fetch a single incident by ID.
+ */
+export async function fetchIncidentById(
+  id: string
+): Promise<DisciplinaryIncident> {
+  const { data } = await backendApi.get<DisciplinaryIncident>(
+    `/disciplinary/incidents/${id}`
+  );
+  return data;
+}
+
+/**
+ * Create a disciplinary incident.
+ */
+export async function createIncident(
+  input: CreateIncidentInput
+): Promise<DisciplinaryIncident> {
+  const { data } = await backendApi.post<DisciplinaryIncident>(
+    '/disciplinary/incidents',
+    input
+  );
+  return data;
+}
+
+/**
+ * Create an incident (alias with tenant context).
+ */
+export async function createIncidentWithTenant(
+  incident: CreateIncidentInput
+): Promise<DisciplinaryIncident> {
+  return createIncident(incident);
+}
+
+/**
+ * Update an incident.
+ */
+export async function updateIncident(
+  id: string,
+  input: Partial<CreateIncidentInput>
+): Promise<DisciplinaryIncident> {
+  const { data } = await backendApi.patch<DisciplinaryIncident>(
+    `/disciplinary/incidents/${id}`,
+    input
+  );
+  return data;
+}
+
+/**
+ * Update incident by ID (alias).
+ */
+export async function updateIncidentById(
+  id: string,
+  input: Partial<CreateIncidentInput>
+): Promise<DisciplinaryIncident> {
+  return updateIncident(id, input);
+}
+
+/**
+ * Resolve an incident.
+ */
+export async function resolveIncident(
+  id: string,
+  notes: string
+): Promise<DisciplinaryIncident> {
+  const { data } = await backendApi.patch<DisciplinaryIncident>(
+    `/disciplinary/incidents/${id}`,
+    {
+      status: 'resolved',
+      resolution_date: new Date().toISOString(),
+      resolution_notes: notes,
+    }
+  );
+  return data;
+}
+
+/**
+ * Mark parent notified for an incident.
+ */
+export async function markParentNotified(
+  id: string
+): Promise<DisciplinaryIncident> {
+  const { data } = await backendApi.patch<DisciplinaryIncident>(
+    `/disciplinary/incidents/${id}`,
+    {
+      parent_notified: true,
+      notification_date: new Date().toISOString(),
+    }
+  );
+  return data;
+}
+
+/**
+ * Delete an incident.
+ */
+export async function deleteIncident(id: string): Promise<void> {
+  await backendApi.delete(`/disciplinary/incidents/${id}`);
+}
+
+// ============================================================================
+// ACTIONS
+// ============================================================================
+
+type CreateActionInput = Omit<
+  DisciplinaryAction,
+  'id' | 'tenant_id' | 'created_at' | 'updated_at'
+>;
+
+/**
+ * Add a disciplinary action to an incident.
+ */
+export async function addDisciplinaryAction(
+  input: CreateActionInput
+): Promise<DisciplinaryAction> {
+  const { data } = await backendApi.post<DisciplinaryAction>(
+    '/disciplinary/actions',
+    input
+  );
+  return data;
+}
+
+/**
+ * Update an action.
+ */
+export async function updateAction(
+  id: string,
+  input: Partial<CreateActionInput>
+): Promise<DisciplinaryAction> {
+  const { data } = await backendApi.patch<DisciplinaryAction>(
+    `/disciplinary/actions/${id}`,
+    input
+  );
+  return data;
+}
+
+/**
+ * Complete an action.
+ */
+export async function completeAction(
+  id: string,
+  notes?: string
+): Promise<DisciplinaryAction> {
+  const { data } = await backendApi.post<DisciplinaryAction>(
+    `/disciplinary/actions/${id}/complete`,
+    { notes }
+  );
+  return data;
+}

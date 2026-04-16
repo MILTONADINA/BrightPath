@@ -1,5 +1,15 @@
 import { backendApi } from '../backendApi';
 import { prodConsole } from '@/lib/production-logger';
+import type {
+  SchoolFormData,
+  OrganizationSchool,
+  NetworkDashboardStats,
+  TenantWithSchools,
+  CreateInstitutionData,
+  NetworkStats,
+  NetworkMetrics,
+} from './types-and-context';
+import { fetchNetworkStats, fetchNetworkMetrics } from './network-and-analytics';
 
 // ============================================================================
 // SCHOOL CRUD
@@ -166,147 +176,3 @@ export async function fetchTenantPlanCode(): Promise<string | null> {
     return null;
   }
 }
-
-// ============================================================================
-// PLAN INSTANCES (owner-level)
-// ============================================================================
-
-export interface OwnerPlanInstance {
-  id: string;
-  tenant_id?: string;
-  organization_id?: string;
-  template_id?: string;
-  template_snapshot?: Record<string, unknown>;
-  status: string;
-  effective_date?: string;
-  end_date?: string;
-  cadence: string;
-  monthly_price?: number;
-  annual_price?: number;
-  created_at?: string;
-  updated_at?: string;
-  template?: { name?: string };
-  organizations?: { name: string } | null;
-  tenants?: { name: string } | null;
-}
-
-export async function fetchActivePlanInstances(): Promise<OwnerPlanInstance[]> {
-  const { data } = await backendApi.get<OwnerPlanInstance[]>('/owner/plan-instances', {
-    params: { status: 'active' },
-  });
-  return data;
-}
-
-export async function fetchAllPlanInstances(limit = 100): Promise<OwnerPlanInstance[]> {
-  const { data } = await backendApi.get<OwnerPlanInstance[]>('/owner/plan-instances', {
-    params: { limit },
-  });
-  return data;
-}
-
-export async function generateOverageInvoice(params: {
-  tenantId: string;
-  items: Array<{ description: string; quantity: number; unit_price: number; amount: number }>;
-}): Promise<unknown> {
-  const { data } = await backendApi.post('/owner/billing/overage-invoice', params);
-  return data;
-}
-
-export async function generateBulkInvoice(params: {
-  planInstanceId: string;
-  billingPeriodStart: string;
-  billingPeriodEnd: string;
-}): Promise<{ invoiceId?: string }> {
-  const { data } = await backendApi.post<{ invoiceId?: string }>(
-    '/owner/billing/generate-invoice',
-    params
-  );
-  return data;
-}
-
-// ============================================================================
-// PLAN TEMPLATES
-// ============================================================================
-
-export interface PlanTemplateRow {
-  id: string;
-  name: string;
-  status: string;
-  pricing: Record<string, unknown>;
-  features: Record<string, unknown>;
-  parameters: Record<string, unknown>;
-  version: number;
-  created_at: string;
-  updated_at: string;
-}
-
-export async function fetchPlanTemplates(): Promise<PlanTemplateRow[]> {
-  const { data } = await backendApi.get<PlanTemplateRow[]>('/owner/plan-templates');
-  return data;
-}
-
-// ============================================================================
-// AUDIT LOGS (owner-level)
-// ============================================================================
-
-export async function fetchOwnerAuditLogs(limit = 20): Promise<Array<{
-  id: string;
-  action: string;
-  entity_type: string;
-  entity_id: string;
-  user_id: string;
-  tenant_id: string;
-  metadata: Record<string, unknown>;
-  created_at: string;
-}>> {
-  const { data } = await backendApi.get('/owner/audit-logs', {
-    params: { limit },
-  });
-  return data;
-}
-
-// ============================================================================
-// UPGRADE REQUESTS
-// ============================================================================
-
-export interface UpgradeRequest {
-  id: string;
-  status: string;
-  reason: string | null;
-  created_at: string;
-  tenant?: { name: string } | null;
-  requested_template?: { name: string } | null;
-}
-
-export async function fetchUpgradeRequests(): Promise<UpgradeRequest[]> {
-  const { data } = await backendApi.get<UpgradeRequest[]>('/owner/upgrade-requests');
-  return data;
-}
-
-export async function reviewUpgradeRequest(
-  requestId: string,
-  action: 'approve' | 'reject'
-): Promise<void> {
-  await backendApi.post(`/owner/upgrade-requests/${requestId}/review`, { action });
-}
-
-// ============================================================================
-// PRINCIPAL TRANSFER REQUESTS (owner-level)
-// ============================================================================
-
-export async function fetchEligiblePrincipals(
-  schoolId: string
-): Promise<Array<{ id: string; full_name: string; email: string }>> {
-  const { data } = await backendApi.get(`/owner/schools/${schoolId}/eligible-principals`);
-  return data;
-}
-
-export async function requestPrincipalTransfer(params: {
-  schoolId: string;
-  currentPrincipalId?: string;
-  requestedPrincipalId: string;
-  reason?: string;
-}): Promise<void> {
-  await backendApi.post('/owner/principal-transfer-requests', params);
-}
-

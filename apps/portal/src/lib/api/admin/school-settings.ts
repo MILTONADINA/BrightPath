@@ -1,0 +1,212 @@
+/**
+ * Admin API - School Settings Page, Research Projects & Programs Management
+ */
+
+import { backendApi } from '../backendApi';
+
+// ============================================================================
+// SCHOOL SETTINGS PAGE
+// ============================================================================
+
+export interface SchoolProfileData {
+    id: string;
+    name: string;
+    type?: string;
+    region?: string;
+    address?: string;
+    phone?: string;
+    email?: string;
+    code?: string;
+    website?: string;
+    motto?: string;
+}
+
+export interface CommunicationSettings {
+    enable_sms: boolean;
+    enable_whatsapp: boolean;
+    enable_email: boolean;
+}
+
+export interface TenantConfigData {
+    config: Record<string, unknown>;
+}
+
+/**
+ * Fetch school profile data
+ */
+export async function fetchSchoolProfile(schoolId: string): Promise<SchoolProfileData | null> {
+    const { data } = await backendApi.get(`/organization/schools/${schoolId}`);
+    return data;
+}
+
+/**
+ * Update school profile
+ */
+export async function updateSchoolProfile(schoolId: string, profile: Partial<SchoolProfileData>) {
+    await backendApi.patch(`/organization/schools/${schoolId}`, profile);
+}
+
+/**
+ * Fetch academic years for school settings
+ */
+export async function fetchAcademicYearsForSettings(schoolId: string) {
+    const { data } = await backendApi.get('/academic/years', {
+        params: { schoolId, limit: 1 }
+    });
+    return data;
+}
+
+/**
+ * Fetch terms for an academic year
+ */
+export async function fetchTermsForAcademicYear(academicYearId: string) {
+    const { data } = await backendApi.get('/academic/terms', {
+        params: { academic_year_id: academicYearId }
+    });
+    return data;
+}
+
+/**
+ * Fetch communication settings for tenant
+ */
+export async function fetchCommunicationSettings(tenantId: string): Promise<CommunicationSettings | null> {
+    const { data } = await backendApi.get('/communication/settings', {
+        params: { tenantId }
+    });
+    return data;
+}
+
+/**
+ * Save communication settings
+ */
+export async function saveCommunicationSettings(tenantId: string, settings: CommunicationSettings) {
+    await backendApi.post('/communication/settings', {
+        tenant_id: tenantId,
+        ...settings
+    });
+}
+
+/**
+ * Fetch tenant config
+ */
+export async function fetchTenantConfig(tenantId: string): Promise<TenantConfigData | null> {
+    const { data } = await backendApi.get(`/organization/${tenantId}/config`);
+    return data;
+}
+
+/**
+ * Save tenant config
+ */
+export async function saveTenantConfig(tenantId: string, config: Record<string, unknown>) {
+    await backendApi.post(`/organization/${tenantId}/config`, { config });
+}
+
+// ============================================================================
+// RESEARCH PROJECTS PAGE
+// ============================================================================
+
+export interface ResearchProject {
+    id: string;
+    title: string;
+    abstract: string | null;
+    research_type: string;
+    status: string;
+    proposal_date: string | null;
+    submission_date: string | null;
+    defense_date: string | null;
+    approval_date: string | null;
+    document_url: string | null;
+    keywords: string[] | null;
+    created_at: string;
+    student_program_enrollment_id: string;
+    supervisor_id: string;
+    co_supervisor_id: string | null;
+    student_program_enrollments?: {
+        registration_number: string;
+        students?: { profiles?: { full_name: string } };
+        programs?: { program_name: string };
+    };
+    supervisor?: { profiles?: { full_name: string } };
+    co_supervisor?: { profiles?: { full_name: string } };
+}
+
+export interface StaffSupervisor {
+    id: string;
+    profiles?: { full_name: string };
+}
+
+export interface ProgramEnrollment {
+    id: string;
+    registration_number: string;
+    students?: { profiles?: { full_name: string } };
+    programs?: { program_name: string };
+}
+
+export interface ResearchProjectInput {
+    title: string;
+    abstract: string;
+    research_type: string;
+    student_program_enrollment_id: string;
+    supervisor_id: string;
+    co_supervisor_id: string;
+    status: string;
+    proposal_date: string;
+    keywords: string;
+}
+
+/**
+ * Fetch research projects
+ */
+export async function fetchResearchProjects(_tenantId?: string): Promise<ResearchProject[]> {
+  const { data } = await backendApi.get<ResearchProject[]>('/academic/research-projects');
+  return data;
+}
+
+/**
+ * Fetch staff supervisors
+ */
+interface StaffResponse {
+  id: string;
+  first_name: string;
+  last_name: string;
+}
+
+export async function fetchStaffSupervisors(_tenantId: string): Promise<StaffSupervisor[]> {
+    const { data } = await backendApi.get<StaffResponse[]>('/staff', {
+        params: { role: 'supervisor' }
+    });
+    return data.map((s) => ({
+        id: s.id,
+        profiles: { full_name: `${s.first_name} ${s.last_name}` }
+    }));
+}
+
+/**
+ * Fetch program enrollments
+ */
+export async function fetchProgramEnrollments(_tenantId?: string): Promise<ProgramEnrollment[]> {
+  const { data } = await backendApi.get<ProgramEnrollment[]>('/academic/program-enrollments');
+  return data;
+}
+
+/**
+ * Save research project (create or update)
+ */
+export async function saveResearchProject(
+  _tenantId: string,
+  data: ResearchProjectInput,
+  existingId?: string
+): Promise<void> {
+  if (existingId) {
+    await backendApi.patch(`/academic/research-projects/${existingId}`, data);
+  } else {
+    await backendApi.post('/academic/research-projects', data);
+  }
+}
+
+/**
+ * Delete research project
+ */
+export async function deleteResearchProject(id: string): Promise<void> {
+  await backendApi.delete(`/academic/research-projects/${id}`);
+}

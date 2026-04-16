@@ -1,0 +1,81 @@
+/**
+ * Extra-Curricular Activities - shared types
+ */
+
+export interface ApiError {
+    response?: { status?: number };
+    message?: string;
+}
+
+export interface SessionData {
+    session_date: string;
+    start_time?: string;
+    end_time?: string;
+    location?: string;
+    notes?: string;
+}
+
+export interface Activity {
+    id: string;
+    activity_name: string;
+    activity_type: string;
+    description?: string;
+    coordinator_id?: string;
+    max_participants?: number;
+    start_date?: string;
+    end_date?: string;
+    meeting_schedule?: string;
+    location?: string;
+    requirements?: string;
+    status: 'active' | 'inactive' | 'completed' | 'cancelled';
+    created_at: string;
+    updated_at: string;
+    tenant_id: string;
+    _count?: {
+        activity_participation: number;
+        activity_sessions: number;
+    };
+    coordinator?: {
+        id: string;
+        first_name: string;
+        last_name: string;
+    };
+}
+
+export interface _ActivityInsert {
+    activity_name: string;
+    activity_type: string;
+    description?: string;
+    coordinator_id?: string;
+    max_participants?: number;
+    start_date?: string;
+    end_date?: string;
+    meeting_schedule?: string;
+    location?: string;
+    requirements?: string;
+    status?: 'active' | 'inactive' | 'completed' | 'cancelled';
+}
+
+export interface Participant {
+    id: string;
+    activity_id: string;
+    student_id: string;
+    role: string;
+    status: 'active' | 'inactive';
+    joined_date: string;
+    left_date?: string;
+    tenant_id: string;
+}
+
+export interface CreateActivityInput {
+    activity_name: string;
+    activity_type: Activity['activity_type'];
+    description?: string;
+    coordinator_id?: string;
+    meeting_schedule?: string;
+    location?: string;
+    max_participants?: number;
+    status?: 'active' | 'inactive';
+}
+
+export type UpdateActivityInput = Partial<CreateActivityInput>;

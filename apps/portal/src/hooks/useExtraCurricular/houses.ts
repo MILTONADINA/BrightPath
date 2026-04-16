@@ -1,0 +1,192 @@
+/**
+ * Extra-Curricular - houses, house points, student activities, stats
+ */
+
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { backendApi } from "@/lib/backend-api";
+import { useToast } from "@/hooks/useToast";
+import { useAuth } from "@/contexts/AuthContext";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
+import type { House, HousePoints, Activity, ActivitiesStats } from './types';
+
+export function useHouses() {
+  return useQuery({
+    queryKey: ["houses"],
+    queryFn: async () => {
+      const { data } = await backendApi.get("/activities/houses/list");
+      return data.data as House[];
+    },
+  });
+}
+
+export function useCreateHouse() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (house: Partial<House>) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      await requirePermission(profile.id, "create", "houses");
+      const { data } = await backendApi.post("/activities/houses", house);
+      await logAuditEvent({
+        userId: profile.id, tenantId: profile.tenant_id,
+        action: "house.created", entityType: "house", entityId: data.data?.id,
+        details: { name: house.name },
+      });
+      return data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["houses"] });
+      toast({ title: "House created successfully" });
+    },
+    onError: () => { toast({ title: "Failed to create house", variant: "destructive" }); },
+  });
+}
+
+export function useUpdateHouse() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async ({ id, ...data }: Partial<House> & { id: string }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      await requirePermission(profile.id, "update", "houses", id);
+      const response = await backendApi.patch(`/activities/houses/${id}`, data);
+      await logAuditEvent({
+        userId: profile.id, tenantId: profile.tenant_id,
+        action: "house.updated", entityType: "house", entityId: id,
+        details: { updates: Object.keys(data) },
+      });
+      return response.data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["houses"] });
+      toast({ title: "House updated successfully" });
+    },
+    onError: () => { toast({ title: "Failed to update house", variant: "destructive" }); },
+  });
+}
+
+export function useAssignStudentToHouse() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (data: { studentId: string; houseId: string; academicYearId: string }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      await requirePermission(profile.id, "create", "student_house_assignments");
+      const response = await backendApi.post("/activities/houses/assign", data);
+      await logAuditEvent({
+        userId: profile.id, tenantId: profile.tenant_id,
+        action: "house.student_assigned", entityType: "student_house_assignment",
+        details: { studentId: data.studentId, houseId: data.houseId },
+      });
+      return response.data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["houses"] });
+      toast({ title: "Student assigned to house" });
+    },
+    onError: () => { toast({ title: "Failed to assign student", variant: "destructive" }); },
+  });
+}
+
+export function useHousePointsLeaderboard(academicYearId?: string) {
+  return useQuery({
+    queryKey: ["house-points-leaderboard", academicYearId],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (academicYearId) params.append("academicYearId", academicYearId);
+      const { data } = await backendApi.get(`/activities/houses/leaderboard?${params}`);
+      return data.data as { house: House; totalPoints: number }[];
+    },
+  });
+}
+
+export function useHousePointsHistory(houseId: string) {
+  return useQuery({
+    queryKey: ["house-points-history", houseId],
+    queryFn: async () => {
+      const { data } = await backendApi.get(`/activities/houses/${houseId}/points-history`);
+      return data.data as HousePoints[];
+    },
+    enabled: !!houseId,
+  });
+}
+
+export function useAwardHousePoints() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async ({ houseId, ...data }: { houseId: string; studentId?: string; points: number; reason: string; academicYearId: string }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      await requirePermission(profile.id, "create", "house_points");
+      const response = await backendApi.post(`/activities/houses/${houseId}/points`, data);
+      await logAuditEvent({
+        userId: profile.id, tenantId: profile.tenant_id,
+        action: "house.points_awarded", entityType: "house_points",
+        details: { houseId, points: data.points, reason: data.reason },
+      });
+      return response.data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["house-points-leaderboard"] });
+      queryClient.invalidateQueries({ queryKey: ["house-points-history"] });
+      toast({ title: "Points awarded" });
+    },
+    onError: () => { toast({ title: "Failed to award points", variant: "destructive" }); },
+  });
+}
+
+export function useDeductHousePoints() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async ({ houseId, ...data }: { houseId: string; studentId?: string; points: number; reason: string; academicYearId: string }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      await requirePermission(profile.id, "update", "house_points");
+      const response = await backendApi.post(`/activities/houses/${houseId}/deduct`, data);
+      await logAuditEvent({
+        userId: profile.id, tenantId: profile.tenant_id,
+        action: "house.points_deducted", entityType: "house_points",
+        details: { houseId, points: data.points, reason: data.reason },
+      });
+      return response.data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["house-points-leaderboard"] });
+      queryClient.invalidateQueries({ queryKey: ["house-points-history"] });
+      toast({ title: "Points deducted" });
+    },
+    onError: () => { toast({ title: "Failed to deduct points", variant: "destructive" }); },
+  });
+}
+
+export function useStudentActivities(studentId: string) {
+  return useQuery({
+    queryKey: ["student-activities", studentId],
+    queryFn: async () => {
+      const { data } = await backendApi.get(`/activities/students/${studentId}`);
+      return data.data as { activities: (Activity & { role: string; enrolledAt: string })[]; house?: House };
+    },
+    enabled: !!studentId,
+  });
+}
+
+export function useActivitiesStats() {
+  return useQuery({
+    queryKey: ["activities-stats"],
+    queryFn: async () => {
+      const { data } = await backendApi.get("/activities/stats/overview");
+      return data.data as ActivitiesStats;
+    },
+  });
+}

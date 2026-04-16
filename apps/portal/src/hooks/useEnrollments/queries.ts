@@ -1,0 +1,79 @@
+/**
+ * Enrollments - queries
+ */
+
+import { useQuery } from "@tanstack/react-query";
+import * as enrollmentsApi from "@/lib/api/enrollments";
+import { useAuth } from "@/contexts/AuthContext";
+import type { Enrollment } from "@/lib/api/enrollments";
+
+export interface EnrollmentWithDetails extends Enrollment {
+  class_sections: {
+    id: string;
+    name: string;
+    programs: {
+      name: string;
+      level: string;
+    } | null;
+  } | null;
+  academic_years: {
+    name: string;
+    is_current: boolean;
+  } | null;
+  students: {
+    admission_number: string;
+    profiles: {
+      full_name: string;
+    } | null;
+  } | null;
+}
+
+/**
+ * Get all enrollments for a student
+ */
+export function useStudentEnrollments(studentId: string) {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["enrollments", "student", studentId, profile?.tenant_id],
+    queryFn: async () => {
+      if (!profile?.tenant_id) return [];
+      const data = await enrollmentsApi.fetchStudentEnrollmentsWithDetails(studentId, profile.tenant_id);
+      return data as unknown as EnrollmentWithDetails[];
+    },
+    enabled: !!studentId && !!profile?.tenant_id,
+  });
+}
+
+/**
+ * Get all enrollments for a class section
+ */
+export function useClassEnrollments(classId: string) {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["enrollments", "class", classId, profile?.tenant_id],
+    queryFn: async () => {
+      if (!profile?.tenant_id) return [];
+      const data = await enrollmentsApi.fetchClassEnrollmentsWithDetails(classId, profile.tenant_id, 'enrolled');
+      return data as unknown as EnrollmentWithDetails[];
+    },
+    enabled: !!classId && !!profile?.tenant_id,
+  });
+}
+
+/**
+ * Get enrollment statistics for a class section
+ */
+export function useClassEnrollmentStats(classId: string) {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["enrollment_stats", classId, profile?.tenant_id],
+    queryFn: async () => {
+      if (!profile?.tenant_id) return { enrolled: 0, capacity: 0, available: 0, percentFull: 0 };
+      return enrollmentsApi.fetchClassEnrollmentStats(classId, profile.tenant_id);
+    },
+    enabled: !!classId && !!profile?.tenant_id,
+  });
+}

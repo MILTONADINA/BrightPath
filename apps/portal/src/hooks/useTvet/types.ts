@@ -1,0 +1,86 @@
+/**
+ * TVET - local types
+ */
+
+export interface CompetencyUnit {
+  id: string;
+  code: string;
+  title: string;
+  description?: string;
+  level?: string;
+  program_id?: string;
+  credit_value?: number;
+  theory_hours?: number;
+  practical_hours?: number;
+  programs?: { name: string };
+  tenant_id: string;
+}
+
+export interface CompetencyAssessment {
+  id: string;
+  student_id: string;
+  competency_unit_id: string;
+  assessment_date: string;
+  theory_result: 'competent' | 'not_yet_competent' | 'pending';
+  practical_result: 'competent' | 'not_yet_competent' | 'pending';
+  overall_result: 'competent' | 'not_yet_competent';
+  remarks?: string;
+  assessor_id?: string;
+  competency_units?: CompetencyUnit;
+  students?: { first_name: string; last_name: string };
+}
+
+export interface IndustryAttachment {
+  id: string;
+  student_id: string;
+  company_name: string;
+  company_address?: string;
+  supervisor_name?: string;
+  supervisor_phone?: string;
+  supervisor_email?: string;
+  start_date: string;
+  end_date: string;
+  status: string;
+  logbook_url?: string;
+  evaluation_score?: number;
+  institution_supervisor_id?: string;
+  students?: { first_name: string; last_name: string };
+  attachment_logbooks?: LogbookEntry[];
+}
+
+export interface LogbookEntry {
+  id: string;
+  attachment_id: string;
+  entry_date: string;
+  activities_description: string;
+  skills_learned?: string;
+  hours_worked?: number;
+  supervisor_approved: boolean;
+  supervisor_approved_at?: string;
+  week_number?: number;
+}
+
+export interface StudentCompetencyProgress {
+  progress: {
+    unit: CompetencyUnit;
+    status: string;
+    latestAssessment?: CompetencyAssessment;
+    attemptCount: number;
+  }[];
+  summary: {
+    totalUnits: number;
+    competentUnits: number;
+    progressPercentage: number;
+    notYetCompetent: number;
+    notAssessed: number;
+  };
+}
+
+export interface TvetStats {
+  totalCompetencyUnits: number;
+  totalAssessments: number;
+  competentAssessments: number;
+  competencyRate: number;
+  activeAttachments: number;
+  pendingAttachmentApprovals: number;
+}

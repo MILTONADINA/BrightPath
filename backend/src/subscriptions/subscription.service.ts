@@ -257,6 +257,7 @@ export class SubscriptionService {
           role: { in: ['admin', 'school_admin', 'owner'] },
         },
         select: { user_id: true },
+        take: 100,
       });
       const admins = adminRoles.map(r => ({ id: r.user_id }));
 

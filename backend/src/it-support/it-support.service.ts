@@ -16,6 +16,7 @@ export class ItSupportService {
         tenant_id: tenantId,
         setting_category: { startsWith: 'it_ticket_' },
       },
+      take: 500,
     });
 
     const ticketData = tickets.map(

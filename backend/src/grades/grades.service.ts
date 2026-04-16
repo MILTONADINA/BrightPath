@@ -104,6 +104,7 @@ export class GradesService {
     const assessments = await this.prisma.assessments.findMany({
       where: { id: { in: assessmentIds } },
       select: { id: true, max_marks: true },
+      take: 500,
     });
     const maxMap = new Map(assessments.map(a => [a.id, a.max_marks]));
     for (const grade of grades) {
@@ -945,6 +946,7 @@ export class GradesService {
     const termIds = [...new Set(grades.map((g) => g.term_id).filter((id): id is string => Boolean(id)))];
     const terms = await this.prisma.terms.findMany({
       where: { id: { in: termIds }, tenant_id: tenantId },
+      take: 100,
     });
     const termMap = new Map(terms.map((t) => [t.id, t]));
 

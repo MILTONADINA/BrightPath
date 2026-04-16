@@ -93,6 +93,7 @@ export class FinanceController {
           created_at: startDate || endDate ? dateFilter : undefined,
         },
         include: { students: { include: { profiles: true } } },
+        take: 10000,
       }),
       this.prisma.payments.findMany({
         where: {
@@ -100,6 +101,7 @@ export class FinanceController {
           created_at: startDate || endDate ? dateFilter : undefined,
         },
         include: { students: { include: { profiles: true } } },
+        take: 10000,
       }),
       // Expenses table? I need to check schema. Assuming 'expenses' doesn't exist yet or I used 'payments' for outgoing?
       // For now, only Invoices and Payments (Revenue).

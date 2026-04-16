@@ -115,6 +115,7 @@ export class RolesGuard implements CanActivate {
         role: true,
         tenant_id: true,
       },
+      take: 100,
     });
 
     // If no roles found for this tenant, check if user has ANY roles

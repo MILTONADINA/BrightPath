@@ -40,6 +40,7 @@ export class PlanTemplatesController {
       const templates = await this.prisma.plan_templates.findMany({
         where,
         orderBy: { created_at: 'asc' },
+        take: 200,
       });
       return templates;
     } catch (error) {

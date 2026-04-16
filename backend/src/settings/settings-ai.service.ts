@@ -1,0 +1,128 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+
+@Injectable()
+export class SettingsAiService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async findAISettings(tenantId: string, featureKey?: string) {
+    const where: { tenant_id: string; feature_key?: string } = { tenant_id: tenantId };
+    if (featureKey) where.feature_key = featureKey;
+    return this.prisma.ai_settings.findMany({ where, take: 100 });
+  }
+
+  async upsertAISettings(
+    tenantId: string,
+    featureKey: string,
+    data: {
+      is_enabled?: boolean;
+      provider?: string;
+      model?: string;
+      settings?: object;
+      usage_limits?: object;
+    },
+  ) {
+    return this.prisma.ai_settings.upsert({
+      where: { tenant_id_feature_key: { tenant_id: tenantId, feature_key: featureKey } },
+      create: {
+        tenant_id: tenantId,
+        feature_key: featureKey,
+        is_enabled: data.is_enabled ?? false,
+        provider: data.provider,
+        model: data.model,
+        settings: data.settings ?? {},
+        usage_limits: data.usage_limits ?? {},
+      },
+      update: {
+        is_enabled: data.is_enabled,
+        provider: data.provider,
+        model: data.model,
+        settings: data.settings,
+        usage_limits: data.usage_limits,
+        updated_at: new Date(),
+      },
+    });
+  }
+
+  async findAdmissionNumberSettings(tenantId: string) {
+    return this.prisma.admission_number_settings.findUnique({
+      where: { tenant_id: tenantId },
+    });
+  }
+
+  async upsertAdmissionNumberSettings(
+    tenantId: string,
+    data: {
+      prefix?: string;
+      suffix?: string;
+      start_number?: number;
+      current_number?: number;
+      padding?: number;
+      format?: string;
+    },
+  ) {
+    return this.prisma.admission_number_settings.upsert({
+      where: { tenant_id: tenantId },
+      create: {
+        tenant_id: tenantId,
+        prefix: data.prefix ?? '',
+        suffix: data.suffix ?? '',
+        start_number: data.start_number ?? 1,
+        current_number: data.current_number ?? 1,
+        padding: data.padding ?? 4,
+        format: data.format ?? 'PREFIX-NUMBER',
+      },
+      update: { ...data, updated_at: new Date() },
+    });
+  }
+
+  async getNextAdmissionNumber(tenantId: string): Promise<string> {
+    const settings = await this.findAdmissionNumberSettings(tenantId);
+    if (!settings) return '0001';
+
+    const number = settings.current_number ?? 1;
+    const padLength = settings.padding ?? 4;
+    const paddedNumber = String(number).padStart(padLength, '0');
+
+    await this.prisma.admission_number_settings.update({
+      where: { tenant_id: tenantId },
+      data: { current_number: number + 1 },
+    });
+
+    const prefix = settings.prefix ?? '';
+    const suffix = settings.suffix ?? '';
+    return `${prefix}${paddedNumber}${suffix}`;
+  }
+
+  async findAcademicYears(tenantId: string) {
+    return this.prisma.academic_years.findMany({
+      where: { tenant_id: tenantId },
+      orderBy: { name: 'desc' },
+      take: 100,
+    });
+  }
+
+  async findSecurityAuditLogs(tenantId: string, limit = 100) {
+    return this.prisma.security_audit_log.findMany({
+      where: { tenant_id: tenantId },
+      orderBy: { created_at: 'desc' },
+      take: limit,
+    });
+  }
+
+  async findAuditLogs(tenantId: string, limit = 100) {
+    return this.prisma.audit_logs.findMany({
+      where: { tenant_id: tenantId },
+      orderBy: { created_at: 'desc' },
+      take: limit,
+    });
+  }
+
+  async findAllTenants() {
+    return this.prisma.tenants.findMany({
+      select: { id: true, name: true, slug: true, type: true, status: true },
+      orderBy: { name: 'asc' },
+      take: 100,
+    });
+  }
+}

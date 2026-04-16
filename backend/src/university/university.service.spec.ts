@@ -1,5 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { UniversityService } from './university.service';
+import { UniversityFacultyService } from './university-faculty.service';
+import { UniversityDepartmentsService } from './university-departments.service';
+import { UniversityDashboardService } from './university-dashboard.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotFoundException, ConflictException } from '@nestjs/common';
 
@@ -48,6 +51,9 @@ describe('UniversityService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UniversityService,
+        UniversityFacultyService,
+        UniversityDepartmentsService,
+        UniversityDashboardService,
         { provide: PrismaService, useValue: mockPrismaService },
       ],
     }).compile();

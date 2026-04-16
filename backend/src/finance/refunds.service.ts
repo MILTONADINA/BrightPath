@@ -48,6 +48,7 @@ export class RefundsService {
           deleted_at: null,
         },
         select: { amount: true },
+        take: 100,
       });
 
       const totalRefunded = existingRefunds.reduce(

@@ -268,6 +268,7 @@ export class GdprService {
         tenant_id: tenantId,
         setting_category: { startsWith: `user_consent_${userId}` },
       },
+      take: 100,
     });
     if (consents.length > 0) {
       await this.prisma.$transaction(

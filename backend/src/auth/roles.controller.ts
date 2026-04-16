@@ -61,6 +61,7 @@ export class RolesController {
         user_id: userId,
       },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
     return { roles: roles.map((r) => r.role) };
   }
@@ -77,6 +78,7 @@ export class RolesController {
         user_id: userId,
       },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
     return roles;
   }
@@ -91,6 +93,7 @@ export class RolesController {
     return this.prisma.user_roles.findMany({
       where: { user_id: userId },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
   }
 
@@ -106,6 +109,7 @@ export class RolesController {
     return this.prisma.user_roles.findMany({
       where: tenantId ? { tenant_id: tenantId } : undefined,
       orderBy: { created_at: 'desc' },
+      take: 200,
     });
   }
 
@@ -168,6 +172,7 @@ export class RolesController {
     const roles = await this.prisma.user_roles.findMany({
       where: { user_id: data.userId },
       select: { role: true },
+      take: 100,
     });
 
     const roleNames = roles.map((r) => r.role);

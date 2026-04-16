@@ -242,6 +242,7 @@ export class UsersService {
         user_id: true,
         role: true,
       },
+      take: 500,
     });
 
     return profiles.map((profile) => ({

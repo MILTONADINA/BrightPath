@@ -78,6 +78,7 @@ export class AttendanceService {
         deleted_at: null,
       },
       select: { student_id: true },
+      take: 500,
     });
     const enrolledIds = new Set(enrollments.map(e => e.student_id));
     const unenrolled = studentIds.filter(id => !enrolledIds.has(id));
@@ -103,6 +104,7 @@ export class AttendanceService {
           student_id: { in: studentIds },
           tenant_id: tenantId,
         },
+        take: 500,
       });
 
       // Build a lookup map keyed by "recordId|studentId"
@@ -153,6 +155,7 @@ export class AttendanceService {
           student_id: { in: studentIds },
           tenant_id: tenantId,
         },
+        take: 500,
       });
     });
   }
@@ -194,8 +197,8 @@ export class AttendanceService {
     const [data, total] = await Promise.all([
       this.prisma.attendance_records.findMany({
         where,
-        take,
-        skip,
+        take: take,
+        skip: skip,
         include: {
           classes: true,
           attendance_entries: {
@@ -444,6 +447,7 @@ export class AttendanceService {
           select: { status: true },
         },
       },
+      take: 200,
     });
 
     const totalSessions = records.length;
@@ -557,6 +561,7 @@ export class AttendanceService {
           const students = await this.prisma.students.findMany({
             where: { id: { in: studentIds }, tenant_id: user.tenant_id! },
             select: { id: true, first_name: true, last_name: true },
+            take: 500,
           });
           const nameMap = new Map(students.map(s => [s.id, `${s.first_name} ${s.last_name}`]));
 
@@ -600,6 +605,7 @@ export class AttendanceService {
       include: {
         attendance_entries: { select: { status: true } },
       },
+      take: 10000,
     });
 
     const trends: {

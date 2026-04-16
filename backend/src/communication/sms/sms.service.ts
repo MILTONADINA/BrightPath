@@ -212,6 +212,7 @@ export class SmsService {
           },
         },
       },
+      take: 500,
     });
 
     const recipients: SmsRecipient[] = [];
@@ -261,6 +262,7 @@ export class SmsService {
           },
         },
       },
+      take: 500,
     });
 
     const recipients2: SmsRecipient[] = [];

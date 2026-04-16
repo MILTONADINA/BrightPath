@@ -348,6 +348,7 @@ export class PlatformService {
         },
       },
       select: { id: true, full_name: true, email: true },
+      take: 200,
     });
 
     const profileMap = new Map(profileResults.map((p) => [p.id, p]));

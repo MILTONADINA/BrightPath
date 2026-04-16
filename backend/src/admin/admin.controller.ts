@@ -43,7 +43,7 @@ export class AdminController {
           tenant_id: tenantId,
           action: { contains: 'import' },
         },
-        take,
+        take: take,
         orderBy: { created_at: 'desc' },
       });
       return logs;

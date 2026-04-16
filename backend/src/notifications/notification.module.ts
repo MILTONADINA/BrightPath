@@ -1,11 +1,15 @@
 import { Module } from '@nestjs/common';
 import { NotificationService } from './notification.service';
+import { NotificationPushService } from './notification-push.service';
+import { NotificationDeliveryService } from './notification-delivery.service';
+import { NotificationPreferencesService } from './notification-preferences.service';
 import { NotificationController } from './notification.controller';
 import { RedisModule } from '../redis/redis.module';
+import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
-  imports: [RedisModule],
-  providers: [NotificationService],
+  imports: [RedisModule, PrismaModule],
+  providers: [NotificationService, NotificationPushService, NotificationDeliveryService, NotificationPreferencesService],
   controllers: [NotificationController],
   exports: [NotificationService],
 })

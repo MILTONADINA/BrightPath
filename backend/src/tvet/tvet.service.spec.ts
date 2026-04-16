@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { TvetService } from './tvet.service';
+import { TvetCompetencyService } from './tvet-competency.service';
+import { TvetAttachmentsService } from './tvet-attachments.service';
+import { TvetIndustryService } from './tvet-industry.service';
+import { TvetStatsService } from './tvet-stats.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('TvetService', () => {
@@ -70,6 +74,10 @@ describe('TvetService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         TvetService,
+        TvetCompetencyService,
+        TvetAttachmentsService,
+        TvetIndustryService,
+        TvetStatsService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,

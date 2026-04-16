@@ -1,0 +1,70 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  Req,
+  ParseUUIDPipe,
+} from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
+import { Request } from 'express';
+import { BoardingService } from './boarding.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { AllocateBedDto, EndAllocationDto } from './dto/boarding.dto';
+
+@ApiTags('Boarding')
+@ApiBearerAuth('supabase-jwt')
+@Controller('boarding')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class BoardingAllocationsController {
+  constructor(private readonly boardingService: BoardingService) {}
+
+  @Post('allocations')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Allocate a bed to a student' })
+  @ApiResponse({ status: 201, description: 'Bed allocated' })
+  allocateBed(@Body() data: AllocateBedDto, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.boardingService.allocateBed({
+      ...data,
+      startDate: new Date(data.startDate),
+      tenantId,
+    });
+  }
+
+  @Post('allocations/:id/end')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'End a bed allocation' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Allocation ended' })
+  endAllocation(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: EndAllocationDto,
+    @Req() req: Request,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.boardingService.endBedAllocation(id, tenantId, new Date(data.endDate));
+  }
+
+  @Get('allocations')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @ApiOperation({ summary: 'List bed allocations with optional filters' })
+  @ApiQuery({ name: 'roomId', required: false })
+  @ApiQuery({ name: 'studentId', required: false })
+  @ApiQuery({ name: 'status', required: false })
+  @ApiResponse({ status: 200, description: 'List of bed allocations' })
+  findAllocations(
+    @Req() req: Request,
+    @Query('roomId') roomId?: string,
+    @Query('studentId') studentId?: string,
+    @Query('status') status?: string,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.boardingService.findBedAllocations(tenantId, { roomId, studentId, status });
+  }
+}

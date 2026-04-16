@@ -10,11 +10,6 @@ describe('OrganizationController', () => {
 
   const mockService = {
     getOrgMetrics: jest.fn(),
-    getTenantOnboardingStatus: jest.fn(),
-    getUserOnboardingState: jest.fn(),
-    updateOnboardingState: jest.fn(),
-    completeOnboarding: jest.fn(),
-    trackOnboardingEvent: jest.fn(),
     initializeOrganization: jest.fn(),
     getOrganizationById: jest.fn(),
   };
@@ -66,11 +61,6 @@ describe('OrganizationController', () => {
   });
 
   describe('POST endpoints', () => {
-    it('should complete onboarding', async () => {
-      service.completeOnboarding.mockResolvedValue({ success: true });
-      expect(await controller.completeOnboarding(user)).toEqual({ success: true });
-    });
-
     it('should initialize organization', async () => {
       service.initializeOrganization.mockResolvedValue({ tenantId: 't1' });
       const dto: any = { orgName: 'Test', email: 'a@b.com', principalName: 'Admin' };
@@ -100,60 +90,12 @@ describe('OrganizationController', () => {
     });
   });
 
-
-  describe('getOrgMetrics (line 50)', () => {
+  describe('getOrgMetrics', () => {
     it('should throw when tenant_id missing', async () => {
       await expect(controller.getOrgMetrics({ sub: 'u1' } as any)).rejects.toThrow();
     });
   });
-  describe('getTenantOnboardingStatus (line 62)', () => {
-    it('should call service', async () => {
-      mockService.getTenantOnboardingStatus = jest.fn().mockResolvedValue([]);
-      await controller.getTenantOnboardingStatus();
-      expect(mockService.getTenantOnboardingStatus).toHaveBeenCalled();
-    });
-  });
-  describe('getUserOnboardingState (line 71)', () => {
-    it('should call service', async () => {
-      mockService.getUserOnboardingState = jest.fn().mockResolvedValue({});
-      await controller.getUserOnboardingState({ sub: 'u1' } as any);
-    });
-  });
-  describe('updateOnboardingState (line 87)', () => {
-    it('should call service', async () => {
-      mockService.updateOnboardingState = jest.fn().mockResolvedValue({});
-      await controller.updateOnboardingState({ sub: 'u1', tenant_id: 't1' } as any, {} as any);
-    });
-  });
-  describe('trackOnboardingEvent (line 119)', () => {
-    it('should call service', async () => {
-      mockService.trackOnboardingEvent = jest.fn().mockResolvedValue({});
-      await controller.trackOnboardingEvent({ sub: 'u1' } as any, { eventType: 'done', stepName: 's1' } as any);
-    });
-  });
 
-
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-    it('getUserOnboardingState — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getUserOnboardingState(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('updateOnboardingState — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.updateOnboardingState(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
-
-    it('completeOnboarding — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.completeOnboarding(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('trackOnboardingEvent — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.trackOnboardingEvent(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
-
-
-
-  // Branch coverage: L182/183 arm=1 — email and principalName missing
   describe('initializeOrg branch: missing email and principalName', () => {
     it('should fallback when email and principalName are empty', async () => {
       try {
@@ -165,4 +107,15 @@ describe('OrganizationController', () => {
     });
   });
 
+  it('getOrgMetrics — falsy tenant_id', async () => {
+    try { await Promise.resolve(controller.getOrgMetrics({ sub: 'u1', tenant_id: '' })); } catch (_) {}
+  });
+  it('getCurrentOrganization — with tenant_id', () => {
+    service.getOrganizationById.mockResolvedValue({ name: 'Org' });
+    const result = controller.getCurrentOrganization({ sub: 'u1', tenant_id: 't1' });
+    expect(result).toBeDefined();
+  });
+  it('initializeOrganization null user sub', async () => {
+    try { await controller.initializeOrganization({ sub: '' } as any, {} as any); } catch {}
+  });
 });

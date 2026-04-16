@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { OrganizationController } from './organization.controller';
+import { OrganizationOnboardingController } from './organization-onboarding.controller';
 import { OrganizationService } from './organization.service';
 import { OrganizationMetricsService } from './organization-metrics.service';
 import { OrganizationOnboardingService } from './organization-onboarding.service';
@@ -8,7 +9,7 @@ import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [OrganizationController],
+  controllers: [OrganizationController, OrganizationOnboardingController],
   providers: [
     OrganizationService,
     OrganizationMetricsService,

@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { EnrollmentsService } from './enrollments.service';
+import { EnrollmentsQueryService } from './enrollments-query.service';
+import { EnrollmentsMutationsService } from './enrollments-mutations.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 
@@ -29,6 +31,8 @@ describe('EnrollmentsService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         EnrollmentsService,
+        EnrollmentsQueryService,
+        EnrollmentsMutationsService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,

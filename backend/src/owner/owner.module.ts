@@ -1,12 +1,15 @@
 import { Module } from '@nestjs/common';
 import { OwnerController } from './owner.controller';
 import { OwnerService } from './owner.service';
+import { OwnerSchoolsService } from './owner-schools.service';
+import { OwnerAnalyticsService } from './owner-analytics.service';
+import { OwnerDashboardService } from './owner-dashboard.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule],
   controllers: [OwnerController],
-  providers: [OwnerService],
+  providers: [OwnerService, OwnerSchoolsService, OwnerAnalyticsService, OwnerDashboardService],
   exports: [OwnerService],
 })
 export class OwnerModule {}

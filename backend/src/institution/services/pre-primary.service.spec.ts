@@ -1,5 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrePrimaryService } from './pre-primary.service';
+import { PrePrimaryAssessmentsService } from './pre-primary-assessments.service';
+import { PrePrimaryMilestonesService } from './pre-primary-milestones.service';
+import { PrePrimaryLogsService } from './pre-primary-logs.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
 describe('PrePrimaryService', () => {
@@ -42,6 +45,9 @@ describe('PrePrimaryService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PrePrimaryService,
+        PrePrimaryAssessmentsService,
+        PrePrimaryMilestonesService,
+        PrePrimaryLogsService,
         { provide: PrismaService, useValue: mockPrismaService },
       ],
     }).compile();

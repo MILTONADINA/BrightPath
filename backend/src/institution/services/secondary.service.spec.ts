@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { SecondaryService } from './secondary.service';
+import { SecondaryPrefectService } from './secondary-prefect.service';
+import { SecondaryUniversityService } from './secondary-university.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
 describe('SecondaryService', () => {
@@ -24,7 +26,12 @@ describe('SecondaryService', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [SecondaryService, { provide: PrismaService, useValue: mockPrisma }],
+      providers: [
+        SecondaryService,
+        SecondaryPrefectService,
+        SecondaryUniversityService,
+        { provide: PrismaService, useValue: mockPrisma },
+      ],
     }).compile();
     service = module.get<SecondaryService>(SecondaryService);
     jest.clearAllMocks();

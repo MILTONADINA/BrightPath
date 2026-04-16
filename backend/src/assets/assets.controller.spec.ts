@@ -1,11 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AssetsController } from './assets.controller';
+import { AssetsAssignmentsController } from './assets-assignments.controller';
 import { AssetsService } from './assets.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('AssetsController', () => {
-  let controller: AssetsController;
+  // Proxy merging all sub-controllers so existing tests pass unchanged
+  let controller: AssetsController & AssetsAssignmentsController;
 
   const mockAssetsService = {
     getCategories: jest.fn(),
@@ -25,7 +27,7 @@ describe('AssetsController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [AssetsController],
+      controllers: [AssetsController, AssetsAssignmentsController],
       providers: [
         { provide: AssetsService, useValue: mockAssetsService },
       ],
@@ -36,7 +38,16 @@ describe('AssetsController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<AssetsController>(AssetsController);
+    const _baseCtrl = module.get<AssetsController>(AssetsController);
+    const _asgnCtrl = module.get<AssetsAssignmentsController>(AssetsAssignmentsController);
+    controller = Object.assign(Object.create(null), _baseCtrl, _asgnCtrl) as any;
+    for (const ctrl of [_baseCtrl, _asgnCtrl]) {
+      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+        if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
+          (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
+        }
+      }
+    }
   });
 
   afterEach(() => {
@@ -157,7 +168,7 @@ describe('AssetsController', () => {
 
   describe('maintenance methods', () => {
     it('should have maintenance record methods', () => {
-      const methods = Object.getOwnPropertyNames(Object.getPrototypeOf(controller));
+      const methods = Object.getOwnPropertyNames(controller);
       expect(methods.length).toBeGreaterThan(1);
     });
   });

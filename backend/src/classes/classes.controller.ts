@@ -25,7 +25,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateClassDto } from './dto/create-class.dto';
-import { UpdateClassDto, CreateGradeLevelDto, UpdateGradeLevelDto } from './dto/update-class.dto';
+import { UpdateClassDto } from './dto/update-class.dto';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
 
 @ApiTags('Classes')
@@ -139,58 +139,5 @@ export class ClassesController {
     @Req() req: Request & { user?: { sub: string; tenant_id?: string } },
   ) {
     return this.classesService.remove(id, req.user?.tenant_id ?? '');
-  }
-
-  @Get('grade-levels')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  @ApiOperation({ summary: 'List all grade levels' })
-  @ApiResponse({ status: 200, description: 'Grade levels returned successfully' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  findAllGradeLevels(@Req() req: Request) {
-    return this.classesService.findAllGradeLevels(req.user!.sub);
-  }
-
-  @Post('grade-levels')
-  @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Create a new grade level' })
-  @ApiResponse({ status: 201, description: 'Grade level created successfully' })
-  @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
-  createGradeLevel(
-    @Req() req: Request,
-    @Body() data: CreateGradeLevelDto,
-  ) {
-    return this.classesService.createGradeLevel(req.user!.sub, data as unknown as Prisma.grade_levelsUncheckedCreateInput); // DTO→Prisma type bridge
-  }
-
-  @Patch('grade-levels/:id')
-  @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Update a grade level' })
-  @ApiResponse({ status: 200, description: 'Grade level updated successfully' })
-  @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
-  @ApiResponse({ status: 404, description: 'Grade level not found' })
-  updateGradeLevel(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() data: UpdateGradeLevelDto,
-    @Req() req: Request & { user?: { sub: string; tenant_id?: string } },
-  ) {
-    return this.classesService.updateGradeLevel(id, req.user?.tenant_id ?? '', data as unknown as Prisma.grade_levelsUncheckedUpdateInput); // DTO→Prisma type bridge
-  }
-
-  @Delete('grade-levels/:id')
-  @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Delete a grade level' })
-  @ApiResponse({ status: 200, description: 'Grade level deleted successfully' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
-  @ApiResponse({ status: 404, description: 'Grade level not found' })
-  removeGradeLevel(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: Request & { user?: { sub: string; tenant_id?: string } },
-  ) {
-    return this.classesService.removeGradeLevel(id, req.user?.tenant_id ?? '');
   }
 }

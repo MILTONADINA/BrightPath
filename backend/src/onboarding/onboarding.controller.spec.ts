@@ -1,12 +1,14 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { OnboardingController } from './onboarding.controller';
+import { OnboardingInvitationsController } from './onboarding-invitations.controller';
 import { OnboardingService } from './onboarding.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('OnboardingController', () => {
-  let controller: OnboardingController;
+  // Proxy merging all sub-controllers so existing tests pass unchanged
+  let controller: OnboardingController & OnboardingInvitationsController;
   let service: typeof mockService;
 
   const mockService = {
@@ -30,7 +32,7 @@ describe('OnboardingController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [OnboardingController],
+      controllers: [OnboardingController, OnboardingInvitationsController],
       providers: [
         { provide: OnboardingService, useValue: mockService },
         { provide: PrismaService, useValue: mockPrisma },
@@ -42,7 +44,16 @@ describe('OnboardingController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<OnboardingController>(OnboardingController);
+    const _baseCtrl = module.get<OnboardingController>(OnboardingController);
+    const _invitationsCtrl = module.get<OnboardingInvitationsController>(OnboardingInvitationsController);
+    controller = Object.assign(Object.create(null), _baseCtrl, _invitationsCtrl) as any;
+    for (const ctrl of [_baseCtrl, _invitationsCtrl]) {
+      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+        if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
+          (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
+        }
+      }
+    }
     service = mockService;
   });
 

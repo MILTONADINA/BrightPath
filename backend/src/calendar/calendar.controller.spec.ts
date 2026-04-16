@@ -1,13 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { UnauthorizedException } from '@nestjs/common';
 import { CalendarController } from './calendar.controller';
+import { CalendarToolsController } from './calendar-tools.controller';
 import { CalendarService } from './calendar.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('CalendarController', () => {
-  let controller: CalendarController;
+  // Proxy merging all sub-controllers so existing tests pass unchanged
+  let controller: CalendarController & CalendarToolsController;
 
   const mockCalendarService = {
     createEvent: jest.fn(),
@@ -30,7 +32,7 @@ describe('CalendarController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [CalendarController],
+      controllers: [CalendarController, CalendarToolsController],
       providers: [
         { provide: CalendarService, useValue: mockCalendarService },
         { provide: PrismaService, useValue: mockPrismaService },
@@ -42,7 +44,16 @@ describe('CalendarController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<CalendarController>(CalendarController);
+    const _baseCtrl = module.get<CalendarController>(CalendarController);
+    const _toolsCtrl = module.get<CalendarToolsController>(CalendarToolsController);
+    controller = Object.assign(Object.create(null), _baseCtrl, _toolsCtrl) as any;
+    for (const ctrl of [_baseCtrl, _toolsCtrl]) {
+      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+        if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
+          (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
+        }
+      }
+    }
   });
 
   afterEach(() => {

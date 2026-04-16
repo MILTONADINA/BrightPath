@@ -4,13 +4,14 @@ import { NotificationPushService } from './notification-push.service';
 import { NotificationDeliveryService } from './notification-delivery.service';
 import { NotificationPreferencesService } from './notification-preferences.service';
 import { NotificationController } from './notification.controller';
+import { NotificationBroadcastController } from './notification-broadcast.controller';
 import { RedisModule } from '../redis/redis.module';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [RedisModule, PrismaModule],
   providers: [NotificationService, NotificationPushService, NotificationDeliveryService, NotificationPreferencesService],
-  controllers: [NotificationController],
+  controllers: [NotificationController, NotificationBroadcastController],
   exports: [NotificationService],
 })
 export class NotificationModule {}

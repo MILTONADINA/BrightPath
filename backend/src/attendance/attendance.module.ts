@@ -4,12 +4,13 @@ import { AttendanceRecordsService } from './attendance-records.service';
 import { AttendanceBulkService } from './attendance-bulk.service';
 import { AttendanceStatsService } from './attendance-stats.service';
 import { AttendanceController } from './attendance.controller';
+import { AttendanceStatsController } from './attendance-stats.controller';
 import { NotificationModule } from '../notifications/notification.module';
 
 @Module({
   imports: [NotificationModule],
   providers: [AttendanceService, AttendanceRecordsService, AttendanceBulkService, AttendanceStatsService],
-  controllers: [AttendanceController],
+  controllers: [AttendanceController, AttendanceStatsController],
   exports: [AttendanceService],
 })
 export class AttendanceModule {}

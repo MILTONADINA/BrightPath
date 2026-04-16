@@ -1,12 +1,14 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AttendanceController } from './attendance.controller';
+import { AttendanceStatsController } from './attendance-stats.controller';
 import { AttendanceService } from './attendance.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
 describe('AttendanceController', () => {
-  let controller: AttendanceController;
+  // Proxy merging all sub-controllers so existing tests pass unchanged
+  let controller: AttendanceController & AttendanceStatsController;
 
   const mockAttendanceService = {
     createRecord: jest.fn(),
@@ -20,7 +22,7 @@ describe('AttendanceController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [AttendanceController],
+      controllers: [AttendanceController, AttendanceStatsController],
       providers: [
         {
           provide: AttendanceService,
@@ -36,7 +38,16 @@ describe('AttendanceController', () => {
       .useValue({ canActivate: jest.fn().mockReturnValue(true) })
       .compile();
 
-    controller = module.get<AttendanceController>(AttendanceController);
+    const _baseCtrl = module.get<AttendanceController>(AttendanceController);
+    const _statsCtrl = module.get<AttendanceStatsController>(AttendanceStatsController);
+    controller = Object.assign(Object.create(null), _baseCtrl, _statsCtrl) as any;
+    for (const ctrl of [_baseCtrl, _statsCtrl]) {
+      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+        if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
+          (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
+        }
+      }
+    }
   });
 
   afterEach(() => {

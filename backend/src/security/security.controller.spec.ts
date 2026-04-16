@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { SecurityController } from './security.controller';
+import { SecurityMfaController } from './security-mfa.controller';
 import { SecurityService } from './security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -16,7 +17,8 @@ jest.mock('qrcode', () => ({
 }));
 
 describe('SecurityController', () => {
-  let controller: SecurityController;
+  // Proxy merging all sub-controllers so existing tests pass unchanged
+  let controller: SecurityController & SecurityMfaController;
 
   const mockSecurityService = {
     executeFetchUserSessions: jest.fn(),
@@ -35,7 +37,7 @@ describe('SecurityController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [SecurityController],
+      controllers: [SecurityController, SecurityMfaController],
       providers: [
         { provide: SecurityService, useValue: mockSecurityService },
       ],
@@ -46,7 +48,16 @@ describe('SecurityController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<SecurityController>(SecurityController);
+    const _baseCtrl = module.get<SecurityController>(SecurityController);
+    const _mfaCtrl = module.get<SecurityMfaController>(SecurityMfaController);
+    controller = Object.assign(Object.create(null), _baseCtrl, _mfaCtrl) as any;
+    for (const ctrl of [_baseCtrl, _mfaCtrl]) {
+      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+        if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
+          (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
+        }
+      }
+    }
   });
 
   afterEach(() => {

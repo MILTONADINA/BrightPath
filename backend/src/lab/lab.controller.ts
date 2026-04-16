@@ -27,9 +27,6 @@ import {
   CreateEquipmentDto,
   UpdateEquipmentDto,
   UpdateEquipmentStatusDto,
-  CreateMaintenanceDto,
-  CreateChemicalDto,
-  UpdateChemicalDto,
 } from './dto/lab.dto';
 
 @ApiTags('Lab')
@@ -122,108 +119,5 @@ export class LabController {
   deleteEquipment(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.labService.deleteEquipment(id, tenantId);
-  }
-
-  // ========== MAINTENANCE ==========
-
-  @Post('maintenance')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  @ApiOperation({ summary: 'Create a maintenance record' })
-  @ApiResponse({ status: 201, description: 'Maintenance record created' })
-  createMaintenance(
-    @Body() data: CreateMaintenanceDto,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.labService.createMaintenance({
-      ...data,
-      tenant_id: tenantId,
-    });
-  }
-
-  @Get('maintenance')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  @ApiOperation({ summary: 'List maintenance records' })
-  @ApiResponse({ status: 200, description: 'List of maintenance records' })
-  findAllMaintenance(
-    @Req() req: Request,
-    @Query('equipmentId') equipmentId?: string,
-    @Query('status') status?: string,
-    @Query('limit') limit?: string,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.labService.findAllMaintenance(tenantId, {
-      equipmentId,
-      status,
-      limit: limit ? parseInt(limit, 10) : undefined,
-    });
-  }
-
-  @Post('maintenance/:id/complete')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  @ApiOperation({ summary: 'Complete a maintenance record' })
-  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Maintenance completed' })
-  completeMaintenance(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.labService.completeMaintenance(id, tenantId);
-  }
-
-  // ========== CHEMICALS ==========
-
-  @Post('chemicals')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Add a chemical to inventory' })
-  @ApiResponse({ status: 201, description: 'Chemical added' })
-  createChemical(
-    @Body() data: CreateChemicalDto,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.labService.createChemical({
-      ...data,
-      tenant_id: tenantId,
-    });
-  }
-
-  @Get('chemicals')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  @ApiOperation({ summary: 'List chemicals in inventory' })
-  @ApiResponse({ status: 200, description: 'List of chemicals' })
-  findAllChemicals(
-    @Req() req: Request,
-    @Query('category') category?: string,
-    @Query('lowStock') lowStock?: string,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.labService.findAllChemicals(tenantId, {
-      category,
-      lowStock: lowStock === 'true',
-    });
-  }
-
-  @Patch('chemicals/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Update a chemical record' })
-  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Chemical updated' })
-  updateChemical(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() data: UpdateChemicalDto,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.labService.updateChemical(id, tenantId, data);
-  }
-
-  // ========== STATS ==========
-
-  @Get('stats')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  @ApiOperation({ summary: 'Get lab statistics' })
-  @ApiResponse({ status: 200, description: 'Lab statistics' })
-  getStats(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.labService.getStats(tenantId);
   }
 }

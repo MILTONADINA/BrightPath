@@ -1,11 +1,25 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ClassesController } from './classes.controller';
+import { ClassesGradeLevelsController } from './classes-grade-levels.controller';
 import { ClassesService } from './classes.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
+// Proxy helper: merge controllers so existing tests calling ctrl.findAllGradeLevels etc. still work
+function mergeCtrls<A, B>(a: A, b: B): A & B {
+  const merged = Object.assign(Object.create(null), a, b) as any;
+  for (const ctrl of [a, b] as any[]) {
+    for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+      if (key !== 'constructor' && typeof ctrl[key] === 'function') {
+        merged[key] = ctrl[key].bind(ctrl);
+      }
+    }
+  }
+  return merged;
+}
+
 describe('ClassesController', () => {
-  let controller: ClassesController;
+  let controller: ClassesController & ClassesGradeLevelsController;
 
   const mockClassesService = {
     create: jest.fn(),
@@ -19,7 +33,7 @@ describe('ClassesController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [ClassesController],
+      controllers: [ClassesController, ClassesGradeLevelsController],
       providers: [
         {
           provide: ClassesService,
@@ -33,7 +47,10 @@ describe('ClassesController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<ClassesController>(ClassesController);
+    controller = mergeCtrls(
+      module.get<ClassesController>(ClassesController),
+      module.get<ClassesGradeLevelsController>(ClassesGradeLevelsController),
+    );
   });
 
   afterEach(() => {
@@ -58,18 +75,21 @@ describe('ClassesController', () => {
       updateGradeLevel: jest.fn().mockResolvedValue({ id: 'gl1' }),
       removeGradeLevel: jest.fn().mockResolvedValue({ count: 1 }),
     };
-    let ctrl: ClassesController;
+    let ctrl: ClassesController & ClassesGradeLevelsController;
     const req = { user: { sub: 'u1', tenant_id: 't1' } } as any;
 
     beforeEach(async () => {
       const mod = await Test.createTestingModule({
-        controllers: [ClassesController],
+        controllers: [ClassesController, ClassesGradeLevelsController],
         providers: [{ provide: ClassesService, useValue: mockSvc }],
       })
         .overrideGuard(SupabaseGuard).useValue({ canActivate: () => true })
         .overrideGuard(RolesGuard).useValue({ canActivate: () => true })
         .compile();
-      ctrl = mod.get<ClassesController>(ClassesController);
+      ctrl = mergeCtrls(
+        mod.get<ClassesController>(ClassesController),
+        mod.get<ClassesGradeLevelsController>(ClassesGradeLevelsController),
+      );
       jest.clearAllMocks();
     });
 

@@ -1,12 +1,14 @@
 import { Module } from '@nestjs/common';
 import { EnrollmentsController } from './enrollments.controller';
+import { EnrollmentsBulkController } from './enrollments-bulk.controller';
+import { EnrollmentsMutationsController } from './enrollments-mutations.controller';
 import { EnrollmentsService } from './enrollments.service';
 import { EnrollmentsQueryService } from './enrollments-query.service';
 import { EnrollmentsMutationsService } from './enrollments-mutations.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Module({
-  controllers: [EnrollmentsController],
+  controllers: [EnrollmentsController, EnrollmentsBulkController, EnrollmentsMutationsController],
   providers: [EnrollmentsService, EnrollmentsQueryService, EnrollmentsMutationsService, PrismaService],
   exports: [EnrollmentsService],
 })

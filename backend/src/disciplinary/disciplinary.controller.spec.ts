@@ -1,13 +1,16 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { DisciplinaryController } from './disciplinary.controller';
+import { DisciplinaryHearingsController } from './disciplinary-hearings.controller';
+import { DisciplinaryCounselingController } from './disciplinary-counseling.controller';
 import { DisciplinaryService } from './disciplinary.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Request } from 'express';
 
 describe('DisciplinaryController', () => {
-  let controller: DisciplinaryController;
+  // Proxy merging all sub-controllers so existing tests pass unchanged
+  let controller: DisciplinaryController & DisciplinaryHearingsController & DisciplinaryCounselingController;
 
   const mockDisciplinaryService = {
     createIncident: jest.fn(),
@@ -40,7 +43,7 @@ describe('DisciplinaryController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [DisciplinaryController],
+      controllers: [DisciplinaryController, DisciplinaryHearingsController, DisciplinaryCounselingController],
       providers: [
         { provide: DisciplinaryService, useValue: mockDisciplinaryService },
       ],
@@ -51,7 +54,18 @@ describe('DisciplinaryController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<DisciplinaryController>(DisciplinaryController);
+    const base = module.get<DisciplinaryController>(DisciplinaryController);
+    const hearings = module.get<DisciplinaryHearingsController>(DisciplinaryHearingsController);
+    const counseling = module.get<DisciplinaryCounselingController>(DisciplinaryCounselingController);
+    controller = Object.assign(Object.create(null), base, hearings, counseling) as any;
+    // Bind methods from each sub-controller to their own instance for correct `this`
+    for (const ctrl of [base, hearings, counseling]) {
+      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+        if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
+          (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
+        }
+      }
+    }
   });
 
   afterEach(() => {

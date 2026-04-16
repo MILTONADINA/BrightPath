@@ -6,7 +6,6 @@ import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBearerAuth }
 import { GradesService } from './grades.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SetupGradingSystemsDto } from './dto/setup-grading-systems.dto';
-import { ApproveGradeDto, VoidAssessmentDto, BulkGradeEntryDto } from './dto/grades-misc.dto';
 import { PublishBulkGradesDto } from './dto/publish-bulk-grades.dto';
 import { GradeStatisticsQueryDto } from './dto/grades-query.dto';
 import { DomainException } from '../common/errors/domain.exception';
@@ -18,7 +17,7 @@ import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
 /**
  * Grades Workflow Controller
- * Handles publishing, grading systems, reports, and assessment verification.
+ * Handles publishing, grading systems, and reports.
  */
 @ApiTags('Grades')
 @ApiBearerAuth('supabase-jwt')
@@ -90,72 +89,5 @@ export class GradesWorkflowController {
   getGradeStatistics(@Query() query: GradeStatisticsQueryDto, @Req() req: AuthenticatedRequest) {
     const tenantId = req.user.tenant_id || '';
     return this.gradesService.getGradeStatistics(tenantId, query.classId ?? '', query.subjectId ?? '', query.assessmentId ?? '');
-  }
-
-  // ============ ASSESSMENT VERIFICATION WORKFLOW ============
-
-  @Post('assessments/:id/verify-hod')
-  @Roles(UserRole.HOD, UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'HOD verifies/approves an assessment\'s grades' })
-  @ApiParam({ name: 'id', description: 'Assessment ID', format: 'uuid' })
-  verifyAsHOD(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: ApproveGradeDto,
-    @Req() req: AuthenticatedRequest,
-  ) {
-    return this.gradesService.verifyAssessmentAsHOD(id, body.approved, body.notes || '', req.user.sub, req.user.tenant_id || '');
-  }
-
-  @Post('assessments/:id/verify-exam-officer')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Exam officer verifies an assessment\'s grades' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  verifyAsExamOfficer(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: ApproveGradeDto,
-    @Req() req: AuthenticatedRequest,
-  ) {
-    return this.gradesService.verifyAssessmentAsExamOfficer(id, body.approved, body.notes || '', req.user.sub, req.user.tenant_id || '');
-  }
-
-  @Post('assessments/:id/release')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Release grades to students and parents' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  releaseGrades(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) {
-    return this.gradesService.releaseGrades(id, req.user.tenant_id || '');
-  }
-
-  @Post('assessments/:id/reject')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  @ApiOperation({ summary: 'Reject an assessment — returns to teacher for corrections' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  rejectAssessment(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: VoidAssessmentDto,
-    @Req() req: AuthenticatedRequest,
-  ) {
-    return this.gradesService.rejectAssessment(id, body.reason, req.user.tenant_id || '');
-  }
-
-  @Post('assessments/:id/import')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  @ApiOperation({ summary: 'Import grades for an assessment from bulk data' })
-  @ApiParam({ name: 'id', description: 'Assessment ID', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Grades imported' })
-  importGrades(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: BulkGradeEntryDto,
-    @Req() req: AuthenticatedRequest,
-  ) {
-    return this.gradesService.importGrades(id, body.grades, req.user.tenant_id || '', req.user.sub);
-  }
-
-  @Get('assessments/:id/detail')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.EXAM_OFFICER)
-  @ApiOperation({ summary: 'Get detailed assessment info with grade statistics' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  getAssessmentDetail(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) {
-    return this.gradesService.getAssessmentDetailWithStats(id, req.user.tenant_id || '');
   }
 }

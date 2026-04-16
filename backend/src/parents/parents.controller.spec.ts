@@ -1,12 +1,14 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ParentsController } from './parents.controller';
+import { ParentsConsentsController } from './parents-consents.controller';
 import { ParentsService } from './parents.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('ParentsController', () => {
-  let controller: ParentsController;
+  // Proxy merging all sub-controllers so existing tests pass unchanged
+  let controller: ParentsController & ParentsConsentsController;
 
   const mockParentsService = {
     getParentChildren: jest.fn(),
@@ -24,7 +26,7 @@ describe('ParentsController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [ParentsController],
+      controllers: [ParentsController, ParentsConsentsController],
       providers: [
         { provide: ParentsService, useValue: mockParentsService },
         { provide: PrismaService, useValue: mockPrisma },
@@ -36,7 +38,16 @@ describe('ParentsController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<ParentsController>(ParentsController);
+    const base = module.get<ParentsController>(ParentsController);
+    const consents = module.get<ParentsConsentsController>(ParentsConsentsController);
+    controller = Object.assign(Object.create(null), base, consents) as any;
+    for (const ctrl of [base, consents]) {
+      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+        if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
+          (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
+        }
+      }
+    }
   });
 
   it('should be defined', () => {

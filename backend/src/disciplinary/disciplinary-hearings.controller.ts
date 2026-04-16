@@ -27,9 +27,6 @@ import {
   CreateHearingDto,
   UpdateHearingDto,
   RecordHearingOutcomeDto,
-  CreateSanctionDto,
-  UpdateSanctionDto,
-  CompleteSanctionDto,
 } from './dto/disciplinary.dto';
 
 @ApiTags('Disciplinary')
@@ -102,74 +99,5 @@ export class DisciplinaryHearingsController {
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.disciplinaryService.recordHearingOutcome(id, tenantId, data);
-  }
-
-  // ========== SANCTIONS ==========
-  @Post('sanctions')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Create a sanction' })
-  @ApiResponse({ status: 201, description: 'Sanction created' })
-  createSanction(
-    @Body() data: CreateSanctionDto,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const imposedBy = req.user?.sub ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.disciplinaryService.createSanction({
-      ...data,
-      tenant_id: tenantId,
-      imposed_by: imposedBy,
-    });
-  }
-
-  @Get('sanctions')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  @ApiOperation({ summary: 'List sanctions' })
-  @ApiResponse({ status: 200, description: 'List of sanctions' })
-  findSanctions(
-    @Req() req: Request,
-    @Query('studentId') studentId?: string,
-    @Query('incidentId') incidentId?: string,
-    @Query('type') type?: string,
-    @Query('status') status?: string,
-    @Query('active') active?: string,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.disciplinaryService.findSanctions(tenantId, {
-      studentId,
-      incidentId,
-      type,
-      status,
-      active: active === 'true',
-    });
-  }
-
-  @Patch('sanctions/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Update a sanction' })
-  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Sanction updated' })
-  updateSanction(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() data: UpdateSanctionDto,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.disciplinaryService.updateSanction(id, tenantId, data);
-  }
-
-  @Post('sanctions/:id/complete')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Complete a sanction' })
-  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Sanction completed' })
-  completeSanction(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() data: CompleteSanctionDto,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.disciplinaryService.completeSanction(id, tenantId, data.notes);
   }
 }

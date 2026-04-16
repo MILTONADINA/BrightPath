@@ -1,7 +1,6 @@
-import { Controller, Get, Post, Body, UseGuards, Query } from '@nestjs/common';
+import { Controller, Get, UseGuards, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
 import { StatsService } from './stats.service';
-import { TrackOnboardingEventDto } from './analytics.controller';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -9,7 +8,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 
 /**
  * Analytics Metrics Controller
- * Handles school stats, signups, system metrics, engagement, and class comparisons.
+ * Handles school stats, signups, system metrics.
  */
 @ApiTags('Analytics')
 @ApiBearerAuth('supabase-jwt')
@@ -100,59 +99,5 @@ export class AnalyticsMetricsController {
   @Roles(UserRole.ADMIN)
   async getOnboardingFunnelData() {
     return this.statsService.getOnboardingFunnelData();
-  }
-
-  @Get('attendance/by-class')
-  @ApiOperation({ summary: 'Get attendance by class' })
-  @ApiResponse({ status: 200, description: 'Success' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  async getAttendanceByClass(@CurrentUser() user: { userId: string; tenant_id?: string }) {
-    return this.statsService.getAttendanceByClass(user.tenant_id ?? '');
-  }
-
-  @Get('finance/revenue-by-method')
-  @ApiOperation({ summary: 'Get revenue by payment method' })
-  @ApiResponse({ status: 200, description: 'Success' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
-  async getRevenueByPaymentMethod(@CurrentUser() user: { userId: string; tenant_id?: string }) {
-    return this.statsService.getRevenueByPaymentMethod(user.tenant_id ?? '');
-  }
-
-  @Get('academic/top-performers')
-  @ApiOperation({ summary: 'Get top-performing students' })
-  @ApiResponse({ status: 200, description: 'Success' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  async getTopPerformers(@CurrentUser() user: { userId: string; tenant_id?: string }) {
-    return this.statsService.getTopPerformers(user.tenant_id ?? '');
-  }
-
-  @Get('engagement/metrics')
-  @ApiOperation({ summary: 'Fetch engagement metrics' })
-  @ApiResponse({ status: 200, description: 'Success' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @Roles(UserRole.ADMIN)
-  async fetchEngagementMetrics() {
-    return this.statsService.fetchEngagementMetrics();
-  }
-
-  @Post('onboarding/events')
-  @ApiOperation({ summary: 'Track onboarding event' })
-  @ApiResponse({ status: 201, description: 'Created successfully' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @Roles(UserRole.ADMIN)
-  trackOnboardingEvent(@Body() _data: TrackOnboardingEventDto) {
-    return this.statsService.trackOnboardingEvent();
-  }
-
-  @Get('class-comparisons')
-  @ApiOperation({ summary: 'Get class-level performance comparisons' })
-  @ApiResponse({ status: 200, description: 'Success' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.SCHOOL_ADMIN)
-  async getClassComparisons(@CurrentUser() user: { userId: string }) {
-    return this.statsService.getClassComparisons(user.userId);
   }
 }

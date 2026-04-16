@@ -8,11 +8,12 @@ import { AcademicController } from '../academic.controller';
 import { AcademicTermsController } from '../academic-terms.controller';
 import { AcademicGradeLevelsController } from '../academic-grade-levels.controller';
 import { AcademicProgramsCoursesController } from '../academic-programs-courses.controller';
+import { AcademicCoursesController } from '../academic-courses.controller';
 import { SubjectsController } from './subjects.controller';
 import { SubjectsEnrollmentsController } from './subjects-enrollments.controller';
 
 @Module({
-  controllers: [AcademicController, AcademicTermsController, AcademicGradeLevelsController, AcademicProgramsCoursesController, SubjectsController, SubjectsEnrollmentsController],
+  controllers: [AcademicController, AcademicTermsController, AcademicGradeLevelsController, AcademicProgramsCoursesController, AcademicCoursesController, SubjectsController, SubjectsEnrollmentsController],
   providers: [
     AcademicYearsService,
     TermsService,

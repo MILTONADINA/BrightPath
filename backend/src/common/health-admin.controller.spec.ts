@@ -1,12 +1,14 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { HealthAdminController } from './health-admin.controller';
+import { HealthAdminChecksController } from './health-admin-checks.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('HealthAdminController', () => {
-  let controller: HealthAdminController;
+  // Proxy merging all sub-controllers so existing tests pass unchanged
+  let controller: HealthAdminController & HealthAdminChecksController;
 
   const mockPrisma = {
     $queryRaw: jest.fn(),
@@ -23,7 +25,7 @@ describe('HealthAdminController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [HealthAdminController],
+      controllers: [HealthAdminController, HealthAdminChecksController],
       providers: [
         { provide: PrismaService, useValue: mockPrisma },
         { provide: RedisService, useValue: mockRedis },
@@ -35,7 +37,16 @@ describe('HealthAdminController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<HealthAdminController>(HealthAdminController);
+    const base = module.get<HealthAdminController>(HealthAdminController);
+    const checks = module.get<HealthAdminChecksController>(HealthAdminChecksController);
+    controller = Object.assign(Object.create(null), base, checks) as any;
+    for (const ctrl of [base, checks]) {
+      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+        if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
+          (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
+        }
+      }
+    }
   });
 
   afterEach(() => {

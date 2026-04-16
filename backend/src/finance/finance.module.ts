@@ -8,6 +8,7 @@ import { PaymentsQueryService } from './payments-query.service';
 import { PaymentsPlansService } from './payments-plans.service';
 import { FinanceController } from '../finance.controller';
 import { BillingController } from './billing.controller';
+import { BillingRateLimitController } from './billing-rate-limit.controller';
 import { FinanceFeeStructuresController } from './finance-fee-structures.controller';
 import { FinanceInvoicesController } from './finance-invoices.controller';
 import { FinancePaymentsController } from './finance-payments.controller';
@@ -29,6 +30,7 @@ import { PrismaModule } from '../prisma/prisma.module';
   controllers: [
     FinanceController,
     BillingController,
+    BillingRateLimitController,
     FinanceFeeStructuresController,
     FinanceInvoicesController,
     FinancePaymentsController,

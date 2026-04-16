@@ -5,7 +5,6 @@ import {
   Patch,
   Body,
   Param,
-  Query,
   UseGuards,
   Req,
   ParseUUIDPipe,
@@ -28,7 +27,6 @@ import {
   CreateHouseDto,
   UpdateHouseDto,
   AssignStudentToHouseDto,
-  AwardHousePointsDto,
 } from './dto/activities.dto';
 
 @ApiTags('Activities')
@@ -84,81 +82,5 @@ export class ActivitiesHousesController {
   assignStudentToHouse(@Body() dto: AssignStudentToHouseDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.activitiesService.assignStudentToHouse({ ...dto, tenantId });
-  }
-
-  // ========== HOUSE POINTS ==========
-
-  @Post('houses/:houseId/points')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  @ApiOperation({ summary: 'Award points to a house' })
-  @ApiParam({ name: 'houseId', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Points awarded' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  awardHousePoints(
-    @Param('houseId', ParseUUIDPipe) houseId: string,
-    @Body() dto: AwardHousePointsDto,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const awardedBy = req.user?.sub ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.activitiesService.awardHousePoints({
-      house_id: houseId,
-      student_id: dto.studentId,
-      points: dto.points,
-      reason: dto.reason,
-      category: dto.category,
-      awarded_by: awardedBy,
-      tenant_id: tenantId,
-    });
-  }
-
-  @Post('houses/:houseId/deduct')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  @ApiOperation({ summary: 'Deduct points from a house' })
-  @ApiParam({ name: 'houseId', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Points deducted' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  deductHousePoints(
-    @Param('houseId', ParseUUIDPipe) houseId: string,
-    @Body() dto: AwardHousePointsDto,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const awardedBy = req.user?.sub ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.activitiesService.deductHousePoints({
-      house_id: houseId,
-      student_id: dto.studentId,
-      points: dto.points,
-      reason: dto.reason,
-      category: dto.category,
-      awarded_by: awardedBy,
-      tenant_id: tenantId,
-    });
-  }
-
-  @Get('houses/leaderboard')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
-  @ApiOperation({ summary: 'Get house points leaderboard' })
-  @ApiResponse({ status: 200, description: 'House points leaderboard' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  getLeaderboard(@Req() req: Request, @Query('academicYearId') academicYearId?: string) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.getHousePointsLeaderboard(tenantId, academicYearId);
-  }
-
-  @Get('houses/:houseId/points-history')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  @ApiOperation({ summary: 'Get points history for a house' })
-  @ApiParam({ name: 'houseId', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Points transaction history' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'House not found' })
-  getPointsHistory(@Param('houseId', ParseUUIDPipe) houseId: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.getHousePointsHistory(houseId, tenantId);
   }
 }

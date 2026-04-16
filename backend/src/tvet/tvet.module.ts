@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TvetController } from './tvet.controller';
 import { TvetAttachmentsController } from './tvet-attachments.controller';
+import { TvetLogbookController } from './tvet-logbook.controller';
 import { TvetIndustryController } from './tvet-industry.controller';
 import { TvetService } from './tvet.service';
 import { TvetCompetencyService } from './tvet-competency.service';
@@ -11,7 +12,7 @@ import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [TvetController, TvetAttachmentsController, TvetIndustryController],
+  controllers: [TvetController, TvetAttachmentsController, TvetLogbookController, TvetIndustryController],
   providers: [TvetService, TvetCompetencyService, TvetAttachmentsService, TvetIndustryService, TvetStatsService],
   exports: [TvetService],
 })

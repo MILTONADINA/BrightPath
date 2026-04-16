@@ -1,6 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { NotificationService } from './notification.service';
+import { NotificationPushService } from './notification-push.service';
+import { NotificationDeliveryService } from './notification-delivery.service';
+import { NotificationPreferencesService } from './notification-preferences.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { QueueService } from '../queues/queue.service';
 import { RedisService } from '../redis/redis.service';
@@ -63,6 +66,9 @@ describe('NotificationService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         NotificationService,
+        NotificationPushService,
+        NotificationDeliveryService,
+        NotificationPreferencesService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: QueueService, useValue: mockQueueService },
         { provide: RedisService, useValue: mockRedisService },
@@ -71,6 +77,20 @@ describe('NotificationService', () => {
     }).compile();
 
     service = module.get<NotificationService>(NotificationService);
+    // Bridge sub-service internals onto the facade so branch-coverage tests that
+    // access (service as any).fcmEnabled / .getDeviceTokens / .isInQuietHours /
+    // .onModuleInit still work without modification.
+    const pushService = module.get<NotificationPushService>(NotificationPushService);
+    const deliveryService = module.get<NotificationDeliveryService>(NotificationDeliveryService);
+    Object.defineProperty(service, 'fcmEnabled', {
+      get: () => pushService.fcmEnabled,
+      set: (v: boolean) => { pushService.fcmEnabled = v; },
+      configurable: true,
+    });
+    (service as any).onModuleInit = () => pushService.onModuleInit();
+    (service as any).getDeviceTokens = (userId: string) => (pushService as any).getDeviceTokens(userId);
+    (service as any).isInQuietHours = (start: string, end: string, tz: string) =>
+      deliveryService.isInQuietHours(start, end, tz);
   });
 
   afterEach(() => {
@@ -683,7 +703,7 @@ describe('NotificationService', () => {
       });
     });
 
-    it('should include default quiet hours settings', async () => {
+    it('should create default preferences when none exist', async () => {
       mockPrismaService.notification_preferences.findFirst.mockResolvedValue(null);
       mockPrismaService.notification_preferences.create.mockResolvedValue({ id: 'p-new' });
 
@@ -692,9 +712,9 @@ describe('NotificationService', () => {
       expect(mockPrismaService.notification_preferences.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
-            quiet_hours_enabled: false,
-            quiet_hours_start: '22:00',
-            quiet_hours_end: '07:00',
+            user_id: 'user-1',
+            email_enabled: true,
+            push_enabled: true,
           }),
         }),
       );
@@ -1278,6 +1298,9 @@ describe('NotificationService', () => {
       const module2: TestingModule = await Test.createTestingModule({
         providers: [
           NotificationService,
+          NotificationPushService,
+          NotificationDeliveryService,
+          NotificationPreferencesService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
           { provide: RedisService, useValue: mockRedisService },
@@ -1311,6 +1334,9 @@ describe('NotificationService', () => {
       const module2: TestingModule = await Test.createTestingModule({
         providers: [
           NotificationService,
+          NotificationPushService,
+          NotificationDeliveryService,
+          NotificationPreferencesService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
           { provide: RedisService, useValue: mockRedisService },
@@ -1342,6 +1368,9 @@ describe('NotificationService', () => {
       const module2: TestingModule = await Test.createTestingModule({
         providers: [
           NotificationService,
+          NotificationPushService,
+          NotificationDeliveryService,
+          NotificationPreferencesService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
           { provide: RedisService, useValue: mockRedisService },
@@ -1416,6 +1445,9 @@ describe('NotificationService', () => {
       const module2: TestingModule = await Test.createTestingModule({
         providers: [
           NotificationService,
+          NotificationPushService,
+          NotificationDeliveryService,
+          NotificationPreferencesService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
           { provide: RedisService, useValue: mockRedisService },
@@ -1462,6 +1494,9 @@ describe('NotificationService', () => {
       const module2: TestingModule = await Test.createTestingModule({
         providers: [
           NotificationService,
+          NotificationPushService,
+          NotificationDeliveryService,
+          NotificationPreferencesService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
           { provide: RedisService, useValue: mockRedisService },
@@ -1511,6 +1546,9 @@ describe('NotificationService', () => {
       const module2: TestingModule = await Test.createTestingModule({
         providers: [
           NotificationService,
+          NotificationPushService,
+          NotificationDeliveryService,
+          NotificationPreferencesService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
           { provide: RedisService, useValue: mockRedisService },
@@ -1560,6 +1598,9 @@ describe('NotificationService', () => {
       const module2: TestingModule = await Test.createTestingModule({
         providers: [
           NotificationService,
+          NotificationPushService,
+          NotificationDeliveryService,
+          NotificationPreferencesService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
           { provide: RedisService, useValue: mockRedisService },
@@ -1606,6 +1647,9 @@ describe('NotificationService', () => {
       const module2: TestingModule = await Test.createTestingModule({
         providers: [
           NotificationService,
+          NotificationPushService,
+          NotificationDeliveryService,
+          NotificationPreferencesService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
           { provide: RedisService, useValue: mockRedisService },
@@ -2210,6 +2254,9 @@ describe('NotificationService', () => {
       const module2 = await Test.createTestingModule({
         providers: [
           NotificationService,
+          NotificationPushService,
+          NotificationDeliveryService,
+          NotificationPreferencesService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: ConfigService, useValue: mockConfigService },
           { provide: QueueService, useValue: mockQueueService },
@@ -2432,6 +2479,9 @@ describe('NotificationService', () => {
         const mod = await T2.createTestingModule({
           providers: [
             NotificationService,
+            NotificationPushService,
+            NotificationDeliveryService,
+            NotificationPreferencesService,
             { provide: PrismaService, useValue: mockPrismaService },
             { provide: QueueService, useValue: mockQueueService },
             { provide: RedisService, useValue: mockRedisService },

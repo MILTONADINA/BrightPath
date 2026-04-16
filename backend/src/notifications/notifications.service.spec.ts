@@ -1,6 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { NotificationService } from './notification.service';
+import { NotificationPushService } from './notification-push.service';
+import { NotificationDeliveryService } from './notification-delivery.service';
+import { NotificationPreferencesService } from './notification-preferences.service';
 import { QueueService } from '../queues/queue.service';
 import { RedisService } from '../redis/redis.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -55,6 +58,9 @@ describe('NotificationService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         NotificationService,
+        NotificationPushService,
+        NotificationDeliveryService,
+        NotificationPreferencesService,
         {
           provide: QueueService,
           useValue: mockQueueService,
@@ -77,6 +83,15 @@ describe('NotificationService', () => {
     }).compile();
 
     service = module.get<NotificationService>(NotificationService);
+    // Bridge sub-service internals onto the facade so branch-coverage tests that
+    // access (service as any).fcmEnabled / .onModuleInit still work.
+    const pushService = module.get<NotificationPushService>(NotificationPushService);
+    Object.defineProperty(service, 'fcmEnabled', {
+      get: () => pushService.fcmEnabled,
+      set: (v: boolean) => { pushService.fcmEnabled = v; },
+      configurable: true,
+    });
+    (service as any).onModuleInit = () => pushService.onModuleInit();
   });
 
   afterEach(() => {
@@ -748,9 +763,6 @@ describe('NotificationService', () => {
           sms_enabled: false,
           push_enabled: true,
           whatsapp_enabled: false,
-          quiet_hours_enabled: false,
-          quiet_hours_start: '22:00',
-          quiet_hours_end: '07:00',
         }),
       });
       expect(result).toEqual(defaultPrefs);

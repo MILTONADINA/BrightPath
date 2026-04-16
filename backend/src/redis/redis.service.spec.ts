@@ -1,5 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { RedisService } from './redis.service';
+import { RedisCacheService } from './redis-cache.service';
+import { RedisSessionService } from './redis-session.service';
 import { ConfigService } from '@nestjs/config';
 
 describe('RedisService', () => {
@@ -21,6 +23,8 @@ describe('RedisService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         RedisService,
+        RedisCacheService,
+        RedisSessionService,
         {
           provide: ConfigService,
           useValue: mockConfigService,
@@ -50,6 +54,8 @@ describe('RedisService', () => {
       const module: TestingModule = await Test.createTestingModule({
         providers: [
           RedisService,
+          RedisCacheService,
+          RedisSessionService,
           {
             provide: ConfigService,
             useValue: {
@@ -188,6 +194,8 @@ describe('RedisService', () => {
       const module: TestingModule = await Test.createTestingModule({
         providers: [
           RedisService,
+          RedisCacheService,
+          RedisSessionService,
           {
             provide: ConfigService,
             useValue: {
@@ -201,13 +209,14 @@ describe('RedisService', () => {
       }).compile();
 
       enabledService = module.get<RedisService>(RedisService);
+      const cacheService = module.get<RedisCacheService>(RedisCacheService);
 
-      // Inject mock clients directly via private field access
-      (enabledService as any).client = mockClient;
-      (enabledService as any).publisher = mockPublisher;
-      (enabledService as any).subscriber = mockSubscriber;
-      (enabledService as any).isEnabled = true;
-      (enabledService as any).isConnected = true;
+      // Inject mock clients directly via private field access on cache sub-service
+      (cacheService as any).client = mockClient;
+      (cacheService as any).publisher = mockPublisher;
+      (cacheService as any).subscriber = mockSubscriber;
+      (cacheService as any).isEnabled = true;
+      (cacheService as any).isConnected = true;
     });
 
     describe('isAvailable', () => {
@@ -216,7 +225,8 @@ describe('RedisService', () => {
       });
 
       it('should return false when not connected', () => {
-        (enabledService as any).isConnected = false;
+        const cacheService = (enabledService as any).cache as RedisCacheService;
+        (cacheService as any).isConnected = false;
         expect(enabledService.isAvailable()).toBe(false);
       });
     });
@@ -576,6 +586,8 @@ describe('RedisService', () => {
       const module: TestingModule = await Test.createTestingModule({
         providers: [
           RedisService,
+          RedisCacheService,
+          RedisSessionService,
           {
             provide: ConfigService,
             useValue: {
@@ -605,6 +617,8 @@ describe('RedisService', () => {
       const module: TestingModule = await Test.createTestingModule({
         providers: [
           RedisService,
+          RedisCacheService,
+          RedisSessionService,
           {
             provide: ConfigService,
             useValue: {
@@ -629,15 +643,24 @@ describe('RedisService', () => {
   // ===========================================================================
 
   describe('onModuleInit — REDIS_ENABLED=false explicitly', () => {
-    it('should set isEnabled to false and not create clients', () => {
-      const module2ConfigService = {
-        get: jest.fn((key: string, defaultValue?: unknown) => {
-          if (key === 'REDIS_ENABLED') return 'FALSE'; // uppercase
-          return defaultValue;
-        }),
-      };
-      // Verify that the service handles case-insensitive 'FALSE'
-      const svc = new RedisService(module2ConfigService as any);
+    it('should set isEnabled to false and not create clients', async () => {
+      const module2: TestingModule = await Test.createTestingModule({
+        providers: [
+          RedisService,
+          RedisCacheService,
+          RedisSessionService,
+          {
+            provide: ConfigService,
+            useValue: {
+              get: jest.fn((key: string, defaultValue?: unknown) => {
+                if (key === 'REDIS_ENABLED') return 'FALSE'; // uppercase
+                return defaultValue;
+              }),
+            },
+          },
+        ],
+      }).compile();
+      const svc = module2.get<RedisService>(RedisService);
       svc.onModuleInit();
       expect(svc.isAvailable()).toBe(false);
       expect(svc.getClient()).toBeNull();
@@ -651,6 +674,8 @@ describe('RedisService', () => {
       const module2: TestingModule = await Test.createTestingModule({
         providers: [
           RedisService,
+          RedisCacheService,
+          RedisSessionService,
           {
             provide: ConfigService,
             useValue: {
@@ -674,6 +699,8 @@ describe('RedisService', () => {
       const module2: TestingModule = await Test.createTestingModule({
         providers: [
           RedisService,
+          RedisCacheService,
+          RedisSessionService,
           {
             provide: ConfigService,
             useValue: {
@@ -697,6 +724,8 @@ describe('RedisService', () => {
       const module2: TestingModule = await Test.createTestingModule({
         providers: [
           RedisService,
+          RedisCacheService,
+          RedisSessionService,
           {
             provide: ConfigService,
             useValue: {
@@ -721,6 +750,8 @@ describe('RedisService', () => {
       const module2: TestingModule = await Test.createTestingModule({
         providers: [
           RedisService,
+          RedisCacheService,
+          RedisSessionService,
           {
             provide: ConfigService,
             useValue: {
@@ -743,6 +774,8 @@ describe('RedisService', () => {
       const module2: TestingModule = await Test.createTestingModule({
         providers: [
           RedisService,
+          RedisCacheService,
+          RedisSessionService,
           {
             provide: ConfigService,
             useValue: {
@@ -811,6 +844,8 @@ describe('RedisService', () => {
       const module2: TestingModule = await Test.createTestingModule({
         providers: [
           RedisService,
+          RedisCacheService,
+          RedisSessionService,
           { provide: ConfigService, useValue: enabledConfig },
         ],
       }).compile();
@@ -844,6 +879,8 @@ describe('RedisService', () => {
       const module2: TestingModule = await Test.createTestingModule({
         providers: [
           RedisService,
+          RedisCacheService,
+          RedisSessionService,
           { provide: ConfigService, useValue: enabledConfig },
         ],
       }).compile();
@@ -881,6 +918,8 @@ describe('RedisService', () => {
       const module2: TestingModule = await Test.createTestingModule({
         providers: [
           RedisService,
+          RedisCacheService,
+          RedisSessionService,
           { provide: ConfigService, useValue: enabledConfig },
         ],
       }).compile();

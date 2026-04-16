@@ -1,5 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { IntegrationsService } from './integrations.service';
+import { IntegrationsCredentialsService } from './integrations-credentials.service';
+import { IntegrationsTestService } from './integrations-test.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
@@ -38,6 +40,8 @@ describe('IntegrationsService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         IntegrationsService,
+        IntegrationsCredentialsService,
+        IntegrationsTestService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: ConfigService, useValue: mockConfigService },
         { provide: HttpService, useValue: mockHttpService },
@@ -65,6 +69,8 @@ describe('IntegrationsService', () => {
         Test.createTestingModule({
           providers: [
             IntegrationsService,
+            IntegrationsCredentialsService,
+            IntegrationsTestService,
             { provide: PrismaService, useValue: mockPrismaService },
             {
               provide: ConfigService,
@@ -80,6 +86,8 @@ describe('IntegrationsService', () => {
       const module = await Test.createTestingModule({
         providers: [
           IntegrationsService,
+          IntegrationsCredentialsService,
+          IntegrationsTestService,
           { provide: PrismaService, useValue: mockPrismaService },
           {
             provide: ConfigService,

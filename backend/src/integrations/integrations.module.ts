@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { IntegrationsService } from './integrations.service';
+import { IntegrationsCredentialsService } from './integrations-credentials.service';
+import { IntegrationsTestService } from './integrations-test.service';
 import { IntegrationsController } from './integrations.controller';
 import { PrismaModule } from '../prisma/prisma.module';
 import { HttpModule } from '@nestjs/axios';
@@ -8,7 +10,7 @@ import { ConfigModule } from '@nestjs/config';
 @Module({
   imports: [PrismaModule, HttpModule, ConfigModule],
   controllers: [IntegrationsController],
-  providers: [IntegrationsService],
+  providers: [IntegrationsService, IntegrationsCredentialsService, IntegrationsTestService],
   exports: [IntegrationsService],
 })
 export class IntegrationsModule {}

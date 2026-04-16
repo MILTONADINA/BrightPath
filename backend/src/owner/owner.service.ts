@@ -417,6 +417,7 @@ export class OwnerService {
       ? await this.prisma.profiles.findMany({
           where: { id: { in: principalIds } },
           select: { id: true, full_name: true },
+          take: 500,
         })
       : [];
 

@@ -33,6 +33,7 @@ export class ParentsService {
           },
         },
       },
+      take: 500,
     });
     return links.map((l) => ({
       id: l.id,
@@ -70,6 +71,7 @@ export class ParentsService {
           },
         },
       },
+      take: 500,
     });
     // Filter only those with active enrollment
     return links
@@ -203,6 +205,7 @@ export class ParentsService {
       ? await this.prisma.staff.findMany({
           where: { id: { in: uniqueTeacherIds }, tenant_id: tenantId },
           include: { profiles: { select: { full_name: true, email: true } } },
+          take: 500,
         })
       : [];
 

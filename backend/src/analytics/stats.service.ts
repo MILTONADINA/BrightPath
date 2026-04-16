@@ -519,6 +519,7 @@ export class StatsService {
       this.prisma.grades.findMany({
         where: { class_section_id: { in: sectionIds }, tenant_id: tenantId },
         select: { class_section_id: true, percentage: true },
+        take: 10000,
       }),
       this.prisma.student_enrollments.groupBy({
         by: ['class_section_id'],

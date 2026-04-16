@@ -173,6 +173,7 @@ export class ReconciliationService {
         tenant_id: payment.tenant_id,
       },
       orderBy: { due_date: 'asc' },
+      take: 500,
     });
   }
 
@@ -441,6 +442,7 @@ export class ReconciliationService {
         status: { not: 'completed' },
       },
       select: { id: true },
+      take: 500,
     });
 
     let matchedCount = 0;

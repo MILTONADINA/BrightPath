@@ -48,6 +48,7 @@ export class SubjectsController {
     return this.prisma.subjects.findMany({
       where: tenantId ? { tenant_id: tenantId } : undefined,
       orderBy: { name: 'asc' },
+      take: 200,
     });
   }
 
@@ -152,6 +153,7 @@ export class SubjectsController {
     return this.prisma.student_course_enrollments.findMany({
       where: { student_id: studentId },
       include: { courses: true },
+      take: 500,
     });
   }
 

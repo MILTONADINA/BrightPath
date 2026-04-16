@@ -61,6 +61,7 @@ describe('RolesController', () => {
       expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith({
         where: { user_id: 'user-1' },
         orderBy: { created_at: 'desc' },
+        take: 100,
       });
     });
 
@@ -80,6 +81,7 @@ describe('RolesController', () => {
       expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith({
         where: { user_id: 'user-2' },
         orderBy: { created_at: 'desc' },
+        take: 100,
       });
     });
   });
@@ -91,6 +93,7 @@ describe('RolesController', () => {
       expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith({
         where: { user_id: 'user-2' },
         orderBy: { created_at: 'desc' },
+        take: 100,
       });
     });
   });
@@ -102,6 +105,7 @@ describe('RolesController', () => {
       expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1' },
         orderBy: { created_at: 'desc' },
+        take: 200,
       });
     });
 
@@ -111,6 +115,7 @@ describe('RolesController', () => {
       expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith({
         where: undefined,
         orderBy: { created_at: 'desc' },
+        take: 200,
       });
     });
   });

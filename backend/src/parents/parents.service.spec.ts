@@ -1,6 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { ParentsService } from './parents.service';
+import { ParentsChildrenService } from './parents-children.service';
+import { ParentsConsentsService } from './parents-consents.service';
+import { ParentsProfileService } from './parents-profile.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('ParentsService', () => {
@@ -39,6 +42,9 @@ describe('ParentsService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ParentsService,
+        ParentsChildrenService,
+        ParentsConsentsService,
+        ParentsProfileService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,

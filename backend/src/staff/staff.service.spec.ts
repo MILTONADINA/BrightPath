@@ -1,5 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { StaffService } from './staff.service';
+import { StaffCoreService } from './staff-core.service';
+import { StaffAssignmentsService } from './staff-assignments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 
@@ -45,6 +47,8 @@ describe('StaffService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         StaffService,
+        StaffCoreService,
+        StaffAssignmentsService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,

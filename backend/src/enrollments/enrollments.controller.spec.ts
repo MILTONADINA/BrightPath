@@ -1,15 +1,18 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { EnrollmentsController } from './enrollments.controller';
+import { EnrollmentsBulkController } from './enrollments-bulk.controller';
+import { EnrollmentsMutationsController } from './enrollments-mutations.controller';
 import { EnrollmentsService } from './enrollments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('EnrollmentsController', () => {
-  let controller: EnrollmentsController;
+  // Proxy merging all sub-controllers so existing tests pass unchanged
+  let controller: EnrollmentsController & EnrollmentsBulkController & EnrollmentsMutationsController;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [EnrollmentsController],
+      controllers: [EnrollmentsController, EnrollmentsBulkController, EnrollmentsMutationsController],
       providers: [
         { provide: EnrollmentsService, useValue: {} },
       ],
@@ -20,7 +23,18 @@ describe('EnrollmentsController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<EnrollmentsController>(EnrollmentsController);
+    _baseCtrl = module.get<EnrollmentsController>(EnrollmentsController);
+    _bulkCtrl = module.get<EnrollmentsBulkController>(EnrollmentsBulkController);
+    _mutationsCtrl = module.get<EnrollmentsMutationsController>(EnrollmentsMutationsController);
+    controller = Object.assign(Object.create(null), _baseCtrl, _bulkCtrl, _mutationsCtrl) as any;
+    // Bind methods from each sub-controller to their own instance for correct `this`
+    for (const ctrl of [_baseCtrl, _bulkCtrl, _mutationsCtrl]) {
+      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+        if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
+          (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
+        }
+      }
+    }
   });
 
   it('should be defined', () => {
@@ -33,7 +47,11 @@ describe('EnrollmentsController', () => {
   const mockReq = (overrides?: Partial<{ tenant_id: string }>) =>
     ({ user: { tenant_id: 'tenant-1', ...overrides } }) as any;
 
-  const getSvc = () => controller['enrollmentsService'] as any;
+  // getSvc retrieves the shared EnrollmentsService mock from whichever sub-controller holds it
+  let _baseCtrl: EnrollmentsController;
+  let _mutationsCtrl: EnrollmentsMutationsController;
+  let _bulkCtrl: EnrollmentsBulkController;
+  const getSvc = () => (_baseCtrl as any)['enrollmentsService'] as any;
 
   // =========================================================================
   // findAll

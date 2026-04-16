@@ -1,12 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { UsersController } from './users.controller';
+import { UsersPreferencesController } from './users-preferences.controller';
+import { UsersAdminController } from './users-admin.controller';
 import { UsersService } from './users.service';
 import { SecurityService } from '../security/security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('UsersController', () => {
-  let controller: UsersController;
+  // Proxy merging all sub-controllers so existing tests pass unchanged
+  let controller: UsersController & UsersPreferencesController & UsersAdminController;
 
   const mockUsersService = {
     create: jest.fn(),
@@ -20,7 +23,7 @@ describe('UsersController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [UsersController],
+      controllers: [UsersController, UsersPreferencesController, UsersAdminController],
       providers: [
         {
           provide: UsersService,
@@ -38,7 +41,18 @@ describe('UsersController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<UsersController>(UsersController);
+    const base = module.get<UsersController>(UsersController);
+    const preferences = module.get<UsersPreferencesController>(UsersPreferencesController);
+    const admin = module.get<UsersAdminController>(UsersAdminController);
+    controller = Object.assign(Object.create(null), base, preferences, admin) as any;
+    // Bind methods from each sub-controller to their own instance for correct `this`
+    for (const ctrl of [base, preferences, admin]) {
+      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+        if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
+          (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
+        }
+      }
+    }
   });
 
   afterEach(() => {

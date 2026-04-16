@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { TimetableService } from './timetable.service';
+import { TimetableEntriesService } from './timetable-entries.service';
+import { TimetableSchedulesService } from './timetable-schedules.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('TimetableService', () => {
@@ -35,6 +37,8 @@ describe('TimetableService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         TimetableService,
+        TimetableEntriesService,
+        TimetableSchedulesService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,

@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException, BadRequestException, NotFoundException } from '@nestjs/common';
 import { PaymentsService } from './payments.service';
+import { PaymentsQueryService } from './payments-query.service';
+import { PaymentsPlansService } from './payments-plans.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 
@@ -30,7 +32,13 @@ describe('PaymentsService', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [PaymentsService, { provide: PrismaService, useValue: mockPrisma }, { provide: AuditService, useValue: { log: jest.fn() } }],
+      providers: [
+        PaymentsService,
+        PaymentsQueryService,
+        PaymentsPlansService,
+        { provide: PrismaService, useValue: mockPrisma },
+        { provide: AuditService, useValue: { log: jest.fn() } },
+      ],
     }).compile();
     service = module.get<PaymentsService>(PaymentsService);
     jest.clearAllMocks();

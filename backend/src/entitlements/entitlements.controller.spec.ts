@@ -1,15 +1,18 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { EntitlementsController } from './entitlements.controller';
+import { EntitlementsSubscriptionController } from './entitlements-subscription.controller';
 import { EntitlementsService } from './entitlements.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('EntitlementsController', () => {
-  let controller: EntitlementsController;
+  // Proxy merging all sub-controllers so existing tests pass unchanged
+  let controller: EntitlementsController & EntitlementsSubscriptionController;
+  let _baseCtrl: EntitlementsController;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [EntitlementsController],
+      controllers: [EntitlementsController, EntitlementsSubscriptionController],
       providers: [
         { provide: EntitlementsService, useValue: {} },
       ],
@@ -20,7 +23,16 @@ describe('EntitlementsController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<EntitlementsController>(EntitlementsController);
+    _baseCtrl = module.get<EntitlementsController>(EntitlementsController);
+    const _subCtrl = module.get<EntitlementsSubscriptionController>(EntitlementsSubscriptionController);
+    controller = Object.assign(Object.create(null), _baseCtrl, _subCtrl) as any;
+    for (const ctrl of [_baseCtrl, _subCtrl]) {
+      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+        if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
+          (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
+        }
+      }
+    }
   });
 
   it('should be defined', () => {
@@ -33,7 +45,7 @@ describe('EntitlementsController', () => {
   const mockReq = (overrides?: Partial<{ tenant_id: string; sub: string }>) =>
     ({ user: { tenant_id: 'tenant-1', sub: 'user-1', ...overrides } }) as any;
 
-  const getSvc = () => controller['entitlementsService'] as any;
+  const getSvc = () => (_baseCtrl as any)['entitlementsService'] as any;
 
   // =========================================================================
   // getTenantEntitlements

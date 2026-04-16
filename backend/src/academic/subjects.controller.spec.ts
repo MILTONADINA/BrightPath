@@ -1,15 +1,29 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { SubjectsController } from './subjects.controller';
+import { SubjectsEnrollmentsController } from './subjects-enrollments.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
+// Proxy helper: merge controllers so existing tests calling ctrl.getStudentEnrollments etc. still work
+function mergeCtrls<A, B>(a: A, b: B): A & B {
+  const merged = Object.assign(Object.create(null), a, b) as any;
+  for (const ctrl of [a, b] as any[]) {
+    for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+      if (key !== 'constructor' && typeof ctrl[key] === 'function') {
+        merged[key] = ctrl[key].bind(ctrl);
+      }
+    }
+  }
+  return merged;
+}
+
 describe('SubjectsController', () => {
-  let controller: SubjectsController;
+  let controller: SubjectsController & SubjectsEnrollmentsController;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [SubjectsController],
+      controllers: [SubjectsController, SubjectsEnrollmentsController],
       providers: [
         { provide: PrismaService, useValue: {} },
       ],
@@ -20,7 +34,10 @@ describe('SubjectsController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<SubjectsController>(SubjectsController);
+    controller = mergeCtrls(
+      module.get<SubjectsController>(SubjectsController),
+      module.get<SubjectsEnrollmentsController>(SubjectsEnrollmentsController),
+    );
   });
 
   it('should be defined', () => {
@@ -28,7 +45,7 @@ describe('SubjectsController', () => {
   });
 
   describe('CRUD operations', () => {
-    let ctrl: SubjectsController;
+    let ctrl: SubjectsController & SubjectsEnrollmentsController;
     const mockPrisma = {
       subjects: {
         findMany: jest.fn().mockResolvedValue([{ id: 's1', name: 'Math' }]),
@@ -48,13 +65,16 @@ describe('SubjectsController', () => {
 
     beforeEach(async () => {
       const mod = await Test.createTestingModule({
-        controllers: [SubjectsController],
+        controllers: [SubjectsController, SubjectsEnrollmentsController],
         providers: [{ provide: PrismaService, useValue: mockPrisma }],
       })
         .overrideGuard(SupabaseGuard).useValue({ canActivate: () => true })
         .overrideGuard(RolesGuard).useValue({ canActivate: () => true })
         .compile();
-      ctrl = mod.get<SubjectsController>(SubjectsController);
+      ctrl = mergeCtrls(
+        mod.get<SubjectsController>(SubjectsController),
+        mod.get<SubjectsEnrollmentsController>(SubjectsEnrollmentsController),
+      );
       jest.clearAllMocks();
     });
 
@@ -122,7 +142,7 @@ describe('SubjectsController', () => {
 
   // ========== BRANCH COVERAGE — falsy tenant_id arms ==========
   describe('falsy tenant_id branches', () => {
-    let ctrl2: SubjectsController;
+    let ctrl2: SubjectsController & SubjectsEnrollmentsController;
     const mockPrisma2 = {
       subjects: {
         findMany: jest.fn().mockResolvedValue([]),
@@ -139,13 +159,16 @@ describe('SubjectsController', () => {
 
     beforeEach(async () => {
       const mod = await Test.createTestingModule({
-        controllers: [SubjectsController],
+        controllers: [SubjectsController, SubjectsEnrollmentsController],
         providers: [{ provide: PrismaService, useValue: mockPrisma2 }],
       })
         .overrideGuard(SupabaseGuard).useValue({ canActivate: () => true })
         .overrideGuard(RolesGuard).useValue({ canActivate: () => true })
         .compile();
-      ctrl2 = mod.get<SubjectsController>(SubjectsController);
+      ctrl2 = mergeCtrls(
+        mod.get<SubjectsController>(SubjectsController),
+        mod.get<SubjectsEnrollmentsController>(SubjectsEnrollmentsController),
+      );
     });
 
     it('findAll with falsy tenant_id passes undefined where (L49 arm=1)', async () => {

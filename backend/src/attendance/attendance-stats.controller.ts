@@ -1,0 +1,106 @@
+import {
+  Controller,
+  Get,
+  UseGuards,
+  Param,
+  Query,
+  Req,
+  ParseUUIDPipe,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { Request } from 'express';
+import { AttendanceService } from './attendance.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import {
+  AttendanceStatsQueryDto,
+  AttendanceTrendsQueryDto,
+  ClassStatsQueryDto,
+} from './dto';
+
+@ApiTags('Attendance')
+@ApiBearerAuth('supabase-jwt')
+@Controller('attendance')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class AttendanceStatsController {
+  constructor(private readonly attendanceService: AttendanceService) {}
+
+  @Get('stats/student/:studentId')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
+  @UseGuards(ParentChildGuard)
+  @ApiOperation({ summary: 'Get attendance statistics for a specific student' })
+  @ApiResponse({ status: 403, description: 'Parent not linked to this student' })
+  @ApiParam({ name: 'studentId', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Student attendance stats (present, absent, late counts and rates)' })
+  getStudentStats(
+    @Req() req: Request,
+    @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Query() query: AttendanceStatsQueryDto,
+  ) {
+    return this.attendanceService.getStudentStats(
+      req.user!.sub,
+      studentId,
+      query.startDate ? new Date(query.startDate) : undefined,
+      query.endDate ? new Date(query.endDate) : undefined,
+    );
+  }
+
+  @Get('stats/class/:classId')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Get attendance statistics for a class' })
+  @ApiParam({ name: 'classId', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Class attendance stats (per-student breakdown)' })
+  getClassStats(
+    @Req() req: Request,
+    @Param('classId', ParseUUIDPipe) classId: string,
+    @Query() query: ClassStatsQueryDto,
+  ) {
+    return this.attendanceService.getClassStats(
+      req.user!.sub,
+      classId,
+      query.date ? new Date(query.date) : undefined,
+    );
+  }
+
+  @Get('stats/school')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Get school-wide attendance statistics' })
+  @ApiResponse({ status: 200, description: 'School attendance summary' })
+  getSchoolStats(@Req() req: Request, @Query() query: ClassStatsQueryDto) {
+    return this.attendanceService.getSchoolStats(
+      req.user!.sub,
+      query.date ? new Date(query.date) : undefined,
+    );
+  }
+
+  @Get('stats/teacher/:teacherId')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Get attendance statistics for classes taught by a teacher' })
+  @ApiParam({ name: 'teacherId', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Teacher attendance stats across their classes' })
+  getTeacherStats(
+    @Req() req: Request,
+    @Param('teacherId', ParseUUIDPipe) teacherId: string,
+  ) {
+    return this.attendanceService.getTeacherStats(req.user!.sub, teacherId);
+  }
+
+  @Get('trends')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Get attendance trends over a period' })
+  @ApiResponse({ status: 200, description: 'Daily attendance rates over the specified period' })
+  getTrends(@Req() req: Request, @Query() query: AttendanceTrendsQueryDto) {
+    return this.attendanceService.getTrends(
+      req.user!.sub,
+      query.days ? parseInt(query.days) : 7,
+    );
+  }
+}

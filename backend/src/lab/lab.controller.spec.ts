@@ -1,11 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { LabController } from './lab.controller';
+import { LabInventoryController } from './lab-inventory.controller';
 import { LabService } from './lab.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('LabController', () => {
-  let controller: LabController;
+  // Proxy merging all sub-controllers so existing tests pass unchanged
+  let controller: LabController & LabInventoryController;
   let service: typeof mockService;
 
   const mockService = {
@@ -28,7 +30,7 @@ describe('LabController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [LabController],
+      controllers: [LabController, LabInventoryController],
       providers: [{ provide: LabService, useValue: mockService }],
     })
       .overrideGuard(SupabaseGuard)
@@ -37,7 +39,16 @@ describe('LabController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<LabController>(LabController);
+    const _baseCtrl = module.get<LabController>(LabController);
+    const _invCtrl = module.get<LabInventoryController>(LabInventoryController);
+    controller = Object.assign(Object.create(null), _baseCtrl, _invCtrl) as any;
+    for (const ctrl of [_baseCtrl, _invCtrl]) {
+      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+        if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
+          (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
+        }
+      }
+    }
     service = mockService;
   });
 

@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AcademicController } from './academic.controller';
+import { AcademicTermsController } from './academic-terms.controller';
 import { AcademicGradeLevelsController } from './academic-grade-levels.controller';
 import { AcademicProgramsCoursesController } from './academic-programs-courses.controller';
 import { AcademicYearsService } from './academic/academic-years.service';
@@ -12,7 +13,7 @@ import { RolesGuard } from './auth/roles.guard';
 
 describe('AcademicController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
-  let controller: AcademicController & AcademicGradeLevelsController & AcademicProgramsCoursesController;
+  let controller: AcademicController & AcademicTermsController & AcademicGradeLevelsController & AcademicProgramsCoursesController;
 
   const mockYearsService = {
     create: jest.fn(),
@@ -56,7 +57,7 @@ describe('AcademicController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [AcademicController, AcademicGradeLevelsController, AcademicProgramsCoursesController],
+      controllers: [AcademicController, AcademicTermsController, AcademicGradeLevelsController, AcademicProgramsCoursesController],
       providers: [
         { provide: AcademicYearsService, useValue: mockYearsService },
         { provide: TermsService, useValue: mockTermsService },
@@ -72,11 +73,12 @@ describe('AcademicController', () => {
       .compile();
 
     const base = module.get<AcademicController>(AcademicController);
+    const terms = module.get<AcademicTermsController>(AcademicTermsController);
     const gradeLevels = module.get<AcademicGradeLevelsController>(AcademicGradeLevelsController);
     const programsCourses = module.get<AcademicProgramsCoursesController>(AcademicProgramsCoursesController);
-    controller = Object.assign(Object.create(null), base, gradeLevels, programsCourses) as any;
+    controller = Object.assign(Object.create(null), base, terms, gradeLevels, programsCourses) as any;
     // Bind methods from each sub-controller to their own instance for correct `this`
-    for (const ctrl of [base, gradeLevels, programsCourses]) {
+    for (const ctrl of [base, terms, gradeLevels, programsCourses]) {
       for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
         if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
           (controller as any)[key] = (ctrl as any)[key].bind(ctrl);

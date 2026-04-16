@@ -1,0 +1,99 @@
+import {
+  Controller,
+  Get,
+  Delete,
+  Param,
+  Req,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
+  ParseUUIDPipe,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { Request } from 'express';
+import { FilesService } from './files.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { FileResponseDto } from './dto';
+
+@ApiTags('Files')
+@ApiBearerAuth('supabase-jwt')
+@Controller('files')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class FilesManagementController {
+  constructor(private readonly filesService: FilesService) {}
+
+  // ──────────────────────────────────────────────
+  // GET /api/v1/files/:id
+  // ──────────────────────────────────────────────
+
+  @Get(':id')
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.STUDENT,
+    UserRole.PARENT,
+    UserRole.PRINCIPAL,
+    UserRole.OWNER,
+    UserRole.BURSAR,
+    UserRole.LIBRARIAN,
+    UserRole.NURSE,
+    UserRole.COUNSELOR,
+    UserRole.HOD,
+    UserRole.LECTURER,
+  )
+  @ApiOperation({
+    summary: 'Get file metadata by ID',
+    description:
+      'Returns metadata for a file record. The file must belong to the requesting tenant.',
+  })
+  @ApiParam({ name: 'id', description: 'File UUID', type: String })
+  @ApiResponse({
+    status: 200,
+    description: 'File metadata returned',
+    type: FileResponseDto,
+  })
+  @ApiResponse({ status: 404, description: 'File not found' })
+  async getFile(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Req() req: Request,
+  ): Promise<FileResponseDto> {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.filesService.getFile(id, tenantId);
+  }
+
+  // ──────────────────────────────────────────────
+  // DELETE /api/v1/files/:id
+  // ──────────────────────────────────────────────
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.OWNER,
+  )
+  @ApiOperation({
+    summary: 'Soft-delete a file',
+    description:
+      'Marks a file as deleted. The file is not immediately removed from storage — a background job handles garbage collection after a retention period.',
+  })
+  @ApiParam({ name: 'id', description: 'File UUID', type: String })
+  @ApiResponse({ status: 204, description: 'File soft-deleted successfully' })
+  @ApiResponse({ status: 404, description: 'File not found' })
+  async deleteFile(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Req() req: Request,
+  ): Promise<void> {
+    const tenantId = req.user?.tenant_id ?? '';
+    const userId = req.user?.sub ?? '';
+    await this.filesService.deleteFile(id, tenantId, userId);
+  }
+}

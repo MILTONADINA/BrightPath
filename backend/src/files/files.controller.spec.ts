@@ -1,15 +1,17 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { FilesController } from './files.controller';
+import { FilesManagementController } from './files-management.controller';
 import { FilesService } from './files.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('FilesController', () => {
-  let controller: FilesController;
+  // Proxy merging all sub-controllers so existing tests pass unchanged
+  let controller: FilesController & FilesManagementController;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [FilesController],
+      controllers: [FilesController, FilesManagementController],
       providers: [
         { provide: FilesService, useValue: {} },
       ],
@@ -20,7 +22,16 @@ describe('FilesController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<FilesController>(FilesController);
+    const _baseCtrl = module.get<FilesController>(FilesController);
+    const _mgmtCtrl = module.get<FilesManagementController>(FilesManagementController);
+    controller = Object.assign(Object.create(null), _baseCtrl, _mgmtCtrl) as any;
+    for (const ctrl of [_baseCtrl, _mgmtCtrl]) {
+      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+        if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
+          (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
+        }
+      }
+    }
   });
 
   it('should be defined', () => {
@@ -28,7 +39,7 @@ describe('FilesController', () => {
   });
 
   it('should have upload and list methods defined', () => {
-    const methods = Object.getOwnPropertyNames(Object.getPrototypeOf(controller));
+    const methods = Object.getOwnPropertyNames(controller);
     expect(methods.length).toBeGreaterThan(1);
   });
 

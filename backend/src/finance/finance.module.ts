@@ -13,6 +13,8 @@ import { ReconciliationCreditService } from './reconciliation-credit.service';
 import { RefundsService } from './refunds.service';
 import { RefundsQueryService } from './refunds-query.service';
 import { PaymentCleanupService } from './payment-cleanup.service';
+import { PaymentCleanupCoreService } from './payment-cleanup-core.service';
+import { PaymentProviderQueryService } from './payment-provider-query.service';
 
 @Module({
   controllers: [FinanceController, BillingController],
@@ -28,6 +30,8 @@ import { PaymentCleanupService } from './payment-cleanup.service';
     RefundsService,
     RefundsQueryService,
     PaymentCleanupService,
+    PaymentCleanupCoreService,
+    PaymentProviderQueryService,
   ],
   exports: [
     FeeStructuresService,

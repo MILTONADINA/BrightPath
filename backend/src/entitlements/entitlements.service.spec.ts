@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { EntitlementsService } from './entitlements.service';
+import { EntitlementsQuotaService } from './entitlements-quota.service';
+import { EntitlementsPlansService } from './entitlements-plans.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 
@@ -36,6 +38,8 @@ describe('EntitlementsService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         EntitlementsService,
+        EntitlementsQuotaService,
+        EntitlementsPlansService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: SupabaseService, useValue: mockSupabaseService },
       ],

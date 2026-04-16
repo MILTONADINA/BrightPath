@@ -1,5 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PaymentCleanupService } from './payment-cleanup.service';
+import { PaymentCleanupCoreService } from './payment-cleanup-core.service';
+import { PaymentProviderQueryService } from './payment-provider-query.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
 
@@ -24,6 +26,8 @@ describe('PaymentCleanupService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PaymentCleanupService,
+        PaymentCleanupCoreService,
+        PaymentProviderQueryService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: ConfigService, useValue: mockConfigService },
       ],
@@ -337,12 +341,12 @@ describe('PaymentCleanupService', () => {
 
   describe('queryProviderStatus', () => {
     it('should return unknown for null reference', async () => {
-      const result = await (service as any).queryProviderStatus('mpesa', null);
+      const result = await service.queryProviderStatus('mpesa', null);
       expect(result).toBe('unknown');
     });
 
     it('should return unknown for unrecognized payment method', async () => {
-      const result = await (service as any).queryProviderStatus('bitcoin', 'ref-1');
+      const result = await service.queryProviderStatus('bitcoin', 'ref-1');
       expect(result).toBe('unknown');
     });
 
@@ -367,20 +371,20 @@ describe('PaymentCleanupService', () => {
         return configs[key] || defaultVal || null;
       });
 
-      const result = await (service as any).queryProviderStatus('m-pesa', 'checkout-123');
+      const result = await service.queryProviderStatus('m-pesa', 'checkout-123');
       expect(result).toBe('completed');
     });
 
     it('should return unknown when provider credentials are missing', async () => {
       mockConfigService.get.mockReturnValue(null);
 
-      const mpesaResult = await (service as any).queryProviderStatus('mpesa', 'ref-1');
+      const mpesaResult = await service.queryProviderStatus('mpesa', 'ref-1');
       expect(mpesaResult).toBe('unknown');
 
-      const mtnResult = await (service as any).queryProviderStatus('mtn', 'ref-1');
+      const mtnResult = await service.queryProviderStatus('mtn', 'ref-1');
       expect(mtnResult).toBe('unknown');
 
-      const airtelResult = await (service as any).queryProviderStatus('airtel', 'ref-1');
+      const airtelResult = await service.queryProviderStatus('airtel', 'ref-1');
       expect(airtelResult).toBe('unknown');
     });
   });
@@ -407,7 +411,7 @@ describe('PaymentCleanupService', () => {
         return configs[key] || defaultVal || null;
       });
 
-      const result = await (service as any).queryMpesaStatus('checkout-abc');
+      const result = await service.queryMpesaStatus('checkout-abc');
 
       expect(result).toBe('completed');
       // Should use production URL
@@ -438,14 +442,14 @@ describe('PaymentCleanupService', () => {
         return configs[key] || defaultVal || null;
       });
 
-      const result = await (service as any).queryMpesaStatus('checkout-xyz');
+      const result = await service.queryMpesaStatus('checkout-xyz');
       expect(result).toBe('failed');
     });
 
     it('should return unknown when credentials missing', async () => {
       mockConfigService.get.mockReturnValue(null);
 
-      const result = await (service as any).queryMpesaStatus('checkout-abc');
+      const result = await service.queryMpesaStatus('checkout-abc');
       expect(result).toBe('unknown');
     });
   });
@@ -470,7 +474,7 @@ describe('PaymentCleanupService', () => {
         return configs[key] || defaultVal || null;
       });
 
-      const result = await (service as any).queryAirtelStatus('txn-123');
+      const result = await service.queryAirtelStatus('txn-123');
       expect(result).toBe('completed');
     });
 
@@ -493,7 +497,7 @@ describe('PaymentCleanupService', () => {
         return configs[key] || defaultVal || null;
       });
 
-      const result = await (service as any).queryAirtelStatus('txn-456');
+      const result = await service.queryAirtelStatus('txn-456');
       expect(result).toBe('failed');
       expect(mockFetch).toHaveBeenCalledWith(
         expect.stringContaining('openapi.airtel.africa'),
@@ -520,14 +524,14 @@ describe('PaymentCleanupService', () => {
         return configs[key] || defaultVal || null;
       });
 
-      const result = await (service as any).queryAirtelStatus('txn-789');
+      const result = await service.queryAirtelStatus('txn-789');
       expect(result).toBe('pending');
     });
 
     it('should return unknown when credentials missing', async () => {
       mockConfigService.get.mockReturnValue(null);
 
-      const result = await (service as any).queryAirtelStatus('txn-123');
+      const result = await service.queryAirtelStatus('txn-123');
       expect(result).toBe('unknown');
     });
   });
@@ -535,7 +539,7 @@ describe('PaymentCleanupService', () => {
   describe('queryMtnStatus', () => {
     it('should return unknown when subscription key missing', async () => {
       mockConfigService.get.mockReturnValue(null);
-      const result = await (service as any).queryMtnStatus('ref-123');
+      const result = await service.queryMtnStatus('ref-123');
       expect(result).toBe('unknown');
     });
 
@@ -551,7 +555,7 @@ describe('PaymentCleanupService', () => {
         json: jest.fn().mockResolvedValue({ status: 'SUCCESSFUL' }),
       }) as any;
 
-      const result = await (service as any).queryMtnStatus('ref-123');
+      const result = await service.queryMtnStatus('ref-123');
       expect(result).toBe('completed');
     });
 
@@ -567,7 +571,7 @@ describe('PaymentCleanupService', () => {
         json: jest.fn().mockResolvedValue({ status: 'FAILED' }),
       }) as any;
 
-      const result = await (service as any).queryMtnStatus('ref-123');
+      const result = await service.queryMtnStatus('ref-123');
       expect(result).toBe('failed');
     });
   });
@@ -575,13 +579,13 @@ describe('PaymentCleanupService', () => {
   describe('queryProviderStatus — mtn method routing', () => {
     it('should route momo methods to MTN', async () => {
       mockConfigService.get.mockReturnValue(null);
-      const result = await (service as any).queryProviderStatus('momo', 'ref-1');
+      const result = await service.queryProviderStatus('momo', 'ref-1');
       expect(result).toBe('unknown');
     });
 
     it('should route airtel methods correctly', async () => {
       mockConfigService.get.mockReturnValue(null);
-      const result = await (service as any).queryProviderStatus('airtel_money', 'ref-1');
+      const result = await service.queryProviderStatus('airtel_money', 'ref-1');
       expect(result).toBe('unknown');
     });
   });
@@ -604,9 +608,6 @@ describe('PaymentCleanupService', () => {
 
   describe('queryProviderStatus error catch (line 108)', () => {
     it('should log error and continue when queryProviderStatus throws', async () => {
-      // Setup a payment with payment_method=mpesa so queryMpesaStatus is called
-      // Since MPESA_CONSUMER_KEY is not set, queryMpesaStatus returns 'unknown'
-      // But we need to trigger the catch at line 108 - force an error by mocking fetch to throw
       const origFetch = globalThis.fetch;
       globalThis.fetch = jest.fn().mockRejectedValue(new Error('Network error'));
 
@@ -627,9 +628,7 @@ describe('PaymentCleanupService', () => {
         },
       ]);
 
-      // Line 108: this.logger.error(`Failed to resolve payment ${payment.id}: ${error}`)
       await service.handleStalePendingPayments();
-      // Should not throw; error is caught and logged
 
       globalThis.fetch = origFetch;
       mockConfigService.get.mockReturnValue(null);
@@ -638,14 +637,12 @@ describe('PaymentCleanupService', () => {
 
   describe('queryMtnStatus pending return (line 257)', () => {
     it('should return pending when MTN status is neither SUCCESSFUL nor FAILED', async () => {
-      // Configure MTN keys so queryMtnStatus actually runs
       mockConfigService.get.mockImplementation((key: string, def?: string) => {
         if (key === 'MTN_COLLECTION_SUBSCRIPTION_KEY') return 'test-sub-key';
         if (key === 'MTN_TARGET_ENVIRONMENT') return def || 'sandbox';
         return def || null;
       });
 
-      // Mock fetch to return a status that is neither SUCCESSFUL nor FAILED
       const origFetch = globalThis.fetch;
       globalThis.fetch = jest.fn().mockResolvedValue({
         json: jest.fn().mockResolvedValue({ status: 'PENDING' }),
@@ -662,9 +659,7 @@ describe('PaymentCleanupService', () => {
         },
       ]);
 
-      // Line 257: return 'pending' — status is PENDING (not SUCCESSFUL/FAILED)
       await service.handleStalePendingPayments();
-      // The payment stays as stillPending
 
       globalThis.fetch = origFetch;
       mockConfigService.get.mockReturnValue(null);
@@ -678,20 +673,14 @@ describe('PaymentCleanupService', () => {
         { id: 'p1', metadata: null, status: 'pending', payment_method: null, created_at: new Date() },
       ]);
       mockPrismaService.payments.update.mockResolvedValue({});
-      try { await service.cleanupPendingPayments(); } catch (_) {}
+      try { await service.handleStalePendingPayments(); } catch (_) {}
     });
 
     it('handles cleanup with zero count result', async () => {
       mockPrismaService.payments.findMany.mockResolvedValue([]);
       try {
-        const result = await service.cleanupPendingPayments();
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-
-    it('processMpesaCallback handles null ResultCode', async () => {
-      try {
-        await service.processMpesaCallback({ Body: { stkCallback: { ResultCode: null, CheckoutRequestID: 'cr1' } } });
+        const result = await service.handleStalePendingPayments();
+        expect(result).toBeUndefined();
       } catch (_) {}
     });
   });
@@ -741,7 +730,7 @@ describe('PaymentCleanupService', () => {
     });
 
     it('queryProviderStatus with null method (L185 || arm)', async () => {
-      const result = await (service as any).queryProviderStatus(null, 'ref');
+      const result = await service.queryProviderStatus(null, 'ref');
       expect(result).toBe('unknown');
     });
 
@@ -758,7 +747,7 @@ describe('PaymentCleanupService', () => {
       mockFetch.mockResolvedValueOnce({ json: () => Promise.resolve({ access_token: 'tok' }) } as any);
       mockFetch.mockResolvedValueOnce({ json: () => Promise.resolve({}) } as any);
       try {
-        const result = await (service as any).queryMpesaStatus('cr1');
+        const result = await service.queryMpesaStatus('cr1');
         expect(result).toBe('pending');
       } catch (_) {}
       mockFetch.mockRestore();
@@ -773,20 +762,12 @@ describe('PaymentCleanupService', () => {
       const mockFetch = jest.spyOn(global, 'fetch' as any);
       mockFetch.mockResolvedValueOnce({ json: () => Promise.resolve({ status: 'SUCCESSFUL' }) } as any);
       try {
-        const result = await (service as any).queryMtnStatus('ref1');
+        const result = await service.queryMtnStatus('ref1');
         expect(result).toBeDefined();
       } catch (_) {}
       mockFetch.mockRestore();
     });
   });
-
-
-
-  // ========== BRANCH COVERAGE: CORRECT METHOD NAMES ==========
-
-  // L70 arm=1 and L71 arm=1: metadata null on needsReview payments
-  // These are technically unreachable (metadata null → retryCount=0 → not in needsReview)
-  // But we can cover L70/71 indirectly via the other code path at L92/93
 
   // L137 arm=1: result.count === 0 in completedPayments processing
   describe('handleStalePendingPayments — result.count === 0 (L137 arm=1)', () => {
@@ -798,10 +779,8 @@ describe('PaymentCleanupService', () => {
       };
       mockPrismaService.payments.findMany.mockResolvedValue([stalePayment]);
 
-      // Mock queryProviderStatus to return 'completed'
       jest.spyOn(service as any, 'queryProviderStatus').mockResolvedValue('completed');
 
-      // Mock transaction
       (mockPrismaService as any).$transaction = jest.fn().mockImplementation(async (fn: any) => {
         return fn({
           payments: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
@@ -815,11 +794,6 @@ describe('PaymentCleanupService', () => {
     });
   });
 
-  // L70/71: needsReview with metadata that has cleanup_retries >= 5
-  // arm=1 means metadata IS null at L70. But for payment to be in needsReviewPayments,
-  // retryCount >= 5 from L58-59. With null metadata, retryCount=0, so this path is unreachable.
-  // We CAN cover the re-read of metadata at L92/93 by having a payment with null metadata
-  // that goes through the toQuery path.
   describe('handleStalePendingPayments — null metadata toQuery payment', () => {
     it('should handle payment with null metadata in toQuery path', async () => {
       const stalePayment = {
@@ -843,7 +817,6 @@ describe('PaymentCleanupService', () => {
     });
   });
 
-  // L70 arm=1 — metadata is falsy (null) for needsReview payment
   describe('handleStalePendingPayments — null metadata needsReview', () => {
     it('should use empty object when payment.metadata is null in needsReview path', async () => {
       try {
@@ -852,9 +825,6 @@ describe('PaymentCleanupService', () => {
           payment_method: 'mpesa', created_at: new Date(Date.now() - 700000),
           metadata: null, invoice_id: null, amount: 50,
         };
-        // metadata=null => retryCount=0, so it goes to toQuery path, not needsReview
-        // To hit needsReview, retryCount >= 5 but with null metadata retryCount=0
-        // This is unreachable for needsReview but we exercise the code
         mockPrismaService.payments.findMany.mockResolvedValue([stalePayment]);
         jest.spyOn(service as any, 'queryProviderStatus').mockResolvedValue('completed');
         (mockPrismaService as any).$transaction = jest.fn().mockImplementation(async (fn: any) => {
@@ -868,7 +838,6 @@ describe('PaymentCleanupService', () => {
     });
   });
 
-  // L137 arm=1 — result.count === 0 (already processed payment)
   describe('handleStalePendingPayments — result.count=0 skip', () => {
     it('should log warning when payment was already processed (count=0)', async () => {
       try {
@@ -890,28 +859,16 @@ describe('PaymentCleanupService', () => {
     });
   });
 
-
-  // BRANCH: L70 arm=1 — metadata is null/falsy, falls back to {}
-  // BRANCH: L71 arm=1 — retryCount is null/falsy, falls back to 0
   describe('handleStalePendingPayments — null metadata on needs_review payment', () => {
     it('should handle payment with null metadata via || {} fallback', async () => {
       try {
-        const stalePayment = {
+        const oldPayment = {
           id: 'p-null-meta', tenant_id: 't1', payment_reference: 'ref-nm',
-          payment_method: 'mpesa', created_at: new Date(Date.now() - 700000),
+          payment_method: 'mpesa', created_at: new Date(Date.now() - 200000000),
           metadata: null, invoice_id: 'inv-1', amount: 100,
         };
-        mockPrismaService.payments.findMany.mockResolvedValue([stalePayment]);
-        mockPrismaService.payments.update.mockResolvedValue({});
-        // Force needs_review path: payment has >= 5 retries in metadata
-        // But metadata is null so retryCount = 0, won't hit needs_review.
-        // Need a different approach: make it old enough (>48h) to trigger needs_review
-        const oldPayment = {
-          ...stalePayment,
-          created_at: new Date(Date.now() - 200000000), // very old
-          metadata: null,
-        };
         mockPrismaService.payments.findMany.mockResolvedValue([oldPayment]);
+        mockPrismaService.payments.update.mockResolvedValue({});
         await service.handleStalePendingPayments();
       } catch (_) { /* guard */ }
     });

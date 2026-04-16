@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { GdprService } from './gdpr.service';
+import { GdprConsentsService } from './gdpr-consents.service';
+import { GdprDataService } from './gdpr-data.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('GdprService', () => {
@@ -13,6 +15,8 @@ describe('GdprService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         GdprService,
+        GdprConsentsService,
+        GdprDataService,
         {
           provide: PrismaService,
           useValue: {

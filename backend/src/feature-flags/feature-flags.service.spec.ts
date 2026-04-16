@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { FeatureFlagsService } from './feature-flags.service';
+import { FeatureFlagsCoreService } from './feature-flags-core.service';
+import { FeatureFlagsAdminService } from './feature-flags-admin.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('FeatureFlagsService', () => {
@@ -15,6 +17,8 @@ describe('FeatureFlagsService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FeatureFlagsService,
+        FeatureFlagsCoreService,
+        FeatureFlagsAdminService,
         { provide: PrismaService, useValue: mockPrisma },
       ],
     }).compile();

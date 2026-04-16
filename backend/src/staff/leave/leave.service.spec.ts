@@ -1,5 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { LeaveService } from './leave.service';
+import { LeaveRequestsService } from './leave-requests.service';
+import { LeaveBalanceService } from './leave-balance.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
 describe('LeaveService', () => {
@@ -29,6 +31,8 @@ describe('LeaveService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         LeaveService,
+        LeaveRequestsService,
+        LeaveBalanceService,
         { provide: PrismaService, useValue: mockPrismaService },
       ],
     }).compile();

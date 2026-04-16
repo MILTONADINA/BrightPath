@@ -1,5 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { SubscriptionService, SubscriptionStatus } from './subscription.service';
+import { SubscriptionStatusService } from './subscription-status.service';
+import { SubscriptionLifecycleService } from './subscription-lifecycle.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { NotificationService } from '../notifications/notification.service';
@@ -39,6 +41,8 @@ describe('SubscriptionService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SubscriptionService,
+        SubscriptionStatusService,
+        SubscriptionLifecycleService,
         { provide: PrismaService, useValue: prisma },
         { provide: RedisService, useValue: redis },
         { provide: NotificationService, useValue: { sendNotification: jest.fn() } },

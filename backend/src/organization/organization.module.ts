@@ -1,12 +1,20 @@
 import { Module } from '@nestjs/common';
 import { OrganizationController } from './organization.controller';
 import { OrganizationService } from './organization.service';
+import { OrganizationMetricsService } from './organization-metrics.service';
+import { OrganizationOnboardingService } from './organization-onboarding.service';
+import { OrganizationInitService } from './organization-init.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule],
   controllers: [OrganizationController],
-  providers: [OrganizationService],
+  providers: [
+    OrganizationService,
+    OrganizationMetricsService,
+    OrganizationOnboardingService,
+    OrganizationInitService,
+  ],
   exports: [OrganizationService],
 })
 export class OrganizationModule {}

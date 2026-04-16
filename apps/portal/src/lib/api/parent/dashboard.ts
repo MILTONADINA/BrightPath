@@ -1,0 +1,226 @@
+/**
+ * Parent Portal API - Dashboard & Profile
+ *
+ * Handles parent dashboard, profile, and notification preferences.
+ */
+
+import { backendApi } from '../backendApi';
+
+// ============================================================================
+// TYPES
+// ============================================================================
+
+export interface ParentChild {
+  id: string;
+  student_id: string;
+  full_name?: string;
+  admission_number?: string;
+  class_name?: string;
+  grade_level?: string;
+}
+
+export interface ChildGrade {
+  id: string;
+  subject_name?: string;
+  marks_obtained?: number;
+  letter_grade?: string;
+  assessment_name?: string;
+  assessment_date?: string;
+}
+
+export interface ChildAttendance {
+  id: string;
+  date: string;
+  status: string;
+  notes?: string;
+}
+
+export interface ChildFee {
+  id: string;
+  amount: number;
+  description?: string;
+  due_date?: string;
+  status?: string;
+}
+
+// ============================================================================
+// PARENT DASHBOARD
+// ============================================================================
+
+/**
+ * Fetch parent's linked children
+ */
+export async function fetchParentChildren(parentId: string): Promise<ParentChild[]> {
+  const { data } = await backendApi.get<ParentChild[]>(`/parents/${parentId}/children`);
+  return data;
+}
+
+/**
+ * Fetch child's grades
+ */
+export async function fetchChildGrades(studentId: string): Promise<ChildGrade[]> {
+  const { data } = await backendApi.get<ChildGrade[]>(`/grades/student/${studentId}`);
+  return data;
+}
+
+/**
+ * Fetch child's attendance
+ */
+export async function fetchChildAttendance(studentId: string): Promise<ChildAttendance[]> {
+  const { data } = await backendApi.get<ChildAttendance[]>(`/attendance/student/${studentId}`);
+  return data;
+}
+
+/**
+ * Fetch child's fees
+ */
+export async function fetchChildFees(studentId: string): Promise<ChildFee[]> {
+  const { data } = await backendApi.get<ChildFee[]>(`/finance/students/${studentId}/fees`);
+  return data;
+}
+
+/**
+ * Fetch parent messages
+ */
+export async function fetchParentMessages(parentId: string) {
+  const { data } = await backendApi.get(`/communication/messages/inbox`, {
+    params: { userId: parentId },
+  });
+  return data;
+}
+
+// ============================================================================
+// PARENT PROFILE PAGE
+// ============================================================================
+
+export interface ParentProfileData {
+  id: string;
+  full_name: string | null;
+  email: string | null;
+  phone: string | null;
+  avatar_url: string | null;
+  role: string | null;
+  tenant_id: string | null;
+  school_id: string | null;
+}
+
+/**
+ * Fetch parent profile data by user ID
+ */
+export async function fetchParentProfile(userId: string): Promise<ParentProfileData | null> {
+  const { data } = await backendApi.get<ParentProfileData | null>(`/users/${userId}/profile`);
+  return data;
+}
+
+export interface NotificationPreferences {
+  id?: string;
+  user_id: string;
+  tenant_id: string;
+  email_enabled: boolean;
+  sms_enabled: boolean;
+  whatsapp_enabled: boolean;
+  marketing_enabled: boolean;
+  photo_consent: boolean;
+  data_sharing_consent: boolean;
+}
+
+/**
+ * Fetch notification preferences for a user
+ */
+export async function fetchNotificationPreferences(
+  userId: string
+): Promise<NotificationPreferences | null> {
+  const { data } = await backendApi.get<NotificationPreferences | null>(
+    `/users/${userId}/notification-preferences`
+  );
+  return data;
+}
+
+export interface UpdateProfileData {
+  full_name: string;
+  phone: string;
+}
+
+/**
+ * Update parent profile
+ */
+export async function updateParentProfile(
+  userId: string,
+  profileData: UpdateProfileData
+): Promise<void> {
+  await backendApi.patch(`/users/${userId}/profile`, profileData);
+}
+
+export interface UpdatePreferencesData {
+  email_notifications: boolean;
+  sms_notifications: boolean;
+  whatsapp_notifications: boolean;
+  marketing_emails: boolean;
+  photo_consent: boolean;
+  data_sharing_consent: boolean;
+}
+
+/**
+ * Update/upsert notification preferences
+ */
+export async function updateNotificationPreferences(
+  userId: string,
+  _tenantId: string,
+  prefs: UpdatePreferencesData
+): Promise<void> {
+  await backendApi.post(`/users/${userId}/notification-preferences`, prefs);
+}
+
+// ============================================================================
+// PARENT GRADES PAGE
+// ============================================================================
+
+export interface TermItem {
+  id: string;
+  name: string;
+  number: number;
+  start_date: string | null;
+  end_date: string | null;
+  is_current: boolean;
+}
+
+/**
+ * Fetch terms for tenant
+ */
+export async function fetchParentTerms(_tenantId?: string): Promise<TermItem[]> {
+  const { data } = await backendApi.get<TermItem[]>('/academic/terms');
+  return data;
+}
+
+export interface GradeWithDetails {
+  id: string;
+  marks_obtained: number;
+  grade: string;
+  remarks: string | null;
+  assessments: {
+    id: string;
+    name: string;
+    type: string;
+    max_marks: number;
+    due_date: string | null;
+    is_published: boolean;
+  } | null;
+  subjects: {
+    name: string;
+    code: string;
+  } | null;
+}
+
+/**
+ * Fetch grades for a student and term (only published)
+ */
+export async function fetchParentGradesForTerm(
+  studentId: string,
+  termId: string
+): Promise<GradeWithDetails[]> {
+  const { data } = await backendApi.get<GradeWithDetails[]>(
+    `/grades/student/${studentId}/detailed`,
+    { params: { termId } }
+  );
+  return data;
+}

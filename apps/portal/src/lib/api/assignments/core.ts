@@ -1,0 +1,164 @@
+/**
+ * Assignments API - Core CRUD, Submissions & Files
+ */
+
+import { backendApi } from '../backendApi';
+
+import type {
+  Assignment,
+  AssignmentSubmission,
+  AssignmentFile,
+  SubmissionFile,
+  AssignmentStatus,
+  AssignmentType,
+} from '@/types/database';
+
+// ============================================================================
+// TYPES
+// ============================================================================
+
+export interface AssignmentWithDetails extends Assignment {
+  course?: { id: string; name: string; code: string } | null;
+  class?: { id: string; name: string } | null;
+  term?: { id: string; name: string } | null;
+  created_by_profile?: { id: string; full_name: string } | null;
+  files?: AssignmentFile[];
+  submission_count?: number;
+  graded_count?: number;
+}
+
+export interface SubmissionWithDetails extends AssignmentSubmission {
+  assignment?: Assignment | null;
+  student?: {
+    id: string;
+    admission_number: string;
+    profile?: { id: string; full_name: string; email: string } | null;
+  } | null;
+  graded_by_profile?: { id: string; full_name: string } | null;
+  files?: SubmissionFile[];
+}
+
+export interface AssignmentFormData {
+  title: string;
+  description?: string;
+  instructions?: string;
+  assignment_type: AssignmentType;
+  course_id: string;
+  class_section_id: string;
+  term_id: string;
+  due_date: string;
+  total_points: number;
+  status?: string;
+}
+
+export interface GradeSubmissionData {
+  submission_id: string;
+  score: number;
+  grade?: string;
+  feedback?: string;
+  return_to_student?: boolean;
+}
+
+// ============================================================================
+// ASSIGNMENTS
+// ============================================================================
+
+export async function fetchTeacherAssignments(options?: {
+  courseId?: string;
+  classId?: string;
+  termId?: string;
+  status?: AssignmentStatus;
+}): Promise<AssignmentWithDetails[]> {
+  const { data } = await backendApi.get<AssignmentWithDetails[]>(
+    '/assignments',
+    { params: { courseId: options?.courseId, classId: options?.classId, termId: options?.termId, status: options?.status } }
+  );
+  return data;
+}
+
+export async function fetchAssignment(id: string): Promise<AssignmentWithDetails> {
+  const { data } = await backendApi.get<AssignmentWithDetails>(`/assignments/${id}`);
+  return data;
+}
+
+export async function createAssignment(data: AssignmentFormData): Promise<Assignment> {
+  const { data: result } = await backendApi.post<Assignment>('/assignments', data);
+  return result;
+}
+
+export async function updateAssignment(id: string, data: Partial<AssignmentFormData>): Promise<Assignment> {
+  const { data: result } = await backendApi.patch<Assignment>(`/assignments/${id}`, data);
+  return result;
+}
+
+export async function publishAssignment(id: string): Promise<Assignment> {
+  const { data } = await backendApi.patch<Assignment>(`/assignments/${id}/publish`);
+  return data;
+}
+
+export async function closeAssignment(id: string): Promise<Assignment> {
+  const { data } = await backendApi.patch<Assignment>(`/assignments/${id}/close`);
+  return data;
+}
+
+export async function deleteAssignment(id: string): Promise<void> {
+  await backendApi.delete(`/assignments/${id}`);
+}
+
+// ============================================================================
+// SUBMISSIONS
+// ============================================================================
+
+export async function fetchAssignmentSubmissions(assignmentId: string): Promise<SubmissionWithDetails[]> {
+  const { data } = await backendApi.get<SubmissionWithDetails[]>(`/assignments/${assignmentId}/submissions`);
+  return data;
+}
+
+export async function fetchStudentSubmissions(studentId: string): Promise<SubmissionWithDetails[]> {
+  const { data } = await backendApi.get<SubmissionWithDetails[]>(`/assignments/submissions/student/${studentId}`);
+  return data;
+}
+
+export async function submitAssignment(assignmentId: string, submissionData: { notes?: string }): Promise<AssignmentSubmission> {
+  const { data } = await backendApi.post<AssignmentSubmission>(`/assignments/${assignmentId}/submit`, submissionData);
+  return data;
+}
+
+export async function gradeSubmission(gradeData: GradeSubmissionData): Promise<AssignmentSubmission> {
+  const { data } = await backendApi.post<AssignmentSubmission>(
+    `/assignments/submissions/${gradeData.submission_id}/grade`,
+    { score: gradeData.score, grade: gradeData.grade, feedback: gradeData.feedback, return_to_student: gradeData.return_to_student }
+  );
+  return data;
+}
+
+export async function returnSubmission(submissionId: string, feedback?: string): Promise<AssignmentSubmission> {
+  const { data } = await backendApi.patch<AssignmentSubmission>(`/assignments/submissions/${submissionId}/return`, { feedback });
+  return data;
+}
+
+// ============================================================================
+// FILES
+// ============================================================================
+
+export async function uploadAssignmentFile(assignmentId: string, file: File): Promise<AssignmentFile> {
+  const formData = new FormData();
+  formData.append('file', file);
+  const { data } = await backendApi.post<AssignmentFile>(`/assignments/${assignmentId}/files`, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+  return data;
+}
+
+export async function uploadSubmissionFile(submissionId: string, file: File): Promise<SubmissionFile> {
+  const formData = new FormData();
+  formData.append('file', file);
+  const { data } = await backendApi.post<SubmissionFile>(`/assignments/submissions/${submissionId}/files`, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+  return data;
+}
+
+export async function deleteAssignmentFile(fileId: string): Promise<void> {
+  await backendApi.delete(`/assignments/files/${fileId}`);
+}
+
+export async function deleteSubmissionFile(fileId: string): Promise<void> {
+  await backendApi.delete(`/assignments/submissions/files/${fileId}`);
+}

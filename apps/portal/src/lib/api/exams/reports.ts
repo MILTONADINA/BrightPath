@@ -1,0 +1,240 @@
+/**
+ * Exam Reports, Assessments Manager & Practice Tests API
+ */
+
+import { backendApi } from '../backendApi';
+
+// ============================================================================
+// EXAM REPORTS PAGE
+// ============================================================================
+
+export interface TermForReports {
+    id: string;
+    name: string;
+    is_current: boolean;
+}
+
+export interface ClassSection {
+    id: string;
+    name: string;
+}
+
+export interface CourseForReports {
+    id: string;
+    code: string;
+    name: string;
+}
+
+export interface ExamReportStats {
+    totalStudents: number;
+    averageScore: number;
+    highestScore: number;
+    lowestScore: number;
+    passRate: number;
+    passed: number;
+    failed: number;
+}
+
+/**
+ * Fetch terms for exam reports
+ */
+export async function fetchTermsForExamReports(_tenantId: string): Promise<TermForReports[]> {
+    const response = await backendApi.get('/exams/completeness/terms');
+    return response.data || [];
+}
+
+/**
+ * Fetch class sections
+ */
+export async function fetchClassSections(_tenantId: string): Promise<ClassSection[]> {
+    const response = await backendApi.get('/exams/completeness/class-sections');
+    return response.data || [];
+}
+
+/**
+ * Fetch courses for reports
+ */
+export async function fetchCoursesForReports(_tenantId: string): Promise<CourseForReports[]> {
+    const response = await backendApi.get('/exams/completeness/subjects');
+    return response.data || [];
+}
+
+/**
+ * Fetch exam report statistics
+ */
+export async function fetchExamReportStats(
+    _tenantId: string,
+    termId: string,
+    classId?: string,
+    subjectId?: string
+): Promise<ExamReportStats | null> {
+    const response = await backendApi.get('/exams/reports/stats', {
+        params: {
+            term_id: termId,
+            class_id: classId,
+            subject_id: subjectId
+        }
+    });
+    return response.data;
+}
+
+/**
+ * Generate PDF report
+ */
+export async function generatePdfReport(
+    termId: string,
+    classId?: string,
+    courseId?: string
+): Promise<{ url?: string; reportData?: unknown }> {
+    const response = await backendApi.post('/exams/reports/pdf', {
+        term_id: termId,
+        class_id: classId || null,
+        course_id: courseId || null,
+    });
+
+    return response.data || {};
+}
+
+// ============================================================================
+// ASSESSMENTS MANAGER PAGE
+// ============================================================================
+
+export interface AssessmentForManager {
+    id: string;
+    name: string;
+    type: string;
+    max_marks: number;
+    weight: number | null;
+    due_date: string | null;
+    is_published: boolean;
+    term_id: string | null;
+    terms?: { name: string } | null;
+}
+
+export interface AssessmentFormData {
+    name: string;
+    type: string;
+    max_marks: number;
+    weight: number;
+    due_date: string;
+    term_id: string;
+}
+
+/**
+ * Fetch assessments for manager with filters
+ */
+export async function fetchAssessmentsForManager(
+    _tenantId: string,
+    filterTermId?: string,
+    filterType?: string
+): Promise<AssessmentForManager[]> {
+    const params: Record<string, string> = {};
+    if (filterTermId && filterTermId !== 'all') {
+        params.termId = filterTermId;
+    }
+    if (filterType && filterType !== 'all') {
+        params.type = filterType;
+    }
+
+    const response = await backendApi.get('/assessments', { params });
+    return (response.data || []) as AssessmentForManager[];
+}
+
+/**
+ * Create assessment
+ */
+export async function createAssessment(
+    _tenantId: string,
+    data: AssessmentFormData
+): Promise<void> {
+    await backendApi.post('/assessments', {
+        name: data.name,
+        type: data.type,
+        max_marks: data.max_marks,
+        weight: data.weight || null,
+        due_date: data.due_date || null,
+        term_id: data.term_id || null,
+        is_published: false,
+    });
+}
+
+/**
+ * Update assessment
+ */
+export async function updateAssessment(
+    _tenantId: string,
+    assessmentId: string,
+    data: AssessmentFormData
+): Promise<void> {
+    await backendApi.patch(`/assessments/${assessmentId}`, {
+        name: data.name,
+        type: data.type,
+        max_marks: data.max_marks,
+        weight: data.weight || null,
+        due_date: data.due_date || null,
+        term_id: data.term_id || null,
+    });
+}
+
+/**
+ * Delete assessment
+ */
+export async function deleteAssessment(
+    _tenantId: string,
+    assessmentId: string
+): Promise<void> {
+    await backendApi.delete(`/assessments/${assessmentId}`);
+}
+
+/**
+ * Bulk publish assessments
+ */
+export async function bulkPublishAssessments(
+    _tenantId: string,
+    assessmentIds: string[]
+): Promise<void> {
+    await Promise.all(
+        assessmentIds.map(id =>
+            backendApi.patch(`/assessments/${id}/status`, { status: 'published' })
+        )
+    );
+}
+
+// ============================================================================
+// Practice Tests
+// ============================================================================
+
+export interface PracticeQuestion {
+  id: string;
+  question: string;
+  options: string[];
+  correct_answer: number;
+}
+
+export interface PracticeTest {
+  id: string;
+  topic: string;
+  subject: string;
+  difficulty_level: string;
+  practice_questions: PracticeQuestion[];
+}
+
+export async function fetchPracticeTests(
+  examType: string,
+  subject?: string
+): Promise<PracticeTest[]> {
+  const { data } = await backendApi.get<PracticeTest[]>(`/exams/practice-tests`, {
+    params: { examType, subject: subject !== 'all' ? subject : undefined },
+  });
+  return data;
+}
+
+export async function submitPracticeTestResult(params: {
+  examType: string;
+  studentId: string;
+  moduleId: string;
+  score: number;
+  timeSpentMinutes: number;
+}): Promise<void> {
+  await backendApi.post('/exams/practice-tests/results', params);
+}

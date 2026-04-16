@@ -1,0 +1,192 @@
+/**
+ * Staff API - Roles, Departments, Stats, HOD Assignments & Invitations
+ */
+
+import { backendApi } from '../backendApi';
+
+// ============================================
+// User Roles
+// ============================================
+
+export interface UserRole {
+  role: string;
+  school_id?: string;
+  tenant_id?: string;
+  department_id?: string;
+  is_hod?: boolean;
+}
+
+export async function fetchUserRoles(userId: string): Promise<UserRole[]> {
+  const { data } = await backendApi.get<UserRole[]>(`/users/${userId}/roles`);
+  return data;
+}
+
+export async function fetchUserMaxRoleLevel(userId: string): Promise<number> {
+  const { data } = await backendApi.get<{ maxLevel: number }>(`/users/${userId}/max-role-level`);
+  return data.maxLevel;
+}
+
+// ============================================
+// Departments
+// ============================================
+
+export interface Department {
+  id: string;
+  name: string;
+  code: string;
+  description: string | null;
+  school_id: string;
+  head_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export async function fetchDepartments(_tenantId?: string, schoolId?: string): Promise<Department[]> {
+  const { data } = await backendApi.get<Department[]>('/departments', { params: { schoolId } });
+  return data;
+}
+
+// ============================================
+// Department Stats
+// ============================================
+
+export interface DepartmentStats {
+  staffCount: number;
+  coursesCount: number;
+  activeAssessments: number;
+  pendingGrades: number;
+  passRate: number;
+}
+
+export async function fetchDepartmentStats(departmentId: string): Promise<DepartmentStats> {
+  const { data } = await backendApi.get<DepartmentStats>(`/departments/${departmentId}/stats`);
+  return data;
+}
+
+// ============================================
+// Staff Statistics
+// ============================================
+
+export interface StaffStatistics {
+  total: number;
+  active: number;
+  onLeave: number;
+  teaching: number;
+  nonTeaching: number;
+  fullTime: number;
+  partTime: number;
+  contract: number;
+}
+
+export async function getStaffStatistics(_organizationId?: string): Promise<StaffStatistics> {
+  const { data } = await backendApi.get<StaffStatistics>('/staff/stats');
+  return data;
+}
+
+// ============================================================================
+// HOD DEPARTMENT
+// ============================================================================
+
+export interface HODDepartment {
+  id: string;
+  department_id: string;
+  department_name: string;
+  staff_count: number;
+  course_count: number;
+}
+
+export async function fetchUserHODDepartment(userId: string): Promise<HODDepartment | null> {
+  try {
+    const { data } = await backendApi.get<HODDepartment>(`/staff/${userId}/hod-department`);
+    return data;
+  } catch { return null; }
+}
+
+// ============================================================================
+// DEPARTMENT PRESETS
+// ============================================================================
+
+export interface DepartmentPreset {
+  id: string;
+  name: string;
+  code: string;
+  category: string;
+  description?: string;
+}
+
+export async function getSchoolInstitutionLevel(): Promise<string | null> {
+  try {
+    const { data } = await backendApi.get<{ level: string }>('/staff/institution-level');
+    return data.level;
+  } catch { return null; }
+}
+
+export async function fetchDepartmentPresets(level?: string): Promise<DepartmentPreset[]> {
+  const { data } = await backendApi.get<DepartmentPreset[]>('/staff/department-presets', {
+    params: level ? { level } : undefined,
+  });
+  return data;
+}
+
+// ============================================================================
+// HOD ASSIGNMENTS
+// ============================================================================
+
+export interface HODAssignment {
+  id: string;
+  tenant_id: string;
+  department_id: string;
+  department_name?: string;
+  staff_id: string;
+  staff_name?: string;
+  academic_year_id: string;
+  start_date: string;
+  end_date?: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+export async function assignHOD(departmentId: string, staffId: string, academicYearId: string): Promise<HODAssignment> {
+  const { data } = await backendApi.post<HODAssignment>('/staff/hod-assignments', { departmentId, staffId, academicYearId });
+  return data;
+}
+
+export async function fetchHODAssignments(departmentId?: string): Promise<HODAssignment[]> {
+  const { data } = await backendApi.get<HODAssignment[]>('/staff/hod-assignments', { params: departmentId ? { departmentId } : undefined });
+  return data;
+}
+
+// ============================================================================
+// Department Stats & Management
+// ============================================================================
+
+export async function fetchDepartmentStatsBulk(departmentIds: string[]): Promise<Record<string, { staffCount: number; coursesCount: number }>> {
+  if (!departmentIds.length) return {};
+  const { data } = await backendApi.post<Record<string, { staffCount: number; coursesCount: number }>>('/staff/departments/stats', { departmentIds });
+  return data;
+}
+
+export async function fetchOrphanedHODsCount(): Promise<number> {
+  try { const { data } = await backendApi.get<{ count: number }>('/staff/hod-assignments/orphaned-count'); return data.count; } catch { return 0; }
+}
+
+export async function deleteDepartment(id: string): Promise<void> {
+  await backendApi.delete(`/staff/departments/${id}`);
+}
+
+export async function fetchEligibleHODStaff(schoolId: string): Promise<Array<{
+  id: string; profile: { id: string; full_name: string; email: string } | null; user_roles: Array<{ role: string }>;
+}>> {
+  const { data } = await backendApi.get(`/staff/eligible-hod`, { params: { schoolId } });
+  return data;
+}
+
+export async function fetchPendingInvitations(): Promise<Array<{
+  id: string; tenant_id: string; invited_by: string | null; username: string; display_name: string;
+  email: string | null; phone: string | null; role: string; department_id: string | null;
+  class_id: string | null; status: string; created_at: string; expires_at: string;
+  accepted_at: string | null; tenant_note: string | null; temp_password: string | null;
+}>> {
+  const { data } = await backendApi.get('/invitations', { params: { status: 'pending' } });
+  return data;
+}

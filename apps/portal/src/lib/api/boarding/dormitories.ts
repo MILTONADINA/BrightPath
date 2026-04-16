@@ -1,0 +1,113 @@
+/**
+ * Boarding API - Types, Dormitories, Rooms & Bed Allocations
+ */
+
+import { backendApi } from '../backendApi';
+
+// ============================================================================
+// TYPES
+// ============================================================================
+
+export type DormitoryType = 'male' | 'female' | 'mixed';
+
+export interface Dormitory {
+  id: string; tenant_id: string; name: string; dormitory_type: DormitoryType;
+  capacity: number; warden_id?: string; description?: string; is_active: boolean;
+  created_at: string; updated_at: string;
+  warden?: { id: string; first_name: string; last_name: string };
+  dormitory_rooms?: Room[];
+}
+
+export interface Room {
+  id: string; tenant_id?: string; dormitory_id: string; room_number: string;
+  capacity: number; floor?: number; is_active: boolean; created_at: string; updated_at: string;
+}
+
+export interface BedAllocation {
+  id: string; tenant_id: string; room_id: string; student_id: string; bed_number: string;
+  start_date: string; end_date?: string; is_active: boolean; created_at: string; updated_at: string;
+  students?: { id: string; first_name: string; last_name: string };
+}
+
+export type ExeatStatus = 'pending' | 'approved' | 'rejected' | 'returned';
+
+export interface ExeatRequest {
+  id: string; tenant_id: string; student_id: string; departure_date: string;
+  expected_return_date: string; actual_return_date?: string; reason: string; destination: string;
+  guardian_contact: string; status: ExeatStatus; approved_by?: string; notes?: string;
+  created_at: string; updated_at: string;
+  students?: { id: string; first_name: string; last_name: string };
+}
+
+export interface MessBill {
+  id: string; tenant_id: string; hostel_allocation_id: string; amount: number;
+  billing_period_start: string; billing_period_end: string; status: string;
+  due_date?: string; paid_date?: string; created_at: string; updated_at: string;
+}
+
+export interface BoardingStats {
+  totalDormitories: number; totalAllocations: number; pendingExeats: number;
+  totalRooms?: number; occupiedBeds?: number;
+}
+
+// ============================================================================
+// DORMITORIES
+// ============================================================================
+
+type CreateDormitoryInput = Omit<Dormitory, 'id' | 'tenant_id' | 'created_at' | 'updated_at' | 'warden' | 'dormitory_rooms'>;
+
+export async function fetchDormitories(type?: DormitoryType, isActive?: boolean): Promise<Dormitory[]> {
+  const { data } = await backendApi.get<Dormitory[]>('/boarding/dormitories', { params: { type, isActive } }); return data;
+}
+
+export async function fetchDormitoryById(id: string): Promise<Dormitory> {
+  const { data } = await backendApi.get<Dormitory>(`/boarding/dormitories/${id}`); return data;
+}
+
+export async function createDormitory(input: CreateDormitoryInput): Promise<Dormitory> {
+  const { data } = await backendApi.post<Dormitory>('/boarding/dormitories', input); return data;
+}
+
+export async function updateDormitory(id: string, input: Partial<CreateDormitoryInput>): Promise<Dormitory> {
+  const { data } = await backendApi.patch<Dormitory>(`/boarding/dormitories/${id}`, input); return data;
+}
+
+export async function deleteDormitory(id: string): Promise<void> { await backendApi.delete(`/boarding/dormitories/${id}`); }
+
+// ============================================================================
+// ROOMS
+// ============================================================================
+
+type CreateRoomInput = Omit<Room, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>;
+
+export async function fetchRooms(dormitoryId?: string): Promise<Room[]> {
+  const { data } = await backendApi.get<Room[]>('/boarding/rooms', { params: dormitoryId ? { dormitoryId } : undefined }); return data;
+}
+
+export async function createRoom(input: CreateRoomInput): Promise<Room> {
+  const { data } = await backendApi.post<Room>('/boarding/rooms', input); return data;
+}
+
+export async function updateRoom(id: string, input: Partial<CreateRoomInput>): Promise<Room> {
+  const { data } = await backendApi.patch<Room>(`/boarding/rooms/${id}`, input); return data;
+}
+
+export async function deleteRoom(id: string): Promise<void> { await backendApi.delete(`/boarding/rooms/${id}`); }
+
+// ============================================================================
+// BED ALLOCATIONS
+// ============================================================================
+
+interface AllocateBedInput { studentId: string; roomId: string; bedNumber: string; startDate: string; }
+
+export async function fetchBedAllocations(roomId?: string, studentId?: string, status?: string): Promise<BedAllocation[]> {
+  const { data } = await backendApi.get<BedAllocation[]>('/boarding/allocations', { params: { roomId, studentId, status } }); return data;
+}
+
+export async function allocateBed(input: AllocateBedInput): Promise<BedAllocation> {
+  const { data } = await backendApi.post<BedAllocation>('/boarding/allocations', input); return data;
+}
+
+export async function endBedAllocation(id: string): Promise<BedAllocation> {
+  const { data } = await backendApi.post<BedAllocation>(`/boarding/allocations/${id}/end`, { endDate: new Date().toISOString() }); return data;
+}

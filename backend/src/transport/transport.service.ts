@@ -1,410 +1,103 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { TransportFleetService } from './transport-fleet.service';
+import { TransportRoutesService } from './transport-routes.service';
+import { TransportAssignmentsService } from './transport-assignments.service';
 
 @Injectable()
 export class TransportService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private fleet: TransportFleetService,
+    private routes: TransportRoutesService,
+    private assignments: TransportAssignmentsService,
+  ) {}
 
   // ========== VEHICLES ==========
-  async createVehicle(data: Prisma.transport_vehiclesUncheckedCreateInput) {
-    return this.prisma.transport_vehicles.create({ data });
+  createVehicle(data: Prisma.transport_vehiclesUncheckedCreateInput) {
+    return this.fleet.createVehicle(data);
   }
-
-  async findAllVehicles(
-    tenantId: string,
-    filters?: {
-      status?: string;
-      search?: string;
-    },
-  ) {
-    const where: Prisma.transport_vehiclesWhereInput = { tenant_id: tenantId };
-
-    if (filters?.status) where.status = filters.status;
-    if (filters?.search) {
-      where.OR = [
-        {
-          vehicle_registration: {
-            contains: filters.search,
-            mode: 'insensitive',
-          },
-        },
-        { make: { contains: filters.search, mode: 'insensitive' } },
-        { model: { contains: filters.search, mode: 'insensitive' } },
-      ];
-    }
-
-    return this.prisma.transport_vehicles.findMany({
-      where,
-      include: {
-        driver_vehicle_assignments: {
-          where: { end_date: null },
-          include: { transport_drivers: true },
-        },
-      },
-      orderBy: { vehicle_registration: 'asc' },
-      take: 100,
-    });
+  findAllVehicles(tenantId: string, filters?: { status?: string; search?: string }) {
+    return this.fleet.findAllVehicles(tenantId, filters);
   }
-
-  async findVehicleById(id: string, tenantId: string) {
-    const vehicle = await this.prisma.transport_vehicles.findFirst({
-      where: { id, tenant_id: tenantId },
-      include: {
-        driver_vehicle_assignments: {
-          include: { transport_drivers: true },
-        },
-      },
-    });
-    if (!vehicle) throw new NotFoundException('Vehicle not found');
-    return vehicle;
+  findVehicleById(id: string, tenantId: string) {
+    return this.fleet.findVehicleById(id, tenantId);
   }
-
-  async updateVehicle(
-    id: string,
-    tenantId: string,
-    data: Prisma.transport_vehiclesUncheckedUpdateInput,
-  ) {
-    await this.findVehicleById(id, tenantId);
-    return this.prisma.transport_vehicles.update({
-      where: { id },
-      data: { ...data, updated_at: new Date() },
-    });
+  updateVehicle(id: string, tenantId: string, data: Prisma.transport_vehiclesUncheckedUpdateInput) {
+    return this.fleet.updateVehicle(id, tenantId, data);
   }
-
-  async deleteVehicle(id: string, tenantId: string) {
-    await this.findVehicleById(id, tenantId);
-    return this.prisma.transport_vehicles.deleteMany({ where: { id, tenant_id: tenantId } });
+  deleteVehicle(id: string, tenantId: string) {
+    return this.fleet.deleteVehicle(id, tenantId);
   }
 
   // ========== DRIVERS ==========
-  async createDriver(data: Prisma.transport_driversUncheckedCreateInput) {
-    return this.prisma.transport_drivers.create({ data });
+  createDriver(data: Prisma.transport_driversUncheckedCreateInput) {
+    return this.fleet.createDriver(data);
   }
-
-  async findAllDrivers(
-    tenantId: string,
-    filters?: {
-      status?: string;
-      search?: string;
-    },
-  ) {
-    const where: Prisma.transport_driversWhereInput = { tenant_id: tenantId };
-
-    if (filters?.status) where.status = filters.status;
-    if (filters?.search) {
-      where.OR = [
-        { first_name: { contains: filters.search, mode: 'insensitive' } },
-        { last_name: { contains: filters.search, mode: 'insensitive' } },
-        { phone: { contains: filters.search, mode: 'insensitive' } },
-        { license_number: { contains: filters.search, mode: 'insensitive' } },
-      ];
-    }
-
-    return this.prisma.transport_drivers.findMany({
-      where,
-      include: {
-        driver_vehicle_assignments: {
-          where: { end_date: null },
-          include: { transport_vehicles: true },
-        },
-      },
-      orderBy: { first_name: 'asc' },
-      take: 100,
-    });
+  findAllDrivers(tenantId: string, filters?: { status?: string; search?: string }) {
+    return this.fleet.findAllDrivers(tenantId, filters);
   }
-
-  async findDriverById(id: string, tenantId: string) {
-    const driver = await this.prisma.transport_drivers.findFirst({
-      where: { id, tenant_id: tenantId },
-      include: {
-        driver_vehicle_assignments: {
-          include: { transport_vehicles: true },
-        },
-      },
-    });
-    if (!driver) throw new NotFoundException('Driver not found');
-    return driver;
+  findDriverById(id: string, tenantId: string) {
+    return this.fleet.findDriverById(id, tenantId);
   }
-
-  async updateDriver(
-    id: string,
-    tenantId: string,
-    data: Prisma.transport_driversUncheckedUpdateInput,
-  ) {
-    await this.findDriverById(id, tenantId);
-    return this.prisma.transport_drivers.update({
-      where: { id },
-      data: { ...data, updated_at: new Date() },
-    });
+  updateDriver(id: string, tenantId: string, data: Prisma.transport_driversUncheckedUpdateInput) {
+    return this.fleet.updateDriver(id, tenantId, data);
   }
-
-  async deleteDriver(id: string, tenantId: string) {
-    await this.findDriverById(id, tenantId);
-    return this.prisma.transport_drivers.deleteMany({ where: { id, tenant_id: tenantId } });
+  deleteDriver(id: string, tenantId: string) {
+    return this.fleet.deleteDriver(id, tenantId);
   }
 
   // ========== ROUTES ==========
-  async createRoute(data: Prisma.transport_routesUncheckedCreateInput) {
-    return this.prisma.transport_routes.create({ data });
+  createRoute(data: Prisma.transport_routesUncheckedCreateInput) {
+    return this.routes.createRoute(data);
   }
-
-  async findAllRoutes(
-    tenantId: string,
-    filters?: {
-      vehicleRegistration?: string;
-      active?: boolean;
-    },
-  ) {
-    const where: Prisma.transport_routesWhereInput = { tenant_id: tenantId };
-
-    // transport_routes doesn't have vehicle_id, use vehicle_registration string field
-    if (filters?.vehicleRegistration)
-      where.vehicle_registration = filters.vehicleRegistration;
-    if (filters?.active !== undefined) where.is_active = filters.active;
-
-    return this.prisma.transport_routes.findMany({
-      where,
-      include: {
-        route_stops: { orderBy: { stop_order: 'asc' } },
-        _count: { select: { transport_assignments: true } },
-      },
-      orderBy: { route_name: 'asc' },
-      take: 100,
-    });
+  findAllRoutes(tenantId: string, filters?: { vehicleRegistration?: string; active?: boolean }) {
+    return this.routes.findAllRoutes(tenantId, filters);
   }
-
-  async findRouteById(id: string, tenantId: string) {
-    const route = await this.prisma.transport_routes.findFirst({
-      where: { id, tenant_id: tenantId },
-      include: {
-        route_stops: { orderBy: { stop_order: 'asc' } },
-        transport_assignments: {
-          include: { students: true },
-        },
-      },
-    });
-    if (!route) throw new NotFoundException('Route not found');
-    return route;
+  findRouteById(id: string, tenantId: string) {
+    return this.routes.findRouteById(id, tenantId);
   }
-
-  async updateRoute(
-    id: string,
-    tenantId: string,
-    data: Prisma.transport_routesUncheckedUpdateInput,
-  ) {
-    await this.findRouteById(id, tenantId);
-    return this.prisma.transport_routes.update({
-      where: { id },
-      data: { ...data, updated_at: new Date() },
-    });
+  updateRoute(id: string, tenantId: string, data: Prisma.transport_routesUncheckedUpdateInput) {
+    return this.routes.updateRoute(id, tenantId, data);
   }
-
-  async deleteRoute(id: string, tenantId: string) {
-    await this.findRouteById(id, tenantId);
-    return this.prisma.transport_routes.deleteMany({ where: { id, tenant_id: tenantId } });
+  deleteRoute(id: string, tenantId: string) {
+    return this.routes.deleteRoute(id, tenantId);
   }
 
   // ========== ROUTE STOPS ==========
-  async addRouteStop(data: Prisma.route_stopsUncheckedCreateInput) {
-    return this.prisma.route_stops.create({ data });
+  addRouteStop(data: Prisma.route_stopsUncheckedCreateInput) {
+    return this.routes.addRouteStop(data);
   }
-
-  async updateRouteStop(
-    id: string,
-    tenantId: string,
-    data: Prisma.route_stopsUncheckedUpdateInput,
-  ) {
-    // Verify ownership via parent route's tenant_id
-    const stop = await this.prisma.route_stops.findFirst({
-      where: { id, transport_routes: { tenant_id: tenantId } },
-    });
-    if (!stop) throw new NotFoundException('Route stop not found');
-    return this.prisma.route_stops.update({
-      where: { id },
-      data,
-    });
+  updateRouteStop(id: string, tenantId: string, data: Prisma.route_stopsUncheckedUpdateInput) {
+    return this.routes.updateRouteStop(id, tenantId, data);
   }
-
-  async deleteRouteStop(id: string, tenantId: string) {
-    // Verify ownership via parent route's tenant_id
-    const stop = await this.prisma.route_stops.findFirst({
-      where: { id, transport_routes: { tenant_id: tenantId } },
-    });
-    if (!stop) throw new NotFoundException('Route stop not found');
-    return this.prisma.route_stops.deleteMany({ where: { id, tenant_id: tenantId } });
+  deleteRouteStop(id: string, tenantId: string) {
+    return this.routes.deleteRouteStop(id, tenantId);
   }
-
-  async reorderRouteStops(
-    routeId: string,
-    stopOrders: { stopId: string; order: number }[],
-    tenantId: string,
-  ) {
-    // Validate the route belongs to this tenant before updating stops
-    const route = await this.prisma.transport_routes.findFirst({
-      where: { id: routeId, tenant_id: tenantId },
-    });
-    if (!route) throw new NotFoundException('Route not found');
-
-    const updates = stopOrders.map(({ stopId, order }) =>
-      this.prisma.route_stops.update({
-        where: { id: stopId },
-        data: { stop_order: order },
-      }),
-    );
-    return this.prisma.$transaction(updates);
+  reorderRouteStops(routeId: string, stopOrders: { stopId: string; order: number }[], tenantId: string) {
+    return this.routes.reorderRouteStops(routeId, stopOrders, tenantId);
   }
 
   // ========== STUDENT ASSIGNMENTS ==========
-  async assignStudentToRoute(data: {
-    studentId: string;
-    routeId: string;
-    stopId?: string;
-    academicYearId?: string;
-    tenantId: string;
-  }) {
-    // Check if student is already assigned
-    const existing = await this.prisma.transport_assignments.findFirst({
-      where: {
-        student_id: data.studentId,
-        is_active: true,
-        tenant_id: data.tenantId,
-      },
-    });
-
-    if (existing) {
-      throw new BadRequestException('Student is already assigned to a route');
-    }
-
-    // Note: transport_assignments requires academic_year_id and start_date
-    // pickup_time and dropoff_time don't exist on transport_assignments
-    return this.prisma.transport_assignments.create({
-      data: {
-        student_id: data.studentId,
-        route_id: data.routeId,
-        stop_id: data.stopId ?? undefined as unknown as string,
-        academic_year_id: data.academicYearId ?? undefined as unknown as string,
-        start_date: new Date(),
-        is_active: true,
-        tenant_id: data.tenantId,
-      },
-    });
+  assignStudentToRoute(data: { studentId: string; routeId: string; stopId?: string; academicYearId?: string; tenantId: string }) {
+    return this.assignments.assignStudentToRoute(data);
   }
-
-  async removeStudentFromRoute(assignmentId: string, tenantId: string) {
-    const assignment = await this.prisma.transport_assignments.findFirst({
-      where: { id: assignmentId, tenant_id: tenantId },
-    });
-
-    if (!assignment) throw new NotFoundException('Assignment not found');
-
-    return this.prisma.transport_assignments.update({
-      where: { id: assignmentId },
-      data: { is_active: false, end_date: new Date() },
-    });
+  removeStudentFromRoute(assignmentId: string, tenantId: string) {
+    return this.assignments.removeStudentFromRoute(assignmentId, tenantId);
   }
-
-  async findStudentAssignments(
-    tenantId: string,
-    filters?: {
-      routeId?: string;
-      studentId?: string;
-      active?: boolean;
-    },
-  ) {
-    const where: Prisma.transport_assignmentsWhereInput = {
-      tenant_id: tenantId,
-    };
-
-    if (filters?.routeId) where.route_id = filters.routeId;
-    if (filters?.studentId) where.student_id = filters.studentId;
-    if (filters?.active !== undefined) where.is_active = filters.active;
-
-    return this.prisma.transport_assignments.findMany({
-      where,
-      include: {
-        students: true,
-        transport_routes: true,
-        route_stops: true,
-      },
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
+  findStudentAssignments(tenantId: string, filters?: { routeId?: string; studentId?: string; active?: boolean }) {
+    return this.assignments.findStudentAssignments(tenantId, filters);
   }
 
   // ========== DRIVER-VEHICLE ASSIGNMENTS ==========
-  async assignDriverToVehicle(data: {
-    driverId: string;
-    vehicleId: string;
-    tenantId: string;
-  }) {
-    // End any existing assignment for this driver
-    await this.prisma.driver_vehicle_assignments.updateMany({
-      where: { driver_id: data.driverId, end_date: null },
-      data: { end_date: new Date() },
-    });
-
-    return this.prisma.driver_vehicle_assignments.create({
-      data: {
-        driver_id: data.driverId,
-        vehicle_id: data.vehicleId,
-        assignment_date: new Date(),
-        tenant_id: data.tenantId,
-      },
-    });
+  assignDriverToVehicle(data: { driverId: string; vehicleId: string; tenantId: string }) {
+    return this.assignments.assignDriverToVehicle(data);
   }
-
-  async endDriverAssignment(assignmentId: string, tenantId: string) {
-    const assignment = await this.prisma.driver_vehicle_assignments.findFirst({
-      where: { id: assignmentId, tenant_id: tenantId },
-    });
-    if (!assignment) throw new NotFoundException('Driver assignment not found');
-    return this.prisma.driver_vehicle_assignments.update({
-      where: { id: assignmentId },
-      data: { end_date: new Date() },
-    });
+  endDriverAssignment(assignmentId: string, tenantId: string) {
+    return this.assignments.endDriverAssignment(assignmentId, tenantId);
   }
 
   // ========== STATS ==========
-  async getTransportStats(tenantId: string) {
-    const [
-      totalVehicles,
-      activeVehicles,
-      totalDrivers,
-      activeDrivers,
-      totalRoutes,
-      activeRoutes,
-      totalAssignments,
-    ] = await Promise.all([
-      this.prisma.transport_vehicles.count({ where: { tenant_id: tenantId } }),
-      this.prisma.transport_vehicles.count({
-        where: { tenant_id: tenantId, status: 'active' },
-      }),
-      this.prisma.transport_drivers.count({ where: { tenant_id: tenantId } }),
-      this.prisma.transport_drivers.count({
-        where: { tenant_id: tenantId, status: 'active' },
-      }),
-      this.prisma.transport_routes.count({ where: { tenant_id: tenantId } }),
-      this.prisma.transport_routes.count({
-        where: { tenant_id: tenantId, is_active: true },
-      }),
-      this.prisma.transport_assignments.count({
-        where: { tenant_id: tenantId, is_active: true },
-      }),
-    ]);
-
-    return {
-      totalVehicles,
-      activeVehicles,
-      totalDrivers,
-      activeDrivers,
-      totalRoutes,
-      activeRoutes,
-      studentsUsingTransport: totalAssignments,
-    };
+  getTransportStats(tenantId: string) {
+    return this.assignments.getTransportStats(tenantId);
   }
 }

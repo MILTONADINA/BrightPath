@@ -1,6 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { TransportService } from './transport.service';
+import { TransportFleetService } from './transport-fleet.service';
+import { TransportRoutesService } from './transport-routes.service';
+import { TransportAssignmentsService } from './transport-assignments.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('TransportService', () => {
@@ -59,6 +62,9 @@ describe('TransportService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         TransportService,
+        TransportFleetService,
+        TransportRoutesService,
+        TransportAssignmentsService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,

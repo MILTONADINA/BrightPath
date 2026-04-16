@@ -1,0 +1,38 @@
+/**
+ * Academic Data Hooks (barrel)
+ */
+
+export {
+  useAcademicYears,
+  useCreateAcademicYear,
+  useUpdateAcademicYear,
+  useDeleteAcademicYear,
+} from "./academic-years";
+
+export {
+  useTerms,
+  useCreateTerm,
+  useUpdateTerm,
+  useDeleteTerm,
+} from "./terms";
+
+export {
+  usePrograms,
+  useCreateProgram,
+  useUpdateProgram,
+  useDeleteProgram,
+} from "./programs";
+
+export {
+  useClassSections,
+  useCreateClassSection,
+  useUpdateClassSection,
+  useDeleteClassSection,
+} from "./class-sections";
+
+export {
+  useCourses,
+  useCreateCourse,
+  useUpdateCourse,
+  useDeleteCourse,
+} from "./courses";

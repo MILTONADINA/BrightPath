@@ -1,0 +1,189 @@
+/**
+ * Auth helpers — extracted signUp / signIn / signOut implementations
+ * for AuthContext. Keeps the provider component lean.
+ */
+
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
+import { RateLimiter } from "@/lib/rate-limiter";
+import { prodConsole } from "@/lib/production-logger";
+import {
+  logLoginSuccess,
+  logLoginFailure,
+  logLogout,
+} from "@/lib/auth/securityAuditLogger";
+import { backendApi } from "@/lib/api/backendApi";
+import type { TenantSetupData } from "./auth-types";
+
+export async function signUpUser(
+  email: string,
+  password: string,
+  fullName: string,
+  tenantData: TenantSetupData
+): Promise<{ error: Error | null }> {
+  try {
+    // Sign up user
+    const { data: _authData, error: authError } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: `${window.location.origin}/dashboard`,
+      },
+    });
+
+    // If already registered, try logging in to proceed with setup
+    if (authError) {
+      const msg = authError.message?.toLowerCase() || "";
+      const status =
+        "status" in authError && typeof authError.status === "number"
+          ? authError.status
+          : null;
+      if (msg.includes("already") || status === 422) {
+        const { error: loginErr } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+        if (loginErr) return { error: new Error(authError.message) };
+      } else {
+        return { error: new Error(authError.message) };
+      }
+    }
+
+    // Ensure we have a session before initializing (RPC requires auth)
+    const getOrCreateSession = async () => {
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) {
+        const { error: loginErr } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+        if (loginErr)
+          return { session: null as Session | null, error: loginErr };
+        const { data: data2 } = await supabase.auth.getSession();
+        return { session: data2.session, error: null };
+      }
+      return { session: data.session, error: null };
+    };
+
+    const { session: activeSession, error: sessionError } =
+      await getOrCreateSession();
+    if (sessionError || !activeSession) {
+      return {
+        error: sessionError
+          ? new Error(sessionError.message)
+          : new Error("Failed to create session after signup"),
+      };
+    }
+
+    // Initialize tenant, school, profile, admin role (idempotent)
+    try {
+      await backendApi.post("/organization/initialize", {
+        schoolName: tenantData.schoolName,
+        countryCode: tenantData.countryCode,
+        currency: tenantData.currency,
+        schoolType: tenantData.schoolType,
+        email: email,
+        principalName: fullName,
+      });
+    } catch (err: unknown) {
+      prodConsole.error("[AuthContext] Organization initialization failed:", err);
+      const errorMsg = err instanceof Error ? err.message : (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Unknown error';
+      return { error: new Error(errorMsg) };
+    }
+
+    return { error: null };
+  } catch (error) {
+    return {
+      error: error instanceof Error ? error : new Error(String(error)),
+    };
+  }
+}
+
+export async function signInUser(
+  identifier: string,
+  password: string,
+  loginRateLimiter: RateLimiter
+): Promise<{ error: Error | null }> {
+  const identifierKey = identifier.toLowerCase();
+
+  // Check rate limit
+  const rateLimitResult = await loginRateLimiter.isAllowed(identifierKey);
+  if (!rateLimitResult.allowed) {
+    return {
+      error: new Error(
+        "Too many login attempts. Please try again in 15 minutes."
+      ),
+    };
+  }
+
+  // Check if identifier is email or username
+  const isEmail = identifier.includes("@");
+  let email = identifier;
+
+  // If username, look up email via backend API
+  if (!isEmail) {
+    try {
+      const { data: resolved } = await backendApi.get<{ email: string }>(
+        `/auth/resolve-username/${encodeURIComponent(identifier.toLowerCase())}`
+      );
+
+      if (resolved?.email) {
+        email = resolved.email;
+      }
+    } catch {
+      prodConsole.debug("Username lookup skipped");
+    }
+  }
+
+  const { error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  });
+
+  if (!error) {
+    // Update last reauth timestamp via backend
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (user) {
+        await backendApi.post("/auth/update-reauth-timestamp", {
+          userId: user.id,
+        }).catch(() => {
+          prodConsole.debug("Reauth timestamp update skipped");
+        });
+
+        // Log successful login
+        await logLoginSuccess(user.id);
+      }
+    } catch {
+      prodConsole.debug("Post-login update skipped");
+    }
+
+    // Reset rate limit on successful login
+    await loginRateLimiter.reset(identifierKey);
+  } else {
+    // Log failed login attempt
+    await logLoginFailure(identifier, error.message);
+  }
+
+  return { error: error ? new Error(error.message) : null };
+}
+
+export async function signOutUser(userId: string | null | undefined): Promise<void> {
+  // Log logout before signing out
+  if (userId) {
+    await logLogout(userId, "User initiated logout");
+  }
+
+  // Clear CSRF token
+  const { clearCSRFToken } = await import("@/lib/csrf");
+  await clearCSRFToken();
+
+  // Sign out from Supabase
+  try {
+    await supabase.auth.signOut();
+  } catch (error) {
+    prodConsole.error("Error signing out:", error);
+  }
+}

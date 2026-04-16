@@ -1,19 +1,25 @@
 import { useState, useEffect } from "react";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
-import ErrorIcon from "@mui/icons-material/Error";
 import { useSearchParams, useNavigate } from "react-router-dom";
-import { z } from "zod";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useInvitation, useAcceptInvitation } from "@/hooks/useSetup";
 import { Box } from "@mui/material";
-import { setupSchema } from "./acceptInvitationSchema";
+import {
+  AcceptInvitationLoading,
+  AcceptInvitationError,
+  resolveRedirectForRole,
+} from "./acceptInvitationViews";
+import {
+  validatePasswordForm,
+  signUpInvitedUser,
+  signInInvitedUser,
+  type ValidationErrors,
+} from "./acceptInvitationHelpers";
 
   export default function AcceptInvitation() {
   const [searchParams] = useSearchParams();
@@ -28,7 +34,7 @@ import { setupSchema } from "./acceptInvitationSchema";
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
+  const [validationErrors, setValidationErrors] = useState<ValidationErrors>({});
 
   useEffect(() => {
     if (!token) {
@@ -47,50 +53,27 @@ import { setupSchema } from "./acceptInvitationSchema";
     e.preventDefault();
     setValidationErrors({});
 
-    // Validate
-    try {
-      setupSchema.parse({ password, confirmPassword });
-    } catch (err) {
-      if (err instanceof z.ZodError) {
-        const errors: Record<string, string> = {};
-        err.issues.forEach((error) => {
-          if (error.path[0]) {
-            errors[error.path[0].toString()] = error.message;
-          }
-        });
-        setValidationErrors(errors);
-        return;
-      }
+    const formErrors = validatePasswordForm(password, confirmPassword);
+    if (formErrors) {
+      setValidationErrors(formErrors);
+      return;
     }
 
     setSubmitting(true);
 
     try {
       // Step 1: Sign up the user
-      const { data: authData, error: signUpError } = await supabase.auth.signUp({
-        email: invitation!.email!,
-        password: password,
-        options: {
-          data: {
-            full_name: invitation!.display_name,
-            username: invitation!.username,
-          },
-          emailRedirectTo: `${window.location.origin}/`,
+      const { userId, error: signUpError } = await signUpInvitedUser(
+        {
+          email: invitation!.email!,
+          display_name: invitation!.display_name,
+          username: invitation!.username,
         },
-      });
+        password
+      );
 
-      if (signUpError) {
-        if (signUpError.message.includes("already registered")) {
-          setError("This email is already registered. Please sign in instead.");
-        } else {
-          setError(signUpError.message);
-        }
-        setSubmitting(false);
-        return;
-      }
-
-      if (!authData.user) {
-        setError("Failed to create account");
+      if (signUpError || !userId) {
+        setError(signUpError || "Failed to create account");
         setSubmitting(false);
         return;
       }
@@ -101,13 +84,13 @@ import { setupSchema } from "./acceptInvitationSchema";
       try {
         await acceptInvitation({
           token: invitation!.invitation_token,
-          userId: authData.user.id,
+          userId,
         });
       } catch (acceptError: unknown) {
-        const error = acceptError as { message: string };
+        const errObj = acceptError as { message: string };
         const { prodConsole } = await import("@/lib/production-logger");
-        prodConsole.error("Invitation acceptance error:", error);
-        setError(`Failed to accept invitation: ${error.message}`);
+        prodConsole.error("Invitation acceptance error:", errObj);
+        setError(`Failed to accept invitation: ${errObj.message}`);
         setSubmitting(false);
         return;
       }
@@ -115,23 +98,10 @@ import { setupSchema } from "./acceptInvitationSchema";
       toast.success("Account created successfully!");
 
       // Step 3: Sign in the user
-      await supabase.auth.signInWithPassword({
-        email: invitation!.email!,
-        password: password,
-      });
+      await signInInvitedUser(invitation!.email!, password);
 
       // Redirect based on invitation role
-      const role = invitation!.role?.toLowerCase();
-      let redirectPath = "/dashboard";
-      if (role === "admin" || role === "school_admin" || role === "owner") {
-        redirectPath = "/admin/dashboard";
-      } else if (role === "teacher") {
-        redirectPath = "/teacher/home";
-      } else if (role === "student") {
-        redirectPath = "/student/home";
-      } else if (role === "parent") {
-        redirectPath = "/parent/home";
-      }
+      const redirectPath = resolveRedirectForRole(invitation!.role);
       setTimeout(() => {
         navigate(redirectPath);
       }, 1000);
@@ -145,63 +115,13 @@ import { setupSchema } from "./acceptInvitationSchema";
   };
 
   if (loading) {
-    return (
-      <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <Card sx={{ width: '100%', maxWidth: 'md' }}>
-          <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
-            <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
-          </CardContent>
-        </Card>
-      </Box>
-    );
+    return <AcceptInvitationLoading />;
   }
 
   const isExpired = error === "This invitation has expired";
 
   if (error) {
-    return (
-      <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2 }}>
-        <Card sx={{ width: '100%', maxWidth: 'md' }}>
-          <CardHeader>
-            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'error.main' }}>
-              <ErrorIcon sx={{ height: 20, width: 20 }} />
-              {isExpired ? "Invitation Expired" : "Invalid Invitation"}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-
-            {isExpired && (
-              <Box sx={{ mt: 3, p: 2.5, bgcolor: 'action.hover', borderRadius: '8px' }}>
-                <Box component="h3" sx={{ fontWeight: 600, fontSize: '0.9375rem', mb: 1 }}>
-                  Need a new invitation?
-                </Box>
-                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2, lineHeight: 1.6 }}>
-                  Contact your school administrator to request a new invitation link.
-                  They can resend it from the staff management section of the admin portal.
-                </Box>
-                <Button
-                  variant="outline"
-                  sx={{ width: '100%', fontSize: '0.875rem', minHeight: '44px' }}
-                  onClick={() => navigate("/contact")}
-                >
-                  Contact Support
-                </Button>
-              </Box>
-            )}
-
-            <Button
-              sx={{ width: '100%', mt: 2, minHeight: '44px' }}
-              onClick={() => navigate("/auth")}
-            >
-              Go to sign in
-            </Button>
-          </CardContent>
-        </Card>
-      </Box>
-    );
+    return <AcceptInvitationError error={error} isExpired={isExpired} onNavigate={navigate} />;
   }
 
   if (!invitation) return null;

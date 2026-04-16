@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { TeacherClassesService } from './teacher-classes.service';
 import { TeacherAssessmentsService } from './teacher-assessments.service';
+import { TeacherStudentsService } from './teacher-students.service';
 import { TeacherParentsService } from './teacher-parents.service';
 
 @Injectable()
@@ -9,6 +9,7 @@ export class TeacherService {
   constructor(
     private classes: TeacherClassesService,
     private assessments: TeacherAssessmentsService,
+    private students: TeacherStudentsService,
     private parents: TeacherParentsService,
   ) {}
 
@@ -19,12 +20,14 @@ export class TeacherService {
   getMyClasses(userId: string, tenantId: string) { return this.classes.getMyClasses(userId, tenantId); }
   getClassRoster(classId: string, tenantId: string) { return this.classes.getClassRoster(classId, tenantId); }
   getTeacherSubjects(userId: string, tenantId: string) { return this.classes.getTeacherSubjects(userId, tenantId); }
-  getTeacherCourses(userId: string, tenantId: string) { return this.classes.getTeacherCourses(userId, tenantId); }
-  getClassesAndSubjects(userId: string, tenantId: string) { return this.classes.getClassesAndSubjects(userId, tenantId); }
-  getTeacherStats(userId: string, tenantId: string) { return this.classes.getTeacherStats(userId, tenantId); }
   getClassEnrollments(classId: string, tenantId: string) { return this.classes.getClassEnrollments(classId, tenantId); }
   getCurrentTerm(tenantId: string) { return this.classes.getCurrentTerm(tenantId); }
-  getTeacherStudents(userId: string, tenantId: string) { return this.classes.getTeacherStudents(userId, tenantId); }
+
+  // Delegated to TeacherStudentsService
+  getTeacherCourses(userId: string, tenantId: string) { return this.students.getTeacherCourses(userId, tenantId); }
+  getClassesAndSubjects(userId: string, tenantId: string) { return this.students.getClassesAndSubjects(userId, tenantId); }
+  getTeacherStats(userId: string, tenantId: string) { return this.students.getTeacherStats(userId, tenantId); }
+  getTeacherStudents(userId: string, tenantId: string) { return this.students.getTeacherStudents(userId, tenantId); }
 
   // Assessments & Grades
   getLMSStats(userId: string, tenantId: string) { return this.assessments.getLMSStats(userId, tenantId); }

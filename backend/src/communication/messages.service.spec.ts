@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { MessagesService } from './messages.service';
+import { MessagesThreadService } from './messages-thread.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('Communication MessagesService', () => {
@@ -30,6 +31,7 @@ describe('Communication MessagesService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         MessagesService,
+        MessagesThreadService,
         { provide: PrismaService, useValue: mockPrismaService },
       ],
     }).compile();

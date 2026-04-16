@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { GuardiansService } from './guardians.service';
+import { GuardiansLinksService } from './guardians-links.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('GuardiansService', () => {
@@ -32,6 +33,7 @@ describe('GuardiansService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         GuardiansService,
+        GuardiansLinksService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,

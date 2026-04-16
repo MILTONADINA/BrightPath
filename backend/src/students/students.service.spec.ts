@@ -1,5 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { StudentsService } from './students.service';
+import { StudentsCoreService } from './students-core.service';
+import { StudentsProfileService } from './students-profile.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 
@@ -28,6 +30,8 @@ describe('StudentsService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         StudentsService,
+        StudentsCoreService,
+        StudentsProfileService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: AuditService, useValue: { log: jest.fn() } },
       ],
@@ -500,8 +504,8 @@ describe('StudentsService', () => {
 
   describe('findAll edge case', () => {
     it('should throw for invalid user', async () => {
-      service['prisma'].profiles = { findUnique: jest.fn().mockResolvedValue(null) };
-      await expect(service.findAll('bad-user')).rejects.toThrow();
+      (mockPrismaService as any).profiles = { findUnique: jest.fn().mockResolvedValue(null) };
+      await expect(service.findAll({ userId: 'bad-user' })).rejects.toThrow();
     });
   });
 

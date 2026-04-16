@@ -1,0 +1,98 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../../prisma/prisma.service';
+import { staff_leave_balances } from '@prisma/client';
+
+@Injectable()
+export class LeaveBalanceService {
+  constructor(private prisma: PrismaService) {}
+
+  async getBalance(staffId: string, tenantId: string): Promise<staff_leave_balances[]> {
+    const leaveTypes = ['annual', 'sick', 'maternity', 'paternity', 'unpaid'];
+    const balances: staff_leave_balances[] = [];
+
+    for (const leaveType of leaveTypes) {
+      const balance = await this.getOrCreateBalance(staffId, leaveType, tenantId);
+      balances.push(balance);
+    }
+
+    return balances;
+  }
+
+  async getOrCreateBalance(
+    staffId: string,
+    leaveType: string,
+    tenantId: string,
+  ): Promise<staff_leave_balances> {
+    const year = new Date().getFullYear();
+    let balance = await this.prisma.staff_leave_balances.findUnique({
+      where: {
+        tenant_id_staff_id_leave_type_year: {
+          tenant_id: tenantId,
+          staff_id: staffId,
+          leave_type: leaveType,
+          year,
+        },
+      },
+    });
+
+    if (!balance) {
+      const defaultDays: Record<string, number> = {
+        annual: 21,
+        sick: 14,
+        maternity: 90,
+        paternity: 14,
+        unpaid: 30,
+      };
+
+      const totalDays = defaultDays[leaveType] || 0;
+
+      balance = await this.prisma.staff_leave_balances.create({
+        data: {
+          staff_id: staffId,
+          leave_type: leaveType,
+          tenant_id: tenantId,
+          year,
+          total_days: totalDays,
+          used_days: 0,
+          remaining_days: totalDays,
+        },
+      });
+    }
+
+    return balance;
+  }
+
+  async updateBalance(
+    staffId: string,
+    leaveType: string,
+    daysUsed: number,
+    tenantId: string,
+  ) {
+    const balance = await this.getOrCreateBalance(staffId, leaveType, tenantId);
+
+    return this.prisma.staff_leave_balances.update({
+      where: { id: balance.id },
+      data: {
+        used_days: { increment: daysUsed },
+        remaining_days: { decrement: daysUsed },
+      },
+    });
+  }
+
+  async refundBalance(
+    staffId: string,
+    leaveType: string,
+    daysToRefund: number,
+    tenantId: string,
+  ) {
+    const balance = await this.getOrCreateBalance(staffId, leaveType, tenantId);
+
+    return this.prisma.staff_leave_balances.update({
+      where: { id: balance.id },
+      data: {
+        used_days: { decrement: daysToRefund },
+        remaining_days: { increment: daysToRefund },
+      },
+    });
+  }
+}

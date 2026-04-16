@@ -1,5 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { CalendarService } from './calendar.service';
+import { CalendarEventsService } from './calendar-events.service';
+import { CalendarAcademicService } from './calendar-academic.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('CalendarService', () => {
@@ -19,6 +21,8 @@ describe('CalendarService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         CalendarService,
+        CalendarEventsService,
+        CalendarAcademicService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,

@@ -1,0 +1,150 @@
+import { Injectable, Logger, BadRequestException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { CalendarEvent } from './calendar.service';
+
+type CalendarEventRow = Awaited<
+  ReturnType<PrismaService['calendar_events']['findFirstOrThrow']>
+>;
+
+@Injectable()
+export class CalendarEventsService {
+  private readonly logger = new Logger(CalendarEventsService.name);
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  rowToEvent(row: CalendarEventRow): CalendarEvent {
+    return {
+      id: row.id,
+      tenantId: row.tenant_id,
+      title: row.title,
+      description: row.description ?? undefined,
+      startDate: new Date(row.start_date),
+      endDate: new Date(row.end_date),
+      type: row.event_type as CalendarEvent['type'],
+      location: row.location ?? undefined,
+      recurrence: row.recurrence_pattern
+        ? (row.recurrence_pattern as unknown as CalendarEvent['recurrence'])
+        : undefined,
+      metadata: {
+        created_by: row.created_by,
+        meeting_url: row.meeting_url,
+      },
+    };
+  }
+
+  async createEvent(event: Omit<CalendarEvent, 'id'>): Promise<CalendarEvent> {
+    const recurrencePattern = event.recurrence
+      ? (event.recurrence as unknown as Prisma.InputJsonValue)
+      : undefined;
+
+    try {
+      const created = await this.prisma.calendar_events.create({
+        data: {
+          tenant_id: event.tenantId,
+          title: event.title,
+          description: event.description,
+          event_type: event.type,
+          start_date: event.startDate,
+          end_date: event.endDate,
+          recurrence_pattern: recurrencePattern,
+          is_recurring: !!event.recurrence,
+          created_by:
+            (event.metadata?.created_by as string | undefined) ?? undefined,
+          meeting_url: event.metadata?.meeting_url as string | undefined,
+          location: event.location,
+          target_audience: 'all',
+        },
+      });
+
+      this.logger.log(`Calendar event created: ${created.id} - ${event.title}`);
+      return this.rowToEvent(created);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      this.logger.error(`Failed to create calendar event: ${message}`);
+      throw new BadRequestException(`Failed to create calendar event: ${message}`);
+    }
+  }
+
+  async getEvents(
+    tenantId: string,
+    startDate: Date,
+    endDate: Date,
+    filters?: { type?: CalendarEvent['type']; userId?: string },
+  ): Promise<CalendarEvent[]> {
+    const rows = await this.prisma.calendar_events.findMany({
+      where: {
+        tenant_id: tenantId,
+        start_date: { gte: startDate },
+        end_date: { lte: endDate },
+        ...(filters?.type ? { event_type: filters.type } : {}),
+      },
+      orderBy: { start_date: 'asc' },
+      take: 200,
+    });
+
+    return rows.map((row) => this.rowToEvent(row));
+  }
+
+  async getUpcomingEvents(
+    tenantId: string,
+    userId?: string,
+    limit = 10,
+  ): Promise<CalendarEvent[]> {
+    const now = new Date();
+    const futureDate = new Date();
+    futureDate.setMonth(futureDate.getMonth() + 3);
+
+    const events = await this.getEvents(tenantId, now, futureDate, { userId });
+    return events.slice(0, limit);
+  }
+
+  async updateEvent(
+    eventId: string,
+    tenantId: string,
+    updates: Partial<Omit<CalendarEvent, 'id' | 'tenantId'>>,
+  ): Promise<CalendarEvent> {
+    const updateData: Parameters<
+      PrismaService['calendar_events']['update']
+    >[0]['data'] = { updated_at: new Date() };
+
+    if (updates.title !== undefined) updateData.title = updates.title;
+    if (updates.description !== undefined) updateData.description = updates.description;
+    if (updates.type !== undefined) updateData.event_type = updates.type;
+    if (updates.startDate !== undefined) updateData.start_date = updates.startDate;
+    if (updates.endDate !== undefined) updateData.end_date = updates.endDate;
+    if (updates.location !== undefined) updateData.location = updates.location;
+    if (updates.recurrence !== undefined) {
+      updateData.recurrence_pattern =
+        updates.recurrence as unknown as Prisma.InputJsonValue;
+      updateData.is_recurring = true;
+    }
+
+    try {
+      const updated = await this.prisma.calendar_events.update({
+        where: { id: eventId, tenant_id: tenantId },
+        data: updateData,
+      });
+
+      this.logger.log(`Calendar event updated: ${eventId}`);
+      return this.rowToEvent(updated);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      this.logger.error(`Failed to update calendar event: ${message}`);
+      throw new NotFoundException(`Failed to update calendar event: ${message}`);
+    }
+  }
+
+  async deleteEvent(eventId: string, tenantId: string): Promise<void> {
+    try {
+      await this.prisma.calendar_events.delete({
+        where: { id: eventId, tenant_id: tenantId },
+      });
+      this.logger.log(`Calendar event deleted: ${eventId}`);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      this.logger.error(`Failed to delete calendar event: ${message}`);
+      throw new NotFoundException(`Failed to delete calendar event: ${message}`);
+    }
+  }
+}

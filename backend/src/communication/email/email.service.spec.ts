@@ -1,5 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { EmailService } from './email.service';
+import { EmailSenderService } from './email-sender.service';
+import { EmailTemplatesService } from './email-templates.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
 describe('EmailService', () => {
@@ -18,6 +20,8 @@ describe('EmailService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         EmailService,
+        EmailSenderService,
+        EmailTemplatesService,
         { provide: PrismaService, useValue: mockPrismaService },
       ],
     }).compile();
@@ -97,6 +101,8 @@ describe('EmailService', () => {
       const module: TestingModule = await Test.createTestingModule({
         providers: [
           EmailService,
+          EmailSenderService,
+          EmailTemplatesService,
           { provide: PrismaService, useValue: mockPrismaService },
         ],
       }).compile();
@@ -293,6 +299,8 @@ describe('EmailService', () => {
         const module: TestingModule = await Test.createTestingModule({
           providers: [
             EmailService,
+            EmailSenderService,
+            EmailTemplatesService,
             { provide: PrismaService, useValue: mockPrismaService },
           ],
         }).compile();

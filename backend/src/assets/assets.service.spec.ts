@@ -4,6 +4,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { AssetsService } from './assets.service';
+import { AssetCategoriesService } from './asset-categories.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('AssetsService', () => {
@@ -48,6 +49,7 @@ describe('AssetsService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AssetsService,
+        AssetCategoriesService,
         { provide: PrismaService, useValue: mockPrismaService },
       ],
     }).compile();

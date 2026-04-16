@@ -11,6 +11,7 @@ import { ReconciliationService } from './reconciliation.service';
 import { ReconciliationMatchingService } from './reconciliation-matching.service';
 import { ReconciliationCreditService } from './reconciliation-credit.service';
 import { RefundsService } from './refunds.service';
+import { RefundsQueryService } from './refunds-query.service';
 import { PaymentCleanupService } from './payment-cleanup.service';
 
 @Module({
@@ -25,6 +26,7 @@ import { PaymentCleanupService } from './payment-cleanup.service';
     ReconciliationMatchingService,
     ReconciliationCreditService,
     RefundsService,
+    RefundsQueryService,
     PaymentCleanupService,
   ],
   exports: [

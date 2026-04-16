@@ -1,0 +1,80 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+
+@Injectable()
+export class ParentsChildrenService {
+  constructor(private prisma: PrismaService) {}
+
+  async getParentChildren(tenantId: string, parentId: string) {
+    const links = await this.prisma.student_guardians.findMany({
+      where: { guardian_id: parentId, tenant_id: tenantId },
+      include: {
+        students: {
+          include: {
+            profiles: { select: { full_name: true } },
+            student_enrollments: {
+              where: { status: 'enrolled', tenant_id: tenantId },
+              include: {
+                class_sections: {
+                  select: {
+                    name: true,
+                    grade_levels: { select: { name: true } },
+                  },
+                },
+              },
+              take: 1,
+              orderBy: { created_at: 'desc' },
+            },
+          },
+        },
+      },
+      take: 500,
+    });
+    return links.map((l) => ({
+      id: l.id,
+      student_id: l.student_id,
+      full_name: l.students?.profiles?.full_name,
+      admission_number: l.students?.admission_number,
+      class_name: l.students?.student_enrollments?.[0]?.class_sections?.name,
+      grade_level:
+        l.students?.student_enrollments?.[0]?.class_sections?.grade_levels?.name,
+    }));
+  }
+
+  async getParentLinkedStudents(tenantId: string, parentId: string) {
+    const links = await this.prisma.student_guardians.findMany({
+      where: { guardian_id: parentId, tenant_id: tenantId },
+      include: { students: true },
+      take: 100,
+    });
+    return links.map((l) => ({
+      id: l.student_id,
+      first_name: l.students?.first_name ?? '',
+      last_name: l.students?.last_name ?? '',
+    }));
+  }
+
+  async getParentChildrenActive(tenantId: string, parentId: string) {
+    const links = await this.prisma.student_guardians.findMany({
+      where: { guardian_id: parentId, tenant_id: tenantId },
+      include: {
+        students: {
+          include: {
+            profiles: { select: { full_name: true } },
+            student_enrollments: { where: { status: 'enrolled', tenant_id: tenantId }, take: 1 },
+          },
+        },
+      },
+      take: 500,
+    });
+    return links
+      .filter((l) => l.students?.student_enrollments?.length)
+      .map((l) => ({
+        id: l.student_id,
+        full_name:
+          l.students?.profiles?.full_name ??
+          `${l.students?.first_name ?? ''} ${l.students?.last_name ?? ''}`.trim(),
+        admission_number: l.students?.admission_number,
+      }));
+  }
+}

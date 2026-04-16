@@ -1,5 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { LibraryService } from './library.service';
+import { LibraryBooksService } from './library-books.service';
+import { LibraryCirculationService } from './library-circulation.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 
@@ -45,6 +47,8 @@ describe('LibraryService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         LibraryService,
+        LibraryBooksService,
+        LibraryCirculationService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,

@@ -4,6 +4,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { RefundsService } from './refunds.service';
+import { RefundsQueryService } from './refunds-query.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 
@@ -43,6 +44,7 @@ describe('RefundsService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         RefundsService,
+        RefundsQueryService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: AuditService, useValue: mockAuditService },
       ],

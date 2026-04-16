@@ -4,6 +4,10 @@ import { PlatformStatsService } from './platform-stats.service';
 import { PlatformTenantsService } from './platform-tenants.service';
 import { PlatformBillingService } from './platform-billing.service';
 import { PlatformSystemService } from './platform-system.service';
+import { PlatformAuditJobsService } from './platform-audit-jobs.service';
+import { PlatformPoliciesService } from './platform-policies.service';
+import { PlatformSettingsService } from './platform-settings.service';
+import { PlatformTransfersService } from './platform-transfers.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 
@@ -19,6 +23,10 @@ describe('PlatformService', () => {
         PlatformTenantsService,
         PlatformBillingService,
         PlatformSystemService,
+        PlatformAuditJobsService,
+        PlatformPoliciesService,
+        PlatformSettingsService,
+        PlatformTransfersService,
         {
           provide: PrismaService,
           useValue: {

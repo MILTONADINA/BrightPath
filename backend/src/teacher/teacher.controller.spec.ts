@@ -1,11 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { TeacherController } from './teacher.controller';
+import { TeacherClassesController } from './teacher-classes.controller';
+import { TeacherAssessmentsController } from './teacher-assessments.controller';
+import { TeacherGradesController } from './teacher-grades.controller';
+import { TeacherAnalyticsController } from './teacher-analytics.controller';
 import { TeacherService } from './teacher.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('TeacherController', () => {
-  let controller: TeacherController;
+  let controller: any;
 
   const mockTeacherService = {
     getStaffRecord: jest.fn(),
@@ -50,7 +54,7 @@ describe('TeacherController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [TeacherController],
+      controllers: [TeacherController, TeacherClassesController, TeacherAssessmentsController, TeacherGradesController, TeacherAnalyticsController],
       providers: [
         { provide: TeacherService, useValue: mockTeacherService },
       ],
@@ -61,7 +65,25 @@ describe('TeacherController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<TeacherController>(TeacherController);
+    const subControllers = [
+      module.get(TeacherController),
+      module.get(TeacherClassesController),
+      module.get(TeacherAssessmentsController),
+      module.get(TeacherGradesController),
+      module.get(TeacherAnalyticsController),
+    ];
+    controller = {};
+    for (const ctrl of subControllers) {
+      let proto = Object.getPrototypeOf(ctrl);
+      while (proto && proto !== Object.prototype) {
+        for (const key of Object.getOwnPropertyNames(proto)) {
+          if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function' && !(key in controller)) {
+            controller[key] = (ctrl as any)[key].bind(ctrl);
+          }
+        }
+        proto = Object.getPrototypeOf(proto);
+      }
+    }
   });
 
   afterEach(() => {

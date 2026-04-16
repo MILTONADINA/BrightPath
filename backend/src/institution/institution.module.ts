@@ -1,5 +1,12 @@
 import { Module } from '@nestjs/common';
 import { InstitutionController } from './institution.controller';
+import { InstitutionPrePrimaryController } from './institution-pre-primary.controller';
+import { InstitutionPrePrimaryLogsController } from './institution-pre-primary-logs.controller';
+import { InstitutionPrimaryController } from './institution-primary.controller';
+import { InstitutionJssController } from './institution-jss.controller';
+import { InstitutionJssClubsController } from './institution-jss-clubs.controller';
+import { InstitutionSecondaryController } from './institution-secondary.controller';
+import { InstitutionSecondaryUniController } from './institution-secondary-uni.controller';
 import { PrePrimaryService } from './services/pre-primary.service';
 import { PrePrimaryAssessmentsService } from './services/pre-primary-assessments.service';
 import { PrePrimaryMilestonesService } from './services/pre-primary-milestones.service';
@@ -15,7 +22,16 @@ import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [InstitutionController],
+  controllers: [
+    InstitutionController,
+    InstitutionPrePrimaryController,
+    InstitutionPrePrimaryLogsController,
+    InstitutionPrimaryController,
+    InstitutionJssController,
+    InstitutionJssClubsController,
+    InstitutionSecondaryController,
+    InstitutionSecondaryUniController,
+  ],
   providers: [
     PrePrimaryService,
     PrePrimaryAssessmentsService,

@@ -1,12 +1,20 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { UniversityController } from './university.controller';
+import { UniversityFacultyController } from './university-faculty.controller';
+import { UniversityDepartmentsController } from './university-departments.controller';
+import { UniversityDashboardController } from './university-dashboard.controller';
+import { UniversityChairController } from './university-chair.controller';
+import { UniversityRegistrarController } from './university-registrar.controller';
 import { UniversityService } from './university.service';
+import { UniversityFacultyService } from './university-faculty.service';
+import { UniversityDepartmentsService } from './university-departments.service';
+import { UniversityDashboardService } from './university-dashboard.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Request } from 'express';
 
 describe('UniversityController', () => {
-  let controller: UniversityController;
+  let controller: any;
 
   const mockUniversityService = {
     getVCStats: jest.fn(),
@@ -47,9 +55,12 @@ describe('UniversityController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [UniversityController],
+      controllers: [UniversityController, UniversityFacultyController, UniversityDepartmentsController, UniversityDashboardController, UniversityChairController, UniversityRegistrarController],
       providers: [
         { provide: UniversityService, useValue: mockUniversityService },
+        { provide: UniversityFacultyService, useValue: mockUniversityService },
+        { provide: UniversityDepartmentsService, useValue: mockUniversityService },
+        { provide: UniversityDashboardService, useValue: mockUniversityService },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -58,7 +69,26 @@ describe('UniversityController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<UniversityController>(UniversityController);
+    const subControllers = [
+      module.get(UniversityController),
+      module.get(UniversityFacultyController),
+      module.get(UniversityDepartmentsController),
+      module.get(UniversityDashboardController),
+      module.get(UniversityChairController),
+      module.get(UniversityRegistrarController),
+    ];
+    controller = {};
+    for (const ctrl of subControllers) {
+      let proto = Object.getPrototypeOf(ctrl);
+      while (proto && proto !== Object.prototype) {
+        for (const key of Object.getOwnPropertyNames(proto)) {
+          if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function' && !(key in controller)) {
+            controller[key] = (ctrl as any)[key].bind(ctrl);
+          }
+        }
+        proto = Object.getPrototypeOf(proto);
+      }
+    }
   });
 
   afterEach(() => {

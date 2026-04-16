@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { InvoicesService } from './invoices.service';
 import { InvoicesQueryService } from './invoices-query.service';
+import { InvoicesAnalyticsService } from './invoices-analytics.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 
@@ -42,6 +43,7 @@ describe('InvoicesService', () => {
       providers: [
         InvoicesService,
         InvoicesQueryService,
+        InvoicesAnalyticsService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,

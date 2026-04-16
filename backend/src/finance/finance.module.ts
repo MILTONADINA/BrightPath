@@ -8,6 +8,11 @@ import { PaymentsQueryService } from './payments-query.service';
 import { PaymentsPlansService } from './payments-plans.service';
 import { FinanceController } from '../finance.controller';
 import { BillingController } from './billing.controller';
+import { FinanceFeeStructuresController } from './finance-fee-structures.controller';
+import { FinanceInvoicesController } from './finance-invoices.controller';
+import { FinancePaymentsController } from './finance-payments.controller';
+import { FinanceRefundsController } from './finance-refunds.controller';
+import { FinanceReportsController } from './finance-reports.controller';
 
 import { ReconciliationService } from './reconciliation.service';
 import { ReconciliationMatchingService } from './reconciliation-matching.service';
@@ -17,9 +22,19 @@ import { RefundsQueryService } from './refunds-query.service';
 import { PaymentCleanupService } from './payment-cleanup.service';
 import { PaymentCleanupCoreService } from './payment-cleanup-core.service';
 import { PaymentProviderQueryService } from './payment-provider-query.service';
+import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
-  controllers: [FinanceController, BillingController],
+  imports: [PrismaModule],
+  controllers: [
+    FinanceController,
+    BillingController,
+    FinanceFeeStructuresController,
+    FinanceInvoicesController,
+    FinancePaymentsController,
+    FinanceRefundsController,
+    FinanceReportsController,
+  ],
   providers: [
     FeeStructuresService,
     InvoicesService,

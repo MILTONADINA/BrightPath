@@ -1,0 +1,72 @@
+import {
+  Controller,
+  Post,
+  Body,
+  UseGuards,
+  Request,
+  Logger,
+  BadRequestException,
+} from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
+import { SupabaseGuard } from './supabase.guard';
+import { isValidRole } from './app-roles';
+import { PrismaService } from '../prisma/prisma.service';
+import { DevAssignRoleDto } from './dto/auth.dto';
+
+interface AuthenticatedRequest extends Request {
+  user: { sub: string; tenant_id?: string };
+}
+
+@ApiTags('Auth')
+@ApiBearerAuth('supabase-jwt')
+@Controller('auth')
+@SkipSubscription()
+@UseGuards(SupabaseGuard)
+export class AuthDevController {
+  private readonly logger = new Logger(AuthDevController.name);
+  constructor(private readonly prisma: PrismaService) {}
+
+  @Post('dev/assign-role')
+  @ApiOperation({ summary: '[DEV] Self-assign a role' })
+  async devAssignRole(@Request() req: AuthenticatedRequest, @Body() data: DevAssignRoleDto) {
+    const env = process.env.NODE_ENV;
+    if (env !== 'development' && env !== 'test') {
+      return { success: false, error: 'Not available outside development/test environments' };
+    }
+    const userId = req.user.sub;
+    const tenantId = req.user.tenant_id || null;
+    const role = data.role || 'admin';
+    if (!isValidRole(role)) {
+      throw new BadRequestException(`Invalid role: ${role}. Must be a valid UserRole value.`);
+    }
+    const BLOCKED_DEV_ROLES = ['platform_admin', 'vendor', 'super_admin'];
+    if (BLOCKED_DEV_ROLES.includes(role)) {
+      throw new BadRequestException(`Role '${role}' cannot be self-assigned even in dev.`);
+    }
+    try {
+      const existing = await this.prisma.$queryRaw<Array<{ role: string }>>`
+        SELECT role FROM user_roles WHERE user_id = ${userId}
+      `;
+      if (existing.length > 0) {
+        return { success: true, roles: existing.map((r) => r.role), message: 'Role already assigned' };
+      }
+      await this.prisma.$executeRaw`
+        INSERT INTO user_roles (user_id, role, tenant_id)
+        VALUES (${userId}, ${role}, ${tenantId})
+        ON CONFLICT (user_id, role) DO NOTHING
+      `;
+      this.logger.warn(`[DEV] Role assigned: userId=${userId}, role=${role}, env=${env}`);
+      try {
+        await this.prisma.$executeRaw`
+          INSERT INTO audit_logs (user_id, action, details, tenant_id, created_at)
+          VALUES (${userId}, 'dev.assign_role', ${JSON.stringify({ role, env, tenant_id: tenantId })}::jsonb, ${tenantId || ''}, NOW())
+        `;
+      } catch { /* Non-blocking */ }
+      return { success: true, roles: [role], message: `Assigned role: ${role}` };
+    } catch (error) {
+      this.logger.error('devAssignRole failed', (error as Error)?.message || error);
+      return { success: false, error: String(error) };
+    }
+  }
+}

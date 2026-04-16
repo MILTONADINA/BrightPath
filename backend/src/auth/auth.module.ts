@@ -4,13 +4,17 @@ import { SupabaseStrategy } from './supabase.strategy';
 import { createClient } from '@supabase/supabase-js';
 import { RolesController } from './roles.controller';
 import { AuthController } from './auth.controller';
+import { AuthDevController } from './auth-dev.controller';
+import { AuthIdentityController } from './auth-identity.controller';
+import { AuthUsernameController } from './auth-username.controller';
+import { AuthImpersonationController } from './auth-impersonation.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecurityService } from '../security/security.service';
 
 @Global()
 @Module({
   imports: [PassportModule],
-  controllers: [RolesController, AuthController],
+  controllers: [RolesController, AuthController, AuthDevController, AuthIdentityController, AuthUsernameController, AuthImpersonationController],
   providers: [
     SupabaseStrategy,
     PrismaService,

@@ -1,5 +1,9 @@
 import { Module } from '@nestjs/common';
 import { TeacherController } from './teacher.controller';
+import { TeacherClassesController } from './teacher-classes.controller';
+import { TeacherAssessmentsController } from './teacher-assessments.controller';
+import { TeacherGradesController } from './teacher-grades.controller';
+import { TeacherAnalyticsController } from './teacher-analytics.controller';
 import { TeacherService } from './teacher.service';
 import { TeacherClassesService } from './teacher-classes.service';
 import { TeacherAssessmentsService } from './teacher-assessments.service';
@@ -10,7 +14,13 @@ import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [TeacherController],
+  controllers: [
+    TeacherController,
+    TeacherClassesController,
+    TeacherAssessmentsController,
+    TeacherGradesController,
+    TeacherAnalyticsController,
+  ],
   providers: [
     TeacherService,
     TeacherClassesService,

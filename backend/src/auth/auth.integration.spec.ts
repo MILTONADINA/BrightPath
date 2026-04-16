@@ -29,6 +29,10 @@ import * as jwt from 'jsonwebtoken';
 import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { AuthController } from './auth.controller';
+import { AuthDevController } from './auth-dev.controller';
+import { AuthIdentityController } from './auth-identity.controller';
+import { AuthUsernameController } from './auth-username.controller';
+import { AuthImpersonationController } from './auth-impersonation.controller';
 import { SupabaseStrategy } from './supabase.strategy';
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
@@ -79,7 +83,7 @@ async function buildApp(
         { name: 'long', ttl: 60000, limit: throttleLimits.long },
       ]),
     ],
-    controllers: [AuthController],
+    controllers: [AuthController, AuthDevController, AuthIdentityController, AuthUsernameController, AuthImpersonationController],
     providers: [
       SupabaseStrategy,
       SupabaseGuard,

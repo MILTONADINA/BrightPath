@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ActivitiesService } from './activities.service';
+import { ActivitiesCoreService } from './activities-core.service';
+import { ActivitiesParticipationService } from './activities-participation.service';
+import { ActivitiesSessionsService } from './activities-sessions.service';
+import { ActivitiesSportsService } from './activities-sports.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('ActivitiesService', () => {
@@ -68,6 +72,10 @@ describe('ActivitiesService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ActivitiesService,
+        ActivitiesCoreService,
+        ActivitiesParticipationService,
+        ActivitiesSessionsService,
+        ActivitiesSportsService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,

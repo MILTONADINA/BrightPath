@@ -1,5 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AdvancedAnalyticsService } from './advanced-analytics.service';
+import { AdvancedPerformanceService } from './advanced-performance.service';
+import { AdvancedEngagementService } from './advanced-engagement.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('AdvancedAnalyticsService', () => {
@@ -26,6 +28,8 @@ describe('AdvancedAnalyticsService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AdvancedAnalyticsService,
+        AdvancedPerformanceService,
+        AdvancedEngagementService,
         { provide: PrismaService, useValue: mockPrismaService },
       ],
     }).compile();
@@ -528,7 +532,7 @@ describe('AdvancedAnalyticsService', () => {
 
   describe('getPerformanceTrends - no tenant', () => {
     it('should return empty when user has no tenant', async () => {
-      service['prisma'].profiles = { findUnique: jest.fn().mockResolvedValue(null) };
+      mockPrismaService.profiles.findUnique.mockResolvedValue(null);
       const result = await service.getPerformanceTrends('bad-user');
       expect(result).toEqual([]);
     });

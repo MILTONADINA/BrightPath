@@ -1,6 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { SecurityService } from './security.service';
+import { SecuritySessionsService } from './security-sessions.service';
+import { SecurityMfaService } from './security-mfa.service';
+import { SecurityLockoutService } from './security-lockout.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('SecurityService', () => {
@@ -11,6 +14,9 @@ describe('SecurityService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SecurityService,
+        SecuritySessionsService,
+        SecurityMfaService,
+        SecurityLockoutService,
         {
           provide: PrismaService,
           useValue: {

@@ -1,0 +1,108 @@
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+
+@Injectable()
+export class SecuritySessionsService {
+  constructor(private prisma: PrismaService) {}
+
+  async executeFetchUserSessions(userId: string) {
+    return this.prisma.user_sessions.findMany({
+      where: { user_id: userId, is_active: true },
+      orderBy: { last_active_at: 'desc' },
+      take: 100,
+    });
+  }
+
+  async executeTerminateSession(sessionId: string, userId: string) {
+    if (!userId) throw new ForbiddenException('User context required');
+    const session = await this.prisma.user_sessions.findFirst({
+      where: { id: sessionId, user_id: userId },
+    });
+    if (!session) {
+      throw new NotFoundException('Session not found or does not belong to user');
+    }
+    return this.prisma.user_sessions.update({
+      where: { id: sessionId },
+      data: { is_active: false, ended_at: new Date() },
+    });
+  }
+
+  async executeTerminateAllOtherSessions(userId: string, currentSessionId: string) {
+    return this.prisma.user_sessions.updateMany({
+      where: { user_id: userId, id: { not: currentSessionId }, is_active: true },
+      data: { is_active: false, ended_at: new Date() },
+    });
+  }
+
+  async terminateAllSessions(userId: string) {
+    return this.prisma.user_sessions.updateMany({
+      where: { user_id: userId, is_active: true },
+      data: { is_active: false, ended_at: new Date() },
+    });
+  }
+
+  async fetchSecurityEvents(userId: string, limit = 50) {
+    return this.prisma.security_audit_events.findMany({
+      where: { user_id: userId },
+      orderBy: { created_at: 'desc' },
+      take: limit,
+    });
+  }
+
+  async logSecurityEvent(data: Prisma.security_audit_eventsUncheckedCreateInput) {
+    const result = await this.prisma.security_audit_events.create({ data });
+    return result;
+  }
+
+  async fetchAuditLogs(limit = 5) {
+    return this.prisma.security_audit_events.findMany({
+      orderBy: { created_at: 'desc' },
+      take: limit,
+      select: {
+        id: true,
+        event_type: true,
+        description: true,
+        severity: true,
+        created_at: true,
+        user_id: true,
+        ip_address: true,
+      },
+    });
+  }
+
+  async fetchLoginAttempts(userId: string, limit = 20) {
+    return this.prisma.login_attempts.findMany({
+      where: { user_id: userId },
+      orderBy: { created_at: 'desc' },
+      take: limit,
+    });
+  }
+
+  async logLoginAttempt(data: Prisma.login_attemptsCreateInput) {
+    return this.prisma.login_attempts.create({ data });
+  }
+
+  async fetchTrustedDevices(userId: string) {
+    return this.prisma.trusted_devices.findMany({
+      where: { user_id: userId },
+      orderBy: { last_used_at: 'desc' },
+      take: 100,
+    });
+  }
+
+  async addTrustedDevice(data: Prisma.trusted_devicesCreateInput) {
+    return this.prisma.trusted_devices.create({ data });
+  }
+
+  async removeTrustedDevice(deviceId: string, userId: string) {
+    if (!userId) throw new ForbiddenException('User context required');
+    const device = await this.prisma.trusted_devices.findFirst({
+      where: { id: deviceId, user_id: userId },
+    });
+    if (!device) {
+      throw new NotFoundException('Device not found or does not belong to user');
+    }
+    return this.prisma.trusted_devices.delete({ where: { id: deviceId } });
+  }
+}

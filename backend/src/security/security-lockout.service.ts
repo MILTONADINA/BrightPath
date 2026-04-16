@@ -1,0 +1,117 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_WINDOW_MINUTES = 15;
+const AUTO_UNLOCK_MINUTES = 30;
+
+@Injectable()
+export class SecurityLockoutService {
+  private readonly logger = new Logger(SecurityLockoutService.name);
+
+  constructor(private prisma: PrismaService) {}
+
+  /** Throws on DB error — caller is responsible for catching and logging */
+  async recordLoginAttempt(userId: string, ip: string, success: boolean): Promise<void> {
+    await this.prisma.login_attempts.create({
+      data: { user_id: userId, ip_address: ip, success },
+    });
+  }
+
+  /** Throws on unexpected error — caller is responsible for catching and logging */
+  async checkAndLockAccount(userId: string, ip: string): Promise<{ locked: boolean }> {
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { status: true, updated_at: true },
+    });
+
+    if (profile?.status === 'locked') {
+      if (profile.updated_at) {
+        const lockedAt = new Date(profile.updated_at);
+        const unlockAt = new Date(lockedAt.getTime() + AUTO_UNLOCK_MINUTES * 60 * 1000);
+        if (new Date() >= unlockAt) {
+          await this.prisma.profiles.update({
+            where: { id: userId },
+            data: { status: 'active', updated_at: new Date() },
+          });
+          this.logger.log(`Account auto-unlocked after ${AUTO_UNLOCK_MINUTES}min: userId=${userId}`);
+          return { locked: false };
+        }
+      }
+      return { locked: true };
+    }
+
+    const windowStart = new Date(Date.now() - LOCKOUT_WINDOW_MINUTES * 60 * 1000);
+    const failedAttempts = await this.prisma.login_attempts.count({
+      where: { user_id: userId, success: false, created_at: { gte: windowStart } },
+    });
+
+    if (failedAttempts >= MAX_FAILED_ATTEMPTS) {
+      await this.prisma.profiles.update({
+        where: { id: userId },
+        data: { status: 'locked', updated_at: new Date() },
+      });
+
+      const lockedProfile = await this.prisma.profiles.findUnique({
+        where: { id: userId },
+        select: { tenant_id: true },
+      });
+      await this.logSecurityEvent({
+        tenant_id: lockedProfile?.tenant_id || '00000000-0000-0000-0000-000000000000',
+        user_id: userId,
+        event_type: 'account_locked',
+        description: `Account locked after ${failedAttempts} failed login attempts from IP ${ip}`,
+        severity: 'high',
+        ip_address: ip,
+      });
+
+      await this.terminateAllSessions(userId);
+
+      this.logger.warn(`Account locked: userId=${userId}, failedAttempts=${failedAttempts}, ip=${ip}`);
+      return { locked: true };
+    }
+
+    return { locked: false };
+  }
+
+  /** Throws on unexpected error — caller is responsible for catching and logging */
+  async adminUnlockAccount(userId: string, adminId: string): Promise<{ success: boolean }> {
+    await this.prisma.profiles.update({
+      where: { id: userId },
+      data: { status: 'active', updated_at: new Date() },
+    });
+
+    const unlockProfile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    await this.logSecurityEvent({
+      tenant_id: unlockProfile?.tenant_id || '00000000-0000-0000-0000-000000000000',
+      user_id: userId,
+      event_type: 'account_unlocked',
+      description: `Account manually unlocked by admin ${adminId}`,
+      severity: 'medium',
+    });
+
+    this.logger.log(`Account manually unlocked: userId=${userId}, by admin=${adminId}`);
+    return { success: true };
+  }
+
+  private async terminateAllSessions(userId: string) {
+    return this.prisma.user_sessions.updateMany({
+      where: { user_id: userId, is_active: true },
+      data: { is_active: false, ended_at: new Date() },
+    });
+  }
+
+  private async logSecurityEvent(data: Prisma.security_audit_eventsUncheckedCreateInput) {
+    const result = await this.prisma.security_audit_events.create({ data });
+    if (data.severity === 'high' || data.severity === 'critical') {
+      this.logger.error(
+        `[SECURITY ALERT] ${data.event_type}: ${data.description || 'No description'} | user=${data.user_id || 'unknown'} tenant=${data.tenant_id || 'unknown'} ip=${data.ip_address || 'unknown'}`,
+      );
+    }
+    return result;
+  }
+}

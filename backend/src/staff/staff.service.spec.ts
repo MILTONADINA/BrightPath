@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { StaffService } from './staff.service';
 import { StaffCoreService } from './staff-core.service';
+import { StaffCoreCrudService } from './staff-core-crud.service';
 import { StaffAssignmentsService } from './staff-assignments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -48,6 +49,7 @@ describe('StaffService', () => {
       providers: [
         StaffService,
         StaffCoreService,
+        StaffCoreCrudService,
         StaffAssignmentsService,
         {
           provide: PrismaService,

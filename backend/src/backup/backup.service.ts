@@ -1,6 +1,6 @@
-import { Injectable, Logger, BadRequestException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { BackupRestoreService } from './backup-restore.service';
 
 export interface BackupStatus {
   lastBackupAt: string | null;
@@ -24,10 +24,13 @@ export interface BackupExportResult {
 export class BackupService {
   private readonly logger = new Logger(BackupService.name);
 
-  // Track last backup time per tenant in memory (production would use DB)
+  /** Track last backup time per tenant in memory (production would use DB) */
   private lastBackupTimes = new Map<string, Date>();
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly restoreService: BackupRestoreService,
+  ) {}
 
   /**
    * Get backup status for a tenant — last backup time and estimated size.
@@ -35,7 +38,6 @@ export class BackupService {
   async getStatus(tenantId: string): Promise<BackupStatus> {
     const tables = this.getExportableTables();
 
-    // Estimate size by counting records across key tables
     const [studentCount, staffCount, invoiceCount, gradeCount] = await Promise.all([
       this.prisma.students.count({ where: { tenant_id: tenantId } }),
       this.prisma.staff.count({ where: { tenant_id: tenantId } }),
@@ -44,7 +46,6 @@ export class BackupService {
     ]);
 
     const totalRecords = studentCount + staffCount + invoiceCount + gradeCount;
-    // Rough estimate: ~1KB per record average
     const estimatedBytes = totalRecords * 1024;
     const estimatedSize = this.formatBytes(estimatedBytes);
 
@@ -60,113 +61,54 @@ export class BackupService {
 
   /**
    * Export all tenant data as JSON.
-   * Each table is exported as an array of records, scoped by tenant_id.
    */
   async exportData(tenantId: string): Promise<BackupExportResult> {
     this.logger.log(`Starting data export for tenant ${tenantId}`);
 
     const tables: Record<string, unknown[]> = {};
     let totalRecords = 0;
-
-    // Export each table scoped by tenant_id, with bounded limits
     const maxPerTable = 10000;
 
-    // Students
-    tables.students = await this.prisma.students.findMany({
-      where: { tenant_id: tenantId },
-      take: maxPerTable,
-    });
+    tables.students = await this.prisma.students.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
     totalRecords += tables.students.length;
 
-    // Staff
-    tables.staff = await this.prisma.staff.findMany({
-      where: { tenant_id: tenantId },
-      take: maxPerTable,
-    });
+    tables.staff = await this.prisma.staff.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
     totalRecords += tables.staff.length;
 
-    // Departments
-    tables.departments = await this.prisma.departments.findMany({
-      where: { tenant_id: tenantId },
-      take: maxPerTable,
-    });
+    tables.departments = await this.prisma.departments.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
     totalRecords += tables.departments.length;
 
-    // Class sections
-    tables.class_sections = await this.prisma.class_sections.findMany({
-      where: { tenant_id: tenantId },
-      take: maxPerTable,
-    });
+    tables.class_sections = await this.prisma.class_sections.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
     totalRecords += tables.class_sections.length;
 
-    // Subjects
-    tables.subjects = await this.prisma.subjects.findMany({
-      where: { tenant_id: tenantId },
-      take: maxPerTable,
-    });
+    tables.subjects = await this.prisma.subjects.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
     totalRecords += tables.subjects.length;
 
-    // Grades
-    tables.grades = await this.prisma.grades.findMany({
-      where: { tenant_id: tenantId },
-      take: maxPerTable,
-    });
+    tables.grades = await this.prisma.grades.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
     totalRecords += tables.grades.length;
 
-    // Assessments
-    tables.assessments = await this.prisma.assessments.findMany({
-      where: { tenant_id: tenantId },
-      take: maxPerTable,
-    });
+    tables.assessments = await this.prisma.assessments.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
     totalRecords += tables.assessments.length;
 
-    // Invoices
-    tables.invoices = await this.prisma.invoices.findMany({
-      where: { tenant_id: tenantId },
-      take: maxPerTable,
-    });
+    tables.invoices = await this.prisma.invoices.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
     totalRecords += tables.invoices.length;
 
-    // Payments
-    tables.payments = await this.prisma.payments.findMany({
-      where: { tenant_id: tenantId },
-      take: maxPerTable,
-    });
+    tables.payments = await this.prisma.payments.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
     totalRecords += tables.payments.length;
 
-    // Attendance sessions
-    tables.attendance = await this.prisma.attendance.findMany({
-      where: { tenant_id: tenantId },
-      take: maxPerTable,
-    });
+    tables.attendance = await this.prisma.attendance.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
     totalRecords += tables.attendance.length;
 
-    // Timetables
-    tables.timetables = await this.prisma.timetables.findMany({
-      where: { tenant_id: tenantId },
-      take: maxPerTable,
-    });
+    tables.timetables = await this.prisma.timetables.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
     totalRecords += tables.timetables.length;
 
-    // Timetable entries
-    tables.timetable_entries = await this.prisma.timetable_entries.findMany({
-      where: { tenant_id: tenantId },
-      take: maxPerTable,
-    });
+    tables.timetable_entries = await this.prisma.timetable_entries.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
     totalRecords += tables.timetable_entries.length;
 
-    // Terms
-    tables.terms = await this.prisma.terms.findMany({
-      where: { tenant_id: tenantId },
-      take: maxPerTable,
-    });
+    tables.terms = await this.prisma.terms.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
     totalRecords += tables.terms.length;
 
-    // Academic years
-    tables.academic_years = await this.prisma.academic_years.findMany({
-      where: { tenant_id: tenantId },
-      take: maxPerTable,
-    });
+    tables.academic_years = await this.prisma.academic_years.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
     totalRecords += tables.academic_years.length;
 
     const exportedAt = new Date();
@@ -188,105 +130,20 @@ export class BackupService {
     };
   }
 
-  /**
-   * Validate and restore tenant data from a JSON backup.
-   * This is a destructive operation — it replaces existing data.
-   */
-  async restoreData(
-    tenantId: string,
-    backup: BackupExportResult,
-  ): Promise<{ success: boolean; restoredTables: string[]; totalRecords: number }> {
-    // Validate backup format
-    if (!backup.metadata || !backup.tables) {
-      throw new BadRequestException('Invalid backup format: missing metadata or tables');
-    }
-
-    if (!backup.metadata.version) {
-      throw new BadRequestException('Invalid backup format: missing version');
-    }
-
-    // Validate that the backup belongs to this tenant (or allow admin override)
-    if (backup.tenantId && backup.tenantId !== tenantId) {
-      throw new BadRequestException(
-        'Backup tenant ID does not match the current tenant. Cross-tenant restore is not allowed.',
-      );
-    }
-
-    this.logger.warn(
-      `Starting data restore for tenant ${tenantId} from backup dated ${backup.exportedAt}`,
-    );
-
-    const restoredTables: string[] = [];
-    let totalRecords = 0;
-
-    // Restore each table in a transaction
-    await this.prisma.$transaction(async (tx) => {
-      // Restore in dependency order — parent tables first
-
-      if (backup.tables.departments && Array.isArray(backup.tables.departments)) {
-        await tx.departments.deleteMany({ where: { tenant_id: tenantId } });
-        await tx.departments.createMany({
-          data: (backup.tables.departments as Record<string, unknown>[]).map((r) => ({ ...r, tenant_id: tenantId }) as unknown as Prisma.departmentsCreateManyInput),
-        });
-        restoredTables.push('departments');
-        totalRecords += backup.tables.departments.length;
-      }
-
-      if (backup.tables.academic_years && Array.isArray(backup.tables.academic_years)) {
-        await tx.academic_years.deleteMany({ where: { tenant_id: tenantId } });
-        await tx.academic_years.createMany({
-          data: (backup.tables.academic_years as Record<string, unknown>[]).map((r) => ({ ...r, tenant_id: tenantId }) as unknown as Prisma.academic_yearsCreateManyInput),
-        });
-        restoredTables.push('academic_years');
-        totalRecords += backup.tables.academic_years.length;
-      }
-
-      if (backup.tables.terms && Array.isArray(backup.tables.terms)) {
-        await tx.terms.deleteMany({ where: { tenant_id: tenantId } });
-        await tx.terms.createMany({
-          data: (backup.tables.terms as Record<string, unknown>[]).map((r) => ({ ...r, tenant_id: tenantId }) as unknown as Prisma.termsCreateManyInput),
-        });
-        restoredTables.push('terms');
-        totalRecords += backup.tables.terms.length;
-      }
-
-      if (backup.tables.subjects && Array.isArray(backup.tables.subjects)) {
-        await tx.subjects.deleteMany({ where: { tenant_id: tenantId } });
-        await tx.subjects.createMany({
-          data: (backup.tables.subjects as Record<string, unknown>[]).map((r) => ({ ...r, tenant_id: tenantId }) as unknown as Prisma.subjectsCreateManyInput),
-        });
-        restoredTables.push('subjects');
-        totalRecords += backup.tables.subjects.length;
-      }
-    });
-
-    this.logger.log(
-      `Restore complete for tenant ${tenantId}: ${totalRecords} records across ${restoredTables.length} tables`,
-    );
-
-    return { success: true, restoredTables, totalRecords };
+  /** Delegate restore to BackupRestoreService */
+  restoreData(tenantId: string, backup: BackupExportResult) {
+    return this.restoreService.restoreData(tenantId, backup);
   }
 
-  private getExportableTables(): string[] {
+  getExportableTables(): string[] {
     return [
-      'students',
-      'staff',
-      'departments',
-      'class_sections',
-      'subjects',
-      'grades',
-      'assessments',
-      'invoices',
-      'payments',
-      'attendance',
-      'timetables',
-      'timetable_entries',
-      'terms',
-      'academic_years',
+      'students', 'staff', 'departments', 'class_sections', 'subjects',
+      'grades', 'assessments', 'invoices', 'payments', 'attendance',
+      'timetables', 'timetable_entries', 'terms', 'academic_years',
     ];
   }
 
-  private formatBytes(bytes: number): string {
+  formatBytes(bytes: number): string {
     if (bytes === 0) return '0 B';
     const k = 1024;
     const sizes = ['B', 'KB', 'MB', 'GB'];

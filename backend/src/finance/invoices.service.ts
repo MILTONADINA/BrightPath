@@ -13,10 +13,16 @@ export interface InvoiceItemDto {
 }
 
 import { CreateInvoiceWithItemsDto } from './dto/create-invoice.dto';
+import { InvoicesQueryService } from './invoices-query.service';
+import { InvoicesAnalyticsService } from './invoices-analytics.service';
 
 @Injectable()
 export class InvoicesService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private queryService: InvoicesQueryService,
+    private analyticsService: InvoicesAnalyticsService,
+  ) {}
 
   async create(userId: string, data: CreateInvoiceWithItemsDto) {
     const user = await this.prisma.profiles.findUnique({
@@ -59,68 +65,6 @@ export class InvoicesService {
     });
   }
 
-  async findAll(userId: string, studentId?: string, status?: string) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-
-    if (!user?.tenant_id) {
-      return [];
-    }
-
-    const where: Prisma.invoicesWhereInput = {
-      tenant_id: user.tenant_id,
-      deleted_at: null,
-    };
-    if (studentId) where.student_id = studentId;
-    if (status) where.status = status;
-
-    return this.prisma.invoices.findMany({
-      where,
-      take: 100,
-      include: {
-        students: {
-          select: {
-            id: true,
-            first_name: true,
-            last_name: true,
-            admission_number: true,
-          },
-        },
-        invoiceItems: true,
-      },
-      orderBy: { issue_date: 'desc' },
-    });
-  }
-
-  async findOne(userId: string, id: string) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-
-    if (!user?.tenant_id) {
-      return null;
-    }
-
-    return this.prisma.invoices.findUnique({
-      where: { id, tenant_id: user.tenant_id, deleted_at: null },
-      include: {
-        students: {
-          select: {
-            id: true,
-            first_name: true,
-            last_name: true,
-            admission_number: true,
-          },
-        },
-        invoiceItems: true,
-        payments: true,
-      },
-    });
-  }
-
   async update(
     userId: string,
     id: string,
@@ -142,156 +86,29 @@ export class InvoicesService {
     });
   }
 
-  async findRecent(userId: string, limit: number) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user?.tenant_id) return [];
+  // ── Delegated to InvoicesQueryService ──
 
-    return this.prisma.invoices.findMany({
-      where: { tenant_id: user.tenant_id, deleted_at: null },
-      take: limit,
-      orderBy: { created_at: 'desc' },
-      include: {
-        students: {
-          select: { first_name: true, last_name: true, admission_number: true },
-        },
-      },
-    });
+  findAll(userId: string, studentId?: string, status?: string) {
+    return this.queryService.findAll(userId, studentId, status);
   }
 
-  async findUnpaid(userId: string) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user?.tenant_id) return [];
-
-    return this.prisma.invoices.findMany({
-      where: {
-        tenant_id: user.tenant_id,
-        deleted_at: null,
-        status: { in: ['pending', 'partial', 'overdue'] },
-      },
-      take: 100,
-      include: {
-        students: {
-          select: { first_name: true, last_name: true, admission_number: true },
-        },
-      },
-      orderBy: { due_date: 'asc' },
-    });
+  findOne(userId: string, id: string) {
+    return this.queryService.findOne(userId, id);
   }
 
-  async getStats(userId: string) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-
-    if (!user?.tenant_id) {
-      return {
-        totalInvoiced: 0,
-        totalCollected: 0,
-        totalPending: 0,
-        totalInvoices: 0,
-        paidCount: 0,
-        pendingCount: 0,
-        overdueCount: 0,
-      };
-    }
-
-    const aggregations = await this.prisma.invoices.aggregate({
-      where: { tenant_id: user.tenant_id, deleted_at: null },
-      _sum: {
-        total_amount: true,
-        amount_paid: true,
-      },
-      _count: {
-        id: true,
-      },
-    });
-
-    const paidCount = await this.prisma.invoices.count({
-      where: { tenant_id: user.tenant_id, deleted_at: null, status: 'paid' },
-    });
-
-    const pendingCount = await this.prisma.invoices.count({
-      where: {
-        tenant_id: user.tenant_id,
-        status: { in: ['pending', 'draft'] },
-      },
-    });
-
-    const overdueCount = await this.prisma.invoices.count({
-      where: { tenant_id: user.tenant_id, status: 'overdue' },
-    });
-
-    const totalInvoiced = Number(aggregations._sum.total_amount) || 0;
-    const totalCollected = Number(aggregations._sum.amount_paid) || 0;
-
-    return {
-      totalInvoiced,
-      totalCollected,
-      totalPending: totalInvoiced - totalCollected,
-      totalInvoices: aggregations._count.id || 0,
-      paidCount,
-      pendingCount,
-      overdueCount,
-    };
+  findRecent(userId: string, limit: number) {
+    return this.queryService.findRecent(userId, limit);
   }
 
-  async getCollectionByGrade(userId: string) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user?.tenant_id) return [];
+  findUnpaid(userId: string) {
+    return this.queryService.findUnpaid(userId);
+  }
 
-    const invoices = await this.prisma.invoices.findMany({
-      where: {
-        tenant_id: user.tenant_id,
-        status: { in: ['paid', 'partial'] },
-      },
-      take: 100,
-      include: {
-        students: {
-          select: {
-            student_enrollments: {
-              where: { status: 'enrolled' },
-              take: 1,
-              orderBy: { enrollment_date: 'desc' },
-              select: { grade_level_id: true },
-            },
-          },
-        },
-      },
-    });
+  getStats(userId: string) {
+    return this.queryService.getStats(userId);
+  }
 
-    // We need grade names. Fetch all grade levels for tenant to map IDs.
-    const grades = await this.prisma.grade_levels.findMany({
-      where: { tenant_id: user.tenant_id },
-      select: { id: true, name: true },
-      take: 200,
-    });
-    const gradeMap = new Map(grades.map((g) => [g.id, g.name]));
-
-    const byGrade: Record<string, number> = {};
-    for (const inv of invoices) {
-      const enroll = inv.students?.student_enrollments?.[0];
-      const gradeId = enroll?.grade_level_id;
-      const gradeName = gradeId
-        ? gradeMap.get(gradeId) || 'Unknown'
-        : 'Unknown';
-
-      byGrade[gradeName] =
-        (byGrade[gradeName] || 0) + Number(inv.amount_paid || 0);
-    }
-
-    return Object.entries(byGrade).map(([grade, amount]) => ({
-      grade,
-      amount,
-    }));
+  getCollectionByGrade(userId: string) {
+    return this.analyticsService.getCollectionByGrade(userId);
   }
 }

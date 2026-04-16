@@ -3,6 +3,8 @@ import { TeacherController } from './teacher.controller';
 import { TeacherService } from './teacher.service';
 import { TeacherClassesService } from './teacher-classes.service';
 import { TeacherAssessmentsService } from './teacher-assessments.service';
+import { TeacherGradesService } from './teacher-grades.service';
+import { TeacherStudentsService } from './teacher-students.service';
 import { TeacherParentsService } from './teacher-parents.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
@@ -13,6 +15,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     TeacherService,
     TeacherClassesService,
     TeacherAssessmentsService,
+    TeacherGradesService,
+    TeacherStudentsService,
     TeacherParentsService,
   ],
 })

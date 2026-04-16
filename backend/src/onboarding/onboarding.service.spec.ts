@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { OnboardingService } from './onboarding.service';
+import { OnboardingOtpService } from './onboarding-otp.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
 import { ConfigService } from '@nestjs/config';
@@ -42,6 +43,7 @@ describe('OnboardingService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         OnboardingService,
+        OnboardingOtpService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { FilesController } from './files.controller';
 import { FilesService } from './files.service';
+import { FilesStorageService } from './files-storage.service';
 
 /**
  * Files Module
@@ -12,7 +13,7 @@ import { FilesService } from './files.service';
  */
 @Module({
   controllers: [FilesController],
-  providers: [FilesService],
+  providers: [FilesService, FilesStorageService],
   exports: [FilesService],
 })
 export class FilesModule {}

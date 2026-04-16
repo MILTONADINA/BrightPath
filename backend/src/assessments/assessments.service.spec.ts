@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { AssessmentsService } from './assessments.service';
+import { AssessmentsGradesService } from './assessments-grades.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('AssessmentsService', () => {
@@ -24,7 +25,7 @@ describe('AssessmentsService', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [AssessmentsService, { provide: PrismaService, useValue: mockPrisma }],
+      providers: [AssessmentsService, AssessmentsGradesService, { provide: PrismaService, useValue: mockPrisma }],
     }).compile();
     service = module.get<AssessmentsService>(AssessmentsService);
     jest.clearAllMocks();

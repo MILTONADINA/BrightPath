@@ -9,6 +9,7 @@ import { AdvancedAnalyticsService } from './advanced-analytics.service';
 import { AdvancedPerformanceService } from './advanced-performance.service';
 import { AdvancedEngagementService } from './advanced-engagement.service';
 import { InsightsService } from './insights.service';
+import { InsightsGeminiService } from './insights-gemini.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -23,6 +24,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     AdvancedPerformanceService,
     AdvancedEngagementService,
     InsightsService,
+    InsightsGeminiService,
   ],
 })
 export class AnalyticsModule {}

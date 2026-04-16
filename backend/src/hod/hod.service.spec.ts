@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { HodService } from './hod.service';
+import { HodGradesService } from './hod-grades.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('HodService', () => {
@@ -39,6 +40,7 @@ describe('HodService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         HodService,
+        HodGradesService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,

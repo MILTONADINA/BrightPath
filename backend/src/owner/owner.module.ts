@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { OwnerController } from './owner.controller';
+import { OwnerAnalyticsController } from './owner-analytics.controller';
+import { OwnerSchoolsController } from './owner-schools.controller';
 import { OwnerService } from './owner.service';
 import { OwnerSchoolsService } from './owner-schools.service';
 import { OwnerAnalyticsService } from './owner-analytics.service';
@@ -8,7 +10,7 @@ import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [OwnerController],
+  controllers: [OwnerController, OwnerAnalyticsController, OwnerSchoolsController],
   providers: [OwnerService, OwnerSchoolsService, OwnerAnalyticsService, OwnerDashboardService],
   exports: [OwnerService],
 })

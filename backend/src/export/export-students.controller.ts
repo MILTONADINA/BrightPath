@@ -1,0 +1,102 @@
+import { Controller, Get, Res, Param, UseGuards, Req } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { Response } from 'express';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { DataExportService } from './export.service';
+import { SupabaseService } from '../supabase/supabase.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+
+function asString(value: unknown, fallback = ''): string {
+  if (value === null || value === undefined) return fallback;
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean')
+    return String(value);
+  return fallback;
+}
+
+@ApiTags('Export')
+@ApiBearerAuth('supabase-jwt')
+@Controller('export')
+@UseGuards(SupabaseGuard, RolesGuard)
+@Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+export class ExportStudentsController {
+  constructor(
+    private readonly exportService: DataExportService,
+    private readonly supabase: SupabaseService,
+  ) {}
+
+  @Get('students/:format')
+  @ApiOperation({ summary: 'Export students in CSV, Excel, or PDF format' })
+  async exportStudents(
+    @Param('format') format: 'csv' | 'excel' | 'pdf',
+    @Req() req: AuthenticatedRequest,
+    @Res() res: Response,
+  ) {
+    const tenantId = req.user.tenant_id || '';
+    const { data: students, error } = await this.supabase
+      .getClient()
+      .from('students')
+      .select(
+        `
+        *,
+        profiles:profiles!students_profile_id_fkey(full_name),
+        student_enrollments(
+          id,
+          status,
+          enrollment_date,
+          class_sections:class_sections!student_enrollments_class_section_id_fkey(name),
+          grade_levels:grade_levels!student_enrollments_grade_level_id_fkey(name)
+        )
+      `,
+      )
+      .eq('tenant_id', tenantId)
+      .is('deleted_at', null);
+
+    if (error) {
+      res.status(500).json({ error: error.message });
+      return;
+    }
+
+    const flattenedStudents = (students || []).map(
+      (s: Record<string, unknown>) => {
+        const enrollments = s.student_enrollments as
+          | Array<Record<string, unknown>>
+          | undefined;
+        const enrollment = enrollments?.find(
+          (e: Record<string, unknown>) => e.status === 'enrolled',
+        );
+        const profiles = s.profiles as Record<string, unknown> | undefined;
+        const gradeLevels = enrollment?.grade_levels as
+          | Record<string, unknown>
+          | undefined;
+        return {
+          admission_number: s.admission_number,
+          first_name:
+            asString(s.first_name) ||
+            asString(profiles?.full_name).split(' ')[0] ||
+            '',
+          last_name:
+            asString(s.last_name) ||
+            asString(profiles?.full_name).split(' ').slice(1).join(' ') ||
+            '',
+          grade_level: asString(gradeLevels?.name, 'N/A'),
+          current_status: s.current_status,
+          enrollment_date: enrollment?.enrollment_date || null,
+        };
+      },
+    );
+
+    const { data, mimeType, extension } =
+      await this.exportService.exportStudents(flattenedStudents, format);
+
+    res.setHeader('Content-Type', mimeType);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename=students-${Date.now()}.${extension}`,
+    );
+
+    res.send(data);
+  }
+}

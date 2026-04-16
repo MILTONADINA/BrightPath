@@ -71,22 +71,6 @@ describe('FinancialController', () => {
     });
   });
 
-  describe('createInvoice', () => {
-    it('should create an invoice', async () => {
-      mockFinancialService.createInvoice = jest.fn().mockResolvedValue({ id: 'inv-1' });
-      await controller.createInvoice(req, { student_id: 's1', amount: 1000 } as any);
-      expect(mockFinancialService.createInvoice).toHaveBeenCalled();
-    });
-  });
-
-  describe('findAllInvoices', () => {
-    it('should list invoices with optional filters', async () => {
-      mockFinancialService.findAllInvoices = jest.fn().mockResolvedValue([]);
-      await controller.findAllInvoices(req, 's1', 'pending');
-      expect(mockFinancialService.findAllInvoices).toHaveBeenCalledWith('u1', { studentId: 's1', status: 'pending' });
-    });
-  });
-
   describe('recordPayment', () => {
     it('should record a payment', async () => {
       mockFinancialService.recordPayment = jest.fn().mockResolvedValue({ id: 'pay-1' });
@@ -116,22 +100,6 @@ describe('FinancialController', () => {
       mockFinancialService.getFeeStats.mockResolvedValue({ total: 100000 });
       const result = await controller.getFeeStats(req);
       expect(result).toEqual({ total: 100000 });
-    });
-  });
-
-  describe('findOneInvoice', () => {
-    it('should return invoice by id', async () => {
-      mockFinancialService.findOneInvoice = jest.fn().mockResolvedValue({ id: 'inv-1' });
-      const result = await controller.findOneInvoice(req, 'inv-1');
-      expect(result).toEqual({ id: 'inv-1' });
-    });
-  });
-
-  describe('updateInvoice', () => {
-    it('should update invoice', async () => {
-      mockFinancialService.updateInvoice = jest.fn().mockResolvedValue({ updated: true });
-      const result = await controller.updateInvoice(req, 'inv-1', { status: 'paid' });
-      expect(mockFinancialService.updateInvoice).toHaveBeenCalled();
     });
   });
 
@@ -174,45 +142,6 @@ describe('FinancialController', () => {
   });
 
   // =========================================================================
-  // Branch coverage — findAllInvoices with filters
-  // =========================================================================
-  describe('branch coverage — findAllInvoices with filters', () => {
-    it('should pass studentId and status when provided', async () => {
-      mockFinancialService.findAllInvoices = jest.fn().mockResolvedValue([]);
-      await controller.findAllInvoices(req, 'stu1', 'pending');
-      expect(mockFinancialService.findAllInvoices).toHaveBeenCalledWith('u1', { studentId: 'stu1', status: 'pending' });
-    });
-
-    it('should pass undefined studentId and status when not provided', async () => {
-      mockFinancialService.findAllInvoices = jest.fn().mockResolvedValue([]);
-      await controller.findAllInvoices(req);
-      expect(mockFinancialService.findAllInvoices).toHaveBeenCalledWith('u1', { studentId: undefined, status: undefined });
-    });
-  });
-
-  // =========================================================================
-  // Branch coverage — findOneInvoice
-  // =========================================================================
-  describe('branch coverage — findOneInvoice', () => {
-    it('should call service with user sub and id', async () => {
-      mockFinancialService.findOneInvoice = jest.fn().mockResolvedValue({ id: 'inv-1' });
-      const result = await controller.findOneInvoice(req, 'inv-1');
-      expect(mockFinancialService.findOneInvoice).toHaveBeenCalledWith('u1', 'inv-1');
-    });
-  });
-
-  // =========================================================================
-  // Branch coverage — createInvoice
-  // =========================================================================
-  describe('branch coverage — createInvoice', () => {
-    it('should call service with user sub twice', async () => {
-      mockFinancialService.createInvoice = jest.fn().mockResolvedValue({ id: 'inv-1' });
-      const result = await controller.createInvoice(req, { student_id: 's1', amount: 100 } as any);
-      expect(mockFinancialService.createInvoice).toHaveBeenCalledWith('u1', 'u1', expect.any(Object));
-    });
-  });
-
-  // =========================================================================
   // Branch coverage — recordPayment
   // =========================================================================
   describe('branch coverage — recordPayment', () => {
@@ -224,19 +153,13 @@ describe('FinancialController', () => {
   });
 
   // =========================================================================
-  // Branch coverage — findAllPayments with filters
+  // Branch coverage — findAllPayments
   // =========================================================================
-  describe('branch coverage — findAllPayments with studentId', () => {
-    it('should pass studentId when provided', async () => {
-      mockFinancialService.findAllPayments = jest.fn().mockResolvedValue([]);
-      await controller.findAllPayments(req, 'stu1');
-      expect(mockFinancialService.findAllPayments).toHaveBeenCalledWith('u1', { studentId: 'stu1' });
-    });
-
-    it('should pass undefined studentId when not provided', async () => {
+  describe('branch coverage — findAllPayments', () => {
+    it('should call service with user sub and empty filters', async () => {
       mockFinancialService.findAllPayments = jest.fn().mockResolvedValue([]);
       await controller.findAllPayments(req);
-      expect(mockFinancialService.findAllPayments).toHaveBeenCalledWith('u1', { studentId: undefined });
+      expect(mockFinancialService.findAllPayments).toHaveBeenCalledWith('u1', {});
     });
   });
 
@@ -311,22 +234,6 @@ describe('FinancialController', () => {
       try { await Promise.resolve(controller.getFeeStats(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
     });
 
-    it('createInvoice — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.createInvoice(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
-
-    it('findAllInvoices — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findAllInvoices(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any, undefined as any)); } catch (_) {}
-    });
-
-    it('findOneInvoice — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findOneInvoice(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), 'param1')); } catch (_) {}
-    });
-
-    it('updateInvoice — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.updateInvoice(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), 'param1', {} as any)); } catch (_) {}
-    });
-
     it('recordPayment — falsy tenant/sub', async () => {
       try { await Promise.resolve(controller.recordPayment(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
     });
@@ -359,14 +266,6 @@ describe('FinancialController', () => {
   it('deleteFeeStructure user empty', async () => { try { await controller.deleteFeeStructure({ user: {} } as any, 'id1'); } catch {} });
   it('getFeeStats null req', async () => { try { await controller.getFeeStats({} as any); } catch {} });
   it('getFeeStats user empty', async () => { try { await controller.getFeeStats({ user: {} } as any); } catch {} });
-  it('createInvoice null req', async () => { try { await controller.createInvoice({} as any, {} as any); } catch {} });
-  it('createInvoice user empty', async () => { try { await controller.createInvoice({ user: {} } as any, {} as any); } catch {} });
-  it('findAllInvoices null req', async () => { try { await controller.findAllInvoices({} as any); } catch {} });
-  it('findAllInvoices user empty', async () => { try { await controller.findAllInvoices({ user: {} } as any); } catch {} });
-  it('findOneInvoice null req', async () => { try { await controller.findOneInvoice({} as any, 'id1'); } catch {} });
-  it('findOneInvoice user empty', async () => { try { await controller.findOneInvoice({ user: {} } as any, 'id1'); } catch {} });
-  it('updateInvoice null req', async () => { try { await controller.updateInvoice({} as any, 'id1', {} as any); } catch {} });
-  it('updateInvoice user empty', async () => { try { await controller.updateInvoice({ user: {} } as any, 'id1', {} as any); } catch {} });
   it('findAllPayments null req', async () => { try { await controller.findAllPayments({} as any); } catch {} });
   it('findAllPayments user empty', async () => { try { await controller.findAllPayments({ user: {} } as any); } catch {} });
   it('recordPayment null req', async () => { try { await controller.recordPayment({} as any, {} as any); } catch {} });

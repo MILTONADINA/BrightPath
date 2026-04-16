@@ -21,7 +21,6 @@ import { Request } from 'express';
 import { GuardiansService } from './guardians.service';
 import { CreateGuardianDto } from './dto/create-guardian.dto';
 import { UpdateGuardianDto } from './dto/update-guardian.dto';
-import { LinkGuardianToStudentDto } from './dto/link-guardian.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -118,59 +117,5 @@ export class GuardiansController {
   remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.guardiansService.remove(id, tenantId);
-  }
-
-  @Post('link')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Link a guardian to a student' })
-  @ApiResponse({ status: 201, description: 'Guardian linked to student successfully' })
-  @ApiResponse({ status: 400, description: 'Invalid input data' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  linkToStudent(
-    @Body() linkDto: LinkGuardianToStudentDto,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id;
-    if (tenantId) linkDto.tenant_id = tenantId;
-    return this.guardiansService.linkToStudent(linkDto);
-  }
-
-  @Delete('link/:studentId/:guardianId')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Unlink a guardian from a student' })
-  @ApiResponse({ status: 200, description: 'Guardian unlinked from student' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Link not found' })
-  unlinkFromStudent(
-    @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Param('guardianId', ParseUUIDPipe) guardianId: string,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.guardiansService.unlinkFromStudent(
-      studentId,
-      guardianId,
-      tenantId,
-    );
-  }
-
-  @Patch('link/:linkId')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Update a guardian-student link' })
-  @ApiResponse({ status: 200, description: 'Guardian-student link updated' })
-  @ApiResponse({ status: 400, description: 'Invalid input data' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Link not found' })
-  updateLink(
-    @Param('linkId', ParseUUIDPipe) linkId: string,
-    @Body() updateData: Partial<LinkGuardianToStudentDto>,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.guardiansService.updateStudentGuardianLink(
-      linkId,
-      tenantId,
-      updateData,
-    );
   }
 }

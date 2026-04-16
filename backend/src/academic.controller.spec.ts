@@ -3,6 +3,7 @@ import { AcademicController } from './academic.controller';
 import { AcademicTermsController } from './academic-terms.controller';
 import { AcademicGradeLevelsController } from './academic-grade-levels.controller';
 import { AcademicProgramsCoursesController } from './academic-programs-courses.controller';
+import { AcademicCoursesController } from './academic-courses.controller';
 import { AcademicYearsService } from './academic/academic-years.service';
 import { TermsService } from './academic/terms.service';
 import { GradeLevelsService } from './academic/grade-levels.service';
@@ -13,7 +14,7 @@ import { RolesGuard } from './auth/roles.guard';
 
 describe('AcademicController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
-  let controller: AcademicController & AcademicTermsController & AcademicGradeLevelsController & AcademicProgramsCoursesController;
+  let controller: AcademicController & AcademicTermsController & AcademicGradeLevelsController & AcademicProgramsCoursesController & AcademicCoursesController;
 
   const mockYearsService = {
     create: jest.fn(),
@@ -57,7 +58,7 @@ describe('AcademicController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [AcademicController, AcademicTermsController, AcademicGradeLevelsController, AcademicProgramsCoursesController],
+      controllers: [AcademicController, AcademicTermsController, AcademicGradeLevelsController, AcademicProgramsCoursesController, AcademicCoursesController],
       providers: [
         { provide: AcademicYearsService, useValue: mockYearsService },
         { provide: TermsService, useValue: mockTermsService },
@@ -76,9 +77,10 @@ describe('AcademicController', () => {
     const terms = module.get<AcademicTermsController>(AcademicTermsController);
     const gradeLevels = module.get<AcademicGradeLevelsController>(AcademicGradeLevelsController);
     const programsCourses = module.get<AcademicProgramsCoursesController>(AcademicProgramsCoursesController);
-    controller = Object.assign(Object.create(null), base, terms, gradeLevels, programsCourses) as any;
+    const courses = module.get<AcademicCoursesController>(AcademicCoursesController);
+    controller = Object.assign(Object.create(null), base, terms, gradeLevels, programsCourses, courses) as any;
     // Bind methods from each sub-controller to their own instance for correct `this`
-    for (const ctrl of [base, terms, gradeLevels, programsCourses]) {
+    for (const ctrl of [base, terms, gradeLevels, programsCourses, courses]) {
       for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
         if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
           (controller as any)[key] = (ctrl as any)[key].bind(ctrl);

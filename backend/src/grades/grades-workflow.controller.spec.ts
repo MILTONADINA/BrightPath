@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { GradesWorkflowController } from './grades-workflow.controller';
+import { GradesVerificationController } from './grades-verification.controller';
 import { GradesService } from './grades.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -7,7 +8,8 @@ import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { DomainException } from '../common/errors/domain.exception';
 
 describe('GradesWorkflowController', () => {
-  let controller: GradesWorkflowController;
+  // Proxy merging all sub-controllers so existing tests pass unchanged
+  let controller: GradesWorkflowController & GradesVerificationController;
 
   const mockGradesService = {
     publish: jest.fn(),
@@ -28,7 +30,7 @@ describe('GradesWorkflowController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [GradesWorkflowController],
+      controllers: [GradesWorkflowController, GradesVerificationController],
       providers: [{ provide: GradesService, useValue: mockGradesService }],
     })
       .overrideGuard(SupabaseGuard).useValue({ canActivate: () => true })
@@ -36,7 +38,16 @@ describe('GradesWorkflowController', () => {
       .overrideGuard(ParentChildGuard).useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<GradesWorkflowController>(GradesWorkflowController);
+    const base = module.get<GradesWorkflowController>(GradesWorkflowController);
+    const verification = module.get<GradesVerificationController>(GradesVerificationController);
+    controller = Object.assign(Object.create(null), base, verification) as any;
+    for (const ctrl of [base, verification]) {
+      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+        if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
+          (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
+        }
+      }
+    }
   });
 
   afterEach(() => jest.clearAllMocks());

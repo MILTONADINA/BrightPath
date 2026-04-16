@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { DisciplinaryController } from './disciplinary.controller';
 import { DisciplinaryHearingsController } from './disciplinary-hearings.controller';
+import { DisciplinarySanctionsController } from './disciplinary-sanctions.controller';
+import { DisciplinaryActionsController } from './disciplinary-actions.controller';
 import { DisciplinaryCounselingController } from './disciplinary-counseling.controller';
 import { DisciplinaryService } from './disciplinary.service';
 import { DisciplinaryIncidentsService } from './disciplinary-incidents.service';
@@ -9,7 +11,7 @@ import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [DisciplinaryController, DisciplinaryHearingsController, DisciplinaryCounselingController],
+  controllers: [DisciplinaryController, DisciplinaryActionsController, DisciplinaryHearingsController, DisciplinarySanctionsController, DisciplinaryCounselingController],
   providers: [DisciplinaryService, DisciplinaryIncidentsService, DisciplinaryHearingsService],
   exports: [DisciplinaryService],
 })

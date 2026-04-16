@@ -1,5 +1,5 @@
 import {
-  Controller, Get, Post, Patch, Delete, Body, Param, Query,
+  Controller, Get, Post, Patch, Body, Param, Query,
   UseGuards, Req, ParseUUIDPipe, BadRequestException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiParam, ApiBearerAuth } from '@nestjs/swagger';
@@ -12,12 +12,11 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   CreateAttachmentDto, UpdateAttachmentDto, AttachmentsQueryDto,
   CompleteAttachmentDto, GradeAttachmentDto,
-  CreateLogbookEntryDto, UpdateLogbookEntryDto,
 } from './dto/tvet.dto';
 
 /**
  * TVET Attachments Controller
- * Handles industry attachments and logbook entries.
+ * Handles industry attachments.
  */
 @ApiTags('TVET')
 @ApiBearerAuth('supabase-jwt')
@@ -26,7 +25,6 @@ import {
 export class TvetAttachmentsController {
   constructor(private readonly tvetService: TvetService) {}
 
-  // ========== INDUSTRY ATTACHMENTS ==========
   @Post('attachments')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   @ApiOperation({ summary: 'Create an industry attachment placement' })
@@ -91,65 +89,5 @@ export class TvetAttachmentsController {
   @ApiParam({ name: 'id', format: 'uuid' })
   gradeAttachment(@Param('id', ParseUUIDPipe) id: string, @Body() dto: GradeAttachmentDto, @Req() req: Request) {
     return this.tvetService.gradeAttachment(id, req.user?.tenant_id ?? '', dto);
-  }
-
-  // ========== LOGBOOK ==========
-  @Post('attachments/:attachmentId/logbook')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT)
-  @ApiOperation({ summary: 'Add a logbook entry for an attachment' })
-  @ApiParam({ name: 'attachmentId', format: 'uuid' })
-  addLogbookEntry(@Param('attachmentId', ParseUUIDPipe) attachmentId: string, @Body() dto: CreateLogbookEntryDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.tvetService.addLogbookEntry({ ...dto, attachment_id: attachmentId, tenant_id: tenantId } as unknown as Prisma.attachment_logbooksUncheckedCreateInput);
-  }
-
-  @Get('attachments/:attachmentId/logbook')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  @ApiOperation({ summary: 'Get logbook entries for an attachment' })
-  @ApiParam({ name: 'attachmentId', format: 'uuid' })
-  findLogbookEntries(@Param('attachmentId', ParseUUIDPipe) attachmentId: string) {
-    return this.tvetService.findLogbookEntries(attachmentId);
-  }
-
-  @Patch('logbook/:id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT)
-  @ApiOperation({ summary: 'Update a logbook entry' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  updateLogbookEntry(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateLogbookEntryDto, @Req() req: Request) {
-    return this.tvetService.updateLogbookEntry(id, dto as unknown as Prisma.attachment_logbooksUncheckedUpdateInput, req.user?.tenant_id ?? '');
-  }
-
-  @Post('logbook/:id/approve')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  @ApiOperation({ summary: 'Approve a logbook entry' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  approveLogbookEntry(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.tvetService.approveLogbookEntry(id, req.user?.sub ?? '', req.user?.tenant_id ?? '');
-  }
-
-  // ========== INSTRUCTOR ==========
-  @Get('instructor/units') @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  @ApiOperation({ summary: 'Get units assigned to the current instructor' })
-  getInstructorUnits(@Req() req: Request) {
-    return this.tvetService.getInstructorAssignedUnits(req.user?.tenant_id ?? '', req.user?.sub ?? '');
-  }
-
-  @Get('instructor/pending-assessments') @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  @ApiOperation({ summary: 'Get pending assessment count for instructor' })
-  getPendingAssessmentsCount(@Req() req: Request) {
-    return this.tvetService.getPendingAssessmentsCount(req.user?.tenant_id ?? '', req.user?.sub ?? '');
-  }
-
-  @Get('instructor/trainee-count') @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  @ApiOperation({ summary: 'Get trainee count for instructor' })
-  getInstructorTraineeCount(@Req() req: Request) {
-    return this.tvetService.getInstructorTraineeCount(req.user?.tenant_id ?? '', req.user?.sub ?? '');
-  }
-
-  @Get('logbooks/pending-count') @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  @ApiOperation({ summary: 'Get count of logbooks pending approval' })
-  getPendingLogbooksCount(@Req() req: Request) {
-    return this.tvetService.getPendingLogbooksCount(req.user?.tenant_id ?? '');
   }
 }

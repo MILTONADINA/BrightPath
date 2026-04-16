@@ -1,0 +1,112 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  UseGuards,
+  Request,
+  ParseUUIDPipe,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { Prisma } from '@prisma/client';
+import { GradeLevelsService } from './academic/grade-levels.service';
+import { SupabaseGuard } from './auth/supabase.guard';
+import { RolesGuard } from './auth/roles.guard';
+import { Roles, UserRole } from './auth/roles.decorator';
+import {
+  CreateGradeLevelDto,
+  UpdateGradeLevelDto,
+} from './academic/dto/academic.dto';
+
+@ApiTags('Academic')
+@ApiBearerAuth('supabase-jwt')
+@Controller('academic')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class AcademicGradeLevelsController {
+  constructor(private readonly gradeLevelsService: GradeLevelsService) {}
+
+  @Post('grade-levels')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Create a new grade level' })
+  @ApiResponse({ status: 201, description: 'Grade level created' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  createGradeLevel(
+    @Request() req: Express.Request,
+    @Body() data: CreateGradeLevelDto,
+  ) {
+    return this.gradeLevelsService.create(req.user!.sub, data as unknown as Prisma.grade_levelsUncheckedCreateInput);
+  }
+
+  @Get('grade-levels')
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.HOD,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+    UserRole.FINANCE,
+    UserRole.EXAM_OFFICER,
+    UserRole.OWNER,
+  )
+  @ApiOperation({ summary: 'List all grade levels for the current tenant' })
+  @ApiResponse({ status: 200, description: 'List of grade levels' })
+  findAllGradeLevels(@Request() req: Express.Request) {
+    return this.gradeLevelsService.findAll(req.user!.sub);
+  }
+
+  @Get('grade-levels/:id')
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.HOD,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+    UserRole.FINANCE,
+    UserRole.EXAM_OFFICER,
+    UserRole.OWNER,
+  )
+  @ApiOperation({ summary: 'Get a single grade level by ID' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Grade level details' })
+  @ApiResponse({ status: 404, description: 'Grade level not found' })
+  findOneGradeLevel(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: Express.Request,
+  ) {
+    return this.gradeLevelsService.findOne(id, req.user!.tenant_id || '');
+  }
+
+  @Patch('grade-levels/:id')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Update a grade level' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Grade level updated' })
+  @ApiResponse({ status: 404, description: 'Grade level not found' })
+  updateGradeLevel(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: UpdateGradeLevelDto,
+    @Request() req: Express.Request,
+  ) {
+    return this.gradeLevelsService.update(id, req.user!.tenant_id || '', data as unknown as Prisma.grade_levelsUncheckedUpdateInput);
+  }
+
+  @Delete('grade-levels/:id')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Delete a grade level' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Grade level deleted' })
+  removeGradeLevel(@Param('id', ParseUUIDPipe) id: string, @Request() req: Express.Request) {
+    return this.gradeLevelsService.remove(id, req.user!.tenant_id || '');
+  }
+}

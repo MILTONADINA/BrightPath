@@ -1,0 +1,93 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  Req,
+  ParseUUIDPipe,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { Request } from 'express';
+import { Prisma } from '@prisma/client';
+import { ActivitiesService } from './activities.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import {
+  EnrollStudentDto,
+  UpdateParticipationDto,
+  ParticipationQueryDto,
+} from './dto/activities.dto';
+
+/**
+ * Activities Participation Controller (split from ActivitiesController)
+ */
+@ApiTags('Activities')
+@ApiBearerAuth('supabase-jwt')
+@Controller('activities')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class ActivitiesParticipationController {
+  constructor(private readonly activitiesService: ActivitiesService) {}
+
+  @Post(':activityId/enroll')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Enroll a student in an activity' })
+  @ApiParam({ name: 'activityId', format: 'uuid' })
+  @ApiResponse({ status: 201, description: 'Student enrolled' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  enrollStudent(
+    @Param('activityId', ParseUUIDPipe) activityId: string,
+    @Body() dto: EnrollStudentDto,
+    @Req() req: Request,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.activitiesService.enrollStudent({ ...dto, activityId, tenantId });
+  }
+
+  @Delete('participation/:id')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Remove a student from an activity' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Student removed from activity' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Participation record not found' })
+  unenrollStudent(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.activitiesService.unenrollStudent(id, tenantId);
+  }
+
+  @Patch('participation/:id')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Update participation details (role, status)' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Participation updated' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Participation record not found' })
+  updateParticipation(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateParticipationDto, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.activitiesService.updateParticipation(id, tenantId, dto as unknown as Prisma.activity_participationUncheckedUpdateInput);
+  }
+
+  @Get('participation/list')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @ApiOperation({ summary: 'List participation records with filters' })
+  @ApiResponse({ status: 200, description: 'List of participation records' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  findParticipation(@Req() req: Request, @Query() query: ParticipationQueryDto) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.activitiesService.findParticipation(tenantId, query);
+  }
+}

@@ -1,11 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AnalyticsMetricsController } from './analytics-metrics.controller';
+import { AnalyticsEngagementController } from './analytics-engagement.controller';
 import { StatsService } from './stats.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('AnalyticsMetricsController', () => {
-  let controller: AnalyticsMetricsController;
+  // Proxy merging all sub-controllers so existing tests pass unchanged
+  let controller: AnalyticsMetricsController & AnalyticsEngagementController;
 
   const mockStatsService = {
     getDashboardStats: jest.fn(),
@@ -29,7 +31,7 @@ describe('AnalyticsMetricsController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [AnalyticsMetricsController],
+      controllers: [AnalyticsMetricsController, AnalyticsEngagementController],
       providers: [
         { provide: StatsService, useValue: mockStatsService },
       ],
@@ -40,7 +42,16 @@ describe('AnalyticsMetricsController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<AnalyticsMetricsController>(AnalyticsMetricsController);
+    const base = module.get<AnalyticsMetricsController>(AnalyticsMetricsController);
+    const engagement = module.get<AnalyticsEngagementController>(AnalyticsEngagementController);
+    controller = Object.assign(Object.create(null), base, engagement) as any;
+    for (const ctrl of [base, engagement]) {
+      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+        if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
+          (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
+        }
+      }
+    }
   });
 
   afterEach(() => {

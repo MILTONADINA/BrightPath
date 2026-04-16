@@ -1,8 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { ActivitiesController } from './activities.controller';
+import { ActivitiesParticipationController } from './activities-participation.controller';
 import { ActivitiesSessionsController } from './activities-sessions.controller';
 import { ActivitiesHousesController } from './activities-houses.controller';
+import { ActivitiesHousePointsController } from './activities-house-points.controller';
 import { ActivitiesSportsController } from './activities-sports.controller';
 import { ActivitiesService } from './activities.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -10,7 +12,7 @@ import { RolesGuard } from '../auth/roles.guard';
 
 describe('ActivitiesController', () => {
   // Proxy controller that merges all sub-controllers — tests reference `controller.*`
-  let controller: ActivitiesController & ActivitiesSessionsController & ActivitiesHousesController & ActivitiesSportsController;
+  let controller: ActivitiesController & ActivitiesParticipationController & ActivitiesSessionsController & ActivitiesHousesController & ActivitiesHousePointsController & ActivitiesSportsController;
 
   const mockActivitiesService = {
     createActivity: jest.fn(),
@@ -50,7 +52,7 @@ describe('ActivitiesController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [ActivitiesController, ActivitiesSessionsController, ActivitiesHousesController, ActivitiesSportsController],
+      controllers: [ActivitiesController, ActivitiesParticipationController, ActivitiesSessionsController, ActivitiesHousesController, ActivitiesHousePointsController, ActivitiesSportsController],
       providers: [
         { provide: ActivitiesService, useValue: mockActivitiesService },
       ],
@@ -62,13 +64,15 @@ describe('ActivitiesController', () => {
       .compile();
 
     const base = module.get<ActivitiesController>(ActivitiesController);
+    const participation = module.get<ActivitiesParticipationController>(ActivitiesParticipationController);
     const sessions = module.get<ActivitiesSessionsController>(ActivitiesSessionsController);
     const houses = module.get<ActivitiesHousesController>(ActivitiesHousesController);
+    const housePoints = module.get<ActivitiesHousePointsController>(ActivitiesHousePointsController);
     const sports = module.get<ActivitiesSportsController>(ActivitiesSportsController);
     // Merge all sub-controllers into a single proxy so existing tests pass unchanged
-    controller = Object.assign(Object.create(null), base, sessions, houses, sports) as any;
+    controller = Object.assign(Object.create(null), base, participation, sessions, houses, housePoints, sports) as any;
     // Bind methods from each sub-controller to their own instance for correct `this`
-    for (const ctrl of [base, sessions, houses, sports]) {
+    for (const ctrl of [base, participation, sessions, houses, housePoints, sports]) {
       for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
         if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
           (controller as any)[key] = (ctrl as any)[key].bind(ctrl);

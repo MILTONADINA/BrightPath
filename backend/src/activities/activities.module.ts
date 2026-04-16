@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ActivitiesController } from './activities.controller';
+import { ActivitiesParticipationController } from './activities-participation.controller';
 import { ActivitiesSessionsController } from './activities-sessions.controller';
 import { ActivitiesHousesController } from './activities-houses.controller';
+import { ActivitiesHousePointsController } from './activities-house-points.controller';
 import { ActivitiesSportsController } from './activities-sports.controller';
 import { ActivitiesService } from './activities.service';
 import { ActivitiesCoreService } from './activities-core.service';
@@ -12,7 +14,7 @@ import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [ActivitiesController, ActivitiesSessionsController, ActivitiesHousesController, ActivitiesSportsController],
+  controllers: [ActivitiesController, ActivitiesParticipationController, ActivitiesSessionsController, ActivitiesHousesController, ActivitiesHousePointsController, ActivitiesSportsController],
   providers: [
     ActivitiesService,
     ActivitiesCoreService,

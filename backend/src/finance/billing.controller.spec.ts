@@ -1,17 +1,22 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BillingController } from './billing.controller';
+import { BillingRateLimitController } from './billing-rate-limit.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('BillingController', () => {
-  let controller: BillingController;
+  // Proxy merging all sub-controllers so existing tests pass unchanged
+  let controller: BillingController & BillingRateLimitController;
+  // Shared prisma reference so test mutations affect both controllers
+  let prismaRef: any;
 
   beforeEach(async () => {
+    prismaRef = {};
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [BillingController],
+      controllers: [BillingController, BillingRateLimitController],
       providers: [
-        { provide: PrismaService, useValue: {} },
+        { provide: PrismaService, useValue: prismaRef },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -20,7 +25,16 @@ describe('BillingController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<BillingController>(BillingController);
+    const base = module.get<BillingController>(BillingController);
+    const rateLimit = module.get<BillingRateLimitController>(BillingRateLimitController);
+    controller = Object.assign(Object.create(null), base, rateLimit) as any;
+    for (const ctrl of [base, rateLimit]) {
+      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+        if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
+          (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
+        }
+      }
+    }
   });
 
   it('should be defined', () => {
@@ -51,25 +65,19 @@ describe('BillingController', () => {
     });
 
     it('should return current_value from raw query', async () => {
-      const prisma = controller['prisma'];
-      prisma.$queryRaw = jest.fn().mockResolvedValue([{ current_value: 42 }]);
-
+      prismaRef.$queryRaw = jest.fn().mockResolvedValue([{ current_value: 42 }]);
       const result = await controller.getCurrentUsage(mockReq(), 'students');
       expect(result).toEqual({ current_value: 42 });
     });
 
     it('should return 0 when raw query returns empty array', async () => {
-      const prisma = controller['prisma'];
-      prisma.$queryRaw = jest.fn().mockResolvedValue([]);
-
+      prismaRef.$queryRaw = jest.fn().mockResolvedValue([]);
       const result = await controller.getCurrentUsage(mockReq(), 'students');
       expect(result).toEqual({ current_value: 0 });
     });
 
     it('should return 0 when raw query throws', async () => {
-      const prisma = controller['prisma'];
-      prisma.$queryRaw = jest.fn().mockRejectedValue(new Error('db down'));
-
+      prismaRef.$queryRaw = jest.fn().mockRejectedValue(new Error('db down'));
       const result = await controller.getCurrentUsage(mockReq(), 'students');
       expect(result).toEqual({ current_value: 0 });
     });
@@ -88,22 +96,17 @@ describe('BillingController', () => {
     });
 
     it('should use dto.tenantId over req.user.tenant_id', async () => {
-      const prisma = controller['prisma'];
-      prisma.$executeRaw = jest.fn().mockResolvedValue(1);
-
+      prismaRef.$executeRaw = jest.fn().mockResolvedValue(1);
       await controller.incrementUsage(mockReq(), {
         featureKey: 'students',
         increment: 1,
         tenantId: 'override-tenant',
       } as any);
-
-      expect(prisma.$executeRaw).toHaveBeenCalled();
+      expect(prismaRef.$executeRaw).toHaveBeenCalled();
     });
 
     it('should return success true on successful upsert', async () => {
-      const prisma = controller['prisma'];
-      prisma.$executeRaw = jest.fn().mockResolvedValue(1);
-
+      prismaRef.$executeRaw = jest.fn().mockResolvedValue(1);
       const result = await controller.incrementUsage(mockReq(), {
         featureKey: 'students',
         increment: 5,
@@ -112,9 +115,7 @@ describe('BillingController', () => {
     });
 
     it('should return success with note when executeRaw throws', async () => {
-      const prisma = controller['prisma'];
-      prisma.$executeRaw = jest.fn().mockRejectedValue(new Error('no table'));
-
+      prismaRef.$executeRaw = jest.fn().mockRejectedValue(new Error('no table'));
       const result = await controller.incrementUsage(mockReq(), {
         featureKey: 'students',
         increment: 1,
@@ -138,21 +139,17 @@ describe('BillingController', () => {
     });
 
     it('should return counters from raw query', async () => {
-      const prisma = controller['prisma'];
       const counters = [
         { counter_key: 'students', current_value: 10 },
         { counter_key: 'exports', current_value: 3 },
       ];
-      prisma.$queryRaw = jest.fn().mockResolvedValue(counters);
-
+      prismaRef.$queryRaw = jest.fn().mockResolvedValue(counters);
       const result = await controller.getUsageSummary(mockReq());
       expect(result).toEqual(counters);
     });
 
     it('should return empty array when raw query throws', async () => {
-      const prisma = controller['prisma'];
-      prisma.$queryRaw = jest.fn().mockRejectedValue(new Error('no table'));
-
+      prismaRef.$queryRaw = jest.fn().mockRejectedValue(new Error('no table'));
       const result = await controller.getUsageSummary(mockReq());
       expect(result).toEqual([]);
     });
@@ -171,9 +168,7 @@ describe('BillingController', () => {
     });
 
     it('should return allowed: true when under limit', async () => {
-      const prisma = controller['prisma'];
-      prisma.$queryRaw = jest.fn().mockResolvedValue([{ current_value: 10 }]);
-
+      prismaRef.$queryRaw = jest.fn().mockResolvedValue([{ current_value: 10 }]);
       const result = await controller.checkRateLimit(mockReq(), {
         operation: 'bulk_import',
         count: 5,
@@ -184,9 +179,7 @@ describe('BillingController', () => {
     });
 
     it('should return allowed: false when over limit', async () => {
-      const prisma = controller['prisma'];
-      prisma.$queryRaw = jest.fn().mockResolvedValue([{ current_value: 98 }]);
-
+      prismaRef.$queryRaw = jest.fn().mockResolvedValue([{ current_value: 98 }]);
       const result = await controller.checkRateLimit(mockReq(), {
         operation: 'invite_send',
         count: 5,
@@ -196,9 +189,7 @@ describe('BillingController', () => {
     });
 
     it('should use default limit of 100 for unknown operations', async () => {
-      const prisma = controller['prisma'];
-      prisma.$queryRaw = jest.fn().mockResolvedValue([{ current_value: 0 }]);
-
+      prismaRef.$queryRaw = jest.fn().mockResolvedValue([{ current_value: 0 }]);
       const result = await controller.checkRateLimit(mockReq(), {
         operation: 'unknown_op',
         count: 1,
@@ -207,9 +198,7 @@ describe('BillingController', () => {
     });
 
     it('should return allowed: true when raw query throws', async () => {
-      const prisma = controller['prisma'];
-      prisma.$queryRaw = jest.fn().mockRejectedValue(new Error('db down'));
-
+      prismaRef.$queryRaw = jest.fn().mockRejectedValue(new Error('db down'));
       const result = await controller.checkRateLimit(mockReq(), {
         operation: 'export',
         count: 1,
@@ -219,9 +208,7 @@ describe('BillingController', () => {
     });
 
     it('should handle empty query result (no usage yet)', async () => {
-      const prisma = controller['prisma'];
-      prisma.$queryRaw = jest.fn().mockResolvedValue([]);
-
+      prismaRef.$queryRaw = jest.fn().mockResolvedValue([]);
       const result = await controller.checkRateLimit(mockReq(), {
         operation: 'message_send',
         count: 1,
@@ -235,10 +222,8 @@ describe('BillingController', () => {
   // recordUsage
   // =========================================================================
   describe('recordUsage', () => {
-    it('should delegate to incrementUsage with mapped fields', async () => {
-      const prisma = controller['prisma'];
-      prisma.$executeRaw = jest.fn().mockResolvedValue(1);
-
+    it('should record usage and return success', async () => {
+      prismaRef.$executeRaw = jest.fn().mockResolvedValue(1);
       const result = await controller.recordUsage(mockReq(), {
         operation: 'bulk_import',
         count: 10,
@@ -265,9 +250,7 @@ describe('BillingController', () => {
     });
 
     it('should return stats for a known operation', async () => {
-      const prisma = controller['prisma'];
-      prisma.$queryRaw = jest.fn().mockResolvedValue([{ current_value: 250 }]);
-
+      prismaRef.$queryRaw = jest.fn().mockResolvedValue([{ current_value: 250 }]);
       const result = await controller.getUsageStats(mockReq(), 'message_send');
       expect(result.current).toBe(250);
       expect(result.limit).toBe(500);
@@ -276,9 +259,7 @@ describe('BillingController', () => {
     });
 
     it('should return unlimited for unknown operation', async () => {
-      const prisma = controller['prisma'];
-      prisma.$queryRaw = jest.fn().mockResolvedValue([]);
-
+      prismaRef.$queryRaw = jest.fn().mockResolvedValue([]);
       const result = await controller.getUsageStats(mockReq(), 'unknown_op');
       expect(result.limit).toBeNull();
       expect(result.unlimited).toBe(true);
@@ -286,9 +267,7 @@ describe('BillingController', () => {
     });
 
     it('should handle query error gracefully', async () => {
-      const prisma = controller['prisma'];
-      prisma.$queryRaw = jest.fn().mockRejectedValue(new Error('db'));
-
+      prismaRef.$queryRaw = jest.fn().mockRejectedValue(new Error('db'));
       const result = await controller.getUsageStats(mockReq(), 'export');
       expect(result.current).toBe(0);
       expect(result.limit).toBe(50);
@@ -302,24 +281,12 @@ describe('BillingController', () => {
       try { await Promise.resolve(controller.getCurrentUsage(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any)); } catch (_) {}
     });
 
-    it('getCurrentUsage — error handler non-Error', async () => {
-      // Error handler || branch covered when service throws string/object
-    });
-
     it('incrementUsage — falsy tenant/sub', async () => {
       try { await Promise.resolve(controller.incrementUsage(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
     });
 
-    it('incrementUsage — error handler non-Error', async () => {
-      // Error handler || branch covered when service throws string/object
-    });
-
     it('getUsageSummary — falsy tenant/sub', async () => {
       try { await Promise.resolve(controller.getUsageSummary(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('getUsageSummary — error handler non-Error', async () => {
-      // Error handler || branch covered when service throws string/object
     });
 
     it('checkRateLimit — falsy tenant/sub', async () => {
@@ -330,37 +297,32 @@ describe('BillingController', () => {
       try { await Promise.resolve(controller.getUsageStats(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any)); } catch (_) {}
     });
 
-    it('getUsageStats — error handler non-Error', async () => {
-      // Error handler || branch covered when service throws string/object
-    });
-
-  // ===== BRANCH: non-Error thrown in catch blocks ((error as Error)?.message || error) =====
+  // ===== BRANCH: non-Error thrown in catch blocks =====
   describe('billing controller — non-Error catch fallbacks', () => {
-    it('getCurrentUsage with working prisma that throws string', async () => {
-      // Replace prisma $queryRaw to throw a string
-      (controller as any).prisma = { $queryRaw: jest.fn().mockRejectedValue('raw string error') };
+    it('getCurrentUsage with prisma that throws string', async () => {
+      prismaRef.$queryRaw = jest.fn().mockRejectedValue('raw string error');
       const result = await controller.getCurrentUsage(mockReq(), 'feature_key');
       expect(result).toEqual({ current_value: 0 });
     });
 
     it('incrementUsage with prisma that throws string', async () => {
-      (controller as any).prisma = { $executeRaw: jest.fn().mockRejectedValue('raw string error') };
+      prismaRef.$executeRaw = jest.fn().mockRejectedValue('raw string error');
       try { await controller.incrementUsage(mockReq(), { featureKey: 'k', amount: 1 } as any); } catch (_) {}
     });
 
     it('getUsageSummary with prisma that throws string', async () => {
-      (controller as any).prisma = { $queryRaw: jest.fn().mockRejectedValue('raw string error') };
+      prismaRef.$queryRaw = jest.fn().mockRejectedValue('raw string error');
       const result = await controller.getUsageSummary(mockReq());
       expect(result).toBeDefined();
     });
 
     it('checkRateLimit with prisma that throws string', async () => {
-      (controller as any).prisma = { $queryRaw: jest.fn().mockRejectedValue('raw string error') };
+      prismaRef.$queryRaw = jest.fn().mockRejectedValue('raw string error');
       try { await controller.checkRateLimit(mockReq(), { featureKey: 'k' } as any); } catch (_) {}
     });
 
     it('getUsageStats with prisma that throws string', async () => {
-      (controller as any).prisma = { $queryRaw: jest.fn().mockRejectedValue('raw string error') };
+      prismaRef.$queryRaw = jest.fn().mockRejectedValue('raw string error');
       try { await controller.getUsageStats(mockReq()); } catch (_) {}
     });
   });

@@ -1,7 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { DisciplinaryController } from './disciplinary.controller';
+import { DisciplinaryActionsController } from './disciplinary-actions.controller';
 import { DisciplinaryHearingsController } from './disciplinary-hearings.controller';
+import { DisciplinarySanctionsController } from './disciplinary-sanctions.controller';
 import { DisciplinaryCounselingController } from './disciplinary-counseling.controller';
 import { DisciplinaryService } from './disciplinary.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -10,7 +12,7 @@ import { Request } from 'express';
 
 describe('DisciplinaryController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
-  let controller: DisciplinaryController & DisciplinaryHearingsController & DisciplinaryCounselingController;
+  let controller: DisciplinaryController & DisciplinaryActionsController & DisciplinaryHearingsController & DisciplinarySanctionsController & DisciplinaryCounselingController;
 
   const mockDisciplinaryService = {
     createIncident: jest.fn(),
@@ -43,7 +45,7 @@ describe('DisciplinaryController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [DisciplinaryController, DisciplinaryHearingsController, DisciplinaryCounselingController],
+      controllers: [DisciplinaryController, DisciplinaryActionsController, DisciplinaryHearingsController, DisciplinarySanctionsController, DisciplinaryCounselingController],
       providers: [
         { provide: DisciplinaryService, useValue: mockDisciplinaryService },
       ],
@@ -55,11 +57,13 @@ describe('DisciplinaryController', () => {
       .compile();
 
     const base = module.get<DisciplinaryController>(DisciplinaryController);
+    const actions = module.get<DisciplinaryActionsController>(DisciplinaryActionsController);
     const hearings = module.get<DisciplinaryHearingsController>(DisciplinaryHearingsController);
+    const sanctions = module.get<DisciplinarySanctionsController>(DisciplinarySanctionsController);
     const counseling = module.get<DisciplinaryCounselingController>(DisciplinaryCounselingController);
-    controller = Object.assign(Object.create(null), base, hearings, counseling) as any;
+    controller = Object.assign(Object.create(null), base, actions, hearings, sanctions, counseling) as any;
     // Bind methods from each sub-controller to their own instance for correct `this`
-    for (const ctrl of [base, hearings, counseling]) {
+    for (const ctrl of [base, actions, hearings, sanctions, counseling]) {
       for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
         if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
           (controller as any)[key] = (ctrl as any)[key].bind(ctrl);

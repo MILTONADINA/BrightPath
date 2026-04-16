@@ -1,11 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { GuardiansController } from './guardians.controller';
+import { GuardiansLinksController } from './guardians-links.controller';
 import { GuardiansService } from './guardians.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('GuardiansController', () => {
-  let controller: GuardiansController;
+  // Proxy merging all sub-controllers so existing tests pass unchanged
+  let controller: GuardiansController & GuardiansLinksController;
 
   const mockGuardiansService = {
     create: jest.fn(),
@@ -22,7 +24,7 @@ describe('GuardiansController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [GuardiansController],
+      controllers: [GuardiansController, GuardiansLinksController],
       providers: [
         { provide: GuardiansService, useValue: mockGuardiansService },
       ],
@@ -33,7 +35,16 @@ describe('GuardiansController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<GuardiansController>(GuardiansController);
+    const base = module.get<GuardiansController>(GuardiansController);
+    const links = module.get<GuardiansLinksController>(GuardiansLinksController);
+    controller = Object.assign(Object.create(null), base, links) as any;
+    for (const ctrl of [base, links]) {
+      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+        if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
+          (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
+        }
+      }
+    }
   });
 
   it('should be defined', () => {

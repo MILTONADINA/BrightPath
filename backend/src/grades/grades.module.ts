@@ -7,12 +7,13 @@ import { GradesReportsService } from './grades-reports.service';
 import { GradesGradingService } from './grades-grading.service';
 import { GradesController } from './grades.controller';
 import { GradesWorkflowController } from './grades-workflow.controller';
+import { GradesVerificationController } from './grades-verification.controller';
 import { PrismaModule } from '../prisma/prisma.module';
 import { AssessmentsController } from './assessments/assessments.controller';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [GradesController, GradesWorkflowController, AssessmentsController],
+  controllers: [GradesController, GradesWorkflowController, GradesVerificationController, AssessmentsController],
   providers: [GradesService, GradesCrudService, GradesUpsertService, GradesAssessmentsService, GradesReportsService, GradesGradingService],
   exports: [GradesService],
 })

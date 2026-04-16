@@ -7,12 +7,12 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { PrismaService } from '../prisma/prisma.service';
-import { IncrementUsageDto, CheckRateLimitDto, RecordUsageDto } from './dto/billing.dto';
+import { IncrementUsageDto } from './dto/billing.dto';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 
 /**
  * Billing Controller
- * Handles usage tracking and rate limiting.
+ * Handles usage tracking endpoints.
  */
 @ApiTags('Finance - Billing')
 @ApiBearerAuth('supabase-jwt')
@@ -99,88 +99,6 @@ export class BillingController {
     } catch (error) {
       this.logger.error('getUsageSummary failed', (error as Error)?.message || error);
       return [];
-    }
-  }
-
-  @Post('rate-limit/check')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.OWNER)
-  @ApiOperation({ summary: 'Check if an operation is within its rate limit' })
-  @ApiResponse({ status: 201, description: 'Rate limit check result returned' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async checkRateLimit(
-    @Request() req: AuthenticatedRequest,
-    @Body() data: CheckRateLimitDto,
-  ) {
-    const tenantId = req.user.tenant_id;
-    if (!tenantId) return { allowed: true };
-
-    const limits: Record<string, number> = {
-      bulk_import: 1000, invite_send: 100, export: 50, message_send: 500,
-    };
-    const limit = limits[data.operation] || 100;
-
-    try {
-      const result = await this.prisma.$queryRaw<Array<{ current_value: number }>>`
-        SELECT current_value FROM usage_counters
-        WHERE tenant_id = ${tenantId}
-        AND counter_key = ${data.operation}
-        AND period_end >= NOW()
-        LIMIT 1
-      `;
-      const currentUsage = result?.[0]?.current_value ?? 0;
-      const available = limit - currentUsage;
-
-      if (currentUsage + data.count <= limit) return { allowed: true, available, limit };
-
-      return {
-        allowed: false,
-        available: Math.max(0, available),
-        limit,
-        reason: `Quota exceeded for ${data.operation}. Limit: ${limit} per month.`,
-      };
-    } catch (error) {
-      this.logger.error('checkRateLimit failed', (error as Error)?.message || error);
-      return { allowed: true, limit };
-    }
-  }
-
-  @Post('usage/record')
-  @Roles(UserRole.ADMIN, UserRole.OWNER)
-  @ApiOperation({ summary: 'Record usage after completing an operation' })
-  @ApiResponse({ status: 201, description: 'Usage recorded' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async recordUsage(@Request() req: AuthenticatedRequest, @Body() data: RecordUsageDto) {
-    return this.incrementUsage(req, { featureKey: data.operation, increment: data.count });
-  }
-
-  @Get('usage/stats')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
-  @ApiOperation({ summary: 'Get usage statistics for an operation' })
-  @ApiResponse({ status: 200, description: 'Usage stats returned' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getUsageStats(@Request() req: AuthenticatedRequest, @Query('operation') operation?: string) {
-    const tenantId = req.user.tenant_id;
-    if (!tenantId) return { current: 0, limit: null, percent_used: 0, unlimited: true };
-
-    const limits: Record<string, number> = {
-      bulk_import: 1000, invite_send: 100, export: 50, message_send: 500,
-    };
-    const limit = operation ? (limits[operation] || null) : null;
-
-    try {
-      const result = await this.prisma.$queryRaw<Array<{ current_value: number }>>`
-        SELECT current_value FROM usage_counters
-        WHERE tenant_id = ${tenantId}
-        AND counter_key = ${operation}
-        AND period_end >= NOW()
-        LIMIT 1
-      `;
-      const current = result?.[0]?.current_value ?? 0;
-      const percentUsed = limit ? Math.round((current / limit) * 100) : 0;
-      return { current, limit, percent_used: percentUsed, unlimited: !limit };
-    } catch (error) {
-      this.logger.error('getUsageStats failed', (error as Error)?.message || error);
-      return { current: 0, limit, percent_used: 0, unlimited: !limit };
     }
   }
 }

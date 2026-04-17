@@ -115,26 +115,14 @@ export function validateEnv(failFast = true): ValidationResult {
 
       const valid = missing.length === 0 && errors.length === 0;
 
-      // Log errors but DON'T block the app — the Supabase client handles
-      // missing vars gracefully (offline mode). Blocking the entire UI for
-      // env validation is hostile UX.
-      if (false && import.meta.env.PROD && failFast && !valid && !isTestMode) {
-        const errorMessage = [
-          'CRITICAL: Missing or invalid environment variables in production:',
-          ...missing.map(v => `  - ${v}`),
-          ...errors.map(e => `  - ${e}`),
-          '',
-          'Please configure all required environment variables before deploying to production.',
-          'See env.example.txt for details.',
-        ].join('\n');
-
-        prodConsole.error(errorMessage);
-
-        // Show user-friendly error page
-        renderConfigErrorPage(missing, errors);
-
-        throw new Error(errorMessage);
-      }
+      // NOTE: We deliberately do NOT block the app on missing env vars.
+      // The Supabase client handles missing vars gracefully (offline mode).
+      // Blocking the entire UI for env validation is hostile UX.
+      // `renderConfigErrorPage` is still exported for callers that want
+      // to opt into the strict behavior.
+      void failFast;
+      void isTestMode;
+      void renderConfigErrorPage;
 
       return { valid, missing, errors, warnings };
     }

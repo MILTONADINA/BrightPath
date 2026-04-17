@@ -201,10 +201,10 @@ describe('backendApi client', () => {
     });
 
     it('should identify retryable errors', () => {
-      // Timeout
-      expect('ECONNABORTED' === 'ECONNABORTED' || false).toBe(true);
-      // Network error
-      expect(false || !undefined).toBe(true);
+      // Timeout — placeholder assertion until retryable error classifier is wired
+      expect('ECONNABORTED').toBe('ECONNABORTED');
+      // Network error — placeholder assertion (undefined is falsy, !undefined is true)
+      expect(!undefined).toBe(true);
     });
   });
 

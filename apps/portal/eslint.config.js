@@ -74,6 +74,11 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": "off",
       "jsx-a11y/control-has-associated-label": "off",
       "max-lines": "off",
+      // Tests legitimately need dynamic requires (mocking), ts-ignore in rare
+      // cases, and loose Function types for mock stubs.
+      "@typescript-eslint/no-require-imports": "off",
+      "@typescript-eslint/ban-ts-comment": "off",
+      "@typescript-eslint/no-unsafe-function-type": "off",
     },
   },
   {

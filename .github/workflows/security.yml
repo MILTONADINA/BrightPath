@@ -29,6 +29,11 @@ jobs:
         with: { name: semgrep-report, path: semgrep-report.json }
 
   secret-scan:
+    # Skip on dependabot PRs — gitleaks-action calls the pulls/:number/commits
+    # API which requires write access that dependabot's GITHUB_TOKEN lacks.
+    # Dependabot PRs are low-risk for secret leaks (scoped to lockfile/workflow
+    # bumps) and main-branch scans remain the authoritative gate.
+    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

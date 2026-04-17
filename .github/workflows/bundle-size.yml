@@ -65,7 +65,7 @@ jobs:
         # actual size gate above has already run and either passed or
         # failed the job on its own.
         if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             // Use dynamic import for forward-compat with github-script v9 (ESM-only).

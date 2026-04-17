@@ -1,12 +1,11 @@
-import 'dart:convert';
 import 'dart:io';
-import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'certificate_pinner_hash.dart';
 
 /// Certificate pinning for BrightPath API domain.
 ///
 /// Stores the SHA-256 fingerprints of pinned certificates (primary + backup
-/// for rotation).  In debug/profile builds the pinning is skipped so that
+/// for rotation). In debug/profile builds the pinning is skipped so that
 /// developers can use local servers and Charles/mitmproxy without friction.
 ///
 /// In release builds any certificate whose SHA-256 hash is not in [_pinnedHashes]
@@ -50,12 +49,6 @@ import 'package:flutter/foundation.dart';
 /// Generate the backup pin from the *next* certificate **before** rolling
 /// the primary so that in-flight clients are never locked out.
 ///
-/// Before shipping, run the build-time guard to catch placeholder values:
-///
-/// ```sh
-/// dart run lib/core/security/pin_check.dart
-/// ```
-///
 /// ---
 ///
 /// ## Certificate rotation procedure
@@ -72,27 +65,6 @@ import 'package:flutter/foundation.dart';
 /// Never leave both pins as placeholders when shipping a release build.
 /// Never set [_primaryPin] and [_backupPin] to the same real value — the
 /// backup must be a *different* certificate (the next one in the rotation).
-///
-/// ---
-///
-/// ## What happens if pins are wrong
-///
-/// * **Release build, pins are placeholders:** [validate] throws a
-///   [StateError] immediately on the first TLS handshake.  The app will
-///   crash visibly rather than silently fail — this is intentional so that a
-///   misconfiguration is caught before the build is distributed.
-///
-/// * **Release build, pins are real but don't match the server cert:**
-///   Every HTTPS request to `brightpath-1-8lx7.onrender.com` will be refused at the
-///   TLS layer.  [ApiClient] will surface a [DioException] with
-///   `DioExceptionType.connectionError`.  All API calls will fail until a
-///   corrected build is pushed.  This is the expected behaviour — a
-///   mismatch means either the server certificate changed unexpectedly
-///   (possible MITM) or the rotation procedure above was not followed.
-///
-/// * **Debug/profile build:** Pinning is disabled entirely.  All
-///   certificates are accepted.  This allows local dev servers, mitmproxy,
-///   and Charles Proxy to function without configuration changes.
 class CertificatePinner {
   CertificatePinner._();
 
@@ -105,20 +77,7 @@ class CertificatePinner {
   static const String _backupPin =
       'kIdp6NNEd8wsugYyyIYFsi1ylMCED3hZbSR8ZFsa/A4='; // Render intermediate CA — generated 2026-04-05
 
-  /// Sentinel prefix that identifies an unset placeholder pin.
-  /// Both placeholders consist entirely of a single repeated ASCII character
-  /// followed by '=' — we detect that pattern rather than hard-coding the
-  /// exact strings so that any similarly-trivial value is also caught.
-  static bool _isPlaceholder(String pin) {
-    // A real SHA-256-over-DER Base64 value is 44 characters (32 bytes → 44
-    // Base64 chars including the trailing '=').  A placeholder is ≥44 chars
-    // made up of a single repeated non-Base64-content character.
-    if (pin.length < 44) return true;
-    final body = pin.replaceAll('=', '');
-    return body.split('').toSet().length == 1;
-  }
-
-  /// All trusted pins.  A certificate passes if its SHA-256 SPKI hash
+  /// All trusted pins. A certificate passes if its SHA-256 SPKI hash
   /// matches ANY entry in this set.
   static const Set<String> _pinnedHashes = {_primaryPin, _backupPin};
 
@@ -127,7 +86,7 @@ class CertificatePinner {
 
   /// Returns `true` when certificate pinning should be enforced.
   ///
-  /// Pinning is only active in release mode.  Debug and profile builds skip it
+  /// Pinning is only active in release mode. Debug and profile builds skip it
   /// so that local dev servers and HTTP inspection proxies work without pain.
   static bool get isPinningEnabled => kReleaseMode;
 
@@ -150,9 +109,9 @@ class CertificatePinner {
     }
 
     // Fail loudly if a developer forgot to replace placeholder pins before
-    // shipping a release build.  Silent rejection would be equally wrong but
+    // shipping a release build. Silent rejection would be equally wrong but
     // much harder to diagnose.
-    if (_pinnedHashes.every(_isPlaceholder)) {
+    if (_pinnedHashes.every(isPlaceholderPin)) {
       throw StateError(
         '[CertificatePinner] FATAL: Certificate pins have not been configured. '
         'Replace _primaryPin and _backupPin in certificate_pinner.dart with '
@@ -167,7 +126,7 @@ class CertificatePinner {
       return true;
     }
 
-    final fingerprint = _computeSpkiHash(certificate);
+    final fingerprint = computeSpkiHash(certificate);
     final trusted = _pinnedHashes.contains(fingerprint);
 
     if (!trusted) {
@@ -183,36 +142,5 @@ class CertificatePinner {
     }
 
     return trusted;
-  }
-
-  /// Derives the SHA-256 hash of the certificate's Subject Public Key Info
-  /// (SPKI) DER bytes, Base64-encoded — the same format used by HPKP and
-  /// Android's network-security-config.
-  ///
-  /// Dart's [X509Certificate.pem] exposes the full PEM-encoded certificate.
-  /// We strip the PEM armour (header/footer lines) and Base64-decode the body
-  /// to recover the DER bytes of the certificate.  We then SHA-256 those DER
-  /// bytes.
-  ///
-  /// Note: this hashes the *full certificate* DER, not strictly the SPKI
-  /// sub-structure.  For exact SPKI-only pinning you would need to parse the
-  /// ASN.1 to extract the SubjectPublicKeyInfo field.  Full-cert hashing is
-  /// a valid and widely-used alternative (matches what openssl dgst produces
-  /// when run against the DER-encoded certificate).  Update the openssl
-  /// command in the class-level doc comment if you switch strategies.
-  static String _computeSpkiHash(X509Certificate certificate) {
-    final pem = certificate.pem;
-
-    // Strip PEM header/footer and any surrounding whitespace, then
-    // collapse internal newlines so the Base64 decoder gets a clean string.
-    final lines = pem
-        .split('\n')
-        .map((l) => l.trim())
-        .where((l) => l.isNotEmpty && !l.startsWith('-----'))
-        .toList();
-
-    final derBytes = base64.decode(lines.join());
-    final digest = sha256.convert(derBytes);
-    return base64.encode(digest.bytes);
   }
 }

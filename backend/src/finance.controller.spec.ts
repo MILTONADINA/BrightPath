@@ -1,6 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { FinanceController } from './finance.controller';
+import { FinanceFeeStructuresController } from './finance/finance-fee-structures.controller';
+import { FinanceInvoicesController } from './finance/finance-invoices.controller';
+import { FinancePaymentsController } from './finance/finance-payments.controller';
+import { FinanceRefundsController } from './finance/finance-refunds.controller';
+import { FinanceReportsController } from './finance/finance-reports.controller';
 import { FeeStructuresService } from './finance/fee-structures.service';
 import { InvoicesService } from './finance/invoices.service';
 import { PaymentsService } from './finance/payments.service';
@@ -11,7 +16,15 @@ import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard } from './auth/roles.guard';
 
 describe('FinanceController', () => {
-  let controller: FinanceController;
+  // FinanceController is now an intentionally empty shell; all routes live
+  // on sub-controllers. Proxy-merge them so the existing tests (which call
+  // methods by their historical names) still resolve.
+  let controller: FinanceController &
+    FinanceFeeStructuresController &
+    FinanceInvoicesController &
+    FinancePaymentsController &
+    FinanceRefundsController &
+    FinanceReportsController;
 
   const mockFeeService = {
     create: jest.fn(),
@@ -69,7 +82,14 @@ describe('FinanceController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [FinanceController],
+      controllers: [
+        FinanceController,
+        FinanceFeeStructuresController,
+        FinanceInvoicesController,
+        FinancePaymentsController,
+        FinanceRefundsController,
+        FinanceReportsController,
+      ],
       providers: [
         { provide: FeeStructuresService, useValue: mockFeeService },
         { provide: InvoicesService, useValue: mockInvoiceService },
@@ -85,7 +105,23 @@ describe('FinanceController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<FinanceController>(FinanceController);
+    const base = module.get<FinanceController>(FinanceController);
+    const fees = module.get<FinanceFeeStructuresController>(FinanceFeeStructuresController);
+    const invoices = module.get<FinanceInvoicesController>(FinanceInvoicesController);
+    const payments = module.get<FinancePaymentsController>(FinancePaymentsController);
+    const refunds = module.get<FinanceRefundsController>(FinanceRefundsController);
+    const reports = module.get<FinanceReportsController>(FinanceReportsController);
+    controller = Object.assign(
+      Object.create(null),
+      base, fees, invoices, payments, refunds, reports,
+    ) as any;
+    for (const ctrl of [base, fees, invoices, payments, refunds, reports]) {
+      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+        if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
+          (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
+        }
+      }
+    }
   });
 
   afterEach(() => {

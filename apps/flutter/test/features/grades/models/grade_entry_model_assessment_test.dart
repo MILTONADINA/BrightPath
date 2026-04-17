@@ -1,0 +1,86 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:brightpath/features/grades/models/grade_entry_model.dart';
+
+void main() {
+  group('AssessmentInfo', () {
+    test('fromJson parses all fields', () {
+      final json = {
+        'id': 'assess-1',
+        'name': 'Mid-Term Exam',
+        'max_marks': 100.0,
+        'type': 'exam',
+        'subject_name': 'Mathematics',
+      };
+      final info = AssessmentInfo.fromJson(json);
+      expect(info.id, 'assess-1');
+      expect(info.name, 'Mid-Term Exam');
+      expect(info.maxMarks, 100.0);
+      expect(info.type, 'exam');
+      expect(info.subjectName, 'Mathematics');
+    });
+
+    test('fromJson defaults maxMarks to 100 when absent', () {
+      final json = {'id': 'assess-2', 'name': 'Quiz'};
+      final info = AssessmentInfo.fromJson(json);
+      expect(info.maxMarks, 100.0);
+    });
+
+    test('fromJson defaults id and name to empty string when absent', () {
+      final json = <String, dynamic>{};
+      final info = AssessmentInfo.fromJson(json);
+      expect(info.id, '');
+      expect(info.name, '');
+    });
+
+    test('fromJson sets optional type and subjectName null when absent', () {
+      final json = {'id': 'assess-3', 'name': 'Test', 'max_marks': 50};
+      final info = AssessmentInfo.fromJson(json);
+      expect(info.type, isNull);
+      expect(info.subjectName, isNull);
+    });
+
+    test('toJson produces correct map', () {
+      const info = AssessmentInfo(
+        id: 'assess-4',
+        name: 'Final',
+        maxMarks: 200,
+        type: 'assignment',
+        subjectName: 'Science',
+      );
+      final json = info.toJson();
+      expect(json['id'], 'assess-4');
+      expect(json['name'], 'Final');
+      expect(json['max_marks'], 200.0);
+      expect(json['type'], 'assignment');
+      expect(json['subject_name'], 'Science');
+    });
+
+    test('copyWith updates single field while preserving others', () {
+      const info = AssessmentInfo(
+        id: 'assess-5',
+        name: 'Original',
+        maxMarks: 100,
+        type: 'quiz',
+        subjectName: 'English',
+      );
+      final updated = info.copyWith(name: 'Updated');
+      expect(updated.id, 'assess-5');
+      expect(updated.name, 'Updated');
+      expect(updated.maxMarks, 100.0);
+      expect(updated.type, 'quiz');
+      expect(updated.subjectName, 'English');
+    });
+
+    test('copyWith can update maxMarks', () {
+      const info = AssessmentInfo(id: 'a', name: 'T', maxMarks: 50);
+      final updated = info.copyWith(maxMarks: 75);
+      expect(updated.maxMarks, 75.0);
+    });
+
+    test('Assessment typedef resolves to AssessmentInfo', () {
+      // ignore: unnecessary_type_check
+      const info = AssessmentInfo(id: 'a', name: 'T', maxMarks: 100);
+      expect(info is Assessment, isTrue);
+    });
+  });
+}

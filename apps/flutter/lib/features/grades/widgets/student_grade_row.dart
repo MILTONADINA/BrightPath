@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../models/grade_entry.dart';
+import 'student_grade_row_parts.dart';
 
 /// Individual student row for grade entry.
 ///
@@ -45,7 +45,6 @@ class _StudentGradeRowState extends State<StudentGradeRow> {
     final theme = Theme.of(context);
     final hasMarks = widget.entry.marksObtained != null;
     final letterGrade = widget.entry.letterGrade;
-    final hasAdmission = widget.entry.admissionNumber.isNotEmpty;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
@@ -56,90 +55,24 @@ class _StudentGradeRowState extends State<StudentGradeRow> {
           children: [
             Row(
               children: [
-                // Student number
-                SizedBox(
-                  width: 28,
-                  child: Text(
-                    '${widget.index + 1}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-
-                // Student name + admission number
                 Expanded(
                   flex: 3,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        widget.entry.studentName,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w500,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (hasAdmission)
-                        Text(
-                          widget.entry.admissionNumber,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontSize: 11,
-                          ),
-                        ),
-                    ],
+                  child: StudentIdentityCell(
+                    index: widget.index,
+                    studentName: widget.entry.studentName,
+                    admissionNumber: widget.entry.admissionNumber,
                   ),
                 ),
                 const SizedBox(width: 8),
-
-                // Marks input
-                SizedBox(
-                  width: 72,
-                  child: TextField(
-                    controller: widget.controller,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(
-                        widget.maxMarks.toInt().toString().length + 1,
-                      ),
-                    ],
-                    textAlign: TextAlign.center,
-                    decoration: InputDecoration(
-                      hintText: '/${widget.maxMarks.toInt()}',
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 10),
-                      border: const OutlineInputBorder(),
-                    ),
-                    onChanged: widget.onMarksChanged,
-                  ),
+                MarksInputField(
+                  controller: widget.controller,
+                  maxMarks: widget.maxMarks,
+                  onChanged: widget.onMarksChanged,
                 ),
                 const SizedBox(width: 8),
-
-                // Letter grade chip
-                SizedBox(
-                  width: 36,
-                  child: hasMarks && letterGrade != null
-                      ? CircleAvatar(
-                          radius: 16,
-                          backgroundColor:
-                              _gradeColor(letterGrade).withValues(alpha: 0.15),
-                          child: Text(
-                            letterGrade,
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
-                              color: _gradeColor(letterGrade),
-                            ),
-                          ),
-                        )
-                      : const SizedBox.shrink(),
+                LetterGradeChip(
+                  letterGrade: hasMarks ? letterGrade : null,
                 ),
-
-                // Remarks toggle
                 SizedBox(
                   width: 32,
                   child: IconButton(
@@ -186,18 +119,5 @@ class _StudentGradeRowState extends State<StudentGradeRow> {
         ),
       ),
     );
-  }
-
-  Color _gradeColor(String grade) {
-    switch (grade) {
-      case 'A':
-        return Colors.green;
-      case 'B':
-        return Colors.blue;
-      case 'C':
-        return Colors.orange;
-      default:
-        return Colors.red;
-    }
   }
 }

@@ -7,7 +7,7 @@ import '../models/grade_entry.dart';
 import '../providers/grade_entry_provider.dart';
 import '../widgets/grade_save_bar.dart';
 import '../widgets/grade_selectors.dart';
-import '../widgets/student_grade_row.dart';
+import 'grade_entry_body.dart';
 
 /// Teacher grade entry screen.
 ///
@@ -142,7 +142,6 @@ class _GradeEntryScreenState extends ConsumerState<GradeEntryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final gradeState = ref.watch(gradeEntryProvider);
     final classesAsync = ref.watch(gradeClassesProvider);
     final assessment = gradeState.selectedAssessment;
@@ -170,87 +169,28 @@ class _GradeEntryScreenState extends ConsumerState<GradeEntryScreen> {
             onClassSelected: _onClassSelected,
             onAssessmentSelected: _onAssessmentSelected,
           ),
-          Expanded(child: _buildBody(theme, gradeState)),
-          if (gradeState.entries.isNotEmpty &&
-              gradeState.selectedAssessmentId != null)
-            GradeSaveBar(gradeState: gradeState, onSave: _saveGrades),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBody(ThemeData theme, GradeEntryState gradeState) {
-    if (gradeState.isLoadingStudents) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
-    if (gradeState.error != null && gradeState.entries.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.error_outline, size: 48, color: Colors.red),
-            const SizedBox(height: 16),
-            Text(gradeState.error!),
-            const SizedBox(height: 8),
-            FilledButton(
-              onPressed: () {
+          Expanded(
+            child: GradeEntryBody(
+              gradeState: gradeState,
+              selectedClassId: _selectedClassId,
+              controllerFor: _controllerFor,
+              remarksControllerFor: _remarksControllerFor,
+              onMarksChanged: _onMarksChanged,
+              onRemarksChanged: _onRemarksChanged,
+              onRetry: () {
                 if (_selectedClassId != null) {
                   ref
                       .read(gradeEntryProvider.notifier)
                       .loadAssessments(_selectedClassId!);
                 }
               },
-              child: const Text('Retry'),
             ),
-          ],
-        ),
-      );
-    }
-
-    if (gradeState.entries.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.edit_note,
-                size: 64,
-                color: theme.colorScheme.primary.withValues(alpha: 0.5)),
-            const SizedBox(height: 16),
-            Text(
-              _selectedClassId == null
-                  ? 'Select a class and assessment to begin'
-                  : gradeState.selectedAssessmentId == null
-                      ? 'Select an assessment'
-                      : 'No students enrolled',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    final maxMarks = gradeState.selectedAssessment?.maxMarks ?? 100;
-
-    return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      itemCount: gradeState.entries.length,
-      itemBuilder: (context, index) {
-        final entry = gradeState.entries[index];
-        return StudentGradeRow(
-          entry: entry,
-          maxMarks: maxMarks,
-          controller: _controllerFor(entry),
-          remarksController: _remarksControllerFor(entry),
-          onMarksChanged: (value) =>
-              _onMarksChanged(entry.studentId, value, maxMarks),
-          onRemarksChanged: (value) =>
-              _onRemarksChanged(entry.studentId, value),
-          index: index,
-        );
-      },
+          ),
+          if (gradeState.entries.isNotEmpty &&
+              gradeState.selectedAssessmentId != null)
+            GradeSaveBar(gradeState: gradeState, onSave: _saveGrades),
+        ],
+      ),
     );
   }
 }

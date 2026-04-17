@@ -36,6 +36,28 @@ export default tseslint.config(
       "@typescript-eslint/no-empty-object-type": "warn",
       "no-console": ["error", { allow: ["warn", "error"] }],
       "jsx-a11y/control-has-associated-label": "error",
+      "max-lines": ["error", { "max": 300, "skipBlankLines": true, "skipComments": true }],
+    },
+  },
+  {
+    files: [
+      "src/types/database.types.ts",
+      "src/integrations/supabase/types.ts",
+      "src/lib/rbac/roles.ts",
+      "src/lib/rbac-constants.ts",
+      "src/lib/i18n-error-messages.ts",
+      "src/lib/constants/countries.ts",
+      "src/types/database.ts",
+      "src/types/common.ts",
+      "src/types/models/index.ts",
+      "src/lib/docs/swagger.ts",
+      "src/lib/features/featureRegistry.ts",
+      "src/lib/features/planMatrix.ts",
+      "src/lib/error-messages.ts",
+      "src/lib/templates/csv-templates.ts",
+    ],
+    rules: {
+      "max-lines": "off",
     },
   },
   {

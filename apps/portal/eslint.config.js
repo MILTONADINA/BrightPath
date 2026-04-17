@@ -73,6 +73,7 @@ export default tseslint.config(
       "@typescript-eslint/no-explicit-any": "off",
       "@typescript-eslint/no-unused-vars": "off",
       "jsx-a11y/control-has-associated-label": "off",
+      "max-lines": "off",
     },
   },
   {

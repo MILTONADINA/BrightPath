@@ -1,13 +1,18 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { TvetController } from './tvet.controller';
+import { TvetAttachmentsController } from './tvet-attachments.controller';
+import { TvetLogbookController } from './tvet-logbook.controller';
+import { TvetIndustryController } from './tvet-industry.controller';
 import { TvetService } from './tvet.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Request } from 'express';
 
 describe('TvetController', () => {
-  let controller: TvetController;
+  // Proxy-merged across 4 controllers (tvet + attachments + logbook + industry)
+  // so existing tests that call methods moved to sub-controllers still resolve.
+  let controller: TvetController & TvetAttachmentsController & TvetLogbookController & TvetIndustryController;
 
   const mockTvetService = {
     createCompetencyUnit: jest.fn(),
@@ -61,7 +66,12 @@ describe('TvetController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [TvetController],
+      controllers: [
+        TvetController,
+        TvetAttachmentsController,
+        TvetLogbookController,
+        TvetIndustryController,
+      ],
       providers: [
         { provide: TvetService, useValue: mockTvetService },
       ],
@@ -72,7 +82,18 @@ describe('TvetController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<TvetController>(TvetController);
+    const base = module.get<TvetController>(TvetController);
+    const attachments = module.get<TvetAttachmentsController>(TvetAttachmentsController);
+    const logbook = module.get<TvetLogbookController>(TvetLogbookController);
+    const industry = module.get<TvetIndustryController>(TvetIndustryController);
+    controller = Object.assign(Object.create(null), base, attachments, logbook, industry) as any;
+    for (const ctrl of [base, attachments, logbook, industry]) {
+      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+        if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
+          (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
+        }
+      }
+    }
   });
 
   afterEach(() => {

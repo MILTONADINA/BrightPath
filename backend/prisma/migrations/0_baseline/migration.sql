@@ -14227,14 +14227,3 @@ ALTER TABLE "public"."security_audit_events" ADD CONSTRAINT "security_audit_even
 
 -- AddForeignKey
 ALTER TABLE "public"."security_audit_events" ADD CONSTRAINT "security_audit_events_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE SET NULL ON UPDATE NO ACTION;
-
-┌─────────────────────────────────────────────────────────┐
-│  Update available 6.9.0 -> 7.6.0                        │
-│                                                         │
-│  This is a major update - please follow the guide at    │
-│  https://pris.ly/d/major-version-upgrade                │
-│                                                         │
-│  Run the following to update                            │
-│    npm i --save-dev prisma@latest                       │
-│    npm i @prisma/client@latest                          │
-└─────────────────────────────────────────────────────────┘

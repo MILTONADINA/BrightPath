@@ -44,10 +44,13 @@ jobs:
         run: test -f dist/main.js
 
       - name: Run tests
-        run: npm test -- --passWithNoTests
+        run: npm test -- --passWithNoTests --maxWorkers=2
         env:
           NODE_ENV: test
-          NODE_OPTIONS: "--max-old-space-size=4096"
+          # Backend has ~278 spec files including heavy integration specs.
+          # 4GB is not enough for the full Jest sweep; bumped to 8GB and
+          # capped worker count to cut peak memory.
+          NODE_OPTIONS: "--max-old-space-size=8192"
           DATABASE_URL: "postgresql://test:test@localhost:5432/test"
           SUPABASE_URL: "https://test.supabase.co"
           SUPABASE_SERVICE_ROLE_KEY: "test-key"

@@ -12,6 +12,9 @@ import { AuthUsernameController } from './auth-username.controller';
 import { AuthImpersonationController } from './auth-impersonation.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecurityService } from '../security/security.service';
+import { SecuritySessionsService } from '../security/security-sessions.service';
+import { SecurityMfaService } from '../security/security-mfa.service';
+import { SecurityLockoutService } from '../security/security-lockout.service';
 
 @Global()
 @Module({
@@ -21,6 +24,9 @@ import { SecurityService } from '../security/security.service';
     SupabaseStrategy,
     PrismaService,
     SecurityService,
+    SecuritySessionsService,
+    SecurityMfaService,
+    SecurityLockoutService,
     {
       provide: 'SUPABASE_CLIENT',
       useFactory: () => {

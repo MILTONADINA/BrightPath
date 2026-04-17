@@ -60,16 +60,28 @@ jobs:
           fi
 
       - name: Comment PR with bundle size
-        if: github.event_name == 'pull_request'
+        # Skip the comment on dependabot PRs — GITHUB_TOKEN is read-only
+        # on bot PRs for security and createComment returns 403. The
+        # actual size gate above has already run and either passed or
+        # failed the job on its own.
+        if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
         uses: actions/github-script@v7
         with:
           script: |
-            const { execSync } = require('child_process');
+            // Use dynamic import for forward-compat with github-script v9 (ESM-only).
+            const { execSync } = await import('node:child_process');
             const size = execSync('du -sk apps/portal/dist | cut -f1').toString().trim();
 
-            github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: `## Bundle Size Report\n\n**Total Size:** ${size} KB\n**Limit:** 20,000 KB\n\n${parseInt(size) < 20000 ? 'Within limit' : 'Exceeds limit'}`
-            });
+            try {
+              await github.rest.issues.createComment({
+                issue_number: context.issue.number,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body: `## Bundle Size Report\n\n**Total Size:** ${size} KB\n**Limit:** 20,000 KB\n\n${parseInt(size) < 20000 ? 'Within limit' : 'Exceeds limit'}`
+              });
+            } catch (err) {
+              // Forks and some automation contexts lack pull-request write
+              // permission. Don't fail the job just because we couldn't post
+              // the informational comment.
+              core.warning(`Could not post bundle-size comment: ${err.message}`);
+            }

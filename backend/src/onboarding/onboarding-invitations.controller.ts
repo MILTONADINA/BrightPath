@@ -121,8 +121,10 @@ export class OnboardingInvitationsController {
           data: {
             user_id: user.sub,
             action: 'invitation_accepted',
-            details: {
-              invitation_id: invitation.id,
+            resource_type: 'invitation',
+            resource_id: invitation.id,
+            status: 'success',
+            changes: {
               role: invitation.role,
               invited_by: invitation.invited_by,
               tenant_id: invitation.tenant_id,

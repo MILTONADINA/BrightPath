@@ -75,7 +75,15 @@ export function setupGlobalErrorHandlers(): void {
         const message = args.map((arg) => String(arg)).join(" ");
         if (message.includes("chrome-extension://") || message.includes("moz-extension://") || message.includes("safari-extension://") || message.includes("contentScript") || message.includes("ERR_FILE_NOT_FOUND") || message.includes("No resume URL") || message.includes("ResizeObserver loop")) return;
         originalConsoleError.apply(console, args);
-      } catch { try { originalConsoleError.apply(console, args); } catch {} }
+      } catch {
+        try {
+          originalConsoleError.apply(console, args);
+        } catch {
+          // last-resort: swallow to avoid console recursion
+        }
+      }
     };
-  } catch {}
+  } catch {
+    // console override not available in this environment
+  }
 }

@@ -22,7 +22,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('ThemeProvider', () => {
   it('renders ThemeProvider without crashing', () => {
-    const { container } = wrap(<ThemeProvider storageKey={undefined as any} ...props={undefined as any} />);
+    const { container } = wrap(<ThemeProvider storageKey={undefined as any} {...({} as any)} />);
     expect(container).toBeTruthy();
   });
 });

@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { SmsSenderService, SendSmsResult } from './sms-sender.service';
-import { SmsRecipientsService, SmsRecipient } from './sms-recipients.service';
+import { SmsSenderService, type SendSmsResult } from './sms-sender.service';
+import { SmsRecipientsService, type SmsRecipient } from './sms-recipients.service';
 
-export { SendSmsResult };
+export type { SendSmsResult };
 
 @Injectable()
 export class SmsService {

@@ -13,12 +13,12 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 
 class BulkImportStudentsDto {
   @IsArray()
-  students: unknown[];
+  students!: unknown[];
 }
 
 class CreateCounselingSessionDto {
   @IsObject()
-  data: Record<string, unknown>;
+  data!: Record<string, unknown>;
 }
 
 @ApiTags('Students')

@@ -75,7 +75,11 @@ jobs:
 
       - name: Run E2E tests
         working-directory: backend
-        run: npm run test:e2e -- --forceExit --detectOpenHandles
+        run: npm run test:e2e -- --forceExit --detectOpenHandles --maxWorkers=2
+        env:
+          # Each e2e suite boots a full Nest app with all modules; default
+          # 2GB heap is not enough for all 4 suites in one process.
+          NODE_OPTIONS: "--max-old-space-size=8192"
 
       - name: Upload test results
         if: always()

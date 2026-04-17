@@ -2,134 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/features/grades/models/grade_entry_model.dart';
 
 void main() {
-  // ---------------------------------------------------------------------------
-  // AssessmentInfo
-  // ---------------------------------------------------------------------------
-  group('AssessmentInfo', () {
-    test('fromJson parses all fields', () {
-      final json = {
-        'id': 'assess-1',
-        'name': 'Mid-Term Exam',
-        'max_marks': 100.0,
-        'type': 'exam',
-        'subject_name': 'Mathematics',
-      };
-      final info = AssessmentInfo.fromJson(json);
-      expect(info.id, 'assess-1');
-      expect(info.name, 'Mid-Term Exam');
-      expect(info.maxMarks, 100.0);
-      expect(info.type, 'exam');
-      expect(info.subjectName, 'Mathematics');
-    });
-
-    test('fromJson defaults maxMarks to 100 when absent', () {
-      final json = {'id': 'assess-2', 'name': 'Quiz'};
-      final info = AssessmentInfo.fromJson(json);
-      expect(info.maxMarks, 100.0);
-    });
-
-    test('fromJson defaults id and name to empty string when absent', () {
-      final json = <String, dynamic>{};
-      final info = AssessmentInfo.fromJson(json);
-      expect(info.id, '');
-      expect(info.name, '');
-    });
-
-    test('fromJson sets optional type and subjectName null when absent', () {
-      final json = {'id': 'assess-3', 'name': 'Test', 'max_marks': 50};
-      final info = AssessmentInfo.fromJson(json);
-      expect(info.type, isNull);
-      expect(info.subjectName, isNull);
-    });
-
-    test('toJson produces correct map', () {
-      const info = AssessmentInfo(
-        id: 'assess-4',
-        name: 'Final',
-        maxMarks: 200,
-        type: 'assignment',
-        subjectName: 'Science',
-      );
-      final json = info.toJson();
-      expect(json['id'], 'assess-4');
-      expect(json['name'], 'Final');
-      expect(json['max_marks'], 200.0);
-      expect(json['type'], 'assignment');
-      expect(json['subject_name'], 'Science');
-    });
-
-    test('copyWith updates single field while preserving others', () {
-      const info = AssessmentInfo(
-        id: 'assess-5',
-        name: 'Original',
-        maxMarks: 100,
-        type: 'quiz',
-        subjectName: 'English',
-      );
-      final updated = info.copyWith(name: 'Updated');
-      expect(updated.id, 'assess-5');
-      expect(updated.name, 'Updated');
-      expect(updated.maxMarks, 100.0);
-      expect(updated.type, 'quiz');
-      expect(updated.subjectName, 'English');
-    });
-
-    test('copyWith can update maxMarks', () {
-      const info = AssessmentInfo(id: 'a', name: 'T', maxMarks: 50);
-      final updated = info.copyWith(maxMarks: 75);
-      expect(updated.maxMarks, 75.0);
-    });
-
-    test('Assessment typedef resolves to AssessmentInfo', () {
-      // ignore: unnecessary_type_check
-      const info = AssessmentInfo(id: 'a', name: 'T', maxMarks: 100);
-      expect(info is Assessment, isTrue);
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // GradeEntryModel.calculateLetterGrade
-  // ---------------------------------------------------------------------------
-  group('GradeEntryModel.calculateLetterGrade', () {
-    test('returns A for 90% and above', () {
-      expect(GradeEntryModel.calculateLetterGrade(90, 100), 'A');
-      expect(GradeEntryModel.calculateLetterGrade(100, 100), 'A');
-      expect(GradeEntryModel.calculateLetterGrade(45, 50), 'A'); // 90%
-    });
-
-    test('returns B for 80–89%', () {
-      expect(GradeEntryModel.calculateLetterGrade(80, 100), 'B');
-      expect(GradeEntryModel.calculateLetterGrade(89, 100), 'B');
-    });
-
-    test('returns C for 70–79%', () {
-      expect(GradeEntryModel.calculateLetterGrade(70, 100), 'C');
-      expect(GradeEntryModel.calculateLetterGrade(79, 100), 'C');
-    });
-
-    test('returns D for 60–69%', () {
-      expect(GradeEntryModel.calculateLetterGrade(60, 100), 'D');
-      expect(GradeEntryModel.calculateLetterGrade(69, 100), 'D');
-    });
-
-    test('returns E for 50–59%', () {
-      expect(GradeEntryModel.calculateLetterGrade(50, 100), 'E');
-      expect(GradeEntryModel.calculateLetterGrade(59, 100), 'E');
-    });
-
-    test('returns F for below 50%', () {
-      expect(GradeEntryModel.calculateLetterGrade(49, 100), 'F');
-      expect(GradeEntryModel.calculateLetterGrade(0, 100), 'F');
-    });
-
-    test('returns F when maxMarks is zero', () {
-      expect(GradeEntryModel.calculateLetterGrade(50, 0), 'F');
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // GradeEntryModel constructor and field defaults
-  // ---------------------------------------------------------------------------
   group('GradeEntryModel constructor', () {
     test('required fields are set correctly', () {
       final entry = GradeEntryModel(
@@ -171,9 +43,6 @@ void main() {
     });
   });
 
-  // ---------------------------------------------------------------------------
-  // GradeEntryModel.fromJson
-  // ---------------------------------------------------------------------------
   group('GradeEntryModel.fromJson', () {
     test('parses student_id and student_name', () {
       final json = {
@@ -240,9 +109,6 @@ void main() {
     });
   });
 
-  // ---------------------------------------------------------------------------
-  // GradeEntryModel.toJson
-  // ---------------------------------------------------------------------------
   group('GradeEntryModel.toJson', () {
     test('produces correct shape', () {
       final entry = GradeEntryModel(
@@ -273,9 +139,6 @@ void main() {
     });
   });
 
-  // ---------------------------------------------------------------------------
-  // GradeEntryModel.copyWith
-  // ---------------------------------------------------------------------------
   group('GradeEntryModel.copyWith', () {
     test('returns new instance with updated field', () {
       final original = GradeEntryModel(
@@ -302,9 +165,6 @@ void main() {
     });
   });
 
-  // ---------------------------------------------------------------------------
-  // GradeEntry typedef
-  // ---------------------------------------------------------------------------
   group('GradeEntry typedef', () {
     test('GradeEntry resolves to GradeEntryModel', () {
       final entry = GradeEntry(

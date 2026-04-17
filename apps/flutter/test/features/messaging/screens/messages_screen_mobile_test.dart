@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,66 +6,7 @@ import 'package:brightpath/features/messaging/providers/messages_providers.dart'
 import 'package:brightpath/features/messaging/models/message_models.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 
-// ---------------------------------------------------------------------------
-// Stubs
-// ---------------------------------------------------------------------------
-
-final _now = DateTime.now();
-
-class _StubAuthNotifier extends AuthNotifier {
-  @override
-  AuthState build() => const AuthState(
-        status: AuthStatus.authenticated,
-        roles: ['teacher'],
-      );
-}
-
-class _StubConversationsNotifier extends ConversationsNotifier {
-  final AsyncValue<List<Conversation>> _value;
-  _StubConversationsNotifier(this._value);
-
-  @override
-  Future<List<Conversation>> build() {
-    return _value.when(
-      data: (d) => Future.value(d),
-      loading: () => Future.value(<Conversation>[]),
-      error: (e, _) => Future.error(e),
-    );
-  }
-}
-
-/// Never resolves — keeps state as AsyncLoading for spinner tests.
-class _NeverConversationsNotifier extends ConversationsNotifier {
-  @override
-  Future<List<Conversation>> build() => Completer<List<Conversation>>().future;
-}
-
-Conversation _makeConv(String id, {String title = 'Chat'}) => Conversation(
-      id: id,
-      title: title,
-      createdAt: _now,
-    );
-
-Widget _buildScreen({
-  AsyncValue<List<Conversation>> conversations =
-      const AsyncValue.data([]),
-}) {
-  return ProviderScope(
-    overrides: [
-      authProvider.overrideWith(() => _StubAuthNotifier()),
-      conversationsProvider.overrideWith(
-        () => _StubConversationsNotifier(conversations),
-      ),
-    ],
-    child: const MaterialApp(
-      home: MessagesScreen(),
-    ),
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
+import 'messages_screen_test_helpers.dart';
 
 void main() {
   group('MessagesScreen — mobile layout (narrow viewport)', () {
@@ -75,7 +14,7 @@ void main() {
     // Force a narrow viewport to get mobile layout.
 
     testWidgets('renders without error', (tester) async {
-      await tester.pumpWidget(_buildScreen());
+      await tester.pumpWidget(buildScreen());
       expect(find.byType(MessagesScreen), findsOneWidget);
     });
 
@@ -84,7 +23,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(_buildScreen(
+      await tester.pumpWidget(buildScreen(
         conversations: const AsyncValue.data([]),
       ));
 
@@ -96,7 +35,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(_buildScreen(
+      await tester.pumpWidget(buildScreen(
         conversations: const AsyncValue.data([]),
       ));
 
@@ -108,7 +47,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(_buildScreen(
+      await tester.pumpWidget(buildScreen(
         conversations: const AsyncValue.data([]),
       ));
 
@@ -124,8 +63,8 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            authProvider.overrideWith(() => _StubAuthNotifier()),
-            conversationsProvider.overrideWith(() => _NeverConversationsNotifier()),
+            authProvider.overrideWith(() => StubAuthNotifier()),
+            conversationsProvider.overrideWith(() => NeverConversationsNotifier()),
           ],
           child: const MaterialApp(home: MessagesScreen()),
         ),
@@ -141,7 +80,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(_buildScreen(
+      await tester.pumpWidget(buildScreen(
         conversations: const AsyncValue.data([]),
       ));
       await tester.pump();
@@ -155,62 +94,17 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
 
       final convs = [
-        _makeConv('c1', title: 'Parent — Alice'),
-        _makeConv('c2', title: 'Staff Room'),
+        makeConv('c1', title: 'Parent — Alice'),
+        makeConv('c2', title: 'Staff Room'),
       ];
 
-      await tester.pumpWidget(_buildScreen(
+      await tester.pumpWidget(buildScreen(
         conversations: AsyncValue.data(convs),
       ));
       await tester.pump();
 
       expect(find.text('Parent — Alice'), findsOneWidget);
       expect(find.text('Staff Room'), findsOneWidget);
-    });
-  });
-
-  group('MessagesScreen — tablet/desktop master-detail layout', () {
-    testWidgets('shows empty detail placeholder when no conversation selected',
-        (tester) async {
-      // Tablet-width viewport
-      tester.view.physicalSize = const Size(900, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      await tester.pumpWidget(_buildScreen(
-        conversations: const AsyncValue.data([]),
-      ));
-      await tester.pump();
-
-      expect(find.text('Select a conversation'), findsOneWidget);
-    });
-
-    testWidgets('shows Messages header in master panel on tablet', (tester) async {
-      tester.view.physicalSize = const Size(900, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      await tester.pumpWidget(_buildScreen(
-        conversations: const AsyncValue.data([]),
-      ));
-      await tester.pump();
-
-      expect(find.text('Messages'), findsOneWidget);
-    });
-
-    testWidgets('shows chat_bubble_outline icon in empty detail panel',
-        (tester) async {
-      tester.view.physicalSize = const Size(900, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      await tester.pumpWidget(_buildScreen(
-        conversations: const AsyncValue.data([]),
-      ));
-      await tester.pump();
-
-      // chat_bubble_outline may appear in both empty-detail panel and empty-list
-      expect(find.byIcon(Icons.chat_bubble_outline), findsWidgets);
     });
   });
 
@@ -223,9 +117,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            authProvider.overrideWith(() => _StubAuthNotifier()),
+            authProvider.overrideWith(() => StubAuthNotifier()),
             conversationsProvider.overrideWith(
-              () => _StubConversationsNotifier(
+              () => StubConversationsNotifier(
                 AsyncValue.error('timeout', StackTrace.empty),
               ),
             ),

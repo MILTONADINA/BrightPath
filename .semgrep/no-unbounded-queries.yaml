@@ -1,0 +1,27 @@
+rules:
+  - id: prisma-findmany-without-take
+    patterns:
+      - pattern-either:
+          - pattern: $X.findMany($OPTS)
+          - pattern: $X.findMany()
+      - pattern-not: $X.findMany({..., take: $N, ...})
+      - pattern-not: $X.findMany({..., take: $N})
+      - pattern-not-inside: |
+          function $F(...) {
+            ...
+            const $R = await $X.findMany({..., take: $N, ...});
+            ...
+          }
+    message: >-
+      Prisma findMany() without `take:` is an unbounded query and a
+      production DoS risk. Add `take:` with a domain-appropriate bound
+      (e.g. 100 for lookups, 10000 for internal aggregations) or move
+      to an async job queue for legitimate full-table reports.
+    languages: [typescript]
+    severity: ERROR
+    paths:
+      include:
+        - "backend/src/**/*.ts"
+      exclude:
+        - "**/*.spec.ts"
+        - "**/*.test.ts"

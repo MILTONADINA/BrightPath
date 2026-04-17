@@ -41,6 +41,12 @@ export default defineConfig({
         '**/mockData',
         '**/*.test.{ts,tsx}',
       ],
+      thresholds: {
+        lines: 90,
+        functions: 90,
+        statements: 90,
+        branches: 80,
+      },
     },
   },
   resolve: {

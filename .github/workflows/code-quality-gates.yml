@@ -1,0 +1,58 @@
+name: Code Quality Gates
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  god-files:
+    name: God-file line limits
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Backend services ≤200 lines
+        run: |
+          over=$(find backend/src -name "*.service.ts" -not -name "*.spec.ts" \
+            -exec wc -l {} \; | awk '$1 > 200 {print}' || true)
+          if [ -n "$over" ]; then echo "Services over 200:"; echo "$over"; exit 1; fi
+
+      - name: Backend controllers ≤150 lines
+        run: |
+          over=$(find backend/src -name "*.controller.ts" -not -name "*.spec.ts" \
+            -exec wc -l {} \; | awk '$1 > 150 {print}' || true)
+          if [ -n "$over" ]; then echo "Controllers over 150:"; echo "$over"; exit 1; fi
+
+      - name: Portal files ≤300 lines
+        run: |
+          skip_list="types/database.types.ts|integrations/supabase/types.ts|lib/rbac/roles.ts|lib/rbac-constants.ts|lib/i18n-error-messages.ts|lib/constants/countries.ts|types/database.ts|types/common.ts|types/models/index.ts|lib/docs/swagger.ts|lib/features/featureRegistry.ts|lib/features/planMatrix.ts|lib/error-messages.ts|lib/templates/csv-templates.ts"
+          over=$(find apps/portal/src \( -name "*.ts" -o -name "*.tsx" \) \
+            ! -name "*.test.*" ! -name "*.spec.*" \
+            -exec wc -l {} \; \
+            | awk '$1 > 300 {print}' \
+            | grep -Ev "$skip_list" || true)
+          if [ -n "$over" ]; then echo "Portal files over 300:"; echo "$over"; exit 1; fi
+
+      - name: Flutter lib ≤200 lines
+        run: |
+          over=$(find apps/flutter/lib -name "*.dart" \
+            ! -name "*.g.dart" ! -name "*.freezed.dart" \
+            ! -path "apps/flutter/lib/l10n/app_localizations*" \
+            -exec wc -l {} \; | awk '$1 > 200 {print}' || true)
+          if [ -n "$over" ]; then echo "Flutter lib files over 200:"; echo "$over"; exit 1; fi
+
+  unbounded-queries:
+    name: No unbounded Prisma queries
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan for findMany without take
+        run: |
+          violations=$(grep -rn "findMany" backend/src/ --include="*.ts" \
+            | grep -v ".spec.ts" \
+            | grep -v "take:" || true)
+          if [ -n "$violations" ]; then
+            echo "Unbounded findMany queries found:"
+            echo "$violations"
+            exit 1
+          fi

@@ -73,9 +73,27 @@ export class RedisCacheService implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleDestroy() {
-    if (this.client) await this.client.quit();
-    if (this.subscriber) await this.subscriber.quit();
-    if (this.publisher) await this.publisher.quit();
+    // During Jest teardown a worker may have already torn down the socket,
+    // or the initial connect may have failed (isEnabled=false but the
+    // Redis instance was still created). In both cases `.quit()` will
+    // throw "Connection is closed." Guard each client independently so
+    // one bad socket doesn't block cleanup of the others.
+    const closeQuietly = async (name: string, client: Redis | null) => {
+      if (!client) return;
+      try {
+        // status values: "wait" | "reconnecting" | "connecting" | "connect" | "ready" | "close" | "end"
+        if (client.status === 'end' || client.status === 'close') return;
+        await client.quit();
+      } catch (err) {
+        this.logger.debug?.(`Redis ${name} quit failed (already closed?): ${(err as Error).message}`);
+      }
+    };
+
+    await Promise.all([
+      closeQuietly('client', this.client),
+      closeQuietly('subscriber', this.subscriber),
+      closeQuietly('publisher', this.publisher),
+    ]);
     this.logger.log('Redis connections closed');
   }
 

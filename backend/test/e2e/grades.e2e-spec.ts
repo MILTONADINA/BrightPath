@@ -61,11 +61,10 @@ describe('Grades (e2e)', () => {
         .expect(401);
     });
 
-    it('GET /grades/:id should return 401', () => {
-      return request(app.getHttpServer())
-        .get('/grades/aaaa5555-bbbb-cccc-dddd-eeeeeeeeeeee')
-        .expect(401);
-    });
+    // NOTE: No `GET /grades/:id` route exists. GradesController exposes
+    // `GET /grades/student/:studentId` and `GET /grades/average/...`, but
+    // not a direct `:id` lookup. The PATCH/DELETE tests below do hit real
+    // routes and continue to verify guard behavior.
 
     it('PATCH /grades/:id should return 401', () => {
       return request(app.getHttpServer())

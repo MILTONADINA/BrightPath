@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../models/message_models.dart';
 import '../providers/messages_providers.dart';
 import '../../../core/auth/auth_service.dart';
-import '../widgets/message_list.dart';
-import '../widgets/message_input.dart';
+import 'conversation_detail_body.dart';
 
 /// Conversation detail screen — shows messages in a conversation with real-time
 /// updates via Supabase Realtime and optimistic message sending.
@@ -154,7 +152,6 @@ class _ConversationDetailScreenState
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final asyncMessagesState =
         ref.watch(conversationMessagesStateProvider(widget.conversationId));
     final authState = ref.watch(authProvider);
@@ -162,53 +159,20 @@ class _ConversationDetailScreenState
     final messagesState =
         asyncMessagesState.value ?? const ConversationMessagesState();
 
-    final body = Column(
-      children: [
-        if (widget.embedded)
-          Container(
-            height: 56,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            alignment: Alignment.centerLeft,
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                    color: theme.colorScheme.outlineVariant, width: 0.5),
-              ),
-            ),
-            child: Text(
-              'Conversation',
-              style: theme.textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w600),
-            ),
-          ),
-
-        Expanded(
-          child: MessageList(
-            messages: messagesState.messages,
-            currentUserId: currentUserId,
-            isLoading: messagesState.isLoading,
-            error: messagesState.error?.toString(),
-            scrollController: _scrollController,
-            onRetry: () => ref.invalidate(
-                conversationMessagesStateProvider(widget.conversationId)),
-          ),
-        ),
-
-        if (_showAttachmentPicker)
-          AttachmentPanel(
-            conversationId: widget.conversationId,
-            onImageUploaded: _onImageUploaded,
-            onDismiss: _toggleAttachmentPicker,
-          ),
-
-        MessageInput(
-          controller: _messageController,
-          isSending: _isSending,
-          onSend: _sendMessage,
-          onAttachmentTap: _toggleAttachmentPicker,
-          attachmentActive: _showAttachmentPicker,
-        ),
-      ],
+    final body = ConversationDetailBody(
+      conversationId: widget.conversationId,
+      messagesState: messagesState,
+      currentUserId: currentUserId,
+      embedded: widget.embedded,
+      showAttachmentPicker: _showAttachmentPicker,
+      isSending: _isSending,
+      messageController: _messageController,
+      scrollController: _scrollController,
+      onSend: _sendMessage,
+      onToggleAttachmentPicker: _toggleAttachmentPicker,
+      onImageUploaded: _onImageUploaded,
+      onRetry: () => ref.invalidate(
+          conversationMessagesStateProvider(widget.conversationId)),
     );
 
     if (widget.embedded) return body;

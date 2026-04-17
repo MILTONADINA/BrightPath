@@ -6,67 +6,11 @@ import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_service.dart';
 import '../../../core/auth/auth_service.dart';
 import '../models/grade_entry.dart';
+import 'grade_entry_state.dart';
 
-/// State for the grade entry workflow.
-class GradeEntryState {
-  final List<AssessmentInfo> assessments;
-  final List<GradeEntryModel> entries;
-  final bool isLoadingAssessments;
-  final bool isLoadingStudents;
-  final bool isSaving;
-  final String? error;
-  final String? selectedClassId;
-  final String? selectedAssessmentId;
-  final bool savedOffline;
-
-  const GradeEntryState({
-    this.assessments = const [],
-    this.entries = const [],
-    this.isLoadingAssessments = false,
-    this.isLoadingStudents = false,
-    this.isSaving = false,
-    this.error,
-    this.selectedClassId,
-    this.selectedAssessmentId,
-    this.savedOffline = false,
-  });
-
-  GradeEntryState copyWith({
-    List<AssessmentInfo>? assessments,
-    List<GradeEntryModel>? entries,
-    bool? isLoadingAssessments,
-    bool? isLoadingStudents,
-    bool? isSaving,
-    String? error,
-    String? selectedClassId,
-    String? selectedAssessmentId,
-    bool? savedOffline,
-  }) =>
-      GradeEntryState(
-        assessments: assessments ?? this.assessments,
-        entries: entries ?? this.entries,
-        isLoadingAssessments: isLoadingAssessments ?? this.isLoadingAssessments,
-        isLoadingStudents: isLoadingStudents ?? this.isLoadingStudents,
-        isSaving: isSaving ?? this.isSaving,
-        error: error,
-        selectedClassId: selectedClassId ?? this.selectedClassId,
-        selectedAssessmentId: selectedAssessmentId ?? this.selectedAssessmentId,
-        savedOffline: savedOffline ?? this.savedOffline,
-      );
-
-  /// The currently selected assessment, if any.
-  AssessmentInfo? get selectedAssessment {
-    if (selectedAssessmentId == null) return null;
-    try {
-      return assessments.firstWhere((a) => a.id == selectedAssessmentId);
-    } catch (_) {
-      return null;
-    }
-  }
-
-  /// Count of entries that have marks entered.
-  int get filledCount => entries.where((e) => e.marksObtained != null).length;
-}
+// Re-export the state class so existing imports of grade_entry_provider.dart
+// still resolve `GradeEntryState`.
+export 'grade_entry_state.dart' show GradeEntryState;
 
 class GradeEntryNotifier extends Notifier<GradeEntryState> {
   late ApiClient _api;

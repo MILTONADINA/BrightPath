@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'optimized_list_states.dart';
+
+// Re-export helpers so callers importing optimized_list.dart keep working.
+export 'optimized_list_sectioned.dart' show SectionedOptimizedList;
+export 'optimized_list_states.dart' show KeepAliveItem;
 
 // ---------------------------------------------------------------------------
 // OptimizedList
@@ -18,17 +23,6 @@ import 'package:flutter/material.dart';
 /// - Pull-to-refresh: wraps in [RefreshIndicator] when [onRefresh] is supplied.
 /// - Empty / loading / error states baked in — consumers don't need to handle
 ///   these separately.
-///
-/// Example (attendance list):
-/// ```dart
-/// OptimizedList<AttendanceRecord>(
-///   items: records,
-///   itemExtent: 64,
-///   itemBuilder: (ctx, item, idx) => AttendanceRow(record: item),
-///   onLoadMore: ref.read(attendanceProvider.notifier).loadNextPage,
-///   isLoading: state.isLoading,
-/// )
-/// ```
 class OptimizedList<T> extends StatefulWidget {
   /// The data items to display.
   final List<T> items;
@@ -128,8 +122,7 @@ class _OptimizedListState<T> extends State<OptimizedList<T>> {
     if (_loadingMore || !widget.hasMore || widget.onLoadMore == null) return;
 
     final position = _scrollController.position;
-    final remaining =
-        position.maxScrollExtent - position.pixels;
+    final remaining = position.maxScrollExtent - position.pixels;
 
     if (remaining < widget.loadMoreThreshold) {
       _loadingMore = true;
@@ -143,13 +136,12 @@ class _OptimizedListState<T> extends State<OptimizedList<T>> {
   Widget build(BuildContext context) {
     // First-page loading state.
     if (widget.isLoading && widget.items.isEmpty) {
-      return widget.loadingState ?? const _DefaultLoadingState();
+      return widget.loadingState ?? const DefaultLoadingState();
     }
 
     // Empty state (not loading).
     if (!widget.isLoading && widget.items.isEmpty) {
-      final empty =
-          widget.emptyState ?? const _DefaultEmptyState();
+      final empty = widget.emptyState ?? const DefaultEmptyState();
       if (widget.onRefresh != null) {
         return RefreshIndicator(
           onRefresh: widget.onRefresh!,
@@ -183,7 +175,7 @@ class _OptimizedListState<T> extends State<OptimizedList<T>> {
       physics: const AlwaysScrollableScrollPhysics(),
       itemBuilder: (context, index) {
         if (index >= widget.items.length) {
-          return const _BottomLoader();
+          return const BottomLoader();
         }
         return widget.itemBuilder(context, widget.items[index], index);
       },
@@ -194,211 +186,5 @@ class _OptimizedListState<T> extends State<OptimizedList<T>> {
     }
 
     return list;
-  }
-}
-
-// ---------------------------------------------------------------------------
-// KeepAliveItem — opt-in keep-alive for expensive list items
-// ---------------------------------------------------------------------------
-
-/// Wrap expensive list items in this widget to prevent them from being
-/// destroyed when scrolled just out of view.
-///
-/// Use sparingly — keeping too many items alive defeats the purpose of a
-/// builder list. Good candidates: rows that load avatars or do heavy layout.
-class KeepAliveItem extends StatefulWidget {
-  final Widget child;
-  const KeepAliveItem({super.key, required this.child});
-
-  @override
-  State<KeepAliveItem> createState() => _KeepAliveItemState();
-}
-
-class _KeepAliveItemState extends State<KeepAliveItem>
-    with AutomaticKeepAliveClientMixin {
-  @override
-  bool get wantKeepAlive => true;
-
-  @override
-  Widget build(BuildContext context) {
-    super.build(context); // Required by AutomaticKeepAliveClientMixin.
-    return widget.child;
-  }
-}
-
-// ---------------------------------------------------------------------------
-// SectionedOptimizedList — grouped variant (e.g. alphabetical student roster)
-// ---------------------------------------------------------------------------
-
-/// A sectioned list that groups [items] by a string key.
-///
-/// The section header is a compact sticky-style divider row. Items within
-/// each section are rendered with [itemBuilder].
-///
-/// Internally uses a single flat [OptimizedList] with mixed item types for
-/// maximum scroll performance — no nested [ListView]s.
-class SectionedOptimizedList<T> extends StatelessWidget {
-  final List<T> items;
-
-  /// Returns the section key for an item (e.g. first letter of name).
-  final String Function(T item) sectionKey;
-
-  final Widget Function(BuildContext context, T item, int index) itemBuilder;
-  final double? itemExtent;
-  final double? headerExtent;
-  final Future<void> Function()? onRefresh;
-  final Future<void> Function()? onLoadMore;
-  final bool isLoading;
-  final bool hasMore;
-  final EdgeInsetsGeometry? padding;
-
-  const SectionedOptimizedList({
-    super.key,
-    required this.items,
-    required this.sectionKey,
-    required this.itemBuilder,
-    this.itemExtent,
-    this.headerExtent = 36,
-    this.onRefresh,
-    this.onLoadMore,
-    this.isLoading = false,
-    this.hasMore = true,
-    this.padding,
-  });
-
-  /// Flattens items + headers into a single list for the builder.
-  List<_SectionEntry<T>> _buildEntries() {
-    final entries = <_SectionEntry<T>>[];
-    String? currentKey;
-    for (final item in items) {
-      final key = sectionKey(item);
-      if (key != currentKey) {
-        entries.add(_SectionEntry.header(key));
-        currentKey = key;
-      }
-      entries.add(_SectionEntry.item(item));
-    }
-    return entries;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final entries = _buildEntries();
-    int itemIndex = 0;
-
-    return OptimizedList<_SectionEntry<T>>(
-      items: entries,
-      // itemExtent only works cleanly when headers and items have the same
-      // height. When they differ, omit it.
-      itemExtent: null,
-      onRefresh: onRefresh,
-      onLoadMore: onLoadMore,
-      isLoading: isLoading,
-      hasMore: hasMore,
-      padding: padding,
-      itemBuilder: (context, entry, _) {
-        if (entry.isHeader) {
-          return _SectionHeader(label: entry.key);
-        }
-        final idx = itemIndex++;
-        return itemBuilder(context, entry.item as T, idx);
-      },
-    );
-  }
-}
-
-class _SectionEntry<T> {
-  final bool isHeader;
-  final String key;
-  final T? item;
-
-  const _SectionEntry.header(this.key)
-      : isHeader = true,
-        item = null;
-
-  const _SectionEntry.item(this.item)
-      : isHeader = false,
-        key = '';
-}
-
-class _SectionHeader extends StatelessWidget {
-  final String label;
-  const _SectionHeader({required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      height: 36,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      color: theme.colorScheme.surfaceContainerLow,
-      alignment: Alignment.centerLeft,
-      child: Text(
-        label,
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.8,
-        ),
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Default state widgets
-// ---------------------------------------------------------------------------
-
-class _DefaultLoadingState extends StatelessWidget {
-  const _DefaultLoadingState();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Center(
-      child: Padding(
-        padding: EdgeInsets.all(32),
-        child: CircularProgressIndicator.adaptive(),
-      ),
-    );
-  }
-}
-
-class _DefaultEmptyState extends StatelessWidget {
-  const _DefaultEmptyState();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.inbox_outlined,
-            size: 48,
-            color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Nothing here yet',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BottomLoader extends StatelessWidget {
-  const _BottomLoader();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.symmetric(vertical: 16),
-      child: Center(child: CircularProgressIndicator.adaptive()),
-    );
   }
 }

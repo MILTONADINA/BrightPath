@@ -1,7 +1,13 @@
 /* eslint-disable no-console */
 import { PrismaClient } from '@prisma/client';
+import { Pool } from 'pg';
+import { PrismaPg } from '@prisma/adapter-pg';
 
-const prisma = new PrismaClient();
+// Prisma 7 requires explicit PrismaClientOptions. Use the pg adapter
+// matching PrismaService in src/prisma/prisma.service.ts.
+const pool = new Pool({ connectionString: process.env.DATABASE_URL ?? '' });
+const adapter = new PrismaPg(pool, { schema: 'public' });
+const prisma = new PrismaClient({ adapter });
 
 // ──────────────────────────────────────────────────────────
 // Fixed IDs for deterministic seed data (idempotent upserts)

@@ -77,11 +77,10 @@ describe('Finance (e2e)', () => {
         .expect(401);
     });
 
-    it('GET /finance/payments/:id/receipt should return 401', () => {
-      return request(app.getHttpServer())
-        .get('/finance/payments/11111111-2222-3333-4444-555555555555/receipt')
-        .expect(401);
-    });
+    // NOTE: No `GET /finance/payments/:id/receipt` route exists. FinancePaymentsController
+    // exposes `GET /finance/payments/:id` and `POST /finance/payments/verify-receipt`
+    // but not a `/:id/receipt` retrieval endpoint. The guarded payment routes above
+    // already verify the 401 contract.
   });
 
   // ── Authenticated Flow ────────────────────────────────

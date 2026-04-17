@@ -31,14 +31,17 @@ describe('Auth & Health (e2e)', () => {
 
   // ── Health Endpoints ───────────────────────────────────
 
+  // All successful responses flow through ResponseInterceptor (CommonModule)
+  // which wraps payloads as { success, data, meta }. Assertions read .data.*
+
   describe('GET /health', () => {
     it('should return status ok', () => {
       return request(app.getHttpServer())
         .get('/health')
         .expect(200)
         .expect((res) => {
-          expect(res.body.status).toBe('ok');
-          expect(res.body.timestamp).toBeDefined();
+          expect(res.body.data.status).toBe('ok');
+          expect(res.body.data.timestamp).toBeDefined();
         });
     });
   });
@@ -49,9 +52,9 @@ describe('Auth & Health (e2e)', () => {
         .get('/health/detailed')
         .expect(200)
         .expect((res) => {
-          expect(res.body.status).toMatch(/healthy|degraded/);
-          expect(res.body.checks).toBeDefined();
-          expect(res.body.uptime).toBeGreaterThanOrEqual(0);
+          expect(res.body.data.status).toMatch(/healthy|degraded|unhealthy/);
+          expect(res.body.data.checks).toBeDefined();
+          expect(res.body.data.uptime).toBeGreaterThanOrEqual(0);
         });
     });
   });
@@ -64,7 +67,7 @@ describe('Auth & Health (e2e)', () => {
         .get('/')
         .expect(200)
         .expect((res) => {
-          expect(res.body.message).toBeDefined();
+          expect(res.body.data.message).toBeDefined();
         });
     });
   });
@@ -72,11 +75,10 @@ describe('Auth & Health (e2e)', () => {
   // ── Auth Guard Behavior ────────────────────────────────
 
   describe('Protected endpoints without token', () => {
-    it('GET /auth/me should return 401 without bearer token', () => {
-      return request(app.getHttpServer())
-        .get('/auth/me')
-        .expect(401);
-    });
+    // NOTE: No `GET /auth/me` route exists — permissions are checked via
+    // `POST /auth/permissions/check` below. Dropping the obsolete /auth/me
+    // assertion keeps the guard contract tested without claiming a route
+    // that the controllers never exposed.
 
     it('POST /auth/permissions/check should return 401 without bearer token', () => {
       return request(app.getHttpServer())

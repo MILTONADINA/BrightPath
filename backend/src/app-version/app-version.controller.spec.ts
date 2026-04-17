@@ -79,29 +79,30 @@ describe('AppVersionController', () => {
   });
 
   describe('nullish fallback branches', () => {
-    it('_normalizePlatform handles null raw (L122 arm=1)', () => {
-      const result = (controller as any)._normalizePlatform(null);
-      expect(result).toBe('unknown');
+    // Helpers live in app-version.helpers.ts as plain functions (extracted
+    // from the controller in the Gap 5 split). Import-and-call them here
+    // instead of reaching into the controller instance.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const helpers = require('./app-version.helpers');
+
+    it('normalizePlatform handles null raw (L122 arm=1)', () => {
+      expect(helpers.normalizePlatform(null)).toBe('unknown');
     });
 
-    it('_normalizePlatform handles undefined raw (L122 arm=1)', () => {
-      const result = (controller as any)._normalizePlatform(undefined);
-      expect(result).toBe('unknown');
+    it('normalizePlatform handles undefined raw (L122 arm=1)', () => {
+      expect(helpers.normalizePlatform(undefined)).toBe('unknown');
     });
 
-    it('_compareSemver handles null version strings (L165 arm=1)', () => {
-      const result = (controller as any)._compareSemver(null as any, null as any);
-      expect(result).toBe(0);
+    it('compareSemver handles null version strings (L165 arm=1)', () => {
+      expect(helpers.compareSemver(null as any, null as any)).toBe(0);
     });
 
-    it('_compareSemver handles undefined version parts (L166 arm=1)', () => {
-      const result = (controller as any)._compareSemver('1', '1');
-      expect(result).toBe(0);
+    it('compareSemver handles undefined version parts (L166 arm=1)', () => {
+      expect(helpers.compareSemver('1', '1')).toBe(0);
     });
 
-    it('_compareSemver handles empty version string (L165/L166 arm=1)', () => {
-      const result = (controller as any)._compareSemver('', '');
-      expect(result).toBe(0);
+    it('compareSemver handles empty version string (L165/L166 arm=1)', () => {
+      expect(helpers.compareSemver('', '')).toBe(0);
     });
   });
 

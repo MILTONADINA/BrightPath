@@ -1,0 +1,20 @@
+{
+  "moduleFileExtensions": ["js", "json", "ts"],
+  "rootDir": "..",
+  "testRegex": ".*\\.integration\\.spec\\.ts$",
+  "testPathIgnorePatterns": ["/node_modules/", "/dist/"],
+  "transform": {
+    "^.+\\.(t|j)s$": [
+      "ts-jest",
+      {
+        "tsconfig": {
+          "removeComments": false,
+          "importHelpers": true,
+          "emitDecoratorMetadata": true
+        }
+      }
+    ]
+  },
+  "testEnvironment": "node",
+  "testTimeout": 60000
+}

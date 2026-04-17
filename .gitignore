@@ -94,4 +94,5 @@ key.properties
 *.jks
 *.keystore
 .claude/worktrees/
+.claude/scheduled_tasks.lock
 .vercel

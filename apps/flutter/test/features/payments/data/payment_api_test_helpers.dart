@@ -1,0 +1,62 @@
+// test/features/payments/data/payment_api_test_helpers.dart
+//
+// Shared helpers for payment_api split tests.
+
+import 'package:dio/dio.dart';
+import 'package:brightpath/core/api/api_client.dart';
+
+import '../../../helpers/fake_secure_storage.dart';
+
+class FakeApiClient extends ApiClient {
+  final Map<String, dynamic> _getResponses;
+  final Map<String, dynamic> _postResponses;
+
+  FakeApiClient({
+    Map<String, dynamic> getResponses = const {},
+    Map<String, dynamic> postResponses = const {},
+  })  : _getResponses = getResponses,
+        _postResponses = postResponses,
+        super(storage: FakeSecureStorage());
+
+  @override
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    final data = _getResponses[path];
+    return Response<T>(
+      data: data as T,
+      requestOptions: RequestOptions(path: path),
+      statusCode: 200,
+    );
+  }
+
+  @override
+  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+    final responseData = _postResponses[path];
+    return Response<T>(
+      data: responseData as T,
+      requestOptions: RequestOptions(path: path),
+      statusCode: 201,
+    );
+  }
+}
+
+Map<String, dynamic> invoiceJson({
+  String id = 'inv-1',
+  String invoiceNumber = 'INV-001',
+  String status = 'pending',
+  double balance = 5000.0,
+}) =>
+    {
+      'id': id,
+      'invoice_number': invoiceNumber,
+      'student_id': 'stu-1',
+      'total_amount': balance,
+      'amount_paid': 0.0,
+      'balance': balance,
+      'status': status,
+      'currency': 'KES',
+      'due_date': '2025-06-30T00:00:00.000Z',
+      'invoice_items': [],
+    };

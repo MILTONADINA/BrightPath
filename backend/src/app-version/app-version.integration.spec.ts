@@ -58,7 +58,11 @@ function buildConfigServiceMock(
 // ── Test suite ─────────────────────────────────────────────────────────────
 
 describe('App version check contract integration (GET /api/v1/app/version-check)', () => {
-  jest.setTimeout(15000);
+  // CI can be noticeably slower than local when this spec runs after
+  // hundreds of other suites under --maxWorkers=2. 60s gives the first
+  // request enough headroom for a cold supertest connection on a busy
+  // worker without changing real behavior.
+  jest.setTimeout(60000);
   let app: INestApplication;
   let mockConfig: ReturnType<typeof buildConfigServiceMock>;
 
@@ -84,14 +88,14 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
-    // Re-prime mock after each clear
-    mockConfig = buildConfigServiceMock();
-    // Also re-wire the mock on the already-compiled module provider
-    // (clearAllMocks only clears call history, not implementations)
-    mockConfig.get.mockImplementation(
-      (key: string) => buildConfigServiceMock().get.getMockImplementation()?.call(null, key),
-    );
+    // Don't call jest.clearAllMocks() — it wipes the ConfigService.get
+    // implementation that the already-compiled Nest module is holding,
+    // causing subsequent tests to get undefined from every get() call.
+    // We only care about resetting call history, which doesn't require
+    // clearing implementations. Tests that override specific env vars
+    // do so explicitly via mockConfig.get.mockImplementation() at the
+    // top of their block.
+    mockConfig.get.mockClear();
   });
 
   // ── 1. Endpoint is public (no auth required) ─────────────────────────

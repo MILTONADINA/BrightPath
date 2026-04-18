@@ -5,6 +5,7 @@ import MenuBookIcon from "@mui/icons-material/MenuBook";
 import RemoveIcon from "@mui/icons-material/Remove";
 import TrendingDownIcon from "@mui/icons-material/TrendingDown";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import ErrorIcon from "@mui/icons-material/Error";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useStudentStats } from "@/hooks/useStudentStats";
@@ -40,7 +41,7 @@ export function StudentStatsCard({
   if (error) {
     return (
       <Alert variant="destructive">
-        <AlertCircle sx={{ height: 16, width: 16 }} />
+        <ErrorIcon sx={{ height: 16, width: 16 }} />
         <AlertDescription>Failed to load student statistics</AlertDescription>
       </Alert>
     );
@@ -49,7 +50,7 @@ export function StudentStatsCard({
   if (!stats || stats.totalAssessments === 0) {
     return (
       <Alert>
-        <AlertCircle sx={{ height: 16, width: 16 }} />
+        <ErrorIcon sx={{ height: 16, width: 16 }} />
         <AlertDescription>No assessment data available yet</AlertDescription>
       </Alert>
     );

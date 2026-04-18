@@ -1,5 +1,6 @@
 import { useState } from "react";
 import SaveIcon from "@mui/icons-material/Save";
+import PaymentsIcon from "@mui/icons-material/Payments";
 import {
   Dialog,
   DialogContent,
@@ -75,7 +76,7 @@ export function FeeWaiverDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <HandCoins sx={{ height: 20, width: 20 }} />
+            <PaymentsIcon sx={{ height: 20, width: 20 }} />
             Apply Fee Waiver
           </DialogTitle>
           <DialogDescription>

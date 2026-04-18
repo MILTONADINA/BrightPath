@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 import AddIcon from "@mui/icons-material/Add";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import HomeIcon from "@mui/icons-material/Home";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import ShieldIcon from "@mui/icons-material/Shield";
+import PeopleIcon from "@mui/icons-material/People";
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
@@ -97,10 +100,10 @@ const PrefectBoard: React.FC = () => {
   };
 
   const getPositionIcon = (position: string) => {
-    if (position.includes('Head')) return Crown;
-    if (position.includes('Captain')) return Shield;
-    if (position.includes('House')) return Home;
-    return Users;
+    if (position.includes('Head')) return EmojiEventsIcon;
+    if (position.includes('Captain')) return ShieldIcon;
+    if (position.includes('House')) return HomeIcon;
+    return PeopleIcon;
   };
 
   return (
@@ -109,7 +112,7 @@ const PrefectBoard: React.FC = () => {
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
         <div>
           <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Crown sx={{ height: 32, width: 32, color: 'warning.main' }} />
+            <EmojiEventsIcon sx={{ height: 32, width: 32, color: 'warning.main' }} />
             Prefect Board
           </Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
@@ -143,7 +146,7 @@ const PrefectBoard: React.FC = () => {
 
       <Tabs defaultValue="board">
         <TabsList>
-          <TabsTrigger value="board"><Crown sx={{ height: 16, width: 16, mr: 1 }} />Prefect Board</TabsTrigger>
+          <TabsTrigger value="board"><EmojiEventsIcon sx={{ height: 16, width: 16, mr: 1 }} />Prefect Board</TabsTrigger>
           <TabsTrigger value="duties"><CalendarTodayIcon sx={{ height: 16, width: 16, mr: 1 }} />Duty Roster</TabsTrigger>
           <TabsTrigger value="houses"><HomeIcon sx={{ height: 16, width: 16, mr: 1 }} />House Prefects</TabsTrigger>
         </TabsList>

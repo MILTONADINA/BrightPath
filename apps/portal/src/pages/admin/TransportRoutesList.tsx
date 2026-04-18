@@ -1,4 +1,11 @@
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
+import DirectionsBusIcon from "@mui/icons-material/DirectionsBus";
+import LocationOnIcon from "@mui/icons-material/LocationOn";
+import PeopleIcon from "@mui/icons-material/People";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import EditIcon from "@mui/icons-material/Edit";
+import DeleteIcon from "@mui/icons-material/Delete";
 import {
   Card,
   CardContent,
@@ -48,7 +55,7 @@ export function TransportRoutesList({
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Routes</CardTitle>
-            <Bus sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+            <DirectionsBusIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.totalRoutes || 0}</Box>
@@ -58,7 +65,7 @@ export function TransportRoutesList({
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Stops</CardTitle>
-            <MapPin sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+            <LocationOnIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.totalStops || 0}</Box>
@@ -70,7 +77,7 @@ export function TransportRoutesList({
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
               Students Using
             </CardTitle>
-            <Users sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+            <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
@@ -84,7 +91,7 @@ export function TransportRoutesList({
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
               Monthly Revenue
             </CardTitle>
-            <DollarSign sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+            <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
@@ -165,7 +172,7 @@ export function TransportRoutesList({
                           onClick={() => onViewStops(route.id)}
                           title="View stops"
                         >
-                          <Eye sx={{ height: 16, width: 16 }} />
+                          <VisibilityIcon sx={{ height: 16, width: 16 }} />
                         </Button>
                         <Button
                           variant="ghost"
@@ -181,7 +188,7 @@ export function TransportRoutesList({
                           onClick={() => onEditRoute(route)}
                           title="Edit route"
                         >
-                          <Pencil sx={{ height: 16, width: 16 }} />
+                          <EditIcon sx={{ height: 16, width: 16 }} />
                         </Button>
                         <Button
                           variant="ghost"
@@ -189,7 +196,7 @@ export function TransportRoutesList({
                           onClick={() => onDeleteRoute(route.id)}
                           title="Delete route"
                         >
-                          <Trash2 sx={{ height: 16, width: 16, color: 'error.main' }} />
+                          <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                         </Button>
                       </Box>
                     </TableCell>

@@ -41,7 +41,7 @@ const KCSEAnalytics: React.FC = () => {
   const [selectedYear, setSelectedYear] = useState('2025');
 
   // Fetch KCSE data from API
-  const { data: kcseData, isLoading } = useKCSEAnalytics(selectedYear);
+  const { data: kcseData, isLoading, error } = useKCSEAnalytics(selectedYear);
 
   // Use API data if available, otherwise show empty state
   const kcseStats = kcseData || {

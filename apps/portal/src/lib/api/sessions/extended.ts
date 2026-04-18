@@ -1,4 +1,5 @@
 import { backendApi } from '../backendApi';
+import type { UserSession } from './core';
 
 // ============================================================================
 // IMPERSONATION

@@ -25,6 +25,16 @@ import {
   type SchoolProfileData,
   type CommunicationSettings,
   _type } from '@/lib/api/admin';
+import type {
+  AdminStats,
+  UserProfile,
+  SchoolSettings,
+  Term,
+  AcademicYear,
+  Program,
+  Integration,
+} from '@/lib/api/admin/dashboard';
+import type { ResearchProject } from '@/lib/api/admin/school-settings';
 
 // ... (existing exports)
 

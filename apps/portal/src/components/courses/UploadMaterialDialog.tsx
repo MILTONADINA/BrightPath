@@ -243,7 +243,7 @@ export function UploadMaterialDialog({
               selectedFile={selectedFile}
               onFileChange={setSelectedFile}
               isPending={uploadMaterialMutation.isPending}
-              isChecking={isChecking}
+              isChecking={false}
               onCancel={() => onOpenChange(false)}
             />
           </Box>

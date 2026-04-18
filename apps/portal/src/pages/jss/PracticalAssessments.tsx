@@ -93,6 +93,8 @@ const PracticalAssessments: React.FC = () => {
     }
   });
 
+  const handleCreate = () => createMutation.mutate();
+
   const getSubjectColor = (subject: string) => {
     const colors: Record<string, string> = {
       'Home Science': 'bg-pink-100 text-pink-800',

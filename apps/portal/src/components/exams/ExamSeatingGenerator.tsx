@@ -8,6 +8,7 @@ import { useState } from 'react';
 import DownloadIcon from "@mui/icons-material/Download";
 import GridViewIcon from "@mui/icons-material/GridView";
 import ShuffleIcon from "@mui/icons-material/Shuffle";
+import { RoomConfigDialog } from "./RoomConfigDialog";
 import {
     Dialog,
     DialogContent,

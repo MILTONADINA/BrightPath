@@ -86,6 +86,7 @@ export function useImportWizard(onComplete?: () => void) {
       if (jsonData.length === 0) {
         throw new Error("No data rows found in file");
       }
+      const arrayBuffer = await uploadedFile.arrayBuffer();
       const hashBuffer = await crypto.subtle.digest("SHA-256", arrayBuffer);
       const hashArray = Array.from(new Uint8Array(hashBuffer));
       const hash = hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");

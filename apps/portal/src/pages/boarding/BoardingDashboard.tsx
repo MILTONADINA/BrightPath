@@ -23,8 +23,8 @@ interface Dormitory { id: string; name: string; dormitory_type: string; capacity
 interface ExeatRequest { id: string; student_id: string; departure_date: string; expected_return_date: string; actual_return_date?: string; reason: string; status: string; students?: { first_name: string; last_name: string } }
 
 export default function BoardingDashboard() {
-  const { data: dormitories } = useDormitories();
-  const { data: exeatRequests, error, } = useExeatRequests();
+  const { data: dormitories, isLoading: dormLoading } = useDormitories();
+  const { data: exeatRequests, error, isLoading: exeatLoading } = useExeatRequests();
 
   const isLoading = dormLoading || exeatLoading;
 

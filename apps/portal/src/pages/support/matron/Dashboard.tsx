@@ -1,5 +1,6 @@
 ﻿import { useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
+import BedIcon from "@mui/icons-material/Bed";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
@@ -60,7 +61,7 @@ export default function MatronDashboard() {
         <TabsList><TabsTrigger value="dormitories">Dormitories</TabsTrigger><TabsTrigger value="welfare">Welfare</TabsTrigger><TabsTrigger value="students">Students</TabsTrigger><TabsTrigger value="schedule">Schedule</TabsTrigger></TabsList>
 
         <TabsContent value="dormitories" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Card><CardHeader><CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><Bed sx={{ height: 20, width: 20 }} />Dormitory Overview</CardTitle><CardDescription>Occupancy and house status</CardDescription></CardHeader>
+          <Card><CardHeader><CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><BedIcon sx={{ height: 20, width: 20 }} />Dormitory Overview</CardTitle><CardDescription>Occupancy and house status</CardDescription></CardHeader>
             <CardContent>{dormitoriesLoading ? <p>Loading dormitories...</p> : dormitories && dormitories.length > 0 ? (<Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } }}>{dormitories.map((dorm) => { const occupancy = dorm.boarding_allocations?.filter(a => a.status === "active").length || 0; const occupancyPercent = dorm.capacity ? Math.round((occupancy / dorm.capacity) * 100) : 0; return (<Box key={dorm.id} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: 2 }}><Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}><div><Box component="h4" sx={{ fontWeight: 500 }}>{dorm.name}</Box><Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', textTransform: 'capitalize' }}>{dorm.gender} Dormitory</Box></div><Badge variant={occupancyPercent >= 90 ? "destructive" : occupancyPercent >= 70 ? "secondary" : "default"}>{occupancyPercent}% Full</Badge></Box><Box sx={{ fontSize: '0.875rem' }}><Box component="span" sx={{ fontWeight: 500 }}>{occupancy}</Box> / {dorm.capacity} beds occupied</Box><Box sx={{ height: '8px', bgcolor: 'action.hover', borderRadius: '9999px', mt: 1, overflow: 'hidden' }}><Box className={`h-full ${occupancyPercent >= 90 ? "bg-red-500" : occupancyPercent >= 70 ? "bg-yellow-500" : "bg-green-500"}`} sx={{ width: `${occupancyPercent}%` }} /></Box></Box>); })}</Box>) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}><HomeIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} /><p>No dormitories configured</p></Box>)}</CardContent>
           </Card>
         </TabsContent>

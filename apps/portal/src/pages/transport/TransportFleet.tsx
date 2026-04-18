@@ -27,7 +27,7 @@ interface TransportStats { totalVehicles: number; activeVehicles: number; totalD
 
 export default function TransportFleet() {
 
-  const { data: vehicles, isLoading, } = useTransportVehicles();
+  const { data: vehicles, isLoading, error } = useTransportVehicles();
   const { data: drivers, error: driverError } = useTransportDrivers();
   const { data: routes, error: routeError } = useTransportRoutes();
   const { data: stats, error: statsError } = useTransportStats();

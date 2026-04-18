@@ -42,8 +42,8 @@ const PrefectSystem: React.FC = () => {
 
   // Prefect positions template
   const prefectPositions = [
-    { title: 'Head Boy', icon: Crown, color: 'text-yellow-600', bgColor: 'bg-yellow-50' },
-    { title: 'Head Girl', icon: Crown, color: 'text-pink-600', bgColor: 'bg-pink-50' },
+    { title: 'Head Boy', icon: EmojiEventsIcon, color: 'text-yellow-600', bgColor: 'bg-yellow-50' },
+    { title: 'Head Girl', icon: EmojiEventsIcon, color: 'text-pink-600', bgColor: 'bg-pink-50' },
     { title: 'Deputy Head Boy', icon: SecurityIcon, color: 'text-blue-600', bgColor: 'bg-blue-50' },
     { title: 'Deputy Head Girl', icon: SecurityIcon, color: 'text-purple-600', bgColor: 'bg-purple-50' },
     { title: 'Time Keeper', icon: StarIcon, color: 'text-green-600', bgColor: 'bg-green-50' },
@@ -124,7 +124,7 @@ const PrefectSystem: React.FC = () => {
       <Card>
         <CardHeader>
           <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Crown sx={{ height: 20, width: 20, color: 'warning.main' }} />
+            <EmojiEventsIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />
             School Leadership Board
           </CardTitle>
           <CardDescription>Key student leadership positions</CardDescription>

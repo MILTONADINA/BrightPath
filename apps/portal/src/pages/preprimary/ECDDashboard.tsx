@@ -5,6 +5,7 @@ import ChildCareIcon from "@mui/icons-material/ChildCare";
 import DarkModeIcon from "@mui/icons-material/DarkMode";
 import FavoriteIcon from "@mui/icons-material/Favorite";
 import PeopleIcon from "@mui/icons-material/People";
+import RestaurantIcon from "@mui/icons-material/Restaurant";
 import StarIcon from "@mui/icons-material/Star";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useAuth } from '@/contexts/AuthContext';
@@ -49,7 +50,7 @@ const ECDDashboard: React.FC = () => {
   const statsCards = [
     { title: 'Children Present', value: `${classStats?.presentToday || 0}/${classStats?.totalChildren || 0}`, icon: PeopleIcon, color: 'text-blue-500', bgColor: 'bg-blue-50' },
     { title: 'Daily Reports', value: `${reportStats?.completed || 0} completed`, icon: AssignmentIcon, color: 'text-green-500', bgColor: 'bg-green-50', badge: reportStats?.pending ? `${reportStats.pending} pending` : undefined },
-    { title: 'Meals Logged', value: 'Breakfast ✓', icon: Utensils, color: 'text-orange-500', bgColor: 'bg-orange-50' },
+    { title: 'Meals Logged', value: 'Breakfast ✓', icon: RestaurantIcon, color: 'text-orange-500', bgColor: 'bg-orange-50' },
     { title: 'Nap Time', value: '1:00 - 2:30 PM', icon: DarkModeIcon, color: 'text-purple-500', bgColor: 'bg-purple-50' },
   ];
 
@@ -62,7 +63,7 @@ const ECDDashboard: React.FC = () => {
   // Quick actions
   const quickActions = [
     { label: 'Mark Attendance', href: '/attendance/mark', icon: PeopleIcon },
-    { label: 'Log Meals', href: '/preprimary/meals', icon: Utensils },
+    { label: 'Log Meals', href: '/preprimary/meals', icon: RestaurantIcon },
     { label: 'Record Milestones', href: '/preprimary/milestones', icon: StarIcon },
     { label: 'Daily Reports', href: '/preprimary/daily-reports', icon: AssignmentIcon },
     { label: 'Nap Tracking', href: '/preprimary/naps', icon: DarkModeIcon },
@@ -268,7 +269,7 @@ const ECDDashboard: React.FC = () => {
                     activity.type === 'toilet' ? 'bg-green-100' : 'bg-blue-100'
                   }`}>
                     {activity.type === 'milestone' ? <StarIcon sx={{ height: 16, width: 16, color: 'warning.main' }} /> :
-                     activity.type === 'meal' ? <Utensils sx={{ height: 16, width: 16, color: 'warning.main' }} /> :
+                     activity.type === 'meal' ? <RestaurantIcon sx={{ height: 16, width: 16, color: 'warning.main' }} /> :
                      activity.type === 'toilet' ? <ChildCareIcon sx={{ height: 16, width: 16, color: 'success.main' }} /> :
                      <AssignmentIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />}
                   </div>

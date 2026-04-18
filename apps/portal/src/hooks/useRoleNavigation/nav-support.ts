@@ -1,15 +1,15 @@
 /**
  * Navigation items for support, services, and dashboard fallback roles
  *
- * NOTE: This file intentionally references ScienceIcon, ShoppingCartIcon,
- * RestaurantIcon, and ComputerIcon as undeclared identifiers — preserving the
- * exact behavior of the original useRoleNavigation.ts. These code paths are
- * guarded by canAccessRoute() checks for roles not currently in the system.
+ * ScienceIcon, ShoppingCartIcon, RestaurantIcon, ComputerIcon are used for
+ * dashboard fallback branches gated by canAccessRoute() checks; they must
+ * still be importable so the module loads even if those branches never run.
  */
 
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import BuildIcon from "@mui/icons-material/Build";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import ComputerIcon from "@mui/icons-material/Computer";
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import DescriptionIcon from "@mui/icons-material/Description";
 import DirectionsBusIcon from "@mui/icons-material/DirectionsBus";
@@ -18,8 +18,11 @@ import FavoriteIcon from "@mui/icons-material/Favorite";
 import HomeIcon from "@mui/icons-material/Home";
 import InventoryIcon from "@mui/icons-material/Inventory";
 import LocalLibraryIcon from "@mui/icons-material/LocalLibrary";
+import RestaurantIcon from "@mui/icons-material/Restaurant";
 import SchoolIcon from "@mui/icons-material/School";
+import ScienceIcon from "@mui/icons-material/Science";
 import SecurityIcon from "@mui/icons-material/Security";
+import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import TimelineIcon from "@mui/icons-material/Timeline";
 
 import type { AddItemFn, CanAccessRouteFn } from "./types";

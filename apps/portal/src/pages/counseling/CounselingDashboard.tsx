@@ -24,7 +24,7 @@ interface CounselingSession { id: string; date: string; type?: string; status?: 
 interface WelfareRecord { id: string; category?: string; severity?: string; status?: string; description?: string; reported_at: string; student?: { first_name?: string; last_name?: string } }
 
 export default function CounselingDashboard() {
-  const { data: sessions } = useCounselingSessions();
+  const { data: sessions, isLoading: sessLoading, error: sessError } = useCounselingSessions();
   const { data: records, isLoading: recLoading, error: recError } = useWelfareRecords();
 
   const isLoading = sessLoading || recLoading;
@@ -35,10 +35,10 @@ export default function CounselingDashboard() {
 
 
   // Error state
-  if (error || recError) {
+  if (sessError || recError) {
     return (
       <ErrorState
-        error={error || recError}
+        error={sessError || recError}
         title="Failed to load"
         message="Please try again or contact support."
       />

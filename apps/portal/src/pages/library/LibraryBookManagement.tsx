@@ -30,7 +30,7 @@ export default function LibraryBookManagement() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newBook, setNewBook] = useState({ title: "", author: "", isbn: "", category: "", total_copies: 1 });
 
-  const { data: books, isLoading, } = useLibraryBooks();
+  const { data: books, isLoading, error } = useLibraryBooks();
   const { data: stats, error: statsError } = useLibraryStats();
   const createBook = useCreateBook();
 

@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { MESSAGE_TEMPLATES } from "./hooks/useTeacherMessagesLogic";
 import { MessageComposerSidebar } from "./MessageComposerSidebar";
+import type { RecipientType } from "@/components/teacher/messages/types";
 
 interface Props { channel: string; setChannel: (v: string) => void; recipientType: string; setRecipientType: (v: string) => void; selectedClassId: string; setSelectedClassId: (v: string) => void; selectedRecipients: string[]; setSelectedRecipients: (v: string[]) => void; subject: string; setSubject: (v: string) => void; body: string; setBody: (v: string) => void; selectedTemplate: string; isSendingMessage: boolean; teacherCourses: any; classParents: any; allParents: any; recipientCount: number; quotaBlocked: boolean; aiLoading: boolean; handleAISuggest: () => void; handleTemplateSelect: (id: string) => void; handleSend: () => void; quotaStatus?: any; [key: string]: any; }
 

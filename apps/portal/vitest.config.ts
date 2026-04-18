@@ -16,8 +16,21 @@ export default defineConfig({
     teardownTimeout: 10000, // 10 seconds for teardown (increased to handle async cleanup)
     // Force exit after tests complete to prevent hanging
     forceRerunTriggers: [],
-    pool: 'threads',
-    // Vitest 4: poolOptions removed, thread settings configured at pool level
+    // Forks give each test file a dedicated process, so leaked timers /
+    // unresolved promises / event listeners from one file can't starve the
+    // next. Threads pool accumulated pressure caused CI shard hangs even
+    // with --no-file-parallelism.
+    pool: 'forks',
+    poolOptions: {
+      forks: {
+        // Cap concurrent forks to keep CI memory stable (GitHub runners
+        // have ~7 GB). Without a cap, vitest spawns one fork per CPU and
+        // the orchestrator's accumulated result state triggers heap-limit
+        // OOMs even at 8 GB.
+        maxForks: 2,
+        minForks: 1,
+      },
+    },
     isolate: true,
     // Ensure process exits after tests
     bail: 0, // Don't bail on first failure

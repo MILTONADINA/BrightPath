@@ -124,8 +124,8 @@ export function AnalyticsOverview() {
           ) : (
             <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' } }}>
               {analyticsData?.overview.map((metric, index) => {
-                const icons = [Users, BarChart3, BookOpen, DollarSign];
-                const Icon = icons[index] || Users;
+                const icons = [PeopleIcon, BarChartIcon, MenuBookIcon, AttachMoneyIcon];
+                const Icon = icons[index] || PeopleIcon;
                 return (
                   <Card key={metric.metric}>
                     <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>

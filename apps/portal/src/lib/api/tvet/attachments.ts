@@ -3,6 +3,18 @@
  */
 
 import { backendApi } from '../backendApi';
+import type {
+  AttachmentLogbook,
+  AttachmentStatus,
+  CompetencyPassRates,
+  IndustryAttachment,
+  StudentProgress,
+  TVETHODStats,
+  TVETLiaisonStats,
+  TVETPrincipalStats,
+  TVETWorkshopStats,
+  TvetStats,
+} from './types-and-units';
 
 // ============================================================================
 // INDUSTRY ATTACHMENTS

@@ -3,6 +3,11 @@
  * Extracted from CreateAssignment page component
  */
 
+import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
+import DownloadIcon from "@mui/icons-material/Download";
+import DeleteIcon from "@mui/icons-material/Delete";
+import UploadIcon from "@mui/icons-material/Upload";
+import CloseIcon from "@mui/icons-material/Close";
 import {
   Card,
   CardContent,
@@ -66,7 +71,7 @@ export function CreateAssignmentAttachments({
                         window.open(file.file_url || "", "_blank")
                       }
                     >
-                      <Download sx={{ height: 16, width: 16 }} />
+                      <DownloadIcon sx={{ height: 16, width: 16 }} />
                     </Button>
                     <Button
                       type="button"
@@ -80,7 +85,7 @@ export function CreateAssignmentAttachments({
                         )
                       }
                     >
-                      <Trash2 sx={{ height: 16, width: 16 }} />
+                      <DeleteIcon sx={{ height: 16, width: 16 }} />
                     </Button>
                   </Box>
                 </Box>
@@ -96,7 +101,7 @@ export function CreateAssignmentAttachments({
               <Box
                 key={index} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Upload sx={{ height: 16, width: 16, color: 'primary.main' }} />
+                  <UploadIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
                   <Box component="span" sx={{ fontSize: '0.875rem' }}>{file.name}</Box>
                   <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                     ({(file.size / 1024).toFixed(1)} KB)
@@ -109,7 +114,7 @@ export function CreateAssignmentAttachments({
                   sx={{ color: 'error.main' }}
                   onClick={() => removeUploadedFile(index)}
                 >
-                  <X sx={{ height: 16, width: 16 }} />
+                  <CloseIcon sx={{ height: 16, width: 16 }} />
                 </Button>
               </Box>
             ))}
@@ -121,7 +126,7 @@ export function CreateAssignmentAttachments({
           {...getRootProps()}
         >
           <input {...getInputProps()} />
-          <Upload sx={{ height: 32, width: 32, mx: 'auto', mb: 1, color: 'text.secondary' }} />
+          <UploadIcon sx={{ height: 32, width: 32, mx: 'auto', mb: 1, color: 'text.secondary' }} />
           {isDragActive ? (
             <Box component="p" sx={{ color: 'primary.main' }}>Drop files here...</Box>
           ) : (

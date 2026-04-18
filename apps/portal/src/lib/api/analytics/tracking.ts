@@ -1,4 +1,13 @@
 import { backendApi } from '../backendApi';
+import type {
+  NetworkAnalytics,
+  OnboardingState,
+  PerformanceMetric,
+  SystemHealthMetric,
+  UsageData,
+  UsageSnapshot,
+  ValidationRules,
+} from './core';
 
 // ============================================
 // Performance Metrics

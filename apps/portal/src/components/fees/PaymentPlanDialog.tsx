@@ -1,6 +1,7 @@
 import { useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import {
   Dialog,
   DialogContent,
@@ -117,7 +118,7 @@ export function CreatePaymentPlanDialog({
                       <Button
                         variant="outline"
                       >
-                        <CalendarIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                        <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
                         {installment.dueDate ? (
                           format(installment.dueDate, "PPP")
                         ) : (

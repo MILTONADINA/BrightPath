@@ -1,5 +1,6 @@
 import { useState } from "react";
 import DownloadIcon from "@mui/icons-material/Download";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -164,7 +165,7 @@ export function PaymentExportDialog({ open, onOpenChange }: PaymentExportDialogP
                     <Button
                       variant="outline"
                     >
-                      <CalendarIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                      <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
                       {startDate ? format(startDate, "PPP") : "Select date"}
                     </Button>
                   </PopoverTrigger>
@@ -185,7 +186,7 @@ export function PaymentExportDialog({ open, onOpenChange }: PaymentExportDialogP
                     <Button
                       variant="outline"
                     >
-                      <CalendarIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                      <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
                       {endDate ? format(endDate, "PPP") : "Select date"}
                     </Button>
                   </PopoverTrigger>

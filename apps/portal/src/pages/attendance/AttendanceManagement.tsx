@@ -1,5 +1,6 @@
 import { useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -35,7 +36,7 @@ const AttendanceManagement = () => {
                 variant="outline"
                 onClick={() => navigate("/attendance/calendar")}
               >
-                <CalendarIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 View Calendar
               </Button>
               <Button onClick={() => setIsCreateDialogOpen(true)}>

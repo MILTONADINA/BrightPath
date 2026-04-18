@@ -21,7 +21,9 @@ vi.mock('@/lib/api/auth', () => ({
 }));
 
 vi.mock('@/lib/logging/prod-console', () => ({
-  prodConsole: vi.fn()
+  // AuthCallback.tsx uses prodConsole.log/warn/error; mock must expose the
+  // same object shape as the real module, not a bare vi.fn().
+  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
 }));
 
 import AuthCallback from '@/pages/AuthCallback';

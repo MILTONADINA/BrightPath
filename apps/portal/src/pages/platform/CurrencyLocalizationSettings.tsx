@@ -69,8 +69,8 @@ export default function CurrencyLocalizationSettings() {
   const { toast, } = useToast();
 
   // Use hooks instead of inline Supabase calls
-  const { data: savedCurrencies } = usePlatformSettingsValue<Currency[]>("currencies");
-  const { data: savedLanguages } = usePlatformSettingsValue<Language[]>("languages");
+  const { data: savedCurrencies, isLoading: loadingCurrencies } = usePlatformSettingsValue<Currency[]>("currencies");
+  const { data: savedLanguages, isLoading: loadingLanguages } = usePlatformSettingsValue<Language[]>("languages");
   const { data: savedDefaultCurrency, } = usePlatformSettingsValue<string>("default_currency");
   const { data: savedDefaultLanguage, error, } = usePlatformSettingsValue<string>("default_language");
   const saveMutation = useSavePlatformSettingsValue();
@@ -89,7 +89,7 @@ export default function CurrencyLocalizationSettings() {
     if (savedDefaultLanguage) setDefaultLanguage(savedDefaultLanguage);
   }, [savedCurrencies, savedLanguages, savedDefaultCurrency, savedDefaultLanguage]);
 
-  const _handleSaveCurrencies = () => {
+  const handleSaveCurrencies = () => {
     saveMutation.mutate({ key: "currencies", value: currencies }, {
       onSuccess: () => {
         saveMutation.mutate({ key: "default_currency", value: defaultCurrency });
@@ -98,7 +98,7 @@ export default function CurrencyLocalizationSettings() {
     });
   };
 
-  const _handleSaveLanguages = () => {
+  const handleSaveLanguages = () => {
     saveMutation.mutate({ key: "languages", value: languages }, {
       onSuccess: () => {
         saveMutation.mutate({ key: "default_language", value: defaultLanguage });
@@ -169,8 +169,8 @@ export default function CurrencyLocalizationSettings() {
                     <CardTitle>Supported Currencies</CardTitle>
                     <CardDescription>Enable currencies and set exchange rates</CardDescription>
                   </div>
-                  <Button onClick={() => saveCurrenciesMutation.mutate()} disabled={saveCurrenciesMutation.isPending}>
-                    {saveCurrenciesMutation.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}
+                  <Button onClick={handleSaveCurrencies} disabled={saveMutation.isPending}>
+                    {saveMutation.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}
                     Save Changes
                   </Button>
                 </Box>
@@ -248,8 +248,8 @@ export default function CurrencyLocalizationSettings() {
               defaultLanguage={defaultLanguage}
               onDefaultLanguageChange={setDefaultLanguage}
               onToggleLanguage={toggleLanguage}
-              onSave={() => saveLanguagesMutation.mutate()}
-              isSaving={saveLanguagesMutation.isPending}
+              onSave={handleSaveLanguages}
+              isSaving={saveMutation.isPending}
             />
           </TabsContent>
         </Tabs>

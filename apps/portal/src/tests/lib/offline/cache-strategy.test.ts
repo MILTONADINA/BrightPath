@@ -144,7 +144,14 @@ describe('staleWhileRevalidate', () => {
   afterEach(() => { vi.restoreAllMocks(); });
 
   it('returns cached response immediately when cache hit', async () => {
+    // `staleWhileRevalidate` triggers a background fetch to revalidate even
+    // on cache-hit. Without a stubbed `fetch`, the real one fires against
+    // http://localhost/data and rejects with ECONNREFUSED in CI (no server
+    // running). That rejection leaks as an unhandled promise rejection and
+    // fails the whole Vitest run. Stub before invoking to keep the background
+    // fetch synchronous + harmless.
     const cachedResponse = new Response('cached', { status: 200 });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('fresh', { status: 200 })));
     const mockCache = {
       match: vi.fn().mockResolvedValue(cachedResponse),
       put: vi.fn().mockResolvedValue(undefined),

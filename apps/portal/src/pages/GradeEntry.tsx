@@ -3,6 +3,7 @@ import CloudIcon from "@mui/icons-material/Cloud";
 import DownloadIcon from "@mui/icons-material/Download";
 import SaveIcon from "@mui/icons-material/Save";
 import SendIcon from "@mui/icons-material/Send";
+import UploadFileIcon from "@mui/icons-material/UploadFile";
 import WifiOffIcon from "@mui/icons-material/WifiOff";
 import { useParams, useNavigate } from "react-router-dom";
 import { DashboardLayout } from "@/components/DashboardLayout";
@@ -157,7 +158,7 @@ const GradeEntry = () => {
               onClick={() => setImportDialogOpen(true)}
               disabled={!students.length}
             >
-              <FileUp sx={{ mr: 1, height: 16, width: 16 }} />
+              <UploadFileIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Import
             </Button>
             <Button

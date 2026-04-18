@@ -21,7 +21,7 @@ interface Organization { id: string; role: string; organization_id: string; orga
 interface Tenant { id: string; name: string; institution_level?: string; plan_instances?: { status: string }[] }
 
 export default function NetworkAnalyticsDashboard() {
-  const { data: orgsData } = useOrganizations();
+  const { data: orgsData, isLoading: orgsLoading } = useOrganizations();
   const orgId = (orgsData as Organization[] | undefined)?.[0]?.organization_id;
   const { data: analytics, isLoading: analyticsLoading, } = useNetworkAnalytics(orgId);
   const { data: tenants, isLoading: tenantsLoading, error, } = useOrganizationTenants(orgId);

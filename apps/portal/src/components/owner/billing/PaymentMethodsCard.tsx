@@ -2,6 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import BusinessIcon from "@mui/icons-material/Business";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
+import LocalAtmIcon from "@mui/icons-material/LocalAtm";
 import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -38,7 +39,7 @@ const PAYMENT_METHODS = [
   {
     id: "cash",
     name: "Cash",
-    icon: Banknote,
+    icon: LocalAtmIcon,
     description: "In-person cash payments",
     requiresSetup: false,
   },

@@ -22,7 +22,7 @@ interface RiskScore { id: string; student_id: string; overall_risk: number; risk
 interface RiskAlert { id: string; title: string; severity?: string; status?: string; alert_type?: string; student?: { first_name: string; last_name: string } }
 
 export default function PredictiveAnalyticsDashboard() {
-  const { data: riskScores } = useStudentRiskScores();
+  const { data: riskScores, isLoading: scoresLoading } = useStudentRiskScores();
   const { data: alerts, isLoading: alertsLoading, error, } = useRiskAlerts();
 
   const isLoading = scoresLoading || alertsLoading;

@@ -46,7 +46,7 @@ const severityColors: Record<string, string> = {
 export default function PredictiveAnalytics() {
   const [activeTab, setActiveTab] = useState("overview");
 
-  const { data: riskScores } = useStudentRiskScores();
+  const { data: riskScores, isLoading: scoresLoading } = useStudentRiskScores();
   const { data: alerts, isLoading: alertsLoading, error, } = useRiskAlerts({ status: ["active", "acknowledged"] });
   const bulkCalculateMutation = useBulkCalculateRiskScores();
   const acknowledgeMutation = useAcknowledgeAlert();

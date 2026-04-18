@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import * as financialApi from "@/lib/api/financial";
+import type { SubscriptionInvoice } from "@/lib/api/financial";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { prodConsole } from "@/lib/production-logger";

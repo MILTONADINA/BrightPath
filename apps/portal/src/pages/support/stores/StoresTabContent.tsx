@@ -7,6 +7,9 @@ import Inventory2Icon from "@mui/icons-material/Inventory2";
 import InventoryIcon from "@mui/icons-material/Inventory";
 import SearchIcon from "@mui/icons-material/Search";
 import WarningIcon from "@mui/icons-material/Warning";
+import SwapVertIcon from "@mui/icons-material/SwapVert";
+import AddBoxIcon from "@mui/icons-material/AddBox";
+import IndeterminateCheckBoxIcon from "@mui/icons-material/IndeterminateCheckBox";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { TabsContent } from "@/components/ui/tabs";
@@ -120,7 +123,7 @@ export function StoresTabContent({
         <Card>
           <CardHeader>
             <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <ArrowUpDown sx={{ height: 20, width: 20 }} />
+              <SwapVertIcon sx={{ height: 20, width: 20 }} />
               Stock Transactions
             </CardTitle>
             <CardDescription>Recent stock movements</CardDescription>
@@ -133,9 +136,9 @@ export function StoresTabContent({
                     key={tx.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                       {tx.type === "stock_in" ? (
-                        <PackagePlus sx={{ height: 20, width: 20, color: 'success.main' }} />
+                        <AddBoxIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
                       ) : (
-                        <PackageMinus sx={{ height: 20, width: 20, color: 'error.main' }} />
+                        <IndeterminateCheckBoxIcon sx={{ height: 20, width: 20, color: 'error.main' }} />
                       )}
                       <div>
                         <Box component="p" sx={{ fontWeight: 500 }}>{tx.store_item?.name}</Box>
@@ -154,7 +157,7 @@ export function StoresTabContent({
               </Box>
             ) : (
               <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-                <ArrowUpDown sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
+                <SwapVertIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                 <p>No transactions recorded</p>
               </Box>
             )}
@@ -227,7 +230,7 @@ export function StoresTabContent({
                 Stock Valuation
               </Button>
               <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
-                <ArrowUpDown sx={{ height: 24, width: 24, mb: 1 }} />
+                <SwapVertIcon sx={{ height: 24, width: 24, mb: 1 }} />
                 Movement Report
               </Button>
               <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>

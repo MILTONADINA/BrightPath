@@ -20,7 +20,7 @@ export default function OnboardingAnalyticsDashboard() {
 
   const { data: funnel, isLoading: funnelLoading, } = useOnboardingFunnelData();
   const { dau, wau, mau, error } = useActiveUserMetrics();
-  useEngagementMetrics(30);
+  const { isLoading: engLoading } = useEngagementMetrics(30);
 
   const isLoading = funnelLoading || engLoading;
 

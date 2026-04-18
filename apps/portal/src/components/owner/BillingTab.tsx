@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import DownloadIcon from "@mui/icons-material/Download";
+import FileCopyIcon from "@mui/icons-material/FileCopy";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useState } from "react";
 import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
@@ -60,7 +61,7 @@ export function BillingTab() {
             Generate Invoice
           </Button>
           <Button variant="outline" onClick={() => setShowBulkDialog(true)}>
-            <FileStack sx={{ mr: 1, height: 16, width: 16 }} />
+            <FileCopyIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Bulk Generate
           </Button>
           <Button

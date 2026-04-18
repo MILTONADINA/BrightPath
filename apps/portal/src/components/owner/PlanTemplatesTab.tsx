@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ArchiveIcon from "@mui/icons-material/Archive";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import DescriptionIcon from "@mui/icons-material/Description";
@@ -108,7 +109,7 @@ export function PlanTemplatesTab() {
                       <ContentCopyIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                     </Button>
                     <Button variant="ghost" size="sm" aria-label={`Archive plan ${template.name}`}>
-                      <Archive sx={{ height: 16, width: 16 }} aria-hidden="true" />
+                      <ArchiveIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                     </Button>
                   </Box>
                 </TableCell>

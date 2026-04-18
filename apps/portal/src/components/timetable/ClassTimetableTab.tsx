@@ -1,5 +1,6 @@
 import { useState } from "react";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AutoFixHighIcon from "@mui/icons-material/AutoFixHigh";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import DescriptionIcon from "@mui/icons-material/Description";
 import TableChartIcon from "@mui/icons-material/TableChart";
@@ -157,7 +158,7 @@ export function ClassTimetableTab() {
                 variant="default"
                 onClick={() => setGeneratorOpen(true)}
               >
-                <Wand2 sx={{ mr: 1, height: 16, width: 16 }} />
+                <AutoFixHighIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Auto-Generate Timetable
               </Button>
               <Button

@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import InboxIcon from "@mui/icons-material/Inbox";
 import SearchIcon from "@mui/icons-material/Search";
 import SendIcon from "@mui/icons-material/Send";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,7 +31,7 @@ export default function MessagingCenter() {
       <Tabs defaultValue="inbox" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList>
           <TabsTrigger value="inbox" sx={{ gap: 1 }}>
-            <Inbox sx={{ height: 16, width: 16 }} />
+            <InboxIcon sx={{ height: 16, width: 16 }} />
             Inbox
           </TabsTrigger>
           <TabsTrigger value="sent" sx={{ gap: 1 }}>

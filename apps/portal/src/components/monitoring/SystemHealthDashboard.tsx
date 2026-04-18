@@ -1,5 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import MemoryIcon from "@mui/icons-material/Memory";
+import SpeedIcon from "@mui/icons-material/Speed";
 import StorageIcon from "@mui/icons-material/Storage";
 import TimelineIcon from "@mui/icons-material/Timeline";
 import { useSystemHealth } from "@/hooks/useSystemHealth";
@@ -46,7 +47,7 @@ export const SystemHealthDashboard = ({ tenantId }: { tenantId?: string }) => {
       <Card>
         <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
           <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Memory Usage</CardTitle>
-          <Gauge sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+          <SpeedIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
         </CardHeader>
         <CardContent>
           <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>

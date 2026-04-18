@@ -167,7 +167,7 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
     }
   };
 
-  const SUPABASE_URL = (typeof Deno !== "undefined" && Deno.env?.get("SUPABASE_URL")) || import.meta.env.VITE_SUPABASE_URL || "";
+  const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || "";
   const callbackUrl = `${SUPABASE_URL.replace('/rest/v1', '')}/auth/v1/callback`;
 
   return (

@@ -12,6 +12,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Box } from "@mui/material";
+import HelpCircle from "@mui/icons-material/Help";
+import Info from "@mui/icons-material/Info";
 
 interface ContextualHelpProps {
   content: string | React.ReactNode;

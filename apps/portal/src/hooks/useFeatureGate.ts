@@ -9,6 +9,7 @@ import * as staffApi from "@/lib/api/staff";
 import { getFeature, isFeatureAllowedForRole, type AppRole } from "@/lib/features/featureRegistry";
 import { isPlanFeatureIncluded, type PlanCode } from "@/lib/features/planMatrix";
 import { checkQuota } from "@/lib/features/usageTracking";
+import { useTenantPlan } from "@/hooks/usePlanGating";
 
 export interface FeatureAccessResult {
   allowed: boolean;

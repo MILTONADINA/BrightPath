@@ -2,6 +2,8 @@ import { useState } from "react";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import InventoryIcon from "@mui/icons-material/Inventory";
 import WarningIcon from "@mui/icons-material/Warning";
+import PackageMinus from "@mui/icons-material/RemoveShoppingCart";
+import PackagePlus from "@mui/icons-material/AddShoppingCart";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";

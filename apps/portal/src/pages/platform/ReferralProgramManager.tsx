@@ -66,7 +66,18 @@ export default function ReferralProgramManager() {
   const partnersList = partners || [];
   const referralsList = referrals || [];
 
-  const _handleAddPartner = () => {
+  // Aggregate stats for the summary cards. Keeping this derived locally until
+  // a backend endpoint for referral program stats exists.
+  const data = {
+    activePartners: partnersList.filter(p => p.is_active).length,
+    totalPartners: partnersList.length,
+    totalReferrals: referralsList.length,
+    pendingReferrals: referralsList.filter(r => r.status === "pending").length,
+    totalCommissions: partnersList.reduce((sum, p) => sum + (p.total_earned || 0), 0),
+    pendingPayouts: partnersList.reduce((sum, p) => sum + (p.pending_payout || 0), 0),
+  };
+
+  const handleAddPartner = () => {
     const newPartnerData: Partner = {
       id: `partner-${Date.now()}`,
       name: newPartner.name,
@@ -286,7 +297,7 @@ export default function ReferralProgramManager() {
             </Box>
             <DialogFooter>
               <Button variant="outline" onClick={() => setAddDialogOpen(false)}>Cancel</Button>
-              <Button onClick={() => addPartnerMutation.mutate()} disabled={addPartnerMutation.isPending}>
+              <Button onClick={handleAddPartner} disabled={saveMutation.isPending}>
                 Add Partner
               </Button>
             </DialogFooter>

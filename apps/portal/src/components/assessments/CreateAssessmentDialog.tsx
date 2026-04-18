@@ -51,7 +51,7 @@ export default function CreateAssessmentDialog() {
     },
   });
 
-  useQuery({
+  const { data: classes } = useQuery({
     queryKey: ["class-sections"],
     queryFn: async () => {
       const response = await backendApi.get("/class-sections", {

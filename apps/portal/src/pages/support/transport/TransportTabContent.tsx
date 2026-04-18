@@ -6,6 +6,8 @@ import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DirectionsBusIcon from "@mui/icons-material/DirectionsBus";
 import PlaceIcon from "@mui/icons-material/Place";
+import RouteIcon from "@mui/icons-material/Route";
+import LocalGasStationIcon from "@mui/icons-material/LocalGasStation";
 import WarningIcon from "@mui/icons-material/Warning";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -98,7 +100,7 @@ export function TransportTabContent({
         <Card>
           <CardHeader>
             <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Route sx={{ height: 20, width: 20 }} />
+              <RouteIcon sx={{ height: 20, width: 20 }} />
               Transport Routes
             </CardTitle>
             <CardDescription>School bus routes and schedules</CardDescription>
@@ -132,7 +134,7 @@ export function TransportTabContent({
               </Box>
             ) : (
               <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-                <Route sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
+                <RouteIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                 <p>No routes configured</p>
               </Box>
             )}
@@ -203,7 +205,7 @@ export function TransportTabContent({
         <Card>
           <CardHeader>
             <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Fuel sx={{ height: 20, width: 20 }} />
+              <LocalGasStationIcon sx={{ height: 20, width: 20 }} />
               Fuel Logs
             </CardTitle>
             <CardDescription>Track fuel consumption and costs</CardDescription>
@@ -232,7 +234,7 @@ export function TransportTabContent({
               </Box>
             ) : (
               <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-                <Fuel sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
+                <LocalGasStationIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                 <p>No fuel logs recorded</p>
               </Box>
             )}

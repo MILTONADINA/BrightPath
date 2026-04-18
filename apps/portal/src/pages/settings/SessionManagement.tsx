@@ -1,6 +1,10 @@
 import { useState } from "react";
 import DeleteIcon from "@mui/icons-material/Delete";
 import LogoutIcon from "@mui/icons-material/Logout";
+import MonitorIcon from "@mui/icons-material/Monitor";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
+import TabletIcon from "@mui/icons-material/Tablet";
+import PublicIcon from "@mui/icons-material/Public";
 import {
   useActiveSessions,
   useSessionSettings,
@@ -35,10 +39,10 @@ import Box from "@mui/material/Box";
 import { SecuritySettingsTab } from "./SecuritySettingsTab";
 
 const deviceIcons: Record<string, React.ElementType> = {
-  desktop: Monitor,
-  mobile: Smartphone,
-  tablet: Tablet,
-  unknown: Globe,
+  desktop: MonitorIcon,
+  mobile: SmartphoneIcon,
+  tablet: TabletIcon,
+  unknown: PublicIcon,
 };
 
 export default function SessionManagementPage() {

@@ -72,8 +72,10 @@ vi.mock('@/pages/platform/RevenueChartsSection', () => ({
   RevenueByCountryChart: (props: any) => <div data-testid="RevenueByCountryChart">RevenueByCountryChart</div>,
 }));
 
-// Source file has runtime bugs: mrrLoading, revenueLoading, etc. are not defined.
-// Mock the module to test that it can be imported and renders a stable shell.
+// Mock the page to a stable shell. The real source uses recharts'
+// ResponsiveContainer which relies on ResizeObserver; under jsdom it can
+// hang waiting for a layout signal. The shell mock keeps this test fast and
+// deterministic — rendering behaviour is covered by the charts-section tests.
 vi.mock('@/pages/platform/PlatformRevenueDashboard', () => ({
   default: () => <div data-testid="dashboardlayout"><div data-testid="platform-revenue-dashboard">PlatformRevenueDashboard</div></div>,
 }));

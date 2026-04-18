@@ -30,10 +30,6 @@ export function ConsentManager() {
     const [erasureProcessing, setErasureProcessing] = useState(false);
     const { toast } = useToast();
 
-    useEffect(() => {
-        loadConsents();
-    }, [loadConsents]);
-
     const loadConsents = useCallback(async () => {
         const user = await getCurrentUserForConsent();
         if (!user) return;
@@ -46,6 +42,10 @@ export function ConsentManager() {
         }
         setLoading(false);
     }, []);
+
+    useEffect(() => {
+        loadConsents();
+    }, [loadConsents]);
 
     const updateConsent = useCallback(async (consentType: string, granted: boolean) => {
         const user = await getCurrentUserForConsent();

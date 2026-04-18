@@ -27,6 +27,11 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { useCommunicationTemplates } from "@/hooks/useCommunicationTemplates";
 import { Box } from "@mui/material";
+import MailIcon from "@mui/icons-material/Mail";
+import WarningIcon from "@mui/icons-material/Warning";
+import NotificationsIcon from "@mui/icons-material/Notifications";
+import NewspaperIcon from "@mui/icons-material/Newspaper";
+import ErrorIcon from "@mui/icons-material/Error";
 
 export function CommunicationTemplateForm() {
   const { createTemplate, isCreating } = useCommunicationTemplates();
@@ -59,13 +64,13 @@ export function CommunicationTemplateForm() {
 
   const getTypeIcon = (type: string) => {
     const icons: Record<string, React.ComponentType<{ className?: string }>> = {
-      announcement: Mail,
-      alert: AlertTriangle,
-      reminder: Bell,
-      newsletter: Newspaper,
-      emergency: AlertCircle,
+      announcement: MailIcon,
+      alert: WarningIcon,
+      reminder: NotificationsIcon,
+      newsletter: NewspaperIcon,
+      emergency: ErrorIcon,
     };
-    const Icon = icons[type] || Mail;
+    const Icon = icons[type] || MailIcon;
     return <Icon sx={{ height: 16, width: 16 }} />;
   };
 

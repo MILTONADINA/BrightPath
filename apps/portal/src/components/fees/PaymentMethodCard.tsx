@@ -1,6 +1,10 @@
 import React from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
+import BusinessIcon from "@mui/icons-material/Business";
+import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { Badge } from "@/components/ui/badge";
@@ -19,10 +23,10 @@ export const PaymentMethodCard = React.memo(function PaymentMethodCard({
   available = true,
 }: PaymentMethodCardProps) {
   const icons = {
-    mpesa: Smartphone,
-    bank: Building2,
-    cash: Wallet,
-    card: CreditCard,
+    mpesa: SmartphoneIcon,
+    bank: BusinessIcon,
+    cash: AccountBalanceWalletIcon,
+    card: CreditCardIcon,
   };
 
   const colors = {

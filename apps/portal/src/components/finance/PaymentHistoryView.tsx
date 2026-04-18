@@ -4,6 +4,9 @@ import CircularProgress from "@mui/material/CircularProgress";
 
 import DownloadIcon from "@mui/icons-material/Download";
 import SearchIcon from "@mui/icons-material/Search";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
+import BusinessIcon from "@mui/icons-material/Business";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -39,12 +42,12 @@ export function PaymentHistoryView() {
   });
 
   const getMethodIcon = (method: string) => {
-    const icons: Record<string, typeof CreditCard> = {
-      card: CreditCard,
-      mpesa: Smartphone,
-      bank_transfer: Building2,
+    const icons: Record<string, typeof CreditCardIcon> = {
+      card: CreditCardIcon,
+      mpesa: SmartphoneIcon,
+      bank_transfer: BusinessIcon,
     };
-    const Icon = icons[method] || CreditCard;
+    const Icon = icons[method] || CreditCardIcon;
     return <Icon sx={{ height: 16, width: 16 }} />;
   };
 

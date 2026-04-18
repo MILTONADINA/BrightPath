@@ -65,7 +65,7 @@ export default function GDPRDataExportTools() {
 
   const requestsList = requests || DEFAULT_REQUESTS;
 
-  const _handleCreate = () => {
+  const handleCreate = () => {
     const newReq: DataRequest = {
       id: `req-${Date.now()}`,
       type: newRequest.type,
@@ -84,7 +84,7 @@ export default function GDPRDataExportTools() {
     });
   };
 
-  const _handleProcess = (id: string, action: "approve" | "reject" | "complete") => {
+  const handleProcess = (id: string, action: "approve" | "reject" | "complete") => {
     const request = requestsList.find(r => r.id === id);
     if (!request) return;
 
@@ -216,9 +216,9 @@ export default function GDPRDataExportTools() {
         {/* Requests Table */}
         <GDPRRequestsTable
           requests={requests || []}
-          onApprove={(id) => processMutation.mutate({ id, action: "approve" })}
-          onReject={(id) => processMutation.mutate({ id, action: "reject" })}
-          onComplete={(id) => processMutation.mutate({ id, action: "complete" })}
+          onApprove={(id) => handleProcess(id, "approve")}
+          onReject={(id) => handleProcess(id, "reject")}
+          onComplete={(id) => handleProcess(id, "complete")}
           onConfirmDelete={(request) => { setSelectedRequest(request); setConfirmDeleteOpen(true); }}
         />
 
@@ -251,7 +251,7 @@ export default function GDPRDataExportTools() {
             </Box>
             <DialogFooter>
               <Button variant="outline" onClick={() => setNewRequestOpen(false)}>Cancel</Button>
-              <Button onClick={() => createMutation.mutate()}>Create Request</Button>
+              <Button onClick={handleCreate}>Create Request</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -274,7 +274,7 @@ export default function GDPRDataExportTools() {
               <Button variant="outline" onClick={() => setConfirmDeleteOpen(false)}>Cancel</Button>
               <Button
                 variant="destructive"
-                onClick={() => selectedRequest && processMutation.mutate({ id: selectedRequest.id, action: "complete" })}
+                onClick={() => selectedRequest && handleProcess(selectedRequest.id, "complete")}
               >
                 <DeleteIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                 Delete All Data

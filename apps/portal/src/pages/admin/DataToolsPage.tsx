@@ -4,10 +4,6 @@
  */
 
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
-
-import HealthAndSafetyIcon from "@mui/icons-material/HealthAndSafety";
-import HistoryIcon from "@mui/icons-material/History";
-
 import HealthAndSafetyIcon from "@mui/icons-material/HealthAndSafety";
 import HistoryIcon from "@mui/icons-material/History";
 
@@ -15,17 +11,23 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { useImportHistory, useDataHealthChecks } from "@/hooks/useDataTools";
 
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface _ImportRecord { id: string; import_type?: string; file_name?: string; records_total?: number; records_success?: number; records_failed?: number; created_at?: string; status?: string }
-interface _HealthCheck { id: string; check_name?: string; status?: string; message?: string; severity?: string }
+interface ImportRecord { id: string; import_type?: string; file_name?: string; records_total?: number; records_success?: number; records_failed?: number; created_at?: string; status?: string }
+interface HealthCheck { id: string; check_name?: string; status?: string; message?: string; severity?: string }
 
 export default function DataToolsPage() {
+  const { data: history } = useImportHistory();
+  const { data: checks } = useDataHealthChecks();
+  const typedHistory: ImportRecord[] = (history as ImportRecord[] | undefined) ?? [];
+  const typedChecks: HealthCheck[] = (checks as HealthCheck[] | undefined) ?? [];
 
   const failedChecks = typedChecks.filter(c => c.status === "failed" || c.status === "error");
+  const passedChecks = typedChecks.filter(c => c.status === "passed" || c.status === "ok");
 
   const statusColors: Record<string, string> = { passed: "bg-green-100 text-green-800", ok: "bg-green-100 text-green-800", warning: "bg-yellow-100 text-yellow-800", failed: "bg-red-100 text-red-800", error: "bg-red-100 text-red-800" };
 

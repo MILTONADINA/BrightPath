@@ -7,6 +7,8 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useTheme } from "@/components/theme-provider"
 import Box from "@mui/material/Box"
+import LightModeIcon from "@mui/icons-material/LightMode"
+import DarkModeIcon from "@mui/icons-material/DarkMode"
 
 export function ThemeToggle() {
   const { setTheme } = useTheme()

@@ -34,12 +34,12 @@ export default function PlatformRevenueDashboard() {
   const [timeRange, setTimeRange] = useState<"6m" | "12m" | "all">("6m");
 
   // Use hooks instead of inline queries
-  const { data: mrrData } = useMrrData();
-  const { data: monthlyRevenue } = useMonthlyRevenue();
-  const { data: revenueByPlan } = useRevenueByPlan();
-  const { data: revenueByCountry } = useRevenueByCountry();
-  const { data: topTenants } = useTopPayingTenants();
-  const { data: outstandingData, error, } = useOutstandingInvoices();
+  const { data: mrrData, isLoading: mrrLoading } = useMrrData();
+  const { data: monthlyRevenue, isLoading: revenueLoading } = useMonthlyRevenue();
+  const { data: revenueByPlan, isLoading: planLoading } = useRevenueByPlan();
+  const { data: revenueByCountry, isLoading: countryLoading } = useRevenueByCountry();
+  const { data: topTenants, isLoading: tenantsLoading } = useTopPayingTenants();
+  const { data: outstandingData, error, isLoading: outstandingLoading } = useOutstandingInvoices();
 
   const isLoading = mrrLoading || revenueLoading || planLoading || countryLoading || tenantsLoading || outstandingLoading;
 

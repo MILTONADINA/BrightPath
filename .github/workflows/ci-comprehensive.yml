@@ -74,10 +74,21 @@ jobs:
       - name: Run ESLint (allowing intentional warnings)
         run: pnpm --filter @brightpath/portal lint:ci
 
-  # Job 4: Unit & Integration Tests
+  # Job 4: Unit & Integration Tests — sharded across 4 parallel runners.
+  # Portal has 2,238 test files (~22k tests). A single-runner sweep takes
+  # 2-5 hours on GitHub's 2-vCPU runners even with 8GB heap. Sharding
+  # gives linear speedup (4× workers → ~30-45 min). Each shard runs an
+  # independent subset via Vitest's `--shard i/total` flag, which hashes
+  # test files into N buckets deterministically so every file runs
+  # exactly once across the matrix.
   test:
     needs: setup
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v5
@@ -87,13 +98,11 @@ jobs:
           node-version: '20'
           cache: 'pnpm'
       - run: pnpm install
-      - name: Run tests
-        run: pnpm --filter @brightpath/portal test
+      - name: Run tests (shard ${{ matrix.shard }}/4)
+        run: pnpm --filter @brightpath/portal test -- --shard=${{ matrix.shard }}/4
         env:
           CI: true
           NODE_ENV: test
-          # Portal has ~2.2k test files; default 2GB Node heap is not enough
-          # for vitest's worker pool to finish the full run without OOM.
           NODE_OPTIONS: --max-old-space-size=8192
           VITE_SUPABASE_URL: http://localhost:54321
           VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing
@@ -105,14 +114,21 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-results
+          name: test-results-shard-${{ matrix.shard }}
           path: apps/portal/test-results/
           retention-days: 30
 
-  # Job 5: Test Coverage (advisory — not included in all-checks-passed gate)
+  # Job 5: Test Coverage (advisory — not included in all-checks-passed gate).
+  # Also sharded for the same reasons as `test` above. Coverage merge
+  # across shards happens via a downstream step in the merge-coverage job.
   coverage:
     needs: setup
     runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v5
@@ -122,8 +138,8 @@ jobs:
           node-version: '20'
           cache: 'pnpm'
       - run: pnpm install
-      - name: Run tests with coverage
-        run: pnpm --filter @brightpath/portal test:coverage
+      - name: Run tests with coverage (shard ${{ matrix.shard }}/4)
+        run: pnpm --filter @brightpath/portal test:coverage -- --shard=${{ matrix.shard }}/4
         env:
           CI: true
           NODE_ENV: test
@@ -134,12 +150,16 @@ jobs:
           VITE_STORAGE_ENCRYPTION_KEY: dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc=
           VITE_ENABLE_PWA: false
           VITE_SANDBOX: 1
-      - name: Upload coverage to Codecov
+      - name: Upload coverage to Codecov (shard ${{ matrix.shard }}/4)
         uses: codecov/codecov-action@v6
         if: always()
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
+          # Codecov merges reports from matrix shards automatically when each
+          # upload carries a distinct flag. Without flags, later shards
+          # overwrite earlier ones and the merged report shows only the last.
+          flags: portal-shard-${{ matrix.shard }}
 
   # Job 6: Build verification
   build:

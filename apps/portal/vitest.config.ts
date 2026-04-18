@@ -54,9 +54,9 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
       // uuid is not installed in this project — provide a stub for tests
       'uuid': path.resolve(__dirname, './src/tests/setup/uuid-stub.ts'),
-      // @mui/utils is a transitive dep of @mui/material but not directly installed;
-      // resolve it from the pnpm store so tests that import it can resolve correctly.
-      '@mui/utils': path.resolve(__dirname, '../../node_modules/.pnpm/@mui+utils@7.3.9_@types+react@18.3.27_react@18.3.1/node_modules/@mui/utils'),
+      // @mui/utils is now a direct dep in package.json — no hard-coded
+      // pnpm virtual-store alias needed. Regular resolution handles it
+      // in both dev and prod builds.
     },
   },
 });

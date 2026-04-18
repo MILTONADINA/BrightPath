@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import type { TeacherClass, TeacherMaterial, Term } from './core';
 
 // ============================================================================
 // HOMEWORK ASSIGNMENTS

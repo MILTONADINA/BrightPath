@@ -3,6 +3,7 @@ import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DarkModeIcon from "@mui/icons-material/DarkMode";
 import HomeIcon from "@mui/icons-material/Home";
+import KingBedIcon from "@mui/icons-material/KingBed";
 import LightModeIcon from "@mui/icons-material/LightMode";
 import PeopleIcon from "@mui/icons-material/People";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
@@ -39,7 +40,7 @@ export default function WardenDashboard() {
 
   const statCards = [
     { label: "Hostels", value: stats?.hostels || 0, icon: HomeIcon, color: "text-blue-600" },
-    { label: "Total Capacity", value: stats?.capacity || 0, icon: Bed, color: "text-green-600" },
+    { label: "Total Capacity", value: stats?.capacity || 0, icon: KingBedIcon, color: "text-green-600" },
     { label: "Current Occupancy", value: stats?.occupancy || 0, icon: PeopleIcon, color: "text-purple-600" },
     { label: "Pending Requests", value: stats?.pendingRequests || 0, icon: AssignmentTurnedInIcon, color: "text-orange-600" },
   ];
@@ -86,7 +87,7 @@ export default function WardenDashboard() {
 
         <TabsContent value="reports">
           <Card><CardHeader><CardTitle>Reports</CardTitle><CardDescription>Generate hostel management reports</CardDescription></CardHeader>
-            <CardContent><Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}><Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}><Bed sx={{ height: 24, width: 24, mb: 1 }} />Occupancy Report</Button><Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}><AssignmentTurnedInIcon sx={{ height: 24, width: 24, mb: 1 }} />Attendance Summary</Button><Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}><WarningIcon sx={{ height: 24, width: 24, mb: 1 }} />Incident Report</Button></Box></CardContent>
+            <CardContent><Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}><Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}><KingBedIcon sx={{ height: 24, width: 24, mb: 1 }} />Occupancy Report</Button><Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}><AssignmentTurnedInIcon sx={{ height: 24, width: 24, mb: 1 }} />Attendance Summary</Button><Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}><WarningIcon sx={{ height: 24, width: 24, mb: 1 }} />Incident Report</Button></Box></CardContent>
           </Card>
         </TabsContent>
       </Tabs>

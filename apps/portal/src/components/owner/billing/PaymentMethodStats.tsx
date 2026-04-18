@@ -4,6 +4,10 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { CHART_COLORS } from "@/lib/chart-colors";
 import { Payment } from "@/types/common";
 import { Box } from "@mui/material";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
+import BusinessIcon from "@mui/icons-material/Business";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 
 interface PaymentMethodStatsProps {
   payments?: Payment[];
@@ -25,10 +29,10 @@ export function PaymentMethodStats({ payments = [] }: PaymentMethodStatsProps) {
   const COLORS = CHART_COLORS;
 
   const methodIcons: Record<string, React.ComponentType<{ className?: string }>> = {
-    mpesa: Smartphone,
-    bank_transfer: Building2,
-    card: CreditCard,
-    cash: Wallet,
+    mpesa: SmartphoneIcon,
+    bank_transfer: BusinessIcon,
+    card: CreditCardIcon,
+    cash: AccountBalanceWalletIcon,
   };
 
   return (
@@ -81,7 +85,7 @@ export function PaymentMethodStats({ payments = [] }: PaymentMethodStatsProps) {
             {/* Method Details */}
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {Object.entries(methodStats).map(([method, amount]) => {
-                const Icon = methodIcons[method] || Wallet;
+                const Icon = methodIcons[method] || AccountBalanceWalletIcon;
                 const color = COLORS[method as keyof typeof COLORS] || COLORS.unknown;
 
                 return (

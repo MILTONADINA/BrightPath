@@ -6,6 +6,8 @@ import CoffeeIcon from "@mui/icons-material/Coffee";
 import DarkModeIcon from "@mui/icons-material/DarkMode";
 import ErrorIcon from "@mui/icons-material/Error";
 import LightModeIcon from "@mui/icons-material/LightMode";
+import RestaurantIcon from "@mui/icons-material/Restaurant";
+import BedtimeIcon from "@mui/icons-material/Bedtime";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -59,8 +61,8 @@ const MealsNaps: React.FC = () => {
   const mealTypes = [
     { value: 'breakfast', label: 'Breakfast', icon: CoffeeIcon, time: '8:00 AM' },
     { value: 'morning_snack', label: 'Morning Snack', icon: LightModeIcon, time: '10:30 AM' },
-    { value: 'lunch', label: 'Lunch', icon: Utensils, time: '12:00 PM' },
-    { value: 'afternoon_snack', label: 'Afternoon Snack', icon: Sunset, time: '2:30 PM' }
+    { value: 'lunch', label: 'Lunch', icon: RestaurantIcon, time: '12:00 PM' },
+    { value: 'afternoon_snack', label: 'Afternoon Snack', icon: BedtimeIcon, time: '2:30 PM' }
   ];
 
   const ateAmounts = [
@@ -81,7 +83,7 @@ const MealsNaps: React.FC = () => {
         {/* Header */}
         <div>
           <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Utensils sx={{ height: 32, width: 32, color: 'warning.main' }} />
+            <RestaurantIcon sx={{ height: 32, width: 32, color: 'warning.main' }} />
             Meals & Naps
           </Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
@@ -114,7 +116,7 @@ const MealsNaps: React.FC = () => {
           <Tabs defaultValue="meals">
             <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(2, 1fr)' }}>
               <TabsTrigger value="meals" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Utensils sx={{ height: 16, width: 16 }} />
+                <RestaurantIcon sx={{ height: 16, width: 16 }} />
                 Meals
               </TabsTrigger>
               <TabsTrigger value="naps" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

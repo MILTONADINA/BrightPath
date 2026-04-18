@@ -5,6 +5,7 @@ import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import PeopleIcon from "@mui/icons-material/People";
 import RestaurantIcon from "@mui/icons-material/Restaurant";
+import ShoppingBasketIcon from "@mui/icons-material/ShoppingBasket";
 import WarningIcon from "@mui/icons-material/Warning";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -68,7 +69,7 @@ export default function CateringDashboard() {
     { label: "Daily Meals", value: stats?.dailyMeals || 0, icon: PeopleIcon, color: "text-blue-600" },
     { label: "Scheduled This Week", value: stats?.scheduledMeals || 0, icon: CalendarTodayIcon, color: "text-green-600" },
     { label: "Low Stock Items", value: stats?.lowStock || 0, icon: WarningIcon, color: "text-orange-600" },
-    { label: "Pending Orders", value: stats?.pendingOrders || 0, icon: ShoppingBasket, color: "text-purple-600" },
+    { label: "Pending Orders", value: stats?.pendingOrders || 0, icon: ShoppingBasketIcon, color: "text-purple-600" },
   ];
 
   return (
@@ -182,7 +183,7 @@ export default function CateringDashboard() {
           <Card>
             <CardHeader>
               <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <ShoppingBasket sx={{ height: 20, width: 20 }} />
+                <ShoppingBasketIcon sx={{ height: 20, width: 20 }} />
                 Kitchen Inventory
               </CardTitle>
               <CardDescription>Track ingredients and supplies</CardDescription>
@@ -213,7 +214,7 @@ export default function CateringDashboard() {
                 </Box>
               ) : (
                 <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-                  <ShoppingBasket sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
+                  <ShoppingBasketIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No inventory items</p>
                 </Box>
               )}

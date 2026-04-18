@@ -58,6 +58,28 @@ jobs:
       - name: Run TypeScript type check
         run: pnpm --filter @brightpath/portal typecheck
 
+      # Regression guard for undefined-identifier (TS2304) render crashes.
+      # The portal had 292 of these sitting in released code in April 2026
+      # because `tsc -p tsconfig.json --noEmit` silently passes — the root
+      # tsconfig has `files: []` and references only traverse under `-b`.
+      # This step runs a full build of the app sub-project and fails if
+      # any TS2304 "Cannot find name …" error slips in. Other TS error
+      # classes are left alone for now (21k+ existing; tackled separately).
+      - name: Guard against TS2304 regressions (undefined identifiers)
+        working-directory: apps/portal
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+        run: |
+          # tsc -b exits non-zero on ANY error. We tolerate the existing
+          # non-TS2304 backlog for now, so capture output and grep.
+          npx tsc -b tsconfig.json --force 2>&1 | tee tsc-build.log || true
+          if grep -q 'error TS2304: Cannot find name' tsc-build.log; then
+            echo "::error::TS2304 regression detected. Portal had its 292-error backlog cleared in 2026-04-18; a new undefined-identifier error was introduced. Details:"
+            grep 'error TS2304' tsc-build.log
+            exit 1
+          fi
+          echo "No TS2304 regressions."
+
   # Job 3: ESLint
   lint:
     needs: setup

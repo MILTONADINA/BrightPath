@@ -30,9 +30,9 @@ import Box from "@mui/material/Box";
 
 export default function OnboardingAnalytics() {
 
-  const { data: funnelData } = useOnboardingFunnelData();
+  const { data: funnelData, isLoading: funnelLoading } = useOnboardingFunnelData();
   const { dau, wau, mau } = useActiveUserMetrics();
-  const { data: engagementData } = useEngagementMetrics(30);
+  const { data: engagementData, isLoading: engagementLoading } = useEngagementMetrics(30);
 
   if (funnelLoading || engagementLoading) {
     return (

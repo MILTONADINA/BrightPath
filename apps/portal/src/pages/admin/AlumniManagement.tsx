@@ -31,7 +31,7 @@ export default function AlumniManagement() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newAlumni, setNewAlumni] = useState({ full_name: "", email: "", graduation_year: new Date().getFullYear() });
 
-  const { data: alumni, isLoading, } = useAlumni();
+  const { data: alumni, isLoading, error } = useAlumni();
   const { data: stats, error: statsError } = useAlumniStats();
   const createAlumni = useCreateAlumni();
 

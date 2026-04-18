@@ -71,7 +71,7 @@ export default function InstitutionLevelManager() {
 
   const enabledSettings = settings || DEFAULT_LEVELS;
 
-  const _handleToggle = (level: string, enabled: boolean) => {
+  const handleToggle = (level: string, enabled: boolean) => {
     const newSettings = { ...enabledSettings, [level]: enabled };
     saveMutation.mutate({
       key: "institution_levels_enabled",
@@ -166,9 +166,9 @@ export default function InstitutionLevelManager() {
                     id={level.key}
                     checked={isEnabled}
                     onCheckedChange={(checked) =>
-                      toggleMutation.mutate({ level: level.key, enabled: checked })
+                      handleToggle(level.key, checked)
                     }
-                    disabled={toggleMutation.isPending}
+                    disabled={saveMutation.isPending}
                   />
                 </Box>
               );

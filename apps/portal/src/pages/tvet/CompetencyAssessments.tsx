@@ -67,7 +67,7 @@ export default function CompetencyAssessments() {
     remarks: "",
   });
 
-  const { data: assessments, isLoading, } = useCompetencyAssessments();
+  const { data: assessments, isLoading, error } = useCompetencyAssessments();
   const { data: units, error: unitsError } = useCompetencyUnits();
   const createMutation = useCreateCompetencyAssessment();
 

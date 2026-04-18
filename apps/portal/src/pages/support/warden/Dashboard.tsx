@@ -28,7 +28,7 @@ export default function WardenDashboard() {
   const [isAllocationDialogOpen, setIsAllocationDialogOpen] = useState(false);
   const [newAllocation, setNewAllocation] = useState<Omit<CreateAllocationInput, 'academicYearId'>>({ studentId: "", hostelId: "", roomNumber: "" });
 
-  const { data: stats, isLoading, } = useWardenStats();
+  const { data: stats, isLoading, error } = useWardenStats();
   const { data: hostels, isLoading: hostelsLoading, error: hostelError } = useBoardingHouses();
   const { data: pendingAllocations, error: pendingError } = usePendingAllocations();
   const { data: attendanceRecords, error: attendanceError } = useHostelAttendance();

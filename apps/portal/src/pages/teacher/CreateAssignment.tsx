@@ -11,6 +11,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import Box from "@mui/material/Box";
+import ArrowLeft from "@mui/icons-material/ArrowBack";
 
 export default function CreateAssignment() {
   const {

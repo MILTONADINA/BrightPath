@@ -19,7 +19,9 @@ vi.mock('@/components/library/LibraryManagementTab', () => ({
 }));
 
 vi.mock('@/components/library/CourseMaterialsTab', () => ({
-  CourseMaterialsTab: () => <div data-testid="course-materials">Course Materials</div>,
+  // Rendered body uses a distinct label so it doesn't collide with the
+  // "Course Materials" tab trigger when the test queries by visible text.
+  CourseMaterialsTab: () => <div data-testid="course-materials">Course Materials Tab Body</div>,
 }));
 
 vi.mock('@/components/library/BookIssuesTab', () => ({

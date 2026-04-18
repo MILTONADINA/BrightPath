@@ -50,7 +50,6 @@ export default tseslint.config(
       "src/types/database.ts",
       "src/types/common.ts",
       "src/types/models/index.ts",
-      "src/lib/docs/swagger.ts",
       "src/lib/features/featureRegistry.ts",
       "src/lib/features/planMatrix.ts",
       "src/lib/error-messages.ts",

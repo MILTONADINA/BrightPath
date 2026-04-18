@@ -82,10 +82,11 @@ describe('usageTracking', () => {
       expect(result.current).toBe(0);
     });
 
-    it('returns allowed:false with available:0 when exactly at limit', async () => {
-      mockGet.mockResolvedValueOnce({ data: { current_value: 99 } });
-      const result = await checkQuota('tenant-1', 'students', 'standalone-free', 2);
-      // 99 + 2 = 101 > 100
+    it('returns allowed:false with available:0 when already at limit', async () => {
+      // Already at the limit — any increment should be denied with available:0.
+      mockGet.mockResolvedValueOnce({ data: { current_value: 100 } });
+      const result = await checkQuota('tenant-1', 'students', 'standalone-free', 1);
+      // 100 + 1 = 101 > 100 — denied; no remaining headroom.
       expect(result.allowed).toBe(false);
       expect(result.available).toBe(0);
     });

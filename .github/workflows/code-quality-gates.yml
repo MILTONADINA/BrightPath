@@ -26,7 +26,7 @@ jobs:
       - name: Portal files ≤300 lines
         run: |
           # Skip: generated types, data constants, role definitions, test fixtures/mocks.
-          skip_list="types/database.types.ts|integrations/supabase/types.ts|lib/rbac/roles.ts|lib/rbac-constants.ts|lib/i18n-error-messages.ts|lib/constants/countries.ts|types/database.ts|types/common.ts|types/models/index.ts|lib/docs/swagger.ts|lib/features/featureRegistry.ts|lib/features/planMatrix.ts|lib/error-messages.ts|lib/templates/csv-templates.ts"
+          skip_list="types/database.types.ts|integrations/supabase/types.ts|lib/rbac/roles.ts|lib/rbac-constants.ts|lib/i18n-error-messages.ts|lib/constants/countries.ts|types/database.ts|types/common.ts|types/models/index.ts|lib/features/featureRegistry.ts|lib/features/planMatrix.ts|lib/error-messages.ts|lib/templates/csv-templates.ts"
           over=$(find apps/portal/src \( -name "*.ts" -o -name "*.tsx" \) \
             ! -name "*.test.*" ! -name "*.spec.*" \
             ! -path "*/tests/*" \

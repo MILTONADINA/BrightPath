@@ -3,6 +3,7 @@ import BoltIcon from "@mui/icons-material/Bolt";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
 import TimelineIcon from "@mui/icons-material/Timeline";
 import VpnKeyIcon from "@mui/icons-material/VpnKey";
+import WebhookIcon from "@mui/icons-material/Webhook";
 import { APIKeysTab } from "@/components/integrations/APIKeysTab";
 import { WebhooksTab } from "@/components/integrations/WebhooksTab";
 import { PaymentGatewaysTab } from "@/components/integrations/PaymentGatewaysTab";
@@ -33,7 +34,7 @@ export default function IntegrationsManagement() {
               <span>API Keys</span>
             </TabsTrigger>
             <TabsTrigger value="webhooks" sx={{ minHeight: { sm: '36px' }, fontSize: { sm: '0.875rem' }, flexDirection: { sm: 'row' }, gap: { sm: 0 } }}>
-              <Webhook sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: { sm: 1 } }} />
+              <WebhookIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: { sm: 1 } }} />
               <span>Webhooks</span>
             </TabsTrigger>
             <TabsTrigger value="payments" sx={{ minHeight: { sm: '36px' }, fontSize: { sm: '0.875rem' }, flexDirection: { sm: 'row' }, gap: { sm: 0 } }}>

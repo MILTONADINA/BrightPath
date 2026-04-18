@@ -13,6 +13,8 @@ import {
   SortingState,
   VisibilityState,
   RowSelectionState,
+  type Table as TanstackTable,
+  type Row,
 } from "@tanstack/react-table";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";

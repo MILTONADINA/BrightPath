@@ -3,6 +3,8 @@ import AddIcon from "@mui/icons-material/Add";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import DirectionsBusIcon from "@mui/icons-material/DirectionsBus";
 import WarningIcon from "@mui/icons-material/Warning";
+import Route from "@mui/icons-material/Route";
+import Fuel from "@mui/icons-material/LocalGasStation";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";

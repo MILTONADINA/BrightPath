@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import CloseIcon from "@mui/icons-material/Close";
 import SearchIcon from "@mui/icons-material/Search";
+import Users from "@mui/icons-material/People";
 import {
   useAssignStudentToRoute,
   useRemoveStudentFromRoute,

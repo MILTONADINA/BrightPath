@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Box from "@mui/material/Box";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import DownloadIcon from "@mui/icons-material/Download";
 import SearchIcon from "@mui/icons-material/Search";
 import { useQuery } from "@tanstack/react-query";
@@ -104,7 +105,7 @@ export function AuditLogViewer() {
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="outline" sx={{ justifyContent: 'flex-start', textAlign: 'left', fontWeight: 400 }}>
-                <CalendarIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 {dateRange?.from ? (dateRange.to ? (<>{format(dateRange.from, "LLL dd")} - {format(dateRange.to, "LLL dd")}</>) : format(dateRange.from, "LLL dd, yyyy")) : (<span>Pick a date range</span>)}
               </Button>
             </PopoverTrigger>

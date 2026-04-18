@@ -15,7 +15,7 @@ import EditIcon from "@mui/icons-material/Edit";
 import { IconButton, Tooltip } from "@mui/material";
 import DownloadIcon from "@mui/icons-material/Download";
 import { useQueryClient } from "@tanstack/react-query";
-import { usePlatformInvoices } from "@/hooks/useSubscriptionBilling";
+import { usePlatformInvoices, useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 

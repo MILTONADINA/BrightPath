@@ -89,7 +89,7 @@ export default function InstructorDashboard() {
             </Card>
           ) : myUnits && myUnits.length > 0 ? (
             <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
-              {myUnits.map((assignment: UnitAssignment) => (
+              {myUnits.map((assignment) => (
                 <Card key={assignment.id} className="hover:shadow-md transition-shadow">
                   <CardHeader>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>

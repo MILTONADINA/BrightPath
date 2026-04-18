@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import AddIcon from "@mui/icons-material/Add";
 import Box from "@mui/material/Box";
 import { useTransportManagement } from "./hooks/useTransportManagement";
 import { TransportRoutesList } from "./TransportRoutesList";
@@ -42,7 +43,7 @@ export default function TransportManagement() {
           </Box>
         </div>
         <Button onClick={handleOpenAddDialog}>
-          <Plus sx={{ height: 16, width: 16, mr: 1 }} />
+          <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
           Add Route
         </Button>
       </Box>

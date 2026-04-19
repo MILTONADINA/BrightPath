@@ -3,8 +3,14 @@
 
 # -------------------------------------------------------
 # 1. Block sensitive file names from being staged
+#
+# The root .gitignore exempts `apps/portal/.env.production` — it's
+# non-secret client config (backend URL, feature flags, PostHog host).
+# Real secrets live in the Vercel dashboard. Skip that one path.
 # -------------------------------------------------------
-BLOCKED_FILES=$(git diff --cached --name-only | grep -E \
+BLOCKED_FILES=$(git diff --cached --name-only \
+  | grep -v -E '^apps/portal/\.env\.production$' \
+  | grep -E \
   '\.env\.local$|\.env\.production$|\.env\.[^.]+\.local$|\.env\.[^.]+\.production$|\.env\.bak$|google-services\.json$|GoogleService-Info\.plist$|key\.properties$|\.keystore$|\.jks$' || true)
 
 if [ -n "$BLOCKED_FILES" ]; then

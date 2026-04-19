@@ -96,17 +96,30 @@ jobs:
       - name: Run ESLint (allowing intentional warnings)
         run: pnpm --filter @brightpath/portal lint:ci
 
-  # Job 4: Unit & Integration Tests — sharded across 8 parallel runners.
+  # Job 4: Unit & Integration Tests — sharded across 16 parallel runners.
   # Portal has 2,238 test files (~22k tests). A single-runner sweep takes
-  # 2-5 hours on GitHub's 2-vCPU runners even with 8GB heap.
+  # 2-5 hours on GitHub's 2-vCPU runners even with 8 GB heap.
   #
-  # We originally sharded to 4, but each shard's vitest orchestrator
-  # accumulates result state for all ~559 files and OOMs at the 8 GB
-  # ceiling around file 555 (observed locally as a "hang"; the process
-  # crashes with "Ineffective mark-compacts near heap limit" but stdout
-  # buffers the FATAL line until Node exits, so it looked like silence).
-  # 8 shards halves the per-shard file count to ~280, which comfortably
-  # fits in the same heap budget.
+  # Progression:
+  #   - 4 shards: vitest orchestrator OOM'd at ~file 555 of 559 (leaks
+  #     per-file state into a shared in-memory module graph; climbs to
+  #     8 GB by the end of the shard, crashes with "Ineffective
+  #     mark-compacts near heap limit"; FATAL buffered by Node so it
+  #     looked like silence until the process exited).
+  #   - 8 shards: same OOM, just at ~file 278 of ~280 — the leak scales
+  #     with module-graph size, not with test count alone.
+  #   - 16 shards (current): ~140 files per shard. May still OOM on
+  #     heavier shards; `--logHeapUsage` emits per-file heap so the
+  #     next CI run makes the bottleneck visible in logs.
+  #
+  # If 16 still OOMs on Linux, candidates:
+  #   - drop to `pool: 'forks'` with `isolate: false` in vitest config
+  #     (trades isolation for bounded orchestrator cache);
+  #   - refactor whichever test file has the biggest import closure
+  #     (candidates: anything that imports the whole MUI icon set,
+  #     recharts, or the full Supabase generated types);
+  #   - upgrade vitest (4.1.2 → latest — there are recent memory-leak
+  #     fixes in the 4.x line).
   test:
     needs: setup
     runs-on: ubuntu-latest
@@ -114,7 +127,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v5
@@ -124,8 +137,8 @@ jobs:
           node-version: '20'
           cache: 'pnpm'
       - run: pnpm install
-      - name: Run tests (shard ${{ matrix.shard }}/8)
-        run: pnpm --filter @brightpath/portal test -- --shard=${{ matrix.shard }}/8
+      - name: Run tests (shard ${{ matrix.shard }}/16)
+        run: pnpm --filter @brightpath/portal test -- --shard=${{ matrix.shard }}/16 --logHeapUsage
         env:
           CI: true
           NODE_ENV: test
@@ -145,7 +158,7 @@ jobs:
           retention-days: 30
 
   # Job 5: Test Coverage (advisory — not included in all-checks-passed gate).
-  # 8-way shard to match the `test` job. Coverage collection roughly
+  # 16-way shard to match the `test` job. Coverage collection roughly
   # doubles per-file memory cost, so splitting smaller matters even more
   # here than in the plain test matrix.
   coverage:
@@ -155,7 +168,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v5
@@ -165,8 +178,8 @@ jobs:
           node-version: '20'
           cache: 'pnpm'
       - run: pnpm install
-      - name: Run tests with coverage (shard ${{ matrix.shard }}/8)
-        run: pnpm --filter @brightpath/portal test:coverage -- --shard=${{ matrix.shard }}/8
+      - name: Run tests with coverage (shard ${{ matrix.shard }}/16)
+        run: pnpm --filter @brightpath/portal test:coverage -- --shard=${{ matrix.shard }}/16 --logHeapUsage
         env:
           CI: true
           NODE_ENV: test
@@ -177,7 +190,7 @@ jobs:
           VITE_STORAGE_ENCRYPTION_KEY: dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc=
           VITE_ENABLE_PWA: false
           VITE_SANDBOX: 1
-      - name: Upload coverage to Codecov (shard ${{ matrix.shard }}/8)
+      - name: Upload coverage to Codecov (shard ${{ matrix.shard }}/16)
         uses: codecov/codecov-action@v6
         if: always()
         with:

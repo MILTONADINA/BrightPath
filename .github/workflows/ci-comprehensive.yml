@@ -96,21 +96,25 @@ jobs:
       - name: Run ESLint (allowing intentional warnings)
         run: pnpm --filter @brightpath/portal lint:ci
 
-  # Job 4: Unit & Integration Tests — sharded across 4 parallel runners.
+  # Job 4: Unit & Integration Tests — sharded across 8 parallel runners.
   # Portal has 2,238 test files (~22k tests). A single-runner sweep takes
-  # 2-5 hours on GitHub's 2-vCPU runners even with 8GB heap. Sharding
-  # gives linear speedup (4× workers → ~30-45 min). Each shard runs an
-  # independent subset via Vitest's `--shard i/total` flag, which hashes
-  # test files into N buckets deterministically so every file runs
-  # exactly once across the matrix.
+  # 2-5 hours on GitHub's 2-vCPU runners even with 8GB heap.
+  #
+  # We originally sharded to 4, but each shard's vitest orchestrator
+  # accumulates result state for all ~559 files and OOMs at the 8 GB
+  # ceiling around file 555 (observed locally as a "hang"; the process
+  # crashes with "Ineffective mark-compacts near heap limit" but stdout
+  # buffers the FATAL line until Node exits, so it looked like silence).
+  # 8 shards halves the per-shard file count to ~280, which comfortably
+  # fits in the same heap budget.
   test:
     needs: setup
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v5
@@ -120,8 +124,8 @@ jobs:
           node-version: '20'
           cache: 'pnpm'
       - run: pnpm install
-      - name: Run tests (shard ${{ matrix.shard }}/4)
-        run: pnpm --filter @brightpath/portal test -- --shard=${{ matrix.shard }}/4
+      - name: Run tests (shard ${{ matrix.shard }}/8)
+        run: pnpm --filter @brightpath/portal test -- --shard=${{ matrix.shard }}/8
         env:
           CI: true
           NODE_ENV: test
@@ -141,16 +145,17 @@ jobs:
           retention-days: 30
 
   # Job 5: Test Coverage (advisory — not included in all-checks-passed gate).
-  # Also sharded for the same reasons as `test` above. Coverage merge
-  # across shards happens via a downstream step in the merge-coverage job.
+  # 8-way shard to match the `test` job. Coverage collection roughly
+  # doubles per-file memory cost, so splitting smaller matters even more
+  # here than in the plain test matrix.
   coverage:
     needs: setup
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v5
@@ -160,8 +165,8 @@ jobs:
           node-version: '20'
           cache: 'pnpm'
       - run: pnpm install
-      - name: Run tests with coverage (shard ${{ matrix.shard }}/4)
-        run: pnpm --filter @brightpath/portal test:coverage -- --shard=${{ matrix.shard }}/4
+      - name: Run tests with coverage (shard ${{ matrix.shard }}/8)
+        run: pnpm --filter @brightpath/portal test:coverage -- --shard=${{ matrix.shard }}/8
         env:
           CI: true
           NODE_ENV: test
@@ -172,7 +177,7 @@ jobs:
           VITE_STORAGE_ENCRYPTION_KEY: dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc=
           VITE_ENABLE_PWA: false
           VITE_SANDBOX: 1
-      - name: Upload coverage to Codecov (shard ${{ matrix.shard }}/4)
+      - name: Upload coverage to Codecov (shard ${{ matrix.shard }}/8)
         uses: codecov/codecov-action@v6
         if: always()
         with:

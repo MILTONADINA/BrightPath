@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ReferralPartnersTable } from "./ReferralPartnersTable";
+import { computeReferralStats } from "./referralStats";
 import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { formatDistanceToNow } from "date-fns";
@@ -65,17 +66,7 @@ export default function ReferralProgramManager() {
 
   const partnersList = partners || [];
   const referralsList = referrals || [];
-
-  // Aggregate stats for the summary cards. Keeping this derived locally until
-  // a backend endpoint for referral program stats exists.
-  const data = {
-    activePartners: partnersList.filter(p => p.is_active).length,
-    totalPartners: partnersList.length,
-    totalReferrals: referralsList.length,
-    pendingReferrals: referralsList.filter(r => r.status === "pending").length,
-    totalCommissions: partnersList.reduce((sum, p) => sum + (p.total_earned || 0), 0),
-    pendingPayouts: partnersList.reduce((sum, p) => sum + (p.pending_payout || 0), 0),
-  };
+  const data = computeReferralStats(partnersList, referralsList);
 
   const handleAddPartner = () => {
     const newPartnerData: Partner = {

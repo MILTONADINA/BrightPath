@@ -45,10 +45,22 @@ Write-Host "`nfetching packages..."
 flutter pub get
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-# 4. Build
+# 4. Build — grab the Supabase publishable (anon) key from the
+#    backend/.env if not explicitly overridden. Publishable keys are
+#    safe to ship in client bundles by design; nothing sensitive here.
 $anonKey = $env:SUPABASE_ANON_KEY
 if (-not $anonKey) {
-    Write-Warning "SUPABASE_ANON_KEY not set. App will build but Supabase auth will fail until you rebuild with the key."
+    $backendEnv = Join-Path (Split-Path -Parent (Split-Path -Parent $FlutterDir)) 'backend\.env'
+    if (Test-Path $backendEnv) {
+        $line = Select-String -Path $backendEnv -Pattern '^VITE_SUPABASE_PUBLISHABLE_KEY=' -SimpleMatch:$false | Select-Object -First 1
+        if ($line) {
+            $anonKey = ($line.Line -replace '^[^=]+=', '').Trim()
+            Write-Host "Loaded Supabase publishable key from backend/.env"
+        }
+    }
+}
+if (-not $anonKey) {
+    Write-Warning "No Supabase key found. App will build but auth will fail. Set `$env:SUPABASE_ANON_KEY or put VITE_SUPABASE_PUBLISHABLE_KEY=... in backend/.env."
     $anonKey = ''
 }
 

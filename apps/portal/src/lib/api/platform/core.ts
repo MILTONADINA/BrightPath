@@ -164,3 +164,22 @@ export async function checkPlatformAdminRole(userId: string): Promise<boolean> {
     return false;
   }
 }
+
+// Networks (tenant groupings for multi-school districts / federations)
+export interface PlatformNetwork {
+  id: string;
+  name: string;
+  tenant_ids?: string[];
+  created_at?: string;
+  updated_at?: string;
+}
+
+export async function fetchNetworks(): Promise<PlatformNetwork[]> {
+  const { data } = await backendApi.get<PlatformNetwork[]>('/platform/networks');
+  return data;
+}
+
+export async function createNetwork(input: Partial<PlatformNetwork>): Promise<PlatformNetwork> {
+  const { data } = await backendApi.post<PlatformNetwork>('/platform/networks', input);
+  return data;
+}

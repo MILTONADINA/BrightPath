@@ -33,13 +33,13 @@ export function TeacherTimetableTab() {
   useEffect(() => {
     if (isAdmin) {
       const loadTeachers = async () => {
-        const teacherList = await fetchTeachersList();
+        const teacherList = (await fetchTeachersList()) ?? [];
         setTeachers(teacherList.map(t => ({
           id: t.id,
           name: t.full_name || 'Unnamed'
         })));
       };
-      loadTeachers();
+      loadTeachers().catch(() => setTeachers([]));
     }
   }, [isAdmin]);
 

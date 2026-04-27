@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { test as authTest } from './auth.fixture';
 
 /**
  * Student Enrollment E2E Tests
@@ -111,60 +112,7 @@ test.describe('Student Enrollment Flow', () => {
     ).toBe(true);
   });
 
-  // Skip: requires real Supabase auth to access the students page
-  test.skip('add student button is visible on students page', async ({ page }) => {
-    await page.goto('/students');
-    await page.waitForLoadState('networkidle');
-
-    const addButton = page.locator(
-      'button:has-text("Add Student"), button:has-text("New Student"), button:has-text("Enroll Student"), a:has-text("Add Student")'
-    );
-    await expect(addButton.first()).toBeVisible({ timeout: 10000 });
-  });
-
-  // Skip: requires real Supabase auth to access the enrollment form
-  test.skip('student enrollment form renders required fields', async ({ page }) => {
-    await page.goto('/students');
-    await page.waitForLoadState('networkidle');
-
-    const addButton = page.locator(
-      'button:has-text("Add Student"), button:has-text("New Student"), button:has-text("Enroll Student")'
-    );
-    await addButton.first().click();
-
-    const firstNameField = page.locator(
-      'input[name="firstName"], input[name="first_name"], label:has-text("First Name") + input, label:has-text("First Name")'
-    );
-    const lastNameField = page.locator(
-      'input[name="lastName"], input[name="last_name"], label:has-text("Last Name") + input, label:has-text("Last Name")'
-    );
-
-    await expect(firstNameField.first()).toBeVisible({ timeout: 10000 });
-    await expect(lastNameField.first()).toBeVisible({ timeout: 10000 });
-  });
-
-  // Skip: requires real Supabase auth to access the enrollment form
-  test.skip('student enrollment form validates required fields', async ({ page }) => {
-    await page.goto('/students');
-    await page.waitForLoadState('networkidle');
-
-    const addButton = page.locator(
-      'button:has-text("Add Student"), button:has-text("New Student"), button:has-text("Enroll Student")'
-    );
-    await addButton.first().click();
-
-    const submitButton = page.locator(
-      'button[type="submit"], button:has-text("Save"), button:has-text("Submit"), button:has-text("Enroll")'
-    );
-    await submitButton.first().click();
-
-    const validationError = page.locator(
-      '.MuiFormHelperText-root, [role="alert"], [class*="error"], text=/required|invalid/i'
-    );
-    await expect(validationError.first()).toBeVisible({ timeout: 5000 });
-  });
-
-  // Skip: requires real Supabase auth and a running backend
+  // Skip: still requires running backend (POST /students hits Render)
   test.skip('student enrollment submits successfully with valid data', async ({ page }) => {
     await page.goto('/students');
     await page.waitForLoadState('networkidle');
@@ -206,5 +154,73 @@ test.describe('Student Enrollment Flow', () => {
     await expect(
       successIndicator.first().or(listReturn.first())
     ).toBeVisible({ timeout: 10000 });
+  });
+});
+
+// ----------------------------------------------------------------------
+// Tests that require an authenticated session AND a school_admin role
+// bound to a specific school in the tenant. The `auth.fixture.ts` logs
+// in via the real Supabase auth flow, but the master dev account
+// (miltonadina@gmail.com) is a group-level `owner` whose post-login
+// home is /owner/dashboard, NOT /students. /students renders only for
+// school-bound admins/teachers.
+//
+// These remain `authTest.skip` until the e2e seed creates a fixture
+// school + assigns a `school_admin` role under it. Unblock by:
+//   1. Inserting a `schools` row under tenant 73ac0e7c-...
+//   2. INSERT INTO user_roles (user_id, tenant_id, school_id, role)
+//        VALUES ('75ef…', '73ac…', '<school_id>', 'admin')
+//   3. Updating user_metadata.school_id on the auth user
+//   4. Removing `.skip` here
+// ----------------------------------------------------------------------
+authTest.describe('Student Enrollment Flow (authenticated)', () => {
+  authTest.skip('add student button is visible on students page', async ({ authedPage: page }) => {
+    await page.goto('/students');
+    await page.waitForLoadState('networkidle');
+
+    const addButton = page.locator(
+      'button:has-text("Add Student"), button:has-text("New Student"), button:has-text("Enroll Student"), a:has-text("Add Student")'
+    );
+    await expect(addButton.first()).toBeVisible({ timeout: 10000 });
+  });
+
+  authTest.skip('student enrollment form renders required fields', async ({ authedPage: page }) => {
+    await page.goto('/students');
+    await page.waitForLoadState('networkidle');
+
+    const addButton = page.locator(
+      'button:has-text("Add Student"), button:has-text("New Student"), button:has-text("Enroll Student")'
+    );
+    await addButton.first().click();
+
+    const firstNameField = page.locator(
+      'input[name="firstName"], input[name="first_name"], label:has-text("First Name") + input, label:has-text("First Name")'
+    );
+    const lastNameField = page.locator(
+      'input[name="lastName"], input[name="last_name"], label:has-text("Last Name") + input, label:has-text("Last Name")'
+    );
+
+    await expect(firstNameField.first()).toBeVisible({ timeout: 10000 });
+    await expect(lastNameField.first()).toBeVisible({ timeout: 10000 });
+  });
+
+  authTest.skip('student enrollment form validates required fields', async ({ authedPage: page }) => {
+    await page.goto('/students');
+    await page.waitForLoadState('networkidle');
+
+    const addButton = page.locator(
+      'button:has-text("Add Student"), button:has-text("New Student"), button:has-text("Enroll Student")'
+    );
+    await addButton.first().click();
+
+    const submitButton = page.locator(
+      'button[type="submit"], button:has-text("Save"), button:has-text("Submit"), button:has-text("Enroll")'
+    );
+    await submitButton.first().click();
+
+    const validationError = page.locator(
+      '.MuiFormHelperText-root, [role="alert"], [class*="error"], text=/required|invalid/i'
+    );
+    await expect(validationError.first()).toBeVisible({ timeout: 5000 });
   });
 });

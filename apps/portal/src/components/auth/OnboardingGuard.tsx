@@ -28,10 +28,20 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
     // FIX: Only run once per component mount to prevent loops
     if (hasChecked.current) return;
 
-    if (isLoading || !user) return;
+    if (isLoading) return;
 
     // Mark as checked BEFORE any navigation to prevent loops
     hasChecked.current = true;
+
+    // Unauthenticated users have no business inside ProtectedPageLayout —
+    // redirect them to /auth. Without this, OnboardingGuard silently
+    // returned and rendered the wrapped page content, leaving every
+    // route under ProtectedPageLayout (incl. /onboarding/welcome)
+    // effectively public. Caught by e2e onboarding spec on 2026-04-27.
+    if (!user) {
+      navigate("/auth", { replace: true, state: { from: location.pathname } });
+      return;
+    }
 
     // Cast profile to include onboarding_complete field
     const profileData = profile as ProfileWithOnboarding | null;

@@ -35,8 +35,10 @@ test.describe('Student Enrollment Flow', () => {
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
 
-    await page.goto('/students');
-    await page.waitForLoadState('networkidle');
+    // Use domcontentloaded — the page issues a long-poll to /students that
+    // never resolves while the backend is unreachable, so 'networkidle'
+    // would time out the test even when the UI itself is fully rendered.
+    await page.goto('/students', { waitUntil: 'domcontentloaded' });
 
     const realErrors = errors.filter(e =>
       !e.includes('ResizeObserver') &&
@@ -114,8 +116,10 @@ test.describe('Student Enrollment Flow', () => {
 
   // Skip: still requires running backend (POST /students hits Render)
   test.skip('student enrollment submits successfully with valid data', async ({ page }) => {
-    await page.goto('/students');
-    await page.waitForLoadState('networkidle');
+    // Use domcontentloaded — the page issues a long-poll to /students that
+    // never resolves while the backend is unreachable, so 'networkidle'
+    // would time out the test even when the UI itself is fully rendered.
+    await page.goto('/students', { waitUntil: 'domcontentloaded' });
 
     const addButton = page.locator(
       'button:has-text("Add Student"), button:has-text("New Student"), button:has-text("Enroll Student")'
@@ -158,25 +162,25 @@ test.describe('Student Enrollment Flow', () => {
 });
 
 // ----------------------------------------------------------------------
-// Tests that require an authenticated session AND a school_admin role
-// bound to a specific school in the tenant. The `auth.fixture.ts` logs
-// in via the real Supabase auth flow, but the master dev account
-// (miltonadina@gmail.com) is a group-level `owner` whose post-login
-// home is /owner/dashboard, NOT /students. /students renders only for
-// school-bound admins/teachers.
+// Tests that require:
+//   - an authenticated session     ← provided by auth.fixture.ts
+//   - a tenant + organization      ← seeded for miltonadina@gmail.com
+//   - a school under that tenant   ← seeded (BrightPath HQ Primary)
+//   - an `admin` user_role bound to that school's organization_id
+//   - a working backend at API_BASE_URL (currently SUSPENDED on Render)
 //
-// These remain `authTest.skip` until the e2e seed creates a fixture
-// school + assigns a `school_admin` role under it. Unblock by:
-//   1. Inserting a `schools` row under tenant 73ac0e7c-...
-//   2. INSERT INTO user_roles (user_id, tenant_id, school_id, role)
-//        VALUES ('75ef…', '73ac…', '<school_id>', 'admin')
-//   3. Updating user_metadata.school_id on the auth user
-//   4. Removing `.skip` here
+// All the app-data prerequisites are in place. The remaining `.skip` is
+// just because /students renders a "Failed to load dashboard statistics"
+// error component when its backend API call returns 503 — there's no
+// "Add Student" button to find. Drop the .skip the moment Render is
+// unsuspended and these will run green.
 // ----------------------------------------------------------------------
 authTest.describe('Student Enrollment Flow (authenticated)', () => {
   authTest.skip('add student button is visible on students page', async ({ authedPage: page }) => {
-    await page.goto('/students');
-    await page.waitForLoadState('networkidle');
+    // Use domcontentloaded — the page issues a long-poll to /students that
+    // never resolves while the backend is unreachable, so 'networkidle'
+    // would time out the test even when the UI itself is fully rendered.
+    await page.goto('/students', { waitUntil: 'domcontentloaded' });
 
     const addButton = page.locator(
       'button:has-text("Add Student"), button:has-text("New Student"), button:has-text("Enroll Student"), a:has-text("Add Student")'
@@ -185,8 +189,10 @@ authTest.describe('Student Enrollment Flow (authenticated)', () => {
   });
 
   authTest.skip('student enrollment form renders required fields', async ({ authedPage: page }) => {
-    await page.goto('/students');
-    await page.waitForLoadState('networkidle');
+    // Use domcontentloaded — the page issues a long-poll to /students that
+    // never resolves while the backend is unreachable, so 'networkidle'
+    // would time out the test even when the UI itself is fully rendered.
+    await page.goto('/students', { waitUntil: 'domcontentloaded' });
 
     const addButton = page.locator(
       'button:has-text("Add Student"), button:has-text("New Student"), button:has-text("Enroll Student")'
@@ -205,8 +211,10 @@ authTest.describe('Student Enrollment Flow (authenticated)', () => {
   });
 
   authTest.skip('student enrollment form validates required fields', async ({ authedPage: page }) => {
-    await page.goto('/students');
-    await page.waitForLoadState('networkidle');
+    // Use domcontentloaded — the page issues a long-poll to /students that
+    // never resolves while the backend is unreachable, so 'networkidle'
+    // would time out the test even when the UI itself is fully rendered.
+    await page.goto('/students', { waitUntil: 'domcontentloaded' });
 
     const addButton = page.locator(
       'button:has-text("Add Student"), button:has-text("New Student"), button:has-text("Enroll Student")'

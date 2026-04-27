@@ -65,8 +65,22 @@ jobs:
       - name: Run unit & widget tests
         run: flutter test --no-pub
 
+      # --dart-define values are baked in at compile time. Without them the
+      # APK launches but every Supabase call fails because the anon-key
+      # header is empty. The publishable key is client-safe by design
+      # (the `sb_publishable_` prefix is Supabase's "OK to ship in client"
+      # marker).
       - name: Build Android APKs (debug — no keystore in CI for PRs)
-        run: flutter build apk --debug --no-pub
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://goyccjlekcczyyjipcqx.supabase.co' }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || 'sb_publishable_VEBWzGVt4QLRCbakgtommw_nKOsx9F0' }}
+          API_BASE_URL: ${{ secrets.API_BASE_URL || 'https://brightpath-1-8lx7.onrender.com/api/v1' }}
+        run: |
+          flutter build apk --debug --no-pub \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+            --dart-define=API_BASE_URL="$API_BASE_URL"
 
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4

@@ -38,15 +38,17 @@ jobs:
         run: flutter test --no-pub --coverage
 
       - name: Enforce coverage floor (no-regression guard)
-        # Baseline 2026-05-04: 56.6% line coverage (was 55.94% before
-        # commit 12f4008a added the ConversationMessagesController spec).
-        # Floor set at 56% to catch regressions; raising toward 100% is a
+        # Baseline 2026-05-04: 57.03% line coverage (was 55.94% before
+        # commits 12f4008a, 0f4e208f, e60d57b6, 23925c3f added unit tests
+        # for ConversationMessagesController, certificate_pinner_hash,
+        # _handleRealtimeInsert, and matchesRoute).
+        # Floor at 57% catches regressions; raising toward 100% is a
         # separate ongoing effort (see docs/GAP_7_VERIFICATION.md).
         run: |
           if ! command -v lcov >/dev/null 2>&1; then sudo apt-get update && sudo apt-get install -y lcov; fi
           total=$(lcov --summary coverage/lcov.info 2>&1 | grep "lines" | grep -oP '\d+\.\d+(?=%)' | head -1)
           echo "Flutter line coverage: ${total}%"
-          awk -v t="$total" 'BEGIN { if (t+0 < 56.0) { print "Coverage below 56% floor"; exit 1 } }'
+          awk -v t="$total" 'BEGIN { if (t+0 < 57.0) { print "Coverage below 57% floor"; exit 1 } }'
 
       - name: Enforce file-size limit (200 lines)
         run: |

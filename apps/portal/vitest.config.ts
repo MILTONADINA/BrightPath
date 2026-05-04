@@ -21,15 +21,16 @@ export default defineConfig({
     // next. Threads pool accumulated pressure caused CI shard hangs even
     // with --no-file-parallelism.
     pool: 'forks',
-    poolOptions: {
-      forks: {
-        // Cap concurrent forks to keep CI memory stable (GitHub runners
-        // have ~7 GB). Without a cap, vitest spawns one fork per CPU and
-        // the orchestrator's accumulated result state triggers heap-limit
-        // OOMs even at 8 GB.
-        maxForks: 2,
-        minForks: 1,
-      },
+    // Vitest 4 moved `poolOptions` to top-level — `forks` is now a
+    // sibling of `pool` with the same shape as the old
+    // `poolOptions.forks` (https://vitest.dev/guide/migration#pool-rework).
+    forks: {
+      // Cap concurrent forks to keep CI memory stable (GitHub runners
+      // have ~7 GB). Without a cap, vitest spawns one fork per CPU and
+      // the orchestrator's accumulated result state triggers heap-limit
+      // OOMs even at 8 GB.
+      maxForks: 2,
+      minForks: 1,
     },
     isolate: true,
     // Ensure process exits after tests

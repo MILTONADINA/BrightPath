@@ -123,6 +123,32 @@ describe('RealTime MessagesService', () => {
       );
     });
 
+    it('catches and warns when notifyConversationParticipants throws (line 84)', async () => {
+      const createdMsg = {
+        id: 'msg-1', conversation_id: 'conv-1', sender_id: senderId,
+        content: 'Hello!', message_type: 'text', reply_to_id: null,
+        is_edited: false, attachments: { clientMessageId: 'client-msg-1' },
+        created_at: new Date('2026-01-01'), updated_at: new Date('2026-01-01'),
+        users: null,
+      };
+      mockPrismaService.$transaction.mockImplementation(async (fn) => fn(mockPrismaService));
+      mockPrismaService.conversation_messages.create.mockResolvedValue(createdMsg);
+      mockPrismaService.conversations.update.mockResolvedValue({});
+
+      // Make the in-flight notify reject (after sendMessage returns).
+      mockPrismaService.conversation_participants.findMany.mockRejectedValueOnce(
+        new Error('participant lookup down'),
+      );
+
+      const result = await service.sendMessage(dto as any, senderId, tenantId);
+      expect(result.id).toBe('msg-1');
+
+      // Allow the fire-and-forget .catch to settle.
+      await new Promise((r) => setImmediate(r));
+      // No exception — the catch swallowed it. The test asserts the
+      // sendMessage path returned successfully despite notification failure.
+    });
+
     it('should return existing message for idempotent clientMessageId', async () => {
       const existingMsg = {
         id: 'msg-existing',

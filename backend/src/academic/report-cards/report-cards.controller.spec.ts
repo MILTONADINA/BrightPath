@@ -54,6 +54,54 @@ describe('ReportCardsController', () => {
     });
   });
 
+  describe('generateReportCard — sets PDF headers and ends response with buffer', () => {
+    it('writes Content-Type=application/pdf and ends with the buffer', async () => {
+      const buffer = Buffer.from('PDF-CONTENT');
+      const mockSvc = {
+        generateReportCard: jest.fn().mockResolvedValue(buffer),
+      };
+      const mockQueue = { generateBulkReportCards: jest.fn() };
+      const mod = await Test.createTestingModule({
+        controllers: [ReportCardsController],
+        providers: [
+          { provide: ReportCardsService, useValue: mockSvc },
+          { provide: QueueService, useValue: mockQueue },
+        ],
+      })
+        .overrideGuard(SupabaseGuard).useValue({ canActivate: () => true })
+        .overrideGuard(RolesGuard).useValue({ canActivate: () => true })
+        .overrideGuard(ParentChildGuard).useValue({ canActivate: () => true })
+        .compile();
+      const ctrl = mod.get(ReportCardsController);
+
+      const res: any = {
+        set: jest.fn(),
+        end: jest.fn(),
+      };
+      await ctrl.generateReportCard(
+        'student-1',
+        'term-1',
+        { user: { sub: 'u1', tenant_id: 'tenant-1' } } as any,
+        res,
+      );
+      expect(mockSvc.generateReportCard).toHaveBeenCalledWith(
+        'student-1',
+        'term-1',
+        'tenant-1',
+      );
+      expect(res.set).toHaveBeenCalledWith(
+        expect.objectContaining({
+          'Content-Type': 'application/pdf',
+          'Content-Disposition': expect.stringContaining(
+            'report-card-student-1.pdf',
+          ),
+          'Content-Length': buffer.length,
+        }),
+      );
+      expect(res.end).toHaveBeenCalledWith(buffer);
+    });
+  });
+
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
     it('generateReportCard — falsy tenant/sub', async () => {

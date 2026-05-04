@@ -164,6 +164,47 @@ describe('GdprService', () => {
     });
   });
 
+  describe('requestDataErasure — consent revocation transaction (L152-168)', () => {
+    it('opens a $transaction to revoke each consent setting when present', async () => {
+      prisma.profiles.findFirst.mockResolvedValue({ id: 'u1' });
+      prisma.profiles.update.mockResolvedValue({});
+      prisma.student_enrollments.updateMany.mockResolvedValue({ count: 0 });
+      prisma.notifications.deleteMany.mockResolvedValue({ count: 0 });
+      prisma.medical_records.updateMany.mockResolvedValue({ count: 0 });
+      prisma.tenant_settings.findMany.mockResolvedValue([
+        { id: 'c1', settings: { granted: true } },
+        { id: 'c2', settings: { granted: true } },
+      ]);
+      (prisma as any).$transaction = jest.fn().mockResolvedValue([{}, {}]);
+      prisma.security_audit_events.create.mockResolvedValue({});
+
+      const result = await service.requestDataErasure(
+        'u1',
+        'right-to-be-forgotten',
+        mockTenantId,
+      );
+
+      expect((prisma as any).$transaction).toHaveBeenCalled();
+      expect(result.counts.consentsRevoked).toBe(2);
+    });
+
+    it('skips $transaction when no consents exist', async () => {
+      prisma.profiles.findFirst.mockResolvedValue({ id: 'u1' });
+      prisma.profiles.update.mockResolvedValue({});
+      prisma.student_enrollments.updateMany.mockResolvedValue({ count: 0 });
+      prisma.notifications.deleteMany.mockResolvedValue({ count: 0 });
+      prisma.medical_records.updateMany.mockResolvedValue({ count: 0 });
+      prisma.tenant_settings.findMany.mockResolvedValue([]);
+      (prisma as any).$transaction = jest.fn();
+      prisma.security_audit_events.create.mockResolvedValue({});
+
+      const result = await service.requestDataErasure('u1', null, mockTenantId);
+
+      expect((prisma as any).$transaction).not.toHaveBeenCalled();
+      expect(result.counts.consentsRevoked).toBe(0);
+    });
+  });
+
   describe('requestDataErasure - edge', () => {
     it('should have requestDataErasure method', () => {
       expect(service.requestDataErasure).toBeDefined();

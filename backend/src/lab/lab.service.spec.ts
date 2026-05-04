@@ -166,6 +166,21 @@ describe('LabService', () => {
     });
   });
 
+  describe('updateEquipmentStatus', () => {
+    it('delegates to updateEquipment with status payload', async () => {
+      mockPrismaService.lab_equipment.findFirst.mockResolvedValue({ id: 'eq-1', tenant_id: 'tenant-1' });
+      (mockPrismaService.lab_equipment as any).update = jest.fn().mockResolvedValue({ id: 'eq-1', status: 'maintenance' });
+      const result = await service.updateEquipmentStatus('eq-1', 'tenant-1', 'maintenance');
+      expect(result).toEqual({ id: 'eq-1', status: 'maintenance' });
+      expect((mockPrismaService.lab_equipment as any).update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'eq-1' },
+          data: expect.objectContaining({ status: 'maintenance' }),
+        }),
+      );
+    });
+  });
+
   // =========================================================================
   // deleteEquipment
   // =========================================================================

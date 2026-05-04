@@ -671,6 +671,19 @@ describe('SecurityService', () => {
     });
   });
 
+  describe('logLoginAttempt facade', () => {
+    it('delegates to sessions.logLoginAttempt', async () => {
+      prisma.login_attempts.create.mockResolvedValue({ id: 'la-1' });
+      await service.logLoginAttempt({
+        user_id: 'u1',
+        ip_address: '127.0.0.1',
+        user_agent: 'jest',
+        success: true,
+      } as any);
+      expect(prisma.login_attempts.create).toHaveBeenCalled();
+    });
+  });
+
   describe('fetchAuditLogs', () => {
     it('should return recent audit logs', async () => {
       prisma.security_audit_events.findMany.mockResolvedValue([]);

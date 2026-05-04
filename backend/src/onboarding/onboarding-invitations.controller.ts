@@ -113,7 +113,12 @@ export class OnboardingInvitationsController {
           data: {
             user_id: user.sub,
             tenant_id: invitation.tenant_id,
-            school_id: invitation.school_id,
+            // invitation.school_id is itself an organization_id (the
+            // user_invitations_v2.school_id column also FKs to
+            // organizations(id), pending its own rename — see
+            // docs/CTO_QUALITY_STATE.md). Drop the value into the now
+            // correctly-named user_roles.organization_id field.
+            organization_id: invitation.school_id,
             role: invitation.role,
           },
         });

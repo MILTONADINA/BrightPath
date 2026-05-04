@@ -60,7 +60,7 @@ async function main() {
       data: {
         user_id: userId,
         tenant_id: tenantId,
-        school_id: orgId,
+        organization_id: orgId,
         role: 'school_admin',
       },
     });

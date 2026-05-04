@@ -118,6 +118,22 @@ describe('HealthAdminController', () => {
       const result = await controller.checkPerformance(noTenantReq);
       expect(result.totalChecked).toBe(3);
     });
+
+    it('counts a query as slow when its duration exceeds 1 second (L131)', async () => {
+      // Stub Date.now to advance by 1500ms between queries — 3 queries
+      // each appearing slow.
+      const realNow = Date.now;
+      let now = 0;
+      jest.spyOn(Date, 'now').mockImplementation(() => {
+        const v = now;
+        now += 1500; // each subsequent call jumps 1.5s
+        return v;
+      });
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+      const result = await controller.checkPerformance(mockReq);
+      expect(result.slowQueries).toBeGreaterThan(0);
+      Date.now = realNow;
+    });
   });
 
   describe('checkSecurity', () => {

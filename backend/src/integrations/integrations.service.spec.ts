@@ -559,6 +559,7 @@ describe('IntegrationsService', () => {
         expect(err).toBeDefined();
       }
     });
+
   });
 
 

@@ -196,6 +196,41 @@ describe('StaffService', () => {
       await expect(service.create(dto, 'creator-1', 'tenant-1')).rejects.toThrow('Failed to create staff records');
       expect(deleteUserMock).toHaveBeenCalledWith('auth-rollback');
     });
+
+    it('throws NotFoundException when tenant has no organization (L120)', async () => {
+      (mockPrismaService as any).profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      };
+      mockSupabaseClient.auth.admin = {
+        inviteUserByEmail: jest.fn().mockResolvedValue({
+          data: { user: { id: 'auth-no-org' } },
+          error: null,
+        }),
+        deleteUser: jest.fn(),
+      } as any;
+      // The tx callback runs with a tx mock whose organizations.findFirst
+      // returns null — getTenantOrganizationId throws NotFoundException
+      // and the transaction rejects, triggering the outer catch which
+      // wraps it as InternalServerErrorException.
+      (mockPrismaService as any).$transaction = jest.fn().mockImplementation(async (fn) => {
+        return fn({
+          profiles: { upsert: jest.fn() },
+          staff: { create: jest.fn() },
+          organizations: { findFirst: jest.fn().mockResolvedValue(null) },
+        });
+      });
+
+      const dto = {
+        email: 'noorg@school.edu',
+        fullName: 'No Org',
+        phone: '+254',
+        hireDate: '2025-01-01',
+      } as any;
+
+      await expect(
+        service.create(dto, 'creator-1', 'tenant-1'),
+      ).rejects.toThrow(/Tenant has no organization defined/);
+    });
   });
 
   describe('findAll', () => {

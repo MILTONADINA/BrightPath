@@ -124,7 +124,11 @@ export class OwnerDashboardService {
     return Promise.all(
       schools.map(async (school) => {
         const principalRole = await this.prisma.user_roles.findFirst({
-          where: { tenant_id: tenantId, school_id: school.organization_id ?? undefined, role: 'principal' },
+          where: {
+            tenant_id: tenantId,
+            organization_id: school.organization_id ?? undefined,
+            role: 'principal',
+          },
           select: { user_id: true },
         });
         let principalInfo: { name: string | null; email: string | null } | null = null;

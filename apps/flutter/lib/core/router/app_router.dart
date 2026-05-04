@@ -31,11 +31,16 @@ const _roleGuards = <String, List<String>>{
 };
 
 /// Returns true when [location] matches or is a child of [pattern].
-bool _matchesRoute(String location, String pattern) {
+@visibleForTesting
+bool matchesRoute(String location, String pattern) {
   if (location == pattern) return true;
   // Match sub-routes, e.g. /payments/fees/123 matches '/payments'
   return location.startsWith('$pattern/');
 }
+
+/// Public alias of [_roleGuards] for tests.
+@visibleForTesting
+Map<String, List<String>> get roleGuards => _roleGuards;
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authProvider);
@@ -53,7 +58,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (isLoggedIn) {
         final location = state.matchedLocation;
         for (final entry in _roleGuards.entries) {
-          if (_matchesRoute(location, entry.key)) {
+          if (matchesRoute(location, entry.key)) {
             final hasRole =
                 authState.roles.any((r) => entry.value.contains(r));
             if (!hasRole) return '/home';

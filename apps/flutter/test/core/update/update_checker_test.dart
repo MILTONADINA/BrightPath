@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/update/update_checker.dart';
+import 'package:brightpath/core/update/update_types.dart' show compareSemver;
 
 // ---------------------------------------------------------------------------
 // Pure unit tests for UpdateChecker logic — no network, no platform channels.
@@ -109,23 +110,10 @@ void main() {
   });
 
   // ---------------------------------------------------------------------------
-  // Version comparison logic (replicated from source to unit-test it)
+  // Version comparison logic — calls the production helper directly via
+  // the re-export in update_checker.dart so the source lines are covered.
   // ---------------------------------------------------------------------------
   group('Semver comparison logic', () {
-    int compareSemver(String a, String b) {
-      int part(String v, int idx) {
-        final parts = v.split('.');
-        if (idx >= parts.length) return 0;
-        return int.tryParse(parts[idx]) ?? 0;
-      }
-
-      for (var i = 0; i < 3; i++) {
-        final diff = part(a, i) - part(b, i);
-        if (diff != 0) return diff.sign;
-      }
-      return 0;
-    }
-
     test('equal versions return 0', () {
       expect(compareSemver('1.2.3', '1.2.3'), 0);
     });

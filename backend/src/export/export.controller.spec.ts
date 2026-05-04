@@ -313,6 +313,25 @@ describe('ExportController', () => {
       expect(result[0].full_name).toContain('42');
     });
 
+    it('should return string values verbatim via asString (line 16)', async () => {
+      // first_name/last_name are real strings AND profiles.full_name is null,
+      // so asString reaches `if (typeof value === 'string') return value;` and
+      // returns them as-is.
+      mockFromFn.mockReturnValue(createChainableQuery({
+        data: [{
+          admission_number: 'ADM005',
+          first_name: 'Ada',
+          last_name: 'Lovelace',
+          current_status: 'active',
+          profiles: { full_name: null, email: null, phone: null, date_of_birth: null, gender: null },
+          student_enrollments: [],
+        }],
+        error: null,
+      }));
+      const result = await controller.getStudentsJson(mockReq);
+      expect(result[0].full_name).toBe('Ada Lovelace');
+    });
+
     it('should handle object values via asString fallback (line 20)', async () => {
       // Pass an object as first_name to trigger line 20: return fallback
       // profiles.full_name must be null so it falls through to asString

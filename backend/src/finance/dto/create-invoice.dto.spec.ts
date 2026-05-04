@@ -1,6 +1,10 @@
+import 'reflect-metadata';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
-import { CreateInvoiceWithItemsDto } from './create-invoice.dto';
+import {
+  InvoiceItemDto,
+  CreateInvoiceWithItemsDto,
+} from './create-invoice.dto';
 
 describe('CreateInvoiceWithItemsDto', () => {
   it('should pass with valid data', async () => {
@@ -16,4 +20,58 @@ describe('CreateInvoiceWithItemsDto', () => {
 
   it('should validate with line items', async () => { const { plainToInstance } = require('class-transformer'); const { validate } = require('class-validator'); const { CreateInvoiceDto } = require('./create-invoice.dto'); const dto = plainToInstance(CreateInvoiceDto, { student_id: '550e8400-e29b-41d4-a716-446655440000', due_date: '2026-12-31', line_items: [{ description: 'Tuition', amount: 5000 }] }); const errors = await validate(dto); expect(Array.isArray(errors)).toBe(true); });
 
+  it('rejects invalid issue_date format', async () => {
+    const dto = plainToInstance(CreateInvoiceWithItemsDto, {
+      invoice_number: 'INV-1',
+      student_id: '11111111-1111-1111-1111-111111111111',
+      academic_year_id: '22222222-2222-2222-2222-222222222222',
+      issue_date: 'not-a-date',
+      due_date: '2026-03-31',
+    });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'issue_date')).toBeDefined();
+  });
+
+  it('plain instantiation does not throw', () => {
+    expect(() => new CreateInvoiceWithItemsDto()).not.toThrow();
+  });
+});
+
+describe('InvoiceItemDto', () => {
+  it('accepts a minimum item', async () => {
+    const dto = plainToInstance(InvoiceItemDto, {
+      description: 'Tuition',
+      amount: 5000,
+    });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('rejects missing description', async () => {
+    const dto = plainToInstance(InvoiceItemDto, { amount: 100 });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'description')).toBeDefined();
+  });
+
+  it('rejects non-number amount', async () => {
+    const dto = plainToInstance(InvoiceItemDto, {
+      description: 'X',
+      amount: 'lots',
+    });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'amount')).toBeDefined();
+  });
+
+  it('rejects invalid fee_profile_id UUID', async () => {
+    const dto = plainToInstance(InvoiceItemDto, {
+      description: 'X',
+      amount: 100,
+      fee_profile_id: 'not-uuid',
+    });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'fee_profile_id')).toBeDefined();
+  });
+
+  it('plain instantiation does not throw', () => {
+    expect(() => new InvoiceItemDto()).not.toThrow();
+  });
 });

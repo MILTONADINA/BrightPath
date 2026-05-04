@@ -121,4 +121,58 @@ describe('QueueModule', () => {
     });
   });
 
+  describe('Bull useFactory — actually invoke the factory', () => {
+    const findBullFactoryProvider = (imps: any[]): any => {
+      for (const imp of imps || []) {
+        if (!imp || typeof imp !== 'object') continue;
+        for (const p of imp.providers || []) {
+          if (p?.useFactory && p?.inject) return p;
+        }
+        if (imp.imports) {
+          const inner = findBullFactoryProvider(imp.imports);
+          if (inner) return inner;
+        }
+      }
+      return null;
+    };
+
+    it('reads REDIS_HOST/PORT/PASSWORD off ConfigService.get', () => {
+      process.env.REDIS_ENABLED = 'true';
+      const result = QueueModule.forRoot();
+      const factoryProvider = findBullFactoryProvider(
+        result.imports as any[],
+      );
+      expect(factoryProvider).toBeDefined();
+
+      const cfg = {
+        get: jest.fn((key: string, def?: unknown) => {
+          if (key === 'REDIS_HOST') return 'redis.test';
+          if (key === 'REDIS_PORT') return 6390;
+          if (key === 'REDIS_PASSWORD') return 'secret';
+          return def;
+        }),
+      };
+      const config = factoryProvider.useFactory(cfg);
+      expect(config).toEqual({
+        connection: {
+          host: 'redis.test',
+          port: 6390,
+          password: 'secret',
+        },
+      });
+    });
+
+    it('falls back to localhost/6379 when env unset', () => {
+      process.env.REDIS_ENABLED = 'true';
+      const result = QueueModule.forRoot();
+      const factoryProvider = findBullFactoryProvider(
+        result.imports as any[],
+      );
+      const cfg = { get: jest.fn((_: string, def?: unknown) => def) };
+      const config = factoryProvider.useFactory(cfg);
+      expect(config.connection.host).toBe('localhost');
+      expect(config.connection.port).toBe(6379);
+    });
+  });
+
 });

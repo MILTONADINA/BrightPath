@@ -298,6 +298,136 @@ describe('SentryService', () => {
       delete process.env.SENTRY_DSN;
       delete process.env.NODE_ENV;
     });
+
+    it('full init body: passes DSN/env/tracesSampleRate and registers beforeSend (production)', async () => {
+      const initSpy = jest.fn();
+      const httpIntegrationSpy = jest.fn().mockReturnValue({});
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const SentryNode = require('@sentry/node');
+      const realInit = SentryNode.init;
+      const realHttp = SentryNode.httpIntegration;
+      SentryNode.init = initSpy;
+      SentryNode.httpIntegration = httpIntegrationSpy;
+
+      const origDsn = process.env.SENTRY_DSN;
+      const origEnv = process.env.NODE_ENV;
+      try {
+        process.env.SENTRY_DSN = '***REMOVED***';
+        process.env.NODE_ENV = 'production';
+
+        const svc = new SentryService();
+        await svc.init();
+
+        expect(initSpy).toHaveBeenCalledTimes(1);
+        const opts = initSpy.mock.calls[0][0];
+        expect(opts.dsn).toBe(process.env.SENTRY_DSN);
+        expect(opts.environment).toBe('production');
+        expect(opts.tracesSampleRate).toBe(0.1);
+        expect(opts.integrations).toEqual([{}]);
+        expect(typeof opts.beforeSend).toBe('function');
+
+        // Exercise the beforeSend body: PII strip path
+        const eventWithUser = {
+          user: { ip_address: '8.8.8.8', email: 'leak@test.com', id: 'u1' },
+        };
+        const stripped = opts.beforeSend(eventWithUser);
+        expect(stripped.user.ip_address).toBeUndefined();
+        expect(stripped.user.email).toBeUndefined();
+        expect(stripped.user.id).toBe('u1');
+
+        // Exercise beforeSend with no user — should pass through.
+        const eventNoUser = { message: 'no-user' };
+        expect(opts.beforeSend(eventNoUser)).toEqual({ message: 'no-user' });
+
+        expect(svc.isInitialised).toBe(true);
+      } finally {
+        SentryNode.init = realInit;
+        SentryNode.httpIntegration = realHttp;
+        if (origDsn === undefined) delete process.env.SENTRY_DSN;
+        else process.env.SENTRY_DSN = origDsn;
+        if (origEnv === undefined) delete process.env.NODE_ENV;
+        else process.env.NODE_ENV = origEnv;
+      }
+    });
+
+    it('uses 1.0 tracesSampleRate when NODE_ENV is not production', async () => {
+      const initSpy = jest.fn();
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const SentryNode = require('@sentry/node');
+      const realInit = SentryNode.init;
+      const realHttp = SentryNode.httpIntegration;
+      SentryNode.init = initSpy;
+      SentryNode.httpIntegration = jest.fn().mockReturnValue({});
+
+      const origDsn = process.env.SENTRY_DSN;
+      const origEnv = process.env.NODE_ENV;
+      try {
+        process.env.SENTRY_DSN = '***REMOVED***';
+        process.env.NODE_ENV = 'staging';
+
+        const svc = new SentryService();
+        await svc.init();
+
+        expect(initSpy.mock.calls[0][0].tracesSampleRate).toBe(1.0);
+      } finally {
+        SentryNode.init = realInit;
+        SentryNode.httpIntegration = realHttp;
+        if (origDsn === undefined) delete process.env.SENTRY_DSN;
+        else process.env.SENTRY_DSN = origDsn;
+        if (origEnv === undefined) delete process.env.NODE_ENV;
+        else process.env.NODE_ENV = origEnv;
+      }
+    });
+
+    it('defaults environment to "development" when NODE_ENV is unset', async () => {
+      const initSpy = jest.fn();
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const SentryNode = require('@sentry/node');
+      const realInit = SentryNode.init;
+      const realHttp = SentryNode.httpIntegration;
+      SentryNode.init = initSpy;
+      SentryNode.httpIntegration = jest.fn().mockReturnValue({});
+
+      const origDsn = process.env.SENTRY_DSN;
+      const origEnv = process.env.NODE_ENV;
+      try {
+        process.env.SENTRY_DSN = '***REMOVED***';
+        delete process.env.NODE_ENV;
+
+        const svc = new SentryService();
+        await svc.init();
+
+        expect(initSpy.mock.calls[0][0].environment).toBe('development');
+      } finally {
+        SentryNode.init = realInit;
+        SentryNode.httpIntegration = realHttp;
+        if (origDsn === undefined) delete process.env.SENTRY_DSN;
+        else process.env.SENTRY_DSN = origDsn;
+        if (origEnv === undefined) delete process.env.NODE_ENV;
+        else process.env.NODE_ENV = origEnv;
+      }
+    });
+
+    it('warns and stays uninitialised when SentryNode.init throws synchronously', async () => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const SentryNode = require('@sentry/node');
+      const realInit = SentryNode.init;
+      SentryNode.init = jest.fn(() => {
+        throw new Error('boot failure');
+      });
+
+      const origDsn = process.env.SENTRY_DSN;
+      try {
+        process.env.SENTRY_DSN = '***REMOVED***';
+        const svc = new SentryService();
+        await svc.init();
+        expect(svc.isInitialised).toBe(false);
+      } finally {
+        SentryNode.init = realInit;
+        if (origDsn === undefined) delete process.env.SENTRY_DSN;
+        else process.env.SENTRY_DSN = origDsn;
+      }
+    });
   });
 
   // =========================================================================

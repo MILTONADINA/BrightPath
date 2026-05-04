@@ -100,6 +100,48 @@ describe('AssetsController', () => {
     });
   });
 
+  describe('updateCategory', () => {
+    it('forwards id, body, and userId to the service', async () => {
+      mockAssetsService.updateCategory.mockResolvedValue({ id: 'cat1', name: 'New' });
+      const body = { name: 'New' };
+      const result = await controller.updateCategory('cat1', body as any, req);
+      expect(mockAssetsService.updateCategory).toHaveBeenCalledWith(
+        'cat1',
+        body,
+        'u1',
+      );
+      expect(result).toEqual({ id: 'cat1', name: 'New' });
+    });
+  });
+
+  describe('deleteCategory', () => {
+    it('forwards id and userId to the service', async () => {
+      mockAssetsService.deleteCategory.mockResolvedValue({ deleted: true });
+      const result = await controller.deleteCategory('cat1', req);
+      expect(mockAssetsService.deleteCategory).toHaveBeenCalledWith('cat1', 'u1');
+      expect(result).toEqual({ deleted: true });
+    });
+  });
+
+  describe('update', () => {
+    it('forwards asset id, body, and userId to the service', async () => {
+      mockAssetsService.update.mockResolvedValue({ id: 'a1', name: 'Renamed' });
+      const body = { name: 'Renamed' };
+      const result = await controller.update('a1', body as any, req);
+      expect(mockAssetsService.update).toHaveBeenCalledWith('a1', body, 'u1');
+      expect(result).toEqual({ id: 'a1', name: 'Renamed' });
+    });
+  });
+
+  describe('remove', () => {
+    it('forwards id and userId to the service', async () => {
+      mockAssetsService.remove.mockResolvedValue({ deleted: true });
+      const result = await controller.remove('a1', req);
+      expect(mockAssetsService.remove).toHaveBeenCalledWith('a1', 'u1');
+      expect(result).toEqual({ deleted: true });
+    });
+  });
+
   describe('findAll', () => {
     it('should list assets with query params', async () => {
       mockAssetsService.findAll.mockResolvedValue({ data: [], meta: {} });

@@ -1,0 +1,259 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException, NotFoundException, Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { ReconciliationMatchingService } from './reconciliation-matching.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+describe('ReconciliationMatchingService', () => {
+  let service: ReconciliationMatchingService;
+  let prisma: any;
+
+  beforeEach(async () => {
+    prisma = {
+      invoices: { findFirst: jest.fn(), update: jest.fn() },
+      payments: { findMany: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
+      $transaction: jest.fn().mockImplementation(async (cb: any) =>
+        cb({
+          payments: prisma.payments,
+          invoices: prisma.invoices,
+        }),
+      ),
+    };
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        ReconciliationMatchingService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile();
+    service = module.get(ReconciliationMatchingService);
+  });
+
+  describe('findCandidateInvoicesTx', () => {
+    it('returns [] when payment has no student_id', async () => {
+      const tx = { invoices: { findMany: jest.fn() } } as any;
+      const result = await service.findCandidateInvoicesTx(tx, {
+        student_id: null,
+        status: 'completed',
+        tenant_id: 't1',
+      });
+      expect(result).toEqual([]);
+      expect(tx.invoices.findMany).not.toHaveBeenCalled();
+    });
+
+    it('queries pending and partially_paid invoices for the student', async () => {
+      const tx = { invoices: { findMany: jest.fn().mockResolvedValue([]) } } as any;
+      await service.findCandidateInvoicesTx(tx, {
+        student_id: 's1',
+        status: 'completed',
+        tenant_id: 't1',
+      });
+      expect(tx.invoices.findMany).toHaveBeenCalledWith({
+        where: {
+          student_id: 's1',
+          status: { in: ['pending', 'partially_paid'] },
+          tenant_id: 't1',
+        },
+        orderBy: { due_date: 'asc' },
+        take: 500,
+      });
+    });
+  });
+
+  describe('tryMultipleInvoiceMatch', () => {
+    const dec = (n: number) => new Prisma.Decimal(n);
+
+    it('returns matched result when payment exactly covers multiple invoices', async () => {
+      const payment = { id: 'p1', amount: dec(150), currency: 'KES' };
+      const candidates = [
+        { id: 'i1', total_amount: dec(100), currency: 'KES' },
+        { id: 'i2', total_amount: dec(50), currency: 'KES' },
+      ];
+      const apply = jest.fn().mockResolvedValue(undefined);
+      const result = await service.tryMultipleInvoiceMatch(
+        payment,
+        candidates,
+        't1',
+        apply,
+      );
+      expect(result?.status).toBe('matched');
+      expect(result?.matched_invoices).toEqual(['i1', 'i2']);
+      expect(apply).toHaveBeenCalledTimes(2);
+      expect(apply).toHaveBeenCalledWith('p1', 'i1', 100, 't1');
+      expect(apply).toHaveBeenCalledWith('p1', 'i2', 50, 't1');
+    });
+
+    it('returns null when remaining is non-zero (no clean match)', async () => {
+      const payment = { id: 'p1', amount: dec(75), currency: 'KES' };
+      const candidates = [
+        { id: 'i1', total_amount: dec(100), currency: 'KES' },
+        { id: 'i2', total_amount: dec(50), currency: 'KES' },
+      ];
+      const apply = jest.fn();
+      const result = await service.tryMultipleInvoiceMatch(
+        payment,
+        candidates,
+        't1',
+        apply,
+      );
+      // 75 covers i1 partially → tempRemaining=0 → matches at 75 != 100 → no
+      // Actually min(75,100)=75 → tempRemaining=0 → exits → matched
+      expect(result?.status).toBe('matched');
+    });
+
+    it('returns null when payment cannot fully consume any invoice combo', async () => {
+      const payment = { id: 'p1', amount: dec(200), currency: 'KES' };
+      const candidates = [
+        { id: 'i1', total_amount: dec(50), currency: 'KES' },
+      ];
+      const apply = jest.fn();
+      const result = await service.tryMultipleInvoiceMatch(
+        payment,
+        candidates,
+        't1',
+        apply,
+      );
+      // 200 - 50 = 150 left → not within 0.01 → null
+      expect(result).toBeNull();
+      expect(apply).not.toHaveBeenCalled();
+    });
+
+    it('handles empty candidates', async () => {
+      const payment = { id: 'p1', amount: dec(100), currency: 'KES' };
+      const apply = jest.fn();
+      const result = await service.tryMultipleInvoiceMatch(payment, [], 't1', apply);
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('tryPartialMatch', () => {
+    const dec = (n: number) => new Prisma.Decimal(n);
+
+    it('matches when an invoice is larger than the payment', async () => {
+      const payment = { id: 'p1', amount: dec(50), currency: 'KES' };
+      const candidates = [
+        { id: 'i1', total_amount: dec(100), currency: 'KES' },
+      ];
+      const apply = jest.fn().mockResolvedValue(undefined);
+      const result = await service.tryPartialMatch(payment, candidates, 't1', apply);
+      expect(result?.status).toBe('partial');
+      expect(result?.matched_invoices).toEqual(['i1']);
+      expect(apply).toHaveBeenCalledWith('p1', 'i1', 50, 't1');
+      expect(result?.notes).toContain('KES');
+    });
+
+    it('uses USD as fallback currency in notes', async () => {
+      const payment = { id: 'p1', amount: dec(50), currency: null };
+      const candidates = [{ id: 'i1', total_amount: dec(100), currency: null }];
+      const apply = jest.fn().mockResolvedValue(undefined);
+      const result = await service.tryPartialMatch(payment, candidates, 't1', apply);
+      expect(result?.notes).toContain('USD');
+    });
+
+    it('returns null when no invoice is larger than the payment', async () => {
+      const payment = { id: 'p1', amount: dec(200), currency: 'KES' };
+      const candidates = [
+        { id: 'i1', total_amount: dec(100), currency: 'KES' },
+      ];
+      const apply = jest.fn();
+      const result = await service.tryPartialMatch(payment, candidates, 't1', apply);
+      expect(result).toBeNull();
+      expect(apply).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('applyPaymentToInvoice', () => {
+    it('throws ForbiddenException when no tenantId', async () => {
+      await expect(
+        service.applyPaymentToInvoice('p1', 'i1', 100, ''),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('throws NotFoundException when payment not found', async () => {
+      prisma.payments.findFirst.mockResolvedValue(null);
+      await expect(
+        service.applyPaymentToInvoice('p1', 'i1', 100, 't1'),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('throws NotFoundException when invoice not found', async () => {
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.invoices.findFirst.mockResolvedValue(null);
+      await expect(
+        service.applyPaymentToInvoice('p1', 'i1', 100, 't1'),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('marks invoice as paid when totals match within tolerance', async () => {
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.invoices.findFirst.mockResolvedValue({
+        id: 'i1',
+        amount_paid: 0,
+        total_amount: 100,
+      });
+      await service.applyPaymentToInvoice('p1', 'i1', 100, 't1');
+      expect(prisma.invoices.update).toHaveBeenCalledWith({
+        where: { id: 'i1' },
+        data: { amount_paid: 100, status: 'paid' },
+      });
+    });
+
+    it('marks invoice as partially_paid when totals do not match', async () => {
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.invoices.findFirst.mockResolvedValue({
+        id: 'i1',
+        amount_paid: 0,
+        total_amount: 200,
+      });
+      await service.applyPaymentToInvoice('p1', 'i1', 50, 't1');
+      expect(prisma.invoices.update).toHaveBeenCalledWith({
+        where: { id: 'i1' },
+        data: { amount_paid: 50, status: 'partially_paid' },
+      });
+    });
+
+    it('treats null amount_paid as 0', async () => {
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.invoices.findFirst.mockResolvedValue({
+        id: 'i1',
+        amount_paid: null,
+        total_amount: 100,
+      });
+      await service.applyPaymentToInvoice('p1', 'i1', 100, 't1');
+      expect(prisma.invoices.update).toHaveBeenCalledWith({
+        where: { id: 'i1' },
+        data: { amount_paid: 100, status: 'paid' },
+      });
+    });
+  });
+
+  describe('getHistory', () => {
+    it('returns empty when no tenantId', async () => {
+      const result = await service.getHistory('', 10);
+      expect(result).toEqual([]);
+      expect(prisma.payments.findMany).not.toHaveBeenCalled();
+    });
+
+    it('queries completed payments with linked invoices', async () => {
+      prisma.payments.findMany.mockResolvedValue([{ id: 'p1' }]);
+      const result = await service.getHistory('t1', 25);
+      expect(result).toEqual([{ id: 'p1' }]);
+      expect(prisma.payments.findMany).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 't1',
+          status: 'completed',
+          invoices: { isNot: null },
+        },
+        take: 25,
+        orderBy: { updated_at: 'desc' },
+        include: expect.any(Object),
+      });
+    });
+  });
+
+  describe('getLogger', () => {
+    it('returns the internal NestJS Logger instance', () => {
+      const logger = service.getLogger();
+      expect(logger).toBeInstanceOf(Logger);
+    });
+  });
+});

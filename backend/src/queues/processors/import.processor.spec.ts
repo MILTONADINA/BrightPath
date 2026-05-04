@@ -226,7 +226,57 @@ describe('ImportProcessor', () => {
     });
   });
 
-  describe('CSV row error handling (lines 101-103)', () => {
+  describe('CSV row error handling (lines 101-103) — actually exercise the catch', () => {
+    it('counts the row as failed and pushes an error when in-loop logger throws', async () => {
+      // Make logger.log throw ONLY when called with the "Would insert student" pattern.
+      const realLog = (processor as any).logger.log.bind((processor as any).logger);
+      jest
+        .spyOn((processor as any).logger, 'log')
+        .mockImplementation((msg: string) => {
+          if (typeof msg === 'string' && msg.includes('Would insert student')) {
+            throw new Error('row insert broke');
+          }
+          return realLog(msg);
+        });
+
+      const csvContent = 'first_name,last_name\nAda,Lovelace\n';
+      const job = createMockJob('process-import', {
+        fileUrl: csvContent,
+        entityType: 'students',
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+      });
+      const result = await processor.process(job);
+      expect(result).toEqual(
+        expect.objectContaining({ failed: 1, success: 0 }),
+      );
+      expect((result as any).errors[0]).toEqual(
+        expect.objectContaining({ row: 1, error: 'row insert broke' }),
+      );
+    });
+
+    it('falls back to "Unknown error" message when a non-Error is thrown', async () => {
+      const realLog = (processor as any).logger.log.bind((processor as any).logger);
+      jest
+        .spyOn((processor as any).logger, 'log')
+        .mockImplementation((msg: string) => {
+          if (typeof msg === 'string' && msg.includes('Would insert student')) {
+            // eslint-disable-next-line no-throw-literal
+            throw 'string error';
+          }
+          return realLog(msg);
+        });
+      const csvContent = 'first_name,last_name\nAda,Lovelace\n';
+      const job = createMockJob('process-import', {
+        fileUrl: csvContent,
+        entityType: 'students',
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+      });
+      const result = await processor.process(job);
+      expect((result as any).errors[0].error).toBe('Unknown error');
+    });
+
     it('should catch row processing errors and continue', async () => {
       // Lines 100-103: catch(e) { failed++; errorMessage = ...; errors.push(...) }
       // The try block (lines 93-99) processes each CSV row.

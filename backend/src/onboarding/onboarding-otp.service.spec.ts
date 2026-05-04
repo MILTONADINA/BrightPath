@@ -1,0 +1,176 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { OnboardingOtpService } from './onboarding-otp.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { EmailService } from '../communication/email/email.service';
+
+describe('OnboardingOtpService', () => {
+  let service: OnboardingOtpService;
+  let prisma: any;
+  let email: { sendEmail: jest.Mock };
+
+  beforeEach(async () => {
+    prisma = {
+      verification_codes: {
+        create: jest.fn(),
+        findUnique: jest.fn(),
+        update: jest.fn(),
+      },
+      onboarding_state: {
+        findFirst: jest.fn(),
+        findMany: jest.fn(),
+      },
+    };
+    email = { sendEmail: jest.fn().mockResolvedValue({ success: true }) };
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        OnboardingOtpService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: EmailService, useValue: email },
+      ],
+    }).compile();
+    service = module.get(OnboardingOtpService);
+  });
+
+  describe('sendOtp', () => {
+    it('creates a verification code and sends an email for email identifiers', async () => {
+      prisma.verification_codes.create.mockResolvedValue({ id: 'v1' });
+      const result = await service.sendOtp('parent@example.com');
+      expect(result.success).toBe(true);
+      expect(result.verificationId).toBe('v1');
+      expect(email.sendEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: 'parent@example.com',
+          subject: 'Your Verification Code',
+        }),
+      );
+    });
+
+    it('skips email send for non-email identifiers', async () => {
+      prisma.verification_codes.create.mockResolvedValue({ id: 'v1' });
+      const result = await service.sendOtp('+254712345678');
+      expect(result.success).toBe(true);
+      expect(email.sendEmail).not.toHaveBeenCalled();
+    });
+
+    it('persists a 6-digit code and 15-minute expiry', async () => {
+      prisma.verification_codes.create.mockResolvedValue({ id: 'v1' });
+      await service.sendOtp('+1234');
+      const arg = prisma.verification_codes.create.mock.calls[0][0];
+      expect(arg.data.code).toMatch(/^\d{6}$/);
+      const diff =
+        new Date(arg.data.expires_at).getTime() - Date.now();
+      expect(diff).toBeGreaterThan(14 * 60 * 1000);
+      expect(diff).toBeLessThan(16 * 60 * 1000);
+    });
+
+    it('returns failure on prisma errors', async () => {
+      prisma.verification_codes.create.mockRejectedValue(
+        new Error('db down'),
+      );
+      const result = await service.sendOtp('parent@example.com');
+      expect(result.success).toBe(false);
+      expect(result.error).toBeDefined();
+    });
+  });
+
+  describe('verifyOtp', () => {
+    it('rejects when verification ID not found', async () => {
+      prisma.verification_codes.findUnique.mockResolvedValue(null);
+      const r = await service.verifyOtp('v1', '123456', 'a@x.com');
+      expect(r).toEqual({ success: false, error: 'Invalid verification ID' });
+    });
+
+    it('rejects on identifier mismatch', async () => {
+      prisma.verification_codes.findUnique.mockResolvedValue({
+        identifier: 'other@x.com',
+        code: '123456',
+        verified: false,
+        expires_at: new Date(Date.now() + 60_000),
+      });
+      const r = await service.verifyOtp('v1', '123456', 'a@x.com');
+      expect(r).toEqual({ success: false, error: 'Identifier mismatch' });
+    });
+
+    it('treats already-verified codes as success without re-marking', async () => {
+      prisma.verification_codes.findUnique.mockResolvedValue({
+        identifier: 'a@x.com',
+        code: '123456',
+        verified: true,
+        expires_at: new Date(Date.now() + 60_000),
+      });
+      const r = await service.verifyOtp('v1', '999999', 'a@x.com');
+      expect(r.success).toBe(true);
+      expect(prisma.verification_codes.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects expired codes', async () => {
+      prisma.verification_codes.findUnique.mockResolvedValue({
+        identifier: 'a@x.com',
+        code: '123456',
+        verified: false,
+        expires_at: new Date(Date.now() - 60_000),
+      });
+      const r = await service.verifyOtp('v1', '123456', 'a@x.com');
+      expect(r).toEqual({ success: false, error: 'Code expired' });
+    });
+
+    it('rejects on wrong code', async () => {
+      prisma.verification_codes.findUnique.mockResolvedValue({
+        identifier: 'a@x.com',
+        code: '123456',
+        verified: false,
+        expires_at: new Date(Date.now() + 60_000),
+      });
+      const r = await service.verifyOtp('v1', '000000', 'a@x.com');
+      expect(r).toEqual({ success: false, error: 'Invalid code' });
+    });
+
+    it('marks the code verified on a correct match', async () => {
+      prisma.verification_codes.findUnique.mockResolvedValue({
+        identifier: 'a@x.com',
+        code: '123456',
+        verified: false,
+        expires_at: new Date(Date.now() + 60_000),
+      });
+      const r = await service.verifyOtp('v1', '123456', 'a@x.com');
+      expect(r.success).toBe(true);
+      expect(prisma.verification_codes.update).toHaveBeenCalledWith({
+        where: { id: 'v1' },
+        data: { verified: true },
+      });
+    });
+  });
+
+  describe('getIncompleteState', () => {
+    it('returns the most-recent incomplete state', async () => {
+      prisma.onboarding_state.findFirst.mockResolvedValue({ id: 's1' });
+      const r = await service.getIncompleteState('user-1');
+      expect(r).toEqual({ id: 's1' });
+      expect(prisma.onboarding_state.findFirst).toHaveBeenCalledWith({
+        where: { user_id: 'user-1', completed_at: null },
+        orderBy: { created_at: 'desc' },
+      });
+    });
+
+    it('returns null when nothing is incomplete', async () => {
+      prisma.onboarding_state.findFirst.mockResolvedValue(null);
+      expect(await service.getIncompleteState('user-1')).toBeNull();
+    });
+  });
+
+  describe('getOnboardingState', () => {
+    it('returns the state history for a user', async () => {
+      prisma.onboarding_state.findMany.mockResolvedValue([
+        { id: 's1' },
+        { id: 's2' },
+      ]);
+      const r = await service.getOnboardingState('user-1');
+      expect(r).toHaveLength(2);
+      expect(prisma.onboarding_state.findMany).toHaveBeenCalledWith({
+        where: { user_id: 'user-1' },
+        orderBy: { created_at: 'desc' },
+        take: 100,
+      });
+    });
+  });
+});

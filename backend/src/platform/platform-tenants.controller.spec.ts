@@ -1,0 +1,95 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { PlatformTenantsController } from './platform-tenants.controller';
+import { PlatformService } from './platform.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+describe('PlatformTenantsController', () => {
+  let controller: PlatformTenantsController;
+  let platform: Record<string, jest.Mock>;
+
+  beforeEach(async () => {
+    platform = {
+      getTenants: jest.fn(),
+      getTenantById: jest.fn(),
+      updateTenant: jest.fn(),
+      getTenantAnalytics: jest.fn(),
+      getAllPlans: jest.fn(),
+      upsertSubscriptionPlan: jest.fn(),
+      getTenantSubscription: jest.fn(),
+      upsertTenantSubscription: jest.fn(),
+    };
+
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [PlatformTenantsController],
+      providers: [{ provide: PlatformService, useValue: platform }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+
+    controller = module.get(PlatformTenantsController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('getTenants returns the service result', async () => {
+    platform.getTenants.mockResolvedValue([{ id: 'tenant-1' }]);
+    expect(await controller.getTenants()).toEqual([{ id: 'tenant-1' }]);
+    expect(platform.getTenants).toHaveBeenCalledTimes(1);
+  });
+
+  it('getTenantById passes the id', async () => {
+    platform.getTenantById.mockResolvedValue({ id: 'uuid-1' });
+    const result = await controller.getTenantById('uuid-1');
+    expect(platform.getTenantById).toHaveBeenCalledWith('uuid-1');
+    expect(result).toEqual({ id: 'uuid-1' });
+  });
+
+  it('updateTenant forwards id and body', async () => {
+    await controller.updateTenant('uuid-1', { name: 'New' } as any);
+    expect(platform.updateTenant).toHaveBeenCalledWith('uuid-1', { name: 'New' });
+  });
+
+  it('getTenantAnalytics passes the id', async () => {
+    platform.getTenantAnalytics.mockResolvedValue({ users: 100 });
+    const result = await controller.getTenantAnalytics('uuid-1');
+    expect(platform.getTenantAnalytics).toHaveBeenCalledWith('uuid-1');
+    expect(result).toEqual({ users: 100 });
+  });
+
+  it('getAllPlans returns the service result', async () => {
+    platform.getAllPlans.mockResolvedValue([{ id: 'plan-1' }]);
+    expect(await controller.getAllPlans()).toEqual([{ id: 'plan-1' }]);
+  });
+
+  it('upsertSubscriptionPlan forwards plan body', () => {
+    platform.upsertSubscriptionPlan.mockReturnValue({ id: 'plan-1' });
+    const result = controller.upsertSubscriptionPlan({ name: 'Pro' } as any);
+    expect(platform.upsertSubscriptionPlan).toHaveBeenCalledWith({ name: 'Pro' });
+    expect(result).toEqual({ id: 'plan-1' });
+  });
+
+  it('getTenantSubscription forwards tenantId', async () => {
+    platform.getTenantSubscription.mockResolvedValue({ plan: 'pro' });
+    const result = await controller.getTenantSubscription('tenant-1');
+    expect(platform.getTenantSubscription).toHaveBeenCalledWith('tenant-1');
+    expect(result).toEqual({ plan: 'pro' });
+  });
+
+  it('upsertTenantSubscription forwards tenantId and dto unchanged', async () => {
+    const dto = { plan_id: 'plan-1', billing_cycle: 'annual' } as any;
+    await controller.upsertTenantSubscription('tenant-1', dto);
+    expect(platform.upsertTenantSubscription).toHaveBeenCalledWith(
+      'tenant-1',
+      dto,
+    );
+  });
+
+  it('propagates service rejections', async () => {
+    platform.getTenants.mockRejectedValue(new Error('db down'));
+    await expect(controller.getTenants()).rejects.toThrow('db down');
+  });
+});

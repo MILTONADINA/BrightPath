@@ -399,6 +399,15 @@ describe('StudentsService', () => {
     });
   });
 
+  describe('getByProfileWithEnrollments', () => {
+    it('delegates to the profile sub-service', async () => {
+      const expected = { id: 's-1', student_enrollments: [{ id: 'e-1' }] };
+      mockPrismaService.students.findFirst.mockResolvedValue(expected);
+      const result = await service.getByProfileWithEnrollments('profile-1', 'tenant-1');
+      expect(result).toEqual(expected);
+    });
+  });
+
   describe('getCertificates', () => {
     it('should return certificates for a student', async () => {
       mockPrismaService.student_certificates = { findMany: jest.fn().mockResolvedValue([{ id: 'cert-1' }]) };

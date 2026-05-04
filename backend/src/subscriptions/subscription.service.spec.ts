@@ -247,6 +247,56 @@ describe('SubscriptionService', () => {
       // Should not suspend (only 4 days)
       expect(prisma.tenant_subscription.update).not.toHaveBeenCalled();
     });
+
+    it('skips subscriptions with null current_period_end', async () => {
+      prisma.tenant_subscription.updateMany
+        .mockResolvedValueOnce({ count: 0 })
+        .mockResolvedValueOnce({ count: 0 })
+        .mockResolvedValueOnce({ count: 0 });
+      prisma.tenant_subscription.findMany.mockResolvedValue([
+        { tenant_id: 't1', current_period_end: null },
+      ]);
+      (prisma as any).user_roles = { findMany: jest.fn().mockResolvedValue([]) };
+
+      await service.handleExpiration();
+
+      // No update because the subscription was skipped via `continue`
+      expect(prisma.tenant_subscription.update).not.toHaveBeenCalled();
+      expect((prisma as any).user_roles.findMany).not.toHaveBeenCalled();
+    });
+
+    it('sends a notification to each admin in the tenant', async () => {
+      const fourDaysAgo = new Date(Date.now() - 4 * 24 * 60 * 60 * 1000);
+      prisma.tenant_subscription.updateMany
+        .mockResolvedValueOnce({ count: 0 })
+        .mockResolvedValueOnce({ count: 0 })
+        .mockResolvedValueOnce({ count: 0 });
+      prisma.tenant_subscription.findMany.mockResolvedValue([
+        { tenant_id: 't1', current_period_end: fourDaysAgo },
+      ]);
+      (prisma as any).user_roles = {
+        findMany: jest.fn().mockResolvedValue([
+          { user_id: 'admin-1' },
+          { user_id: 'admin-2' },
+        ]),
+      };
+      // Override on the LIFECYCLE service (where sendDunningNotification lives),
+      // not the SubscriptionService facade.
+      const lifecycle = (service as any).lifecycleService;
+      const sendNotification = jest.fn().mockResolvedValue(undefined);
+      (lifecycle as any).notificationService = { sendNotification };
+
+      await service.handleExpiration();
+
+      expect((prisma as any).user_roles.findMany).toHaveBeenCalled();
+      expect(sendNotification).toHaveBeenCalledTimes(2);
+      expect(sendNotification).toHaveBeenCalledWith(
+        expect.objectContaining({ tenantId: 't1', userId: 'admin-1' }),
+      );
+      expect(sendNotification).toHaveBeenCalledWith(
+        expect.objectContaining({ tenantId: 't1', userId: 'admin-2' }),
+      );
+    });
   });
 
   describe('handleExpiration — dunning warning at 7 days', () => {

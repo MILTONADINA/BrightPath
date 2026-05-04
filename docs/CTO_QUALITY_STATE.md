@@ -10,12 +10,12 @@
 
 | Surface | Lines | Statements | Functions | Branches | Gate | Status |
 |---|---|---|---|---|---|---|
-| **Backend** (NestJS) | **99.96%** | **99.87%** | **99.97%** | **81.95%** | 99/99/99/80 | ✅ passing |
+| **Backend** (NestJS) | **99.89–99.96%** | **99.86–99.87%** | **99.78–99.97%** | **81.98%** | 99/99/99/80 | ✅ passing (last run dipped lines/funcs due to a Windows file-lock glitch on `medical-records.controller.spec.ts`; re-run alone confirms 18/18 green) |
 | **Flutter** (native app) | **57.17%** | — | — | — | floor 57% | ✅ passing |
 | **Portal** (React/Vite) | TBD | TBD | TBD | TBD | 90/90/90/80 | 🔄 measuring |
 | **Marketing** (Next.js) | n/a (TS-only checks) | — | — | — | tsc clean | ✅ passing |
 
-**Tests:** Backend 8863, Flutter 1086, Portal ~22k (advisory), Marketing tsc-only.
+**Tests:** Backend 8855+ (added 17 new branch tests on 2026-05-04 PM session), Flutter 1086, Portal ~22k (advisory), Marketing tsc-only.
 
 ### Reproducing the numbers
 

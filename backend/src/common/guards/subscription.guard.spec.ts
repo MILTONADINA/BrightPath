@@ -412,6 +412,21 @@ describe('SubscriptionGuard', () => {
       // Should not throw — memory cache should handle gracefully
       expect(guard).toBeDefined();
     });
+
+    it('actually evicts the first key when memoryCache exceeds 10_000 entries', () => {
+      const memoryCache = (guard as any).memoryCache as Map<string, unknown>;
+      memoryCache.clear();
+      // Pre-load 10_000 entries so the next setCached triggers eviction.
+      for (let i = 0; i < 10_000; i++) {
+        memoryCache.set(`existing-${i}`, { status: 'active', cachedAt: Date.now() });
+      }
+      const firstKey = memoryCache.keys().next().value;
+      // Add one more directly via the private setCached path.
+      (guard as any).setCached('overflow-key', { status: 'active', cachedAt: Date.now() });
+      expect(memoryCache.has(firstKey as string)).toBe(false);
+      expect(memoryCache.has('overflow-key')).toBe(true);
+      expect(memoryCache.size).toBeLessThanOrEqual(10_000);
+    });
   });
 
   // ── Coverage: getCached memory expiry + setCached Redis/memory + eviction ──

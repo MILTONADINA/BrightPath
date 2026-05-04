@@ -599,6 +599,20 @@ describe('OrganizationService', () => {
       ).rejects.toThrow('Failed to initialize tenant');
     });
 
+    it('logs and rethrows when standalone $queryRaw rejects (catch block at L47-50)', async () => {
+      mockPrismaService.country_presets.findUnique.mockResolvedValue({ id: 'KE', currency: 'KES' });
+      mockPrismaService.$queryRaw.mockRejectedValue(new Error('rpc 503'));
+
+      await expect(
+        service.initializeOrganization(
+          { countryPresetId: 'KE', orgName: 'Test', slug: 'test', setupType: 'standalone' } as any,
+          'user-1',
+          'user@test.com',
+          'John',
+        ),
+      ).rejects.toThrow('rpc 503');
+    });
+
     it('should create role for GROUP setup type as owner', async () => {
       mockPrismaService.country_presets.findUnique.mockResolvedValue({ id: 'KE', currency: 'KES' });
       mockPrismaService.$queryRaw.mockResolvedValue([{ tenant_id: 'tenant-1', organization_id: 'org-1' }]);

@@ -11,7 +11,15 @@ describe('AppVersionController', () => {
       providers: [
         {
           provide: ConfigService,
-          useValue: { get: jest.fn().mockReturnValue('1.0.0') },
+          useValue: {
+            // Versions return '1.0.0'; URL keys return undefined so the
+            // helper falls back to defaultStoreUrl.
+            get: jest.fn((key: string, def?: unknown) => {
+              if (key.startsWith('APP_STORE_URL_')) return undefined;
+              if (key.startsWith('APP_VERSION_')) return '1.0.0';
+              return def;
+            }),
+          },
         },
       ],
     }).compile();
@@ -48,28 +56,63 @@ describe('AppVersionController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('versionCheck — user absent', async () => {
-    try { await Promise.resolve(controller.versionCheck({} as any)); } catch (_) {}
-  });
+  describe('versionCheck — proper invocation', () => {
+    it('returns version info for android (force-update when current < minimum)', () => {
+      const result = controller.versionCheck('android', '0.5.0');
+      expect(result).toEqual(
+        expect.objectContaining({
+          currentVersion: expect.any(String),
+          minimumVersion: expect.any(String),
+          updateUrl: expect.stringContaining('play.google.com'),
+          isForceUpdate: true,
+        }),
+      );
+    });
 
-  it('versionCheck — falsy params', async () => {
-    try { await Promise.resolve(controller.versionCheck({ platform: '', version: '', build_number: '' } as any)); } catch (_) {}
-  });
+    it('returns isForceUpdate=false when current >= minimum', () => {
+      const result = controller.versionCheck('android', '2.0.0');
+      expect(result.isForceUpdate).toBe(false);
+    });
 
-  it('versionCheck — android platform', async () => {
-    try { await Promise.resolve(controller.versionCheck({ platform: 'android', version: '1.0.0', build_number: '1' } as any)); } catch (_) {}
-  });
+    it('handles ios platform', () => {
+      const result = controller.versionCheck('ios', '1.0.0');
+      expect(result.updateUrl).toContain('apple.com');
+    });
 
-  it('versionCheck — ios platform', async () => {
-    try { await Promise.resolve(controller.versionCheck({ platform: 'ios', version: '1.0.0', build_number: '1' } as any)); } catch (_) {}
-  });
+    it('handles windows platform', () => {
+      const result = controller.versionCheck('windows', '1.0.0');
+      expect(result.updateUrl).toContain('microsoft.com');
+    });
 
-  it('versionCheck — windows platform', async () => {
-    try { await Promise.resolve(controller.versionCheck({ platform: 'windows', version: '1.0.0', build_number: '1' } as any)); } catch (_) {}
-  });
+    it('handles macos platform', () => {
+      const result = controller.versionCheck('macos', '1.0.0');
+      // macOS falls through to marketing default
+      expect(result.updateUrl).toContain('vercel.app');
+    });
 
-  it('versionCheck — unknown platform', async () => {
-    try { await Promise.resolve(controller.versionCheck({ platform: 'unknown', version: '1.0.0', build_number: '1' } as any)); } catch (_) {}
+    it('handles unknown/garbage platform', () => {
+      const result = controller.versionCheck('blackberry', '1.0.0');
+      // unknown → default URL
+      expect(result.updateUrl).toContain('vercel.app');
+    });
+
+    it('treats empty currentVersion as 0.0.0', () => {
+      const result = controller.versionCheck('android', '');
+      // 0.0.0 < 1.0.0 → force update
+      expect(result.isForceUpdate).toBe(true);
+    });
+
+    it('returns the response DTO shape', () => {
+      const result = controller.versionCheck('android', '1.5.0');
+      expect(result).toEqual(
+        expect.objectContaining({
+          currentVersion: expect.any(String),
+          minimumVersion: expect.any(String),
+          updateUrl: expect.any(String),
+          isForceUpdate: expect.any(Boolean),
+        }),
+      );
+    });
   });
 
   it('_defaultStoreUrl — macOS platform', () => {

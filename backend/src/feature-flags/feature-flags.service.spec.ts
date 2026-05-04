@@ -608,4 +608,40 @@ describe('FeatureFlagsService', () => {
     });
   });
 
+  // ============================================================================
+  // Facade proxy methods — direct delegation to core sub-service
+  // ============================================================================
+  describe('facade proxies', () => {
+    it('getCached delegates to core.getCached', () => {
+      service.setCache('proxy-test', true);
+      const result = service.getCached('proxy-test');
+      expect(result).toBe(true);
+    });
+
+    it('getCached returns null for unknown keys', () => {
+      expect(service.getCached('does-not-exist')).toBeNull();
+    });
+
+    it('invalidateCacheForTenant delegates to core (clears matching tenant entries)', () => {
+      const cache = service.cache as Map<string, unknown>;
+      cache.set('tn1:flag-x', { enabled: true, fetchedAt: Date.now() });
+      cache.set('tn2:flag-x', { enabled: true, fetchedAt: Date.now() });
+      service.invalidateCacheForTenant('tn1', 'flag-x');
+      expect(cache.has('tn1:flag-x')).toBe(false);
+      expect(cache.has('tn2:flag-x')).toBe(true);
+    });
+
+    it('cache getter exposes the underlying Map from the core service', () => {
+      expect(service.cache).toBeInstanceOf(Map);
+    });
+
+    it('exposes static CACHE_TTL_MS forwarded from core', () => {
+      expect(typeof FeatureFlagsService.CACHE_TTL_MS).toBe('number');
+    });
+
+    it('exposes static MAX_CACHE_SIZE forwarded from core', () => {
+      expect(typeof FeatureFlagsService.MAX_CACHE_SIZE).toBe('number');
+    });
+  });
+
 });

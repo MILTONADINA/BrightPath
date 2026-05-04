@@ -1,0 +1,190 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { ExportStudentsController } from './export-students.controller';
+import { DataExportService } from './export.service';
+import { SupabaseService } from '../supabase/supabase.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+describe('ExportStudentsController', () => {
+  let controller: ExportStudentsController;
+  let exportService: { exportStudents: jest.Mock };
+  let supabase: { getClient: jest.Mock };
+  let chain: any;
+  let res: any;
+
+  const buildRes = () => {
+    const r: any = {};
+    r.status = jest.fn().mockReturnValue(r);
+    r.json = jest.fn().mockReturnValue(r);
+    r.setHeader = jest.fn();
+    r.send = jest.fn();
+    return r;
+  };
+
+  const req = (tenantId = 'tenant-1') =>
+    ({ user: { sub: 'u1', tenant_id: tenantId } }) as any;
+
+  beforeEach(async () => {
+    chain = {
+      select: jest.fn().mockReturnThis(),
+      eq: jest.fn().mockReturnThis(),
+      is: jest.fn().mockReturnThis(),
+    };
+    supabase = {
+      getClient: jest.fn().mockReturnValue({
+        from: jest.fn().mockReturnValue(chain),
+      }),
+    };
+    exportService = {
+      exportStudents: jest.fn().mockResolvedValue({
+        data: Buffer.from('csv'),
+        mimeType: 'text/csv',
+        extension: 'csv',
+      }),
+    };
+    res = buildRes();
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [ExportStudentsController],
+      providers: [
+        { provide: DataExportService, useValue: exportService },
+        { provide: SupabaseService, useValue: supabase },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(ExportStudentsController);
+  });
+
+  it('exports students and writes correct response headers', async () => {
+    chain.is.mockResolvedValue({
+      data: [
+        {
+          admission_number: 'ADM001',
+          first_name: 'Ada',
+          last_name: 'Lovelace',
+          current_status: 'enrolled',
+          profiles: { full_name: 'Ada Lovelace' },
+          student_enrollments: [
+            {
+              status: 'enrolled',
+              enrollment_date: '2026-01-15',
+              grade_levels: { name: 'Grade 1' },
+            },
+          ],
+        },
+      ],
+      error: null,
+    });
+
+    await controller.exportStudents('csv', req(), res);
+
+    expect(exportService.exportStudents).toHaveBeenCalledWith(
+      [
+        {
+          admission_number: 'ADM001',
+          first_name: 'Ada',
+          last_name: 'Lovelace',
+          grade_level: 'Grade 1',
+          current_status: 'enrolled',
+          enrollment_date: '2026-01-15',
+        },
+      ],
+      'csv',
+    );
+    expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'text/csv');
+    expect(res.setHeader).toHaveBeenCalledWith(
+      'Content-Disposition',
+      expect.stringMatching(/attachment; filename=students-\d+\.csv/),
+    );
+    expect(res.send).toHaveBeenCalled();
+  });
+
+  it('returns 500 with the supabase error message', async () => {
+    chain.is.mockResolvedValue({
+      data: null,
+      error: { message: 'rls violation' },
+    });
+    await controller.exportStudents('csv', req(), res);
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledWith({ error: 'rls violation' });
+  });
+
+  it('falls back to empty tenant_id when missing', async () => {
+    chain.is.mockResolvedValue({ data: [], error: null });
+    await controller.exportStudents(
+      'csv',
+      { user: { sub: 'u1' } } as any,
+      res,
+    );
+    expect(chain.eq).toHaveBeenCalledWith('tenant_id', '');
+  });
+
+  it('derives first/last name from profiles.full_name when student lacks them', async () => {
+    chain.is.mockResolvedValue({
+      data: [
+        {
+          admission_number: 'ADM002',
+          first_name: '',
+          last_name: '',
+          profiles: { full_name: 'Grace Hopper' },
+          student_enrollments: [
+            {
+              status: 'enrolled',
+              grade_levels: { name: 'Grade 2' },
+              enrollment_date: '2026-02-01',
+            },
+          ],
+        },
+      ],
+      error: null,
+    });
+    await controller.exportStudents('csv', req(), res);
+    const flat = exportService.exportStudents.mock.calls[0][0][0];
+    expect(flat.first_name).toBe('Grace');
+    expect(flat.last_name).toBe('Hopper');
+  });
+
+  it('skips enrollment when none has status=enrolled', async () => {
+    chain.is.mockResolvedValue({
+      data: [
+        {
+          admission_number: 'ADM003',
+          first_name: 'X',
+          last_name: 'Y',
+          student_enrollments: [
+            { status: 'withdrawn', grade_levels: { name: 'G3' } },
+          ],
+        },
+      ],
+      error: null,
+    });
+    await controller.exportStudents('csv', req(), res);
+    const flat = exportService.exportStudents.mock.calls[0][0][0];
+    expect(flat.grade_level).toBe('N/A');
+    expect(flat.enrollment_date).toBeNull();
+  });
+
+  it('handles missing student_enrollments', async () => {
+    chain.is.mockResolvedValue({
+      data: [
+        {
+          admission_number: 'ADM004',
+          first_name: 'X',
+          last_name: 'Y',
+        },
+      ],
+      error: null,
+    });
+    await controller.exportStudents('csv', req(), res);
+    expect(exportService.exportStudents).toHaveBeenCalled();
+  });
+
+  it('handles null data gracefully', async () => {
+    chain.is.mockResolvedValue({ data: null, error: null });
+    await controller.exportStudents('csv', req(), res);
+    expect(exportService.exportStudents).toHaveBeenCalledWith([], 'csv');
+  });
+});

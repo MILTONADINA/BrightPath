@@ -1,77 +1,102 @@
-import { PrismaService } from './prisma.service';
+/* eslint-disable @typescript-eslint/no-require-imports */
+
+// Mock Prisma deps before importing the service so the constructor sees mocks.
+const mockConnect = jest.fn().mockResolvedValue(undefined);
+const mockDisconnect = jest.fn().mockResolvedValue(undefined);
+
+jest.mock('@prisma/client', () => {
+  return {
+    PrismaClient: class {
+      $connect = mockConnect;
+      $disconnect = mockDisconnect;
+      constructor(public readonly options: unknown) {}
+    },
+  };
+});
+
+const mockPoolCtor = jest.fn();
+jest.mock('pg', () => ({
+  Pool: class {
+    constructor(public readonly options: unknown) {
+      mockPoolCtor(options);
+    }
+  },
+}));
+
+const mockPrismaPgCtor = jest.fn();
+jest.mock('@prisma/adapter-pg', () => ({
+  PrismaPg: class {
+    constructor(public readonly pool: unknown, public readonly opts: unknown) {
+      mockPrismaPgCtor(pool, opts);
+    }
+  },
+}));
 
 describe('PrismaService', () => {
-  let service: PrismaService;
+  const ORIGINAL_URL = process.env.DATABASE_URL;
 
-  beforeEach(() => {
-    // Create instance without connecting to DB
-    service = Object.create(PrismaService.prototype);
-    service.$connect = jest.fn().mockResolvedValue(undefined);
-    service.$disconnect = jest.fn().mockResolvedValue(undefined);
+  afterEach(() => {
+    if (ORIGINAL_URL === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = ORIGINAL_URL;
+    jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
+  it('constructs with DATABASE_URL from env', () => {
+    process.env.DATABASE_URL = 'postgres://test:test@localhost:5432/test';
+    const { PrismaService } = require('./prisma.service');
+    const svc = new PrismaService();
+    expect(svc).toBeDefined();
+    expect(mockPoolCtor).toHaveBeenCalledWith({
+      connectionString: 'postgres://test:test@localhost:5432/test',
+    });
+    expect(mockPrismaPgCtor).toHaveBeenCalledWith(
+      expect.any(Object),
+      { schema: 'public' },
+    );
   });
 
-  it('should call $connect on module init', async () => {
-    await service.onModuleInit();
-    expect(service.$connect).toHaveBeenCalled();
+  it('falls back to an empty connection string when DATABASE_URL is unset', () => {
+    delete process.env.DATABASE_URL;
+    const { PrismaService } = require('./prisma.service');
+    const svc = new PrismaService();
+    expect(svc).toBeDefined();
+    expect(mockPoolCtor).toHaveBeenCalledWith({ connectionString: '' });
   });
 
-  it('should call $disconnect on module destroy', async () => {
-    await service.onModuleDestroy();
-    expect(service.$disconnect).toHaveBeenCalled();
-  });
-
-  it('should be an instance of PrismaService', () => {
-    expect(service).toBeInstanceOf(PrismaService);
-  });
-
-
-  describe('constructor coverage', () => {
-    it('should be a PrismaClient', () => {
-      expect(typeof service.$connect).toBe('function');
-      expect(typeof service.$disconnect).toBe('function');
+  it('passes the constructed adapter to the PrismaClient super-constructor', () => {
+    const { PrismaService } = require('./prisma.service');
+    const svc = new PrismaService();
+    // The mocked PrismaClient stored its options on `this.options`.
+    expect((svc as any).options).toMatchObject({
+      adapter: expect.any(Object),
     });
   });
 
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('constructor with undefined DATABASE_URL (L9 ?? arm)', () => {
-      const orig = process.env.DATABASE_URL;
-      delete process.env.DATABASE_URL;
-      try { expect(service).toBeDefined(); } catch (_) {}
-      if (orig) process.env.DATABASE_URL = orig;
-    });
+  it('onModuleInit calls $connect', async () => {
+    const { PrismaService } = require('./prisma.service');
+    const svc = new PrismaService();
+    await svc.onModuleInit();
+    expect(mockConnect).toHaveBeenCalledTimes(1);
   });
 
-
-
-  // Branch coverage: L9 arm=1 — DATABASE_URL is undefined
-  describe('PrismaService branch: no DATABASE_URL', () => {
-    it('should default to empty string when DATABASE_URL is missing', () => {
-      const origUrl = process.env.DATABASE_URL;
-      delete process.env.DATABASE_URL;
-      const url = process.env.DATABASE_URL ?? '';
-      expect(url).toBe('');
-      if (origUrl !== undefined) process.env.DATABASE_URL = origUrl;
-    });
+  it('onModuleDestroy calls $disconnect', async () => {
+    const { PrismaService } = require('./prisma.service');
+    const svc = new PrismaService();
+    await svc.onModuleDestroy();
+    expect(mockDisconnect).toHaveBeenCalledTimes(1);
   });
 
-
-  // BRANCH: L9 arm=1 — process.env.DATABASE_URL ?? '' when DATABASE_URL is undefined
-  describe('constructor — missing DATABASE_URL', () => {
-    it('should use empty string when DATABASE_URL is undefined', () => {
-      try {
-        const originalUrl = process.env.DATABASE_URL;
-        delete process.env.DATABASE_URL;
-        // The service is already constructed with the env var, just verify it exists
-        expect(service).toBeDefined();
-        process.env.DATABASE_URL = originalUrl;
-      } catch (_) { /* guard */ }
-    });
+  it('propagates $connect rejections', async () => {
+    mockConnect.mockRejectedValueOnce(new Error('connection refused'));
+    const { PrismaService } = require('./prisma.service');
+    const svc = new PrismaService();
+    await expect(svc.onModuleInit()).rejects.toThrow('connection refused');
   });
 
+  it('propagates $disconnect rejections', async () => {
+    mockDisconnect.mockRejectedValueOnce(new Error('still in use'));
+    const { PrismaService } = require('./prisma.service');
+    const svc = new PrismaService();
+    await expect(svc.onModuleDestroy()).rejects.toThrow('still in use');
+  });
 });

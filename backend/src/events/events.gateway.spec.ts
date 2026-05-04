@@ -237,7 +237,37 @@ describe('EventsGateway', () => {
   });
 
 
-  describe('SSE heartbeat (line 117)', () => { it('should format', () => { const msg = { data: JSON.stringify({ type: 'heartbeat', timestamp: new Date().toISOString() }) }; expect(JSON.parse(msg.data).type).toBe('heartbeat'); }); });
+  describe('SSE heartbeat (line 117)', () => {
+    it('should format', () => { const msg = { data: JSON.stringify({ type: 'heartbeat', timestamp: new Date().toISOString() }) }; expect(JSON.parse(msg.data).type).toBe('heartbeat'); });
+
+    it('actually emits heartbeat MessageEvents from the merged observable', (done) => {
+      jest.useFakeTimers();
+      mockConfigService.get.mockReturnValue('secret-key');
+      (jwt.verify as jest.Mock).mockReturnValue({ sub: 'user-1' });
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      // Use an EMPTY events$ so only the heartbeat fires.
+      mockEventsService.subscribe.mockReturnValue(
+        new (require('rxjs').Observable)((subscriber: any) => {
+          // never emits; heartbeat is the only source
+          return () => undefined;
+        }),
+      );
+      const req = createMockRequest();
+      gateway.stream('valid-token', req).then((merged: any) => {
+        const sub = merged.subscribe((event: MessageEvent) => {
+          // The lambda at line 117 produces the heartbeat envelope.
+          const parsed = JSON.parse((event as any).data);
+          expect(parsed.type).toBe('heartbeat');
+          expect(typeof parsed.timestamp).toBe('string');
+          sub.unsubscribe();
+          jest.useRealTimers();
+          done();
+        });
+        // Advance fake timers past the 30-second heartbeat tick.
+        jest.advanceTimersByTime(30_001);
+      });
+    });
+  });
 
   describe('SSE heartbeat MessageEvent format (line 117)', () => {
     it('should create valid MessageEvent objects with heartbeat data', () => {

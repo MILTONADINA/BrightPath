@@ -22,14 +22,54 @@ class AttendanceSaveResult {
   });
 }
 
+/// Posts an arbitrary JSON body to a path on [ApiClient].
+typedef ApiPost = Future<void> Function(String path, Map<String, dynamic> body);
+
+/// Returns true when the device currently has network connectivity.
+typedef IsOnline = bool Function();
+
+/// Returns the active tenant id, or null if none.
+typedef TenantIdProvider = String? Function();
+
+/// Enqueues a single sync operation for later replay.
+typedef EnqueueSync = Future<void> Function(SyncOperation operation);
+
 /// Handles saving attendance records to the API or offline sync queue.
 ///
-/// Extracted from the marking body widget to keep business logic separate
-/// from widget tree construction.
+/// All collaborators are injected as plain functions so the service can
+/// be unit-tested without a Riverpod ProviderScope or platform channels.
+/// The previous `WidgetRef`-direct version forced every test to pump a
+/// widget tree just to verify save logic.
 class AttendanceSaveService {
-  final WidgetRef _ref;
+  final ApiPost _apiPost;
+  final IsOnline _isOnline;
+  final EnqueueSync _enqueueSync;
+  final TenantIdProvider _tenantIdProvider;
 
-  AttendanceSaveService(this._ref);
+  /// Default constructor wires the service from a [WidgetRef]. Production
+  /// call sites use this; tests use [AttendanceSaveService.withDeps].
+  AttendanceSaveService(WidgetRef ref)
+      : _apiPost = _apiPostFromRef(ref),
+        _isOnline = (() => ref.read(isOnlineProvider)),
+        _enqueueSync = ((op) => ref.read(syncQueueProvider).enqueue(op)),
+        _tenantIdProvider = (() => ref.read(authProvider).tenantId);
+
+  /// Test-only constructor with explicit dependencies.
+  @visibleForTesting
+  AttendanceSaveService.withDeps({
+    required ApiPost apiPost,
+    required IsOnline isOnline,
+    required EnqueueSync enqueueSync,
+    required TenantIdProvider tenantIdProvider,
+  })  : _apiPost = apiPost,
+        _isOnline = isOnline,
+        _enqueueSync = enqueueSync,
+        _tenantIdProvider = tenantIdProvider;
+
+  static ApiPost _apiPostFromRef(WidgetRef ref) {
+    final api = ref.read(apiClientProvider);
+    return (path, body) async => api.post<dynamic>(path, data: body);
+  }
 
   /// Saves attendance for [classId] on today's date.
   ///
@@ -65,21 +105,12 @@ class AttendanceSaveService {
     };
 
     try {
-      final api = _ref.read(apiClientProvider);
-      final isOnline = _ref.read(isOnlineProvider);
-
-      if (isOnline) {
+      if (_isOnline()) {
         if (presentIds.isNotEmpty) {
-          await api.post<dynamic>(
-            '/attendance/records/bulk',
-            data: presentPayload,
-          );
+          await _apiPost('/attendance/records/bulk', presentPayload);
         }
         if (absentIds.isNotEmpty) {
-          await api.post<dynamic>(
-            '/attendance/records/bulk',
-            data: absentPayload,
-          );
+          await _apiPost('/attendance/records/bulk', absentPayload);
         }
         return const AttendanceSaveResult(success: true);
       } else {
@@ -111,9 +142,8 @@ class AttendanceSaveService {
   }
 
   Future<void> _queueOffline(Map<String, dynamic> payload) async {
-    final syncQueue = _ref.read(syncQueueProvider);
-    final tenantId = _ref.read(authProvider).tenantId ?? '';
-    await syncQueue.enqueue(SyncOperation(
+    final tenantId = _tenantIdProvider() ?? '';
+    await _enqueueSync(SyncOperation(
       id: const Uuid().v4(),
       type: SyncOperationType.create,
       table: 'attendance_records',

@@ -305,6 +305,14 @@ describe('HodService', () => {
 
       expect(result).toEqual([]);
     });
+
+    it('should throw NotFoundException when department is missing', async () => {
+      mockPrismaService.departments.findFirst.mockResolvedValue(null);
+      await expect(
+        service.findPendingGrades('missing-dept', 'tenant-1'),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrismaService.grades.findMany).not.toHaveBeenCalled();
+    });
   });
 
   describe('findDelegations', () => {

@@ -58,6 +58,20 @@ describe('AssessmentsService', () => {
     expect(result).toEqual([]);
   });
 
+  it('findAll applies termId and subjectId filters when supplied', async () => {
+    mockPrisma.assessments.findMany.mockResolvedValue([]);
+    await service.findAll(tenantId, { termId: 't1', subjectId: 's1' });
+    expect(mockPrisma.assessments.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: tenantId,
+          term_id: 't1',
+          subject_id: 's1',
+        }),
+      }),
+    );
+  });
+
   // findOne
   it('findOne returns assessment scoped to tenant', async () => {
     const assessment = { id: 'a1', tenant_id: tenantId, name: 'Test' };

@@ -253,6 +253,75 @@ describe('RolesGuard', () => {
       const result = await guard.canActivate(context);
       expect(result).toBe(true);
     });
+
+    it('should extract tenant from request body when header & query are absent', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
+        if (key === SKIP_ROLES_KEY) return undefined;
+        return [APP_ROLES.ADMIN];
+      });
+
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', tenant_id: 'body-tenant' },
+      ]);
+
+      const context = createMockExecutionContext(
+        { sub: 'user-1' },
+        {},
+        {},
+        { tenant_id: 'body-tenant' },
+      );
+
+      const result = await guard.canActivate(context);
+      expect(result).toBe(true);
+    });
+  });
+
+  // BRANCH: line 147 falsy arm — no tenant available, and either user has
+  // multiple roles OR the single role has no tenant_id, so request.tenantId
+  // is left untouched.
+  describe('canActivate — no tenant context available', () => {
+    it('skips tenant assignment when user has multiple role rows', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
+        if (key === SKIP_ROLES_KEY) return undefined;
+        return [APP_ROLES.ADMIN];
+      });
+
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', tenant_id: 't-a' },
+        { role: 'admin', tenant_id: 't-b' },
+      ]);
+
+      const context = createMockExecutionContext(
+        { sub: 'user-1' },
+        {},
+        {},
+        {},
+      );
+
+      const result = await guard.canActivate(context);
+      expect(result).toBe(true);
+    });
+
+    it('skips tenant assignment when single role has null tenant_id', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
+        if (key === SKIP_ROLES_KEY) return undefined;
+        return [APP_ROLES.ADMIN];
+      });
+
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', tenant_id: null },
+      ]);
+
+      const context = createMockExecutionContext(
+        { sub: 'user-1' },
+        {},
+        {},
+        {},
+      );
+
+      const result = await guard.canActivate(context);
+      expect(result).toBe(true);
+    });
   });
 });
 
@@ -263,6 +332,7 @@ function createMockExecutionContext(
   },
   headers?: Record<string, string>,
   query?: Record<string, string>,
+  body?: Record<string, unknown>,
 ): ExecutionContext {
   return {
     switchToHttp: () => ({
@@ -270,7 +340,7 @@ function createMockExecutionContext(
         user: user || { sub: 'user-1', roles: [] },
         headers: headers || {},
         query: query || {},
-        body: {},
+        body: body || {},
       }),
     }),
     getHandler: () => ({}),

@@ -70,7 +70,7 @@ class UpdateChecker {
       final data = response.data;
       if (data == null) {
         return UpdateCheckState(
-            status: UpdateStatus.upToDate, appVersion: appVersion);
+            status: UpdateStatus.upToDate, appVersion: appVersion,);
       }
 
       final result = VersionCheckResult.fromJson(data);
@@ -83,15 +83,15 @@ class UpdateChecker {
             'minimumVersion': result.minimumVersion,
             'updateUrl': result.updateUrl,
             'isForceUpdate': result.isForceUpdate,
-          }));
+          }),);
       await prefs.setInt(
-          _cacheTimeKey, DateTime.now().millisecondsSinceEpoch);
+          _cacheTimeKey, DateTime.now().millisecondsSinceEpoch,);
 
       return _evaluate(appVersion, result);
     } catch (e) {
       debugPrint('[UpdateChecker] Version check failed (non-blocking): $e');
       return UpdateCheckState(
-          status: UpdateStatus.upToDate, appVersion: appVersion);
+          status: UpdateStatus.upToDate, appVersion: appVersion,);
     }
   }
 

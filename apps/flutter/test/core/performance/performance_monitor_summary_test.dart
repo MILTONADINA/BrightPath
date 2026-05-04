@@ -88,7 +88,7 @@ void main() {
         PerformanceSampleType.screenLoad,
         PerformanceSampleType.apiCall,
         PerformanceSampleType.slowFrame,
-      ]));
+      ]),);
     });
   });
 

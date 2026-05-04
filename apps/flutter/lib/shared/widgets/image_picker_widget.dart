@@ -75,7 +75,7 @@ class _ImagePickerWidgetState extends ConsumerState<ImagePickerWidget> {
       _updateState(PickUploadState(
         status: PickUploadStatus.error,
         errorMessage: 'Could not access camera/gallery: $e',
-      ));
+      ),);
       _showErrorSnackbar('Could not access camera/gallery.');
       return;
     }
@@ -102,7 +102,7 @@ class _ImagePickerWidgetState extends ConsumerState<ImagePickerWidget> {
           _updateState(_state.copyWith(
             status: PickUploadStatus.uploading,
             uploadFraction: progress.fraction,
-          ));
+          ),);
         },
       );
 
@@ -110,7 +110,7 @@ class _ImagePickerWidgetState extends ConsumerState<ImagePickerWidget> {
         status: PickUploadStatus.done,
         resultUrl: result.fileUrl,
         uploadFraction: 1.0,
-      ));
+      ),);
 
       widget.onUploaded(result.fileUrl);
     } on FileUploadOfflineException {
@@ -118,7 +118,7 @@ class _ImagePickerWidgetState extends ConsumerState<ImagePickerWidget> {
         status: PickUploadStatus.error,
         errorMessage:
             'You are offline. Upload queued — will retry when connected.',
-      ));
+      ),);
       _showErrorSnackbar(
         'No internet connection. Upload will retry automatically.',
         duration: const Duration(seconds: 5),
@@ -127,7 +127,7 @@ class _ImagePickerWidgetState extends ConsumerState<ImagePickerWidget> {
       _updateState(PickUploadState(
         status: PickUploadStatus.error,
         errorMessage: e.message,
-      ));
+      ),);
       _showErrorSnackbar('Upload failed. Tap to retry.');
     }
   }

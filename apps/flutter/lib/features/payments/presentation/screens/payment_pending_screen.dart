@@ -23,7 +23,7 @@ class PaymentPendingScreen extends ConsumerWidget {
           'success': next.status == MpesaFlowStatus.completed,
           'receiptNumber': next.receiptNumber,
           'error': next.error,
-        });
+        },);
       }
     });
 

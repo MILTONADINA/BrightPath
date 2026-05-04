@@ -62,7 +62,7 @@ void main() {
       await tester.pumpWidget(buildBar(
         isSaving: false,
         onSave: () => tapped = true,
-      ));
+      ),);
       await tester.tap(find.byType(FilledButton));
       expect(tapped, isTrue);
     });
@@ -72,7 +72,7 @@ void main() {
       await tester.pumpWidget(buildBar(
         isSaving: true,
         onSave: () => tapped = true,
-      ));
+      ),);
       await tester.tap(find.byType(FilledButton), warnIfMissed: false);
       expect(tapped, isFalse);
     });

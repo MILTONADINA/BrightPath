@@ -43,7 +43,7 @@ void main() {
         count: 3,
         color: Colors.red,
         isActive: false,
-      ));
+      ),);
       expect(find.text('Absent 3'), findsOneWidget);
     });
 
@@ -59,7 +59,7 @@ void main() {
         count: 5,
         color: Colors.green,
         isActive: true,
-      ));
+      ),);
       final text = tester.widget<Text>(find.text('Present 5'));
       expect(text.style?.color, Colors.green);
     });
@@ -70,7 +70,7 @@ void main() {
         count: 0,
         color: Colors.green,
         isActive: false,
-      ));
+      ),);
       final text = tester.widget<Text>(find.text('Present 0'));
       expect(text.style?.color, Colors.grey);
     });

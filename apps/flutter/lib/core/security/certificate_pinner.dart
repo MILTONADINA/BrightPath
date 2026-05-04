@@ -104,7 +104,7 @@ class CertificatePinner {
     if (!isPinningEnabled) {
       // Dev / profile: allow all certificates.
       debugPrint(
-          '[CertificatePinner] Pinning disabled in non-release mode — allowing $host');
+          '[CertificatePinner] Pinning disabled in non-release mode — allowing $host',);
       return true;
     }
 
@@ -138,7 +138,7 @@ class CertificatePinner {
       );
     } else {
       debugPrint(
-          '[CertificatePinner] Certificate valid for $host ($fingerprint)');
+          '[CertificatePinner] Certificate valid for $host ($fingerprint)',);
     }
 
     return trusted;

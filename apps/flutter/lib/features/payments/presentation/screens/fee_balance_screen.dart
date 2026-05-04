@@ -146,7 +146,7 @@ class _InvoiceCard extends StatelessWidget {
                       Text(fmt.format(item.amount), style: theme.textTheme.bodyMedium),
                     ],
                   ),
-                )),
+                ),),
             const Divider(height: 24),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,

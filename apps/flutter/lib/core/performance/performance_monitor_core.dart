@@ -172,7 +172,7 @@ class PerformanceMonitor {
       durationMs: durationMs,
       recordedAt: DateTime.now(),
       type: type,
-    ));
+    ),);
   }
 }
 

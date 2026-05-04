@@ -64,7 +64,7 @@ void main() {
   group('ParentHomeScreen — child progress section', () {
     testWidgets("shows child's name in progress heading", (tester) async {
       await tester.pumpWidget(_buildScreen());
-      expect(find.textContaining("Amina"), findsWidgets);
+      expect(find.textContaining('Amina'), findsWidgets);
     });
 
     testWidgets('shows class and term information', (tester) async {

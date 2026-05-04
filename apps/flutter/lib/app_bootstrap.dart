@@ -28,7 +28,7 @@ Future<void> initCritical() async {
   // Initialize Supabase (auth only — business data goes through NestJS backend)
   await Supabase.initialize(
     url: const String.fromEnvironment('SUPABASE_URL',
-        defaultValue: 'https://goyccjlekcczyyjipcqx.supabase.co'),
+        defaultValue: 'https://goyccjlekcczyyjipcqx.supabase.co',),
     anonKey: const String.fromEnvironment('SUPABASE_ANON_KEY', defaultValue: ''),
   );
 

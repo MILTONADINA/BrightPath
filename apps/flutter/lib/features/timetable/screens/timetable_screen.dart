@@ -120,7 +120,7 @@ class _TimeSlotCard extends StatelessWidget {
           SizedBox(
             width: 50,
             child: Text(startTime.length >= 5 ? startTime.substring(0, 5) : startTime,
-                style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold)),
+                style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),),
           ),
           Expanded(
             child: Card(
@@ -133,7 +133,7 @@ class _TimeSlotCard extends StatelessWidget {
                     Text(subject, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
                     if (teacher.isNotEmpty || room.isNotEmpty)
                       Text('$teacher${room.isNotEmpty ? ' · $room' : ''}',
-                          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),),
                   ],
                 ),
               ),

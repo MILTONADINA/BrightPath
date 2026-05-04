@@ -11,7 +11,7 @@ void main() {
         invoice: makeInvoice(),
         success: true,
         receiptNumber: 'RCP-2025-001',
-      ));
+      ),);
       expect(find.byType(PaymentResultScreen), findsOneWidget);
     });
 
@@ -19,7 +19,7 @@ void main() {
       await tester.pumpWidget(buildScreen(
         invoice: makeInvoice(),
         success: true,
-      ));
+      ),);
       expect(find.text('Payment Successful'), findsOneWidget);
     });
 
@@ -27,7 +27,7 @@ void main() {
       await tester.pumpWidget(buildScreen(
         invoice: makeInvoice(),
         success: true,
-      ));
+      ),);
       expect(find.text('Payment Received!'), findsOneWidget);
     });
 
@@ -35,7 +35,7 @@ void main() {
       await tester.pumpWidget(buildScreen(
         invoice: makeInvoice(),
         success: true,
-      ));
+      ),);
       expect(find.byIcon(Icons.check_circle), findsOneWidget);
     });
 
@@ -44,7 +44,7 @@ void main() {
         invoice: makeInvoice(),
         success: true,
         receiptNumber: 'RCP-UNIQUE-999',
-      ));
+      ),);
       expect(find.text('Receipt: RCP-UNIQUE-999'), findsOneWidget);
     });
 
@@ -53,7 +53,7 @@ void main() {
         invoice: makeInvoice(invoiceNumber: 'INV-2025-777'),
         success: true,
         receiptNumber: 'RCP-001',
-      ));
+      ),);
       expect(find.text('Invoice: INV-2025-777'), findsOneWidget);
     });
 
@@ -61,7 +61,7 @@ void main() {
       await tester.pumpWidget(buildScreen(
         invoice: makeInvoice(),
         success: true,
-      ));
+      ),);
       expect(find.text('Back to Home'), findsOneWidget);
     });
 
@@ -69,7 +69,7 @@ void main() {
       await tester.pumpWidget(buildScreen(
         invoice: makeInvoice(),
         success: true,
-      ));
+      ),);
       expect(find.text('Try Again'), findsNothing);
     });
 
@@ -79,7 +79,7 @@ void main() {
         invoice: makeInvoice(),
         success: true,
         receiptNumber: null,
-      ));
+      ),);
       expect(find.textContaining('Receipt:'), findsNothing);
     });
   });

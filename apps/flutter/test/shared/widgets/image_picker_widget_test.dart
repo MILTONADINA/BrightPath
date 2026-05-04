@@ -3,10 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/shared/widgets/image_picker_widget.dart';
 import 'package:brightpath/core/api/api_client.dart';
-import 'package:brightpath/core/services/file_upload_service.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
-import 'package:brightpath/core/offline/sync_queue.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 

@@ -6,7 +6,7 @@ import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 
 void main() {
-  Widget _buildWidget({
+  Widget buildWidget({
     bool isOnline = true,
     int pendingCount = 0,
     int failedCount = 0,
@@ -31,23 +31,23 @@ void main() {
   }
 
   testWidgets('SyncStatusIndicator renders', (tester) async {
-    await tester.pumpWidget(_buildWidget());
+    await tester.pumpWidget(buildWidget());
     expect(find.byType(SyncStatusIndicator), findsOneWidget);
   });
 
   testWidgets('shows cloud_off icon when offline', (tester) async {
-    await tester.pumpWidget(_buildWidget(isOnline: false));
+    await tester.pumpWidget(buildWidget(isOnline: false));
     expect(find.byIcon(Icons.cloud_off), findsOneWidget);
   });
 
   testWidgets('shows cloud_done icon when online and synced', (tester) async {
-    await tester.pumpWidget(_buildWidget(isOnline: true));
+    await tester.pumpWidget(buildWidget(isOnline: true));
     expect(find.byIcon(Icons.cloud_done), findsOneWidget);
   });
 
   testWidgets('shows sync icon with badge when pending operations exist',
       (tester) async {
-    await tester.pumpWidget(_buildWidget(isOnline: true, pendingCount: 5));
+    await tester.pumpWidget(buildWidget(isOnline: true, pendingCount: 5));
     expect(find.byIcon(Icons.sync), findsOneWidget);
     expect(find.text('5'), findsOneWidget);
   });
@@ -55,32 +55,32 @@ void main() {
   testWidgets('shows sync_problem icon with badge when failures exist',
       (tester) async {
     await tester.pumpWidget(
-        _buildWidget(isOnline: true, failedCount: 2));
+        buildWidget(isOnline: true, failedCount: 2),);
     expect(find.byIcon(Icons.sync_problem), findsOneWidget);
     expect(find.text('2'), findsOneWidget);
   });
 
   testWidgets('offline tooltip message is correct', (tester) async {
-    await tester.pumpWidget(_buildWidget(isOnline: false));
+    await tester.pumpWidget(buildWidget(isOnline: false));
     final tooltip = tester.widget<Tooltip>(find.byType(Tooltip).first);
     expect(tooltip.message,
-        'Offline — changes will sync when connected');
+        'Offline — changes will sync when connected',);
   });
 
   testWidgets('all synced tooltip message is correct', (tester) async {
-    await tester.pumpWidget(_buildWidget(isOnline: true));
+    await tester.pumpWidget(buildWidget(isOnline: true));
     final tooltip = tester.widget<Tooltip>(find.byType(Tooltip).first);
     expect(tooltip.message, 'All synced');
   });
 
   testWidgets('pending tooltip shows count', (tester) async {
-    await tester.pumpWidget(_buildWidget(isOnline: true, pendingCount: 3));
+    await tester.pumpWidget(buildWidget(isOnline: true, pendingCount: 3));
     final tooltip = tester.widget<Tooltip>(find.byType(Tooltip).first);
     expect(tooltip.message, '3 changes syncing...');
   });
 
   testWidgets('failed tooltip shows count', (tester) async {
-    await tester.pumpWidget(_buildWidget(isOnline: true, failedCount: 1));
+    await tester.pumpWidget(buildWidget(isOnline: true, failedCount: 1));
     final tooltip = tester.widget<Tooltip>(find.byType(Tooltip).first);
     expect(tooltip.message, '1 sync failures');
   });

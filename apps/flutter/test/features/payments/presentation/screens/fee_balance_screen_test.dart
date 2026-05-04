@@ -55,8 +55,8 @@ void main() {
           overrides: [
             studentInvoicesProvider.overrideWith((ref, id) => never.future),
           ],
-          child: MaterialApp(
-            home: const FeeBalanceScreen(
+          child: const MaterialApp(
+            home: FeeBalanceScreen(
               studentId: 'stu-1',
               studentName: 'Amina Osei',
             ),
@@ -78,8 +78,8 @@ void main() {
               (ref, id) => Future.error(Exception('Network error')),
             ),
           ],
-          child: MaterialApp(
-            home: const FeeBalanceScreen(
+          child: const MaterialApp(
+            home: FeeBalanceScreen(
               studentId: 'stu-1',
               studentName: 'Amina Osei',
             ),

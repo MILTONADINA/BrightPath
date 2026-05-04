@@ -17,7 +17,7 @@ final attendanceClassesProvider =
   final data = response.data;
   final list = data is List
       ? data
-      : (data is Map && data['data'] is List ? data['data'] as List : []);
+      : (data is Map && data['data'] is List ? data['data'] as List : <dynamic>[]);
   return list.map((c) {
     final m = c as Map<String, dynamic>;
     return AttendanceClassItem(

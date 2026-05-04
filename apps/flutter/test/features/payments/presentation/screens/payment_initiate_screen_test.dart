@@ -71,7 +71,7 @@ void main() {
 
     testWidgets('shows invoice number', (tester) async {
       await tester.pumpWidget(
-          _buildScreen(invoice: _makeInvoice(invoiceNumber: 'INV-2025-042')));
+          _buildScreen(invoice: _makeInvoice(invoiceNumber: 'INV-2025-042')),);
       expect(find.textContaining('INV-2025-042'), findsWidgets);
     });
 
@@ -80,7 +80,7 @@ void main() {
       final field = find.byType(TextFormField);
       expect(field, findsOneWidget);
       final controller =
-          (tester.widget<TextFormField>(field).controller as TextEditingController?)
+          (tester.widget<TextFormField>(field).controller)
               ?.text;
       expect(controller, '254');
     });
@@ -96,7 +96,7 @@ void main() {
       await tester.pumpWidget(_buildScreen(
         invoice: _makeInvoice(),
         initialState: const MpesaFlowState(status: MpesaFlowStatus.idle),
-      ));
+      ),);
 
       final buttons = tester.widgetList<FilledButton>(find.byType(FilledButton));
       final payButton =
@@ -109,7 +109,7 @@ void main() {
         invoice: _makeInvoice(),
         initialState:
             const MpesaFlowState(status: MpesaFlowStatus.initiating),
-      ));
+      ),);
 
       final buttons = tester.widgetList<FilledButton>(find.byType(FilledButton));
       final disabledButton =
@@ -122,7 +122,7 @@ void main() {
         invoice: _makeInvoice(),
         initialState:
             const MpesaFlowState(status: MpesaFlowStatus.initiating),
-      ));
+      ),);
       expect(find.text('Sending to your phone...'), findsOneWidget);
     });
 
@@ -133,7 +133,7 @@ void main() {
           status: MpesaFlowStatus.failed,
           error: 'Failed to initiate payment. Please try again.',
         ),
-      ));
+      ),);
 
       expect(
         find.text('Failed to initiate payment. Please try again.'),
@@ -181,7 +181,7 @@ void main() {
   group('PaymentInitiateScreen — amount display', () {
     testWidgets('formats KES amount in the card', (tester) async {
       await tester.pumpWidget(
-          _buildScreen(invoice: _makeInvoice(balance: 12000.0)));
+          _buildScreen(invoice: _makeInvoice(balance: 12000.0)),);
       // NumberFormat.currency(symbol: 'KES ') formats 12000 as 'KES 12,000'
       expect(find.textContaining('KES'), findsWidgets);
     });

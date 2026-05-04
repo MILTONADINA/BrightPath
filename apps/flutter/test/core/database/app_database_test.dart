@@ -47,7 +47,7 @@ void main() {
       for (final table in tables) {
         final result = await db
             .customSelect("SELECT name FROM sqlite_master WHERE type='table' AND name=?",
-                variables: [Variable.withString(table)])
+                variables: [Variable.withString(table)],)
             .getSingleOrNull();
         expect(result, isNotNull, reason: 'Table "$table" should exist');
       }

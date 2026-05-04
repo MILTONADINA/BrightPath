@@ -78,7 +78,7 @@ class _OptimizedNetworkImageState extends State<OptimizedNetworkImage> {
         borderRadius: widget.borderRadius,
       ),
       child: Icon(Icons.person,
-          color: Colors.grey.shade400, size: widget.width * 0.5),
+          color: Colors.grey.shade400, size: widget.width * 0.5,),
     );
   }
 

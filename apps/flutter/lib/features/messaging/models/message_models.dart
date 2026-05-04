@@ -108,7 +108,7 @@ class Conversation {
       title: json['title'] as String?,
       participants: (json['participants'] as List<dynamic>?)
               ?.map((p) =>
-                  ConversationParticipant.fromJson(p as Map<String, dynamic>))
+                  ConversationParticipant.fromJson(p as Map<String, dynamic>),)
               .toList() ??
           [],
       lastMessage: json['lastMessage'] != null

@@ -7,6 +7,7 @@
 ///
 /// The regex used to extract pin values from certificate_pinner.dart is also
 /// tested against realistic source strings.
+library;
 import 'package:flutter_test/flutter_test.dart';
 
 // ---------------------------------------------------------------------------
@@ -25,12 +26,7 @@ void main() {
   // ---------------------------------------------------------------------------
   group('_isPlaceholder — real pins', () {
     test('44-char mixed base64 string is not a placeholder', () {
-      // A realistic SHA-256 SPKI Base64 pin (44 chars with padding).
-      const pin = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB=';
-      // Length is 44, but only 2 distinct chars (A and B, ignoring =)
-      // so this is still a placeholder by the single-repeated-char heuristic
-      // unless there are truly >=2 distinct non-equals chars.
-      // Provide a truly diverse pin:
+      // A realistic SHA-256 SPKI Base64 pin with truly diverse content.
       const realPin = 'YLh1dUR9y6Kja30RrAn7JKnbQG/uEtLMkBgFF2Fuihg=';
       expect(_isPlaceholder(realPin), isFalse);
     });

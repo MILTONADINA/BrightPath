@@ -4,10 +4,10 @@ import 'package:brightpath/features/messaging/widgets/message_bubble.dart';
 import 'package:brightpath/features/messaging/models/message_models.dart';
 
 void main() {
-  final _sender = const MessageSender(id: 'u1', displayName: 'Alice');
-  final _now = DateTime(2026, 4, 15, 14, 30);
+  const sender = MessageSender(id: 'u1', displayName: 'Alice');
+  final now = DateTime(2026, 4, 15, 14, 30);
 
-  Message _makeMessage({
+  Message makeMessage({
     String id = 'm1',
     String content = 'Hello!',
     String contentType = 'text',
@@ -18,17 +18,17 @@ void main() {
     return Message(
       id: id,
       conversationId: 'conv-1',
-      sender: _sender,
+      sender: sender,
       content: content,
       contentType: contentType,
       isEdited: isEdited,
       attachmentUrl: attachmentUrl,
-      createdAt: createdAt ?? _now,
+      createdAt: createdAt ?? now,
     );
   }
 
-  Widget _buildWidget(Message message,
-      {bool isMe = false, bool isPending = false}) {
+  Widget buildWidget(Message message,
+      {bool isMe = false, bool isPending = false,}) {
     return MaterialApp(
       home: Scaffold(
         body: MessageBubble(
@@ -41,53 +41,53 @@ void main() {
   }
 
   testWidgets('MessageBubble renders', (tester) async {
-    await tester.pumpWidget(_buildWidget(_makeMessage()));
+    await tester.pumpWidget(buildWidget(makeMessage()));
     expect(find.byType(MessageBubble), findsOneWidget);
   });
 
   testWidgets('shows message content text', (tester) async {
-    await tester.pumpWidget(_buildWidget(_makeMessage(content: 'Good morning')));
+    await tester.pumpWidget(buildWidget(makeMessage(content: 'Good morning')));
     expect(find.text('Good morning'), findsOneWidget);
   });
 
   testWidgets('shows formatted time', (tester) async {
     await tester
-        .pumpWidget(_buildWidget(_makeMessage(createdAt: _now)));
+        .pumpWidget(buildWidget(makeMessage(createdAt: now)));
     // 14:30
     expect(find.text('14:30'), findsOneWidget);
   });
 
   testWidgets('aligns right when isMe is true', (tester) async {
-    await tester.pumpWidget(_buildWidget(_makeMessage(), isMe: true));
+    await tester.pumpWidget(buildWidget(makeMessage(), isMe: true));
     final align = tester.widget<Align>(find.byType(Align).first);
     expect(align.alignment, Alignment.centerRight);
   });
 
   testWidgets('aligns left when isMe is false', (tester) async {
-    await tester.pumpWidget(_buildWidget(_makeMessage(), isMe: false));
+    await tester.pumpWidget(buildWidget(makeMessage(), isMe: false));
     final align = tester.widget<Align>(find.byType(Align).first);
     expect(align.alignment, Alignment.centerLeft);
   });
 
   testWidgets('shows pending spinner when isPending is true', (tester) async {
     await tester.pumpWidget(
-        _buildWidget(_makeMessage(), isMe: true, isPending: true));
+        buildWidget(makeMessage(), isMe: true, isPending: true),);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
 
   testWidgets('does not show spinner when isPending is false', (tester) async {
     await tester
-        .pumpWidget(_buildWidget(_makeMessage(), isMe: true, isPending: false));
+        .pumpWidget(buildWidget(makeMessage(), isMe: true, isPending: false));
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
   testWidgets('shows "edited" label for edited messages', (tester) async {
-    await tester.pumpWidget(_buildWidget(_makeMessage(isEdited: true)));
+    await tester.pumpWidget(buildWidget(makeMessage(isEdited: true)));
     expect(find.text('edited'), findsOneWidget);
   });
 
   testWidgets('does not show "edited" for non-edited messages', (tester) async {
-    await tester.pumpWidget(_buildWidget(_makeMessage(isEdited: false)));
+    await tester.pumpWidget(buildWidget(makeMessage(isEdited: false)));
     expect(find.text('edited'), findsNothing);
   });
 

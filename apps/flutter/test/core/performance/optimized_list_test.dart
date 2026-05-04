@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/performance/optimized_list.dart';
 
 void main() {
-  Widget _buildList<T>({
+  Widget buildList<T>({
     required List<T> items,
     Widget Function(BuildContext, T, int)? itemBuilder,
     bool isLoading = false,
@@ -33,82 +33,82 @@ void main() {
   }
 
   testWidgets('OptimizedList renders', (tester) async {
-    await tester.pumpWidget(_buildList(items: const <String>[]));
+    await tester.pumpWidget(buildList(items: const <String>[]));
     expect(find.byType(OptimizedList<String>), findsOneWidget);
   });
 
   testWidgets('shows default loading state when isLoading and items empty',
       (tester) async {
-    await tester.pumpWidget(_buildList(
+    await tester.pumpWidget(buildList(
       items: const <String>[],
       isLoading: true,
-    ));
+    ),);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
 
   testWidgets('shows custom loading state widget', (tester) async {
-    await tester.pumpWidget(_buildList(
+    await tester.pumpWidget(buildList(
       items: const <String>[],
       isLoading: true,
       loadingState: const Text('Custom Loading'),
-    ));
+    ),);
     expect(find.text('Custom Loading'), findsOneWidget);
   });
 
   testWidgets('shows default empty state when items is empty and not loading',
       (tester) async {
-    await tester.pumpWidget(_buildList(items: const <String>[]));
+    await tester.pumpWidget(buildList(items: const <String>[]));
     expect(find.text('Nothing here yet'), findsOneWidget);
   });
 
   testWidgets('shows custom empty state widget', (tester) async {
-    await tester.pumpWidget(_buildList(
+    await tester.pumpWidget(buildList(
       items: const <String>[],
       emptyState: const Text('No data found'),
-    ));
+    ),);
     expect(find.text('No data found'), findsOneWidget);
   });
 
   testWidgets('renders items in list', (tester) async {
-    await tester.pumpWidget(_buildList(
+    await tester.pumpWidget(buildList(
       items: ['Apple', 'Banana', 'Cherry'],
-    ));
+    ),);
     expect(find.text('Apple'), findsOneWidget);
     expect(find.text('Banana'), findsOneWidget);
     expect(find.text('Cherry'), findsOneWidget);
   });
 
   testWidgets('uses custom itemBuilder', (tester) async {
-    await tester.pumpWidget(_buildList(
+    await tester.pumpWidget(buildList(
       items: [1, 2, 3],
       itemBuilder: (ctx, item, idx) =>
           Text('Item $idx: $item'),
-    ));
+    ),);
     expect(find.text('Item 0: 1'), findsOneWidget);
     expect(find.text('Item 2: 3'), findsOneWidget);
   });
 
   testWidgets('wraps in RefreshIndicator when onRefresh provided',
       (tester) async {
-    await tester.pumpWidget(_buildList(
+    await tester.pumpWidget(buildList(
       items: ['A'],
       onRefresh: () async {},
-    ));
+    ),);
     expect(find.byType(RefreshIndicator), findsOneWidget);
   });
 
   testWidgets('does not wrap in RefreshIndicator when onRefresh is null',
       (tester) async {
-    await tester.pumpWidget(_buildList(items: ['A']));
+    await tester.pumpWidget(buildList(items: ['A']));
     expect(find.byType(RefreshIndicator), findsNothing);
   });
 
   testWidgets('shows bottom loader when isLoading with existing items',
       (tester) async {
-    await tester.pumpWidget(_buildList(
+    await tester.pumpWidget(buildList(
       items: ['A', 'B'],
       isLoading: true,
-    ));
+    ),);
     // Adapter: item list has items so shows bottom loader (total = items + 1)
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });

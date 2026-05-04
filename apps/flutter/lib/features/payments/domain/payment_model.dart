@@ -1,4 +1,5 @@
 /// Payment domain models matching NestJS backend DTOs
+library;
 
 class Invoice {
   final String id;

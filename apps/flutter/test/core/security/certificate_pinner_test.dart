@@ -44,7 +44,7 @@ void main() {
       // non-release mode (before touching the certificate), we verify the
       // module-level guard instead.
       expect(CertificatePinner.isPinningEnabled, isFalse,
-          reason: 'Pinning must be disabled in test mode');
+          reason: 'Pinning must be disabled in test mode',);
     });
   });
 

@@ -58,7 +58,7 @@ class GradeEntryBody extends StatelessWidget {
           children: [
             Icon(Icons.edit_note,
                 size: 64,
-                color: theme.colorScheme.primary.withValues(alpha: 0.5)),
+                color: theme.colorScheme.primary.withValues(alpha: 0.5),),
             const SizedBox(height: 16),
             Text(
               selectedClassId == null

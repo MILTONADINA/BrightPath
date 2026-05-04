@@ -117,7 +117,7 @@ void main() {
           syncStateProvider.overrideWith((_) => const SyncState()),
         ],
         child: MaterialApp.router(routerConfig: router),
-      ));
+      ),);
       await tester.pump();
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -146,7 +146,7 @@ void main() {
           syncStateProvider.overrideWith((_) => const SyncState()),
         ],
         child: MaterialApp.router(routerConfig: router),
-      ));
+      ),);
       await tester.pumpAndSettle();
 
       expect(find.text('Something went wrong'), findsOneWidget);

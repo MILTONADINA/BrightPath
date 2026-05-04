@@ -84,7 +84,7 @@ class _OptionalUpdateSheet extends StatelessWidget {
           Row(
             children: [
               Icon(Icons.new_releases_rounded,
-                  color: theme.colorScheme.primary, size: 28),
+                  color: theme.colorScheme.primary, size: 28,),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(

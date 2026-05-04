@@ -6,9 +6,9 @@ import 'package:brightpath/features/grades/providers/grade_entry_provider.dart';
 import 'package:brightpath/features/grades/models/grade_entry.dart';
 
 void main() {
-  final _baseState = const GradeEntryState();
+  const baseState = GradeEntryState();
 
-  Widget _buildWidget({
+  Widget buildWidget({
     String? selectedClassId,
     AsyncValue<List<Map<String, dynamic>>>? classesAsync,
     GradeEntryState? gradeState,
@@ -22,7 +22,7 @@ void main() {
             selectedClassId: selectedClassId,
             classesAsync: classesAsync ??
                 const AsyncValue.data([]),
-            gradeState: gradeState ?? _baseState,
+            gradeState: gradeState ?? baseState,
             onClassSelected: onClassSelected ?? (_, __) {},
             onAssessmentSelected: onAssessmentSelected ?? (_) {},
           ),
@@ -32,22 +32,22 @@ void main() {
   }
 
   testWidgets('GradeSelectors renders without error', (tester) async {
-    await tester.pumpWidget(_buildWidget());
+    await tester.pumpWidget(buildWidget());
     expect(find.byType(GradeSelectors), findsOneWidget);
   });
 
   testWidgets('shows LinearProgressIndicator while classes are loading',
       (tester) async {
-    await tester.pumpWidget(_buildWidget(
+    await tester.pumpWidget(buildWidget(
       classesAsync: const AsyncValue.loading(),
-    ));
+    ),);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
   });
 
   testWidgets('shows error text when classes fail to load', (tester) async {
-    await tester.pumpWidget(_buildWidget(
-      classesAsync: AsyncValue.error('network error', StackTrace.empty),
-    ));
+    await tester.pumpWidget(buildWidget(
+      classesAsync: const AsyncValue.error('network error', StackTrace.empty),
+    ),);
     expect(find.text('Failed to load classes'), findsOneWidget);
   });
 
@@ -57,20 +57,20 @@ void main() {
       {'id': 'c1', 'name': 'Grade 5A'},
       {'id': 'c2', 'name': 'Grade 6B'},
     ];
-    await tester.pumpWidget(_buildWidget(
+    await tester.pumpWidget(buildWidget(
       classesAsync: AsyncValue.data(classes),
-    ));
+    ),);
     expect(find.byType(DropdownButtonFormField<String>), findsOneWidget);
     expect(find.text('Select Class'), findsOneWidget);
   });
 
   testWidgets('shows assessment spinner while loading assessments',
       (tester) async {
-    final state = _baseState.copyWith(isLoadingAssessments: true);
-    await tester.pumpWidget(_buildWidget(
+    final state = baseState.copyWith(isLoadingAssessments: true);
+    await tester.pumpWidget(buildWidget(
       classesAsync: const AsyncValue.data([]),
       gradeState: state,
-    ));
+    ),);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
   });
 
@@ -80,15 +80,15 @@ void main() {
       const AssessmentInfo(id: 'a1', name: 'Mid-Term', maxMarks: 100),
     ];
     final state = GradeEntryState(assessments: assessments);
-    await tester.pumpWidget(_buildWidget(
+    await tester.pumpWidget(buildWidget(
       gradeState: state,
-    ));
+    ),);
     expect(find.text('Select Assessment'), findsOneWidget);
   });
 
   testWidgets('shows no-assessments text when class selected but empty list',
       (tester) async {
-    await tester.pumpWidget(_buildWidget(
+    await tester.pumpWidget(buildWidget(
       selectedClassId: 'c1',
       classesAsync: const AsyncValue.data([]),
       gradeState: const GradeEntryState(
@@ -96,7 +96,7 @@ void main() {
         assessments: [],
         isLoadingAssessments: false,
       ),
-    ));
+    ),);
     expect(find.text('No assessments found for this class'), findsOneWidget);
   });
 }

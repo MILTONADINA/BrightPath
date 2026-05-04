@@ -100,7 +100,7 @@ void main() {
 
       // Fail it once -- should stay pending
       await manager.markFailed('op-1', 'network error');
-      var ops = manager.pending;
+      final ops = manager.pending;
       expect(ops.length, 1);
       expect(ops.first.retries, 1);
       expect(ops.first.lastError, 'network error');

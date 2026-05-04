@@ -35,6 +35,12 @@ jobs:
       - name: Generate Prisma client
         run: npx prisma generate
 
+      - name: Lint
+        # Non-fix mode — fails on issues. The local `npm run lint` uses
+        # --fix; `lint:ci` is the CI-safe variant that doesn't mutate
+        # files and exits non-zero on any unfixable issue.
+        run: npm run lint:ci
+
       - name: Build
         run: npm run build
         env:
@@ -43,11 +49,15 @@ jobs:
       - name: Verify dist/main.js exists
         run: test -f dist/main.js
 
-      - name: Run unit tests
-        # `npm test` excludes `*.integration.spec.ts` (see package.json).
-        # Integration specs boot a real Nest app with supertest and belong
-        # in the separate step below so a hang in one can't starve the others.
-        run: npm test -- --passWithNoTests --maxWorkers=2
+      - name: Run unit tests with coverage
+        # `npm test:cov` excludes `*.integration.spec.ts` (see package.json)
+        # and runs Jest with coverage. The threshold gate is 99/99/99/80
+        # (lines/statements/functions/branches); the run fails CI if
+        # coverage drops below those numbers. Test wrapper also rebuilds
+        # coverage-summary.json from coverage-final.json to work around
+        # a json-summary reporter quirk that drops files (see
+        # backend/scripts/test-with-coverage.js).
+        run: npm run test:cov -- --passWithNoTests --maxWorkers=2
         env:
           NODE_ENV: test
           NODE_OPTIONS: "--max-old-space-size=8192"
@@ -57,6 +67,14 @@ jobs:
           SUPABASE_JWT_SECRET: "test-jwt-secret-at-least-32-characters-long"
           ENCRYPTION_KEY: "test-encryption-key-32-chars-min"
           FRONTEND_URL: "http://localhost:8080"
+
+      - name: Upload backend coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage-${{ github.sha }}
+          path: coverage/
+          retention-days: 14
 
       - name: Run integration tests
         # Integration specs run in isolation — fresh Node process, no

@@ -341,4 +341,15 @@ describe('OnboardingService', () => {
     });
   });
 
+  describe('getOnboardingState facade', () => {
+    it('delegates to otpService.getOnboardingState', async () => {
+      mockPrismaService.onboarding_state.findMany.mockResolvedValue([
+        { id: 's1' },
+      ]);
+      const result = await service.getOnboardingState('user-1');
+      expect(result).toHaveLength(1);
+      expect(mockPrismaService.onboarding_state.findMany).toHaveBeenCalled();
+    });
+  });
+
 });

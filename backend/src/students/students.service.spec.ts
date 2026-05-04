@@ -97,6 +97,23 @@ describe('StudentsService', () => {
       await expect(service.create(dto, 'user-1')).rejects.toThrow('Tenant ID is required to create student');
     });
 
+    it('throws DomainException when organization cannot be resolved (L37)', async () => {
+      const mockUser = { id: 'user-1', tenant_id: 'tenant-1' };
+      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(mockUser) };
+      mockPrismaService.organizations = { findFirst: jest.fn().mockResolvedValue(null) };
+
+      const dto = {
+        first_name: 'John',
+        last_name: 'Doe',
+        admission_number: 'ADM-001',
+        date_of_birth: '2010-01-01',
+        gender: 'male',
+        enrollment_date: '2025-01-01',
+      } as any;
+
+      await expect(service.create(dto, 'user-1')).rejects.toThrow('Organization ID is required and could not be resolved');
+    });
+
     it('should create student with guardian data', async () => {
       const mockUser = { id: 'user-1', tenant_id: 'tenant-1' };
       const mockOrg = { id: 'org-1' };
@@ -232,6 +249,28 @@ describe('StudentsService', () => {
       expect(mockPrismaService.students.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({ current_status: 'active' }),
+        }),
+      );
+    });
+
+    it('should apply classId filter via student_enrollments', async () => {
+      const mockUser = { tenant_id: 'tenant-1' };
+      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(mockUser) };
+      mockPrismaService.students.findMany.mockResolvedValue([]);
+      mockPrismaService.students.count.mockResolvedValue(0);
+
+      await service.findAll({ userId: 'user-1', classId: 'class-7' });
+
+      expect(mockPrismaService.students.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            student_enrollments: {
+              some: {
+                class_sections: { class_id: 'class-7' },
+                status: 'active',
+              },
+            },
+          }),
         }),
       );
     });

@@ -122,6 +122,37 @@ describe('ExportStudentsController', () => {
     expect(chain.eq).toHaveBeenCalledWith('tenant_id', '');
   });
 
+  it('asString helper coerces numbers and booleans, falls back for non-primitives', async () => {
+    chain.is.mockResolvedValue({
+      data: [
+        {
+          // first_name is a number — asString must coerce to '7'
+          first_name: 7,
+          last_name: false,
+          admission_number: 'ADM-A',
+          profiles: { full_name: 'Doe John' },
+          student_enrollments: [],
+        },
+        {
+          // first_name is an object — asString returns fallback ''
+          first_name: { not: 'a string' },
+          last_name: '',
+          admission_number: 'ADM-B',
+          profiles: { full_name: 'Smith Jane' },
+          student_enrollments: [],
+        },
+      ],
+      error: null,
+    });
+    await controller.exportStudents('csv', req(), res);
+    const flat = exportService.exportStudents.mock.calls[0][0];
+    expect(flat[0].first_name).toBe('7');
+    expect(flat[0].last_name).toBe('false');
+    // For row 2 (object first_name), asString returns '' so falls back to
+    // profiles.full_name.split(' ')[0]
+    expect(flat[1].first_name).toBe('Smith');
+  });
+
   it('derives first/last name from profiles.full_name when student lacks them', async () => {
     chain.is.mockResolvedValue({
       data: [

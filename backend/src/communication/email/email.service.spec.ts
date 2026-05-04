@@ -697,4 +697,18 @@ describe('EmailService', () => {
     });
   });
 
+  describe('resend proxy getter/setter', () => {
+    it('reads through to the sender service', () => {
+      const sender = (service as any).senderService;
+      sender.resend = { fake: true };
+      expect(service.resend).toEqual({ fake: true });
+    });
+
+    it('writes through to the sender service', () => {
+      const sender = (service as any).senderService;
+      service.resend = { writtenThrough: true } as any;
+      expect(sender.resend).toEqual({ writtenThrough: true });
+    });
+  });
+
 });

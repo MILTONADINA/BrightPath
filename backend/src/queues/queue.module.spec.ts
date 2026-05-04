@@ -175,4 +175,18 @@ describe('QueueModule', () => {
     });
   });
 
+  describe('forwardRef(() => ReportCardsModule) is invoked when resolved', () => {
+    it('calling the forwardRef resolves to ReportCardsModule', () => {
+      process.env.REDIS_ENABLED = 'true';
+      const result = QueueModule.forRoot();
+      const fwdRef = (result.imports as any[]).find(
+        (imp) => imp && typeof imp === 'object' && typeof imp.forwardRef === 'function',
+      );
+      expect(fwdRef).toBeDefined();
+      const resolved = fwdRef.forwardRef();
+      expect(resolved).toBeDefined();
+      expect(resolved.name).toBe('ReportCardsModule');
+    });
+  });
+
 });

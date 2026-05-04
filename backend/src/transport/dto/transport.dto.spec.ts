@@ -1,6 +1,13 @@
+import 'reflect-metadata';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
-import { CreateVehicleDto, CreateDriverDto, CreateRouteDto } from './transport.dto';
+import {
+  CreateVehicleDto,
+  CreateDriverDto,
+  CreateRouteDto,
+  ReorderStopsDto,
+  StopOrderItemDto,
+} from './transport.dto';
 
 describe('CreateVehicleDto', () => {
   it('should pass with valid data', async () => {
@@ -37,4 +44,20 @@ describe('CreateRouteDto', () => {
 
   it('should validate nested', async () => { const { plainToInstance } = require('class-transformer'); const { validate } = require('class-validator'); const dtos = require('./transport.dto'); for (const [, C] of Object.entries(dtos)) { if (typeof C === 'function') { await validate(plainToInstance(C as any, {})); break; } } });
 
+});
+
+describe('ReorderStopsDto', () => {
+  it('runs the @Type(() => StopOrderItemDto) factory when transforming', async () => {
+    const dto = plainToInstance(ReorderStopsDto, {
+      stops: [
+        { stop_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890', order: 1 },
+      ],
+    });
+    expect(dto.stops[0]).toBeInstanceOf(StopOrderItemDto);
+  });
+
+  it('plain instantiation does not throw', () => {
+    expect(() => new ReorderStopsDto()).not.toThrow();
+    expect(() => new StopOrderItemDto()).not.toThrow();
+  });
 });

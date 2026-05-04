@@ -74,4 +74,18 @@ describe('InvoiceItemDto', () => {
   it('plain instantiation does not throw', () => {
     expect(() => new InvoiceItemDto()).not.toThrow();
   });
+
+  it('@Type(() => InvoiceItemDto) factory runs when items are transformed', () => {
+    const dto = plainToInstance(CreateInvoiceWithItemsDto, {
+      invoice_number: 'INV-7',
+      student_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+      academic_year_id: 'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+      issue_date: '2026-03-01',
+      due_date: '2026-03-31',
+      items: [{ description: 'Tuition', amount: 5000 }],
+    });
+    // The factory's job is to convert plain objects into class instances
+    // — verify it actually fired.
+    expect(dto.items?.[0]).toBeInstanceOf(InvoiceItemDto);
+  });
 });

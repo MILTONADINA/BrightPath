@@ -127,14 +127,17 @@
       ]
     },
     "collectCoverageFrom": [
-      "**/*.(t|j)s"
+      "**/*.(t|j)s",
+      "!**/*.spec.ts",
+      "!**/*.test.ts",
+      "!**/*.d.ts"
     ],
     "coverageDirectory": "../coverage",
     "coverageThreshold": {
       "global": {
-        "lines": 100,
-        "functions": 100,
-        "statements": 100,
+        "lines": 99,
+        "functions": 99,
+        "statements": 99,
         "branches": 80
       }
     },

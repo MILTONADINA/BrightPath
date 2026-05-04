@@ -154,6 +154,10 @@ class ConversationMessagesController {
         .subscribe();
   }
 
+  @visibleForTesting
+  void handleRealtimeInsert(Map<String, dynamic> newRecord) =>
+      _handleRealtimeInsert(newRecord);
+
   void _handleRealtimeInsert(Map<String, dynamic> newRecord) {
     final senderId = newRecord['sender_id'] as String?;
     if (senderId == currentUserId) return;

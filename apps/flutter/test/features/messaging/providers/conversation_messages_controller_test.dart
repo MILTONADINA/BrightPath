@@ -351,4 +351,117 @@ void main() {
       // No exception, internal _listeners list cleared.
     });
   });
+
+  group('ConversationMessagesController.handleRealtimeInsert', () {
+    test('skips when sender is the current user', () {
+      final ctrl = ConversationMessagesController.forTesting(
+        repo: repo,
+        conversationId: 'conv-1',
+        currentUserId: 'me',
+      );
+      ctrl.handleRealtimeInsert({
+        'id': 'm-self',
+        'conversation_id': 'conv-1',
+        'sender_id': 'me',
+        'content': 'self message',
+      });
+      expect(ctrl.state.messages, isEmpty);
+    });
+
+    test('appends a message from another sender', () {
+      final ctrl = ConversationMessagesController.forTesting(
+        repo: repo,
+        conversationId: 'conv-1',
+        currentUserId: 'me',
+      );
+      ctrl.handleRealtimeInsert({
+        'id': 'm-1',
+        'conversation_id': 'conv-1',
+        'sender_id': 'other',
+        'content': 'hi from other',
+        'message_type': 'text',
+        'is_edited': false,
+        'created_at': '2026-05-04T10:00:00Z',
+      });
+      expect(ctrl.state.messages, hasLength(1));
+      expect(ctrl.state.messages.single.id, 'm-1');
+      expect(ctrl.state.messages.single.sender.id, 'other');
+      expect(ctrl.state.messages.single.content, 'hi from other');
+    });
+
+    test('handles missing optional fields with defaults', () {
+      final ctrl = ConversationMessagesController.forTesting(
+        repo: repo,
+        conversationId: 'conv-1',
+        currentUserId: 'me',
+      );
+      ctrl.handleRealtimeInsert({
+        'id': 'm-2',
+        'conversation_id': 'conv-1',
+        'sender_id': 'other',
+        // No content, message_type, is_edited, created_at, reply_to_id
+      });
+      expect(ctrl.state.messages, hasLength(1));
+      final m = ctrl.state.messages.single;
+      expect(m.content, '');
+      expect(m.contentType, 'text');
+      expect(m.isEdited, isFalse);
+      expect(m.replyToId, isNull);
+      // created_at falls back to DateTime.now() — verify it's recent.
+      expect(
+        DateTime.now().difference(m.createdAt).inSeconds.abs() < 5,
+        isTrue,
+      );
+    });
+
+    test('falls back to empty string when sender_id is null', () {
+      final ctrl = ConversationMessagesController.forTesting(
+        repo: repo,
+        conversationId: 'conv-1',
+        currentUserId: 'me',
+      );
+      ctrl.handleRealtimeInsert({
+        'id': 'm-3',
+        'conversation_id': 'conv-1',
+        'sender_id': null,
+        'content': 'no sender',
+      });
+      // sender_id null != currentUserId → not self → message added with empty sender id.
+      expect(ctrl.state.messages, hasLength(1));
+      expect(ctrl.state.messages.single.sender.id, '');
+    });
+
+    test('deduplicates by message id', () {
+      final ctrl = ConversationMessagesController.forTesting(
+        repo: repo,
+        conversationId: 'conv-1',
+        currentUserId: 'me',
+      );
+      const payload = {
+        'id': 'm-dup',
+        'conversation_id': 'conv-1',
+        'sender_id': 'other',
+        'content': 'dup',
+      };
+      ctrl.handleRealtimeInsert(payload);
+      ctrl.handleRealtimeInsert(payload);
+      expect(ctrl.state.messages, hasLength(1));
+    });
+
+    test('preserves reply_to_id when present', () {
+      final ctrl = ConversationMessagesController.forTesting(
+        repo: repo,
+        conversationId: 'conv-1',
+        currentUserId: 'me',
+      );
+      ctrl.handleRealtimeInsert({
+        'id': 'm-r',
+        'conversation_id': 'conv-1',
+        'sender_id': 'other',
+        'content': 'reply',
+        'reply_to_id': 'parent-id',
+      });
+      expect(ctrl.state.messages.single.replyToId, 'parent-id');
+    });
+  });
 }

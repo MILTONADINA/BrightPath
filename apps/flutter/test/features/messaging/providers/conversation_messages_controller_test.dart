@@ -9,7 +9,7 @@ import 'package:brightpath/features/messaging/repositories/messages_repository.d
 class _FakeMessagesRepository implements MessagesRepository {
 
   Future<PaginatedMessages> Function(
-      {required String conversationId, String? after, int limit})?
+      {required String conversationId, String? after, int limit,})?
       onListMessages;
 
   Future<Message> Function({
@@ -195,7 +195,7 @@ void main() {
       }) async {
         capturedClientId = clientMessageId;
         return _makeMessage('server-1',
-            clientMessageId: clientMessageId, content: content);
+            clientMessageId: clientMessageId, content: content,);
       };
 
       var notifications = 0;
@@ -271,7 +271,7 @@ void main() {
       // Drive a sendMessage that fails so an optimistic remains absent.
       // Instead, directly populate state via the public sendMessage path
       // with a pending-id last message that never resolves.
-      final pendingDone = Future.delayed(const Duration(milliseconds: 50));
+      final pendingDone = Future<void>.delayed(const Duration(milliseconds: 50));
       repo.onSendMessage = ({
         required String conversationId,
         required String content,

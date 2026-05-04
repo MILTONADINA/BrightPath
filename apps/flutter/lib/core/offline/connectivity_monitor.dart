@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Returns true only if the HEAD request succeeds within 2 seconds.
 Future<bool> _verifyInternetAccess() async {
   try {
-    final response = await Dio().head(
+    final response = await Dio().head<void>(
       'https://brightpath-1-8lx7.onrender.com/api/v1/health',
       options: Options(
         receiveTimeout: const Duration(seconds: 2),

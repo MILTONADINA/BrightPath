@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/features/messaging/screens/messages_screen.dart';
 import 'package:brightpath/features/messaging/providers/messages_providers.dart';
-import 'package:brightpath/features/messaging/models/message_models.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 
 import 'messages_screen_test_helpers.dart';
@@ -25,7 +24,7 @@ void main() {
 
       await tester.pumpWidget(buildScreen(
         conversations: const AsyncValue.data([]),
-      ));
+      ),);
 
       expect(find.text('Messages'), findsOneWidget);
     });
@@ -37,7 +36,7 @@ void main() {
 
       await tester.pumpWidget(buildScreen(
         conversations: const AsyncValue.data([]),
-      ));
+      ),);
 
       expect(find.byType(FloatingActionButton), findsOneWidget);
     });
@@ -49,7 +48,7 @@ void main() {
 
       await tester.pumpWidget(buildScreen(
         conversations: const AsyncValue.data([]),
-      ));
+      ),);
 
       expect(find.byIcon(Icons.search), findsOneWidget);
     });
@@ -82,7 +81,7 @@ void main() {
 
       await tester.pumpWidget(buildScreen(
         conversations: const AsyncValue.data([]),
-      ));
+      ),);
       await tester.pump();
 
       expect(find.text('No conversations yet'), findsOneWidget);
@@ -100,7 +99,7 @@ void main() {
 
       await tester.pumpWidget(buildScreen(
         conversations: AsyncValue.data(convs),
-      ));
+      ),);
       await tester.pump();
 
       expect(find.text('Parent — Alice'), findsOneWidget);
@@ -120,7 +119,7 @@ void main() {
             authProvider.overrideWith(() => StubAuthNotifier()),
             conversationsProvider.overrideWith(
               () => StubConversationsNotifier(
-                AsyncValue.error('timeout', StackTrace.empty),
+                const AsyncValue.error('timeout', StackTrace.empty),
               ),
             ),
           ],

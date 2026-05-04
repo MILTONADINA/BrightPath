@@ -66,7 +66,7 @@ void main() {
   // ---------------------------------------------------------------------------
   group('UpdateCheckState', () {
     test('stores status and appVersion', () {
-      final state = UpdateCheckState(
+      const state = UpdateCheckState(
         status: UpdateStatus.upToDate,
         appVersion: '1.2.3',
       );
@@ -76,13 +76,13 @@ void main() {
     });
 
     test('stores optional result', () {
-      final result = VersionCheckResult(
+      const result = VersionCheckResult(
         currentVersion: '2.0.0',
         minimumVersion: '1.0.0',
         updateUrl: 'https://example.com/update',
         isForceUpdate: false,
       );
-      final state = UpdateCheckState(
+      const state = UpdateCheckState(
         status: UpdateStatus.optionalUpdate,
         appVersion: '1.5.0',
         result: result,
@@ -92,13 +92,13 @@ void main() {
     });
 
     test('forceUpdate state carries result', () {
-      final result = VersionCheckResult(
+      const result = VersionCheckResult(
         currentVersion: '3.0.0',
         minimumVersion: '2.0.0',
         updateUrl: 'https://example.com/update',
         isForceUpdate: true,
       );
-      final state = UpdateCheckState(
+      const state = UpdateCheckState(
         status: UpdateStatus.forceUpdate,
         appVersion: '1.0.0',
         result: result,

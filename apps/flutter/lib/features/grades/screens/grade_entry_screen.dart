@@ -114,7 +114,7 @@ class _GradeEntryScreenState extends ConsumerState<GradeEntryScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: const Text(
-                'Grades saved offline — will sync when connected'),
+                'Grades saved offline — will sync when connected',),
             backgroundColor: Colors.orange.shade700,
             duration: const Duration(seconds: 4),
           ),
@@ -157,7 +157,7 @@ class _GradeEntryScreenState extends ConsumerState<GradeEntryScreen> {
             ? assessment.name
             : _selectedClassName != null
                 ? 'Enter Grades — $_selectedClassName'
-                : 'Enter Grades'),
+                : 'Enter Grades',),
         actions: const [SyncStatusIndicator(), SizedBox(width: 16)],
       ),
       body: Column(

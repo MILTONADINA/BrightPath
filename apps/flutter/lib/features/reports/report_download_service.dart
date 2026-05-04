@@ -43,7 +43,7 @@ class ReportDownloadService {
         : await getApplicationDocumentsDirectory();
 
     final safeName = studentName.replaceAll(RegExp(r'[^\w\s-]'), '').replaceAll(' ', '_');
-    final fileName = 'report-${safeName}-term$term-$academicYear.pdf';
+    final fileName = 'report-$safeName-term$term-$academicYear.pdf';
     final file = File('${dir.path}/$fileName');
     await file.writeAsBytes(bytes);
 

@@ -49,7 +49,7 @@ class _GradesScreenState extends ConsumerState<GradesScreen> {
           Padding(
             padding: const EdgeInsets.all(16),
             child: DropdownButtonFormField<String>(
-              value: _selectedTerm,
+              initialValue: _selectedTerm,
               decoration: const InputDecoration(labelText: 'Select Term', isDense: true),
               items: _terms.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
               onChanged: (v) => setState(() => _selectedTerm = v!),

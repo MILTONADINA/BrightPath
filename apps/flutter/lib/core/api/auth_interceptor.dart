@@ -44,7 +44,7 @@ class AuthInterceptor extends Interceptor {
           final newRefreshToken = authResponse.session?.refreshToken;
           if (newRefreshToken != null) {
             await _storage.write(
-                key: 'refresh_token', value: newRefreshToken);
+                key: 'refresh_token', value: newRefreshToken,);
           }
 
           // Attach the new token and mark the request as a retry so that a

@@ -15,7 +15,7 @@ void main() {
 
       await tester.pumpWidget(buildScreen(
         conversations: const AsyncValue.data([]),
-      ));
+      ),);
       await tester.pump();
 
       expect(find.text('Select a conversation'), findsOneWidget);
@@ -28,7 +28,7 @@ void main() {
 
       await tester.pumpWidget(buildScreen(
         conversations: const AsyncValue.data([]),
-      ));
+      ),);
       await tester.pump();
 
       expect(find.text('Messages'), findsOneWidget);
@@ -42,7 +42,7 @@ void main() {
 
       await tester.pumpWidget(buildScreen(
         conversations: const AsyncValue.data([]),
-      ));
+      ),);
       await tester.pump();
 
       // chat_bubble_outline may appear in both empty-detail panel and empty-list

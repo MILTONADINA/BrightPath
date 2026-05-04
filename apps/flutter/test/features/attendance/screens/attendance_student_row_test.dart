@@ -64,7 +64,7 @@ void main() {
       await tester.pumpWidget(buildRow(
         isPresent: true,
         onToggle: () => toggled = true,
-      ));
+      ),);
       await tester.tap(find.byType(InkWell).first);
       expect(toggled, isTrue);
     });
@@ -74,7 +74,7 @@ void main() {
       await tester.pumpWidget(buildRow(
         isPresent: false,
         onToggle: () => toggled = true,
-      ));
+      ),);
       await tester.tap(find.byType(InkWell).first);
       expect(toggled, isTrue);
     });

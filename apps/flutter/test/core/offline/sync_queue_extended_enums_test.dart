@@ -12,7 +12,7 @@ void main() {
         SyncOperationType.create,
         SyncOperationType.update,
         SyncOperationType.delete,
-      ]));
+      ]),);
     });
 
     test('byName round-trips correctly', () {
@@ -29,7 +29,7 @@ void main() {
         SyncStatus.syncing,
         SyncStatus.failed,
         SyncStatus.conflicted,
-      ]));
+      ]),);
     });
   });
 
@@ -41,7 +41,7 @@ void main() {
         ConflictStrategy.serverWins,
         ConflictStrategy.clientWins,
         ConflictStrategy.manual,
-      ]));
+      ]),);
     });
   });
 }

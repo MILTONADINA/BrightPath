@@ -4,7 +4,7 @@ import 'package:brightpath/core/responsive/responsive_builder.dart';
 
 void main() {
   /// Helper that forces a specific MediaQuery width via MediaQuery.fromView override.
-  Widget _withWidth(double width, Widget child) {
+  Widget withWidth(double width, Widget child) {
     return MaterialApp(
       home: MediaQuery(
         data: MediaQueryData(size: Size(width, 800)),
@@ -17,12 +17,12 @@ void main() {
     testWidgets('isMobile returns true for width < 600', (tester) async {
       late BuildContext capturedCtx;
       await tester.pumpWidget(
-        _withWidth(
+        withWidth(
           400,
           Builder(builder: (ctx) {
             capturedCtx = ctx;
             return const SizedBox.shrink();
-          }),
+          },),
         ),
       );
       expect(capturedCtx.isMobile, isTrue);
@@ -33,12 +33,12 @@ void main() {
     testWidgets('isTablet returns true for width in [600, 1024)', (tester) async {
       late BuildContext capturedCtx;
       await tester.pumpWidget(
-        _withWidth(
+        withWidth(
           800,
           Builder(builder: (ctx) {
             capturedCtx = ctx;
             return const SizedBox.shrink();
-          }),
+          },),
         ),
       );
       expect(capturedCtx.isTablet, isTrue);
@@ -49,12 +49,12 @@ void main() {
     testWidgets('isDesktop returns true for width >= 1024', (tester) async {
       late BuildContext capturedCtx;
       await tester.pumpWidget(
-        _withWidth(
+        withWidth(
           1200,
           Builder(builder: (ctx) {
             capturedCtx = ctx;
             return const SizedBox.shrink();
-          }),
+          },),
         ),
       );
       expect(capturedCtx.isDesktop, isTrue);
@@ -63,12 +63,12 @@ void main() {
     testWidgets('useSideNav is false on mobile', (tester) async {
       late BuildContext capturedCtx;
       await tester.pumpWidget(
-        _withWidth(
+        withWidth(
           375,
           Builder(builder: (ctx) {
             capturedCtx = ctx;
             return const SizedBox.shrink();
-          }),
+          },),
         ),
       );
       expect(capturedCtx.useSideNav, isFalse);
@@ -77,12 +77,12 @@ void main() {
     testWidgets('useSideNav is true on tablet', (tester) async {
       late BuildContext capturedCtx;
       await tester.pumpWidget(
-        _withWidth(
+        withWidth(
           768,
           Builder(builder: (ctx) {
             capturedCtx = ctx;
             return const SizedBox.shrink();
-          }),
+          },),
         ),
       );
       expect(capturedCtx.useSideNav, isTrue);
@@ -90,7 +90,7 @@ void main() {
   });
 
   group('MasterDetailLayout', () {
-    Widget _withMQ(double width, Widget child) {
+    Widget withMQ(double width, Widget child) {
       return MaterialApp(
         home: MediaQuery(
           data: MediaQueryData(size: Size(width, 800)),
@@ -101,7 +101,7 @@ void main() {
 
     testWidgets('shows only master on mobile', (tester) async {
       await tester.pumpWidget(
-        _withMQ(
+        withMQ(
           375,
           const MasterDetailLayout(
             master: Text('Master'),
@@ -115,7 +115,7 @@ void main() {
 
     testWidgets('shows both master and detail on tablet', (tester) async {
       await tester.pumpWidget(
-        _withMQ(
+        withMQ(
           768,
           const MasterDetailLayout(
             master: Text('Master'),
@@ -130,7 +130,7 @@ void main() {
     testWidgets('shows "Select an item" placeholder when detail is null on tablet',
         (tester) async {
       await tester.pumpWidget(
-        _withMQ(
+        withMQ(
           768,
           const MasterDetailLayout(
             master: Text('Master'),

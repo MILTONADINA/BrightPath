@@ -53,7 +53,7 @@ void main() {
         presentCount: 32,
         absentCount: 0,
         useAllPresentLabel: true,
-      ));
+      ),);
       expect(find.text('All Present 32'), findsOneWidget);
     });
 
@@ -62,7 +62,7 @@ void main() {
         presentCount: 20,
         absentCount: 5,
         useAllPresentLabel: false,
-      ));
+      ),);
       expect(find.text('Present 20'), findsOneWidget);
       expect(find.text('All Present 20'), findsNothing);
     });
@@ -106,7 +106,7 @@ void main() {
         home: Scaffold(
           body: AttendanceSearchBar(onChanged: (_) {}),
         ),
-      ));
+      ),);
       expect(find.byType(AttendanceSearchBar), findsOneWidget);
     });
 
@@ -115,7 +115,7 @@ void main() {
         home: Scaffold(
           body: AttendanceSearchBar(onChanged: (_) {}),
         ),
-      ));
+      ),);
       expect(find.byType(TextField), findsOneWidget);
     });
 
@@ -124,7 +124,7 @@ void main() {
         home: Scaffold(
           body: AttendanceSearchBar(onChanged: (_) {}),
         ),
-      ));
+      ),);
       expect(find.text('Search students...'), findsOneWidget);
     });
 
@@ -133,7 +133,7 @@ void main() {
         home: Scaffold(
           body: AttendanceSearchBar(onChanged: (_) {}),
         ),
-      ));
+      ),);
       expect(find.byIcon(Icons.search), findsOneWidget);
     });
 
@@ -143,7 +143,7 @@ void main() {
         home: Scaffold(
           body: AttendanceSearchBar(onChanged: (v) => captured = v),
         ),
-      ));
+      ),);
       await tester.enterText(find.byType(TextField), 'Alice');
       expect(captured, 'Alice');
     });

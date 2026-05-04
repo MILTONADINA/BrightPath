@@ -99,11 +99,8 @@ void main() {
     });
 
     test('skips if last message id starts with pending_', () {
-      const messages = [
-        ConversationMessagesState(messages: [], isLoading: false),
-      ];
       // Just verify the guard condition logic
-      final lastId = 'pending_user_123';
+      const lastId = 'pending_user_123';
       expect(lastId.startsWith('pending_'), isTrue);
     });
   });

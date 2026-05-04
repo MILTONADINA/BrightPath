@@ -31,7 +31,7 @@ void main() {
         tenantId: Value('t1'),
       );
       // When absent the Drift table uses withDefault(Constant(false))
-      expect(companion.locallyModified, const Value.absent());
+      expect(companion.locallyModified, const Value<bool>.absent());
     });
 
     test('syncedAt can be explicitly null', () {
@@ -151,7 +151,7 @@ void main() {
         operation: Value('update'),
         payload: Value('{}'),
       );
-      expect(companion.retryCount, const Value.absent());
+      expect(companion.retryCount, const Value<int>.absent());
     });
 
     test('status can be explicitly set', () {

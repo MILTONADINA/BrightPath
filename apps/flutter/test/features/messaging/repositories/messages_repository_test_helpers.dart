@@ -91,7 +91,7 @@ Map<String, dynamic> conversationJson({
       'id': id,
       'type': type,
       if (title != null) 'title': title,
-      'participants': [],
+      'participants': <Map<String, dynamic>>[],
       'unreadCount': 0,
       'createdAt': nowStr,
     };

@@ -2,9 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/features/messaging/models/message_models.dart';
 
 void main() {
-  final _now = DateTime.now();
+  final now = DateTime.now();
 
-  Message _makeMessage({
+  Message makeMessage({
     String id = 'msg-1',
     String conversationId = 'conv-1',
     String senderId = 'user-1',
@@ -21,12 +21,12 @@ void main() {
         contentType: contentType,
         clientMessageId: clientMessageId,
         replyToId: replyToId,
-        createdAt: _now,
+        createdAt: now,
       );
 
   group('ConversationMessagesController helpers', () {
     test('optimistic message gets pending_ prefix id', () {
-      final currentUserId = 'user-42';
+      const currentUserId = 'user-42';
       final clientMessageId =
           '${currentUserId}_${DateTime.now().millisecondsSinceEpoch}';
       final optimisticId = 'pending_$clientMessageId';
@@ -43,7 +43,7 @@ void main() {
 
     test('optimistic message is added to list', () {
       final messages = <Message>[];
-      final optimistic = _makeMessage(id: 'pending_u1_123');
+      final optimistic = makeMessage(id: 'pending_u1_123');
       final updated = [...messages, optimistic];
       expect(updated.length, 1);
       expect(updated.first.id, 'pending_u1_123');
@@ -52,11 +52,11 @@ void main() {
     test('confirmed message replaces optimistic by clientMessageId', () {
       const clientMsgId = 'u1_9999';
       final messages = [
-        _makeMessage(id: 'pending_$clientMsgId', clientMessageId: clientMsgId),
-        _makeMessage(id: 'msg-other', conversationId: 'conv-1'),
+        makeMessage(id: 'pending_$clientMsgId', clientMessageId: clientMsgId),
+        makeMessage(id: 'msg-other', conversationId: 'conv-1'),
       ];
       final sent =
-          _makeMessage(id: 'server-uuid-abc', clientMessageId: clientMsgId);
+          makeMessage(id: 'server-uuid-abc', clientMessageId: clientMsgId);
 
       final updated = messages
           .map((m) => m.clientMessageId == clientMsgId ? sent : m)
@@ -70,8 +70,8 @@ void main() {
     test('failed send removes optimistic message from list', () {
       const clientMsgId = 'u1_fail';
       final messages = [
-        _makeMessage(id: 'pending_$clientMsgId', clientMessageId: clientMsgId),
-        _makeMessage(id: 'msg-existing'),
+        makeMessage(id: 'pending_$clientMsgId', clientMessageId: clientMsgId),
+        makeMessage(id: 'msg-existing'),
       ];
 
       final afterFailure =
@@ -85,10 +85,10 @@ void main() {
   group('Realtime deduplication', () {
     test('incoming message with existing id is skipped', () {
       final messages = [
-        _makeMessage(id: 'msg-dup'),
-        _makeMessage(id: 'msg-other'),
+        makeMessage(id: 'msg-dup'),
+        makeMessage(id: 'msg-other'),
       ];
-      final incomingId = 'msg-dup';
+      const incomingId = 'msg-dup';
       final alreadyPresent = messages.any((m) => m.id == incomingId);
       expect(alreadyPresent, isTrue);
     });
@@ -101,8 +101,8 @@ void main() {
 
     test('other user message is appended', () {
       const currentUserId = 'user-self';
-      final incoming = _makeMessage(id: 'msg-incoming', senderId: 'user-other');
-      final messages = [_makeMessage(id: 'msg-existing')];
+      final incoming = makeMessage(id: 'msg-incoming', senderId: 'user-other');
+      final messages = [makeMessage(id: 'msg-existing')];
 
       // Guard conditions
       final isSelf = incoming.sender.id == currentUserId;

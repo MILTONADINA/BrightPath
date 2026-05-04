@@ -4,7 +4,7 @@ import 'package:brightpath/core/responsive/responsive_builder.dart';
 
 void main() {
   /// Helper: pump a ResponsiveBuilder at a given screen width.
-  Future<void> _pumpAtWidth(
+  Future<void> pumpAtWidth(
     WidgetTester tester,
     double width,
     Widget child,
@@ -27,7 +27,7 @@ void main() {
   group('ResponsiveBuilder', () {
     testWidgets('renders mobile builder on narrow screen (< 600)',
         (tester) async {
-      await _pumpAtWidth(
+      await pumpAtWidth(
         tester,
         375,
         MaterialApp(
@@ -45,7 +45,7 @@ void main() {
 
     testWidgets('renders tablet builder on medium screen (600–1023)',
         (tester) async {
-      await _pumpAtWidth(
+      await pumpAtWidth(
         tester,
         768,
         MaterialApp(
@@ -62,7 +62,7 @@ void main() {
 
     testWidgets('renders desktop builder on wide screen (>= 1024)',
         (tester) async {
-      await _pumpAtWidth(
+      await pumpAtWidth(
         tester,
         1280,
         MaterialApp(
@@ -78,7 +78,7 @@ void main() {
 
     testWidgets('falls back to mobile when tablet not provided on tablet width',
         (tester) async {
-      await _pumpAtWidth(
+      await pumpAtWidth(
         tester,
         768,
         MaterialApp(
@@ -93,7 +93,7 @@ void main() {
     testWidgets(
         'falls back to tablet when desktop not provided on desktop width',
         (tester) async {
-      await _pumpAtWidth(
+      await pumpAtWidth(
         tester,
         1280,
         MaterialApp(

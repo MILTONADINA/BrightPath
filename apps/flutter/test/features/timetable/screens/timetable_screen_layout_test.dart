@@ -70,7 +70,7 @@ void main() {
             );
           },
         ),
-      ));
+      ),);
       await tester.pumpAndSettle();
 
       expect(find.text('Failed to load timetable'), findsOneWidget);

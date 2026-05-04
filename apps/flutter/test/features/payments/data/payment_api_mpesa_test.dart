@@ -52,7 +52,7 @@ void main() {
 
   group('PaymentApi.checkPaymentStatus', () {
     test('parses completed payment status', () async {
-      final checkoutId = 'ws_CO_check123';
+      const checkoutId = 'ws_CO_check123';
       final fakeApi = FakeApiClient(
         getResponses: {
           '/financial/mpesa/status/$checkoutId': {

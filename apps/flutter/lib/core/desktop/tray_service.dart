@@ -35,7 +35,7 @@ class TrayService with TrayListener {
         MenuItem(key: 'sync', label: 'Sync Now'),
         MenuItem.separator(),
         MenuItem(key: 'quit', label: 'Quit'),
-      ]);
+      ],);
       await trayManager.setContextMenu(menu);
       trayManager.addListener(this);
 

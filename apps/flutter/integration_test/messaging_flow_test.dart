@@ -180,7 +180,7 @@ void runMessagingFlowTests() {
       await tester.pumpWidget(_buildDetailHarness(messages: [
         _makeMessage('m1', 'Hello there'),
         _makeMessage('m2', 'How are you?'),
-      ]));
+      ],),);
       await tester.pumpAndSettle();
 
       expect(find.text('Conversation'), findsOneWidget);

@@ -8,7 +8,7 @@ import 'update_dialog_test_helpers.dart';
 void main() {
   group('showUpdateDialog', () {
     testWidgets('does nothing when status is upToDate', (tester) async {
-      final state = UpdateCheckState(
+      const state = UpdateCheckState(
         status: UpdateStatus.upToDate,
         appVersion: '2.0.0',
       );

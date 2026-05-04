@@ -44,7 +44,7 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
           ? data
           : (data is Map && data['data'] is List
               ? data['data'] as List
-              : []);
+              : <dynamic>[]);
       final assessments = list
           .map((e) => AssessmentInfo.fromJson(e as Map<String, dynamic>))
           .toList();
@@ -70,10 +70,10 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
           ? data
           : (data is Map && data['data'] is List
               ? data['data'] as List
-              : []);
+              : <dynamic>[]);
       final entries = list
           .map((e) => GradeEntryModel.fromJson(e as Map<String, dynamic>,
-              maxMarks: maxMarks))
+              maxMarks: maxMarks,),)
           .toList();
       state = state.copyWith(entries: entries, isLoadingStudents: false);
     } catch (e) {
@@ -155,7 +155,7 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
         entityId: payload['assessmentId'] as String? ?? const Uuid().v4(),
         data: payload,
         tenantId: _tenantId ?? '',
-      ));
+      ),);
       state = state.copyWith(isSaving: false, savedOffline: true);
       return true;
     } catch (e) {

@@ -32,9 +32,9 @@ Widget _buildOverlay({
       // Avoid real ApiClient construction
       syncServiceProvider.overrideWith((_) => throw UnimplementedError()),
     ],
-    child: MaterialApp(
+    child: const MaterialApp(
       home: SyncDebugOverlay(
-        child: const Scaffold(
+        child: Scaffold(
           body: Center(child: Text('Main Content')),
         ),
       ),

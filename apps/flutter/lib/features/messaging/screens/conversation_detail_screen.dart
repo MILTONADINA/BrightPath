@@ -172,7 +172,7 @@ class _ConversationDetailScreenState
       onToggleAttachmentPicker: _toggleAttachmentPicker,
       onImageUploaded: _onImageUploaded,
       onRetry: () => ref.invalidate(
-          conversationMessagesStateProvider(widget.conversationId)),
+          conversationMessagesStateProvider(widget.conversationId),),
     );
 
     if (widget.embedded) return body;

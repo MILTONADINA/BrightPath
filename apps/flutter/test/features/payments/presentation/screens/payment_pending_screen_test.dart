@@ -105,7 +105,7 @@ void main() {
       await tester.pumpWidget(_buildScreen(
         invoice: _makeInvoice(),
         state: const MpesaFlowState(status: MpesaFlowStatus.idle),
-      ));
+      ),);
       expect(find.text('Check Status'), findsNothing);
     });
 
@@ -114,7 +114,7 @@ void main() {
       await tester.pumpWidget(_buildScreen(
         invoice: _makeInvoice(),
         state: const MpesaFlowState(status: MpesaFlowStatus.initiating),
-      ));
+      ),);
       expect(find.text('Check Status'), findsNothing);
     });
 

@@ -67,6 +67,7 @@ dependencies:
   open_filex: ^4.5.0
   tray_manager: ^0.2.3
 
+  uuid: any
 dev_dependencies:
   flutter_test:
     sdk: flutter

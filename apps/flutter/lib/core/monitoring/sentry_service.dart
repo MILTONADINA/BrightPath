@@ -169,7 +169,7 @@ class SentryService {
       data: data ?? {},
       level: level,
       timestamp: DateTime.now().toUtc(),
-    ));
+    ),);
   }
 
   /// Sets the authenticated user context so that Sentry events are
@@ -186,7 +186,7 @@ class SentryService {
         id: id,
         email: email,
         data: tenantId != null ? {'tenant_id': tenantId} : null,
-      ));
+      ),);
     });
   }
 

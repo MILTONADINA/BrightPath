@@ -3,6 +3,7 @@
 /// The existing api_client_test.dart covers constructor, base URL, headers,
 /// timeouts, and interceptor presence.  This file covers additional
 /// behaviours: storage interactions, header values, and URL composition.
+library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/api/api_client.dart';
 
@@ -68,7 +69,7 @@ void main() {
 
     test('Bearer prefix is correctly composed from token', () {
       const token = 'sample-jwt';
-      final header = 'Bearer $token';
+      const header = 'Bearer $token';
       expect(header, 'Bearer sample-jwt');
     });
 

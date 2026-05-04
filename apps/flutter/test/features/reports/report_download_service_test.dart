@@ -64,7 +64,7 @@ void main() {
 
     String buildFileName(String studentName, int term, int year) {
       final safe = safeName(studentName);
-      return 'report-${safe}-term$term-$year.pdf';
+      return 'report-$safe-term$term-$year.pdf';
     }
 
     test('spaces replaced with underscores in filename', () {

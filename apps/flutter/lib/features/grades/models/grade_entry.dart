@@ -1,4 +1,5 @@
 /// Grade entry models for teacher grade input workflow.
+library;
 
 class AssessmentInfo {
   final String id;
@@ -104,7 +105,7 @@ class GradeEntryModel {
       };
 
   factory GradeEntryModel.fromJson(Map<String, dynamic> json,
-      {double maxMarks = 100}) {
+      {double maxMarks = 100,}) {
     final marks = (json['marks_obtained'] as num?)?.toDouble();
     final entry = GradeEntryModel(
       studentId: json['student_id'] as String? ?? json['id'] as String? ?? '',

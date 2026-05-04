@@ -39,7 +39,7 @@ class ApiClient {
         'Content-Type': 'application/json',
         'X-BrightPath-Surface': 'app-flutter',
       },
-    ));
+    ),);
 
     _configureCertificatePinning();
     _dio.interceptors.add(AuthInterceptor(_storage, _dio));

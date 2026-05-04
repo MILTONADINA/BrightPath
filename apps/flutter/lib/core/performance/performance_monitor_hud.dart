@@ -121,7 +121,7 @@ class _HudPanel extends StatelessWidget {
               const Text('FPS ', style: ts),
               Text('$fps',
                   style: ts.copyWith(
-                      color: _fpsColor(), fontWeight: FontWeight.bold)),
+                      color: _fpsColor(), fontWeight: FontWeight.bold,),),
             ],
           ),
           Text('API  ${summary.avgApiMs}ms avg', style: ts),

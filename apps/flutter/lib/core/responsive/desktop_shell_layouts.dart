@@ -27,7 +27,7 @@ class MobileShell extends StatelessWidget {
                   icon: Icon(d.icon),
                   selectedIcon: Icon(d.selectedIcon),
                   label: d.label,
-                ))
+                ),)
             .toList(),
       ),
     );
@@ -65,7 +65,7 @@ class TabletShell extends StatelessWidget {
                       icon: Icon(d.icon),
                       selectedIcon: Icon(d.selectedIcon),
                       label: Text(d.label),
-                    ))
+                    ),)
                 .toList(),
           ),
           const VerticalDivider(width: 1, thickness: 1),
@@ -118,7 +118,7 @@ class DesktopShell extends StatelessWidget {
                               icon: Icon(d.icon),
                               selectedIcon: Icon(d.selectedIcon),
                               label: Text(d.label),
-                            ))
+                            ),)
                         .toList(),
                   ),
                 ),

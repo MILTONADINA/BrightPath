@@ -80,7 +80,7 @@ void main() {
 
     testWidgets('shows already-marked panel for marked selected class',
         (tester) async {
-      final marked = const AttendanceClassItem(
+      const marked = AttendanceClassItem(
         id: 'c2',
         name: 'Grade 6B',
         subject: 'English',

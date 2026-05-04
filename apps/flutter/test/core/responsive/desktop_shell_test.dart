@@ -14,16 +14,6 @@ import 'package:brightpath/core/responsive/responsive_builder.dart';
 // Test helpers
 // ---------------------------------------------------------------------------
 
-/// Wraps [widget] in a MaterialApp + MediaQuery with a forced [width].
-Widget _wrap(Widget widget, {double width = 400}) {
-  return MaterialApp(
-    home: MediaQuery(
-      data: MediaQueryData(size: Size(width, 800)),
-      child: widget,
-    ),
-  );
-}
-
 /// Provides a GoRouter that routes everything to [child].
 GoRouter _router({required Widget child}) => GoRouter(
       routes: [
@@ -103,7 +93,7 @@ void main() {
       await tester.pumpWidget(_shellWrap(
         const Text('content'),
         width: 400,
-      ));
+      ),);
       await tester.pumpAndSettle();
 
       expect(find.byType(NavigationBar), findsOneWidget);

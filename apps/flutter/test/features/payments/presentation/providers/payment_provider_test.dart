@@ -79,7 +79,7 @@ void main() {
         MpesaFlowStatus.waitingForCallback,
         MpesaFlowStatus.completed,
         MpesaFlowStatus.failed,
-      ]));
+      ]),);
     });
 
     test('status count matches defined values', () {
@@ -120,7 +120,7 @@ void main() {
   });
 
   group('Payment model helpers used by provider', () {
-    Invoice _makeInvoice({double balance = 5000.0, String status = 'pending'}) =>
+    Invoice makeInvoice({double balance = 5000.0, String status = 'pending'}) =>
         Invoice(
           id: 'inv-test',
           invoiceNumber: 'INV-001',
@@ -133,17 +133,17 @@ void main() {
         );
 
     test('Invoice with balance > 0 is payable', () {
-      final inv = _makeInvoice(balance: 5000.0);
+      final inv = makeInvoice(balance: 5000.0);
       expect(inv.balance > 0, isTrue);
     });
 
     test('Invoice with zero balance is not payable', () {
-      final inv = _makeInvoice(balance: 0.0);
+      final inv = makeInvoice(balance: 0.0);
       expect(inv.balance > 0, isFalse);
     });
 
     test('overdue invoice status is correctly typed', () {
-      final inv = _makeInvoice(status: 'overdue');
+      final inv = makeInvoice(status: 'overdue');
       expect(inv.status == 'overdue', isTrue);
     });
 

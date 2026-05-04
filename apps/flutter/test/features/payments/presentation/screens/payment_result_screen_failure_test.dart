@@ -10,7 +10,7 @@ void main() {
         invoice: makeInvoice(),
         success: false,
         error: 'Insufficient funds',
-      ));
+      ),);
       // 'Payment Failed' appears in both AppBar title and the headline text
       expect(find.text('Payment Failed'), findsWidgets);
     });
@@ -19,7 +19,7 @@ void main() {
       await tester.pumpWidget(buildScreen(
         invoice: makeInvoice(),
         success: false,
-      ));
+      ),);
       expect(find.text('Payment Failed'), findsWidgets);
     });
 
@@ -27,7 +27,7 @@ void main() {
       await tester.pumpWidget(buildScreen(
         invoice: makeInvoice(),
         success: false,
-      ));
+      ),);
       expect(find.byIcon(Icons.cancel), findsOneWidget);
     });
 
@@ -36,7 +36,7 @@ void main() {
         invoice: makeInvoice(),
         success: false,
         error: 'Insufficient funds in M-Pesa wallet',
-      ));
+      ),);
       expect(
         find.text('Insufficient funds in M-Pesa wallet'),
         findsOneWidget,
@@ -48,7 +48,7 @@ void main() {
         invoice: makeInvoice(),
         success: false,
         error: null,
-      ));
+      ),);
       expect(
         find.text('The payment could not be completed. Please try again.'),
         findsOneWidget,
@@ -59,7 +59,7 @@ void main() {
       await tester.pumpWidget(buildScreen(
         invoice: makeInvoice(),
         success: false,
-      ));
+      ),);
       expect(find.text('Try Again'), findsOneWidget);
     });
 
@@ -67,7 +67,7 @@ void main() {
       await tester.pumpWidget(buildScreen(
         invoice: makeInvoice(),
         success: false,
-      ));
+      ),);
       expect(find.text('Back to Home'), findsOneWidget);
     });
 
@@ -76,7 +76,7 @@ void main() {
       await tester.pumpWidget(buildScreen(
         invoice: makeInvoice(),
         success: false,
-      ));
+      ),);
       expect(find.byType(BackButton), findsNothing);
     });
   });

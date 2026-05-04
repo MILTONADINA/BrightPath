@@ -97,7 +97,7 @@ void main() {
           authProvider.overrideWith(() => FakeAuthNotifier()),
         ],
         child: MaterialApp.router(routerConfig: router),
-      ));
+      ),);
       await tester.pump(); // one frame — still loading
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -113,7 +113,7 @@ void main() {
     testWidgets('shows error state with retry button', (tester) async {
       await tester.pumpWidget(_buildScreen(
         gradesValue: AsyncValue.error(Exception('fail'), StackTrace.empty),
-      ));
+      ),);
       await tester.pumpAndSettle();
 
       expect(find.text('Failed to load grades'), findsOneWidget);
@@ -128,7 +128,7 @@ void main() {
 
       await tester.pumpWidget(_buildScreen(
         gradesValue: AsyncData(grades),
-      ));
+      ),);
       await tester.pumpAndSettle();
 
       expect(find.text('Mathematics'), findsOneWidget);

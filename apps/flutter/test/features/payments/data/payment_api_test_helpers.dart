@@ -58,5 +58,5 @@ Map<String, dynamic> invoiceJson({
       'status': status,
       'currency': 'KES',
       'due_date': '2025-06-30T00:00:00.000Z',
-      'invoice_items': [],
+      'invoice_items': <Map<String, dynamic>>[],
     };

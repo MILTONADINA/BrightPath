@@ -4,9 +4,9 @@ import 'package:brightpath/features/messaging/widgets/conversation_tile.dart';
 import 'package:brightpath/features/messaging/models/message_models.dart';
 
 void main() {
-  final _now = DateTime.now();
+  final now = DateTime.now();
 
-  Conversation _makeConversation({
+  Conversation makeConversation({
     String id = 'conv-1',
     String? title,
     int unreadCount = 0,
@@ -19,20 +19,20 @@ void main() {
       unreadCount: unreadCount,
       participants: participants,
       lastMessage: lastMessage,
-      lastMessageAt: lastMessage != null ? _now : null,
-      createdAt: _now,
+      lastMessageAt: lastMessage != null ? now : null,
+      createdAt: now,
     );
   }
 
-  Message _makeMessage(String content) => Message(
+  Message makeMessage(String content) => Message(
         id: 'm1',
         conversationId: 'conv-1',
         sender: const MessageSender(id: 'u1', displayName: 'Alice'),
         content: content,
-        createdAt: _now,
+        createdAt: now,
       );
 
-  Widget _buildWidget(
+  Widget buildWidget(
     Conversation conv, {
     String currentUserId = 'u2',
     bool isSelected = false,
@@ -51,13 +51,13 @@ void main() {
   }
 
   testWidgets('ConversationTile renders', (tester) async {
-    await tester.pumpWidget(_buildWidget(_makeConversation(title: 'Team Chat')));
+    await tester.pumpWidget(buildWidget(makeConversation(title: 'Team Chat')));
     expect(find.byType(ConversationTile), findsOneWidget);
   });
 
   testWidgets('shows conversation title when set', (tester) async {
     await tester.pumpWidget(
-        _buildWidget(_makeConversation(title: 'Parent Group')));
+        buildWidget(makeConversation(title: 'Parent Group')),);
     expect(find.text('Parent Group'), findsOneWidget);
   });
 
@@ -65,45 +65,45 @@ void main() {
       (tester) async {
     final participants = [
       ConversationParticipant(
-          userId: 'u1', displayName: 'Alice Mwangi', joinedAt: _now),
+          userId: 'u1', displayName: 'Alice Mwangi', joinedAt: now,),
       ConversationParticipant(
-          userId: 'u2', displayName: 'Bob Teacher', joinedAt: _now),
+          userId: 'u2', displayName: 'Bob Teacher', joinedAt: now,),
     ];
-    final conv = _makeConversation(participants: participants);
-    await tester.pumpWidget(_buildWidget(conv, currentUserId: 'u2'));
+    final conv = makeConversation(participants: participants);
+    await tester.pumpWidget(buildWidget(conv, currentUserId: 'u2'));
     expect(find.text('Alice Mwangi'), findsOneWidget);
   });
 
   testWidgets('shows last message content when present', (tester) async {
-    final conv = _makeConversation(lastMessage: _makeMessage('Hello there!'));
-    await tester.pumpWidget(_buildWidget(conv));
+    final conv = makeConversation(lastMessage: makeMessage('Hello there!'));
+    await tester.pumpWidget(buildWidget(conv));
     expect(find.text('Hello there!'), findsOneWidget);
   });
 
   testWidgets('shows "No messages yet" when no last message', (tester) async {
-    await tester.pumpWidget(_buildWidget(_makeConversation(title: 'New Chat')));
+    await tester.pumpWidget(buildWidget(makeConversation(title: 'New Chat')));
     expect(find.text('No messages yet'), findsOneWidget);
   });
 
   testWidgets('shows unread badge when unreadCount > 0', (tester) async {
-    final conv = _makeConversation(
-        title: 'Chat', unreadCount: 3, lastMessage: _makeMessage('Hi'));
-    await tester.pumpWidget(_buildWidget(conv));
+    final conv = makeConversation(
+        title: 'Chat', unreadCount: 3, lastMessage: makeMessage('Hi'),);
+    await tester.pumpWidget(buildWidget(conv));
     expect(find.text('3'), findsOneWidget);
   });
 
   testWidgets('does not show unread badge when unreadCount is 0',
       (tester) async {
-    final conv = _makeConversation(
-        title: 'Chat', unreadCount: 0, lastMessage: _makeMessage('Hi'));
-    await tester.pumpWidget(_buildWidget(conv));
+    final conv = makeConversation(
+        title: 'Chat', unreadCount: 0, lastMessage: makeMessage('Hi'),);
+    await tester.pumpWidget(buildWidget(conv));
     expect(find.text('0'), findsNothing);
   });
 
   testWidgets('calls onTap when tapped', (tester) async {
     bool tapped = false;
-    final conv = _makeConversation(title: 'Chat');
-    await tester.pumpWidget(_buildWidget(conv, onTap: () => tapped = true));
+    final conv = makeConversation(title: 'Chat');
+    await tester.pumpWidget(buildWidget(conv, onTap: () => tapped = true));
     await tester.tap(find.byType(ListTile));
     await tester.pump();
     expect(tapped, isTrue);
@@ -111,7 +111,7 @@ void main() {
 
   testWidgets('shows CircleAvatar with initials', (tester) async {
     await tester.pumpWidget(
-        _buildWidget(_makeConversation(title: 'Parent Meeting')));
+        buildWidget(makeConversation(title: 'Parent Meeting')),);
     expect(find.byType(CircleAvatar), findsOneWidget);
     // Title "Parent Meeting" → initials "PM"
     expect(find.text('PM'), findsOneWidget);

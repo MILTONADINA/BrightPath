@@ -22,17 +22,17 @@ void main() {
       // Verify the static method exists with the expected signature.
       // This will throw at runtime due to Firebase not being initialized,
       // but it at least confirms the API surface.
-      final fn = PushNotificationService.initialize;
+      const fn = PushNotificationService.initialize;
       expect(fn, isNotNull);
     });
 
     test('class exposes registerToken as a static Future method', () {
-      final fn = PushNotificationService.registerToken;
+      const fn = PushNotificationService.registerToken;
       expect(fn, isNotNull);
     });
 
     test('class exposes showLocalNotification as a static Future method', () {
-      final fn = PushNotificationService.showLocalNotification;
+      const fn = PushNotificationService.showLocalNotification;
       expect(fn, isNotNull);
     });
   });

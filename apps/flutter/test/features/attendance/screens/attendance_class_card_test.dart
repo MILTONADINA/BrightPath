@@ -54,7 +54,7 @@ void main() {
         subject: 'Science',
         students: 25,
         time: '10:00 AM',
-      )));
+      ),),);
       expect(find.textContaining('Science'), findsOneWidget);
       expect(find.textContaining('25 students'), findsOneWidget);
       expect(find.textContaining('10:00 AM'), findsOneWidget);
@@ -90,7 +90,7 @@ void main() {
       await tester.pumpWidget(_buildCard(
         _makeClass(marked: false),
         onTap: () => tapped = true,
-      ));
+      ),);
       await tester.tap(find.byType(InkWell));
       await tester.pump();
       expect(tapped, isTrue);
@@ -142,7 +142,7 @@ void main() {
     testWidgets('shows date header when provided', (tester) async {
       await tester.pumpWidget(buildList(
         dateHeader: const Text('Today — Apr 15, 2026'),
-      ));
+      ),);
       expect(find.text('Today — Apr 15, 2026'), findsOneWidget);
     });
 

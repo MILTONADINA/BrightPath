@@ -34,7 +34,7 @@ class GradeSelectors extends StatelessWidget {
             loading: () => const LinearProgressIndicator(),
             error: (_, __) => const Text('Failed to load classes'),
             data: (classes) => DropdownButtonFormField<String>(
-              value: selectedClassId,
+              initialValue: selectedClassId,
               decoration: const InputDecoration(
                 labelText: 'Select Class',
                 isDense: true,
@@ -59,7 +59,7 @@ class GradeSelectors extends StatelessWidget {
             const LinearProgressIndicator()
           else if (gradeState.assessments.isNotEmpty)
             DropdownButtonFormField<String>(
-              value: gradeState.selectedAssessmentId,
+              initialValue: gradeState.selectedAssessmentId,
               decoration: const InputDecoration(
                 labelText: 'Select Assessment',
                 isDense: true,
@@ -71,7 +71,7 @@ class GradeSelectors extends StatelessWidget {
                 return DropdownMenuItem(
                   value: a.id,
                   child: Text(
-                      '${a.name} (${subject}max: ${a.maxMarks.toInt()})'),
+                      '${a.name} (${subject}max: ${a.maxMarks.toInt()})',),
                 );
               }).toList(),
               onChanged: (id) {

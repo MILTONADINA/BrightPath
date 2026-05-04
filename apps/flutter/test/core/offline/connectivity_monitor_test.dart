@@ -32,7 +32,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           connectivityProvider.overrideWith(
-            (ref) => Stream<bool>.empty(),
+            (ref) => const Stream<bool>.empty(),
           ),
         ],
       );

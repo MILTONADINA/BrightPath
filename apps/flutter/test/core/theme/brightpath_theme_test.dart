@@ -63,13 +63,13 @@ void main() {
 
     test('ElevatedButton minimum height is 48', () {
       final style = light.elevatedButtonTheme.style!;
-      final size = style.minimumSize?.resolve({}) as Size?;
+      final size = style.minimumSize?.resolve({});
       expect(size?.height, 48.0);
     });
 
     test('ElevatedButton minimum width is double.infinity', () {
       final style = light.elevatedButtonTheme.style!;
-      final size = style.minimumSize?.resolve({}) as Size?;
+      final size = style.minimumSize?.resolve({});
       expect(size?.width, double.infinity);
     });
   });

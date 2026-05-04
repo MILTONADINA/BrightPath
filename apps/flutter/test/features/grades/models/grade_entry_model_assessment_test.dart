@@ -78,8 +78,12 @@ void main() {
     });
 
     test('Assessment typedef resolves to AssessmentInfo', () {
-      // ignore: unnecessary_type_check
+      // The Assessment typedef must resolve to AssessmentInfo so existing
+      // call sites keep compiling. The static type-check (`is Assessment`)
+      // is intentionally redundant here — the test asserts the typedef
+      // doesn't drift to a different class without breaking the build.
       const info = AssessmentInfo(id: 'a', name: 'T', maxMarks: 100);
+      // ignore: unnecessary_type_check
       expect(info is Assessment, isTrue);
     });
   });

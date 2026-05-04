@@ -15,7 +15,7 @@ class FileUploadHttp {
     connectTimeout: const Duration(seconds: 30),
     receiveTimeout: const Duration(seconds: 30),
     sendTimeout: const Duration(seconds: 120),
-  ));
+  ),);
 
   FileUploadHttp(this.apiClient);
 
@@ -38,7 +38,7 @@ class FileUploadHttp {
       final body = response.data;
       if (body == null) {
         throw const FileUploadException(
-            'Empty response from upload-url endpoint');
+            'Empty response from upload-url endpoint',);
       }
 
       final payload = body['data'] is Map<String, dynamic>
@@ -81,7 +81,7 @@ class FileUploadHttp {
               fraction: sent / total,
               sent: sent,
               total: total,
-            ));
+            ),);
           }
         },
       );

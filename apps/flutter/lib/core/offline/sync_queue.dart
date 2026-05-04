@@ -58,7 +58,7 @@ class SyncQueueManager {
     if (_queue.length >= maxQueueSize) {
       // Remove oldest completed/failed operations to make room
       _queue.removeWhere(
-          (op) => op.status == SyncStatus.failed && op.retries >= maxRetries);
+          (op) => op.status == SyncStatus.failed && op.retries >= maxRetries,);
     }
 
     // Deduplicate: if a pending operation with the same table + entityId + type
@@ -67,7 +67,7 @@ class SyncQueueManager {
         op.table == operation.table &&
         op.entityId == operation.entityId &&
         op.type == operation.type &&
-        op.status == SyncStatus.pending);
+        op.status == SyncStatus.pending,);
 
     if (existingIndex >= 0) {
       _queue[existingIndex] = operation.copyWith(

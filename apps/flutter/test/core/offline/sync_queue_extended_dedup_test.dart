@@ -50,12 +50,12 @@ void main() {
         id: 'op-1',
         entityId: 'entity-A',
         type: SyncOperationType.update,
-      ));
+      ),);
       await manager.enqueue(makeOp(
         id: 'op-2',
         entityId: 'entity-B',
         type: SyncOperationType.update,
-      ));
+      ),);
 
       expect(manager.pendingCount, 2);
     });
@@ -65,12 +65,12 @@ void main() {
         id: 'op-1',
         entityId: 'entity-A',
         type: SyncOperationType.create,
-      ));
+      ),);
       await manager.enqueue(makeOp(
         id: 'op-2',
         entityId: 'entity-A',
         type: SyncOperationType.update,
-      ));
+      ),);
 
       expect(manager.pendingCount, 2);
     });

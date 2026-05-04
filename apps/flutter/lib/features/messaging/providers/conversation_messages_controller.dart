@@ -58,7 +58,7 @@ class ConversationMessagesController {
         messages: result.data.reversed.toList(),
         isLoading: false,
         hasMore: result.hasMore,
-      ));
+      ),);
     } catch (e) {
       _updateState(_state.copyWith(isLoading: false, error: e));
     }
@@ -79,7 +79,7 @@ class ConversationMessagesController {
         messages: [...result.data.reversed, ..._state.messages],
         isLoadingMore: false,
         hasMore: result.hasMore,
-      ));
+      ),);
     } catch (_) {
       _updateState(_state.copyWith(isLoadingMore: false));
     }
@@ -122,13 +122,13 @@ class ConversationMessagesController {
         messages: _state.messages
             .map((m) => m.clientMessageId == clientMessageId ? sent : m)
             .toList(),
-      ));
+      ),);
     } catch (e) {
       _updateState(_state.copyWith(
         messages: _state.messages
             .where((m) => m.clientMessageId != clientMessageId)
             .toList(),
-      ));
+      ),);
       rethrow;
     }
   }

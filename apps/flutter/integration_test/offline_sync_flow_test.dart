@@ -14,7 +14,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/core/api/api_client.dart';
-import 'package:brightpath/core/offline/sync_operation.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 
@@ -158,7 +157,7 @@ void runOfflineSyncFlowTests() {
           'present': false,
         },
         tenantId: 'tenant-1',
-      ));
+      ),);
 
       expect(queue.pendingCount, 1);
     });

@@ -3,6 +3,7 @@
 /// The existing auth_service_test.dart covers default state, copyWith
 /// transitions, and enum count.  This file covers additional
 /// behaviours: role manipulation, equality edge-cases, and status semantics.
+library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 

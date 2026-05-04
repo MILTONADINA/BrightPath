@@ -73,7 +73,7 @@ class PushNotificationService {
         await api.post<void>('/notifications/register-device', data: {
           'token': token,
           'platform': _platform,
-        });
+        },);
       }
     } catch (e) {
       // Silently fail — push is optional, app works without it
@@ -85,7 +85,7 @@ class PushNotificationService {
         await api.post<void>('/notifications/register-device', data: {
           'token': token,
           'platform': _platform,
-        });
+        },);
       } catch (_) {}
     });
   }

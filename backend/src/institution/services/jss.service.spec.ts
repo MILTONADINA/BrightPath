@@ -194,6 +194,13 @@ describe('JssService', () => {
         service.updateClub(userId, 'nonexistent', { name: 'X' } as any),
       ).rejects.toThrow('Club not found');
     });
+
+    it('throws ForbiddenException when profile has no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ id: userId, tenant_id: null });
+      await expect(
+        service.updateClub(userId, 'club-1', { name: 'X' } as any),
+      ).rejects.toThrow(ForbiddenException);
+    });
   });
 
   describe('deleteClub — error paths', () => {
@@ -512,6 +519,13 @@ describe('JssService', () => {
       } as any);
 
       expect(result).toEqual({ success: false, message: 'Career interests table not available' });
+    });
+
+    it('throws ForbiddenException when profile has no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ id: userId, tenant_id: null });
+      await expect(
+        service.recordCareerInterest(userId, { interest: 'Engineering' } as any),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 

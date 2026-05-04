@@ -288,6 +288,26 @@ describe('StaffService', () => {
         }),
       );
     });
+
+    it('should filter by organizationId and employmentType when supplied', async () => {
+      mockPrismaService.staff.findMany.mockResolvedValue([]);
+      mockPrismaService.staff.count.mockResolvedValue(0);
+
+      await service.findAll({
+        tenantId: 'tenant-1',
+        organizationId: 'org-9',
+        employmentType: 'permanent',
+      });
+
+      expect(mockPrismaService.staff.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            organization_id: 'org-9',
+            employee_type: 'permanent',
+          }),
+        }),
+      );
+    });
   });
 
   describe('findOne', () => {

@@ -105,6 +105,36 @@ describe('IntegrationsService', () => {
       const svc = module.get<IntegrationsService>(IntegrationsService);
       expect(svc).toBeDefined();
     });
+
+    it('should use the supplied key verbatim when length is exactly 32', async () => {
+      // Exactly 32 ASCII chars exercises the truthy branch of the
+      // `key.length === 32 ? key : crypto.createHash(...)` cond-expr.
+      const exact32 = 'abcdefghijklmnopqrstuvwxyz012345';
+      expect(exact32).toHaveLength(32);
+
+      const module = await Test.createTestingModule({
+        providers: [
+          IntegrationsService,
+          IntegrationsCredentialsService,
+          IntegrationsTestService,
+          { provide: PrismaService, useValue: mockPrismaService },
+          {
+            provide: ConfigService,
+            useValue: {
+              get: jest.fn((key: string) =>
+                key === 'ENCRYPTION_KEY' ? exact32 : null,
+              ),
+            },
+          },
+          { provide: HttpService, useValue: mockHttpService },
+        ],
+      }).compile();
+
+      const credSvc = module.get<IntegrationsCredentialsService>(
+        IntegrationsCredentialsService,
+      );
+      expect(credSvc.encryptionKey).toBe(exact32);
+    });
   });
 
   // ===========================================================================
@@ -198,6 +228,19 @@ describe('IntegrationsService', () => {
 
       const result = await service.getCredentials('t1', 'sms', 'at');
 
+      expect(result).toBeNull();
+    });
+
+    it('should return null when stored ciphertext has an empty IV segment', async () => {
+      // Leading colon → split(':')[0] === '' → ivHex falsy → BadRequestException
+      // bubbles up and is swallowed by getCredentials's catch, returning null.
+      (mockPrismaService as any).integration_settings = {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ config_encrypted: ':deadbeef' }),
+      };
+
+      const result = await service.getCredentials('t1', 'sms', 'at');
       expect(result).toBeNull();
     });
   });

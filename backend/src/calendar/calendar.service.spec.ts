@@ -356,6 +356,42 @@ describe('CalendarService', () => {
       ).rejects.toThrow('Failed to update calendar event');
     });
 
+    it('should update type, startDate and endDate when supplied', async () => {
+      const newStart = new Date('2026-09-01T08:00:00');
+      const newEnd = new Date('2026-09-01T10:00:00');
+      mockPrismaService.calendar_events.update.mockResolvedValue({
+        id: 'ev-1',
+        tenant_id: 'tenant-1',
+        title: 'unchanged',
+        description: null,
+        start_date: newStart,
+        end_date: newEnd,
+        event_type: 'exam',
+        location: null,
+        is_recurring: false,
+        recurrence_pattern: null,
+        created_by: null,
+        meeting_url: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+
+      await service.updateEvent('ev-1', 'tenant-1', {
+        type: 'exam',
+        startDate: newStart,
+        endDate: newEnd,
+      });
+
+      expect(mockPrismaService.calendar_events.update).toHaveBeenCalledWith({
+        where: { id: 'ev-1', tenant_id: 'tenant-1' },
+        data: expect.objectContaining({
+          event_type: 'exam',
+          start_date: newStart,
+          end_date: newEnd,
+        }),
+      });
+    });
+
     it('should update recurrence pattern and set is_recurring', async () => {
       const mockRow = {
         id: 'ev-1',

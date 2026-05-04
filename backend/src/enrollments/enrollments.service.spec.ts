@@ -99,6 +99,18 @@ describe('EnrollmentsService', () => {
         }),
       );
     });
+
+    it('should apply academicYearId filter when provided', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+
+      await service.findAll('tenant-1', { academicYearId: 'ay-7' });
+
+      expect(mockPrismaService.student_enrollments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1', academic_year_id: 'ay-7' },
+        }),
+      );
+    });
   });
 
   describe('findOne', () => {
@@ -712,6 +724,52 @@ describe('EnrollmentsService', () => {
         }),
       );
       expect(result).toHaveLength(1);
+    });
+  });
+
+  // EnrollmentsService always forwards `status` to the underlying query
+  // service, so the default-arg branches on findByClass/findByClassDetailed/
+  // checkExisting are only exercised when those methods are called directly.
+  describe('EnrollmentsQueryService default-arg branches', () => {
+    let querySvc: EnrollmentsQueryService;
+    beforeEach(async () => {
+      const m = await Test.createTestingModule({
+        providers: [
+          EnrollmentsQueryService,
+          { provide: PrismaService, useValue: mockPrismaService },
+        ],
+      }).compile();
+      querySvc = m.get<EnrollmentsQueryService>(EnrollmentsQueryService);
+    });
+
+    it('findByClass uses default status="enrolled" when omitted', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+      await querySvc.findByClass('tenant-1', 'cs-1');
+      expect(mockPrismaService.student_enrollments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ status: 'enrolled' }),
+        }),
+      );
+    });
+
+    it('findByClassDetailed uses default status="enrolled" when omitted', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+      await querySvc.findByClassDetailed('tenant-1', 'cs-1');
+      expect(mockPrismaService.student_enrollments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ status: 'enrolled' }),
+        }),
+      );
+    });
+
+    it('checkExisting uses default status="enrolled" when omitted', async () => {
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue(null);
+      await querySvc.checkExisting('tenant-1', 's-1', 'cs-1', 'ay-1');
+      expect(mockPrismaService.student_enrollments.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ status: 'enrolled' }),
+        }),
+      );
     });
   });
 

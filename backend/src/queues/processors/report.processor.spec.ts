@@ -490,6 +490,22 @@ describe('ReportProcessor', () => {
   // Coverage: single report local fallback with mkdirSync (line 117)
   // ==========================================================================
   describe('single report local fallback - directory creation (line 117)', () => {
+    // Removing uploads/reports before the test ensures the
+    // `if (!fs.existsSync(uploadsDir))` branch enters its truthy arm.
+    // Earlier tests `jest.doMock('fs', …)` so existsSync is hard-coded to
+    // true, meaning the `if (!fs.existsSync(uploadsDir))` branch never
+    // entered its truthy arm. Stub fs so existsSync returns false here.
+    let mkdirSyncMock: jest.Mock;
+    beforeEach(() => {
+      jest.resetModules();
+      mkdirSyncMock = jest.fn();
+      jest.doMock('fs', () => ({
+        existsSync: jest.fn().mockReturnValue(false),
+        mkdirSync: mkdirSyncMock,
+        writeFileSync: jest.fn(),
+      }));
+    });
+
     it('should create uploads directory when it does not exist', async () => {
       // Force supabase to null for local fallback
       (processor as any).supabase = null;
@@ -509,6 +525,11 @@ describe('ReportProcessor', () => {
       const result = await processor.process(job);
       expect(result).toHaveProperty('pdfUrl');
       expect((result as any).pdfUrl).toContain('/api/reports/download/');
+
+      expect(mkdirSyncMock).toHaveBeenCalledWith(
+        expect.stringMatching(/uploads[\\/]reports$/),
+        { recursive: true },
+      );
     });
   });
 
@@ -516,6 +537,20 @@ describe('ReportProcessor', () => {
   // Coverage: bulk report local fallback with mkdirSync (line 177)
   // ==========================================================================
   describe('bulk reports local fallback - directory creation (line 177)', () => {
+    // Earlier tests `jest.doMock('fs', …)` so existsSync is hard-coded to
+    // true, meaning the `if (!fs.existsSync(uploadsDir))` branch never
+    // entered its truthy arm. Stub fs so existsSync returns false here.
+    let mkdirSyncMock: jest.Mock;
+    beforeEach(() => {
+      jest.resetModules();
+      mkdirSyncMock = jest.fn();
+      jest.doMock('fs', () => ({
+        existsSync: jest.fn().mockReturnValue(false),
+        mkdirSync: mkdirSyncMock,
+        writeFileSync: jest.fn(),
+      }));
+    });
+
     it('should create uploads directory for bulk reports when it does not exist', async () => {
       (processor as any).supabase = null;
 
@@ -535,6 +570,11 @@ describe('ReportProcessor', () => {
       expect(result.count).toBe(2);
       expect(result.urls).toHaveLength(2);
       result.urls.forEach((url: string) => expect(url).toContain('/api/reports/download/'));
+
+      expect(mkdirSyncMock).toHaveBeenCalledWith(
+        expect.stringMatching(/uploads[\\/]reports$/),
+        { recursive: true },
+      );
     });
   });
 

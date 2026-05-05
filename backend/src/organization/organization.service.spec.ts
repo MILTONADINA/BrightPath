@@ -201,6 +201,41 @@ describe('OrganizationService', () => {
     });
   });
 
+  // The facade always forwards an explicit `persona` to the inner service,
+  // so the inner service's persona='school_admin' default is unreachable
+  // through the public API. Resolve the inner service to trigger it.
+  describe('OrganizationOnboardingService default persona arg', () => {
+    let onboardingSvc: OrganizationOnboardingService;
+    beforeEach(() => {
+      onboardingSvc = (service as any).onboardingService as OrganizationOnboardingService;
+    });
+
+    it('getUserOnboardingState defaults persona to school_admin', async () => {
+      mockPrismaService.onboarding_state.findFirst.mockResolvedValue({ id: 'st-1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1', onboarding_complete: false });
+      await onboardingSvc.getUserOnboardingState('user-1');
+      expect(mockPrismaService.onboarding_state.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expect.objectContaining({ persona: 'school_admin' }) }),
+      );
+    });
+
+    it('getOrCreateOnboardingState defaults persona to school_admin', async () => {
+      mockPrismaService.onboarding_state.findFirst.mockResolvedValue({ id: 'st-1' });
+      await onboardingSvc.getOrCreateOnboardingState('user-1', 't-1');
+      expect(mockPrismaService.onboarding_state.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expect.objectContaining({ persona: 'school_admin' }) }),
+      );
+    });
+
+    it('completeOnboarding defaults persona to school_admin', async () => {
+      mockPrismaService.onboarding_state.findFirst.mockResolvedValue(null);
+      await expect(onboardingSvc.completeOnboarding('user-1')).rejects.toThrow(NotFoundException);
+      expect(mockPrismaService.onboarding_state.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expect.objectContaining({ persona: 'school_admin' }) }),
+      );
+    });
+  });
+
   describe('completeOnboarding', () => {
     it('should throw NotFoundException when onboarding state not found', async () => {
       mockPrismaService.onboarding_state.findFirst.mockResolvedValue(null);

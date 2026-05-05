@@ -10,12 +10,12 @@
 
 | Surface | Lines | Statements | Functions | Branches | Gate | Status |
 |---|---|---|---|---|---|---|
-| **Backend** (NestJS) | **99.89–99.96%** | **99.86–99.87%** | **99.78–99.97%** | **81.98%** | 99/99/99/80 | ✅ passing (last run dipped lines/funcs due to a Windows file-lock glitch on `medical-records.controller.spec.ts`; re-run alone confirms 18/18 green) |
+| **Backend** (NestJS) | **99.98%** | **99.98%** | **100%** | **82.37%** | 99/99/99/80 | ✅ passing (Phase D branch sweep moved 81.95% → 82.37% in 14 commits on 2026-05-04 PM) |
 | **Flutter** (native app) | **57.17%** | — | — | — | floor 57% | ✅ passing |
 | **Portal** (React/Vite) | TBD | TBD | TBD | TBD | 90/90/90/80 | 🔄 measuring |
 | **Marketing** (Next.js) | n/a (TS-only checks) | — | — | — | tsc clean | ✅ passing |
 
-**Tests:** Backend 8855+ (added 17 new branch tests on 2026-05-04 PM session), Flutter 1086, Portal ~22k (advisory), Marketing tsc-only.
+**Tests:** Backend 8900+ (added ~50 new branch/coverage tests on 2026-05-04 PM session), Flutter 1086, Portal ~22k (advisory), Marketing tsc-only.
 
 ### Reproducing the numbers
 
@@ -72,7 +72,7 @@ cd apps/flutter && flutter analyze       # 0 issues
 | Q-2 | high | GitHub Actions budget exhausted. CI not running on PRs. | Blocked on payment |
 | Q-3 | medium | `profiles.school_id` and `user_invitations_v2.school_id` have the same naming bug as the now-fixed `user_roles.school_id` — they FK to `organizations(id)` despite the column name. **This rename is an API-contract breaking change** because Portal and Flutter clients consume `school_id` from `/users/me/profile`, `/parents/profile`, and the onboarding endpoints. Requires expand-contract (add new field, dual-write, migrate clients, drop old field). Not a single-deploy rename like `user_roles` was. | Deferred — needs expand-contract plan |
 | Q-4 | low | Jest's `json-summary` reporter silently drops ~234 files in this project. Worked around by `scripts/rebuild-coverage-summary.js` running post-test. Threshold gate is correct. | Workaround in place |
-| Q-5 | low | Backend branch coverage at 81.95% (gate 80%). Most uncovered branches are TS decorator-emit metadata in NestJS controllers (param decorators, `@Roles(...)` arrays). Unreachable through normal tests; documented. | Accepted ceiling |
+| Q-5 | low | Backend branch coverage at 82.37% (gate 80%). The remaining 17.63% are overwhelmingly TS decorator-emit metadata in NestJS controllers (every `@Param`, `@Body`, `@Req`, `@Query`, `@Roles` decorator emits a 2-arm conditional that's structurally unreachable through tests). 14 commits on 2026-05-04 PM (Phase D pass) systematically closed every reachable branch in service-layer code that wasn't a defensive `?? fallback` for impossible states. The remaining service-layer gaps are dead defensive code (e.g. `if (firstKey !== undefined)` after a Map.set). | Accepted ceiling |
 | Q-6 | low | Portal vitest coverage takes ~30+ min on Windows (Vitest 4 with `pool: 'forks'`, `maxForks: 2`). CI uses 16-shard to compensate. The 2026-05-04 local run produced 2,233 .tmp coverage shards but the merge phase didn't finalize a coverage-final.json — likely vitest crashed during aggregation. CI is the source of truth for portal coverage. | Tooling artifact — use CI |
 | Q-7 | medium | Local Flutter env is unreliable on this Windows machine. On 2026-05-04 PM not just `flutter test` but even `flutter --version` hangs indefinitely waiting on `bin/cache/lockfile`/`flutter.bat.lock`. `dart --version` returns immediately, so the Dart SDK itself is fine — the Flutter wrapper or pub_semver upgrade check is the stuck path. **Recovery checklist (in order):** 1) kill all `dart`/`dartvm`/`flutter_tester` processes via `Get-Process \| Where-Object {$_.ProcessName -match "^(dart\|flutter_tester\|dartvm\|dartaotruntime)$"} \| Stop-Process -Force`; 2) delete `C:\tools\flutter\bin\cache\lockfile` and `flutter.bat.lock` (they are 0-byte mutex files, safe to remove when no flutter process is running); 3) if still hung, `flutter pub cache clean` and `dart pub cache repair`; 4) last resort: re-extract Flutter SDK. CI is unaffected — this is a Windows local-tooling issue only. | Local-env recurring; CI unaffected |
 | Q-8 | medium | `attendance_save_service` was refactored to inject deps via typedefs + `withDeps` constructor. Its 14-test spec was committed unverified (commit 383fcc43) due to Q-7. Validate on next CI run. | Awaiting validation |

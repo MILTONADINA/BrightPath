@@ -1716,6 +1716,10 @@ model departments {
   id                     String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id              String                   @db.Uuid
   school_id              String?                  @db.Uuid
+  // Expand-contract column added 20260504170000 — FK to organizations.id
+  // (departments.school_id never had a Prisma relation declared but
+  // the live SQL column logically points at organizations).
+  organization_id        String?                  @db.Uuid
   name                   String
   code                   String?
   description            String?
@@ -1731,6 +1735,7 @@ model departments {
 
   @@unique([tenant_id, name])
   @@index([created_at(sort: Desc)], map: "idx_departments_created_at")
+  @@index([organization_id], map: "idx_departments_organization")
   @@index([tenant_id], map: "idx_departments_tenant")
   @@schema("public")
 }
@@ -3603,6 +3608,11 @@ model profiles {
   id                            String                          @id @db.Uuid
   tenant_id                     String?                         @db.Uuid
   school_id                     String?                         @db.Uuid
+  // organization_id is the canonical column going forward — same FK as
+  // school_id (organizations.id). Added as part of the expand-contract
+  // for school_id → organization_id (see migration 20260504170000).
+  // school_id stays in place for the API-compat transition window.
+  organization_id               String?                         @db.Uuid
   full_name                     String?                         @db.VarChar(255)
   email                         String?                         @db.VarChar(255)
   phone                         String?                         @db.VarChar(20)
@@ -3636,6 +3646,7 @@ model profiles {
   @@index([created_at(sort: Desc)], map: "idx_profiles_created_at")
   @@index([email], map: "idx_profiles_email")
   @@index([school_id], map: "idx_profiles_school")
+  @@index([organization_id], map: "idx_profiles_organization")
   @@index([tenant_id], map: "idx_profiles_tenant")
   @@schema("public")
 }
@@ -5433,6 +5444,8 @@ model user_invitations_v2 {
   id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id        String         @db.Uuid
   school_id        String?        @db.Uuid
+  // Expand-contract column added 20260504170000 — same FK as school_id.
+  organization_id  String?        @db.Uuid
   invited_by       String         @db.Uuid
   username         String         @db.VarChar(100)
   display_name     String         @db.VarChar(255)
@@ -5458,6 +5471,7 @@ model user_invitations_v2 {
   @@index([tenant_id, email], map: "idx_user_invitations_v2_email")
   @@index([invited_by], map: "idx_user_invitations_v2_invited_by_fk")
   @@index([school_id], map: "idx_user_invitations_v2_school_id_fk")
+  @@index([organization_id], map: "idx_user_invitations_v2_organization_id_fk")
   @@index([tenant_id, status], map: "idx_user_invitations_v2_status")
   @@schema("public")
 }

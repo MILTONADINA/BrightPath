@@ -11,11 +11,11 @@
 | Surface | Lines | Statements | Functions | Branches | Gate | Status |
 |---|---|---|---|---|---|---|
 | **Backend** (NestJS) | **99.98%** | **99.98%** | **100%** | **82.37%** | 99/99/99/80 | ✅ passing (Phase D branch sweep moved 81.95% → 82.37% in 14 commits on 2026-05-04 PM) |
-| **Flutter** (native app) | **57.17%** | — | — | — | floor 57% | ✅ passing |
+| **Flutter** (native app) | **58.43%** | — | — | — | floor 58% | ✅ passing (was 57.17%; +49 unit tests this session) |
 | **Portal** (React/Vite) | TBD | TBD | TBD | TBD | 90/90/90/80 | 🔄 measuring |
 | **Marketing** (Next.js) | n/a (TS-only checks) | — | — | — | tsc clean | ✅ passing |
 
-**Tests:** Backend 8900+ (added ~50 new branch/coverage tests on 2026-05-04 PM session), Flutter 1086, Portal ~22k (advisory), Marketing tsc-only.
+**Tests:** Backend 8986, Flutter 1135 (+49 this session), Portal ~22k (advisory), Marketing tsc-only.
 
 ### Reproducing the numbers
 

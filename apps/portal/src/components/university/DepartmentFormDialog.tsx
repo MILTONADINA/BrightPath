@@ -6,48 +6,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import AddIcon from "@mui/icons-material/Add";
 import { Box } from "@mui/material";
 import type { Department, SimpleFaculty } from "@/lib/api/university";
+import {
+  type DepartmentFormData,
+  type FormErrors,
+} from "./DepartmentFormDialog.types";
 
 const MAX_CODE_LENGTH = 10;
-const CODE_PATTERN = /^[A-Z0-9]+$/;
-
-export interface DepartmentFormData {
-  name: string;
-  code: string;
-  faculty_id: string;
-}
-
-export interface FormErrors {
-  name?: string;
-  code?: string;
-  faculty_id?: string;
-}
-
-export function validateDepartmentForm(data: DepartmentFormData): FormErrors {
-  const errors: FormErrors = {};
-
-  const trimmedName = data.name.trim();
-  const trimmedCode = data.code.trim();
-
-  if (!trimmedName) {
-    errors.name = "Department name is required";
-  } else if (trimmedName.length < 3) {
-    errors.name = "Department name must be at least 3 characters";
-  }
-
-  if (!trimmedCode) {
-    errors.code = "Code is required";
-  } else if (!CODE_PATTERN.test(trimmedCode)) {
-    errors.code = "Code must contain only uppercase letters and numbers";
-  } else if (trimmedCode.length < 2) {
-    errors.code = "Code must be at least 2 characters";
-  }
-
-  if (!data.faculty_id) {
-    errors.faculty_id = "Please select a faculty";
-  }
-
-  return errors;
-}
 
 interface DepartmentFormDialogProps {
   isDialogOpen: boolean;

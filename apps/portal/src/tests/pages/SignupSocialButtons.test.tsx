@@ -25,7 +25,8 @@ vi.mock('@/lib/constants/countryMappings', () => ({
   },
 }));
 
-import { SignupSocialButtons, SCHOOL_LEVELS, COUNTRIES } from '@/pages/SignupSocialButtons';
+import { SignupSocialButtons } from '@/pages/SignupSocialButtons';
+import { SCHOOL_LEVELS, COUNTRIES } from '@/pages/SignupSocialButtons.constants';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(

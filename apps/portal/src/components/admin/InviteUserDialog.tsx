@@ -10,7 +10,8 @@ import { useToast } from "@/hooks/useToast";
 import { useInvitations } from "@/hooks/useInvitations";
 import { useAuth } from "@/contexts/AuthContext";
 import { InviteSuccessView } from "./InviteSuccessView";
-import { InviteUserForm, type InviteFormData } from "./InviteUserForm";
+import { InviteUserForm } from "./InviteUserForm";
+import { type InviteFormData } from "./InviteUserForm.types";
 
 interface InviteUserDialogProps {
   open: boolean;

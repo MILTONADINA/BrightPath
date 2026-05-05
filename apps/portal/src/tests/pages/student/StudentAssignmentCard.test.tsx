@@ -17,7 +17,8 @@ vi.mock('@/components/ui/badge', () => ({
   Badge: ({ children, ...props }: any) => <span data-testid="badge" {...props}>{children}</span>
 }));
 
-import { StudentAssignmentCard, getStatusBadge, getDueDateDisplay } from '@/pages/student/StudentAssignmentCard';
+import { StudentAssignmentCard } from '@/pages/student/StudentAssignmentCard';
+import { getStatusBadge, getDueDateDisplay } from '@/pages/student/StudentAssignmentCard.helpers';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(

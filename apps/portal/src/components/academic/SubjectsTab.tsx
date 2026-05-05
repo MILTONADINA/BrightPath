@@ -22,12 +22,12 @@ import {
 } from "@/hooks/useSubjectCatalog";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Box } from "@mui/material";
+import { SubjectFormDialog } from "./SubjectFormDialog";
 import {
-    SubjectFormDialog,
-    SubjectFormData,
-    SubjectCategory,
     SUBJECT_CATEGORIES,
-} from "./SubjectFormDialog";
+    type SubjectCategory,
+    type SubjectFormData,
+} from "./SubjectFormDialog.types";
 
 export function SubjectsTab() {
     const { data: subjects, isLoading } = useSubjects();

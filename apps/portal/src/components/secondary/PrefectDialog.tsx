@@ -23,44 +23,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { PrefectBoardMember } from "@/lib/api/institution";
-
-const SCHOOL_POSITIONS = [
-  "Head Boy",
-  "Head Girl",
-  "Deputy Head Boy",
-  "Deputy Head Girl",
-  "Games Captain",
-  "Library Prefect",
-  "Dining Hall Prefect",
-  "Chapel Prefect",
-  "Entertainment Prefect",
-];
-
-const HOUSE_POSITIONS = [
-  "House Captain",
-  "House Vice-Captain",
-  "House Prefect",
-];
-
-export const HOUSES = ["Eagles", "Hawks", "Falcons", "Lions"];
-
-export interface PrefectFormData {
-  student_id: string;
-  position: string;
-  category: PrefectBoardMember["category"];
-  house_name: string;
-  responsibilities: string;
-  appointed_date: string;
-}
-
-export const EMPTY_PREFECT_FORM: PrefectFormData = {
-  student_id: "",
-  position: "",
-  category: "school",
-  house_name: "",
-  responsibilities: "",
-  appointed_date: new Date().toISOString().split("T")[0],
-};
+import {
+  SCHOOL_POSITIONS,
+  HOUSE_POSITIONS,
+  HOUSES,
+  type PrefectFormData,
+} from "./PrefectDialog.types";
 
 interface PrefectDialogProps {
   open: boolean;

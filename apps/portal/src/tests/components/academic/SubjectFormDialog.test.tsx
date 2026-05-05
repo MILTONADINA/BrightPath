@@ -48,7 +48,8 @@ vi.mock('@/components/ui/select', () => ({
   SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
 }));
 
-import { SubjectFormDialog, type SubjectFormData } from '@/components/academic/SubjectFormDialog';
+import { SubjectFormDialog } from '@/components/academic/SubjectFormDialog';
+import { type SubjectFormData } from '@/components/academic/SubjectFormDialog.types';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>

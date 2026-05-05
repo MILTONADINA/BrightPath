@@ -54,8 +54,8 @@ vi.mock('@/components/ui/dialog', () => ({
 
 vi.mock('lucide-react', () => ({ default: () => <svg /> }));
 
-import ApplicationDialog, { EMPTY_APPLICATION_FORM, COUNTRY_OPTIONS } from '@/components/secondary/ApplicationDialog';
-import type { ApplicationFormData } from '@/components/secondary/ApplicationDialog';
+import ApplicationDialog from '@/components/secondary/ApplicationDialog';
+import { EMPTY_APPLICATION_FORM, COUNTRY_OPTIONS, type ApplicationFormData } from '@/components/secondary/ApplicationDialog.types';
 
 const mockStudents = [
   { id: 's1', first_name: 'Alice', last_name: 'Kamau' },

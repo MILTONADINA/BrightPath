@@ -69,16 +69,3 @@ export function AcceptInvitationError({ error, isExpired, onNavigate }: ErrorVie
   );
 }
 
-/**
- * Resolve post-accept redirect path based on the invitation role.
- */
-export function resolveRedirectForRole(role: string | undefined): string {
-  const normalized = role?.toLowerCase();
-  if (normalized === "admin" || normalized === "school_admin" || normalized === "owner") {
-    return "/admin/dashboard";
-  }
-  if (normalized === "teacher") return "/teacher/home";
-  if (normalized === "student") return "/student/home";
-  if (normalized === "parent") return "/parent/home";
-  return "/dashboard";
-}

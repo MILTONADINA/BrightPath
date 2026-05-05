@@ -32,7 +32,8 @@ import {
   useDeleteCourseMaterial,
   useDownloadCourseMaterial,
 } from "@/hooks/useCourseMaterials";
-import { MaterialsListCard, type CourseMaterial } from "./MaterialsList";
+import { MaterialsListCard } from "./MaterialsList";
+import { type CourseMaterial } from "./MaterialsList.helpers";
 import { MaterialUploadDialog } from "./MaterialUploadDialog";
 
 interface Course {

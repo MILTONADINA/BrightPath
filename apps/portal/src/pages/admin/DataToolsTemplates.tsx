@@ -4,40 +4,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { prodConsole } from "@/lib/production-logger";
-import {
-  downloadStudentsTemplate,
-  downloadStaffTemplate,
-  downloadClassesTemplate,
-  downloadFeesTemplate
-} from "@/lib/templates/csv-templates";
 import Box from "@mui/material/Box";
-
-export const TEMPLATES = [
-  {
-    name: "Students Import",
-    type: "students",
-    description: "Bulk import student records with guardian info",
-    download: downloadStudentsTemplate,
-  },
-  {
-    name: "Staff Import",
-    type: "staff",
-    description: "Bulk import staff with roles and departments",
-    download: downloadStaffTemplate,
-  },
-  {
-    name: "Classes & Sections",
-    type: "classes",
-    description: "Import class structures and sections",
-    download: downloadClassesTemplate,
-  },
-  {
-    name: "Fee Structures",
-    type: "fees",
-    description: "Import fee profiles and structures",
-    download: downloadFeesTemplate,
-  },
-];
+import { TEMPLATES } from "./DataToolsTemplates.constants";
 
 function handleTemplateDownload(template: typeof TEMPLATES[0]) {
   try {

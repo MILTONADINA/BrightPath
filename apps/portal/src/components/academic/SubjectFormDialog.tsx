@@ -17,21 +17,11 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-
-export const SUBJECT_CATEGORIES = [
-    { value: "core", label: "Core Subject" },
-    { value: "elective", label: "Elective" },
-    { value: "co-curricular", label: "Co-curricular" },
-] as const;
-
-export type SubjectCategory = 'core' | 'elective' | 'co-curricular';
-
-export interface SubjectFormData {
-    subject_code: string;
-    name: string;
-    description: string;
-    category: SubjectCategory;
-}
+import {
+    SUBJECT_CATEGORIES,
+    type SubjectCategory,
+    type SubjectFormData,
+} from "./SubjectFormDialog.types";
 
 interface SubjectFormDialogProps {
     open: boolean;

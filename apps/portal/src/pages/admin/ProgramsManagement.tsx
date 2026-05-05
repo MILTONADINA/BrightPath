@@ -40,7 +40,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { ProgramDialog, programTypes } from "@/components/admin/ProgramDialog";
+import { ProgramDialog } from "@/components/admin/ProgramDialog";
+import { programTypes } from "@/components/admin/ProgramDialog.constants";
 import { ProgramsStatsCards } from "./ProgramsStatsCards";
 import { ProgramsTable } from "./ProgramsTable";
 

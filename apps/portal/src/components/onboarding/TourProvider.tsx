@@ -5,6 +5,7 @@
  * - Auto-starts the relevant tour when the user lands on a matching route
  * - Exposes methods: startTour, nextStep, prevStep, skipTour, completeTour, resetTours
  */
+/* eslint-disable react-refresh/only-export-components -- TourProvider component and useTour hook are intentionally co-located (provider/consumer pair). */
 import {
   createContext,
   useContext,

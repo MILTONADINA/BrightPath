@@ -64,7 +64,8 @@ vi.mock('@/components/ui/dialog', () => ({
   DialogTrigger: ({ children, asChild }: any) => <div data-testid="dialog-trigger">{children}</div>,
 }));
 
-import { DepartmentFormDialog, validateDepartmentForm } from '@/components/university/DepartmentFormDialog';
+import { DepartmentFormDialog } from '@/components/university/DepartmentFormDialog';
+import { validateDepartmentForm } from '@/components/university/DepartmentFormDialog.types';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>

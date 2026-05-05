@@ -37,10 +37,12 @@ import {
   DevicesTab,
   NetworkTab,
   SecurityTab,
+} from '@/pages/support/it/ITTabContent';
+import {
   getStatusBadge,
   getPriorityBadge,
   getCategoryIcon,
-} from '@/pages/support/it/ITTabContent';
+} from '@/pages/support/it/ITTabContent.helpers';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(

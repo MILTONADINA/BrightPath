@@ -24,7 +24,8 @@ vi.mock('date-fns', () => ({
   format: () => 'Jan 1, 2025',
 }));
 
-import { MaterialsListCard, formatFileSize, getFileIcon } from '@/pages/teacher/MaterialsList';
+import { MaterialsListCard } from '@/pages/teacher/MaterialsList';
+import { formatFileSize, getFileIcon } from '@/pages/teacher/MaterialsList.helpers';
 
 const makeMaterial = (overrides = {}) => ({
   id: 'm1',

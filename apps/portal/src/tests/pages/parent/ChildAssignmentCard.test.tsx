@@ -31,7 +31,8 @@ vi.mock('@/components/ui/badge', () => ({
   Badge: ({ children, variant, ...p }: any) => <span data-testid="badge" data-variant={variant} {...p}>{children}</span>,
 }));
 
-import { ChildAssignmentCard, getStatusInfo, getDueInfo } from '@/pages/parent/ChildAssignmentCard';
+import { ChildAssignmentCard } from '@/pages/parent/ChildAssignmentCard';
+import { getStatusInfo, getDueInfo } from '@/pages/parent/ChildAssignmentCard.helpers';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(

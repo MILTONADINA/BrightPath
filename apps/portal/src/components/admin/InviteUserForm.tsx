@@ -5,8 +5,8 @@ import { useState, useEffect } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
 import { validateUsername } from "@/lib/auth/usernameAuth";
+import { inviteSchema, type InviteFormData } from "./InviteUserForm.types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,24 +19,6 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Box } from "@mui/material";
-
-export const inviteSchema = z.object({
-  username: z
-    .string()
-    .min(4, "Username must be at least 4 characters")
-    .max(32, "Username must be at most 32 characters")
-    .regex(
-      /^[a-zA-Z0-9._-]+$/,
-      "Username can only contain letters, numbers, dots, underscores, and hyphens"
-    ),
-  display_name: z.string().min(2, "Display name is required"),
-  email: z.string().email("Valid email required").optional().or(z.literal("")),
-  phone: z.string().optional(),
-  role: z.string().min(1, "Role is required"),
-  tenant_note: z.string().optional(),
-});
-
-export type InviteFormData = z.infer<typeof inviteSchema>;
 
 interface InviteUserFormProps {
   tenantId: string | undefined;

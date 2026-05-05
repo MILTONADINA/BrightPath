@@ -51,12 +51,12 @@ vi.mock('date-fns', async (importOriginal) => {
   return { ...actual };
 });
 
+import { GradesSummary } from '@/components/parent/GradesSummary';
 import {
-  GradesSummary,
   calculateLetterGrade,
   computeSubjectPerformance,
   type SubjectPerformance,
-} from '@/components/parent/GradesSummary';
+} from '@/components/parent/GradesSummary.helpers';
 
 const makeQC = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => (

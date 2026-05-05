@@ -110,5 +110,3 @@ export function AtRiskStudentsTab({ riskScores }: AtRiskStudentsTabProps) {
     </Card>
   );
 }
-
-export { riskBadgeColors };

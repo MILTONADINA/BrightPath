@@ -60,7 +60,7 @@ describe('CreateAttendanceRecordDto', () => {
       date: futureDate.toISOString().split('T')[0],
     });
     const errors = await validate(dto);
-    const dateError = errors.find(e => e.property === 'date');
+    const dateError = errors.find((e) => e.property === 'date');
     expect(dateError).toBeDefined();
   });
 });

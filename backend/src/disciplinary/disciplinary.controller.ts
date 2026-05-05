@@ -24,10 +24,7 @@ import { DisciplinaryService } from './disciplinary.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import {
-  CreateIncidentDto,
-  UpdateIncidentDto,
-} from './dto/disciplinary.dto';
+import { CreateIncidentDto, UpdateIncidentDto } from './dto/disciplinary.dto';
 
 @ApiTags('Disciplinary')
 @ApiBearerAuth('supabase-jwt')
@@ -41,10 +38,7 @@ export class DisciplinaryController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   @ApiOperation({ summary: 'Create a behavior incident' })
   @ApiResponse({ status: 201, description: 'Incident created' })
-  createIncident(
-    @Body() data: CreateIncidentDto,
-    @Req() req: Request,
-  ) {
+  createIncident(@Body() data: CreateIncidentDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     const reportedBy = req.user?.sub ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');

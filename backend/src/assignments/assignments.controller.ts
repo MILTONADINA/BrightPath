@@ -53,9 +53,18 @@ export class AssignmentsController {
   }
 
   @Get()
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.HOD, UserRole.PRINCIPAL, UserRole.STUDENT)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.HOD,
+    UserRole.PRINCIPAL,
+    UserRole.STUDENT,
+  )
   @ApiOperation({ summary: 'List all assignments with optional filters' })
-  @ApiResponse({ status: 200, description: 'Assignments returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Assignments returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   findAll(
     @Query('courseId') courseId: string,
@@ -75,7 +84,13 @@ export class AssignmentsController {
   }
 
   @Get(':id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.HOD, UserRole.PRINCIPAL, UserRole.STUDENT)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.HOD,
+    UserRole.PRINCIPAL,
+    UserRole.STUDENT,
+  )
   @ApiOperation({ summary: 'Get a single assignment by ID' })
   @ApiResponse({ status: 200, description: 'Assignment returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -105,7 +120,10 @@ export class AssignmentsController {
   @Patch(':id/publish')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Publish an assignment' })
-  @ApiResponse({ status: 200, description: 'Assignment published successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Assignment published successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiResponse({ status: 404, description: 'Assignment not found' })

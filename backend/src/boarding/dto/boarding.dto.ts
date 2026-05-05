@@ -20,7 +20,11 @@ export class CreateDormitoryDto {
   @IsUUID()
   organization_id!: string;
 
-  @ApiProperty({ description: 'Dormitory name', example: 'Eagle Hall', maxLength: 255 })
+  @ApiProperty({
+    description: 'Dormitory name',
+    example: 'Eagle Hall',
+    maxLength: 255,
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
@@ -37,7 +41,11 @@ export class CreateDormitoryDto {
   @IsString()
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Gender restriction', example: 'male', maxLength: 20 })
+  @ApiPropertyOptional({
+    description: 'Gender restriction',
+    example: 'male',
+    maxLength: 20,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(20)
@@ -59,7 +67,10 @@ export class CreateDormitoryDto {
   @IsUUID()
   warden_id?: string;
 
-  @ApiPropertyOptional({ description: 'Assistant warden staff ID', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Assistant warden staff ID',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
   assistant_warden_id?: string;
@@ -76,7 +87,10 @@ export class CreateDormitoryDto {
   @Min(1)
   floor_count?: number;
 
-  @ApiPropertyOptional({ description: 'Whether the dormitory is active', default: true })
+  @ApiPropertyOptional({
+    description: 'Whether the dormitory is active',
+    default: true,
+  })
   @IsOptional()
   @IsBoolean()
   is_active?: boolean;
@@ -123,7 +137,10 @@ export class UpdateDormitoryDto {
   @IsUUID()
   warden_id?: string;
 
-  @ApiPropertyOptional({ description: 'Assistant warden staff ID', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Assistant warden staff ID',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
   assistant_warden_id?: string;
@@ -159,7 +176,11 @@ export class CreateRoomDto {
   @MaxLength(50)
   room_number!: string;
 
-  @ApiPropertyOptional({ description: 'Room type', example: 'single', maxLength: 50 })
+  @ApiPropertyOptional({
+    description: 'Room type',
+    example: 'single',
+    maxLength: 50,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(50)
@@ -186,18 +207,28 @@ export class CreateRoomDto {
   @IsBoolean()
   has_bathroom?: boolean;
 
-  @ApiPropertyOptional({ description: 'Is wheelchair accessible', default: false })
+  @ApiPropertyOptional({
+    description: 'Is wheelchair accessible',
+    default: false,
+  })
   @IsOptional()
   @IsBoolean()
   is_accessible?: boolean;
 
-  @ApiPropertyOptional({ description: 'Room condition', example: 'good', maxLength: 50 })
+  @ApiPropertyOptional({
+    description: 'Room condition',
+    example: 'good',
+    maxLength: 50,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(50)
   condition?: string;
 
-  @ApiPropertyOptional({ description: 'Whether the room is active', default: true })
+  @ApiPropertyOptional({
+    description: 'Whether the room is active',
+    default: true,
+  })
   @IsOptional()
   @IsBoolean()
   is_active?: boolean;
@@ -281,7 +312,10 @@ export class AllocateBedDto {
   @IsNotEmpty()
   bedNumber!: string;
 
-  @ApiProperty({ description: 'Start date of allocation', example: '2026-01-15' })
+  @ApiProperty({
+    description: 'Start date of allocation',
+    example: '2026-01-15',
+  })
   @IsDateString()
   startDate!: string;
 }
@@ -303,11 +337,17 @@ export class CreateExeatRequestDto {
   @IsUUID()
   requested_by!: string;
 
-  @ApiProperty({ description: 'Leave start date/time', example: '2026-03-25T08:00:00Z' })
+  @ApiProperty({
+    description: 'Leave start date/time',
+    example: '2026-03-25T08:00:00Z',
+  })
   @IsDateString()
   leave_start!: string;
 
-  @ApiProperty({ description: 'Leave end date/time', example: '2026-03-27T18:00:00Z' })
+  @ApiProperty({
+    description: 'Leave end date/time',
+    example: '2026-03-27T18:00:00Z',
+  })
   @IsDateString()
   leave_end!: string;
 
@@ -322,7 +362,10 @@ export class CreateExeatRequestDto {
   @MaxLength(255)
   destination?: string;
 
-  @ApiPropertyOptional({ description: 'Guardian contact information', maxLength: 255 })
+  @ApiPropertyOptional({
+    description: 'Guardian contact information',
+    maxLength: 255,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(255)
@@ -334,13 +377,19 @@ export class CreateExeatRequestDto {
   @MaxLength(255)
   pickup_person_name?: string;
 
-  @ApiPropertyOptional({ description: 'Relationship of pickup person', maxLength: 100 })
+  @ApiPropertyOptional({
+    description: 'Relationship of pickup person',
+    maxLength: 100,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(100)
   pickup_person_relationship?: string;
 
-  @ApiPropertyOptional({ description: 'Phone number of pickup person', maxLength: 20 })
+  @ApiPropertyOptional({
+    description: 'Phone number of pickup person',
+    maxLength: 20,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(20)
@@ -366,15 +415,25 @@ export class CreateMessBillDto {
   @IsUUID()
   hostel_allocation_id!: string;
 
-  @ApiProperty({ description: 'Billing period start date', example: '2026-01-01' })
+  @ApiProperty({
+    description: 'Billing period start date',
+    example: '2026-01-01',
+  })
   @IsDateString()
   billing_period_start!: string;
 
-  @ApiProperty({ description: 'Billing period end date', example: '2026-03-31' })
+  @ApiProperty({
+    description: 'Billing period end date',
+    example: '2026-03-31',
+  })
   @IsDateString()
   billing_period_end!: string;
 
-  @ApiPropertyOptional({ description: 'Meal plan type', example: 'full', maxLength: 50 })
+  @ApiPropertyOptional({
+    description: 'Meal plan type',
+    example: 'full',
+    maxLength: 50,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(50)
@@ -389,7 +448,11 @@ export class CreateMessBillDto {
   @IsNumber()
   amount_paid?: number;
 
-  @ApiPropertyOptional({ description: 'Payment status', example: 'pending', maxLength: 50 })
+  @ApiPropertyOptional({
+    description: 'Payment status',
+    example: 'pending',
+    maxLength: 50,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(50)

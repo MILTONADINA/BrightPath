@@ -192,8 +192,7 @@ export class SubscriptionGuard implements CanActivate {
     // Try Redis first
     if (this.redis.isAvailable()) {
       try {
-        const value =
-          await this.redis.get<CachedSubscriptionStatus>(key);
+        const value = await this.redis.get<CachedSubscriptionStatus>(key);
         if (value) return value;
       } catch {
         // Fall through to memory cache

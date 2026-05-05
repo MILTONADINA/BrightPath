@@ -48,11 +48,24 @@ export class ExamsCompletenessController {
   }
 
   @Get('timetable/:id/invigilators')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Get invigilator assignments for a timetable entry' })
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.EXAM_OFFICER,
+    UserRole.PRINCIPAL,
+  )
+  @ApiOperation({
+    summary: 'Get invigilator assignments for a timetable entry',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
-  getInvigilatorAssignments(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.examsService.getInvigilatorAssignments(id, req.user?.tenant_id ?? '');
+  getInvigilatorAssignments(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: Request,
+  ) {
+    return this.examsService.getInvigilatorAssignments(
+      id,
+      req.user?.tenant_id ?? '',
+    );
   }
 
   @Get('staff/:staffId/schedule')
@@ -64,49 +77,97 @@ export class ExamsCompletenessController {
     @Query('exam_session_id') examSessionId: string,
     @Req() req: Request,
   ) {
-    return this.examsService.getStaffSchedule(staffId, examSessionId, req.user?.tenant_id ?? '');
+    return this.examsService.getStaffSchedule(
+      staffId,
+      examSessionId,
+      req.user?.tenant_id ?? '',
+    );
   }
 
   // ============ GRADE COMPLETENESS ============
 
   @Get('completeness/terms')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER, UserRole.PRINCIPAL, UserRole.HOD)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.EXAM_OFFICER,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+  )
   @ApiOperation({ summary: 'Get available terms for completeness check' })
   getTerms(@Req() req: Request) {
     return this.examsService.getTerms(req.user?.tenant_id ?? '');
   }
 
   @Get('completeness/classes')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER, UserRole.PRINCIPAL, UserRole.HOD)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.EXAM_OFFICER,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+  )
   @ApiOperation({ summary: 'Get available classes for completeness check' })
   getClasses(@Req() req: Request) {
     return this.examsService.getClasses(req.user?.tenant_id ?? '');
   }
 
   @Get('completeness/subjects')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER, UserRole.PRINCIPAL, UserRole.HOD)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.EXAM_OFFICER,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+  )
   @ApiOperation({ summary: 'Get available subjects for completeness check' })
   getSubjects(@Req() req: Request) {
     return this.examsService.getSubjects(req.user?.tenant_id ?? '');
   }
 
   @Get('completeness/class-sections')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER, UserRole.PRINCIPAL, UserRole.HOD)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.EXAM_OFFICER,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+  )
   @ApiOperation({ summary: 'Get class sections for completeness check' })
   getClassSections(@Req() req: Request) {
     return this.examsService.getClassSections(req.user?.tenant_id ?? '');
   }
 
   @Get('completeness/data')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER, UserRole.PRINCIPAL, UserRole.HOD)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.EXAM_OFFICER,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+  )
   @ApiOperation({ summary: 'Get grade completeness data for a term' })
-  getGradeCompleteness(@Req() req: Request, @Query() query: CompletenessQueryDto) {
-    return this.examsService.getGradeCompleteness(req.user?.tenant_id ?? '', query.term_id);
+  getGradeCompleteness(
+    @Req() req: Request,
+    @Query() query: CompletenessQueryDto,
+  ) {
+    return this.examsService.getGradeCompleteness(
+      req.user?.tenant_id ?? '',
+      query.term_id,
+    );
   }
 
   @Get('completeness/missing')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER, UserRole.PRINCIPAL, UserRole.HOD)
-  @ApiOperation({ summary: 'Get list of missing grades for an assessment/subject/class' })
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.EXAM_OFFICER,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+  )
+  @ApiOperation({
+    summary: 'Get list of missing grades for an assessment/subject/class',
+  })
   getMissingGrades(@Req() req: Request, @Query() query: MissingGradesQueryDto) {
     return this.examsService.getMissingGrades(
       req.user?.tenant_id ?? '',
@@ -119,9 +180,18 @@ export class ExamsCompletenessController {
   // ============ REPORTS ============
 
   @Get('reports/stats')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER, UserRole.PRINCIPAL, UserRole.HOD)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.EXAM_OFFICER,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+  )
   @ApiOperation({ summary: 'Get exam report statistics' })
-  getExamReportStats(@Req() req: Request, @Query() query: ExamReportStatsQueryDto) {
+  getExamReportStats(
+    @Req() req: Request,
+    @Query() query: ExamReportStatsQueryDto,
+  ) {
     return this.examsService.getExamReportStats(
       req.user?.tenant_id ?? '',
       query.term_id,

@@ -22,7 +22,10 @@ export class SecurityService {
     return this.sessions.executeTerminateSession(sessionId, userId);
   }
   executeTerminateAllOtherSessions(userId: string, currentSessionId: string) {
-    return this.sessions.executeTerminateAllOtherSessions(userId, currentSessionId);
+    return this.sessions.executeTerminateAllOtherSessions(
+      userId,
+      currentSessionId,
+    );
   }
   terminateAllSessions(userId: string) {
     return this.sessions.terminateAllSessions(userId);
@@ -32,7 +35,9 @@ export class SecurityService {
   fetchSecurityEvents(userId: string, limit = 50) {
     return this.sessions.fetchSecurityEvents(userId, limit);
   }
-  async logSecurityEvent(data: Prisma.security_audit_eventsUncheckedCreateInput) {
+  async logSecurityEvent(
+    data: Prisma.security_audit_eventsUncheckedCreateInput,
+  ) {
     const result = await this.sessions.logSecurityEvent(data);
     if (data.severity === 'high' || data.severity === 'critical') {
       this.logger.error(
@@ -83,28 +88,47 @@ export class SecurityService {
   }
 
   // ===== Lockout =====
-  async recordLoginAttempt(userId: string, ip: string, success: boolean): Promise<void> {
+  async recordLoginAttempt(
+    userId: string,
+    ip: string,
+    success: boolean,
+  ): Promise<void> {
     try {
       await this.lockout.recordLoginAttempt(userId, ip, success);
     } catch (error) {
-      this.logger.error('recordLoginAttempt failed', (error as Error)?.message || error);
+      this.logger.error(
+        'recordLoginAttempt failed',
+        (error as Error)?.message || error,
+      );
     }
   }
 
-  async checkAndLockAccount(userId: string, ip: string): Promise<{ locked: boolean }> {
+  async checkAndLockAccount(
+    userId: string,
+    ip: string,
+  ): Promise<{ locked: boolean }> {
     try {
       return await this.lockout.checkAndLockAccount(userId, ip);
     } catch (error) {
-      this.logger.error('checkAndLockAccount failed', (error as Error)?.message || error);
+      this.logger.error(
+        'checkAndLockAccount failed',
+        (error as Error)?.message || error,
+      );
       return { locked: false };
     }
   }
 
-  async adminUnlockAccount(userId: string, adminId: string): Promise<{ success: boolean }> {
+  async adminUnlockAccount(
+    userId: string,
+    adminId: string,
+  ): Promise<{ success: boolean }> {
     try {
       return await this.lockout.adminUnlockAccount(userId, adminId);
     } catch (error) {
-      this.logger.error('adminUnlockAccount failed', (error as Error)?.message || error);
+      this.logger.error(
+        'adminUnlockAccount failed',
+        (error as Error)?.message || error,
+      );
       return { success: false };
     }
   }

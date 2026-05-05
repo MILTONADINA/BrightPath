@@ -34,7 +34,10 @@ export class CreateClassDto {
   @IsUUID()
   grade_level_id!: string;
 
-  @ApiPropertyOptional({ description: 'Class teacher identifier', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Class teacher identifier',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
   class_teacher_id?: string;

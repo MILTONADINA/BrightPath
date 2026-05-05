@@ -1,7 +1,4 @@
-import {
-  Injectable,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -18,15 +15,36 @@ export class StaffCoreCrudService {
     const [total, active, onLeave, teaching, fullTime, partTime, contract] =
       await Promise.all([
         this.prisma.staff.count({ where }),
-        this.prisma.staff.count({ where: { ...where, employment_status: 'active' } }),
-        this.prisma.staff.count({ where: { ...where, employment_status: 'on_leave' } }),
-        this.prisma.staff.count({ where: { ...where, staffSubjectAssignments: { some: {} } } }),
-        this.prisma.staff.count({ where: { ...where, employee_type: 'full_time' } }),
-        this.prisma.staff.count({ where: { ...where, employee_type: 'part_time' } }),
-        this.prisma.staff.count({ where: { ...where, employee_type: 'contract' } }),
+        this.prisma.staff.count({
+          where: { ...where, employment_status: 'active' },
+        }),
+        this.prisma.staff.count({
+          where: { ...where, employment_status: 'on_leave' },
+        }),
+        this.prisma.staff.count({
+          where: { ...where, staffSubjectAssignments: { some: {} } },
+        }),
+        this.prisma.staff.count({
+          where: { ...where, employee_type: 'full_time' },
+        }),
+        this.prisma.staff.count({
+          where: { ...where, employee_type: 'part_time' },
+        }),
+        this.prisma.staff.count({
+          where: { ...where, employee_type: 'contract' },
+        }),
       ]);
 
-    return { total, active, onLeave, teaching, nonTeaching: total - teaching, fullTime, partTime, contract };
+    return {
+      total,
+      active,
+      onLeave,
+      teaching,
+      nonTeaching: total - teaching,
+      fullTime,
+      partTime,
+      contract,
+    };
   }
 
   async findAll(params: {
@@ -41,8 +59,14 @@ export class StaffCoreCrudService {
     limit?: number;
   }) {
     const {
-      tenantId, organizationId, employmentType, employmentStatus,
-      department, search, page = 1, limit = 50,
+      tenantId,
+      organizationId,
+      employmentType,
+      employmentStatus,
+      department,
+      search,
+      page = 1,
+      limit = 50,
     } = params;
     const where: Prisma.staffWhereInput = { tenant_id: tenantId };
 
@@ -61,7 +85,9 @@ export class StaffCoreCrudService {
     const skip = (page - 1) * limit;
     const [data, total] = await Promise.all([
       this.prisma.staff.findMany({
-        where, take: limit, skip,
+        where,
+        take: limit,
+        skip,
         include: { users: true, profiles: true },
         orderBy: { created_at: 'desc' },
       }),
@@ -79,13 +105,17 @@ export class StaffCoreCrudService {
   }
 
   async update(id: string, tenantId: string, data: Prisma.staffUpdateInput) {
-    const existing = await this.prisma.staff.findFirst({ where: { id, tenant_id: tenantId } });
+    const existing = await this.prisma.staff.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
     if (!existing) throw new BadRequestException('Staff member not found');
     return this.prisma.staff.update({ where: { id }, data });
   }
 
   async remove(id: string, tenantId: string) {
-    const existing = await this.prisma.staff.findFirst({ where: { id, tenant_id: tenantId } });
+    const existing = await this.prisma.staff.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
     if (!existing) throw new BadRequestException('Staff member not found');
     return this.prisma.staff.deleteMany({ where: { id, tenant_id: tenantId } });
   }

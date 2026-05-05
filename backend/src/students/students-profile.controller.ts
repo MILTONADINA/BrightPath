@@ -1,8 +1,20 @@
 import {
-  Controller, Get, Post, Body, Param, Query,
-  UseGuards, Request, ParseUUIDPipe,
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  Request,
+  ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { IsArray, IsObject } from 'class-validator';
 import { Prisma } from '@prisma/client';
 import { StudentsService } from './students.service';
@@ -56,7 +68,11 @@ export class StudentsProfileController {
     @Query('studentId') studentId?: string,
     @Query('counselorId') counselorId?: string,
   ) {
-    return this.studentsService.getCounselingSessions(req.user?.tenant_id ?? '', studentId, counselorId);
+    return this.studentsService.getCounselingSessions(
+      req.user?.tenant_id ?? '',
+      studentId,
+      counselorId,
+    );
   }
 
   @Get(':id/courses-count')
@@ -78,7 +94,10 @@ export class StudentsProfileController {
     @Request() req: { user: { sub: string } },
   ) {
     return this.studentsService.createCounselingSession(
-      dto as unknown as Omit<Prisma.counseling_sessionsUncheckedCreateInput, 'tenant_id'>,
+      dto as unknown as Omit<
+        Prisma.counseling_sessionsUncheckedCreateInput,
+        'tenant_id'
+      >,
       req.user.sub,
     );
   }
@@ -90,17 +109,25 @@ export class StudentsProfileController {
     @Param('profileId', ParseUUIDPipe) profileId: string,
     @Request() req: AuthenticatedRequest,
   ) {
-    return this.studentsService.getByProfile(profileId, req.user?.tenant_id ?? '');
+    return this.studentsService.getByProfile(
+      profileId,
+      req.user?.tenant_id ?? '',
+    );
   }
 
   @Get('by-profile/:profileId/with-enrollments')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
-  @ApiOperation({ summary: 'Get student record with enrollments by profile ID' })
+  @ApiOperation({
+    summary: 'Get student record with enrollments by profile ID',
+  })
   getByProfileWithEnrollments(
     @Param('profileId', ParseUUIDPipe) profileId: string,
     @Request() req: AuthenticatedRequest,
   ) {
-    return this.studentsService.getByProfileWithEnrollments(profileId, req.user?.tenant_id ?? '');
+    return this.studentsService.getByProfileWithEnrollments(
+      profileId,
+      req.user?.tenant_id ?? '',
+    );
   }
 
   @Get('by-profile/:profileId/id')
@@ -110,7 +137,10 @@ export class StudentsProfileController {
     @Param('profileId', ParseUUIDPipe) profileId: string,
     @Request() req: AuthenticatedRequest,
   ) {
-    return this.studentsService.getStudentIdByProfile(profileId, req.user?.tenant_id ?? '');
+    return this.studentsService.getStudentIdByProfile(
+      profileId,
+      req.user?.tenant_id ?? '',
+    );
   }
 
   @Post('bulk-import')
@@ -121,6 +151,10 @@ export class StudentsProfileController {
     @Body() dto: BulkImportStudentsDto,
     @Request() req: AuthenticatedRequest,
   ) {
-    return this.studentsService.bulkImport(dto.students, req.user?.tenant_id ?? '', req.user?.sub ?? '');
+    return this.studentsService.bulkImport(
+      dto.students,
+      req.user?.tenant_id ?? '',
+      req.user?.sub ?? '',
+    );
   }
 }

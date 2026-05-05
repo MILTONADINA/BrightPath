@@ -15,14 +15,14 @@ describe('SyncController', () => {
   };
 
   const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
-  const mockReqNoTenant = { user: { sub: 'user-1', tenant_id: undefined } } as any;
+  const mockReqNoTenant = {
+    user: { sub: 'user-1', tenant_id: undefined },
+  } as any;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [SyncController],
-      providers: [
-        { provide: SyncHelperService, useValue: mockHelper },
-      ],
+      providers: [{ provide: SyncHelperService, useValue: mockHelper }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -47,18 +47,26 @@ describe('SyncController', () => {
     it('should return success for allowed table with id', async () => {
       mockHelper.touchUpdatedAtSafe.mockResolvedValue(undefined);
       const data = { id: 'rec-1' } as any;
-      const result = await controller.syncRecordCreate(mockReq, 'attendance_records', data);
+      const result = await controller.syncRecordCreate(
+        mockReq,
+        'attendance_records',
+        data,
+      );
       expect(result).toEqual({ success: true });
     });
 
     it('should throw BadRequestException for disallowed table', async () => {
       const data = { id: 'rec-1' } as any;
-      await expect(controller.syncRecordCreate(mockReq, 'payments', data)).rejects.toThrow(BadRequestException);
+      await expect(
+        controller.syncRecordCreate(mockReq, 'payments', data),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw BadRequestException when tenant_id is missing', async () => {
       const data = { id: 'rec-1' } as any;
-      await expect(controller.syncRecordCreate(mockReqNoTenant, 'grades', data)).rejects.toThrow(BadRequestException);
+      await expect(
+        controller.syncRecordCreate(mockReqNoTenant, 'grades', data),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should return success when no id provided (no update needed)', async () => {
@@ -89,7 +97,12 @@ describe('SyncController', () => {
     it('should call handleSyncPush with merged id', async () => {
       mockHelper.touchUpdatedAtSafe.mockResolvedValue(undefined);
       const data = {} as any;
-      const result = await controller.syncRecordUpdate(mockReq, 'students', 'stu-1', data);
+      const result = await controller.syncRecordUpdate(
+        mockReq,
+        'students',
+        'stu-1',
+        data,
+      );
       expect(result).toEqual({ success: true });
       expect(mockHelper.touchUpdatedAtSafe).toHaveBeenCalled();
     });
@@ -100,39 +113,59 @@ describe('SyncController', () => {
   describe('syncRecordDelete', () => {
     it('should soft-delete for allowed table', async () => {
       mockHelper.softDeleteSafe.mockResolvedValue(undefined);
-      const result = await controller.syncRecordDelete(mockReq, 'attendance_records', 'rec-1');
+      const result = await controller.syncRecordDelete(
+        mockReq,
+        'attendance_records',
+        'rec-1',
+      );
       expect(result).toEqual({ success: true });
       expect(mockHelper.softDeleteSafe).toHaveBeenCalled();
     });
 
     it('should throw BadRequestException for disallowed table', async () => {
-      await expect(controller.syncRecordDelete(mockReq, 'payments', 'rec-1')).rejects.toThrow(BadRequestException);
+      await expect(
+        controller.syncRecordDelete(mockReq, 'payments', 'rec-1'),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw BadRequestException when tenant_id is missing', async () => {
-      await expect(controller.syncRecordDelete(mockReqNoTenant, 'grades', 'rec-1')).rejects.toThrow(BadRequestException);
+      await expect(
+        controller.syncRecordDelete(mockReqNoTenant, 'grades', 'rec-1'),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should return failure when soft delete throws', async () => {
       mockHelper.softDeleteSafe.mockRejectedValue(new Error('Delete failed'));
-      const result = await controller.syncRecordDelete(mockReq, 'grades', 'rec-1');
+      const result = await controller.syncRecordDelete(
+        mockReq,
+        'grades',
+        'rec-1',
+      );
       expect(result).toEqual({ success: false, error: 'Delete failed' });
     });
 
     it('returns string fallback when non-Error is thrown', async () => {
       mockHelper.softDeleteSafe.mockRejectedValue('string error');
-      const result = await controller.syncRecordDelete(mockReq, 'grades', 'rec-1');
+      const result = await controller.syncRecordDelete(
+        mockReq,
+        'grades',
+        'rec-1',
+      );
       expect(result).toEqual({ success: false, error: 'Sync delete failed' });
     });
 
     it('should soft-delete students', async () => {
       mockHelper.softDeleteSafe.mockResolvedValue(undefined);
-      expect(await controller.syncRecordDelete(mockReq, 'students', 'id1')).toEqual({ success: true });
+      expect(
+        await controller.syncRecordDelete(mockReq, 'students', 'id1'),
+      ).toEqual({ success: true });
     });
 
     it('should soft-delete classes', async () => {
       mockHelper.softDeleteSafe.mockResolvedValue(undefined);
-      expect(await controller.syncRecordDelete(mockReq, 'classes', 'id1')).toEqual({ success: true });
+      expect(
+        await controller.syncRecordDelete(mockReq, 'classes', 'id1'),
+      ).toEqual({ success: true });
     });
   });
 
@@ -148,7 +181,9 @@ describe('SyncController', () => {
 
     it('should throw BadRequestException for disallowed table via legacy route', async () => {
       const data = { id: 'rec-1' } as any;
-      await expect(controller.syncTable(mockReq, 'invoices', data)).rejects.toThrow(BadRequestException);
+      await expect(
+        controller.syncTable(mockReq, 'invoices', data),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 });

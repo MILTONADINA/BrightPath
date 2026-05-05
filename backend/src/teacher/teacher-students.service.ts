@@ -25,14 +25,28 @@ export class TeacherStudentsService {
       distinct: ['subject_id'],
       take: 100,
     });
-    const map = new Map<string, { course_id: string; course_name: string; classes: { id: string; name: string }[] }>();
+    const map = new Map<
+      string,
+      {
+        course_id: string;
+        course_name: string;
+        classes: { id: string; name: string }[];
+      }
+    >();
     for (const e of entries) {
       if (!e.subject_id) continue;
       if (!map.has(e.subject_id)) {
-        map.set(e.subject_id, { course_id: e.subject_id, course_name: e.subjects?.name ?? '', classes: [] });
+        map.set(e.subject_id, {
+          course_id: e.subject_id,
+          course_name: e.subjects?.name ?? '',
+          classes: [],
+        });
       }
       if (e.class_section_id && e.class_sections) {
-        map.get(e.subject_id)!.classes.push({ id: e.class_section_id, name: e.class_sections.name });
+        map.get(e.subject_id)!.classes.push({
+          id: e.class_section_id,
+          name: e.class_sections.name,
+        });
       }
     }
     return Array.from(map.values());
@@ -54,19 +68,32 @@ export class TeacherStudentsService {
     const subjectsMap = new Map<string, { id: string; name: string }>();
     for (const e of entries) {
       if (e.class_section_id && e.class_sections) {
-        classesMap.set(e.class_section_id, { id: e.class_section_id, name: e.class_sections.name });
+        classesMap.set(e.class_section_id, {
+          id: e.class_section_id,
+          name: e.class_sections.name,
+        });
       }
       if (e.subject_id && e.subjects) {
-        subjectsMap.set(e.subject_id, { id: e.subject_id, name: e.subjects.name });
+        subjectsMap.set(e.subject_id, {
+          id: e.subject_id,
+          name: e.subjects.name,
+        });
       }
     }
-    return { classes: Array.from(classesMap.values()), subjects: Array.from(subjectsMap.values()) };
+    return {
+      classes: Array.from(classesMap.values()),
+      subjects: Array.from(subjectsMap.values()),
+    };
   }
 
   async getTeacherStats(userId: string, tenantId: string) {
     const staffId = await this.classesService.getStaffId(userId, tenantId);
     const classCount = await this.prisma.timetable_entries
-      .groupBy({ by: ['class_section_id'], where: { teacher_id: staffId, tenant_id: tenantId }, _count: true })
+      .groupBy({
+        by: ['class_section_id'],
+        where: { teacher_id: staffId, tenant_id: tenantId },
+        _count: true,
+      })
       .then((r) => r.length);
     const classes = await this.prisma.timetable_entries.findMany({
       where: { teacher_id: staffId, tenant_id: tenantId },
@@ -82,7 +109,10 @@ export class TeacherStudentsService {
       },
     });
     const pendingAssignments = await this.prisma.assignment_submissions.count({
-      where: { lms_assignments: { created_by: userId, tenant_id: tenantId }, status: 'pending' },
+      where: {
+        lms_assignments: { created_by: userId, tenant_id: tenantId },
+        status: 'pending',
+      },
     });
     const today = new Date().toLocaleDateString('en-US', { weekday: 'long' });
     const upcomingClasses = await this.prisma.timetable_entries.count({
@@ -101,7 +131,11 @@ export class TeacherStudentsService {
     });
     const classIds = classes.map((c) => c.class_section_id);
     return this.prisma.student_enrollments.findMany({
-      where: { class_section_id: { in: classIds }, tenant_id: tenantId, status: 'enrolled' },
+      where: {
+        class_section_id: { in: classIds },
+        tenant_id: tenantId,
+        status: 'enrolled',
+      },
       include: {
         students: { include: { profiles: { select: { full_name: true } } } },
         class_sections: { select: { name: true } },

@@ -30,24 +30,44 @@ export class TeacherParentsService {
       gradesByKey.get(key)!.push(g);
     }
 
-    const results: Array<{ class_id: string; average_score: number; pass_rate: number }> = [];
+    const results: Array<{
+      class_id: string;
+      average_score: number;
+      pass_rate: number;
+    }> = [];
     for (const c of classes) {
       const grades = gradesByKey.get(`${c.class_id}|${c.subject_id}`) ?? [];
       const total = grades.length;
-      const avgScore = total > 0
-        ? grades.reduce((a, g) => a + (g.marks_obtained?.toNumber() ?? 0), 0) / total
-        : 0;
-      const passRate = total > 0
-        ? (grades.filter((g) => (g.marks_obtained?.toNumber() ?? 0) >= 50).length / total) * 100
-        : 0;
-      results.push({ class_id: c.class_id, average_score: avgScore, pass_rate: passRate });
+      const avgScore =
+        total > 0
+          ? grades.reduce(
+              (a, g) => a + (g.marks_obtained?.toNumber() ?? 0),
+              0,
+            ) / total
+          : 0;
+      const passRate =
+        total > 0
+          ? (grades.filter((g) => (g.marks_obtained?.toNumber() ?? 0) >= 50)
+              .length /
+              total) *
+            100
+          : 0;
+      results.push({
+        class_id: c.class_id,
+        average_score: avgScore,
+        pass_rate: passRate,
+      });
     }
     return results;
   }
 
   async getClassParents(classId: string, tenantId: string) {
     const enrollments = await this.prisma.student_enrollments.findMany({
-      where: { class_section_id: classId, tenant_id: tenantId, status: 'enrolled' },
+      where: {
+        class_section_id: classId,
+        tenant_id: tenantId,
+        status: 'enrolled',
+      },
       select: { student_id: true },
       take: 100,
     });
@@ -57,7 +77,16 @@ export class TeacherParentsService {
       include: { guardians: true },
       take: 100,
     });
-    const parents = new Map<string, { id: string; user_id: string | null; full_name: string; email: string | null; phone: string }>();
+    const parents = new Map<
+      string,
+      {
+        id: string;
+        user_id: string | null;
+        full_name: string;
+        email: string | null;
+        phone: string;
+      }
+    >();
     for (const sg of studentGuardians) {
       const g = sg.guardians;
       if (!parents.has(g.id)) {
@@ -75,7 +104,16 @@ export class TeacherParentsService {
 
   async getAllParents(userId: string, tenantId: string) {
     const classes = await this.classesService.getMyClasses(userId, tenantId);
-    const allParents = new Map<string, { id: string; user_id: string | null; full_name: string; email: string | null; phone: string }>();
+    const allParents = new Map<
+      string,
+      {
+        id: string;
+        user_id: string | null;
+        full_name: string;
+        email: string | null;
+        phone: string;
+      }
+    >();
     for (const c of classes) {
       const parents = await this.getClassParents(c.class_id, tenantId);
       for (const p of parents) allParents.set(p.id, p);
@@ -87,7 +125,14 @@ export class TeacherParentsService {
     if (!ids.length) return [];
     return this.prisma.guardians.findMany({
       where: { id: { in: ids }, tenant_id: tenantId },
-      select: { id: true, user_id: true, first_name: true, last_name: true, email: true, phone_primary: true },
+      select: {
+        id: true,
+        user_id: true,
+        first_name: true,
+        last_name: true,
+        email: true,
+        phone_primary: true,
+      },
       take: 100,
     });
   }

@@ -7,7 +7,12 @@ import {
   UseGuards,
   Req,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { SettingsService } from './settings.service';
 import {
@@ -43,10 +48,7 @@ export class SettingsController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  upsertAISettings(
-    @Body() data: UpsertAISettingsDto,
-    @Req() req: Request,
-  ) {
+  upsertAISettings(@Body() data: UpsertAISettingsDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.settingsService.upsertAISettings(tenantId, data.feature_key, {
       is_enabled: data.is_enabled,
@@ -61,7 +63,10 @@ export class SettingsController {
 
   @Get('admission-numbers')
   @ApiOperation({ summary: 'Get admission number settings' })
-  @ApiResponse({ status: 200, description: 'Admission number settings returned' })
+  @ApiResponse({
+    status: 200,
+    description: 'Admission number settings returned',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   findAdmissionNumberSettings(@Req() req: Request) {

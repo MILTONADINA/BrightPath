@@ -35,8 +35,12 @@ export class EmailService {
   ) {}
 
   // Proxy resend client for spec backward compatibility
-  get resend() { return this.senderService.resend; }
-  set resend(val: unknown) { this.senderService.resend = val as any; }
+  get resend() {
+    return this.senderService.resend;
+  }
+  set resend(val: unknown) {
+    this.senderService.resend = val as any;
+  }
 
   sendEmail(options: EmailOptions): Promise<EmailResult> {
     return this.senderService.sendEmail(options);
@@ -53,19 +57,38 @@ export class EmailService {
     tenantId?: string,
   ): Promise<{ sent: number; failed: number }> {
     if (this.senderService.resend && recipients.length > 0) {
-      return this.senderService.sendBulkEmail(recipients, subject, html, tenantId);
+      return this.senderService.sendBulkEmail(
+        recipients,
+        subject,
+        html,
+        tenantId,
+      );
     }
 
     let sent = 0;
     let failed = 0;
 
     for (const recipient of recipients) {
-      const result = await this.sendEmail({ to: recipient.email, subject, html });
-      if (result.success) { sent++; } else { failed++; }
+      const result = await this.sendEmail({
+        to: recipient.email,
+        subject,
+        html,
+      });
+      if (result.success) {
+        sent++;
+      } else {
+        failed++;
+      }
     }
 
     if (tenantId) {
-      await this.senderService.logEmail(tenantId, subject, recipients.length, sent, failed);
+      await this.senderService.logEmail(
+        tenantId,
+        subject,
+        recipients.length,
+        sent,
+        failed,
+      );
     }
 
     return { sent, failed };

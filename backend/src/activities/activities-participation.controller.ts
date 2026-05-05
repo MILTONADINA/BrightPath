@@ -53,7 +53,11 @@ export class ActivitiesParticipationController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.enrollStudent({ ...dto, activityId, tenantId });
+    return this.activitiesService.enrollStudent({
+      ...dto,
+      activityId,
+      tenantId,
+    });
   }
 
   @Delete('participation/:id')
@@ -76,9 +80,17 @@ export class ActivitiesParticipationController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Participation record not found' })
-  updateParticipation(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateParticipationDto, @Req() req: Request) {
+  updateParticipation(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateParticipationDto,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.updateParticipation(id, tenantId, dto as unknown as Prisma.activity_participationUncheckedUpdateInput);
+    return this.activitiesService.updateParticipation(
+      id,
+      tenantId,
+      dto as unknown as Prisma.activity_participationUncheckedUpdateInput,
+    );
   }
 
   @Get('participation/list')
@@ -86,7 +98,10 @@ export class ActivitiesParticipationController {
   @ApiOperation({ summary: 'List participation records with filters' })
   @ApiResponse({ status: 200, description: 'List of participation records' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  findParticipation(@Req() req: Request, @Query() query: ParticipationQueryDto) {
+  findParticipation(
+    @Req() req: Request,
+    @Query() query: ParticipationQueryDto,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.activitiesService.findParticipation(tenantId, query);
   }

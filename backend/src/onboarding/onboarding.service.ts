@@ -64,7 +64,10 @@ export class OnboardingService {
     const expiresAt = new Date(Date.now() + expires_in_hours * 60 * 60 * 1000);
 
     const username = display_name
-      ? display_name.toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '')
+      ? display_name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '.')
+          .replace(/^\.+|\.+$/g, '')
       : lowerEmail.split('@')[0];
 
     const invitation = await this.prisma.user_invitations_v2.create({

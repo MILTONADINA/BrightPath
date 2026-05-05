@@ -124,8 +124,7 @@ export class ParentChildGuard implements CanActivate {
     body?: Record<string, unknown>;
   }): string | undefined {
     // Route params: :studentId or :id
-    const paramStudentId =
-      request.params?.studentId ?? request.params?.id;
+    const paramStudentId = request.params?.studentId ?? request.params?.id;
     if (paramStudentId) return paramStudentId;
 
     // Query string: ?studentId=...

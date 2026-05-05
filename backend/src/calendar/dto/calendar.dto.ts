@@ -30,11 +30,17 @@ export class CreateCalendarEventDto {
   @MaxLength(5000)
   description?: string;
 
-  @ApiProperty({ description: 'Start date/time', example: '2026-03-25T09:00:00Z' })
+  @ApiProperty({
+    description: 'Start date/time',
+    example: '2026-03-25T09:00:00Z',
+  })
   @IsDateString()
   startDate!: string;
 
-  @ApiProperty({ description: 'End date/time', example: '2026-03-25T10:00:00Z' })
+  @ApiProperty({
+    description: 'End date/time',
+    example: '2026-03-25T10:00:00Z',
+  })
   @IsDateString()
   endDate!: string;
 
@@ -46,7 +52,10 @@ export class CreateCalendarEventDto {
   @IsEnum(['academic', 'holiday', 'exam', 'event', 'meeting'])
   type?: 'academic' | 'holiday' | 'exam' | 'event' | 'meeting';
 
-  @ApiPropertyOptional({ description: 'Is this an all-day event', default: false })
+  @ApiPropertyOptional({
+    description: 'Is this an all-day event',
+    default: false,
+  })
   @IsOptional()
   allDay?: boolean;
 
@@ -105,24 +114,36 @@ export class UpdateCalendarEventDto {
 }
 
 export class CalendarEventsQueryDto {
-  @ApiPropertyOptional({ description: 'Start of date range', example: '2026-03-01' })
+  @ApiPropertyOptional({
+    description: 'Start of date range',
+    example: '2026-03-01',
+  })
   @IsOptional()
   @IsDateString()
   startDate?: string;
 
-  @ApiPropertyOptional({ description: 'End of date range', example: '2026-03-31' })
+  @ApiPropertyOptional({
+    description: 'End of date range',
+    example: '2026-03-31',
+  })
   @IsOptional()
   @IsDateString()
   endDate?: string;
 
-  @ApiPropertyOptional({ description: 'Filter by event type', enum: ['academic', 'holiday', 'exam', 'event', 'meeting'] })
+  @ApiPropertyOptional({
+    description: 'Filter by event type',
+    enum: ['academic', 'holiday', 'exam', 'event', 'meeting'],
+  })
   @IsOptional()
   @IsEnum(['academic', 'holiday', 'exam', 'event', 'meeting'])
   type?: 'academic' | 'holiday' | 'exam' | 'event' | 'meeting';
 }
 
 export class UpcomingEventsQueryDto {
-  @ApiPropertyOptional({ description: 'Max number of upcoming events', default: 10 })
+  @ApiPropertyOptional({
+    description: 'Max number of upcoming events',
+    default: 10,
+  })
   @IsOptional()
   @IsInt()
   @Min(1)
@@ -153,7 +174,10 @@ export class CreateAcademicYearCalendarDto {
   @IsNotEmpty()
   name!: string;
 
-  @ApiProperty({ description: 'Academic year start date', example: '2026-01-15' })
+  @ApiProperty({
+    description: 'Academic year start date',
+    example: '2026-01-15',
+  })
   @IsDateString()
   startDate!: string;
 
@@ -161,7 +185,10 @@ export class CreateAcademicYearCalendarDto {
   @IsDateString()
   endDate!: string;
 
-  @ApiPropertyOptional({ description: 'Terms within the academic year', type: [AcademicYearTermDto] })
+  @ApiPropertyOptional({
+    description: 'Terms within the academic year',
+    type: [AcademicYearTermDto],
+  })
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
@@ -172,15 +199,24 @@ export class CreateAcademicYearCalendarDto {
 // ============ CONFLICTS ============
 
 export class CheckConflictsDto {
-  @ApiProperty({ description: 'Check start date/time', example: '2026-03-25T09:00:00Z' })
+  @ApiProperty({
+    description: 'Check start date/time',
+    example: '2026-03-25T09:00:00Z',
+  })
   @IsDateString()
   startDate!: string;
 
-  @ApiProperty({ description: 'Check end date/time', example: '2026-03-25T10:00:00Z' })
+  @ApiProperty({
+    description: 'Check end date/time',
+    example: '2026-03-25T10:00:00Z',
+  })
   @IsDateString()
   endDate!: string;
 
-  @ApiProperty({ description: 'User/attendee IDs to check for conflicts', type: [String] })
+  @ApiProperty({
+    description: 'User/attendee IDs to check for conflicts',
+    type: [String],
+  })
   @IsArray()
   @IsUUID('4', { each: true })
   attendees!: string[];

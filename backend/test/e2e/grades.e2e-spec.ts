@@ -34,9 +34,7 @@ describe('Grades (e2e)', () => {
 
   describe('Unauthenticated requests', () => {
     it('GET /grades should return 401', () => {
-      return request(app.getHttpServer())
-        .get('/grades')
-        .expect(401);
+      return request(app.getHttpServer()).get('/grades').expect(401);
     });
 
     it('POST /grades should return 401', () => {

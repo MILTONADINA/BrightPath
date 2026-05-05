@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
 import { CreateMedicalRecordDto } from './dto/create-medical-record.dto';
@@ -27,7 +31,11 @@ export class MedicalRecordsEncryptionService {
   encryptRecord<T extends Record<string, any>>(data: T): T {
     const result = { ...data } as Record<string, any>;
     for (const field of ENCRYPTED_FIELDS) {
-      if (result[field] !== undefined && result[field] !== null && result[field] !== '') {
+      if (
+        result[field] !== undefined &&
+        result[field] !== null &&
+        result[field] !== ''
+      ) {
         result[field] = this.encryption.encrypt(String(result[field]));
       }
     }
@@ -38,7 +46,11 @@ export class MedicalRecordsEncryptionService {
     if (!record) return record;
     const result = { ...record } as Record<string, any>;
     for (const field of ENCRYPTED_FIELDS) {
-      if (result[field] !== undefined && result[field] !== null && result[field] !== '') {
+      if (
+        result[field] !== undefined &&
+        result[field] !== null &&
+        result[field] !== ''
+      ) {
         try {
           result[field] = this.encryption.decrypt(String(result[field]));
         } catch {
@@ -54,7 +66,9 @@ export class MedicalRecordsEncryptionService {
       where: { student_id: createDto.student_id },
     });
     if (existing) {
-      throw new ForbiddenException('Medical record already exists for this student');
+      throw new ForbiddenException(
+        'Medical record already exists for this student',
+      );
     }
 
     const { tenant_id, student_id, ...medicalData } = createDto;
@@ -69,7 +83,9 @@ export class MedicalRecordsEncryptionService {
       medical_conditions: medicalData.medical_conditions,
       disabilities: medicalData.disabilities,
       immunization_status: medicalData.immunization_status
-        ? (JSON.parse(JSON.stringify(medicalData.immunization_status)) as Prisma.InputJsonValue)
+        ? (JSON.parse(
+            JSON.stringify(medicalData.immunization_status),
+          ) as Prisma.InputJsonValue)
         : Prisma.JsonNull,
       insurance_provider: medicalData.insurance_provider,
       insurance_policy_number: medicalData.insurance_policy_number,
@@ -98,7 +114,9 @@ export class MedicalRecordsEncryptionService {
     });
 
     if (!record) {
-      throw new NotFoundException(`Emergency info for student ${studentId} not found`);
+      throw new NotFoundException(
+        `Emergency info for student ${studentId} not found`,
+      );
     }
 
     return this.decryptRecord(record);

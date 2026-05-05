@@ -83,12 +83,18 @@ export class InitializeOrgDto {
   @IsString()
   curriculum?: string;
 
-  @ApiPropertyOptional({ description: 'Boarding type', enum: ['day', 'boarding', 'mixed'] })
+  @ApiPropertyOptional({
+    description: 'Boarding type',
+    enum: ['day', 'boarding', 'mixed'],
+  })
   @IsOptional()
   @IsString()
   boardingType?: string; // 'day' | 'boarding' | 'mixed'
 
-  @ApiPropertyOptional({ description: 'Gender policy', enum: ['co-ed', 'boys', 'girls'] })
+  @ApiPropertyOptional({
+    description: 'Gender policy',
+    enum: ['co-ed', 'boys', 'girls'],
+  })
   @IsOptional()
   @IsString()
   gender?: string; // 'co-ed' | 'boys' | 'girls'

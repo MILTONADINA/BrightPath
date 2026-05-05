@@ -10,7 +10,10 @@ import { OrganizationOnboardingService } from './organization-onboarding.service
 import { OrganizationInitService } from './organization-init.service';
 
 // Re-export interfaces for backwards compatibility
-export type { OrgMetrics, TenantOnboarding } from './organization-metrics.service';
+export type {
+  OrgMetrics,
+  TenantOnboarding,
+} from './organization-metrics.service';
 export type { OrgSchool } from './organization-metrics.service';
 
 @Injectable()
@@ -44,7 +47,11 @@ export class OrganizationService {
     tenantId?: string,
     persona = 'school_admin',
   ) {
-    return this.onboardingService.getOrCreateOnboardingState(userId, tenantId, persona);
+    return this.onboardingService.getOrCreateOnboardingState(
+      userId,
+      tenantId,
+      persona,
+    );
   }
 
   async updateOnboardingState(
@@ -80,6 +87,11 @@ export class OrganizationService {
     userEmail: string,
     fullName: string,
   ) {
-    return this.initService.initializeOrganization(dto, userId, userEmail, fullName);
+    return this.initService.initializeOrganization(
+      dto,
+      userId,
+      userEmail,
+      fullName,
+    );
   }
 }

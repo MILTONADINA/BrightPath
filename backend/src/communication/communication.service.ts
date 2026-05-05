@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { MessagesService } from './messages.service';
 import { AnnouncementsService } from './announcements.service';
 import { NotificationService } from '../notifications/notification.service';
@@ -15,7 +19,13 @@ export class CommunicationService {
   ) {}
 
   // Messages
-  async getMessages(tenantId: string, userId: string, _query?: unknown, page = 1, limit = 25) {
+  async getMessages(
+    tenantId: string,
+    userId: string,
+    _query?: unknown,
+    page = 1,
+    limit = 25,
+  ) {
     return this.messagesService.findAll(userId, tenantId, page, limit);
   }
 
@@ -94,13 +104,19 @@ export class CommunicationService {
   }
 
   // Announcements
-  async getAnnouncements(tenantId: string, _query?: unknown, page = 1, limit = 25) {
+  async getAnnouncements(
+    tenantId: string,
+    _query?: unknown,
+    page = 1,
+    limit = 25,
+  ) {
     // Get user from tenantId - this is a simplified approach
     // In production, you'd get userId from the request
     const user = await this.prisma.profiles.findFirst({
       where: { tenant_id: tenantId },
     });
-    if (!user) return { data: [], meta: { total: 0, page, limit, hasMore: false } };
+    if (!user)
+      return { data: [], meta: { total: 0, page, limit, hasMore: false } };
     return this.announcementsService.findAll(user.id, page, limit);
   }
 
@@ -149,7 +165,9 @@ export class CommunicationService {
   async markNotificationsRead(ids: string[], userId: string, tenantId: string) {
     // Mark each notification as read
     await Promise.all(
-      ids.map((id) => this.notificationService.markAsRead(id, userId, tenantId)),
+      ids.map((id) =>
+        this.notificationService.markAsRead(id, userId, tenantId),
+      ),
     );
     return { success: true, count: ids.length };
   }

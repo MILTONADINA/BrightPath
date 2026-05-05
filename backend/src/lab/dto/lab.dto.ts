@@ -34,7 +34,10 @@ export class CreateEquipmentDto {
   @IsString()
   category?: string;
 
-  @ApiPropertyOptional({ description: 'Equipment status', example: 'operational' })
+  @ApiPropertyOptional({
+    description: 'Equipment status',
+    example: 'operational',
+  })
   @IsOptional()
   @IsString()
   status?: string;
@@ -186,7 +189,10 @@ export class CreateChemicalDto {
   @IsString()
   unit?: string;
 
-  @ApiPropertyOptional({ description: 'Storage location', example: 'Cabinet B' })
+  @ApiPropertyOptional({
+    description: 'Storage location',
+    example: 'Cabinet B',
+  })
   @IsOptional()
   @IsString()
   location?: string;

@@ -23,9 +23,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { MessagesService } from './messages.service';
 import { UpdateReadReceiptDto } from './dto/update-read-receipt.dto';
-import {
-  ConversationResponseDto,
-} from './dto/message-response.dto';
+import { ConversationResponseDto } from './dto/message-response.dto';
 
 interface AuthenticatedRequest {
   user: {

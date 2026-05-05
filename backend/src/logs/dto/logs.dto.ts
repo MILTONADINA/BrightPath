@@ -19,7 +19,10 @@ export class LogErrorDto {
   @MaxLength(10000)
   stack?: string;
 
-  @ApiPropertyOptional({ description: 'Severity level', enum: ['error', 'warning', 'critical'] })
+  @ApiPropertyOptional({
+    description: 'Severity level',
+    enum: ['error', 'warning', 'critical'],
+  })
   @IsOptional()
   @IsString()
   @IsIn(['error', 'warning', 'critical'])
@@ -37,7 +40,10 @@ export class LogDebugDto {
   @MaxLength(2000)
   message!: string;
 
-  @ApiPropertyOptional({ description: 'Log level', enum: ['debug', 'info', 'warn'] })
+  @ApiPropertyOptional({
+    description: 'Log level',
+    enum: ['debug', 'info', 'warn'],
+  })
   @IsOptional()
   @IsString()
   @IsIn(['debug', 'info', 'warn'])

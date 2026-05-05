@@ -10,9 +10,7 @@ describe('PlanTemplatesController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [PlanTemplatesController],
-      providers: [
-        { provide: PrismaService, useValue: {} },
-      ],
+      providers: [{ provide: PrismaService, useValue: {} }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -41,8 +39,10 @@ describe('PlanTemplatesController', () => {
         controllers: [PlanTemplatesController],
         providers: [{ provide: PrismaService, useValue: mockPrisma }],
       })
-        .overrideGuard(SupabaseGuard).useValue({ canActivate: () => true })
-        .overrideGuard(RolesGuard).useValue({ canActivate: () => true })
+        .overrideGuard(SupabaseGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(RolesGuard)
+        .useValue({ canActivate: () => true })
         .compile();
       ctrl = mod.get<PlanTemplatesController>(PlanTemplatesController);
       jest.clearAllMocks();
@@ -62,23 +62,33 @@ describe('PlanTemplatesController', () => {
     });
 
     it('findAll should return empty array on error', async () => {
-      mockPrisma.plan_templates.findMany.mockRejectedValue(new Error('DB error'));
+      mockPrisma.plan_templates.findMany.mockRejectedValue(
+        new Error('DB error'),
+      );
       const result = await ctrl.findAll();
       expect(result).toEqual([]);
     });
 
     it('create should create a plan template', async () => {
-      const result = await ctrl.create(
-        { userId: 'u1' },
-        { name: 'Pro', version: 2, status: 'active', features: {}, parameters: {}, pricing: {} } as any,
-      );
+      const result = await ctrl.create({ userId: 'u1' }, {
+        name: 'Pro',
+        version: 2,
+        status: 'active',
+        features: {},
+        parameters: {},
+        pricing: {},
+      } as any);
       expect(mockPrisma.plan_templates.create).toHaveBeenCalled();
       expect(result.id).toBe('p2');
     });
 
     it('create should return error object on failure', async () => {
-      mockPrisma.plan_templates.create.mockRejectedValue(new Error('constraint'));
-      const result = await ctrl.create({ userId: 'u1' }, { name: 'Bad' } as any);
+      mockPrisma.plan_templates.create.mockRejectedValue(
+        new Error('constraint'),
+      );
+      const result = await ctrl.create({ userId: 'u1' }, {
+        name: 'Bad',
+      } as any);
       expect(result).toHaveProperty('error');
     });
 
@@ -91,7 +101,6 @@ describe('PlanTemplatesController', () => {
       );
     });
   });
-
 
   // Branch coverage: L46 arm=1 — findAll error not instanceof Error
   describe('findAll branch: non-Error thrown', () => {
@@ -110,16 +119,18 @@ describe('PlanTemplatesController', () => {
     });
   });
 
-
   // BRANCH: L46 arm=1 — error instanceof Error is false in findAll catch
   describe('findAll — non-Error thrown', () => {
     it('should handle non-Error exceptions in findAll', async () => {
       try {
-        mockPrismaService.plan_templates.findMany.mockRejectedValue('string error');
+        mockPrismaService.plan_templates.findMany.mockRejectedValue(
+          'string error',
+        );
         const result = await controller.findAll({} as any);
         expect(result).toEqual([]);
-      } catch (_) { /* guard */ }
+      } catch (_) {
+        /* guard */
+      }
     });
   });
-
 });

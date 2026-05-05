@@ -39,17 +39,26 @@ export class InvoiceItemDto {
 }
 
 export class CreateInvoiceWithItemsDto {
-  @ApiProperty({ description: 'Unique invoice number', example: 'INV-2026-001' })
+  @ApiProperty({
+    description: 'Unique invoice number',
+    example: 'INV-2026-001',
+  })
   @IsNotEmpty()
   @IsString()
   invoice_number!: string;
 
-  @ApiProperty({ description: 'Student UUID', example: 'b1c2d3e4-f5a6-7890-abcd-ef1234567890' })
+  @ApiProperty({
+    description: 'Student UUID',
+    example: 'b1c2d3e4-f5a6-7890-abcd-ef1234567890',
+  })
   @IsNotEmpty()
   @IsUUID()
   student_id!: string;
 
-  @ApiProperty({ description: 'Academic year UUID', example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890' })
+  @ApiProperty({
+    description: 'Academic year UUID',
+    example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+  })
   @IsNotEmpty()
   @IsUUID()
   academic_year_id!: string;
@@ -69,7 +78,10 @@ export class CreateInvoiceWithItemsDto {
   @IsDateString()
   due_date!: string;
 
-  @ApiPropertyOptional({ description: 'Subtotal before discounts', example: 30000 })
+  @ApiPropertyOptional({
+    description: 'Subtotal before discounts',
+    example: 30000,
+  })
   @IsOptional()
   @IsNumber()
   subtotal?: number;
@@ -79,7 +91,10 @@ export class CreateInvoiceWithItemsDto {
   @IsNumber()
   discount_amount?: number;
 
-  @ApiPropertyOptional({ description: 'Total amount after discounts', example: 28000 })
+  @ApiPropertyOptional({
+    description: 'Total amount after discounts',
+    example: 28000,
+  })
   @IsOptional()
   @IsNumber()
   total_amount?: number;
@@ -94,7 +109,10 @@ export class CreateInvoiceWithItemsDto {
   @IsString()
   notes?: string;
 
-  @ApiPropertyOptional({ description: 'Invoice line items', type: [InvoiceItemDto] })
+  @ApiPropertyOptional({
+    description: 'Invoice line items',
+    type: [InvoiceItemDto],
+  })
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })

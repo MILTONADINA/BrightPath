@@ -6,7 +6,12 @@ import {
   Request,
   Body,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { TeacherService } from './teacher.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -78,7 +83,10 @@ export class TeacherAnalyticsController {
   @Get('students')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'List students across teacher classes' })
-  @ApiResponse({ status: 200, description: "List of students in the teacher's classes" })
+  @ApiResponse({
+    status: 200,
+    description: "List of students in the teacher's classes",
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getTeacherStudents(@Request() req: AuthenticatedRequest) {
     const tenantId = req.tenantId ?? '';
@@ -88,7 +96,10 @@ export class TeacherAnalyticsController {
   @Get('lms/stats')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Get teacher LMS statistics' })
-  @ApiResponse({ status: 200, description: 'LMS usage statistics for the teacher' })
+  @ApiResponse({
+    status: 200,
+    description: 'LMS usage statistics for the teacher',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getLMSStats(@Request() req: AuthenticatedRequest) {
     const tenantId = req.tenantId ?? '';

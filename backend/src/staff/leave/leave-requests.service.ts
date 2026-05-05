@@ -4,7 +4,10 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { CreateLeaveRequestDto, LeaveStatus } from './dto/create-leave-request.dto';
+import {
+  CreateLeaveRequestDto,
+  LeaveStatus,
+} from './dto/create-leave-request.dto';
 import { Prisma } from '@prisma/client';
 import { LeaveBalanceService } from './leave-balance.service';
 
@@ -39,7 +42,9 @@ export class LeaveRequestsService {
   }
 
   async findAll(tenantId: string, status?: LeaveStatus) {
-    const where: Prisma.staff_leave_requestsWhereInput = { tenant_id: tenantId };
+    const where: Prisma.staff_leave_requestsWhereInput = {
+      tenant_id: tenantId,
+    };
     if (status) where.status = status;
 
     return this.prisma.staff_leave_requests.findMany({
@@ -51,7 +56,9 @@ export class LeaveRequestsService {
   }
 
   async findAllRequests(tenantId: string, status?: LeaveStatus) {
-    const where: Prisma.staff_leave_requestsWhereInput = { tenant_id: tenantId };
+    const where: Prisma.staff_leave_requestsWhereInput = {
+      tenant_id: tenantId,
+    };
     if (status) where.status = status;
 
     return this.prisma.staff_leave_requests.findMany({
@@ -99,7 +106,12 @@ export class LeaveRequestsService {
     });
   }
 
-  async reject(id: string, tenantId: string, approverId: string, reason: string) {
+  async reject(
+    id: string,
+    tenantId: string,
+    approverId: string,
+    reason: string,
+  ) {
     const request = await this.prisma.staff_leave_requests.findFirst({
       where: { id, tenant_id: tenantId },
     });

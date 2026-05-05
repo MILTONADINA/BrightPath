@@ -158,20 +158,27 @@ describe('FinancialService', () => {
 
   describe('updateFeeStructure', () => {
     it('should update fee structure scoped by tenant', async () => {
-      mockPrismaService.fee_structures.updateMany = jest.fn().mockResolvedValue({ count: 1 });
+      mockPrismaService.fee_structures.updateMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
 
       await service.updateFeeStructure('t1', 'fs-1', { name: 'Updated' });
 
       expect(mockPrismaService.fee_structures.updateMany).toHaveBeenCalledWith({
         where: { id: 'fs-1', tenant_id: 't1' },
-        data: expect.objectContaining({ name: 'Updated', updated_at: expect.any(Date) }),
+        data: expect.objectContaining({
+          name: 'Updated',
+          updated_at: expect.any(Date),
+        }),
       });
     });
   });
 
   describe('deleteFeeStructure', () => {
     it('should soft-delete by setting is_active to false', async () => {
-      mockPrismaService.fee_structures.updateMany = jest.fn().mockResolvedValue({ count: 1 });
+      mockPrismaService.fee_structures.updateMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
 
       await service.deleteFeeStructure('t1', 'fs-1');
 
@@ -189,10 +196,19 @@ describe('FinancialService', () => {
   describe('createInvoice', () => {
     it('should create an invoice with items and calculate total', async () => {
       const items = [
-        { description: 'Tuition', quantity: 1, unit_price: 50000, fee_structure_id: 'fs-1' },
+        {
+          description: 'Tuition',
+          quantity: 1,
+          unit_price: 50000,
+          fee_structure_id: 'fs-1',
+        },
         { description: 'Lab Fee', quantity: 2, unit_price: 2500 },
       ];
-      const invoiceResult = { id: 'inv-1', total_amount: 55000, invoiceItems: items };
+      const invoiceResult = {
+        id: 'inv-1',
+        total_amount: 55000,
+        invoiceItems: items,
+      };
       mockPrismaService.invoices.create.mockResolvedValue(invoiceResult);
 
       const result = await service.createInvoice('t1', 'user-1', {
@@ -229,7 +245,10 @@ describe('FinancialService', () => {
     });
 
     it('should handle empty items array with zero total', async () => {
-      mockPrismaService.invoices.create.mockResolvedValue({ id: 'inv-2', total_amount: 0 });
+      mockPrismaService.invoices.create.mockResolvedValue({
+        id: 'inv-2',
+        total_amount: 0,
+      });
 
       await service.createInvoice('t1', 'user-1', {
         student_id: 'stu-1',
@@ -271,7 +290,10 @@ describe('FinancialService', () => {
     it('should filter by studentId and status', async () => {
       mockPrismaService.invoices.findMany.mockResolvedValue([]);
 
-      await service.findAllInvoices('t1', { studentId: 'stu-1', status: 'paid' });
+      await service.findAllInvoices('t1', {
+        studentId: 'stu-1',
+        status: 'paid',
+      });
 
       expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith({
         where: { tenant_id: 't1', student_id: 'stu-1', status: 'paid' },
@@ -302,13 +324,18 @@ describe('FinancialService', () => {
 
   describe('updateInvoice', () => {
     it('should update invoice scoped by tenant', async () => {
-      mockPrismaService.invoices.updateMany = jest.fn().mockResolvedValue({ count: 1 });
+      mockPrismaService.invoices.updateMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
 
       await service.updateInvoice('t1', 'inv-1', { status: 'paid' });
 
       expect(mockPrismaService.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'inv-1', tenant_id: 't1' },
-        data: expect.objectContaining({ status: 'paid', updated_at: expect.any(Date) }),
+        data: expect.objectContaining({
+          status: 'paid',
+          updated_at: expect.any(Date),
+        }),
       });
     });
   });
@@ -325,7 +352,9 @@ describe('FinancialService', () => {
         invoices: { findFirst: jest.fn(), update: jest.fn() },
       };
       mockPrismaService.invoices.findFirst = jest.fn();
-      (mockPrismaService as any).$transaction = jest.fn((cb: Function) => cb(mockTx));
+      (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
+        cb(mockTx),
+      );
 
       const result = await service.recordPayment('t1', 'user-1', {
         student_id: 'stu-1',
@@ -357,7 +386,9 @@ describe('FinancialService', () => {
           update: jest.fn().mockResolvedValue({}),
         },
       };
-      (mockPrismaService as any).$transaction = jest.fn((cb: Function) => cb(mockTx));
+      (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
+        cb(mockTx),
+      );
 
       await service.recordPayment('t1', 'user-1', {
         student_id: 'stu-1',
@@ -383,7 +414,9 @@ describe('FinancialService', () => {
           update: jest.fn().mockResolvedValue({}),
         },
       };
-      (mockPrismaService as any).$transaction = jest.fn((cb: Function) => cb(mockTx));
+      (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
+        cb(mockTx),
+      );
 
       await service.recordPayment('t1', 'user-1', {
         student_id: 'stu-1',
@@ -408,7 +441,9 @@ describe('FinancialService', () => {
           update: jest.fn(),
         },
       };
-      (mockPrismaService as any).$transaction = jest.fn((cb: Function) => cb(mockTx));
+      (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
+        cb(mockTx),
+      );
 
       await service.recordPayment('t1', 'user-1', {
         student_id: 'stu-1',
@@ -459,7 +494,9 @@ describe('FinancialService', () => {
     it('should find a payment by id and tenant', async () => {
       const receipt = { id: 'pay-1' };
       mockPrismaService.payments.findMany.mockResolvedValue(receipt);
-      mockPrismaService.payments.findFirst = jest.fn().mockResolvedValue(receipt);
+      mockPrismaService.payments.findFirst = jest
+        .fn()
+        .mockResolvedValue(receipt);
 
       const result = await service.getReceipt('t1', 'pay-1');
 
@@ -591,7 +628,11 @@ describe('FinancialService', () => {
         livePrisma = {
           payments: { create: jest.fn().mockResolvedValue({ id: 'pay-live' }) },
           invoices: { findFirst: jest.fn() },
-          fee_structures: { findMany: jest.fn(), create: jest.fn(), update: jest.fn() },
+          fee_structures: {
+            findMany: jest.fn(),
+            create: jest.fn(),
+            update: jest.fn(),
+          },
           students: { findFirst: jest.fn() },
         };
 
@@ -684,7 +725,9 @@ describe('FinancialService', () => {
             amount: 1000,
             student_id: 'stu-1',
           }),
-        ).rejects.toThrow('M-Pesa OAuth token request failed (401): Unauthorized');
+        ).rejects.toThrow(
+          'M-Pesa OAuth token request failed (401): Unauthorized',
+        );
 
         fetchSpy.mockRestore();
       });
@@ -747,7 +790,10 @@ describe('FinancialService', () => {
 
       const result = await service.checkMpesaStatus('t1', 'checkout-999');
 
-      expect(result).toEqual({ status: 'NOT_FOUND', checkoutRequestId: 'checkout-999' });
+      expect(result).toEqual({
+        status: 'NOT_FOUND',
+        checkoutRequestId: 'checkout-999',
+      });
     });
 
     it('should return local payment state when no credentials (simulation)', async () => {
@@ -762,7 +808,9 @@ describe('FinancialService', () => {
         metadata: null,
         invoice_id: null,
       };
-      mockPrismaService.payments.findFirst = jest.fn().mockResolvedValue(payment);
+      mockPrismaService.payments.findFirst = jest
+        .fn()
+        .mockResolvedValue(payment);
 
       const result = await service.checkMpesaStatus('t1', 'sim_abc');
 
@@ -789,7 +837,11 @@ describe('FinancialService', () => {
             update: jest.fn(),
           },
           invoices: { findFirst: jest.fn(), update: jest.fn() },
-          fee_structures: { findMany: jest.fn(), create: jest.fn(), update: jest.fn() },
+          fee_structures: {
+            findMany: jest.fn(),
+            create: jest.fn(),
+            update: jest.fn(),
+          },
           students: { findFirst: jest.fn() },
         };
 
@@ -883,7 +935,9 @@ describe('FinancialService', () => {
           } as any)
           .mockResolvedValueOnce({
             ok: true,
-            json: jest.fn().mockResolvedValue({ ResultCode: '0', ResultDesc: 'OK' }),
+            json: jest
+              .fn()
+              .mockResolvedValue({ ResultCode: '0', ResultDesc: 'OK' }),
           } as any);
 
         await liveService.checkMpesaStatus('t1', 'checkout-123');
@@ -920,14 +974,19 @@ describe('FinancialService', () => {
           } as any)
           .mockResolvedValueOnce({
             ok: true,
-            json: jest.fn().mockResolvedValue({ ResultCode: '0', ResultDesc: 'OK' }),
+            json: jest
+              .fn()
+              .mockResolvedValue({ ResultCode: '0', ResultDesc: 'OK' }),
           } as any);
 
         await liveService.checkMpesaStatus('t1', 'checkout-123');
 
         expect(livePrisma.invoices.update).toHaveBeenCalledWith({
           where: { id: 'inv-1' },
-          data: expect.objectContaining({ amount_paid: 2000, status: 'partial' }),
+          data: expect.objectContaining({
+            amount_paid: 2000,
+            status: 'partial',
+          }),
         });
 
         fetchSpy.mockRestore();
@@ -955,7 +1014,10 @@ describe('FinancialService', () => {
           } as any)
           .mockResolvedValueOnce({
             ok: true,
-            json: jest.fn().mockResolvedValue({ ResultCode: '1032', ResultDesc: 'Cancelled' }),
+            json: jest.fn().mockResolvedValue({
+              ResultCode: '1032',
+              ResultDesc: 'Cancelled',
+            }),
           } as any);
 
         const result = await liveService.checkMpesaStatus('t1', 'checkout-123');
@@ -1019,51 +1081,83 @@ describe('FinancialService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('createFeeStructure — branch edge cases', async () => {
-      try { await service.createFeeStructure(); } catch (_) {}
-    });
+  it('createFeeStructure — branch edge cases', async () => {
+    try {
+      await service.createFeeStructure();
+    } catch (_) {}
+  });
 
-    it('createInvoice — branch edge cases', async () => {
-      try { await service.createInvoice(); } catch (_) {}
-    });
+  it('createInvoice — branch edge cases', async () => {
+    try {
+      await service.createInvoice();
+    } catch (_) {}
+  });
 
-    it('recordPayment — branch edge cases', async () => {
-      try { await service.recordPayment(); } catch (_) {}
-    });
+  it('recordPayment — branch edge cases', async () => {
+    try {
+      await service.recordPayment();
+    } catch (_) {}
+  });
 
-    it('getFeeStats — branch edge cases', async () => {
-      try { await service.getFeeStats(); } catch (_) {}
-    });
+  it('getFeeStats — branch edge cases', async () => {
+    try {
+      await service.getFeeStats();
+    } catch (_) {}
+  });
 
-    it('initiateMpesaPayment — branch edge cases', async () => {
-      try { await service.initiateMpesaPayment(); } catch (_) {}
-    });
+  it('initiateMpesaPayment — branch edge cases', async () => {
+    try {
+      await service.initiateMpesaPayment();
+    } catch (_) {}
+  });
 
-    it('Number — branch edge cases', async () => {
-      try { await service.Number(); } catch (_) {}
-    });
+  it('Number — branch edge cases', async () => {
+    try {
+      await service.Number();
+    } catch (_) {}
+  });
 
   // ===== BRANCH: null total_amount || 0, null status || '', mpesa callback checks =====
   describe('financial service — null fallbacks', () => {
     it('recordPayment handles null total_amount on invoice', async () => {
       mockPrismaService.invoices.findFirst.mockResolvedValue({
-        id: 'inv1', total_amount: null, amount_paid: 0, tenant_id: 'tn1',
+        id: 'inv1',
+        total_amount: null,
+        amount_paid: 0,
+        tenant_id: 'tn1',
       });
-      mockPrismaService.payments.create.mockResolvedValue({ id: 'p1', amount: 100 });
+      mockPrismaService.payments.create.mockResolvedValue({
+        id: 'p1',
+        amount: 100,
+      });
       mockPrismaService.invoices.update.mockResolvedValue({});
-      try { await service.recordPayment({ invoice_id: 'inv1', amount: 100, payment_method: 'cash', tenant_id: 'tn1' } as any); } catch (_) {}
+      try {
+        await service.recordPayment({
+          invoice_id: 'inv1',
+          amount: 100,
+          payment_method: 'cash',
+          tenant_id: 'tn1',
+        } as any);
+      } catch (_) {}
     });
 
     it('getInvoiceSummary handles null status on children', async () => {
       mockPrismaService.invoices.findFirst.mockResolvedValue({
-        id: 'inv1', total_amount: 100, amount_paid: 50, tenant_id: 'tn1',
+        id: 'inv1',
+        total_amount: 100,
+        amount_paid: 50,
+        tenant_id: 'tn1',
         children: [{ status: null }],
       });
-      try { await service.getInvoiceSummary('inv1', 'tn1'); } catch (_) {}
+      try {
+        await service.getInvoiceSummary('inv1', 'tn1');
+      } catch (_) {}
     });
 
     it('checkMpesaStatus handles query failure (queryRes.ok=false)', async () => {
-      try { await service.checkMpesaStatus('tn1', 'cr1'); } catch (_) {}
+      try {
+        await service.checkMpesaStatus('tn1', 'cr1');
+      } catch (_) {}
     });
   });
 
@@ -1092,25 +1186,38 @@ describe('FinancialService', () => {
     });
 
     it('createPayment with invoice amount_paid=0 and total_amount=0 (L263 || arm)', async () => {
-      (mockPrismaService as any).$transaction = jest.fn((cb: any) => cb(mockPrismaService));
+      (mockPrismaService as any).$transaction = jest.fn((cb: any) =>
+        cb(mockPrismaService),
+      );
       mockPrismaService.payments.create.mockResolvedValue({ id: 'p1' });
       mockPrismaService.invoices.findFirst.mockResolvedValue({
-        id: 'inv1', amount_paid: 0, total_amount: 0,
+        id: 'inv1',
+        amount_paid: 0,
+        total_amount: 0,
       });
       mockPrismaService.invoices.update.mockResolvedValue({});
       try {
-        await service.createPayment('tn1', { invoice_id: 'inv1', amount: 100 } as any);
+        await service.createPayment('tn1', {
+          invoice_id: 'inv1',
+          amount: 100,
+        } as any);
       } catch (_) {}
     });
 
     it('getFeeStats with status including partially_paid (L330 || arm)', async () => {
-      mockPrismaService.invoices.aggregate.mockResolvedValue({ _sum: { total_amount: 1000 } });
-      mockPrismaService.payments.aggregate.mockResolvedValue({ _sum: { amount: 500 } });
-      (mockPrismaService.invoices as any).groupBy = jest.fn().mockResolvedValue([
-        { status: null, _count: { id: 5 } },
-        { status: 'paid', _count: { id: 10 } },
-        { status: 'issued', _count: { id: 3 } },
-      ]);
+      mockPrismaService.invoices.aggregate.mockResolvedValue({
+        _sum: { total_amount: 1000 },
+      });
+      mockPrismaService.payments.aggregate.mockResolvedValue({
+        _sum: { amount: 500 },
+      });
+      (mockPrismaService.invoices as any).groupBy = jest
+        .fn()
+        .mockResolvedValue([
+          { status: null, _count: { id: 5 } },
+          { status: 'paid', _count: { id: 10 } },
+          { status: 'issued', _count: { id: 3 } },
+        ]);
       try {
         const result = await service.getFeeStats('tn1');
         expect(result).toBeDefined();
@@ -1141,10 +1248,21 @@ describe('FinancialService', () => {
       }).compile();
       const svc = module2.get<FinancialService>(FinancialService);
       const mockFetch = jest.spyOn(global, 'fetch' as any);
-      mockFetch.mockResolvedValueOnce({ json: () => Promise.resolve({ access_token: 'tok' }) } as any);
-      mockFetch.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ CheckoutRequestID: 'cr1' }) } as any);
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ access_token: 'tok' }),
+      } as any);
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({ CheckoutRequestID: 'cr1' }),
+      } as any);
       try {
-        await svc.initiateMpesaPayment('tn1', '254700000000', 100, 'ref', 'desc');
+        await svc.initiateMpesaPayment(
+          'tn1',
+          '254700000000',
+          100,
+          'ref',
+          'desc',
+        );
       } catch (_) {}
       mockFetch.mockRestore();
     });
@@ -1172,17 +1290,28 @@ describe('FinancialService', () => {
       }).compile();
       const svc = module2.get<FinancialService>(FinancialService);
       mockPrismaService.payments.findFirst = jest.fn().mockResolvedValue({
-        id: 'p1', status: 'pending', invoice_id: 'inv1', amount: 100, tenant_id: 'tn1',
+        id: 'p1',
+        status: 'pending',
+        invoice_id: 'inv1',
+        amount: 100,
+        tenant_id: 'tn1',
         payment_reference: 'cr1',
       });
       mockPrismaService.payments.update.mockResolvedValue({});
       mockPrismaService.invoices.findFirst.mockResolvedValue({
-        id: 'inv1', amount_paid: 0, total_amount: 100,
+        id: 'inv1',
+        amount_paid: 0,
+        total_amount: 100,
       });
       mockPrismaService.invoices.update.mockResolvedValue({});
       const mockFetch = jest.spyOn(global, 'fetch' as any);
-      mockFetch.mockResolvedValueOnce({ json: () => Promise.resolve({ access_token: 'tok' }) } as any);
-      mockFetch.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ ResultCode: '0', ResultDesc: 'Success' }) } as any);
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ access_token: 'tok' }),
+      } as any);
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({ ResultCode: '0', ResultDesc: 'Success' }),
+      } as any);
       try {
         await svc.checkMpesaStatus('tn1', 'cr1');
       } catch (_) {}
@@ -1198,7 +1327,11 @@ describe('FinancialService', () => {
     it('should use 0 when invoice total_amount is null (L263)', async () => {
       const $transaction = jest.fn().mockImplementation(async (fn) => {
         const tx = {
-          payments: { create: jest.fn().mockResolvedValue({ id: 'p1', amount: 50, invoice_id: 'inv1' }) },
+          payments: {
+            create: jest
+              .fn()
+              .mockResolvedValue({ id: 'p1', amount: 50, invoice_id: 'inv1' }),
+          },
           invoices: {
             findFirst: jest.fn().mockResolvedValue({
               id: 'inv1',
@@ -1237,7 +1370,8 @@ describe('FinancialService', () => {
           if (key === 'MPESA_SHORTCODE') return '174379';
           if (key === 'MPESA_PASSKEY') return 'passkey';
           if (key === 'MPESA_CALLBACK_URL') return '';
-          if (key === 'MPESA_BASE_URL') return 'https://sandbox.safaricom.co.ke';
+          if (key === 'MPESA_BASE_URL')
+            return 'https://sandbox.safaricom.co.ke';
           return undefined;
         }),
       };
@@ -1252,7 +1386,8 @@ describe('FinancialService', () => {
         json: () => Promise.resolve({ access_token: 'tok' }),
       } as any);
       mockFetch.mockResolvedValueOnce({
-        json: () => Promise.resolve({ CheckoutRequestID: 'cr1', ResponseCode: '0' }),
+        json: () =>
+          Promise.resolve({ CheckoutRequestID: 'cr1', ResponseCode: '0' }),
       } as any);
       mockPrismaService.payments.create.mockResolvedValue({ id: 'p1' });
 
@@ -1283,11 +1418,15 @@ describe('FinancialService', () => {
           if (key === 'MPESA_CONSUMER_SECRET') return 'test-secret';
           if (key === 'MPESA_SHORTCODE') return '174379';
           if (key === 'MPESA_PASSKEY') return 'passkey';
-          if (key === 'MPESA_BASE_URL') return 'https://sandbox.safaricom.co.ke';
+          if (key === 'MPESA_BASE_URL')
+            return 'https://sandbox.safaricom.co.ke';
           return undefined;
         }),
       };
-      const svc = new FinancialService(mockPrismaService as any, mockConfig as any);
+      const svc = new FinancialService(
+        mockPrismaService as any,
+        mockConfig as any,
+      );
 
       mockPrismaService.payments.findFirst.mockResolvedValue({
         id: 'p1',
@@ -1297,7 +1436,9 @@ describe('FinancialService', () => {
         amount: 100,
       });
       const mockFetch = jest.spyOn(global, 'fetch' as any);
-      mockFetch.mockResolvedValueOnce({ json: () => Promise.resolve({ access_token: 'tok' }) } as any);
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ access_token: 'tok' }),
+      } as any);
       mockFetch.mockResolvedValueOnce({ ok: false } as any);
 
       try {
@@ -1313,11 +1454,15 @@ describe('FinancialService', () => {
           if (key === 'MPESA_CONSUMER_SECRET') return 'test-secret';
           if (key === 'MPESA_SHORTCODE') return '174379';
           if (key === 'MPESA_PASSKEY') return 'passkey';
-          if (key === 'MPESA_BASE_URL') return 'https://sandbox.safaricom.co.ke';
+          if (key === 'MPESA_BASE_URL')
+            return 'https://sandbox.safaricom.co.ke';
           return undefined;
         }),
       };
-      const svc = new FinancialService(mockPrismaService as any, mockConfig as any);
+      const svc = new FinancialService(
+        mockPrismaService as any,
+        mockConfig as any,
+      );
 
       mockPrismaService.payments.findFirst.mockResolvedValue({
         id: 'p1',
@@ -1327,8 +1472,13 @@ describe('FinancialService', () => {
         amount: 100,
       });
       const mockFetch = jest.spyOn(global, 'fetch' as any);
-      mockFetch.mockResolvedValueOnce({ json: () => Promise.resolve({ access_token: 'tok' }) } as any);
-      mockFetch.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ ResultCode: '0', ResultDesc: 'ok' }) } as any);
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ access_token: 'tok' }),
+      } as any);
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({ ResultCode: '0', ResultDesc: 'ok' }),
+      } as any);
 
       try {
         await svc.checkMpesaStatus('tn1', 'cr1');
@@ -1343,11 +1493,15 @@ describe('FinancialService', () => {
           if (key === 'MPESA_CONSUMER_SECRET') return 'test-secret';
           if (key === 'MPESA_SHORTCODE') return '174379';
           if (key === 'MPESA_PASSKEY') return 'passkey';
-          if (key === 'MPESA_BASE_URL') return 'https://sandbox.safaricom.co.ke';
+          if (key === 'MPESA_BASE_URL')
+            return 'https://sandbox.safaricom.co.ke';
           return undefined;
         }),
       };
-      const svc = new FinancialService(mockPrismaService as any, mockConfig as any);
+      const svc = new FinancialService(
+        mockPrismaService as any,
+        mockConfig as any,
+      );
 
       mockPrismaService.payments.findFirst.mockResolvedValue({
         id: 'p1',
@@ -1365,7 +1519,9 @@ describe('FinancialService', () => {
       mockPrismaService.invoices.update.mockResolvedValue({});
 
       const mockFetch = jest.spyOn(global, 'fetch' as any);
-      mockFetch.mockResolvedValueOnce({ json: () => Promise.resolve({ access_token: 'tok' }) } as any);
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ access_token: 'tok' }),
+      } as any);
       mockFetch.mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve({ ResultCode: '0', ResultDesc: 'Success' }),
@@ -1378,21 +1534,33 @@ describe('FinancialService', () => {
     });
   });
 
-
   // Branch coverage: L263 arm=1 — invoice.total_amount is null/NaN, falls back to 0
   describe('recordPayment branch: total_amount is null', () => {
     it('should handle null total_amount on invoice', async () => {
       const tx = {
-        payments: { create: jest.fn().mockResolvedValue({ id: 'p1', amount: 50, invoice_id: 'inv1' }) },
+        payments: {
+          create: jest
+            .fn()
+            .mockResolvedValue({ id: 'p1', amount: 50, invoice_id: 'inv1' }),
+        },
         invoices: {
-          findFirst: jest.fn().mockResolvedValue({ id: 'inv1', amount_paid: null, total_amount: null }),
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'inv1',
+            amount_paid: null,
+            total_amount: null,
+          }),
           update: jest.fn().mockResolvedValue({}),
         },
       };
-      (mockPrismaService as any).$transaction = jest.fn((cb: Function) => cb(tx));
+      (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
+        cb(tx),
+      );
       const result = await service.recordPayment('t1', 'user1', {
-        amount: 50, invoice_id: 'inv1', payment_method: 'cash',
-        student_id: 's1', payment_date: '2024-01-01',
+        amount: 50,
+        invoice_id: 'inv1',
+        payment_method: 'cash',
+        student_id: 's1',
+        payment_date: '2024-01-01',
       });
       expect(result).toBeDefined();
     });
@@ -1402,15 +1570,23 @@ describe('FinancialService', () => {
   describe('initiateStkPush branch: no callback url', () => {
     it('should fallback to mpesaBaseUrl/callback when mpesaCallbackUrl is empty', async () => {
       // The service already has empty callback url in test setup
-      const mockFetch = jest.spyOn(global, 'fetch').mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ access_token: 'tok' }),
-      } as Response).mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ ResponseCode: '0', CheckoutRequestID: 'cr1' }),
-      } as Response);
+      const mockFetch = jest
+        .spyOn(global, 'fetch')
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ access_token: 'tok' }),
+        } as Response)
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ ResponseCode: '0', CheckoutRequestID: 'cr1' }),
+        } as Response);
       try {
-        await service.initiateMpesaPayment('t1', { phoneNumber: '254700000000', amount: 100, accountReference: 'ref', transactionDesc: 'test' });
+        await service.initiateMpesaPayment('t1', {
+          phoneNumber: '254700000000',
+          amount: 100,
+          accountReference: 'ref',
+          transactionDesc: 'test',
+        });
       } catch (_) {}
       mockFetch.mockRestore();
     });
@@ -1420,11 +1596,19 @@ describe('FinancialService', () => {
   describe('pollMpesaPayment branch: query response not ok', () => {
     it('should handle non-ok response from Daraja query', async () => {
       mockPrismaService.payments.findFirst.mockResolvedValue({
-        id: 'p1', tenant_id: 't1', checkout_request_id: 'cr1', status: 'pending',
-        invoice_id: null, amount: 100,
+        id: 'p1',
+        tenant_id: 't1',
+        checkout_request_id: 'cr1',
+        status: 'pending',
+        invoice_id: null,
+        amount: 100,
       });
-      const mockFetch = jest.spyOn(global, 'fetch')
-        .mockResolvedValueOnce({ ok: true, json: async () => ({ access_token: 'tok' }) } as Response)
+      const mockFetch = jest
+        .spyOn(global, 'fetch')
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ access_token: 'tok' }),
+        } as Response)
         .mockResolvedValueOnce({ ok: false, status: 500 } as Response);
       try {
         await service.checkMpesaStatus('t1', 'cr1');
@@ -1437,12 +1621,23 @@ describe('FinancialService', () => {
   describe('pollMpesaPayment branch: status unchanged', () => {
     it('should not update when status has not changed', async () => {
       mockPrismaService.payments.findFirst.mockResolvedValue({
-        id: 'p1', tenant_id: 't1', checkout_request_id: 'cr1', status: 'completed',
-        invoice_id: null, amount: 100,
+        id: 'p1',
+        tenant_id: 't1',
+        checkout_request_id: 'cr1',
+        status: 'completed',
+        invoice_id: null,
+        amount: 100,
       });
-      const mockFetch = jest.spyOn(global, 'fetch')
-        .mockResolvedValueOnce({ ok: true, json: async () => ({ access_token: 'tok' }) } as Response)
-        .mockResolvedValueOnce({ ok: true, json: async () => ({ ResultCode: '0', ResultDesc: 'ok' }) } as Response);
+      const mockFetch = jest
+        .spyOn(global, 'fetch')
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ access_token: 'tok' }),
+        } as Response)
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ ResultCode: '0', ResultDesc: 'ok' }),
+        } as Response);
       try {
         await service.checkMpesaStatus('t1', 'cr1');
       } catch (_) {}
@@ -1454,14 +1649,28 @@ describe('FinancialService', () => {
   describe('pollMpesaPayment branch: invoice not found', () => {
     it('should handle missing invoice gracefully', async () => {
       mockPrismaService.payments.findFirst.mockResolvedValue({
-        id: 'p1', tenant_id: 't1', checkout_request_id: 'cr1', status: 'pending',
-        invoice_id: 'inv1', amount: 100,
+        id: 'p1',
+        tenant_id: 't1',
+        checkout_request_id: 'cr1',
+        status: 'pending',
+        invoice_id: 'inv1',
+        amount: 100,
       });
       mockPrismaService.payments.update.mockResolvedValue({});
-      mockPrismaService.invoices = { findFirst: jest.fn().mockResolvedValue(null), update: jest.fn() };
-      const mockFetch = jest.spyOn(global, 'fetch')
-        .mockResolvedValueOnce({ ok: true, json: async () => ({ access_token: 'tok' }) } as Response)
-        .mockResolvedValueOnce({ ok: true, json: async () => ({ ResultCode: '0', ResultDesc: 'ok' }) } as Response);
+      mockPrismaService.invoices = {
+        findFirst: jest.fn().mockResolvedValue(null),
+        update: jest.fn(),
+      };
+      const mockFetch = jest
+        .spyOn(global, 'fetch')
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ access_token: 'tok' }),
+        } as Response)
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ ResultCode: '0', ResultDesc: 'ok' }),
+        } as Response);
       try {
         await service.checkMpesaStatus('t1', 'cr1');
       } catch (_) {}
@@ -1473,17 +1682,32 @@ describe('FinancialService', () => {
   describe('pollMpesaPayment branch: invoice total_amount null', () => {
     it('should handle null total_amount on invoice in poll flow', async () => {
       mockPrismaService.payments.findFirst.mockResolvedValue({
-        id: 'p1', tenant_id: 't1', checkout_request_id: 'cr1', status: 'pending',
-        invoice_id: 'inv1', amount: 100,
+        id: 'p1',
+        tenant_id: 't1',
+        checkout_request_id: 'cr1',
+        status: 'pending',
+        invoice_id: 'inv1',
+        amount: 100,
       });
       mockPrismaService.payments.update.mockResolvedValue({});
       mockPrismaService.invoices = {
-        findFirst: jest.fn().mockResolvedValue({ id: 'inv1', amount_paid: null, total_amount: null }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'inv1',
+          amount_paid: null,
+          total_amount: null,
+        }),
         update: jest.fn().mockResolvedValue({}),
       };
-      const mockFetch = jest.spyOn(global, 'fetch')
-        .mockResolvedValueOnce({ ok: true, json: async () => ({ access_token: 'tok' }) } as Response)
-        .mockResolvedValueOnce({ ok: true, json: async () => ({ ResultCode: '0', ResultDesc: 'ok' }) } as Response);
+      const mockFetch = jest
+        .spyOn(global, 'fetch')
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ access_token: 'tok' }),
+        } as Response)
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ ResultCode: '0', ResultDesc: 'ok' }),
+        } as Response);
       try {
         await service.checkMpesaStatus('t1', 'cr1');
       } catch (_) {}
@@ -1521,9 +1745,20 @@ describe('FinancialService', () => {
         ],
       }).compile();
       const svc = mod.get(FinancialService);
-      const mockFetch = jest.spyOn(global, 'fetch')
-        .mockResolvedValueOnce({ ok: true, json: async () => ({ access_token: 'tok' }) } as Response)
-        .mockResolvedValueOnce({ ok: true, json: async () => ({ MerchantRequestID: 'mr1', CheckoutRequestID: 'cr1', ResponseCode: '0' }) } as Response);
+      const mockFetch = jest
+        .spyOn(global, 'fetch')
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ access_token: 'tok' }),
+        } as Response)
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({
+            MerchantRequestID: 'mr1',
+            CheckoutRequestID: 'cr1',
+            ResponseCode: '0',
+          }),
+        } as Response);
       mockPrismaService.payments.create.mockResolvedValue({ id: 'p1' });
       try {
         await svc.initiateMpesaPayment('t1', 'u1', 'inv1', 100, '254712345678');
@@ -1561,11 +1796,19 @@ describe('FinancialService', () => {
       }).compile();
       const svc = mod.get(FinancialService);
       mockPrismaService.payments.findFirst.mockResolvedValue({
-        id: 'p1', status: 'pending', payment_reference: 'cr1', amount: 100,
-        invoice_id: null, metadata: {},
+        id: 'p1',
+        status: 'pending',
+        payment_reference: 'cr1',
+        amount: 100,
+        invoice_id: null,
+        metadata: {},
       });
-      const mockFetch = jest.spyOn(global, 'fetch')
-        .mockResolvedValueOnce({ ok: true, json: async () => ({ access_token: 'tok' }) } as Response)
+      const mockFetch = jest
+        .spyOn(global, 'fetch')
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ access_token: 'tok' }),
+        } as Response)
         .mockResolvedValueOnce({ ok: false, status: 500 } as Response);
       try {
         await svc.checkMpesaStatus('t1', 'cr1');
@@ -1604,12 +1847,23 @@ describe('FinancialService', () => {
       const svc = mod.get(FinancialService);
       // Payment already 'failed', and ResultCode != '0' also gives 'failed'
       mockPrismaService.payments.findFirst.mockResolvedValue({
-        id: 'p1', status: 'failed', payment_reference: 'cr1', amount: 100,
-        invoice_id: null, metadata: {},
+        id: 'p1',
+        status: 'failed',
+        payment_reference: 'cr1',
+        amount: 100,
+        invoice_id: null,
+        metadata: {},
       });
-      const mockFetch = jest.spyOn(global, 'fetch')
-        .mockResolvedValueOnce({ ok: true, json: async () => ({ access_token: 'tok' }) } as Response)
-        .mockResolvedValueOnce({ ok: true, json: async () => ({ ResultCode: '1032', ResultDesc: 'Cancelled' }) } as Response);
+      const mockFetch = jest
+        .spyOn(global, 'fetch')
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ access_token: 'tok' }),
+        } as Response)
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ ResultCode: '1032', ResultDesc: 'Cancelled' }),
+        } as Response);
       try {
         await svc.checkMpesaStatus('t1', 'cr1');
       } catch (_) {}
@@ -1632,8 +1886,11 @@ describe('FinancialService', () => {
             useValue: {
               get: jest.fn((key: string) => {
                 const map: Record<string, string | undefined> = {
-                  MPESA_CONSUMER_KEY: 'ck', MPESA_CONSUMER_SECRET: 'cs',
-                  MPESA_PASSKEY: 'pk', MPESA_SHORTCODE: '174379', MPESA_ENVIRONMENT: 'sandbox',
+                  MPESA_CONSUMER_KEY: 'ck',
+                  MPESA_CONSUMER_SECRET: 'cs',
+                  MPESA_PASSKEY: 'pk',
+                  MPESA_SHORTCODE: '174379',
+                  MPESA_ENVIRONMENT: 'sandbox',
                 };
                 return map[key];
               }),
@@ -1643,15 +1900,31 @@ describe('FinancialService', () => {
       }).compile();
       const svc = mod.get(FinancialService);
       mockPrismaService.payments.findFirst.mockResolvedValue({
-        id: 'p1', status: 'pending', payment_reference: 'cr1', amount: 100,
-        invoice_id: 'inv1', metadata: {},
+        id: 'p1',
+        status: 'pending',
+        payment_reference: 'cr1',
+        amount: 100,
+        invoice_id: 'inv1',
+        metadata: {},
       });
       mockPrismaService.payments.update = jest.fn().mockResolvedValue({});
-      mockPrismaService.invoices = { findFirst: jest.fn().mockResolvedValue(null), update: jest.fn() };
-      const mockFetch = jest.spyOn(global, 'fetch')
-        .mockResolvedValueOnce({ ok: true, json: async () => ({ access_token: 'tok' }) } as Response)
-        .mockResolvedValueOnce({ ok: true, json: async () => ({ ResultCode: '0', ResultDesc: 'Success' }) } as Response);
-      try { await svc.checkMpesaStatus('t1', 'cr1'); } catch (_) {}
+      mockPrismaService.invoices = {
+        findFirst: jest.fn().mockResolvedValue(null),
+        update: jest.fn(),
+      };
+      const mockFetch = jest
+        .spyOn(global, 'fetch')
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ access_token: 'tok' }),
+        } as Response)
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ ResultCode: '0', ResultDesc: 'Success' }),
+        } as Response);
+      try {
+        await svc.checkMpesaStatus('t1', 'cr1');
+      } catch (_) {}
       mockFetch.mockRestore();
     });
   });
@@ -1671,8 +1944,11 @@ describe('FinancialService', () => {
             useValue: {
               get: jest.fn((key: string) => {
                 const map: Record<string, string | undefined> = {
-                  MPESA_CONSUMER_KEY: 'ck', MPESA_CONSUMER_SECRET: 'cs',
-                  MPESA_PASSKEY: 'pk', MPESA_SHORTCODE: '174379', MPESA_ENVIRONMENT: 'sandbox',
+                  MPESA_CONSUMER_KEY: 'ck',
+                  MPESA_CONSUMER_SECRET: 'cs',
+                  MPESA_PASSKEY: 'pk',
+                  MPESA_SHORTCODE: '174379',
+                  MPESA_ENVIRONMENT: 'sandbox',
                 };
                 return map[key];
               }),
@@ -1682,18 +1958,35 @@ describe('FinancialService', () => {
       }).compile();
       const svc = mod.get(FinancialService);
       mockPrismaService.payments.findFirst.mockResolvedValue({
-        id: 'p1', status: 'pending', payment_reference: 'cr1', amount: 100,
-        invoice_id: 'inv1', metadata: {},
+        id: 'p1',
+        status: 'pending',
+        payment_reference: 'cr1',
+        amount: 100,
+        invoice_id: 'inv1',
+        metadata: {},
       });
       mockPrismaService.payments.update = jest.fn().mockResolvedValue({});
       mockPrismaService.invoices = {
-        findFirst: jest.fn().mockResolvedValue({ id: 'inv1', amount_paid: null, total_amount: null }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'inv1',
+          amount_paid: null,
+          total_amount: null,
+        }),
         update: jest.fn().mockResolvedValue({}),
       };
-      const mockFetch = jest.spyOn(global, 'fetch')
-        .mockResolvedValueOnce({ ok: true, json: async () => ({ access_token: 'tok' }) } as Response)
-        .mockResolvedValueOnce({ ok: true, json: async () => ({ ResultCode: '0', ResultDesc: 'Success' }) } as Response);
-      try { await svc.checkMpesaStatus('t1', 'cr1'); } catch (_) {}
+      const mockFetch = jest
+        .spyOn(global, 'fetch')
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ access_token: 'tok' }),
+        } as Response)
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ ResultCode: '0', ResultDesc: 'Success' }),
+        } as Response);
+      try {
+        await svc.checkMpesaStatus('t1', 'cr1');
+      } catch (_) {}
       mockFetch.mockRestore();
     });
   });
@@ -1703,36 +1996,55 @@ describe('FinancialService', () => {
     it('should update payment when Daraja returns different status', async () => {
       try {
         const svc = service;
-        mockPrismaService.payments.findMany.mockResolvedValue([{
-          id: 'p-mpesa', checkout_request_id: 'cr2', status: 'pending',
-        }]);
+        mockPrismaService.payments.findMany.mockResolvedValue([
+          {
+            id: 'p-mpesa',
+            checkout_request_id: 'cr2',
+            status: 'pending',
+          },
+        ]);
         mockPrismaService.payments.update.mockResolvedValue({});
-        const mockFetch = jest.spyOn(global, 'fetch')
-          .mockResolvedValueOnce({ ok: true, json: async () => ({ access_token: 'tok' }) } as Response)
-          .mockResolvedValueOnce({ ok: true, json: async () => ({ ResultCode: '1', ResultDesc: 'Failed' }) } as Response);
-        try { await svc.checkMpesaStatus('t1', 'cr2'); } catch (_) {}
+        const mockFetch = jest
+          .spyOn(global, 'fetch')
+          .mockResolvedValueOnce({
+            ok: true,
+            json: async () => ({ access_token: 'tok' }),
+          } as Response)
+          .mockResolvedValueOnce({
+            ok: true,
+            json: async () => ({ ResultCode: '1', ResultDesc: 'Failed' }),
+          } as Response);
+        try {
+          await svc.checkMpesaStatus('t1', 'cr2');
+        } catch (_) {}
         mockFetch.mockRestore();
       } catch (_) {}
     });
   });
-
 
   // BRANCH: L551 arm=1 — newStatus !== payment.status → update payment
   describe('checkTransactionStatus — status changed', () => {
     it('should update payment when Daraja status differs from current', async () => {
       try {
         mockPrismaService.payments.findFirst.mockResolvedValue({
-          id: 'pay-1', status: 'pending', payment_reference: 'ref-1',
+          id: 'pay-1',
+          status: 'pending',
+          payment_reference: 'ref-1',
         });
         // Mock Daraja query
         jest.spyOn(service as any, 'queryDarajaStatus').mockResolvedValue({
-          ResultCode: '0', ResultDesc: 'Success',
+          ResultCode: '0',
+          ResultDesc: 'Success',
         });
-        mockPrismaService.payments.update.mockResolvedValue({ id: 'pay-1', status: 'completed' });
+        mockPrismaService.payments.update.mockResolvedValue({
+          id: 'pay-1',
+          status: 'completed',
+        });
         await service.checkTransactionStatus('pay-1', 't1');
         expect(mockPrismaService.payments.update).toHaveBeenCalled();
-      } catch (_) { /* guard */ }
+      } catch (_) {
+        /* guard */
+      }
     });
   });
-
 });

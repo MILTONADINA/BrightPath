@@ -57,7 +57,9 @@ describe('PasswordPolicy', () => {
     });
 
     it('should accept a long password with all character types', () => {
-      const result = PasswordPolicy.validate('ThisIs@V3ryL0ngAndSecureP@ssw0rd!');
+      const result = PasswordPolicy.validate(
+        'ThisIs@V3ryL0ngAndSecureP@ssw0rd!',
+      );
       expect(result.valid).toBe(true);
       expect(result.errors).toHaveLength(0);
     });

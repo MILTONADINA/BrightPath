@@ -61,7 +61,10 @@ export class UsersAdminController {
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   create(@CurrentUser() user: AuthenticatedUser, @Body() data: CreateUserDto) {
     const tenantId = user.tenant_id ?? '';
-    return this.usersService.create(tenantId, data as unknown as Prisma.profilesUncheckedCreateInput);
+    return this.usersService.create(
+      tenantId,
+      data as unknown as Prisma.profilesUncheckedCreateInput,
+    );
   }
 
   @Get()
@@ -84,7 +87,10 @@ export class UsersAdminController {
   @ApiResponse({ status: 200, description: 'User returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
-  findOne(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+  findOne(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     const tenantId = user.tenant_id ?? '';
     return this.usersService.findOne(tenantId, id);
   }
@@ -103,7 +109,11 @@ export class UsersAdminController {
     @Body() data: UpdateUserDto,
   ) {
     const tenantId = user.tenant_id ?? '';
-    return this.usersService.update(tenantId, id, data as unknown as Prisma.profilesUpdateInput);
+    return this.usersService.update(
+      tenantId,
+      id,
+      data as unknown as Prisma.profilesUpdateInput,
+    );
   }
 
   @Delete(':id')
@@ -113,7 +123,10 @@ export class UsersAdminController {
   @ApiResponse({ status: 200, description: 'User deleted' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
-  remove(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+  remove(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     const tenantId = user.tenant_id ?? '';
     return this.usersService.remove(tenantId, id);
   }

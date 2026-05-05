@@ -30,7 +30,10 @@ export class EnrollmentsController {
   @Get()
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'List all enrollments with optional filters' })
-  @ApiResponse({ status: 200, description: 'Enrollments returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Enrollments returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   async findAll(
@@ -53,7 +56,10 @@ export class EnrollmentsController {
   @Get('stats')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get enrollment statistics' })
-  @ApiResponse({ status: 200, description: 'Enrollment statistics returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Enrollment statistics returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getStats(
     @Req() req: Request,
@@ -88,7 +94,10 @@ export class EnrollmentsController {
   @Get('student/:studentId')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
   @ApiOperation({ summary: 'Get enrollments for a student' })
-  @ApiResponse({ status: 200, description: 'Student enrollments returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Student enrollments returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async findByStudent(
     @Req() req: Request,
@@ -101,7 +110,10 @@ export class EnrollmentsController {
   @Get('student/:studentId/detailed')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
   @ApiOperation({ summary: 'Get detailed enrollments for a student' })
-  @ApiResponse({ status: 200, description: 'Detailed student enrollments returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Detailed student enrollments returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async findByStudentDetailed(
     @Req() req: Request,

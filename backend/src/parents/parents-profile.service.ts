@@ -8,7 +8,9 @@ export class ParentsProfileService {
   async getStudentClassInfo(tenantId: string, studentId: string) {
     const enrollment = await this.prisma.student_enrollments.findFirst({
       where: { student_id: studentId, status: 'enrolled', tenant_id: tenantId },
-      include: { class_sections: { select: { name: true, class_teacher_id: true } } },
+      include: {
+        class_sections: { select: { name: true, class_teacher_id: true } },
+      },
       orderBy: { created_at: 'desc' },
     });
     if (!enrollment) return null;
@@ -16,36 +18,60 @@ export class ParentsProfileService {
     let classTeacher: { id: string; name: string; email: string } | null = null;
     if (enrollment.class_sections?.class_teacher_id) {
       const staff = await this.prisma.staff.findFirst({
-        where: { id: enrollment.class_sections.class_teacher_id, tenant_id: tenantId },
+        where: {
+          id: enrollment.class_sections.class_teacher_id,
+          tenant_id: tenantId,
+        },
         include: { profiles: { select: { full_name: true, email: true } } },
       });
       if (staff) {
-        classTeacher = { id: staff.id, name: staff.profiles?.full_name ?? '', email: staff.profiles?.email ?? '' };
+        classTeacher = {
+          id: staff.id,
+          name: staff.profiles?.full_name ?? '',
+          email: staff.profiles?.email ?? '',
+        };
       }
     }
 
     const timetableEntries = await this.prisma.timetable_entries.findMany({
-      where: { class_section_id: enrollment.class_section_id, tenant_id: tenantId },
-      select: { teacher_id: true, subject_id: true, subjects: { select: { name: true } } },
+      where: {
+        class_section_id: enrollment.class_section_id,
+        tenant_id: tenantId,
+      },
+      select: {
+        teacher_id: true,
+        subject_id: true,
+        subjects: { select: { name: true } },
+      },
       distinct: ['teacher_id', 'subject_id'],
       take: 200,
     });
 
-    const uniqueTeacherIds = [...new Set(
-      timetableEntries.map((e) => e.teacher_id).filter((id): id is string => !!id),
-    )];
+    const uniqueTeacherIds = [
+      ...new Set(
+        timetableEntries
+          .map((e) => e.teacher_id)
+          .filter((id): id is string => !!id),
+      ),
+    ];
 
-    const staffMembers = uniqueTeacherIds.length > 0
-      ? await this.prisma.staff.findMany({
-          where: { id: { in: uniqueTeacherIds }, tenant_id: tenantId },
-          include: { profiles: { select: { full_name: true, email: true } } },
-          take: 500,
-        })
-      : [];
+    const staffMembers =
+      uniqueTeacherIds.length > 0
+        ? await this.prisma.staff.findMany({
+            where: { id: { in: uniqueTeacherIds }, tenant_id: tenantId },
+            include: { profiles: { select: { full_name: true, email: true } } },
+            take: 500,
+          })
+        : [];
 
     const staffMap = new Map(staffMembers.map((s) => [s.id, s]));
 
-    const subjectTeachers: { id: string; name: string; email: string; subject: string }[] = [];
+    const subjectTeachers: {
+      id: string;
+      name: string;
+      email: string;
+      subject: string;
+    }[] = [];
     for (const entry of timetableEntries) {
       if (entry.teacher_id) {
         const staff = staffMap.get(entry.teacher_id);
@@ -60,13 +86,25 @@ export class ParentsProfileService {
       }
     }
 
-    return { className: enrollment.class_sections?.name ?? '', classTeacher, subjectTeachers };
+    return {
+      className: enrollment.class_sections?.name ?? '',
+      classTeacher,
+      subjectTeachers,
+    };
   }
 
   async getUserProfile(tenantId: string, userId: string) {
     return this.prisma.profiles.findFirst({
       where: { id: userId, tenant_id: tenantId },
-      select: { id: true, full_name: true, email: true, phone: true, avatar_url: true, tenant_id: true, school_id: true },
+      select: {
+        id: true,
+        full_name: true,
+        email: true,
+        phone: true,
+        avatar_url: true,
+        tenant_id: true,
+        school_id: true,
+      },
     });
   }
 
@@ -76,13 +114,20 @@ export class ParentsProfileService {
       select: { id: true },
     });
     if (!profile) throw new NotFoundException('User not found in tenant');
-    return this.prisma.notification_preferences.findFirst({ where: { user_id: userId } });
+    return this.prisma.notification_preferences.findFirst({
+      where: { user_id: userId },
+    });
   }
 
   async updateNotificationPreferences(
     tenantId: string,
     userId: string,
-    prefs: { email_enabled?: boolean; sms_enabled?: boolean; push_enabled?: boolean; whatsapp_enabled?: boolean },
+    prefs: {
+      email_enabled?: boolean;
+      sms_enabled?: boolean;
+      push_enabled?: boolean;
+      whatsapp_enabled?: boolean;
+    },
   ) {
     const profile = await this.prisma.profiles.findFirst({
       where: { id: userId, tenant_id: tenantId },
@@ -118,6 +163,10 @@ export class ParentsProfileService {
       include: { profiles: { select: { full_name: true, email: true } } },
     });
     if (!principal) return null;
-    return { id: principal.id, name: principal.profiles?.full_name ?? '', email: principal.profiles?.email ?? '' };
+    return {
+      id: principal.id,
+      name: principal.profiles?.full_name ?? '',
+      email: principal.profiles?.email ?? '',
+    };
   }
 }

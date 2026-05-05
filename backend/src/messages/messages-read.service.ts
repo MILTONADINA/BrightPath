@@ -18,20 +18,32 @@ export class MessagesReadService {
     private readonly conversationsService: MessagesConversationsService,
   ) {}
 
-  async listConversations(userId: string, tenantId: string): Promise<ConversationResponseDto[]> {
-    const participations = await this.prisma.conversation_participants.findMany({
-      where: { user_id: userId, tenant_id: tenantId, left_at: null },
-      select: { conversation_id: true },
-      take: 100,
-    });
+  async listConversations(
+    userId: string,
+    tenantId: string,
+  ): Promise<ConversationResponseDto[]> {
+    const participations = await this.prisma.conversation_participants.findMany(
+      {
+        where: { user_id: userId, tenant_id: tenantId, left_at: null },
+        select: { conversation_id: true },
+        take: 100,
+      },
+    );
 
     const conversationIds = participations.map((p) => p.conversation_id);
     if (conversationIds.length === 0) return [];
 
     const conversations = await this.prisma.conversations.findMany({
-      where: { id: { in: conversationIds }, tenant_id: tenantId, is_archived: false },
+      where: {
+        id: { in: conversationIds },
+        tenant_id: tenantId,
+        is_archived: false,
+      },
       include: {
-        conversation_participants: { where: { left_at: null }, include: { users: true } },
+        conversation_participants: {
+          where: { left_at: null },
+          include: { users: true },
+        },
         conversation_messages: {
           where: { is_deleted: false },
           orderBy: { created_at: 'desc' },
@@ -44,12 +56,16 @@ export class MessagesReadService {
 
     return Promise.all(
       conversations.map(async (conv) => {
-        const participant = conv.conversation_participants.find((p) => p.user_id === userId);
+        const participant = conv.conversation_participants.find(
+          (p) => p.user_id === userId,
+        );
         const lastReadAt = participant?.last_read_at;
 
         const unreadCount = await this.prisma.conversation_messages.count({
           where: {
-            conversation_id: conv.id, tenant_id: tenantId, is_deleted: false,
+            conversation_id: conv.id,
+            tenant_id: tenantId,
+            is_deleted: false,
             sender_id: { not: userId },
             ...(lastReadAt ? { created_at: { gt: lastReadAt } } : {}),
           },
@@ -69,7 +85,11 @@ export class MessagesReadService {
               userId: p.user_id,
               displayName: undefined,
               role: p.role || 'member',
-              joinedAt: (p.joined_at || p.created_at || new Date()).toISOString(),
+              joinedAt: (
+                p.joined_at ||
+                p.created_at ||
+                new Date()
+              ).toISOString(),
             }),
           ),
           lastMessage: lastMsg,
@@ -81,13 +101,24 @@ export class MessagesReadService {
     );
   }
 
-  async getConversation(conversationId: string, userId: string, tenantId: string): Promise<ConversationResponseDto> {
-    await this.conversationsService.verifyParticipant(conversationId, userId, tenantId);
+  async getConversation(
+    conversationId: string,
+    userId: string,
+    tenantId: string,
+  ): Promise<ConversationResponseDto> {
+    await this.conversationsService.verifyParticipant(
+      conversationId,
+      userId,
+      tenantId,
+    );
 
     const conv = await this.prisma.conversations.findFirst({
       where: { id: conversationId, tenant_id: tenantId },
       include: {
-        conversation_participants: { where: { left_at: null }, include: { users: true } },
+        conversation_participants: {
+          where: { left_at: null },
+          include: { users: true },
+        },
         conversation_messages: {
           where: { is_deleted: false },
           orderBy: { created_at: 'desc' },
@@ -98,15 +129,23 @@ export class MessagesReadService {
     });
 
     if (!conv) {
-      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Conversation not found', { conversationId });
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'Conversation not found',
+        { conversationId },
+      );
     }
 
-    const participant = conv.conversation_participants.find((p) => p.user_id === userId);
+    const participant = conv.conversation_participants.find(
+      (p) => p.user_id === userId,
+    );
     const lastReadAt = participant?.last_read_at;
 
     const unreadCount = await this.prisma.conversation_messages.count({
       where: {
-        conversation_id: conversationId, tenant_id: tenantId, is_deleted: false,
+        conversation_id: conversationId,
+        tenant_id: tenantId,
+        is_deleted: false,
         sender_id: { not: userId },
         ...(lastReadAt ? { created_at: { gt: lastReadAt } } : {}),
       },
@@ -123,7 +162,8 @@ export class MessagesReadService {
       title: conv.title,
       participants: conv.conversation_participants.map(
         (p): ConversationParticipantDto => ({
-          userId: p.user_id, displayName: undefined,
+          userId: p.user_id,
+          displayName: undefined,
           role: p.role || 'member',
           joinedAt: (p.joined_at || p.created_at || new Date()).toISOString(),
         }),
@@ -141,10 +181,18 @@ export class MessagesReadService {
     userId: string,
     tenantId: string,
   ): Promise<{ success: boolean; readAt: string }> {
-    await this.conversationsService.verifyParticipant(conversationId, userId, tenantId);
+    await this.conversationsService.verifyParticipant(
+      conversationId,
+      userId,
+      tenantId,
+    );
 
     const message = await this.prisma.conversation_messages.findFirst({
-      where: { id: lastReadMessageId, conversation_id: conversationId, tenant_id: tenantId },
+      where: {
+        id: lastReadMessageId,
+        conversation_id: conversationId,
+        tenant_id: tenantId,
+      },
     });
 
     if (!message) {
@@ -158,16 +206,24 @@ export class MessagesReadService {
     const readAt = message.created_at || new Date();
 
     await this.prisma.conversation_participants.updateMany({
-      where: { conversation_id: conversationId, user_id: userId, tenant_id: tenantId },
+      where: {
+        conversation_id: conversationId,
+        user_id: userId,
+        tenant_id: tenantId,
+      },
       data: { last_read_at: readAt },
     });
 
-    this.logger.debug(`Marked read: conversation=${conversationId}, user=${userId}, upTo=${lastReadMessageId}`);
+    this.logger.debug(
+      `Marked read: conversation=${conversationId}, user=${userId}, upTo=${lastReadMessageId}`,
+    );
 
     return { success: true, readAt: readAt.toISOString() };
   }
 
-  private toMessageResponse(message: Record<string, unknown>): MessageResponseDto {
+  private toMessageResponse(
+    message: Record<string, unknown>,
+  ): MessageResponseDto {
     return this.conversationsService.toMessageResponse(message);
   }
 }

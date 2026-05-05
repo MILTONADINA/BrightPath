@@ -119,8 +119,8 @@ describe('FinancialInvoicesController', () => {
 
   it('propagates service errors', async () => {
     financial.findOneInvoice.mockRejectedValue(new Error('not found'));
-    await expect(
-      controller.findOneInvoice(req(), 'inv-1'),
-    ).rejects.toThrow('not found');
+    await expect(controller.findOneInvoice(req(), 'inv-1')).rejects.toThrow(
+      'not found',
+    );
   });
 });

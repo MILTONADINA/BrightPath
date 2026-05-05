@@ -10,9 +10,10 @@ describe('FeatureFlagGuard', () => {
   let reflector: Reflector;
   let featureFlagsService: { isEnabled: jest.Mock };
 
-  const mockExecutionContext = (
-    user?: { sub?: string; tenant_id?: string },
-  ): ExecutionContext =>
+  const mockExecutionContext = (user?: {
+    sub?: string;
+    tenant_id?: string;
+  }): ExecutionContext =>
     ({
       switchToHttp: () => ({
         getRequest: () => ({ user }),
@@ -46,7 +47,10 @@ describe('FeatureFlagGuard', () => {
     it('should allow request through (default open)', async () => {
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(undefined);
 
-      const ctx = mockExecutionContext({ sub: 'user-1', tenant_id: 'tenant-1' });
+      const ctx = mockExecutionContext({
+        sub: 'user-1',
+        tenant_id: 'tenant-1',
+      });
       const result = await guard.canActivate(ctx);
 
       expect(result).toBe(true);
@@ -61,7 +65,10 @@ describe('FeatureFlagGuard', () => {
         .mockReturnValue('advanced-analytics');
       featureFlagsService.isEnabled.mockResolvedValue(true);
 
-      const ctx = mockExecutionContext({ sub: 'user-1', tenant_id: 'tenant-1' });
+      const ctx = mockExecutionContext({
+        sub: 'user-1',
+        tenant_id: 'tenant-1',
+      });
       const result = await guard.canActivate(ctx);
 
       expect(result).toBe(true);
@@ -79,7 +86,10 @@ describe('FeatureFlagGuard', () => {
         .mockReturnValue('premium-reports');
       featureFlagsService.isEnabled.mockResolvedValue(false);
 
-      const ctx = mockExecutionContext({ sub: 'user-1', tenant_id: 'tenant-2' });
+      const ctx = mockExecutionContext({
+        sub: 'user-1',
+        tenant_id: 'tenant-2',
+      });
 
       await expect(guard.canActivate(ctx)).rejects.toThrow(ForbiddenException);
       await expect(guard.canActivate(ctx)).rejects.toThrow(
@@ -124,11 +134,11 @@ describe('FeatureFlagGuard', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('canActivate — branch edge cases', async () => {
-      try { await guard.canActivate(); } catch (_) {}
-    });
-
-
+  it('canActivate — branch edge cases', async () => {
+    try {
+      await guard.canActivate();
+    } catch (_) {}
+  });
 
   // Branch coverage: L53 arm=1 — tenantId is undefined
   describe('canActivate branch: undefined tenantId', () => {
@@ -149,14 +159,18 @@ describe('FeatureFlagGuard', () => {
   describe('canActivate — disabled feature with null tenantId', () => {
     it('should log unknown tenant when tenantId is null', async () => {
       try {
-        jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue('my-feature');
+        jest
+          .spyOn(reflector, 'getAllAndOverride')
+          .mockReturnValue('my-feature');
         featureFlagsService.isEnabled.mockResolvedValue(false);
-        const ctx = mockExecutionContext({ sub: 'user-1', tenant_id: undefined as any });
+        const ctx = mockExecutionContext({
+          sub: 'user-1',
+          tenant_id: undefined as any,
+        });
         await guard.canActivate(ctx);
       } catch (e: any) {
         expect(e).toBeInstanceOf(ForbiddenException);
       }
     });
   });
-
 });

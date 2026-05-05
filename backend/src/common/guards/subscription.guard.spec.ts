@@ -13,13 +13,15 @@ describe('SubscriptionGuard', () => {
   let prisma: { tenant_subscription: { findUnique: jest.Mock } };
   let redis: { isAvailable: jest.Mock; get: jest.Mock; set: jest.Mock };
 
-  const mockExecutionContext = (overrides: {
-    tenantId?: string;
-    user?: { sub?: string; tenant_id?: string };
-    headers?: Record<string, string>;
-    query?: Record<string, string>;
-    body?: Record<string, unknown>;
-  } = {}): ExecutionContext => {
+  const mockExecutionContext = (
+    overrides: {
+      tenantId?: string;
+      user?: { sub?: string; tenant_id?: string };
+      headers?: Record<string, string>;
+      query?: Record<string, string>;
+      body?: Record<string, unknown>;
+    } = {},
+  ): ExecutionContext => {
     const request = {
       tenantId: overrides.tenantId,
       user: overrides.user ?? { sub: 'user-1' },
@@ -418,11 +420,17 @@ describe('SubscriptionGuard', () => {
       memoryCache.clear();
       // Pre-load 10_000 entries so the next setCached triggers eviction.
       for (let i = 0; i < 10_000; i++) {
-        memoryCache.set(`existing-${i}`, { status: 'active', cachedAt: Date.now() });
+        memoryCache.set(`existing-${i}`, {
+          status: 'active',
+          cachedAt: Date.now(),
+        });
       }
       const firstKey = memoryCache.keys().next().value;
       // Add one more directly via the private setCached path.
-      (guard as any).setCached('overflow-key', { status: 'active', cachedAt: Date.now() });
+      (guard as any).setCached('overflow-key', {
+        status: 'active',
+        cachedAt: Date.now(),
+      });
       expect(memoryCache.has(firstKey as string)).toBe(false);
       expect(memoryCache.has('overflow-key')).toBe(true);
       expect(memoryCache.size).toBeLessThanOrEqual(10_000);
@@ -438,9 +446,12 @@ describe('SubscriptionGuard', () => {
 
       // First call: populate memory cache
       prisma.tenant_subscription.findUnique.mockResolvedValue({
-        status: 'active', current_period_end: new Date(Date.now() + 86400000),
+        status: 'active',
+        current_period_end: new Date(Date.now() + 86400000),
       });
-      const ctx1 = mockExecutionContext({ user: { tenant_id: 'expired-tenant' } });
+      const ctx1 = mockExecutionContext({
+        user: { tenant_id: 'expired-tenant' },
+      });
       await guard.canActivate(ctx1);
 
       // Advance time past TTL (300s)
@@ -449,9 +460,12 @@ describe('SubscriptionGuard', () => {
 
       // Second call: memory cache entry should be expired
       prisma.tenant_subscription.findUnique.mockResolvedValue({
-        status: 'active', current_period_end: new Date(realNow() + 86400000),
+        status: 'active',
+        current_period_end: new Date(realNow() + 86400000),
       });
-      const ctx2 = mockExecutionContext({ user: { tenant_id: 'expired-tenant' } });
+      const ctx2 = mockExecutionContext({
+        user: { tenant_id: 'expired-tenant' },
+      });
       const result = await guard.canActivate(ctx2);
       expect(result).toBe(true);
 
@@ -466,10 +480,13 @@ describe('SubscriptionGuard', () => {
       redis.get.mockResolvedValue(null);
       redis.set.mockResolvedValue(undefined);
       prisma.tenant_subscription.findUnique.mockResolvedValue({
-        status: 'active', current_period_end: new Date(Date.now() + 86400000),
+        status: 'active',
+        current_period_end: new Date(Date.now() + 86400000),
       });
 
-      const ctx = mockExecutionContext({ user: { tenant_id: 'redis-set-tenant' } });
+      const ctx = mockExecutionContext({
+        user: { tenant_id: 'redis-set-tenant' },
+      });
       const result = await guard.canActivate(ctx);
       expect(result).toBe(true);
       expect(redis.set).toHaveBeenCalled();
@@ -481,16 +498,17 @@ describe('SubscriptionGuard', () => {
       redis.get.mockResolvedValue(null);
       redis.set.mockRejectedValue(new Error('Redis write fail'));
       prisma.tenant_subscription.findUnique.mockResolvedValue({
-        status: 'active', current_period_end: new Date(Date.now() + 86400000),
+        status: 'active',
+        current_period_end: new Date(Date.now() + 86400000),
       });
 
-      const ctx = mockExecutionContext({ user: { tenant_id: 'redis-fail-set' } });
+      const ctx = mockExecutionContext({
+        user: { tenant_id: 'redis-fail-set' },
+      });
       const result = await guard.canActivate(ctx);
       expect(result).toBe(true);
     });
   });
-
-
 
   // Branch coverage: L236 arm=1 — firstKey is undefined (cache empty)
   describe('evictCache branch: empty cache', () => {
@@ -513,13 +531,15 @@ describe('SubscriptionGuard', () => {
             cache.set(`key-${i}`, { status: 'active', checkedAt: Date.now() });
           }
           // Trigger setCache which should evict
-          (guard as any).setCache('trigger-eviction', { status: 'active', checkedAt: Date.now() });
+          (guard as any).setCache('trigger-eviction', {
+            status: 'active',
+            checkedAt: Date.now(),
+          });
           expect(cache.size).toBeLessThanOrEqual(10002);
         }
       } catch (_) {}
     });
   });
-
 
   // BRANCH: L236 arm=1 — firstKey !== undefined in cache eviction
   describe('setCache — eviction when cache exceeds limit', () => {
@@ -534,8 +554,9 @@ describe('SubscriptionGuard', () => {
           (guard as any).setCache('new-key', { status: 'active' });
           expect(cache.size).toBeLessThanOrEqual(10001);
         }
-      } catch (_) { /* guard */ }
+      } catch (_) {
+        /* guard */
+      }
     });
   });
-
 });

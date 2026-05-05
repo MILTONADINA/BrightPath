@@ -29,17 +29,11 @@ describe('FeatureFlag decorator', () => {
     }
 
     expect(
-      Reflect.getMetadata(
-        FEATURE_FLAG_KEY,
-        TestController.prototype.reports,
-      ),
+      Reflect.getMetadata(FEATURE_FLAG_KEY, TestController.prototype.reports),
     ).toBe('premium-reports');
 
     expect(
-      Reflect.getMetadata(
-        FEATURE_FLAG_KEY,
-        TestController.prototype.grading,
-      ),
+      Reflect.getMetadata(FEATURE_FLAG_KEY, TestController.prototype.grading),
     ).toBe('ai-grading');
   });
 });

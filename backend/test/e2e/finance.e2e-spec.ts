@@ -34,9 +34,7 @@ describe('Finance (e2e)', () => {
 
   describe('Unauthenticated requests', () => {
     it('GET /finance/invoices should return 401', () => {
-      return request(app.getHttpServer())
-        .get('/finance/invoices')
-        .expect(401);
+      return request(app.getHttpServer()).get('/finance/invoices').expect(401);
     });
 
     it('POST /finance/invoices should return 401', () => {
@@ -47,9 +45,7 @@ describe('Finance (e2e)', () => {
     });
 
     it('GET /finance/payments should return 401', () => {
-      return request(app.getHttpServer())
-        .get('/finance/payments')
-        .expect(401);
+      return request(app.getHttpServer()).get('/finance/payments').expect(401);
     });
 
     it('POST /finance/payments should return 401', () => {

@@ -228,7 +228,10 @@ describe('main.ts bootstrap', () => {
     const corsCall = mockApp.enableCors.mock.calls[0][0];
     // Should strip trailing slash from FRONTEND_URL
     expect(corsCall.origin).toEqual(
-      expect.arrayContaining(['https://portal.example.com', 'https://www.example.com']),
+      expect.arrayContaining([
+        'https://portal.example.com',
+        'https://www.example.com',
+      ]),
     );
   });
 
@@ -261,10 +264,16 @@ describe('main.ts bootstrap', () => {
       const mockRes = { setHeader: jest.fn() };
       const mockNext = jest.fn();
       middlewareFn[0]({}, mockRes, mockNext);
-      expect(mockRes.setHeader).toHaveBeenCalledWith('Cache-Control', expect.any(String));
+      expect(mockRes.setHeader).toHaveBeenCalledWith(
+        'Cache-Control',
+        expect.any(String),
+      );
       expect(mockRes.setHeader).toHaveBeenCalledWith('Pragma', 'no-cache');
       expect(mockRes.setHeader).toHaveBeenCalledWith('Expires', '0');
-      expect(mockRes.setHeader).toHaveBeenCalledWith('Surrogate-Control', 'no-store');
+      expect(mockRes.setHeader).toHaveBeenCalledWith(
+        'Surrogate-Control',
+        'no-store',
+      );
       expect(mockNext).toHaveBeenCalled();
     }
   });
@@ -288,8 +297,14 @@ describe('main.ts bootstrap', () => {
     const pipe = pipeCall[0];
     if (pipe && pipe.exceptionFactory) {
       const mockErrors = [
-        { property: 'email', constraints: { isEmail: 'email must be an email' } },
-        { property: 'name', constraints: { isNotEmpty: 'name must not be empty' } },
+        {
+          property: 'email',
+          constraints: { isEmail: 'email must be an email' },
+        },
+        {
+          property: 'name',
+          constraints: { isNotEmpty: 'name must not be empty' },
+        },
       ];
       const result = pipe.exceptionFactory(mockErrors);
       expect(result.constructor.name).toBe('BadRequestException');

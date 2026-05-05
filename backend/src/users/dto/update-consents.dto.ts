@@ -11,17 +11,23 @@ export class ConsentPreferencesDto {
   @IsBoolean()
   marketing?: boolean;
 
-  @ApiPropertyOptional({ description: 'Consent for analytics and usage tracking' })
+  @ApiPropertyOptional({
+    description: 'Consent for analytics and usage tracking',
+  })
   @IsOptional()
   @IsBoolean()
   analytics?: boolean;
 
-  @ApiPropertyOptional({ description: 'Consent for sharing data with third-party services' })
+  @ApiPropertyOptional({
+    description: 'Consent for sharing data with third-party services',
+  })
   @IsOptional()
   @IsBoolean()
   third_party?: boolean;
 
-  @ApiPropertyOptional({ description: 'Consent for receiving push notifications' })
+  @ApiPropertyOptional({
+    description: 'Consent for receiving push notifications',
+  })
   @IsOptional()
   @IsBoolean()
   push_notifications?: boolean;
@@ -31,24 +37,35 @@ export class ConsentPreferencesDto {
   @IsBoolean()
   sms?: boolean;
 
-  @ApiPropertyOptional({ description: 'Consent for receiving email communications' })
+  @ApiPropertyOptional({
+    description: 'Consent for receiving email communications',
+  })
   @IsOptional()
   @IsBoolean()
   email?: boolean;
 }
 
 export class UpdateConsentsDto {
-  @ApiProperty({ description: 'Consent preferences object', type: ConsentPreferencesDto })
+  @ApiProperty({
+    description: 'Consent preferences object',
+    type: ConsentPreferencesDto,
+  })
   consents!: ConsentPreferencesDto;
 }
 
 export class UpdateAccessibilityPreferencesDto {
-  @ApiPropertyOptional({ description: 'Enable high contrast mode', default: false })
+  @ApiPropertyOptional({
+    description: 'Enable high contrast mode',
+    default: false,
+  })
   @IsOptional()
   @IsBoolean()
   high_contrast?: boolean;
 
-  @ApiPropertyOptional({ description: 'Reduce motion and animations', default: false })
+  @ApiPropertyOptional({
+    description: 'Reduce motion and animations',
+    default: false,
+  })
   @IsOptional()
   @IsBoolean()
   reduce_motion?: boolean;
@@ -58,7 +75,10 @@ export class UpdateAccessibilityPreferencesDto {
   @IsBoolean()
   large_text?: boolean;
 
-  @ApiPropertyOptional({ description: 'Optimize layout for screen readers', default: false })
+  @ApiPropertyOptional({
+    description: 'Optimize layout for screen readers',
+    default: false,
+  })
   @IsOptional()
   @IsBoolean()
   screen_reader_optimized?: boolean;

@@ -6,7 +6,9 @@ export class SettingsAiService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findAISettings(tenantId: string, featureKey?: string) {
-    const where: { tenant_id: string; feature_key?: string } = { tenant_id: tenantId };
+    const where: { tenant_id: string; feature_key?: string } = {
+      tenant_id: tenantId,
+    };
     if (featureKey) where.feature_key = featureKey;
     return this.prisma.ai_settings.findMany({ where, take: 100 });
   }
@@ -23,7 +25,9 @@ export class SettingsAiService {
     },
   ) {
     return this.prisma.ai_settings.upsert({
-      where: { tenant_id_feature_key: { tenant_id: tenantId, feature_key: featureKey } },
+      where: {
+        tenant_id_feature_key: { tenant_id: tenantId, feature_key: featureKey },
+      },
       create: {
         tenant_id: tenantId,
         feature_key: featureKey,

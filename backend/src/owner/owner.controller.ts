@@ -108,5 +108,4 @@ export class OwnerController {
     const userId = user?.sub ?? user?.userId ?? '';
     return this.ownerService.getOwnerContext(userId);
   }
-
 }

@@ -6,7 +6,10 @@ export class RequestDataExportDto {
   @IsUUID()
   userId!: string;
 
-  @ApiPropertyOptional({ description: 'Export format (e.g. json, csv)', default: 'json' })
+  @ApiPropertyOptional({
+    description: 'Export format (e.g. json, csv)',
+    default: 'json',
+  })
   @IsOptional()
   @IsString()
   format?: string;

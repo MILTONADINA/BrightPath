@@ -1,4 +1,9 @@
-import { Injectable, ForbiddenException, NotFoundException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  ForbiddenException,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -13,11 +18,19 @@ import {
 export class SecondaryUniversityService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getUniversityApplications(userId: string, studentId?: string, status?: string) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+  async getUniversityApplications(
+    userId: string,
+    studentId?: string,
+    status?: string,
+  ) {
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    const where: Prisma.university_applicationsWhereInput = { tenant_id: profile.tenant_id };
+    const where: Prisma.university_applicationsWhereInput = {
+      tenant_id: profile.tenant_id,
+    };
     if (studentId) where.student_id = studentId;
     if (status && status !== 'All') where.status = status;
 
@@ -29,11 +42,18 @@ export class SecondaryUniversityService {
     });
   }
 
-  async createUniversityApplication(userId: string, data: CreateUniversityApplicationDto) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+  async createUniversityApplication(
+    userId: string,
+    data: CreateUniversityApplicationDto,
+  ) {
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    const staff = await this.prisma.staff.findFirst({ where: { user_id: userId } });
+    const staff = await this.prisma.staff.findFirst({
+      where: { user_id: userId },
+    });
 
     return this.prisma.university_applications.create({
       data: {
@@ -47,8 +67,14 @@ export class SecondaryUniversityService {
     });
   }
 
-  async updateUniversityApplication(userId: string, id: string, data: UpdateUniversityApplicationDto) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+  async updateUniversityApplication(
+    userId: string,
+    id: string,
+    data: UpdateUniversityApplicationDto,
+  ) {
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.university_applications.update({
@@ -58,7 +84,9 @@ export class SecondaryUniversityService {
   }
 
   async getCareerAssessments(userId: string, studentId: string) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.career_assessments.findMany({
@@ -68,24 +96,35 @@ export class SecondaryUniversityService {
     });
   }
 
-  async createCareerAssessment(userId: string, data: CreateCareerAssessmentDto) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+  async createCareerAssessment(
+    userId: string,
+    data: CreateCareerAssessmentDto,
+  ) {
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.career_assessments.create({
       data: {
         tenant_id: profile.tenant_id,
         student_id: data.student_id,
-        assessment_date: data.assessment_date ? new Date(data.assessment_date) : new Date(),
+        assessment_date: data.assessment_date
+          ? new Date(data.assessment_date)
+          : new Date(),
         assessment_type: data.assessment_type,
-        results: data.results ? (JSON.parse(data.results) as Prisma.InputJsonValue) : {},
+        results: data.results
+          ? (JSON.parse(data.results) as Prisma.InputJsonValue)
+          : {},
         recommended_careers: data.recommendations ? [data.recommendations] : [],
       },
     });
   }
 
   async getStudentSubjectRegistrations(userId: string, studentId?: string) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     const targetStudentId = studentId ?? userId;
@@ -98,8 +137,13 @@ export class SecondaryUniversityService {
     });
   }
 
-  async registerSubjectCombination(userId: string, data: RegisterSubjectCombinationDto) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+  async registerSubjectCombination(
+    userId: string,
+    data: RegisterSubjectCombinationDto,
+  ) {
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     const targetStudentId = data.student_id ?? userId;
@@ -122,7 +166,9 @@ export class SecondaryUniversityService {
     });
 
     if (existing) {
-      throw new ConflictException('Student is already registered for this combination');
+      throw new ConflictException(
+        'Student is already registered for this combination',
+      );
     }
 
     return this.prisma.student_subject_combinations.create({
@@ -138,13 +184,19 @@ export class SecondaryUniversityService {
     });
   }
 
-  async withdrawSubjectCombination(userId: string, data: WithdrawSubjectCombinationDto) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+  async withdrawSubjectCombination(
+    userId: string,
+    data: WithdrawSubjectCombinationDto,
+  ) {
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    const registration = await this.prisma.student_subject_combinations.findFirst({
-      where: { id: data.registration_id, tenant_id: profile.tenant_id },
-    });
+    const registration =
+      await this.prisma.student_subject_combinations.findFirst({
+        where: { id: data.registration_id, tenant_id: profile.tenant_id },
+      });
 
     if (!registration) throw new NotFoundException('Registration not found');
 

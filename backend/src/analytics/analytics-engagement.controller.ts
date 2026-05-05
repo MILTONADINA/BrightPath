@@ -1,5 +1,10 @@
 import { Controller, Get, Post, Body, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiResponse,
+} from '@nestjs/swagger';
 import { StatsService } from './stats.service';
 import { TrackOnboardingEventDto } from './analytics.controller';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -23,7 +28,9 @@ export class AnalyticsEngagementController {
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  async getAttendanceByClass(@CurrentUser() user: { userId: string; tenant_id?: string }) {
+  async getAttendanceByClass(
+    @CurrentUser() user: { userId: string; tenant_id?: string },
+  ) {
     return this.statsService.getAttendanceByClass(user.tenant_id ?? '');
   }
 
@@ -32,7 +39,9 @@ export class AnalyticsEngagementController {
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
-  async getRevenueByPaymentMethod(@CurrentUser() user: { userId: string; tenant_id?: string }) {
+  async getRevenueByPaymentMethod(
+    @CurrentUser() user: { userId: string; tenant_id?: string },
+  ) {
     return this.statsService.getRevenueByPaymentMethod(user.tenant_id ?? '');
   }
 
@@ -41,7 +50,9 @@ export class AnalyticsEngagementController {
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  async getTopPerformers(@CurrentUser() user: { userId: string; tenant_id?: string }) {
+  async getTopPerformers(
+    @CurrentUser() user: { userId: string; tenant_id?: string },
+  ) {
     return this.statsService.getTopPerformers(user.tenant_id ?? '');
   }
 

@@ -35,13 +35,15 @@ function buildConfigServiceMock(
   const defaults: Record<string, string> = {
     APP_VERSION_ANDROID_CURRENT: '2.3.0',
     APP_VERSION_ANDROID_MINIMUM: '2.0.0',
-    APP_STORE_URL_ANDROID: 'https://play.google.com/store/apps/details?id=school.brightpath',
+    APP_STORE_URL_ANDROID:
+      'https://play.google.com/store/apps/details?id=school.brightpath',
     APP_VERSION_IOS_CURRENT: '2.3.0',
     APP_VERSION_IOS_MINIMUM: '2.1.0',
     APP_STORE_URL_IOS: 'https://apps.apple.com/app/brightpath/id0000000000',
     APP_VERSION_WINDOWS_CURRENT: '2.2.0',
     APP_VERSION_WINDOWS_MINIMUM: '2.0.0',
-    APP_STORE_URL_WINDOWS: 'https://apps.microsoft.com/store/detail/brightpath/0000',
+    APP_STORE_URL_WINDOWS:
+      'https://apps.microsoft.com/store/detail/brightpath/0000',
     APP_VERSION_MACOS_CURRENT: '2.2.0',
     APP_VERSION_MACOS_MINIMUM: '2.0.0',
     APP_STORE_URL_MACOS: 'https://marketing-plum-sigma.vercel.app/download',
@@ -51,7 +53,9 @@ function buildConfigServiceMock(
   };
 
   return {
-    get: jest.fn().mockImplementation((key: string) => defaults[key] ?? undefined),
+    get: jest
+      .fn()
+      .mockImplementation((key: string) => defaults[key] ?? undefined),
   };
 }
 
@@ -223,7 +227,9 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
         .query({ platform: 'ANDROID', currentVersion: '2.3.0' })
         .expect(200);
 
-      expect(lowerRes.body.data.currentVersion).toBe(upperRes.body.data.currentVersion);
+      expect(lowerRes.body.data.currentVersion).toBe(
+        upperRes.body.data.currentVersion,
+      );
       expect(lowerRes.body.data.updateUrl).toBe(upperRes.body.data.updateUrl);
     });
   });
@@ -311,7 +317,9 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
         .expect(200);
 
       expect(res.body.success).toBe(true);
-      expect(res.body.data.updateUrl).toContain('marketing-plum-sigma.vercel.app/download');
+      expect(res.body.data.updateUrl).toContain(
+        'marketing-plum-sigma.vercel.app/download',
+      );
     });
 
     it('missing currentVersion query param is treated as 0.0.0 and may trigger force update', async () => {

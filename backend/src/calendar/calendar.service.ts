@@ -71,7 +71,10 @@ export class CalendarService {
       holidays: Array<{ name: string; startDate: Date; endDate: Date }>;
     },
   ) {
-    return this.academicService.createAcademicYearCalendar(tenantId, academicYear);
+    return this.academicService.createAcademicYearCalendar(
+      tenantId,
+      academicYear,
+    );
   }
 
   exportToICal(events: CalendarEvent[]) {
@@ -84,6 +87,11 @@ export class CalendarService {
     endDate: Date,
     attendees: string[],
   ) {
-    return this.academicService.checkConflicts(tenantId, startDate, endDate, attendees);
+    return this.academicService.checkConflicts(
+      tenantId,
+      startDate,
+      endDate,
+      attendees,
+    );
   }
 }

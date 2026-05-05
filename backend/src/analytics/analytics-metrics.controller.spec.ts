@@ -32,9 +32,7 @@ describe('AnalyticsMetricsController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AnalyticsMetricsController, AnalyticsEngagementController],
-      providers: [
-        { provide: StatsService, useValue: mockStatsService },
-      ],
+      providers: [{ provide: StatsService, useValue: mockStatsService }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -42,11 +40,17 @@ describe('AnalyticsMetricsController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    const base = module.get<AnalyticsMetricsController>(AnalyticsMetricsController);
-    const engagement = module.get<AnalyticsEngagementController>(AnalyticsEngagementController);
+    const base = module.get<AnalyticsMetricsController>(
+      AnalyticsMetricsController,
+    );
+    const engagement = module.get<AnalyticsEngagementController>(
+      AnalyticsEngagementController,
+    );
     controller = Object.assign(Object.create(null), base, engagement) as any;
     for (const ctrl of [base, engagement]) {
-      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+      for (const key of Object.getOwnPropertyNames(
+        Object.getPrototypeOf(ctrl),
+      )) {
         if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
           (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
         }
@@ -71,7 +75,10 @@ describe('AnalyticsMetricsController', () => {
   it('getRecentSignups should default to 30 days', async () => {
     mockStatsService.getRecentSignups.mockResolvedValue([]);
     await controller.getRecentSignups(mockUser);
-    expect(mockStatsService.getRecentSignups).toHaveBeenCalledWith('user-1', 30);
+    expect(mockStatsService.getRecentSignups).toHaveBeenCalledWith(
+      'user-1',
+      30,
+    );
   });
 
   it('getRecentSignups should pass custom days', async () => {
@@ -83,17 +90,23 @@ describe('AnalyticsMetricsController', () => {
   it('fetchValidationRules should call service', async () => {
     mockStatsService.fetchValidationRules.mockResolvedValue({});
     await controller.fetchValidationRules(mockUser);
-    expect(mockStatsService.fetchValidationRules).toHaveBeenCalledWith('user-1');
+    expect(mockStatsService.fetchValidationRules).toHaveBeenCalledWith(
+      'user-1',
+    );
   });
 
   it('calculateRealTimeUsage should call service', async () => {
     mockStatsService.calculateRealTimeUsage.mockResolvedValue({});
     await controller.calculateRealTimeUsage(mockUser);
-    expect(mockStatsService.calculateRealTimeUsage).toHaveBeenCalledWith('user-1');
+    expect(mockStatsService.calculateRealTimeUsage).toHaveBeenCalledWith(
+      'user-1',
+    );
   });
 
   it('fetchSystemHealthMetrics should call service', async () => {
-    mockStatsService.fetchSystemHealthMetrics.mockResolvedValue({ status: 'ok' });
+    mockStatsService.fetchSystemHealthMetrics.mockResolvedValue({
+      status: 'ok',
+    });
     await controller.fetchSystemHealthMetrics();
     expect(mockStatsService.fetchSystemHealthMetrics).toHaveBeenCalled();
   });
@@ -125,13 +138,17 @@ describe('AnalyticsMetricsController', () => {
   it('getAttendanceByClass should call service with tenant_id', async () => {
     mockStatsService.getAttendanceByClass.mockResolvedValue([]);
     await controller.getAttendanceByClass(mockUser);
-    expect(mockStatsService.getAttendanceByClass).toHaveBeenCalledWith('tenant-1');
+    expect(mockStatsService.getAttendanceByClass).toHaveBeenCalledWith(
+      'tenant-1',
+    );
   });
 
   it('getRevenueByPaymentMethod should call service', async () => {
     mockStatsService.getRevenueByPaymentMethod.mockResolvedValue([]);
     await controller.getRevenueByPaymentMethod(mockUser);
-    expect(mockStatsService.getRevenueByPaymentMethod).toHaveBeenCalledWith('tenant-1');
+    expect(mockStatsService.getRevenueByPaymentMethod).toHaveBeenCalledWith(
+      'tenant-1',
+    );
   });
 
   it('getTopPerformers should call service', async () => {

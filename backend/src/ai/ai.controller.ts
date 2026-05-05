@@ -7,7 +7,12 @@ import {
   UseGuards,
   Request,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { AiService, AISettings } from './ai.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -65,7 +70,10 @@ export class AiController {
     @Request() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    await this.aiService.updateSettings(tenantId, updates as Partial<AISettings>);
+    await this.aiService.updateSettings(
+      tenantId,
+      updates as Partial<AISettings>,
+    );
     return { success: true };
   }
 

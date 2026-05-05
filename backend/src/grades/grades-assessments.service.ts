@@ -32,21 +32,39 @@ export class GradesAssessmentsService {
     });
   }
 
-  async findAllAssessments(tenantId: string, filters?: { termId?: string; classId?: string; subjectId?: string }) {
+  async findAllAssessments(
+    tenantId: string,
+    filters?: { termId?: string; classId?: string; subjectId?: string },
+  ) {
     const where: Prisma.assessmentsWhereInput = { tenant_id: tenantId };
     if (filters?.termId) where.term_id = filters.termId;
     if (filters?.classId) where.class_section_id = filters.classId;
     if (filters?.subjectId) where.subject_id = filters.subjectId;
-    return this.prisma.assessments.findMany({ where, orderBy: { created_at: 'desc' }, take: 100 });
+    return this.prisma.assessments.findMany({
+      where,
+      orderBy: { created_at: 'desc' },
+      take: 100,
+    });
   }
 
   async findAssessmentById(id: string, tenantId: string) {
-    const assessment = await this.prisma.assessments.findFirst({ where: { id, tenant_id: tenantId } });
-    if (!assessment) throw new DomainException(ErrorCode.GRADE_ASSESSMENT_NOT_FOUND, `Assessment ${id} not found`, { assessmentId: id });
+    const assessment = await this.prisma.assessments.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!assessment)
+      throw new DomainException(
+        ErrorCode.GRADE_ASSESSMENT_NOT_FOUND,
+        `Assessment ${id} not found`,
+        { assessmentId: id },
+      );
     return assessment;
   }
 
-  async updateAssessment(id: string, tenantId: string, data: UpdateAssessmentDto) {
+  async updateAssessment(
+    id: string,
+    tenantId: string,
+    data: UpdateAssessmentDto,
+  ) {
     await this.findAssessmentById(id, tenantId);
     return this.prisma.assessments.update({
       where: { id },
@@ -58,7 +76,9 @@ export class GradesAssessmentsService {
         ...(data.due_date && { due_date: new Date(data.due_date) }),
         ...(data.status && { status: data.status }),
         ...(data.subject_id && { subject_id: data.subject_id }),
-        ...(data.class_section_id && { class_section_id: data.class_section_id }),
+        ...(data.class_section_id && {
+          class_section_id: data.class_section_id,
+        }),
         ...(data.term_id && { term_id: data.term_id }),
         updated_at: new Date(),
       },
@@ -67,7 +87,9 @@ export class GradesAssessmentsService {
 
   async deleteAssessment(id: string, tenantId: string) {
     await this.findAssessmentById(id, tenantId);
-    return this.prisma.assessments.deleteMany({ where: { id, tenant_id: tenantId } });
+    return this.prisma.assessments.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
   }
 
   async getAssessmentStatistics(id: string, tenantId: string) {
@@ -75,7 +97,8 @@ export class GradesAssessmentsService {
       where: { assessment_id: id, tenant_id: tenantId },
       take: 500,
     });
-    if (!grades.length) return { count: 0, average: 0, highest: 0, lowest: 0, passRate: 0 };
+    if (!grades.length)
+      return { count: 0, average: 0, highest: 0, lowest: 0, passRate: 0 };
     const marks = grades.map((g) => Number(g.marks_obtained));
     const total = marks.reduce((a, b) => a + b, 0);
     const average = total / marks.length;
@@ -93,14 +116,24 @@ export class GradesAssessmentsService {
 
   async updateAssessmentStatus(id: string, tenantId: string, status: string) {
     await this.findAssessmentById(id, tenantId);
-    return this.prisma.assessments.update({ where: { id }, data: { status, updated_at: new Date() } });
+    return this.prisma.assessments.update({
+      where: { id },
+      data: { status, updated_at: new Date() },
+    });
   }
 
   async getAssessmentGrades(id: string, tenantId: string) {
     return this.prisma.grades.findMany({
       where: { assessment_id: id, tenant_id: tenantId },
       include: {
-        students: { select: { id: true, first_name: true, last_name: true, admission_number: true } },
+        students: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            admission_number: true,
+          },
+        },
       },
       orderBy: { students: { last_name: 'asc' } },
       take: 100,
@@ -110,33 +143,64 @@ export class GradesAssessmentsService {
   async getAssessmentDetailWithStats(id: string, tenantId: string) {
     const assessment = await this.findAssessmentById(id, tenantId);
     const stats = await this.getAssessmentStatistics(id, tenantId);
-    return { ...assessment, grade_count: stats.count, average_score: stats.average };
+    return {
+      ...assessment,
+      grade_count: stats.count,
+      average_score: stats.average,
+    };
   }
 
-  async verifyAssessmentAsHOD(id: string, approved: boolean, notes: string, userId: string, tenantId: string) {
+  async verifyAssessmentAsHOD(
+    id: string,
+    approved: boolean,
+    notes: string,
+    userId: string,
+    tenantId: string,
+  ) {
     await this.findAssessmentById(id, tenantId);
     if (approved) {
-      return this.prisma.assessments.update({ where: { id }, data: { status: 'verified', updated_at: new Date() } });
+      return this.prisma.assessments.update({
+        where: { id },
+        data: { status: 'verified', updated_at: new Date() },
+      });
     }
-    return this.prisma.assessments.update({ where: { id }, data: { status: 'draft', updated_at: new Date() } });
+    return this.prisma.assessments.update({
+      where: { id },
+      data: { status: 'draft', updated_at: new Date() },
+    });
   }
 
-  async verifyAssessmentAsExamOfficer(id: string, approved: boolean, notes: string, userId: string, tenantId: string) {
+  async verifyAssessmentAsExamOfficer(
+    id: string,
+    approved: boolean,
+    notes: string,
+    userId: string,
+    tenantId: string,
+  ) {
     await this.findAssessmentById(id, tenantId);
     if (approved) {
-      return this.prisma.assessments.update({ where: { id }, data: { status: 'released', updated_at: new Date() } });
+      return this.prisma.assessments.update({
+        where: { id },
+        data: { status: 'released', updated_at: new Date() },
+      });
     }
     return null;
   }
 
   async releaseGrades(id: string, tenantId: string) {
     await this.findAssessmentById(id, tenantId);
-    return this.prisma.assessments.update({ where: { id }, data: { status: 'released', updated_at: new Date() } });
+    return this.prisma.assessments.update({
+      where: { id },
+      data: { status: 'released', updated_at: new Date() },
+    });
   }
 
   async rejectAssessment(id: string, reason: string, tenantId: string) {
     await this.findAssessmentById(id, tenantId);
-    return this.prisma.assessments.update({ where: { id }, data: { status: 'draft', updated_at: new Date() } });
+    return this.prisma.assessments.update({
+      where: { id },
+      data: { status: 'draft', updated_at: new Date() },
+    });
   }
 
   async importGrades(
@@ -177,6 +241,11 @@ export class GradesAssessmentsService {
         errorList.push({ row: imported + errors, message });
       }
     }
-    return { success: true, imported_count: imported, error_count: errors, errors: errorList };
+    return {
+      success: true,
+      imported_count: imported,
+      error_count: errors,
+      errors: errorList,
+    };
   }
 }

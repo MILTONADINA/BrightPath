@@ -26,14 +26,19 @@ export class TimetableService {
     filters?: { academicYearId?: string; isActive?: boolean; termId?: string },
   ) {
     const where: Prisma.timetablesWhereInput = { tenant_id: tenantId };
-    if (filters?.academicYearId) where.academic_year_id = filters.academicYearId;
+    if (filters?.academicYearId)
+      where.academic_year_id = filters.academicYearId;
     if (filters?.isActive !== undefined) where.is_active = filters.isActive;
     if (filters?.termId) where.term_id = filters.termId;
 
     return this.prisma.timetables.findMany({
       where,
       take: 100,
-      include: { academic_years: true, terms: true, _count: { select: { timetable_entries: true } } },
+      include: {
+        academic_years: true,
+        terms: true,
+        _count: { select: { timetable_entries: true } },
+      },
       orderBy: { created_at: 'desc' },
     });
   }
@@ -66,7 +71,11 @@ export class TimetableService {
     });
   }
 
-  async update(id: string, tenantId: string, data: Prisma.timetablesUncheckedUpdateInput) {
+  async update(
+    id: string,
+    tenantId: string,
+    data: Prisma.timetablesUncheckedUpdateInput,
+  ) {
     await this.findById(id, tenantId);
     return this.prisma.timetables.update({
       where: { id },
@@ -76,7 +85,9 @@ export class TimetableService {
 
   async delete(id: string, tenantId: string) {
     await this.findById(id, tenantId);
-    return this.prisma.timetables.deleteMany({ where: { id, tenant_id: tenantId } });
+    return this.prisma.timetables.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
   }
 
   async setActive(id: string, tenantId: string) {
@@ -109,18 +120,35 @@ export class TimetableService {
   }
 
   // ========== ENTRIES (delegated) ==========
-  createEntry(data: Prisma.timetable_entriesUncheckedCreateInput, tenantId: string) {
+  createEntry(
+    data: Prisma.timetable_entriesUncheckedCreateInput,
+    tenantId: string,
+  ) {
     return this.entries.createEntry(data, tenantId);
   }
-  findEntries(tenantId: string, filters?: Parameters<TimetableEntriesService['findEntries']>[1]) {
+  findEntries(
+    tenantId: string,
+    filters?: Parameters<TimetableEntriesService['findEntries']>[1],
+  ) {
     return this.entries.findEntries(tenantId, filters);
   }
-  findEntryById(id: string, tenantId: string) { return this.entries.findEntryById(id, tenantId); }
-  updateEntry(id: string, tenantId: string, data: Prisma.timetable_entriesUncheckedUpdateInput) {
+  findEntryById(id: string, tenantId: string) {
+    return this.entries.findEntryById(id, tenantId);
+  }
+  updateEntry(
+    id: string,
+    tenantId: string,
+    data: Prisma.timetable_entriesUncheckedUpdateInput,
+  ) {
     return this.entries.updateEntry(id, tenantId, data);
   }
-  deleteEntry(id: string, tenantId: string) { return this.entries.deleteEntry(id, tenantId); }
-  bulkCreateEntries(entries: Prisma.timetable_entriesUncheckedCreateInput[], tenantId: string) {
+  deleteEntry(id: string, tenantId: string) {
+    return this.entries.deleteEntry(id, tenantId);
+  }
+  bulkCreateEntries(
+    entries: Prisma.timetable_entriesUncheckedCreateInput[],
+    tenantId: string,
+  ) {
     return this.entries.bulkCreateEntries(entries, tenantId);
   }
   clearTimetable(timetableId: string, tenantId: string) {
@@ -130,22 +158,49 @@ export class TimetableService {
   // ========== SCHEDULES (delegated) ==========
   async getTeacherSchedule(teacherId: string, tenantId: string) {
     const active = await this.findActive(tenantId);
-    return this.schedules.getTeacherSchedule(teacherId, tenantId, active?.id ?? null);
+    return this.schedules.getTeacherSchedule(
+      teacherId,
+      tenantId,
+      active?.id ?? null,
+    );
   }
   async getClassSchedule(classSectionId: string, tenantId: string) {
     const active = await this.findActive(tenantId);
-    return this.schedules.getClassSchedule(classSectionId, tenantId, active?.id ?? null);
+    return this.schedules.getClassSchedule(
+      classSectionId,
+      tenantId,
+      active?.id ?? null,
+    );
   }
-  async checkConflicts(tenantId: string, data: Parameters<TimetableSchedulesService['checkConflicts']>[2]) {
+  async checkConflicts(
+    tenantId: string,
+    data: Parameters<TimetableSchedulesService['checkConflicts']>[2],
+  ) {
     const active = await this.findActive(tenantId);
     return this.schedules.checkConflicts(tenantId, active?.id ?? null, data);
   }
-  async getAvailableSlots(tenantId: string, filters: Parameters<TimetableSchedulesService['getAvailableSlots']>[2]) {
+  async getAvailableSlots(
+    tenantId: string,
+    filters: Parameters<TimetableSchedulesService['getAvailableSlots']>[2],
+  ) {
     const active = await this.findActive(tenantId);
-    return this.schedules.getAvailableSlots(tenantId, active?.id ?? null, filters);
+    return this.schedules.getAvailableSlots(
+      tenantId,
+      active?.id ?? null,
+      filters,
+    );
   }
-  async assignTeacher(tenantId: string, data: Parameters<TimetableSchedulesService['assignTeacher']>[1]) {
-    const activeId = data.timetableId ? null : (await this.findActive(tenantId))?.id ?? null;
-    return this.schedules.assignTeacher(tenantId, data, data.timetableId ?? activeId);
+  async assignTeacher(
+    tenantId: string,
+    data: Parameters<TimetableSchedulesService['assignTeacher']>[1],
+  ) {
+    const activeId = data.timetableId
+      ? null
+      : ((await this.findActive(tenantId))?.id ?? null);
+    return this.schedules.assignTeacher(
+      tenantId,
+      data,
+      data.timetableId ?? activeId,
+    );
   }
 }

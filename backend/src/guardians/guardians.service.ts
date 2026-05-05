@@ -1,7 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateGuardianDto } from './dto/create-guardian.dto';
 import { UpdateGuardianDto } from './dto/update-guardian.dto';
@@ -18,7 +15,11 @@ export class GuardiansService {
 
   async create(createGuardianDto: CreateGuardianDto, tenantId: string) {
     return this.prisma.guardians.create({
-      data: { ...createGuardianDto, tenant_id: tenantId, updated_at: new Date() },
+      data: {
+        ...createGuardianDto,
+        tenant_id: tenantId,
+        updated_at: new Date(),
+      },
     });
   }
 
@@ -52,7 +53,9 @@ export class GuardiansService {
       where: { id, tenant_id: tenantId },
       include: {
         student_guardians: { include: { students: true } },
-        users: { select: { id: true, email: true, first_name: true, last_name: true } },
+        users: {
+          select: { id: true, email: true, first_name: true, last_name: true },
+        },
       },
     });
 
@@ -82,7 +85,11 @@ export class GuardiansService {
     });
   }
 
-  async update(id: string, tenantId: string, updateGuardianDto: UpdateGuardianDto) {
+  async update(
+    id: string,
+    tenantId: string,
+    updateGuardianDto: UpdateGuardianDto,
+  ) {
     await this.findOne(id, tenantId);
     return this.prisma.guardians.update({
       where: { id },
@@ -92,8 +99,12 @@ export class GuardiansService {
 
   async remove(id: string, tenantId: string) {
     await this.findOne(id, tenantId);
-    await this.prisma.student_guardians.deleteMany({ where: { guardian_id: id } });
-    return this.prisma.guardians.deleteMany({ where: { id, tenant_id: tenantId } });
+    await this.prisma.student_guardians.deleteMany({
+      where: { guardian_id: id },
+    });
+    return this.prisma.guardians.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
   }
 
   // ── Delegated to GuardiansLinksService ──
@@ -111,6 +122,10 @@ export class GuardiansService {
     tenantId: string,
     updateData: Partial<LinkGuardianToStudentDto>,
   ) {
-    return this.linksService.updateStudentGuardianLink(linkId, tenantId, updateData);
+    return this.linksService.updateStudentGuardianLink(
+      linkId,
+      tenantId,
+      updateData,
+    );
   }
 }

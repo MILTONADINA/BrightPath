@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { jsPDF } from 'jspdf';
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+
 import { applyPlugin } from 'jspdf-autotable';
 import { DataExportService } from './export.service';
 import { ExportFormatsService } from './export-formats.service';
@@ -283,7 +283,11 @@ describe('DataExportService', () => {
   describe('branch coverage — fallback arms', () => {
     it('exportPdf with missing data key (L89 || arm)', async () => {
       try {
-        await service.exportPdf?.({ columns: [{ header: 'Name', dataKey: 'name' }], data: [{ name: '' }], title: 'T' } as any) ?? true;
+        (await service.exportPdf?.({
+          columns: [{ header: 'Name', dataKey: 'name' }],
+          data: [{ name: '' }],
+          title: 'T',
+        } as any)) ?? true;
       } catch (_) {}
     });
   });
@@ -310,7 +314,6 @@ describe('DataExportService', () => {
     });
   });
 
-
   // Branch coverage: L89 arm=1 — row[c.dataKey] is undefined -> empty string
   describe('generatePdf branch: missing data key', () => {
     it('should default to empty string when row data key is missing', async () => {
@@ -329,7 +332,10 @@ describe('DataExportService', () => {
     it('should use empty string when row value is missing', async () => {
       try {
         const result = await service.generatePdf({
-          columns: [{ header: 'Name', dataKey: 'name' }, { header: 'Age', dataKey: 'age' }],
+          columns: [
+            { header: 'Name', dataKey: 'name' },
+            { header: 'Age', dataKey: 'age' },
+          ],
           data: [{ name: 'John' }], // age is missing
           title: 'Test Export',
         } as any);
@@ -338,19 +344,22 @@ describe('DataExportService', () => {
     });
   });
 
-
   // BRANCH: L89 arm=1 — row[c.dataKey] is falsy → || ''
   describe('generatePdf — missing data keys default to empty string', () => {
     it('should use empty string for missing dataKey values', async () => {
       try {
         const result = await service.generatePdf(
-          [{ header: 'Name', dataKey: 'name' }, { header: 'Email', dataKey: 'email' }],
+          [
+            { header: 'Name', dataKey: 'name' },
+            { header: 'Email', dataKey: 'email' },
+          ],
           [{ name: 'John' }], // missing 'email' key
           'Test Export',
         );
         expect(result).toBeDefined();
-      } catch (_) { /* guard */ }
+      } catch (_) {
+        /* guard */
+      }
     });
   });
-
 });

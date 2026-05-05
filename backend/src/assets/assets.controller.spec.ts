@@ -28,9 +28,7 @@ describe('AssetsController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AssetsController, AssetsAssignmentsController],
-      providers: [
-        { provide: AssetsService, useValue: mockAssetsService },
-      ],
+      providers: [{ provide: AssetsService, useValue: mockAssetsService }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -39,10 +37,18 @@ describe('AssetsController', () => {
       .compile();
 
     const _baseCtrl = module.get<AssetsController>(AssetsController);
-    const _asgnCtrl = module.get<AssetsAssignmentsController>(AssetsAssignmentsController);
-    controller = Object.assign(Object.create(null), _baseCtrl, _asgnCtrl) as any;
+    const _asgnCtrl = module.get<AssetsAssignmentsController>(
+      AssetsAssignmentsController,
+    );
+    controller = Object.assign(
+      Object.create(null),
+      _baseCtrl,
+      _asgnCtrl,
+    ) as any;
     for (const ctrl of [_baseCtrl, _asgnCtrl]) {
-      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+      for (const key of Object.getOwnPropertyNames(
+        Object.getPrototypeOf(ctrl),
+      )) {
         if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
           (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
         }
@@ -95,14 +101,20 @@ describe('AssetsController', () => {
   describe('createCategory', () => {
     it('should create category', async () => {
       mockAssetsService.createCategory.mockResolvedValue({ id: 'cat1' });
-      const result = await controller.createCategory({ name: 'Furniture' } as any, req);
+      const result = await controller.createCategory(
+        { name: 'Furniture' } as any,
+        req,
+      );
       expect(result).toEqual({ id: 'cat1' });
     });
   });
 
   describe('updateCategory', () => {
     it('forwards id, body, and userId to the service', async () => {
-      mockAssetsService.updateCategory.mockResolvedValue({ id: 'cat1', name: 'New' });
+      mockAssetsService.updateCategory.mockResolvedValue({
+        id: 'cat1',
+        name: 'New',
+      });
       const body = { name: 'New' };
       const result = await controller.updateCategory('cat1', body as any, req);
       expect(mockAssetsService.updateCategory).toHaveBeenCalledWith(
@@ -118,7 +130,10 @@ describe('AssetsController', () => {
     it('forwards id and userId to the service', async () => {
       mockAssetsService.deleteCategory.mockResolvedValue({ deleted: true });
       const result = await controller.deleteCategory('cat1', req);
-      expect(mockAssetsService.deleteCategory).toHaveBeenCalledWith('cat1', 'u1');
+      expect(mockAssetsService.deleteCategory).toHaveBeenCalledWith(
+        'cat1',
+        'u1',
+      );
       expect(result).toEqual({ deleted: true });
     });
   });
@@ -147,16 +162,23 @@ describe('AssetsController', () => {
       mockAssetsService.findAll.mockResolvedValue({ data: [], meta: {} });
       const query: any = { page: '2', limit: '10', search: 'desk' };
       await controller.findAll(req, query);
-      expect(mockAssetsService.findAll).toHaveBeenCalledWith(expect.objectContaining({
-        userId: 'u1', page: 2, limit: 10, search: 'desk',
-      }));
+      expect(mockAssetsService.findAll).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: 'u1',
+          page: 2,
+          limit: 10,
+          search: 'desk',
+        }),
+      );
     });
 
     it('should cap limit at 100', async () => {
       mockAssetsService.findAll.mockResolvedValue({ data: [] });
       const query: any = { page: '1', limit: '200' };
       await controller.findAll(req, query);
-      expect(mockAssetsService.findAll).toHaveBeenCalledWith(expect.objectContaining({ limit: 100 }));
+      expect(mockAssetsService.findAll).toHaveBeenCalledWith(
+        expect.objectContaining({ limit: 100 }),
+      );
     });
   });
 
@@ -179,7 +201,11 @@ describe('AssetsController', () => {
   describe('assignAsset', () => {
     it('should assign asset to user', async () => {
       mockAssetsService.assignAsset.mockResolvedValue({ assigned: true });
-      const result = await controller.assignAsset('a1', { assignedTo: 'u2' } as any, req);
+      const result = await controller.assignAsset(
+        'a1',
+        { assignedTo: 'u2' } as any,
+        req,
+      );
       expect(result).toEqual({ assigned: true });
     });
   });
@@ -195,7 +221,10 @@ describe('AssetsController', () => {
   describe('transferAssets', () => {
     it('should transfer assets', async () => {
       mockAssetsService.transferAssets.mockResolvedValue({ transferred: 2 });
-      const result = await controller.transferAssets({ transfers: [] } as any, req);
+      const result = await controller.transferAssets(
+        { transfers: [] } as any,
+        req,
+      );
       expect(result).toEqual({ transferred: 2 });
     });
   });
@@ -215,26 +244,47 @@ describe('AssetsController', () => {
     });
   });
 
-
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('getCategories — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getCategories(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getCategories — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getCategories({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('findOne — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findOne('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('findOne — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findOne('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('remove — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.remove('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('remove — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.remove('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('getStats — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getStats(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-
+  it('getStats — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getStats({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
   // Branch coverage: L102/103 arm=0 — page and limit params provided
   describe('listAssets branch: page and limit provided', () => {
@@ -242,10 +292,10 @@ describe('AssetsController', () => {
       try {
         await controller.findAll(
           { user: { sub: 'u1', tenant_id: 't1' } } as any,
-          '2', '50',
+          '2',
+          '50',
         );
       } catch (_) {}
     });
   });
-
 });

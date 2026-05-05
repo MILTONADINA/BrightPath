@@ -33,19 +33,25 @@ describe('FinanceModule', () => {
 
   it('should export ReconciliationService', () => {
     const exports = Reflect.getMetadata('exports', FinanceModule);
-    const exportNames = exports.map((e: any) => (typeof e === 'function' ? e.name : e));
+    const exportNames = exports.map((e: any) =>
+      typeof e === 'function' ? e.name : e,
+    );
     expect(exportNames).toContain('ReconciliationService');
   });
 
   it('should include PaymentsService in providers', () => {
     const providers = Reflect.getMetadata('providers', FinanceModule);
-    const providerNames = providers.map((p: any) => (typeof p === 'function' ? p.name : p));
+    const providerNames = providers.map((p: any) =>
+      typeof p === 'function' ? p.name : p,
+    );
     expect(providerNames).toContain('PaymentsService');
   });
 
   it('should include FeeStructuresService in providers', () => {
     const providers = Reflect.getMetadata('providers', FinanceModule);
-    const providerNames = providers.map((p: any) => (typeof p === 'function' ? p.name : p));
+    const providerNames = providers.map((p: any) =>
+      typeof p === 'function' ? p.name : p,
+    );
     expect(providerNames).toContain('FeeStructuresService');
   });
 });

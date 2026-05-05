@@ -12,8 +12,19 @@ import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [TvetController, TvetAttachmentsController, TvetLogbookController, TvetIndustryController],
-  providers: [TvetService, TvetCompetencyService, TvetAttachmentsService, TvetIndustryService, TvetStatsService],
+  controllers: [
+    TvetController,
+    TvetAttachmentsController,
+    TvetLogbookController,
+    TvetIndustryController,
+  ],
+  providers: [
+    TvetService,
+    TvetCompetencyService,
+    TvetAttachmentsService,
+    TvetIndustryService,
+    TvetStatsService,
+  ],
   exports: [TvetService],
 })
 export class TvetModule {}

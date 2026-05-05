@@ -29,10 +29,15 @@ export class GuardiansLinksService {
     }
 
     const existingLink = await this.prisma.student_guardians.findFirst({
-      where: { student_id: linkDto.student_id, guardian_id: linkDto.guardian_id },
+      where: {
+        student_id: linkDto.student_id,
+        guardian_id: linkDto.guardian_id,
+      },
     });
     if (existingLink) {
-      throw new BadRequestException('Guardian is already linked to this student');
+      throw new BadRequestException(
+        'Guardian is already linked to this student',
+      );
     }
 
     if (linkDto.is_primary_contact) {
@@ -47,12 +52,22 @@ export class GuardiansLinksService {
     });
   }
 
-  async unlinkFromStudent(studentId: string, guardianId: string, tenantId: string) {
+  async unlinkFromStudent(
+    studentId: string,
+    guardianId: string,
+    tenantId: string,
+  ) {
     const link = await this.prisma.student_guardians.findFirst({
-      where: { student_id: studentId, guardian_id: guardianId, tenant_id: tenantId },
+      where: {
+        student_id: studentId,
+        guardian_id: guardianId,
+        tenant_id: tenantId,
+      },
     });
     if (!link) {
-      throw new NotFoundException('Link between student and guardian not found');
+      throw new NotFoundException(
+        'Link between student and guardian not found',
+      );
     }
     return this.prisma.student_guardians.deleteMany({
       where: { id: link.id, tenant_id: tenantId },
@@ -73,7 +88,11 @@ export class GuardiansLinksService {
 
     if (updateData.is_primary_contact) {
       await this.prisma.student_guardians.updateMany({
-        where: { student_id: link.student_id, is_primary_contact: true, id: { not: linkId } },
+        where: {
+          student_id: link.student_id,
+          is_primary_contact: true,
+          id: { not: linkId },
+        },
         data: { is_primary_contact: false },
       });
     }

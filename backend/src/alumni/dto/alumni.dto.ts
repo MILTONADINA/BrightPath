@@ -75,12 +75,18 @@ export class CreateEmploymentDto {
   @MaxLength(255)
   company_name!: string;
 
-  @ApiPropertyOptional({ description: 'Job title', example: 'Software Engineer' })
+  @ApiPropertyOptional({
+    description: 'Job title',
+    example: 'Software Engineer',
+  })
   @IsOptional()
   @IsString()
   job_title?: string;
 
-  @ApiPropertyOptional({ description: 'Industry', example: 'Telecommunications' })
+  @ApiPropertyOptional({
+    description: 'Industry',
+    example: 'Telecommunications',
+  })
   @IsOptional()
   @IsString()
   industry?: string;

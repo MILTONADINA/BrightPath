@@ -33,7 +33,9 @@ export class FeatureFlagsCoreService {
    * Checks tenant override first, falls back to global default.
    */
   async isEnabled(featureKey: string, tenantId?: string): Promise<boolean> {
-    const cacheKey = tenantId ? `${tenantId}:${featureKey}` : `global:${featureKey}`;
+    const cacheKey = tenantId
+      ? `${tenantId}:${featureKey}`
+      : `global:${featureKey}`;
     const cached = this.getCached(cacheKey);
     if (cached !== null) return cached;
 
@@ -92,7 +94,9 @@ export class FeatureFlagsCoreService {
       Array<{ feature_key: string; enabled: boolean }>
     >`SELECT feature_key, enabled FROM tenant_feature_overrides WHERE tenant_id = ${tenantId}::uuid`;
 
-    const overrideMap = new Map(overrides.map((o) => [o.feature_key, o.enabled]));
+    const overrideMap = new Map(
+      overrides.map((o) => [o.feature_key, o.enabled]),
+    );
 
     return flags.map((f) => {
       const defaultVal = f.default_enabled ?? f.is_enabled;
@@ -124,7 +128,10 @@ export class FeatureFlagsCoreService {
     return results[0] ?? null;
   }
 
-  async findTenantOverride(tenantId: string, featureKey: string): Promise<boolean | null> {
+  async findTenantOverride(
+    tenantId: string,
+    featureKey: string,
+  ): Promise<boolean | null> {
     const results = await this.prisma.$queryRaw<
       Array<{ enabled: boolean }>
     >`SELECT enabled FROM tenant_feature_overrides WHERE tenant_id = ${tenantId}::uuid AND feature_key = ${featureKey} LIMIT 1`;

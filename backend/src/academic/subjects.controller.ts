@@ -10,14 +10,19 @@ import {
   Request,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { CreateSubjectDto, UpdateSubjectDto } from './dto/subject.dto';
-
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -38,7 +43,16 @@ export class SubjectsController {
    * Get all subjects
    */
   @Get()
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD, UserRole.STUDENT, UserRole.PARENT, UserRole.EXAM_OFFICER, UserRole.OWNER)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.HOD,
+    UserRole.STUDENT,
+    UserRole.PARENT,
+    UserRole.EXAM_OFFICER,
+    UserRole.OWNER,
+  )
   @ApiOperation({ summary: 'List all subjects' })
   @ApiResponse({ status: 200, description: 'List of subjects' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -55,7 +69,16 @@ export class SubjectsController {
    * Get a single subject — scoped to the caller's tenant
    */
   @Get(':id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD, UserRole.STUDENT, UserRole.PARENT, UserRole.EXAM_OFFICER, UserRole.OWNER)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.HOD,
+    UserRole.STUDENT,
+    UserRole.PARENT,
+    UserRole.EXAM_OFFICER,
+    UserRole.OWNER,
+  )
   @ApiOperation({ summary: 'Get a single subject by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Subject details' })

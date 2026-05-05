@@ -46,9 +46,15 @@ export class ReportCardsPdfService {
         doc.on('error', reject);
 
         // Header
-        doc.fontSize(24).font('Helvetica-Bold').text('STUDENT REPORT CARD', { align: 'center' });
+        doc
+          .fontSize(24)
+          .font('Helvetica-Bold')
+          .text('STUDENT REPORT CARD', { align: 'center' });
         doc.moveDown(0.5);
-        doc.fontSize(12).font('Helvetica').text(`${data.academic_year} - ${data.term}`, { align: 'center' });
+        doc
+          .fontSize(12)
+          .font('Helvetica')
+          .text(`${data.academic_year} - ${data.term}`, { align: 'center' });
         doc.moveDown(1);
 
         doc.moveTo(50, doc.y).lineTo(550, doc.y).stroke();
@@ -71,7 +77,10 @@ export class ReportCardsPdfService {
         doc.moveDown(0.5);
 
         const tableTop = doc.y;
-        const col1 = 50, col2 = 250, col3 = 350, col4 = 420;
+        const col1 = 50,
+          col2 = 250,
+          col3 = 350,
+          col4 = 420;
         const rowHeight = 20;
 
         doc.fontSize(10).font('Helvetica-Bold');
@@ -79,7 +88,10 @@ export class ReportCardsPdfService {
         doc.text('Score', col2, tableTop);
         doc.text('Grade', col3, tableTop);
         doc.text('Remarks', col4, tableTop);
-        doc.moveTo(50, tableTop + 15).lineTo(550, tableTop + 15).stroke();
+        doc
+          .moveTo(50, tableTop + 15)
+          .lineTo(550, tableTop + 15)
+          .stroke();
 
         let currentY = tableTop + rowHeight;
         doc.font('Helvetica').fontSize(10);
@@ -98,7 +110,8 @@ export class ReportCardsPdfService {
         }
 
         const totalScore = data.grades.reduce((sum, g) => sum + g.score, 0);
-        const average = data.grades.length > 0 ? totalScore / data.grades.length : 0;
+        const average =
+          data.grades.length > 0 ? totalScore / data.grades.length : 0;
 
         doc.moveDown(1);
         doc.y = currentY + 10;
@@ -119,7 +132,10 @@ export class ReportCardsPdfService {
         doc.text(`Days Absent: ${data.attendance.absent}`);
         doc.text(`Total Days: ${data.attendance.total}`);
         if (data.attendance.total > 0) {
-          const rate = ((data.attendance.present / data.attendance.total) * 100).toFixed(1);
+          const rate = (
+            (data.attendance.present / data.attendance.total) *
+            100
+          ).toFixed(1);
           doc.text(`Attendance Rate: ${rate}%`);
         }
         doc.moveDown(1);
@@ -131,9 +147,13 @@ export class ReportCardsPdfService {
         doc.fontSize(14).font('Helvetica-Bold').text('Comments');
         doc.moveDown(0.3);
         doc.fontSize(11).font('Helvetica');
-        doc.text(`Teacher's Comments: ${data.teacherComments || 'No comments provided.'}`);
+        doc.text(
+          `Teacher's Comments: ${data.teacherComments || 'No comments provided.'}`,
+        );
         doc.moveDown(0.3);
-        doc.text(`Principal's Comments: ${data.principalComments || 'No comments provided.'}`);
+        doc.text(
+          `Principal's Comments: ${data.principalComments || 'No comments provided.'}`,
+        );
         doc.moveDown(1);
 
         // Signatures

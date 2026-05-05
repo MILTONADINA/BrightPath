@@ -127,7 +127,10 @@ class StubController {
 
   @Get('error-500')
   error500() {
-    throw new HttpException('Internal server error', HttpStatus.INTERNAL_SERVER_ERROR);
+    throw new HttpException(
+      'Internal server error',
+      HttpStatus.INTERNAL_SERVER_ERROR,
+    );
   }
 
   @Get('already-formatted')
@@ -321,7 +324,9 @@ describe('Response format contract (ResponseInterceptor + HttpExceptionFilter)',
 
       expect(res.body.success).toBe(false);
       expect(res.body.error.code).toBe(ErrorCode.GRADE_LOCKED);
-      expect(res.body.error.message).toBe('Grades are locked for this assessment');
+      expect(res.body.error.message).toBe(
+        'Grades are locked for this assessment',
+      );
     });
 
     it('DomainException details are included in the error response', async () => {
@@ -434,7 +439,9 @@ describe('Response format contract (ResponseInterceptor + HttpExceptionFilter)',
     it.each(successRoutes)(
       'success response at $method $path has success:true and no error key',
       async ({ method, path }) => {
-        const res = await (request(app.getHttpServer()) as Record<string, CallableFunction>)[method](path);
+        const res = await (
+          request(app.getHttpServer()) as Record<string, CallableFunction>
+        )[method](path);
         expect(res.body.success).toBe(true);
         expect(res.body.error).toBeUndefined();
       },
@@ -443,7 +450,9 @@ describe('Response format contract (ResponseInterceptor + HttpExceptionFilter)',
     it.each(errorRoutes)(
       'error response at $method $path ($status) has success:false and error object',
       async ({ method, path, status }) => {
-        const res = await (request(app.getHttpServer()) as Record<string, CallableFunction>)[method](path);
+        const res = await (
+          request(app.getHttpServer()) as Record<string, CallableFunction>
+        )[method](path);
         expect(res.status).toBe(status);
         expect(res.body.success).toBe(false);
         expect(res.body.error).toBeDefined();

@@ -19,13 +19,19 @@ export class UpdateProfileDto {
   @MaxLength(255, { message: 'Name must not exceed 255 characters' })
   full_name?: string;
 
-  @ApiPropertyOptional({ description: 'Phone number', example: '+254712345678' })
+  @ApiPropertyOptional({
+    description: 'Phone number',
+    example: '+254712345678',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(20, { message: 'Phone must not exceed 20 characters' })
   phone?: string;
 
-  @ApiPropertyOptional({ description: 'Avatar image URL', example: 'https://example.com/avatar.png' })
+  @ApiPropertyOptional({
+    description: 'Avatar image URL',
+    example: 'https://example.com/avatar.png',
+  })
   @IsOptional()
   @IsUrl({}, { message: 'Avatar URL must be a valid URL' })
   avatar_url?: string;

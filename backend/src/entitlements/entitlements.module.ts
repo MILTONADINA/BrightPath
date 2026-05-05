@@ -10,8 +10,16 @@ import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [SupabaseModule, PrismaModule],
-  controllers: [EntitlementsController, EntitlementsSubscriptionController, PlanTemplatesController],
-  providers: [EntitlementsService, EntitlementsQuotaService, EntitlementsPlansService],
+  controllers: [
+    EntitlementsController,
+    EntitlementsSubscriptionController,
+    PlanTemplatesController,
+  ],
+  providers: [
+    EntitlementsService,
+    EntitlementsQuotaService,
+    EntitlementsPlansService,
+  ],
   exports: [EntitlementsService],
 })
 export class EntitlementsModule {}

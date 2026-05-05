@@ -6,7 +6,9 @@ export class TestConnectionDto {
   @IsString()
   provider!: string;
 
-  @ApiPropertyOptional({ description: 'Optional credentials to test against (if not yet saved)' })
+  @ApiPropertyOptional({
+    description: 'Optional credentials to test against (if not yet saved)',
+  })
   @IsOptional()
   @IsObject()
   credentials?: Record<string, unknown>;

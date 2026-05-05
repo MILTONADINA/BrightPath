@@ -10,7 +10,13 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { TransportService } from './transport.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -39,7 +45,10 @@ export class TransportStudentAssignmentsController {
   @ApiOperation({ summary: 'Remove student from transport route' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Student removed from route' })
-  removeStudentAssignment(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+  removeStudentAssignment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.transportService.removeStudentFromRoute(id, tenantId);
   }

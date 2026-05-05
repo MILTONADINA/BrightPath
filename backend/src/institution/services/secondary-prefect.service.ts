@@ -1,4 +1,8 @@
-import { Injectable, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   CreateSubjectCombinationDto,
@@ -11,7 +15,9 @@ export class SecondaryPrefectService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getFormStreams(userId: string) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
     return [] as unknown[];
   }
@@ -27,7 +33,9 @@ export class SecondaryPrefectService {
   }
 
   async getSubjectCombinations(userId: string) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.subject_combinations.findMany({
@@ -37,8 +45,13 @@ export class SecondaryPrefectService {
     });
   }
 
-  async createSubjectCombination(userId: string, data: CreateSubjectCombinationDto) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+  async createSubjectCombination(
+    userId: string,
+    data: CreateSubjectCombinationDto,
+  ) {
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.subject_combinations.create({
@@ -56,7 +69,9 @@ export class SecondaryPrefectService {
   }
 
   async getPrefectBoard(userId: string) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.prefect_board.findMany({
@@ -70,13 +85,16 @@ export class SecondaryPrefectService {
   }
 
   async appointPrefect(userId: string, data: AppointPrefectDto) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     const activeYear = await this.prisma.academic_years.findFirst({
       where: { tenant_id: profile.tenant_id, is_current: true },
     });
-    if (!activeYear) throw new NotFoundException('No active academic year found');
+    if (!activeYear)
+      throw new NotFoundException('No active academic year found');
 
     return this.prisma.prefect_board.create({
       data: {
@@ -85,13 +103,17 @@ export class SecondaryPrefectService {
         position: data.position,
         academic_year_id: activeYear.id,
         is_active: true,
-        appointed_date: data.appointment_date ? new Date(data.appointment_date) : new Date(),
+        appointed_date: data.appointment_date
+          ? new Date(data.appointment_date)
+          : new Date(),
       },
     });
   }
 
   async removePrefect(userId: string, id: string) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.prefect_board.update({
@@ -101,7 +123,9 @@ export class SecondaryPrefectService {
   }
 
   async getPrefectDutyRoster(userId: string) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.prefect_duty_roster.findMany({
@@ -112,7 +136,9 @@ export class SecondaryPrefectService {
   }
 
   async assignPrefectDuty(userId: string, data: AssignPrefectDutyDto) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.prefect_duty_roster.create({

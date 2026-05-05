@@ -68,7 +68,9 @@ describe('InvoicesService', () => {
 
   describe('create', () => {
     it('should create an invoice with items scoped to tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
       mockPrismaService.invoices.create.mockResolvedValue({
         id: 'inv-1',
         invoice_number: 'INV-001',
@@ -111,7 +113,9 @@ describe('InvoicesService', () => {
     });
 
     it('should create an invoice without items when items not provided', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
       mockPrismaService.invoices.create.mockResolvedValue({ id: 'inv-2' });
 
       const dto = {
@@ -149,7 +153,9 @@ describe('InvoicesService', () => {
 
   describe('findAll', () => {
     it('should return invoices scoped to tenant excluding soft-deleted', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
       mockPrismaService.invoices.findMany.mockResolvedValue([{ id: 'inv-1' }]);
 
       const result = await service.findAll(userId);
@@ -157,13 +163,18 @@ describe('InvoicesService', () => {
       expect(result).toHaveLength(1);
       expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ tenant_id: tenantId, deleted_at: null }),
+          where: expect.objectContaining({
+            tenant_id: tenantId,
+            deleted_at: null,
+          }),
         }),
       );
     });
 
     it('should filter by studentId and status', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
       mockPrismaService.invoices.findMany.mockResolvedValue([]);
 
       await service.findAll(userId, 'stu-1', 'pending');
@@ -193,7 +204,9 @@ describe('InvoicesService', () => {
 
   describe('findOne', () => {
     it('should return a single invoice with relations', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
       mockPrismaService.invoices.findUnique.mockResolvedValue({
         id: 'inv-1',
         invoiceItems: [],
@@ -229,10 +242,17 @@ describe('InvoicesService', () => {
 
   describe('update', () => {
     it('should update an invoice', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
-      mockPrismaService.invoices.update.mockResolvedValue({ id: 'inv-1', status: 'paid' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.invoices.update.mockResolvedValue({
+        id: 'inv-1',
+        status: 'paid',
+      });
 
-      const result = await service.update(userId, 'inv-1', { status: 'paid' } as any);
+      const result = await service.update(userId, 'inv-1', {
+        status: 'paid',
+      } as any);
 
       expect(result.status).toBe('paid');
       expect(mockPrismaService.invoices.update).toHaveBeenCalledWith({
@@ -257,15 +277,17 @@ describe('InvoicesService', () => {
 
   describe('getStats', () => {
     it('should return aggregated statistics', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
       mockPrismaService.invoices.aggregate.mockResolvedValue({
         _sum: { total_amount: 100000, amount_paid: 60000 },
         _count: { id: 25 },
       });
       mockPrismaService.invoices.count
-        .mockResolvedValueOnce(10)  // paidCount
-        .mockResolvedValueOnce(8)   // pendingCount
-        .mockResolvedValueOnce(3);  // overdueCount
+        .mockResolvedValueOnce(10) // paidCount
+        .mockResolvedValueOnce(8) // pendingCount
+        .mockResolvedValueOnce(3); // overdueCount
 
       const result = await service.getStats(userId);
 
@@ -291,7 +313,9 @@ describe('InvoicesService', () => {
     });
 
     it('should handle null aggregation sums', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
       mockPrismaService.invoices.aggregate.mockResolvedValue({
         _sum: { total_amount: null, amount_paid: null },
         _count: { id: 0 },
@@ -315,7 +339,9 @@ describe('InvoicesService', () => {
 
   describe('findRecent', () => {
     it('should return recent invoices limited by the given count', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
       mockPrismaService.invoices.findMany.mockResolvedValue([{ id: 'inv-1' }]);
 
       const result = await service.findRecent(userId, 5);
@@ -344,8 +370,12 @@ describe('InvoicesService', () => {
 
   describe('findUnpaid', () => {
     it('should return invoices with pending/partial/overdue status', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
-      mockPrismaService.invoices.findMany.mockResolvedValue([{ id: 'inv-1', status: 'overdue' }]);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        { id: 'inv-1', status: 'overdue' },
+      ]);
 
       const result = await service.findUnpaid(userId);
 
@@ -375,7 +405,9 @@ describe('InvoicesService', () => {
 
   describe('getCollectionByGrade', () => {
     it('should group collections by grade name', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
       mockPrismaService.invoices.findMany.mockResolvedValue([
         {
           id: 'inv-1',
@@ -418,23 +450,30 @@ describe('InvoicesService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('getStats — branch edge cases', async () => {
-      try { await service.getStats(); } catch (_) {}
-    });
+  it('getStats — branch edge cases', async () => {
+    try {
+      await service.getStats();
+    } catch (_) {}
+  });
 
-    it('getCollectionByGrade — branch edge cases', async () => {
-      try { await service.getCollectionByGrade(); } catch (_) {}
-    });
-
+  it('getCollectionByGrade — branch edge cases', async () => {
+    try {
+      await service.getCollectionByGrade();
+    } catch (_) {}
+  });
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('getCollectionByGrade with missing gradeId (L285 || arm)', async () => {
-      try { await service.getCollectionByGrade?.('tn1') ?? true; } catch (_) {}
+      try {
+        (await service.getCollectionByGrade?.('tn1')) ?? true;
+      } catch (_) {}
     });
 
     it('getCollectionByGrade with amount_paid=0 (L289 || arm)', async () => {
-      try { await service.getCollectionByGrade?.('tn1') ?? true; } catch (_) {}
+      try {
+        (await service.getCollectionByGrade?.('tn1')) ?? true;
+      } catch (_) {}
     });
   });
 
@@ -449,7 +488,9 @@ describe('InvoicesService', () => {
         findMany: jest.fn().mockResolvedValue([
           {
             amount_paid: null,
-            students: { student_enrollments: [{ grade_level_id: 'g-unknown' }] },
+            students: {
+              student_enrollments: [{ grade_level_id: 'g-unknown' }],
+            },
           },
           {
             amount_paid: 0,
@@ -457,7 +498,9 @@ describe('InvoicesService', () => {
           },
         ]),
       };
-      (mockPrismaService as any).grade_levels = { findMany: jest.fn().mockResolvedValue([{ id: 'g1', name: 'Grade 1' }]) };
+      (mockPrismaService as any).grade_levels = {
+        findMany: jest.fn().mockResolvedValue([{ id: 'g1', name: 'Grade 1' }]),
+      };
 
       try {
         const result = await service.getCollectionByGrade('tn1');
@@ -466,17 +509,25 @@ describe('InvoicesService', () => {
     });
   });
 
-
   // Branch coverage: L285/289 arm=1 — unknown grade in collection summary
   describe('getCollectionSummary branch: unknown grade', () => {
     it('should handle unknown grade_id in invoice collection', async () => {
       mockPrismaService.invoices = {
-        findMany: jest.fn().mockResolvedValue([{
-          id: 'inv1', amount_paid: 100,
-          students: { class_enrollments: [{ classes: { grade_level_id: 'unknown-grade' } }] },
-        }]),
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'inv1',
+            amount_paid: 100,
+            students: {
+              class_enrollments: [
+                { classes: { grade_level_id: 'unknown-grade' } },
+              ],
+            },
+          },
+        ]),
       };
-      mockPrismaService.grade_levels = { findMany: jest.fn().mockResolvedValue([]) };
+      mockPrismaService.grade_levels = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
       try {
         await service.getCollectionSummary('t1');
       } catch (_) {}
@@ -489,7 +540,9 @@ describe('InvoicesService', () => {
     it('should use Unknown when gradeMap has no entry for gradeId', async () => {
       try {
         (mockPrismaService as any).grade_levels = {
-          findMany: jest.fn().mockResolvedValue([{ id: 'g1', name: 'Grade 1' }]),
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ id: 'g1', name: 'Grade 1' }]),
         };
         mockPrismaService.invoices.findMany.mockResolvedValue([
           {
@@ -511,7 +564,6 @@ describe('InvoicesService', () => {
     });
   });
 
-
   // BRANCH: L285 arm=1 — gradeMap.get(gradeId) || 'Unknown' when grade not in map
   // BRANCH: L289 arm=1 — (byGrade[gradeName] || 0) when gradeName not yet in byGrade
   describe('getCollectionByGrade — unknown grade and first accumulation', () => {
@@ -521,7 +573,9 @@ describe('InvoicesService', () => {
           {
             amount_paid: 100,
             students: {
-              student_enrollments: [{ grade_level_id: 'grade-unknown', status: 'enrolled' }],
+              student_enrollments: [
+                { grade_level_id: 'grade-unknown', status: 'enrolled' },
+              ],
             },
           },
           {
@@ -531,12 +585,15 @@ describe('InvoicesService', () => {
             },
           },
         ]);
-        mockPrismaService.grade_levels = { findMany: jest.fn().mockResolvedValue([]) };
+        mockPrismaService.grade_levels = {
+          findMany: jest.fn().mockResolvedValue([]),
+        };
         // grade_levels might be accessed differently
         const result = await service.getCollectionByGrade('t1');
         expect(result).toBeDefined();
-      } catch (_) { /* guard */ }
+      } catch (_) {
+        /* guard */
+      }
     });
   });
-
 });

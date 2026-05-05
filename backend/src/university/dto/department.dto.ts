@@ -16,7 +16,10 @@ export class CreateDepartmentDto {
   @MaxLength(200)
   name!: string;
 
-  @ApiProperty({ description: 'Department code (uppercase letters and numbers only)', maxLength: 20 })
+  @ApiProperty({
+    description: 'Department code (uppercase letters and numbers only)',
+    maxLength: 20,
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(20)
@@ -30,13 +33,19 @@ export class CreateDepartmentDto {
   @IsNotEmpty()
   faculty_id!: string;
 
-  @ApiPropertyOptional({ description: 'Department description', maxLength: 1000 })
+  @ApiPropertyOptional({
+    description: 'Department description',
+    maxLength: 1000,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(1000)
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Department chair identifier', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Department chair identifier',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
   chair_id?: string;
@@ -50,7 +59,10 @@ export class UpdateDepartmentDto {
   @MaxLength(200)
   name?: string;
 
-  @ApiPropertyOptional({ description: 'Department code (uppercase letters and numbers only)', maxLength: 20 })
+  @ApiPropertyOptional({
+    description: 'Department code (uppercase letters and numbers only)',
+    maxLength: 20,
+  })
   @IsOptional()
   @IsString()
   @IsNotEmpty()
@@ -65,13 +77,20 @@ export class UpdateDepartmentDto {
   @IsUUID()
   faculty_id?: string;
 
-  @ApiPropertyOptional({ description: 'Department description', maxLength: 1000 })
+  @ApiPropertyOptional({
+    description: 'Department description',
+    maxLength: 1000,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(1000)
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Department chair identifier', format: 'uuid', nullable: true })
+  @ApiPropertyOptional({
+    description: 'Department chair identifier',
+    format: 'uuid',
+    nullable: true,
+  })
   @IsOptional()
   @IsUUID()
   chair_id?: string | null;
@@ -98,10 +117,16 @@ export class DepartmentResponseDto {
   @ApiProperty({ description: 'Department code' })
   code!: string;
 
-  @ApiPropertyOptional({ description: 'Department description', nullable: true })
+  @ApiPropertyOptional({
+    description: 'Department description',
+    nullable: true,
+  })
   description!: string | null;
 
-  @ApiPropertyOptional({ description: 'Department chair identifier', nullable: true })
+  @ApiPropertyOptional({
+    description: 'Department chair identifier',
+    nullable: true,
+  })
   chair_id!: string | null;
 
   @ApiProperty({ description: 'Whether the department is active' })

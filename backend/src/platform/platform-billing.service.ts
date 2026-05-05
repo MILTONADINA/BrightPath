@@ -42,7 +42,10 @@ export class PlatformBillingService {
         parameters: planEntitlements
           .filter((e) => e.limit_value !== null)
           .reduce(
-            (acc, curr) => ({ ...acc, [curr.feature_key]: curr.limit_value as number }),
+            (acc, curr) => ({
+              ...acc,
+              [curr.feature_key]: curr.limit_value as number,
+            }),
             {} as Record<string, number>,
           ),
         created_at: plan.created_at,
@@ -76,7 +79,10 @@ export class PlatformBillingService {
       }
       return { success: true };
     } catch (error) {
-      this.logger.error('upsertSubscriptionPlan failed', (error as Error)?.message || error);
+      this.logger.error(
+        'upsertSubscriptionPlan failed',
+        (error as Error)?.message || error,
+      );
       return {
         success: false,
         message: 'Subscription plans table not available',
@@ -123,7 +129,10 @@ export class PlatformBillingService {
       `;
       return { success: true };
     } catch (error) {
-      this.logger.error('updateSupportTicket failed', (error as Error)?.message || error);
+      this.logger.error(
+        'updateSupportTicket failed',
+        (error as Error)?.message || error,
+      );
       return { success: false, error: 'Support tickets table not available' };
     }
   }

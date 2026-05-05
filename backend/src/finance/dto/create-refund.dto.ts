@@ -51,7 +51,8 @@ export class CreateRefundDto {
   @IsOptional()
   @IsString()
   @IsIn(['mpesa', 'bank_transfer', 'cash', 'credit_note'], {
-    message: 'Refund method must be one of: mpesa, bank_transfer, cash, credit_note',
+    message:
+      'Refund method must be one of: mpesa, bank_transfer, cash, credit_note',
   })
   refund_method?: string;
 }

@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SmsSenderService, type SendSmsResult } from './sms-sender.service';
-import { SmsRecipientsService, type SmsRecipient } from './sms-recipients.service';
+import {
+  SmsRecipientsService,
+  type SmsRecipient,
+} from './sms-recipients.service';
 
 export type { SendSmsResult };
 
@@ -13,8 +16,12 @@ export class SmsService {
   ) {}
 
   // Proxy africastalking client for spec backward compatibility
-  get africastalking() { return this.sender.africastalking; }
-  set africastalking(val: unknown) { this.sender.africastalking = val as any; }
+  get africastalking() {
+    return this.sender.africastalking;
+  }
+  set africastalking(val: unknown) {
+    this.sender.africastalking = val as any;
+  }
 
   sendSms(
     recipientList: SmsRecipient[],
@@ -39,19 +46,30 @@ export class SmsService {
         break;
       case 'class':
         if (filterIds && filterIds.length > 0) {
-          recipientList = await this.recipients.getClassParentPhones(tenantId, filterIds[0]);
+          recipientList = await this.recipients.getClassParentPhones(
+            tenantId,
+            filterIds[0],
+          );
         }
         break;
       case 'grade_level':
         if (filterIds && filterIds.length > 0) {
-          recipientList = await this.recipients.getGradeLevelParentPhones(tenantId, filterIds[0]);
+          recipientList = await this.recipients.getGradeLevelParentPhones(
+            tenantId,
+            filterIds[0],
+          );
         }
         break;
       case 'custom':
         break;
     }
 
-    const results = await this.sender.sendSms(recipientList, message, undefined, tenantId);
+    const results = await this.sender.sendSms(
+      recipientList,
+      message,
+      undefined,
+      tenantId,
+    );
 
     return {
       sent: results.filter((r) => r.success).length,

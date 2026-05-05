@@ -9,7 +9,13 @@ import {
   Body,
   Request,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { TeacherService } from './teacher.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -68,7 +74,10 @@ export class TeacherController {
   @Get('assignments')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'List teacher assignments' })
-  @ApiResponse({ status: 200, description: 'List of assignments created by the teacher' })
+  @ApiResponse({
+    status: 200,
+    description: 'List of assignments created by the teacher',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getTeacherAssignments(@Request() req: AuthenticatedRequest) {
     const tenantId = req.tenantId ?? '';
@@ -78,27 +87,41 @@ export class TeacherController {
   @Get('assignments/recent')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'List recent assignments' })
-  @ApiResponse({ status: 200, description: 'Recent assignments for the teacher' })
+  @ApiResponse({
+    status: 200,
+    description: 'Recent assignments for the teacher',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getRecentAssignments(
     @Request() req: AuthenticatedRequest,
     @Query('limit') limit?: number,
   ) {
     const tenantId = req.tenantId ?? '';
-    return this.teacherService.getRecentAssignments(req.user.sub, tenantId, limit ? Number(limit) : 5);
+    return this.teacherService.getRecentAssignments(
+      req.user.sub,
+      tenantId,
+      limit ? Number(limit) : 5,
+    );
   }
 
   @Get('submissions/recent')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'List recent student submissions' })
-  @ApiResponse({ status: 200, description: 'Recent submissions for the teacher' })
+  @ApiResponse({
+    status: 200,
+    description: 'Recent submissions for the teacher',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getRecentSubmissions(
     @Request() req: AuthenticatedRequest,
     @Query('limit') limit?: number,
   ) {
     const tenantId = req.tenantId ?? '';
-    return this.teacherService.getRecentSubmissions(req.user.sub, tenantId, limit ? Number(limit) : 10);
+    return this.teacherService.getRecentSubmissions(
+      req.user.sub,
+      tenantId,
+      limit ? Number(limit) : 10,
+    );
   }
 
   @Get('term')
@@ -108,7 +131,10 @@ export class TeacherController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getCurrentTerm(@Request() req: AuthenticatedRequest) {
     const tenantId = req.tenantId ?? '';
-    const staff = await this.teacherService.getStaffRecord(req.user.sub, tenantId);
+    const staff = await this.teacherService.getStaffRecord(
+      req.user.sub,
+      tenantId,
+    );
     if (!staff) return null;
     return this.teacherService.getCurrentTerm(staff.tenant_id);
   }
@@ -137,6 +163,10 @@ export class TeacherController {
     @Body() dto: CreateHomeworkDto,
   ) {
     const tenantId = req.tenantId ?? '';
-    return this.teacherService.createHomework({ ...dto, created_by: req.user.sub, tenant_id: tenantId });
+    return this.teacherService.createHomework({
+      ...dto,
+      created_by: req.user.sub,
+      tenant_id: tenantId,
+    });
   }
 }

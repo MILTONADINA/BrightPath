@@ -54,9 +54,7 @@ export class ParentsConsentsController {
     if (isAdmin) return;
 
     if (parentId !== userId) {
-      throw new ForbiddenException(
-        'Parents can only access their own data',
-      );
+      throw new ForbiddenException('Parents can only access their own data');
     }
   }
 
@@ -81,7 +79,11 @@ export class ParentsConsentsController {
     @Body() dto: RespondToConsentDto,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.parentsService.respondToConsent(tenantId, consentId, dto.response);
+    return this.parentsService.respondToConsent(
+      tenantId,
+      consentId,
+      dto.response,
+    );
   }
 
   @Get(':parentId/consent-records')

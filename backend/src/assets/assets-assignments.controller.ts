@@ -19,10 +19,7 @@ import { AssetsService } from './assets.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import {
-  AssignAssetDto,
-  TransferAssetsDto,
-} from './dto/assets.dto';
+import { AssignAssetDto, TransferAssetsDto } from './dto/assets.dto';
 
 @ApiTags('Assets')
 @ApiBearerAuth('supabase-jwt')

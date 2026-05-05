@@ -6,7 +6,9 @@ export class SaveCredentialsDto {
   @IsString()
   type!: string;
 
-  @ApiProperty({ description: 'Integration provider (e.g. mpesa, twilio, sendgrid)' })
+  @ApiProperty({
+    description: 'Integration provider (e.g. mpesa, twilio, sendgrid)',
+  })
   @IsString()
   provider!: string;
 

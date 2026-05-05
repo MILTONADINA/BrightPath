@@ -38,12 +38,13 @@ export class BackupService {
   async getStatus(tenantId: string): Promise<BackupStatus> {
     const tables = this.getExportableTables();
 
-    const [studentCount, staffCount, invoiceCount, gradeCount] = await Promise.all([
-      this.prisma.students.count({ where: { tenant_id: tenantId } }),
-      this.prisma.staff.count({ where: { tenant_id: tenantId } }),
-      this.prisma.invoices.count({ where: { tenant_id: tenantId } }),
-      this.prisma.grades.count({ where: { tenant_id: tenantId } }),
-    ]);
+    const [studentCount, staffCount, invoiceCount, gradeCount] =
+      await Promise.all([
+        this.prisma.students.count({ where: { tenant_id: tenantId } }),
+        this.prisma.staff.count({ where: { tenant_id: tenantId } }),
+        this.prisma.invoices.count({ where: { tenant_id: tenantId } }),
+        this.prisma.grades.count({ where: { tenant_id: tenantId } }),
+      ]);
 
     const totalRecords = studentCount + staffCount + invoiceCount + gradeCount;
     const estimatedBytes = totalRecords * 1024;
@@ -69,46 +70,88 @@ export class BackupService {
     let totalRecords = 0;
     const maxPerTable = 10000;
 
-    tables.students = await this.prisma.students.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
+    tables.students = await this.prisma.students.findMany({
+      where: { tenant_id: tenantId },
+      take: maxPerTable,
+    });
     totalRecords += tables.students.length;
 
-    tables.staff = await this.prisma.staff.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
+    tables.staff = await this.prisma.staff.findMany({
+      where: { tenant_id: tenantId },
+      take: maxPerTable,
+    });
     totalRecords += tables.staff.length;
 
-    tables.departments = await this.prisma.departments.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
+    tables.departments = await this.prisma.departments.findMany({
+      where: { tenant_id: tenantId },
+      take: maxPerTable,
+    });
     totalRecords += tables.departments.length;
 
-    tables.class_sections = await this.prisma.class_sections.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
+    tables.class_sections = await this.prisma.class_sections.findMany({
+      where: { tenant_id: tenantId },
+      take: maxPerTable,
+    });
     totalRecords += tables.class_sections.length;
 
-    tables.subjects = await this.prisma.subjects.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
+    tables.subjects = await this.prisma.subjects.findMany({
+      where: { tenant_id: tenantId },
+      take: maxPerTable,
+    });
     totalRecords += tables.subjects.length;
 
-    tables.grades = await this.prisma.grades.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
+    tables.grades = await this.prisma.grades.findMany({
+      where: { tenant_id: tenantId },
+      take: maxPerTable,
+    });
     totalRecords += tables.grades.length;
 
-    tables.assessments = await this.prisma.assessments.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
+    tables.assessments = await this.prisma.assessments.findMany({
+      where: { tenant_id: tenantId },
+      take: maxPerTable,
+    });
     totalRecords += tables.assessments.length;
 
-    tables.invoices = await this.prisma.invoices.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
+    tables.invoices = await this.prisma.invoices.findMany({
+      where: { tenant_id: tenantId },
+      take: maxPerTable,
+    });
     totalRecords += tables.invoices.length;
 
-    tables.payments = await this.prisma.payments.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
+    tables.payments = await this.prisma.payments.findMany({
+      where: { tenant_id: tenantId },
+      take: maxPerTable,
+    });
     totalRecords += tables.payments.length;
 
-    tables.attendance = await this.prisma.attendance.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
+    tables.attendance = await this.prisma.attendance.findMany({
+      where: { tenant_id: tenantId },
+      take: maxPerTable,
+    });
     totalRecords += tables.attendance.length;
 
-    tables.timetables = await this.prisma.timetables.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
+    tables.timetables = await this.prisma.timetables.findMany({
+      where: { tenant_id: tenantId },
+      take: maxPerTable,
+    });
     totalRecords += tables.timetables.length;
 
-    tables.timetable_entries = await this.prisma.timetable_entries.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
+    tables.timetable_entries = await this.prisma.timetable_entries.findMany({
+      where: { tenant_id: tenantId },
+      take: maxPerTable,
+    });
     totalRecords += tables.timetable_entries.length;
 
-    tables.terms = await this.prisma.terms.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
+    tables.terms = await this.prisma.terms.findMany({
+      where: { tenant_id: tenantId },
+      take: maxPerTable,
+    });
     totalRecords += tables.terms.length;
 
-    tables.academic_years = await this.prisma.academic_years.findMany({ where: { tenant_id: tenantId }, take: maxPerTable });
+    tables.academic_years = await this.prisma.academic_years.findMany({
+      where: { tenant_id: tenantId },
+      take: maxPerTable,
+    });
     totalRecords += tables.academic_years.length;
 
     const exportedAt = new Date();
@@ -137,9 +180,20 @@ export class BackupService {
 
   getExportableTables(): string[] {
     return [
-      'students', 'staff', 'departments', 'class_sections', 'subjects',
-      'grades', 'assessments', 'invoices', 'payments', 'attendance',
-      'timetables', 'timetable_entries', 'terms', 'academic_years',
+      'students',
+      'staff',
+      'departments',
+      'class_sections',
+      'subjects',
+      'grades',
+      'assessments',
+      'invoices',
+      'payments',
+      'attendance',
+      'timetables',
+      'timetable_entries',
+      'terms',
+      'academic_years',
     ];
   }
 

@@ -134,7 +134,9 @@ describe('GuardiansService', () => {
     it('should throw NotFoundException when guardian not found', async () => {
       mockPrismaService.guardians.findFirst.mockResolvedValue(null);
 
-      await expect(service.findOne('nonexistent', 'tenant-1')).rejects.toThrow(NotFoundException);
+      await expect(service.findOne('nonexistent', 'tenant-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw with descriptive message including guardian ID', async () => {
@@ -148,11 +150,20 @@ describe('GuardiansService', () => {
 
   describe('update', () => {
     it('should update guardian after verifying existence', async () => {
-      const mockGuardian = { id: 'g-1', tenant_id: 'tenant-1', first_name: 'Old' };
+      const mockGuardian = {
+        id: 'g-1',
+        tenant_id: 'tenant-1',
+        first_name: 'Old',
+      };
       mockPrismaService.guardians.findFirst.mockResolvedValue(mockGuardian);
-      mockPrismaService.guardians.update.mockResolvedValue({ ...mockGuardian, first_name: 'New' });
+      mockPrismaService.guardians.update.mockResolvedValue({
+        ...mockGuardian,
+        first_name: 'New',
+      });
 
-      const result = await service.update('g-1', 'tenant-1', { first_name: 'New' } as any);
+      const result = await service.update('g-1', 'tenant-1', {
+        first_name: 'New',
+      } as any);
 
       expect(result.first_name).toBe('New');
       expect(mockPrismaService.guardians.update).toHaveBeenCalledWith({
@@ -167,23 +178,38 @@ describe('GuardiansService', () => {
     it('should throw NotFoundException when updating nonexistent guardian', async () => {
       mockPrismaService.guardians.findFirst.mockResolvedValue(null);
 
-      await expect(service.update('bad-id', 'tenant-1', {} as any)).rejects.toThrow(NotFoundException);
+      await expect(
+        service.update('bad-id', 'tenant-1', {} as any),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
   describe('remove', () => {
     it('should remove student_guardian links and then delete the guardian', async () => {
-      const mockGuardian = { id: 'g-1', tenant_id: 'tenant-1', student_guardians: [], users: null };
+      const mockGuardian = {
+        id: 'g-1',
+        tenant_id: 'tenant-1',
+        student_guardians: [],
+        users: null,
+      };
       mockPrismaService.guardians.findFirst.mockResolvedValue(mockGuardian);
-      mockPrismaService.student_guardians.deleteMany = jest.fn().mockResolvedValue({ count: 2 });
-      mockPrismaService.guardians.deleteMany = jest.fn().mockResolvedValue({ count: 1 });
+      mockPrismaService.student_guardians.deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 2 });
+      mockPrismaService.guardians.deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
 
       const result = await service.remove('g-1', 'tenant-1');
 
-      expect(mockPrismaService.student_guardians.deleteMany).toHaveBeenCalledWith({
+      expect(
+        mockPrismaService.student_guardians.deleteMany,
+      ).toHaveBeenCalledWith({
         where: { guardian_id: 'g-1' },
       });
-      expect((mockPrismaService.guardians as any).deleteMany).toHaveBeenCalledWith({
+      expect(
+        (mockPrismaService.guardians as any).deleteMany,
+      ).toHaveBeenCalledWith({
         where: { id: 'g-1', tenant_id: 'tenant-1' },
       });
       expect(result.count).toBe(1);
@@ -192,7 +218,9 @@ describe('GuardiansService', () => {
     it('should throw NotFoundException when removing nonexistent guardian', async () => {
       mockPrismaService.guardians.findFirst.mockResolvedValue(null);
 
-      await expect(service.remove('bad-id', 'tenant-1')).rejects.toThrow(NotFoundException);
+      await expect(service.remove('bad-id', 'tenant-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -208,13 +236,25 @@ describe('GuardiansService', () => {
     };
 
     it('should create a link between guardian and student', async () => {
-      const mockGuardian = { id: 'g-1', tenant_id: 'tenant-1', student_guardians: [], users: null };
+      const mockGuardian = {
+        id: 'g-1',
+        tenant_id: 'tenant-1',
+        student_guardians: [],
+        users: null,
+      };
       mockPrismaService.guardians.findFirst.mockResolvedValue(mockGuardian);
       (mockPrismaService as any).students = {
-        findFirst: jest.fn().mockResolvedValue({ id: 's-1', tenant_id: 'tenant-1' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 's-1', tenant_id: 'tenant-1' }),
       };
-      mockPrismaService.student_guardians.findFirst = jest.fn().mockResolvedValue(null);
-      mockPrismaService.student_guardians.create.mockResolvedValue({ id: 'link-1', ...linkDto });
+      mockPrismaService.student_guardians.findFirst = jest
+        .fn()
+        .mockResolvedValue(null);
+      mockPrismaService.student_guardians.create.mockResolvedValue({
+        id: 'link-1',
+        ...linkDto,
+      });
 
       const result = await service.linkToStudent(linkDto as any);
 
@@ -231,45 +271,81 @@ describe('GuardiansService', () => {
     it('should throw NotFoundException when guardian does not exist', async () => {
       mockPrismaService.guardians.findFirst.mockResolvedValue(null);
 
-      await expect(service.linkToStudent(linkDto as any)).rejects.toThrow(NotFoundException);
+      await expect(service.linkToStudent(linkDto as any)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw NotFoundException when student does not exist', async () => {
-      const mockGuardian = { id: 'g-1', tenant_id: 'tenant-1', student_guardians: [], users: null };
+      const mockGuardian = {
+        id: 'g-1',
+        tenant_id: 'tenant-1',
+        student_guardians: [],
+        users: null,
+      };
       mockPrismaService.guardians.findFirst.mockResolvedValue(mockGuardian);
       (mockPrismaService as any).students = {
         findFirst: jest.fn().mockResolvedValue(null),
       };
 
-      await expect(service.linkToStudent(linkDto as any)).rejects.toThrow(NotFoundException);
+      await expect(service.linkToStudent(linkDto as any)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw BadRequestException when link already exists', async () => {
-      const mockGuardian = { id: 'g-1', tenant_id: 'tenant-1', student_guardians: [], users: null };
+      const mockGuardian = {
+        id: 'g-1',
+        tenant_id: 'tenant-1',
+        student_guardians: [],
+        users: null,
+      };
       mockPrismaService.guardians.findFirst.mockResolvedValue(mockGuardian);
       (mockPrismaService as any).students = {
-        findFirst: jest.fn().mockResolvedValue({ id: 's-1', tenant_id: 'tenant-1' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 's-1', tenant_id: 'tenant-1' }),
       };
-      mockPrismaService.student_guardians.findFirst = jest.fn().mockResolvedValue({ id: 'existing-link' });
+      mockPrismaService.student_guardians.findFirst = jest
+        .fn()
+        .mockResolvedValue({ id: 'existing-link' });
 
       const { BadRequestException } = require('@nestjs/common');
-      await expect(service.linkToStudent(linkDto as any)).rejects.toThrow(BadRequestException);
+      await expect(service.linkToStudent(linkDto as any)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should unset other primary contacts when is_primary_contact is true', async () => {
       const primaryDto = { ...linkDto, is_primary_contact: true };
-      const mockGuardian = { id: 'g-1', tenant_id: 'tenant-1', student_guardians: [], users: null };
+      const mockGuardian = {
+        id: 'g-1',
+        tenant_id: 'tenant-1',
+        student_guardians: [],
+        users: null,
+      };
       mockPrismaService.guardians.findFirst.mockResolvedValue(mockGuardian);
       (mockPrismaService as any).students = {
-        findFirst: jest.fn().mockResolvedValue({ id: 's-1', tenant_id: 'tenant-1' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 's-1', tenant_id: 'tenant-1' }),
       };
-      mockPrismaService.student_guardians.findFirst = jest.fn().mockResolvedValue(null);
-      (mockPrismaService.student_guardians as any).updateMany = jest.fn().mockResolvedValue({ count: 1 });
-      mockPrismaService.student_guardians.create.mockResolvedValue({ id: 'link-2', ...primaryDto });
+      mockPrismaService.student_guardians.findFirst = jest
+        .fn()
+        .mockResolvedValue(null);
+      (mockPrismaService.student_guardians as any).updateMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
+      mockPrismaService.student_guardians.create.mockResolvedValue({
+        id: 'link-2',
+        ...primaryDto,
+      });
 
       await service.linkToStudent(primaryDto as any);
 
-      expect((mockPrismaService.student_guardians as any).updateMany).toHaveBeenCalledWith({
+      expect(
+        (mockPrismaService.student_guardians as any).updateMany,
+      ).toHaveBeenCalledWith({
         where: {
           student_id: 's-1',
           is_primary_contact: true,
@@ -281,20 +357,33 @@ describe('GuardiansService', () => {
 
   describe('unlinkFromStudent', () => {
     it('should delete the link between student and guardian', async () => {
-      const mockLink = { id: 'link-1', student_id: 's-1', guardian_id: 'g-1', tenant_id: 'tenant-1' };
-      mockPrismaService.student_guardians.findFirst = jest.fn().mockResolvedValue(mockLink);
-      mockPrismaService.student_guardians.deleteMany = jest.fn().mockResolvedValue({ count: 1 });
+      const mockLink = {
+        id: 'link-1',
+        student_id: 's-1',
+        guardian_id: 'g-1',
+        tenant_id: 'tenant-1',
+      };
+      mockPrismaService.student_guardians.findFirst = jest
+        .fn()
+        .mockResolvedValue(mockLink);
+      mockPrismaService.student_guardians.deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
 
       const result = await service.unlinkFromStudent('s-1', 'g-1', 'tenant-1');
 
       expect(result.count).toBe(1);
-      expect((mockPrismaService.student_guardians as any).deleteMany).toHaveBeenCalledWith({
+      expect(
+        (mockPrismaService.student_guardians as any).deleteMany,
+      ).toHaveBeenCalledWith({
         where: { id: 'link-1', tenant_id: 'tenant-1' },
       });
     });
 
     it('should throw NotFoundException when link does not exist', async () => {
-      mockPrismaService.student_guardians.findFirst = jest.fn().mockResolvedValue(null);
+      mockPrismaService.student_guardians.findFirst = jest
+        .fn()
+        .mockResolvedValue(null);
 
       await expect(
         service.unlinkFromStudent('s-1', 'g-bad', 'tenant-1'),
@@ -302,7 +391,9 @@ describe('GuardiansService', () => {
     });
 
     it('should throw with descriptive message', async () => {
-      mockPrismaService.student_guardians.findFirst = jest.fn().mockResolvedValue(null);
+      mockPrismaService.student_guardians.findFirst = jest
+        .fn()
+        .mockResolvedValue(null);
 
       await expect(
         service.unlinkFromStudent('s-1', 'g-bad', 'tenant-1'),
@@ -316,10 +407,15 @@ describe('GuardiansService', () => {
 
   describe('findByPhone', () => {
     it('should return guardian by phone and tenant', async () => {
-      mockPrismaService.guardians.findFirst.mockResolvedValue({ id: 'g-1', phone_primary: '+254711' });
+      mockPrismaService.guardians.findFirst.mockResolvedValue({
+        id: 'g-1',
+        phone_primary: '+254711',
+      });
       const result = await service.findByPhone('+254711', 'tenant-1');
       expect(mockPrismaService.guardians.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { phone_primary: '+254711', tenant_id: 'tenant-1' } }),
+        expect.objectContaining({
+          where: { phone_primary: '+254711', tenant_id: 'tenant-1' },
+        }),
       );
       expect(result.id).toBe('g-1');
     });
@@ -341,40 +437,75 @@ describe('GuardiansService', () => {
 
   describe('updateStudentGuardianLink', () => {
     it('should update a guardian-student link', async () => {
-      mockPrismaService.student_guardians.findFirst = jest.fn().mockResolvedValue({
-        id: 'link-1', student_id: 's-1',
-      });
-      mockPrismaService.student_guardians.update = jest.fn().mockResolvedValue({ id: 'link-1' });
+      mockPrismaService.student_guardians.findFirst = jest
+        .fn()
+        .mockResolvedValue({
+          id: 'link-1',
+          student_id: 's-1',
+        });
+      mockPrismaService.student_guardians.update = jest
+        .fn()
+        .mockResolvedValue({ id: 'link-1' });
 
-      await service.updateStudentGuardianLink('link-1', 'tenant-1', { relationship: 'Father' } as any);
+      await service.updateStudentGuardianLink('link-1', 'tenant-1', {
+        relationship: 'Father',
+      } as any);
       expect(mockPrismaService.student_guardians.update).toHaveBeenCalledWith(
         expect.objectContaining({ where: { id: 'link-1' } }),
       );
     });
 
     it('should throw NotFoundException when link not found', async () => {
-      mockPrismaService.student_guardians.findFirst = jest.fn().mockResolvedValue(null);
-      await expect(service.updateStudentGuardianLink('bad-link', 'tenant-1', {}))
-        .rejects.toThrow('Guardian-student link not found');
+      mockPrismaService.student_guardians.findFirst = jest
+        .fn()
+        .mockResolvedValue(null);
+      await expect(
+        service.updateStudentGuardianLink('bad-link', 'tenant-1', {}),
+      ).rejects.toThrow('Guardian-student link not found');
     });
 
     it('should unset other primary contacts when setting is_primary_contact', async () => {
-      mockPrismaService.student_guardians.findFirst = jest.fn().mockResolvedValue({
-        id: 'link-1', student_id: 's-1',
-      });
-      mockPrismaService.student_guardians.updateMany = jest.fn().mockResolvedValue({ count: 1 });
-      mockPrismaService.student_guardians.update = jest.fn().mockResolvedValue({ id: 'link-1' });
+      mockPrismaService.student_guardians.findFirst = jest
+        .fn()
+        .mockResolvedValue({
+          id: 'link-1',
+          student_id: 's-1',
+        });
+      mockPrismaService.student_guardians.updateMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
+      mockPrismaService.student_guardians.update = jest
+        .fn()
+        .mockResolvedValue({ id: 'link-1' });
 
-      await service.updateStudentGuardianLink('link-1', 'tenant-1', { is_primary_contact: true } as any);
+      await service.updateStudentGuardianLink('link-1', 'tenant-1', {
+        is_primary_contact: true,
+      } as any);
 
-      expect(mockPrismaService.student_guardians.updateMany).toHaveBeenCalledWith(
+      expect(
+        mockPrismaService.student_guardians.updateMany,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ student_id: 's-1', is_primary_contact: true }),
+          where: expect.objectContaining({
+            student_id: 's-1',
+            is_primary_contact: true,
+          }),
         }),
       );
     });
   });
 
-  describe('linkToStudent not found (line 157)', () => { it('should throw', async () => { jest.spyOn(service, 'findOne').mockResolvedValue(null); await expect(service.linkToStudent({ guardian_id: 'g1', student_id: 's1', tenant_id: 't1', relationship: 'parent' })).rejects.toThrow(); }); });
-
+  describe('linkToStudent not found (line 157)', () => {
+    it('should throw', async () => {
+      jest.spyOn(service, 'findOne').mockResolvedValue(null);
+      await expect(
+        service.linkToStudent({
+          guardian_id: 'g1',
+          student_id: 's1',
+          tenant_id: 't1',
+          relationship: 'parent',
+        }),
+      ).rejects.toThrow();
+    });
+  });
 });

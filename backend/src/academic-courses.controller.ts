@@ -22,10 +22,7 @@ import { CoursesService } from './academic/courses.service';
 import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard } from './auth/roles.guard';
 import { Roles, UserRole } from './auth/roles.decorator';
-import {
-  CreateCourseDto,
-  UpdateCourseDto,
-} from './academic/dto/academic.dto';
+import { CreateCourseDto, UpdateCourseDto } from './academic/dto/academic.dto';
 
 /**
  * Academic Courses Controller (split from AcademicProgramsCoursesController)
@@ -42,11 +39,13 @@ export class AcademicCoursesController {
   @ApiOperation({ summary: 'Create a new course' })
   @ApiResponse({ status: 201, description: 'Course created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
-  createCourse(
-    @Request() req: Express.Request,
-    @Body() data: CreateCourseDto,
-  ) {
-    return this.coursesService.create(req.user!.sub, data as unknown as Prisma.coursesUncheckedCreateInput & { program_id?: string });
+  createCourse(@Request() req: Express.Request, @Body() data: CreateCourseDto) {
+    return this.coursesService.create(
+      req.user!.sub,
+      data as unknown as Prisma.coursesUncheckedCreateInput & {
+        program_id?: string;
+      },
+    );
   }
 
   @Get('courses')
@@ -95,7 +94,13 @@ export class AcademicCoursesController {
     @Body() data: UpdateCourseDto,
     @Request() req: Express.Request,
   ) {
-    return this.coursesService.update(id, req.user!.tenant_id || '', data as unknown as Prisma.coursesUncheckedUpdateInput & { program_id?: string });
+    return this.coursesService.update(
+      id,
+      req.user!.tenant_id || '',
+      data as unknown as Prisma.coursesUncheckedUpdateInput & {
+        program_id?: string;
+      },
+    );
   }
 
   @Delete('courses/:id')
@@ -103,7 +108,10 @@ export class AcademicCoursesController {
   @ApiOperation({ summary: 'Delete a course' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Course deleted' })
-  removeCourse(@Param('id', ParseUUIDPipe) id: string, @Request() req: Express.Request) {
+  removeCourse(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: Express.Request,
+  ) {
     return this.coursesService.remove(id, req.user!.tenant_id || '');
   }
 }

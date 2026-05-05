@@ -1,8 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import {
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { AssetsService } from './assets.service';
 import { AssetCategoriesService } from './asset-categories.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -42,7 +39,9 @@ describe('AssetsService', () => {
       update: jest.fn(),
       deleteMany: jest.fn(),
     },
-    $transaction: jest.fn((cb: (tx: typeof mockTx) => Promise<unknown>) => cb(mockTx)),
+    $transaction: jest.fn((cb: (tx: typeof mockTx) => Promise<unknown>) =>
+      cb(mockTx),
+    ),
   };
 
   beforeEach(async () => {
@@ -73,7 +72,9 @@ describe('AssetsService', () => {
     it('should throw BadRequestException when user has no tenant', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(profileNoTenant);
 
-      await expect(service.getCategories(userId)).rejects.toThrow(BadRequestException);
+      await expect(service.getCategories(userId)).rejects.toThrow(
+        BadRequestException,
+      );
     });
   });
 
@@ -83,7 +84,9 @@ describe('AssetsService', () => {
 
   describe('getCategories', () => {
     it('should return categories scoped to tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
       mockPrismaService.asset_categories.findMany.mockResolvedValue([
         { id: 'cat-1', category_name: 'Furniture' },
       ]);
@@ -101,14 +104,19 @@ describe('AssetsService', () => {
 
   describe('createCategory', () => {
     it('should create a category scoped to tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
       mockPrismaService.asset_categories.create.mockResolvedValue({
         id: 'cat-new',
         category_name: 'Electronics',
       });
 
       const result = await service.createCategory(
-        { category_name: 'Electronics', description: 'Electronic devices' } as any,
+        {
+          category_name: 'Electronics',
+          description: 'Electronic devices',
+        } as any,
         userId,
       );
 
@@ -125,53 +133,86 @@ describe('AssetsService', () => {
 
   describe('updateCategory', () => {
     it('should update a category when it belongs to tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
-      mockPrismaService.asset_categories.findFirst.mockResolvedValue({ id: 'cat-1', tenant_id: tenantId });
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        id: 'cat-1',
+        tenant_id: tenantId,
+      });
       mockPrismaService.asset_categories.update.mockResolvedValue({
         id: 'cat-1',
         category_name: 'Updated Name',
       });
 
-      const result = await service.updateCategory('cat-1', { category_name: 'Updated Name' } as any, userId);
+      const result = await service.updateCategory(
+        'cat-1',
+        { category_name: 'Updated Name' } as any,
+        userId,
+      );
 
       expect(result.category_name).toBe('Updated Name');
     });
 
     it('should throw NotFoundException when category not found', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
       mockPrismaService.asset_categories.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.updateCategory('nonexistent', { category_name: 'X' } as any, userId),
+        service.updateCategory(
+          'nonexistent',
+          { category_name: 'X' } as any,
+          userId,
+        ),
       ).rejects.toThrow(NotFoundException);
     });
   });
 
   describe('deleteCategory', () => {
     it('should delete a category when it has no assets', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
-      mockPrismaService.asset_categories.findFirst.mockResolvedValue({ id: 'cat-1', tenant_id: tenantId });
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        id: 'cat-1',
+        tenant_id: tenantId,
+      });
       mockPrismaService.assets.count.mockResolvedValue(0);
-      mockPrismaService.asset_categories.deleteMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.asset_categories.deleteMany.mockResolvedValue({
+        count: 1,
+      });
 
       const result = await service.deleteCategory('cat-1', userId);
 
       expect(result.count).toBe(1);
-      expect(mockPrismaService.asset_categories.deleteMany).toHaveBeenCalledWith({
+      expect(
+        mockPrismaService.asset_categories.deleteMany,
+      ).toHaveBeenCalledWith({
         where: { id: 'cat-1', tenant_id: tenantId },
       });
     });
 
     it('should throw NotFoundException when category not found', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
       mockPrismaService.asset_categories.findFirst.mockResolvedValue(null);
 
-      await expect(service.deleteCategory('nonexistent', userId)).rejects.toThrow(NotFoundException);
+      await expect(
+        service.deleteCategory('nonexistent', userId),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw BadRequestException when category has assets', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
-      mockPrismaService.asset_categories.findFirst.mockResolvedValue({ id: 'cat-1', tenant_id: tenantId });
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        id: 'cat-1',
+        tenant_id: tenantId,
+      });
       mockPrismaService.assets.count.mockResolvedValue(5);
 
       await expect(service.deleteCategory('cat-1', userId)).rejects.toThrow(
@@ -186,7 +227,9 @@ describe('AssetsService', () => {
 
   describe('findAll', () => {
     it('should return paginated assets scoped to tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
       mockPrismaService.assets.findMany.mockResolvedValue([{ id: 'asset-1' }]);
       mockPrismaService.assets.count.mockResolvedValue(1);
 
@@ -206,7 +249,9 @@ describe('AssetsService', () => {
     });
 
     it('should apply categoryId, status, assignedTo, and search filters', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
       mockPrismaService.assets.findMany.mockResolvedValue([]);
       mockPrismaService.assets.count.mockResolvedValue(0);
 
@@ -226,7 +271,9 @@ describe('AssetsService', () => {
             status: 'available',
             assigned_to: 'user-2',
             OR: expect.arrayContaining([
-              expect.objectContaining({ asset_name: { contains: 'laptop', mode: 'insensitive' } }),
+              expect.objectContaining({
+                asset_name: { contains: 'laptop', mode: 'insensitive' },
+              }),
             ]),
           }),
         }),
@@ -234,7 +281,9 @@ describe('AssetsService', () => {
     });
 
     it('should calculate pagination correctly for page 2', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
       mockPrismaService.assets.findMany.mockResolvedValue([]);
       mockPrismaService.assets.count.mockResolvedValue(50);
 
@@ -257,8 +306,13 @@ describe('AssetsService', () => {
 
   describe('findOne', () => {
     it('should return an asset when found', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
-      mockPrismaService.assets.findFirst.mockResolvedValue({ id: 'asset-1', tenant_id: tenantId });
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.assets.findFirst.mockResolvedValue({
+        id: 'asset-1',
+        tenant_id: tenantId,
+      });
 
       const result = await service.findOne('asset-1', userId);
 
@@ -266,17 +320,26 @@ describe('AssetsService', () => {
     });
 
     it('should throw NotFoundException when asset not found', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
       mockPrismaService.assets.findFirst.mockResolvedValue(null);
 
-      await expect(service.findOne('nonexistent', userId)).rejects.toThrow(NotFoundException);
+      await expect(service.findOne('nonexistent', userId)).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
   describe('create', () => {
     it('should create an asset scoped to tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
-      mockPrismaService.assets.create.mockResolvedValue({ id: 'asset-new', asset_name: 'Dell Laptop' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.assets.create.mockResolvedValue({
+        id: 'asset-new',
+        asset_name: 'Dell Laptop',
+      });
 
       const result = await service.create(
         {
@@ -303,7 +366,9 @@ describe('AssetsService', () => {
     });
 
     it('should generate asset_code when not provided', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
       mockPrismaService.assets.create.mockResolvedValue({ id: 'asset-gen' });
 
       await service.create({ asset_name: 'Chair' } as any, userId);
@@ -313,8 +378,12 @@ describe('AssetsService', () => {
     });
 
     it('should default status to "available" and condition to "good"', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
-      mockPrismaService.assets.create.mockResolvedValue({ id: 'asset-defaults' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.assets.create.mockResolvedValue({
+        id: 'asset-defaults',
+      });
 
       await service.create({ asset_name: 'Table' } as any, userId);
 
@@ -326,21 +395,38 @@ describe('AssetsService', () => {
 
   describe('update', () => {
     it('should update an asset after verifying ownership', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
-      mockPrismaService.assets.findFirst.mockResolvedValue({ id: 'asset-1', tenant_id: tenantId });
-      mockPrismaService.assets.update.mockResolvedValue({ id: 'asset-1', location: 'Science Lab' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.assets.findFirst.mockResolvedValue({
+        id: 'asset-1',
+        tenant_id: tenantId,
+      });
+      mockPrismaService.assets.update.mockResolvedValue({
+        id: 'asset-1',
+        location: 'Science Lab',
+      });
 
-      const result = await service.update('asset-1', { location: 'Science Lab' } as any, userId);
+      const result = await service.update(
+        'asset-1',
+        { location: 'Science Lab' } as any,
+        userId,
+      );
 
       expect(result.location).toBe('Science Lab');
       expect(mockPrismaService.assets.update).toHaveBeenCalledWith({
         where: { id: 'asset-1' },
-        data: expect.objectContaining({ location: 'Science Lab', updated_at: expect.any(Date) }),
+        data: expect.objectContaining({
+          location: 'Science Lab',
+          updated_at: expect.any(Date),
+        }),
       });
     });
 
     it('should throw NotFoundException when asset not found', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
       mockPrismaService.assets.findFirst.mockResolvedValue(null);
 
       await expect(
@@ -351,8 +437,13 @@ describe('AssetsService', () => {
 
   describe('remove', () => {
     it('should delete an asset after verifying ownership', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
-      mockPrismaService.assets.findFirst.mockResolvedValue({ id: 'asset-1', tenant_id: tenantId });
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.assets.findFirst.mockResolvedValue({
+        id: 'asset-1',
+        tenant_id: tenantId,
+      });
       mockPrismaService.assets.deleteMany.mockResolvedValue({ count: 1 });
 
       const result = await service.remove('asset-1', userId);
@@ -361,10 +452,14 @@ describe('AssetsService', () => {
     });
 
     it('should throw NotFoundException when asset not found', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
       mockPrismaService.assets.findFirst.mockResolvedValue(null);
 
-      await expect(service.remove('nonexistent', userId)).rejects.toThrow(NotFoundException);
+      await expect(service.remove('nonexistent', userId)).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -374,11 +469,24 @@ describe('AssetsService', () => {
 
   describe('assignAsset', () => {
     it('should assign an asset to a user', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
-      mockPrismaService.assets.findFirst.mockResolvedValue({ id: 'asset-1', tenant_id: tenantId });
-      mockPrismaService.assets.update.mockResolvedValue({ id: 'asset-1', status: 'assigned', assigned_to: 'user-2' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.assets.findFirst.mockResolvedValue({
+        id: 'asset-1',
+        tenant_id: tenantId,
+      });
+      mockPrismaService.assets.update.mockResolvedValue({
+        id: 'asset-1',
+        status: 'assigned',
+        assigned_to: 'user-2',
+      });
 
-      const result = await service.assignAsset('asset-1', { assigned_to: 'user-2' }, userId);
+      const result = await service.assignAsset(
+        'asset-1',
+        { assigned_to: 'user-2' },
+        userId,
+      );
 
       expect(result.status).toBe('assigned');
       expect(mockPrismaService.assets.update).toHaveBeenCalledWith({
@@ -393,9 +501,18 @@ describe('AssetsService', () => {
 
   describe('unassignAsset', () => {
     it('should unassign an asset', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
-      mockPrismaService.assets.findFirst.mockResolvedValue({ id: 'asset-1', tenant_id: tenantId });
-      mockPrismaService.assets.update.mockResolvedValue({ id: 'asset-1', status: 'available', assigned_to: null });
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.assets.findFirst.mockResolvedValue({
+        id: 'asset-1',
+        tenant_id: tenantId,
+      });
+      mockPrismaService.assets.update.mockResolvedValue({
+        id: 'asset-1',
+        status: 'available',
+        assigned_to: null,
+      });
 
       const result = await service.unassignAsset('asset-1', userId);
 
@@ -417,13 +534,31 @@ describe('AssetsService', () => {
 
   describe('transferAssets', () => {
     it('should transfer multiple assets in a transaction', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
       mockTx.assets.findFirst
-        .mockResolvedValueOnce({ id: 'asset-1', tenant_id: tenantId, location: 'Lab A' })
-        .mockResolvedValueOnce({ id: 'asset-2', tenant_id: tenantId, location: 'Lab B' });
+        .mockResolvedValueOnce({
+          id: 'asset-1',
+          tenant_id: tenantId,
+          location: 'Lab A',
+        })
+        .mockResolvedValueOnce({
+          id: 'asset-2',
+          tenant_id: tenantId,
+          location: 'Lab B',
+        });
       mockTx.assets.update
-        .mockResolvedValueOnce({ id: 'asset-1', assigned_to: 'user-2', location: 'Lab C' })
-        .mockResolvedValueOnce({ id: 'asset-2', assigned_to: 'user-3', location: 'Lab B' });
+        .mockResolvedValueOnce({
+          id: 'asset-1',
+          assigned_to: 'user-2',
+          location: 'Lab C',
+        })
+        .mockResolvedValueOnce({
+          id: 'asset-2',
+          assigned_to: 'user-3',
+          location: 'Lab B',
+        });
 
       const result = await service.transferAssets(
         [
@@ -438,21 +573,32 @@ describe('AssetsService', () => {
       // First transfer: uses provided to_location
       expect(mockTx.assets.update).toHaveBeenCalledWith({
         where: { id: 'asset-1' },
-        data: expect.objectContaining({ assigned_to: 'user-2', location: 'Lab C' }),
+        data: expect.objectContaining({
+          assigned_to: 'user-2',
+          location: 'Lab C',
+        }),
       });
       // Second transfer: keeps existing location
       expect(mockTx.assets.update).toHaveBeenCalledWith({
         where: { id: 'asset-2' },
-        data: expect.objectContaining({ assigned_to: 'user-3', location: 'Lab B' }),
+        data: expect.objectContaining({
+          assigned_to: 'user-3',
+          location: 'Lab B',
+        }),
       });
     });
 
     it('should throw NotFoundException when an asset in the batch is not found', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
       mockTx.assets.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.transferAssets([{ asset_id: 'nonexistent', to_user: 'user-2' }], userId),
+        service.transferAssets(
+          [{ asset_id: 'nonexistent', to_user: 'user-2' }],
+          userId,
+        ),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -463,13 +609,15 @@ describe('AssetsService', () => {
 
   describe('getStats', () => {
     it('should return asset statistics with category breakdown', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
       mockPrismaService.assets.count
-        .mockResolvedValueOnce(100)  // total
-        .mockResolvedValueOnce(40)   // available
-        .mockResolvedValueOnce(35)   // assigned
-        .mockResolvedValueOnce(15)   // maintenance
-        .mockResolvedValueOnce(10);  // retired
+        .mockResolvedValueOnce(100) // total
+        .mockResolvedValueOnce(40) // available
+        .mockResolvedValueOnce(35) // assigned
+        .mockResolvedValueOnce(15) // maintenance
+        .mockResolvedValueOnce(10); // retired
       mockPrismaService.assets.groupBy.mockResolvedValue([
         { asset_category_id: 'cat-1', _count: 60 },
         { asset_category_id: 'cat-2', _count: 40 },
@@ -495,7 +643,9 @@ describe('AssetsService', () => {
     });
 
     it('should label unknown categories as "Unknown"', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
       mockPrismaService.assets.count.mockResolvedValue(5);
       mockPrismaService.assets.groupBy.mockResolvedValue([
         { asset_category_id: 'cat-unknown', _count: 5 },
@@ -510,8 +660,9 @@ describe('AssetsService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('getStats — branch edge cases', async () => {
-      try { await service.getStats(); } catch (_) {}
-    });
-
+  it('getStats — branch edge cases', async () => {
+    try {
+      await service.getStats();
+    } catch (_) {}
+  });
 });

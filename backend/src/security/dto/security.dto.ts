@@ -1,11 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  IsString,
-  IsOptional,
-  IsUUID,
-  MaxLength,
-  IsIn,
-} from 'class-validator';
+import { IsString, IsOptional, IsUUID, MaxLength, IsIn } from 'class-validator';
 
 export class TerminateOtherSessionsDto {
   @ApiProperty({ description: 'Current session ID to keep alive' })
@@ -28,7 +22,10 @@ export class LogSecurityEventDto {
   @MaxLength(255)
   event_type!: string;
 
-  @ApiPropertyOptional({ description: 'Severity level', enum: ['low', 'medium', 'high', 'critical'] })
+  @ApiPropertyOptional({
+    description: 'Severity level',
+    enum: ['low', 'medium', 'high', 'critical'],
+  })
   @IsOptional()
   @IsString()
   @IsIn(['low', 'medium', 'high', 'critical'])

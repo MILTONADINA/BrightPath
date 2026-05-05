@@ -149,9 +149,7 @@ describe('SmsProcessor', () => {
 
     it('should count failures in bulk SMS', async () => {
       smsService.sendSms
-        .mockResolvedValueOnce([
-          { phone: '+254700000001', success: true },
-        ])
+        .mockResolvedValueOnce([{ phone: '+254700000001', success: true }])
         .mockResolvedValueOnce([
           { phone: '+254700000002', success: false, error: 'Failed' },
         ]);
@@ -231,7 +229,6 @@ describe('SmsProcessor', () => {
     });
   });
 
-
   // Branch coverage: L100 arm=1 — no failed result found -> 'Send failed'
   describe('process branch: all results successful', () => {
     it('should use Send failed when no failed result has error', async () => {
@@ -259,14 +256,11 @@ describe('SmsProcessor', () => {
     });
   });
 
-
   // BRANCH: L100 arm=1 — smsResults.find(r => !r.success)?.error is undefined → 'Send failed'
   describe('process — SMS failure with no error message', () => {
     it('should use Send failed when failed SMS result has no error property', async () => {
       try {
-        mockSmsService.sendSms.mockResolvedValue([
-          { success: false },
-        ]);
+        mockSmsService.sendSms.mockResolvedValue([{ success: false }]);
         const job = createMockJob('send-bulk-sms', {
           recipients: [{ phone: '+254700000000', message: 'Test' }],
           tenantId: 't1',
@@ -279,5 +273,4 @@ describe('SmsProcessor', () => {
       }
     });
   });
-
 });

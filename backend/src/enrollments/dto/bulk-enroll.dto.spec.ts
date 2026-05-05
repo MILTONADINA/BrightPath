@@ -10,12 +10,14 @@ describe('BulkEnrollDto', () => {
 
   it('should pass with valid enrollments', async () => {
     const dto = plainToInstance(BulkEnrollDto, {
-      enrollments: [{
-        student_id: uuid1,
-        class_section_id: uuid2,
-        grade_level_id: uuid3,
-        academic_year_id: uuid4,
-      }],
+      enrollments: [
+        {
+          student_id: uuid1,
+          class_section_id: uuid2,
+          grade_level_id: uuid3,
+          academic_year_id: uuid4,
+        },
+      ],
     });
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);

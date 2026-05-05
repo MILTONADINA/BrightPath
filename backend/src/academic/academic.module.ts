@@ -13,7 +13,15 @@ import { SubjectsController } from './subjects.controller';
 import { SubjectsEnrollmentsController } from './subjects-enrollments.controller';
 
 @Module({
-  controllers: [AcademicController, AcademicTermsController, AcademicGradeLevelsController, AcademicProgramsCoursesController, AcademicCoursesController, SubjectsController, SubjectsEnrollmentsController],
+  controllers: [
+    AcademicController,
+    AcademicTermsController,
+    AcademicGradeLevelsController,
+    AcademicProgramsCoursesController,
+    AcademicCoursesController,
+    SubjectsController,
+    SubjectsEnrollmentsController,
+  ],
   providers: [
     AcademicYearsService,
     TermsService,

@@ -24,10 +24,7 @@ import { TermsService } from './academic/terms.service';
 import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard } from './auth/roles.guard';
 import { Roles, UserRole } from './auth/roles.decorator';
-import {
-  CreateTermDto,
-  UpdateTermDto,
-} from './academic/dto/academic.dto';
+import { CreateTermDto, UpdateTermDto } from './academic/dto/academic.dto';
 
 @ApiTags('Academic')
 @ApiBearerAuth('supabase-jwt')
@@ -43,7 +40,9 @@ export class AcademicTermsController {
   @ApiResponse({ status: 201, description: 'Term created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   createTerm(@Body() data: CreateTermDto) {
-    return this.termsService.create(data as unknown as Prisma.termsUncheckedCreateInput);
+    return this.termsService.create(
+      data as unknown as Prisma.termsUncheckedCreateInput,
+    );
   }
 
   @Get('terms')
@@ -58,8 +57,14 @@ export class AcademicTermsController {
     UserRole.EXAM_OFFICER,
     UserRole.OWNER,
   )
-  @ApiOperation({ summary: 'List all terms, optionally filtered by academic year' })
-  @ApiQuery({ name: 'academic_year_id', required: false, description: 'Filter by academic year ID' })
+  @ApiOperation({
+    summary: 'List all terms, optionally filtered by academic year',
+  })
+  @ApiQuery({
+    name: 'academic_year_id',
+    required: false,
+    description: 'Filter by academic year ID',
+  })
   @ApiResponse({ status: 200, description: 'List of terms' })
   findAllTerms(
     @Request() req: Express.Request,
@@ -102,7 +107,11 @@ export class AcademicTermsController {
     @Body() data: UpdateTermDto,
     @Request() req: Express.Request,
   ) {
-    return this.termsService.update(id, req.user!.tenant_id || '', data as unknown as Prisma.termsUpdateInput);
+    return this.termsService.update(
+      id,
+      req.user!.tenant_id || '',
+      data as unknown as Prisma.termsUpdateInput,
+    );
   }
 
   @Delete('terms/:id')
@@ -110,7 +119,10 @@ export class AcademicTermsController {
   @ApiOperation({ summary: 'Delete a term' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Term deleted' })
-  removeTerm(@Param('id', ParseUUIDPipe) id: string, @Request() req: Express.Request) {
+  removeTerm(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: Express.Request,
+  ) {
     return this.termsService.remove(id, req.user!.tenant_id || '');
   }
 }

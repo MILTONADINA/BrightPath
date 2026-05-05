@@ -1,19 +1,24 @@
 import { ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { ParentChildGuard, validateParentChildAccess } from './parent-child.guard';
+import {
+  ParentChildGuard,
+  validateParentChildAccess,
+} from './parent-child.guard';
 import { PrismaService } from '../../prisma/prisma.service';
 
 describe('ParentChildGuard', () => {
   let guard: ParentChildGuard;
   let prisma: { guardians: { findFirst: jest.Mock } };
 
-  const createMockContext = (overrides: {
-    user?: { sub: string; tenant_id?: string };
-    userRoles?: string[];
-    params?: Record<string, string>;
-    query?: Record<string, string>;
-    body?: Record<string, unknown>;
-  } = {}): ExecutionContext => {
+  const createMockContext = (
+    overrides: {
+      user?: { sub: string; tenant_id?: string };
+      userRoles?: string[];
+      params?: Record<string, string>;
+      query?: Record<string, string>;
+      body?: Record<string, unknown>;
+    } = {},
+  ): ExecutionContext => {
     const request = {
       user: overrides.user ?? { sub: 'user-1', tenant_id: 'tenant-1' },
       userRoles: overrides.userRoles ?? ['parent'],
@@ -302,7 +307,11 @@ describe('ParentChildGuard', () => {
   describe('canActivate branch: undefined userRoles', () => {
     it('should default to empty array when userRoles is undefined', async () => {
       const req = { user: { sub: 'user1' }, params: {}, query: {}, body: {} };
-      const context = { switchToHttp: () => ({ getRequest: () => req }), getHandler: () => ({}), getClass: () => ({}) } as any;
+      const context = {
+        switchToHttp: () => ({ getRequest: () => req }),
+        getHandler: () => ({}),
+        getClass: () => ({}),
+      } as any;
       const result = await guard.canActivate(context);
       expect(result).toBe(true); // empty roles means not parent-only, so allowed
     });
@@ -311,8 +320,18 @@ describe('ParentChildGuard', () => {
   // Branch coverage: L137 arm=1 — body is undefined, no studentId from body
   describe('canActivate branch: undefined body', () => {
     it('should handle undefined body gracefully', async () => {
-      const req = { user: { sub: 'user1' }, userRoles: ['parent'], params: {}, query: {}, body: undefined };
-      const context = { switchToHttp: () => ({ getRequest: () => req }), getHandler: () => ({}), getClass: () => ({}) } as any;
+      const req = {
+        user: { sub: 'user1' },
+        userRoles: ['parent'],
+        params: {},
+        query: {},
+        body: undefined,
+      };
+      const context = {
+        switchToHttp: () => ({ getRequest: () => req }),
+        getHandler: () => ({}),
+        getClass: () => ({}),
+      } as any;
       // Parent with no studentId => nothing to guard, returns true
       const result = await guard.canActivate(context);
       expect(result).toBe(true);
@@ -411,17 +430,18 @@ describe('validateParentChildAccess', () => {
     expect(prisma.guardians.findFirst).not.toHaveBeenCalled();
   });
 
-
   // Branch coverage: L213/217 arm=1 — tenantId is undefined in guardian check
   describe('validateParentChildAccess branch: no tenantId', () => {
     it('should query without tenant_id when it is undefined', async () => {
       prisma.guardians.findFirst.mockResolvedValue({ id: 'g1' });
       await validateParentChildAccess(
         prisma as unknown as PrismaService,
-        'user-1', 'student-1', ['parent'], undefined as any,
+        'user-1',
+        'student-1',
+        ['parent'],
+        undefined as any,
       );
       expect(prisma.guardians.findFirst).toHaveBeenCalled();
     });
   });
-
 });

@@ -38,10 +38,14 @@ describe('HealthAdminController', () => {
       .compile();
 
     const base = module.get<HealthAdminController>(HealthAdminController);
-    const checks = module.get<HealthAdminChecksController>(HealthAdminChecksController);
+    const checks = module.get<HealthAdminChecksController>(
+      HealthAdminChecksController,
+    );
     controller = Object.assign(Object.create(null), base, checks) as any;
     for (const ctrl of [base, checks]) {
-      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+      for (const key of Object.getOwnPropertyNames(
+        Object.getPrototypeOf(ctrl),
+      )) {
         if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
           (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
         }
@@ -147,14 +151,18 @@ describe('HealthAdminController', () => {
 
   describe('checkIntegrations', () => {
     it('should return integration status with mpesa configured', async () => {
-      mockPrisma.mpesa_settings = { findFirst: jest.fn().mockResolvedValue({ environment: 'production' }) };
+      mockPrisma.mpesa_settings = {
+        findFirst: jest.fn().mockResolvedValue({ environment: 'production' }),
+      };
       const result = await controller.checkIntegrations(mockReq);
       expect(result).toHaveProperty('integrations');
       expect(result).toHaveProperty('sandboxCount');
     });
 
     it('should return sandbox status when no mpesa settings found', async () => {
-      mockPrisma.mpesa_settings = { findFirst: jest.fn().mockResolvedValue(null) };
+      mockPrisma.mpesa_settings = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
       const result = await controller.checkIntegrations(mockReq);
       expect(result.integrations[0].configured).toBe(false);
     });

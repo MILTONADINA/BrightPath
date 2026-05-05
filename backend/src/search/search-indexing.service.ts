@@ -10,7 +10,10 @@ export class SearchIndexingService {
 
   constructor(private readonly searchService: SearchService) {}
 
-  async indexDocuments(indexName: string, documents: Record<string, unknown>[]): Promise<void> {
+  async indexDocuments(
+    indexName: string,
+    documents: Record<string, unknown>[],
+  ): Promise<void> {
     const index = this.searchService.getIndex(indexName);
     await index.addDocuments(documents);
     this.logger.log(`Indexed ${documents.length} documents to ${indexName}`);

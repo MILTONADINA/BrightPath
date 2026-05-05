@@ -1,8 +1,22 @@
 import {
-  Controller, Get, Post, Body, Param, Query,
-  UseGuards, Req, ParseUUIDPipe,
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  Req,
+  ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiQuery,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { GradesService } from './grades.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SetupGradingSystemsDto } from './dto/setup-grading-systems.dto';
@@ -29,18 +43,38 @@ export class GradesWorkflowController {
   // ============ PUBLISHING & WORKFLOW ============
 
   @Post(':id/publish')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  @ApiOperation({ summary: 'Publish a grade (make visible to students/parents)' })
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+  )
+  @ApiOperation({
+    summary: 'Publish a grade (make visible to students/parents)',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
-  publish(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) {
+  publish(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
     const tenantId = req.user.tenant_id || '';
     return this.gradesService.publish(id, tenantId, req.user.sub);
   }
 
   @Post('publish-bulk')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+  )
   @ApiOperation({ summary: 'Bulk publish multiple grades' })
-  publishBulk(@Body() dto: PublishBulkGradesDto, @Req() req: AuthenticatedRequest) {
+  publishBulk(
+    @Body() dto: PublishBulkGradesDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
     const tenantId = req.user.tenant_id || '';
     return this.gradesService.publishBulk(dto.ids, tenantId, req.user.sub);
   }
@@ -49,9 +83,14 @@ export class GradesWorkflowController {
 
   @Post('grading-systems')
   @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Set up grading systems for a tenant (percentage, letter, points)' })
+  @ApiOperation({
+    summary: 'Set up grading systems for a tenant (percentage, letter, points)',
+  })
   @ApiResponse({ status: 201, description: 'Grading systems configured' })
-  setupGradingSystems(@Body() dto: SetupGradingSystemsDto, @Req() req: AuthenticatedRequest) {
+  setupGradingSystems(
+    @Body() dto: SetupGradingSystemsDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
     const tenantId = req.user.tenant_id || '';
     return this.gradesService.setupGradingSystems(dto, tenantId, req.user.sub);
   }
@@ -59,7 +98,13 @@ export class GradesWorkflowController {
   // ============ REPORTS ============
 
   @Get('report-card/:studentId')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PARENT, UserRole.STUDENT)
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+  )
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Generate a report card for a student' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
@@ -69,25 +114,52 @@ export class GradesWorkflowController {
     @Query('termId') termId: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    if (!termId) throw new DomainException(ErrorCode.VALIDATION_FIELD_REQUIRED, 'Term ID is required for Report Card');
+    if (!termId)
+      throw new DomainException(
+        ErrorCode.VALIDATION_FIELD_REQUIRED,
+        'Term ID is required for Report Card',
+      );
     const tenantId = req.user.tenant_id || '';
     return this.gradesService.generateReportCard(studentId, termId, tenantId);
   }
 
   @Get('transcript/:studentId')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  @ApiOperation({ summary: 'Generate a full academic transcript for a student' })
+  @ApiOperation({
+    summary: 'Generate a full academic transcript for a student',
+  })
   @ApiParam({ name: 'studentId', format: 'uuid' })
-  getTranscript(@Param('studentId', ParseUUIDPipe) studentId: string, @Req() req: AuthenticatedRequest) {
+  getTranscript(
+    @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
     const tenantId = req.user.tenant_id || '';
     return this.gradesService.generateTranscript(studentId, tenantId);
   }
 
   @Get('statistics')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.EXAM_OFFICER)
-  @ApiOperation({ summary: 'Get grade statistics (distribution, averages) for a class/subject/assessment' })
-  getGradeStatistics(@Query() query: GradeStatisticsQueryDto, @Req() req: AuthenticatedRequest) {
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+    UserRole.EXAM_OFFICER,
+  )
+  @ApiOperation({
+    summary:
+      'Get grade statistics (distribution, averages) for a class/subject/assessment',
+  })
+  getGradeStatistics(
+    @Query() query: GradeStatisticsQueryDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
     const tenantId = req.user.tenant_id || '';
-    return this.gradesService.getGradeStatistics(tenantId, query.classId ?? '', query.subjectId ?? '', query.assessmentId ?? '');
+    return this.gradesService.getGradeStatistics(
+      tenantId,
+      query.classId ?? '',
+      query.subjectId ?? '',
+      query.assessmentId ?? '',
+    );
   }
 }

@@ -60,11 +60,22 @@ export class StudentsService {
     return this.profileSvc.getAchievements(studentId, tenantId);
   }
 
-  getCounselingSessions(tenantId: string, studentId?: string, counselorId?: string) {
-    return this.profileSvc.getCounselingSessions(tenantId, studentId, counselorId);
+  getCounselingSessions(
+    tenantId: string,
+    studentId?: string,
+    counselorId?: string,
+  ) {
+    return this.profileSvc.getCounselingSessions(
+      tenantId,
+      studentId,
+      counselorId,
+    );
   }
 
-  createCounselingSession(data: Omit<Prisma.counseling_sessionsUncheckedCreateInput, 'tenant_id'>, userId: string) {
+  createCounselingSession(
+    data: Omit<Prisma.counseling_sessionsUncheckedCreateInput, 'tenant_id'>,
+    userId: string,
+  ) {
     return this.profileSvc.createCounselingSession(data, userId);
   }
 

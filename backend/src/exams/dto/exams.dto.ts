@@ -17,7 +17,10 @@ import { Type } from 'class-transformer';
 // ============ EXAM SESSIONS ============
 
 export class CreateExamSessionDto {
-  @ApiProperty({ description: 'Session name', example: 'Mid-Term Exams March 2026' })
+  @ApiProperty({
+    description: 'Session name',
+    example: 'Mid-Term Exams March 2026',
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
@@ -149,7 +152,10 @@ export class GenerateSeatingDto {
   @IsUUID('4', { each: true })
   student_ids!: string[];
 
-  @ApiProperty({ description: 'Rooms to allocate students to', type: [RoomDto] })
+  @ApiProperty({
+    description: 'Rooms to allocate students to',
+    type: [RoomDto],
+  })
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => RoomDto)
@@ -172,7 +178,10 @@ export class AssignInvigilatorDto {
   @IsNotEmpty()
   room!: string;
 
-  @ApiPropertyOptional({ description: 'Role (chief, assistant, relief)', example: 'chief' })
+  @ApiPropertyOptional({
+    description: 'Role (chief, assistant, relief)',
+    example: 'chief',
+  })
   @IsOptional()
   @IsString()
   role?: string;
@@ -190,12 +199,18 @@ export class GeneratePdfReportDto {
   @IsUUID()
   term_id!: string;
 
-  @ApiPropertyOptional({ description: 'Class ID (optional filter)', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Class ID (optional filter)',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
   class_id?: string;
 
-  @ApiPropertyOptional({ description: 'Course/subject ID (optional filter)', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Course/subject ID (optional filter)',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
   course_id?: string;
@@ -204,7 +219,10 @@ export class GeneratePdfReportDto {
 // ============ QUERY DTOs ============
 
 export class ExamSessionsQueryDto {
-  @ApiPropertyOptional({ description: 'Filter by academic year', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Filter by academic year',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
   academic_year_id?: string;

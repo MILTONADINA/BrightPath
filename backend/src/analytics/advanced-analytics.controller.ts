@@ -1,5 +1,10 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { AdvancedAnalyticsService } from './advanced-analytics.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -70,7 +75,10 @@ export class AdvancedAnalyticsController {
 
   @Get('class-performance')
   @ApiOperation({ summary: 'Compare class performance across academic year' })
-  @ApiResponse({ status: 200, description: 'Class performance comparison returned' })
+  @ApiResponse({
+    status: 200,
+    description: 'Class performance comparison returned',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
   async getClassPerformanceComparison(

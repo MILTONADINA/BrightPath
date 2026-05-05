@@ -43,7 +43,10 @@ export class AcademicGradeLevelsController {
     @Request() req: Express.Request,
     @Body() data: CreateGradeLevelDto,
   ) {
-    return this.gradeLevelsService.create(req.user!.sub, data as unknown as Prisma.grade_levelsUncheckedCreateInput);
+    return this.gradeLevelsService.create(
+      req.user!.sub,
+      data as unknown as Prisma.grade_levelsUncheckedCreateInput,
+    );
   }
 
   @Get('grade-levels')
@@ -98,7 +101,11 @@ export class AcademicGradeLevelsController {
     @Body() data: UpdateGradeLevelDto,
     @Request() req: Express.Request,
   ) {
-    return this.gradeLevelsService.update(id, req.user!.tenant_id || '', data as unknown as Prisma.grade_levelsUncheckedUpdateInput);
+    return this.gradeLevelsService.update(
+      id,
+      req.user!.tenant_id || '',
+      data as unknown as Prisma.grade_levelsUncheckedUpdateInput,
+    );
   }
 
   @Delete('grade-levels/:id')
@@ -106,7 +113,10 @@ export class AcademicGradeLevelsController {
   @ApiOperation({ summary: 'Delete a grade level' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Grade level deleted' })
-  removeGradeLevel(@Param('id', ParseUUIDPipe) id: string, @Request() req: Express.Request) {
+  removeGradeLevel(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: Express.Request,
+  ) {
     return this.gradeLevelsService.remove(id, req.user!.tenant_id || '');
   }
 }

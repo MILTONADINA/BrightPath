@@ -10,8 +10,17 @@ import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [OwnerController, OwnerAnalyticsController, OwnerSchoolsController],
-  providers: [OwnerService, OwnerSchoolsService, OwnerAnalyticsService, OwnerDashboardService],
+  controllers: [
+    OwnerController,
+    OwnerAnalyticsController,
+    OwnerSchoolsController,
+  ],
+  providers: [
+    OwnerService,
+    OwnerSchoolsService,
+    OwnerAnalyticsService,
+    OwnerDashboardService,
+  ],
   exports: [OwnerService],
 })
 export class OwnerModule {}

@@ -1,10 +1,4 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Body,
-  UseGuards,
-} from '@nestjs/common';
+import { Controller, Get, Post, Body, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { OnboardingService } from './onboarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -40,7 +34,9 @@ export class OnboardingController {
    */
   @Get('incomplete-state')
   @SkipRoles() // Any authenticated user can check their onboarding state
-  @ApiOperation({ summary: 'Get incomplete onboarding state for the current user' })
+  @ApiOperation({
+    summary: 'Get incomplete onboarding state for the current user',
+  })
   async getIncompleteState(@CurrentUser() user: AuthenticatedUser) {
     return await this.onboardingService.getIncompleteState(user.sub);
   }

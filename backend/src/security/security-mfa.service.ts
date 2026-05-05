@@ -34,7 +34,12 @@ export class SecurityMfaService {
     }
 
     return this.prisma.user_mfa.create({
-      data: { user_id: userId, method, is_enabled: true, secret_encrypted: secret },
+      data: {
+        user_id: userId,
+        method,
+        is_enabled: true,
+        secret_encrypted: secret,
+      },
     });
   }
 
@@ -57,7 +62,11 @@ export class SecurityMfaService {
 
     const codePromises = codes.map((code) =>
       this.prisma.backup_codes.create({
-        data: { user_id: userId, code_hash: this.hashBackupCode(code), is_used: false },
+        data: {
+          user_id: userId,
+          code_hash: this.hashBackupCode(code),
+          is_used: false,
+        },
       }),
     );
     await Promise.all(codePromises);

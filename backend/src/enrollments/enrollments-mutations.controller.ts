@@ -63,7 +63,10 @@ export class EnrollmentsMutationsController {
   @Post(':id/withdraw')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Withdraw an enrollment' })
-  @ApiResponse({ status: 201, description: 'Enrollment withdrawn successfully' })
+  @ApiResponse({
+    status: 201,
+    description: 'Enrollment withdrawn successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @ApiResponse({ status: 404, description: 'Enrollment not found' })
@@ -104,10 +107,7 @@ export class EnrollmentsMutationsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @ApiResponse({ status: 404, description: 'Enrollment not found' })
-  async complete(
-    @Req() req: Request,
-    @Param('id', ParseUUIDPipe) id: string,
-  ) {
+  async complete(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.enrollmentsService.complete(tenantId, id);
   }
@@ -119,10 +119,7 @@ export class EnrollmentsMutationsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @ApiResponse({ status: 404, description: 'Enrollment not found' })
-  async delete(
-    @Req() req: Request,
-    @Param('id', ParseUUIDPipe) id: string,
-  ) {
+  async delete(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.enrollmentsService.delete(tenantId, id);
   }

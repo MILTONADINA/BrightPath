@@ -28,34 +28,47 @@ export class SubscriptionLifecycleService {
 
     try {
       const expiredActive = await this.prisma.tenant_subscription.updateMany({
-        where: { status: SubscriptionStatus.ACTIVE, current_period_end: { lt: now } },
+        where: {
+          status: SubscriptionStatus.ACTIVE,
+          current_period_end: { lt: now },
+        },
         data: { status: SubscriptionStatus.PAST_DUE, updated_at: now },
       });
       if (expiredActive.count > 0) {
-        this.logger.warn(`Marked ${expiredActive.count} active subscription(s) as past_due`);
+        this.logger.warn(
+          `Marked ${expiredActive.count} active subscription(s) as past_due`,
+        );
       }
 
       const expiredTrials = await this.prisma.tenant_subscription.updateMany({
         where: {
-          status: { in: [SubscriptionStatus.TRIAL, SubscriptionStatus.TRIALING] },
+          status: {
+            in: [SubscriptionStatus.TRIAL, SubscriptionStatus.TRIALING],
+          },
           trial_ends_at: { lt: now },
         },
         data: { status: SubscriptionStatus.EXPIRED, updated_at: now },
       });
       if (expiredTrials.count > 0) {
-        this.logger.warn(`Marked ${expiredTrials.count} trial subscription(s) as expired`);
+        this.logger.warn(
+          `Marked ${expiredTrials.count} trial subscription(s) as expired`,
+        );
       }
 
-      const expiredCancelled = await this.prisma.tenant_subscription.updateMany({
-        where: {
-          status: SubscriptionStatus.CANCELLED,
-          cancel_at_period_end: true,
-          current_period_end: { lt: now },
+      const expiredCancelled = await this.prisma.tenant_subscription.updateMany(
+        {
+          where: {
+            status: SubscriptionStatus.CANCELLED,
+            cancel_at_period_end: true,
+            current_period_end: { lt: now },
+          },
+          data: { status: SubscriptionStatus.EXPIRED, updated_at: now },
         },
-        data: { status: SubscriptionStatus.EXPIRED, updated_at: now },
-      });
+      );
       if (expiredCancelled.count > 0) {
-        this.logger.log(`Expired ${expiredCancelled.count} cancelled subscription(s) past period end`);
+        this.logger.log(
+          `Expired ${expiredCancelled.count} cancelled subscription(s) past period end`,
+        );
       }
 
       await this.processDunning(now);
@@ -69,17 +82,20 @@ export class SubscriptionLifecycleService {
   }
 
   private async processDunning(now: Date): Promise<void> {
-    const pastDueSubscriptions = await this.prisma.tenant_subscription.findMany({
-      where: { status: SubscriptionStatus.PAST_DUE },
-      select: { tenant_id: true, current_period_end: true },
-      take: 500,
-    });
+    const pastDueSubscriptions = await this.prisma.tenant_subscription.findMany(
+      {
+        where: { status: SubscriptionStatus.PAST_DUE },
+        select: { tenant_id: true, current_period_end: true },
+        take: 500,
+      },
+    );
 
     for (const sub of pastDueSubscriptions) {
       if (!sub.current_period_end) continue;
 
       const daysPastDue = Math.floor(
-        (now.getTime() - sub.current_period_end.getTime()) / (1000 * 60 * 60 * 24),
+        (now.getTime() - sub.current_period_end.getTime()) /
+          (1000 * 60 * 60 * 24),
       );
 
       if (daysPastDue >= DUNNING.SUSPEND_DAYS) {
@@ -87,18 +103,28 @@ export class SubscriptionLifecycleService {
           where: { tenant_id: sub.tenant_id },
           data: { status: SubscriptionStatus.SUSPENDED, updated_at: now },
         });
-        this.logger.warn(`SUSPENDED tenant ${sub.tenant_id} — ${daysPastDue} days past due`);
+        this.logger.warn(
+          `SUSPENDED tenant ${sub.tenant_id} — ${daysPastDue} days past due`,
+        );
       } else if (daysPastDue >= DUNNING.WARNING_DAYS) {
-        this.logger.warn(`DUNNING WARNING: tenant ${sub.tenant_id} — ${daysPastDue} days past due`);
+        this.logger.warn(
+          `DUNNING WARNING: tenant ${sub.tenant_id} — ${daysPastDue} days past due`,
+        );
         await this.sendDunningNotification(
-          sub.tenant_id, daysPastDue, 'warning',
+          sub.tenant_id,
+          daysPastDue,
+          'warning',
           'Payment Overdue — Action Required',
           `Your subscription payment is ${daysPastDue} days overdue. Please update your payment method to avoid service suspension.`,
         );
       } else if (daysPastDue >= DUNNING.REMINDER_DAYS) {
-        this.logger.log(`DUNNING REMINDER: tenant ${sub.tenant_id} — ${daysPastDue} days past due`);
+        this.logger.log(
+          `DUNNING REMINDER: tenant ${sub.tenant_id} — ${daysPastDue} days past due`,
+        );
         await this.sendDunningNotification(
-          sub.tenant_id, daysPastDue, 'reminder',
+          sub.tenant_id,
+          daysPastDue,
+          'reminder',
           'Payment Reminder',
           `Your subscription payment is ${daysPastDue} days overdue. Please make a payment to keep your account active.`,
         );
@@ -115,7 +141,10 @@ export class SubscriptionLifecycleService {
   ): Promise<void> {
     try {
       const adminRoles = await this.prisma.user_roles.findMany({
-        where: { tenant_id: tenantId, role: { in: ['admin', 'school_admin', 'owner'] } },
+        where: {
+          tenant_id: tenantId,
+          role: { in: ['admin', 'school_admin', 'owner'] },
+        },
         select: { user_id: true },
         take: 100,
       });

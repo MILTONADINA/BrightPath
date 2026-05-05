@@ -11,8 +11,18 @@ import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [DisciplinaryController, DisciplinaryActionsController, DisciplinaryHearingsController, DisciplinarySanctionsController, DisciplinaryCounselingController],
-  providers: [DisciplinaryService, DisciplinaryIncidentsService, DisciplinaryHearingsService],
+  controllers: [
+    DisciplinaryController,
+    DisciplinaryActionsController,
+    DisciplinaryHearingsController,
+    DisciplinarySanctionsController,
+    DisciplinaryCounselingController,
+  ],
+  providers: [
+    DisciplinaryService,
+    DisciplinaryIncidentsService,
+    DisciplinaryHearingsService,
+  ],
   exports: [DisciplinaryService],
 })
 export class DisciplinaryModule {}

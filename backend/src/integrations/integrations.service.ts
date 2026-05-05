@@ -15,7 +15,12 @@ export class IntegrationsService {
     provider: string,
     credentials: Record<string, unknown>,
   ) {
-    return this.credentialsService.saveCredentials(tenantId, type, provider, credentials);
+    return this.credentialsService.saveCredentials(
+      tenantId,
+      type,
+      provider,
+      credentials,
+    );
   }
 
   getCredentials(tenantId: string, type: string, provider: string) {
@@ -28,6 +33,11 @@ export class IntegrationsService {
     provider: string,
     credentials?: Record<string, unknown>,
   ) {
-    return this.testService.testConnection(tenantId, type, provider, credentials);
+    return this.testService.testConnection(
+      tenantId,
+      type,
+      provider,
+      credentials,
+    );
   }
 }

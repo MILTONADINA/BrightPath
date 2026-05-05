@@ -40,7 +40,9 @@ export class HodService {
 
   async countDepartmentStaff(departmentId: string, tenantId: string) {
     const department = await this.findDepartmentById(departmentId, tenantId);
-    return this.prisma.staff.count({ where: { tenant_id: tenantId, department: department.name } });
+    return this.prisma.staff.count({
+      where: { tenant_id: tenantId, department: department.name },
+    });
   }
 
   // ========== DELEGATIONS ==========
@@ -55,13 +57,19 @@ export class HodService {
 
   async findActiveDelegations(departmentId: string, tenantId: string) {
     return this.prisma.department_delegations.findMany({
-      where: { department_id: departmentId, tenant_id: tenantId, is_active: true },
+      where: {
+        department_id: departmentId,
+        tenant_id: tenantId,
+        is_active: true,
+      },
       orderBy: { start_date: 'desc' },
       take: 100,
     });
   }
 
-  async createDelegation(data: Prisma.department_delegationsUncheckedCreateInput) {
+  async createDelegation(
+    data: Prisma.department_delegationsUncheckedCreateInput,
+  ) {
     return this.prisma.department_delegations.create({ data });
   }
 

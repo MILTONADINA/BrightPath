@@ -16,7 +16,10 @@ import { Type } from 'class-transformer';
 // ============ TIMETABLE CRUD ============
 
 export class CreateTimetableDto {
-  @ApiProperty({ description: 'Timetable name', example: 'Term 1 Timetable 2026' })
+  @ApiProperty({
+    description: 'Timetable name',
+    example: 'Term 1 Timetable 2026',
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
@@ -32,7 +35,10 @@ export class CreateTimetableDto {
   @IsUUID()
   term_id?: string;
 
-  @ApiPropertyOptional({ description: 'Whether this timetable is active', default: false })
+  @ApiPropertyOptional({
+    description: 'Whether this timetable is active',
+    default: false,
+  })
   @IsOptional()
   @IsBoolean()
   is_active?: boolean;
@@ -72,7 +78,10 @@ export class UpdateTimetableDto {
 }
 
 export class TimetableQueryDto {
-  @ApiPropertyOptional({ description: 'Filter by academic year', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Filter by academic year',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
   academicYearId?: string;
@@ -82,7 +91,10 @@ export class TimetableQueryDto {
   @IsUUID()
   termId?: string;
 
-  @ApiPropertyOptional({ description: 'Filter by active status', example: 'true' })
+  @ApiPropertyOptional({
+    description: 'Filter by active status',
+    example: 'true',
+  })
   @IsOptional()
   @IsString()
   isActive?: string;
@@ -110,8 +122,27 @@ export class CreateTimetableEntryDto {
   @IsUUID()
   teacher_id?: string;
 
-  @ApiProperty({ description: 'Day of week', enum: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] })
-  @IsEnum(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'])
+  @ApiProperty({
+    description: 'Day of week',
+    enum: [
+      'monday',
+      'tuesday',
+      'wednesday',
+      'thursday',
+      'friday',
+      'saturday',
+      'sunday',
+    ],
+  })
+  @IsEnum([
+    'monday',
+    'tuesday',
+    'wednesday',
+    'thursday',
+    'friday',
+    'saturday',
+    'sunday',
+  ])
   day_of_week!: string;
 
   @ApiProperty({ description: 'Start time (HH:MM)', example: '08:00' })
@@ -143,7 +174,15 @@ export class UpdateTimetableEntryDto {
 
   @ApiPropertyOptional({ description: 'Day of week' })
   @IsOptional()
-  @IsEnum(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'])
+  @IsEnum([
+    'monday',
+    'tuesday',
+    'wednesday',
+    'thursday',
+    'friday',
+    'saturday',
+    'sunday',
+  ])
   day_of_week?: string;
 
   @ApiPropertyOptional({ description: 'Start time (HH:MM)' })
@@ -170,7 +209,10 @@ export class TimetableEntriesQueryDto {
   @IsUUID()
   timetableId?: string;
 
-  @ApiPropertyOptional({ description: 'Filter by class section', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Filter by class section',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
   classSectionId?: string;
@@ -180,7 +222,10 @@ export class TimetableEntriesQueryDto {
   @IsUUID()
   teacherId?: string;
 
-  @ApiPropertyOptional({ description: 'Filter by day of week', example: 'monday' })
+  @ApiPropertyOptional({
+    description: 'Filter by day of week',
+    example: 'monday',
+  })
   @IsOptional()
   @IsString()
   dayOfWeek?: string;
@@ -214,7 +259,10 @@ export class CheckConflictDto {
   @Matches(/^\d{2}:\d{2}$/)
   endTime!: string;
 
-  @ApiPropertyOptional({ description: 'Exclude this entry from conflict check (for updates)', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Exclude this entry from conflict check (for updates)',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
   excludeEntryId?: string;
@@ -278,7 +326,10 @@ export class AssignTeacherDto {
   @IsUUID()
   classId!: string;
 
-  @ApiPropertyOptional({ description: 'Timetable ID (if targeting specific timetable)', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Timetable ID (if targeting specific timetable)',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
   timetableId?: string;

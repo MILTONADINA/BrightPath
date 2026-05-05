@@ -22,7 +22,10 @@ export class PlatformAuditJobsService {
       return await this.prisma
         .$queryRaw`SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT ${safeLimit}`;
     } catch (error) {
-      this.logger.error('getSecurityAuditLogs raw query failed, falling back to ORM', (error as Error)?.message || error);
+      this.logger.error(
+        'getSecurityAuditLogs raw query failed, falling back to ORM',
+        (error as Error)?.message || error,
+      );
       return this.prisma.audit_log_entries.findMany({
         take: safeLimit,
         orderBy: { created_at: 'desc' },
@@ -34,9 +37,13 @@ export class PlatformAuditJobsService {
 
   async getScheduledJobs() {
     try {
-      return await this.prisma.$queryRaw`SELECT * FROM scheduled_jobs ORDER BY name`;
+      return await this.prisma
+        .$queryRaw`SELECT * FROM scheduled_jobs ORDER BY name`;
     } catch (error) {
-      this.logger.error('getScheduledJobs failed', (error as Error)?.message || error);
+      this.logger.error(
+        'getScheduledJobs failed',
+        (error as Error)?.message || error,
+      );
       return [];
     }
   }
@@ -54,7 +61,10 @@ export class PlatformAuditJobsService {
       `;
       return { success: true };
     } catch (error) {
-      this.logger.error('updateScheduledJob failed', (error as Error)?.message || error);
+      this.logger.error(
+        'updateScheduledJob failed',
+        (error as Error)?.message || error,
+      );
       return { success: false, message: 'Scheduled jobs table not available' };
     }
   }
@@ -76,7 +86,10 @@ export class PlatformAuditJobsService {
       return await this.prisma
         .$queryRaw`SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT ${safeLimit}`;
     } catch (error) {
-      this.logger.error('getLiveActivityFeed failed', (error as Error)?.message || error);
+      this.logger.error(
+        'getLiveActivityFeed failed',
+        (error as Error)?.message || error,
+      );
       return [];
     }
   }

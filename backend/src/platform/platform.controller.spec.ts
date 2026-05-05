@@ -22,9 +22,7 @@ describe('PlatformController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [PlatformController],
-      providers: [
-        { provide: PlatformService, useValue: mockPlatformService },
-      ],
+      providers: [{ provide: PlatformService, useValue: mockPlatformService }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -53,7 +51,9 @@ describe('PlatformController', () => {
     });
 
     it('should propagate service errors', async () => {
-      mockPlatformService.getPlatformStats.mockRejectedValue(new Error('DB error'));
+      mockPlatformService.getPlatformStats.mockRejectedValue(
+        new Error('DB error'),
+      );
       await expect(controller.getPlatformStats()).rejects.toThrow('DB error');
     });
   });
@@ -62,9 +62,15 @@ describe('PlatformController', () => {
     it('should pass startDate and endDate to service', async () => {
       const revenue = { total: 50000 };
       mockPlatformService.getPlatformRevenue.mockResolvedValue(revenue);
-      const result = await controller.getPlatformRevenue('2026-01-01', '2026-03-31');
+      const result = await controller.getPlatformRevenue(
+        '2026-01-01',
+        '2026-03-31',
+      );
       expect(result).toEqual(revenue);
-      expect(mockPlatformService.getPlatformRevenue).toHaveBeenCalledWith('2026-01-01', '2026-03-31');
+      expect(mockPlatformService.getPlatformRevenue).toHaveBeenCalledWith(
+        '2026-01-01',
+        '2026-03-31',
+      );
     });
   });
 
@@ -117,21 +123,32 @@ describe('PlatformController', () => {
       const req = { user: { tenant_id: 'tenant-1', sub: 'user-1' } } as any;
       const result = await controller.createPolicy(dto as any, req);
       expect(result).toEqual({ id: 'pol-1' });
-      expect(mockPlatformService.createPolicy).toHaveBeenCalledWith('tenant-1', 'user-1', dto);
+      expect(mockPlatformService.createPolicy).toHaveBeenCalledWith(
+        'tenant-1',
+        'user-1',
+        dto,
+      );
     });
 
     it('should default to empty strings when user fields missing', async () => {
       mockPlatformService.createPolicy.mockResolvedValue({ id: 'pol-2' });
       const req = { user: {} } as any;
       await controller.createPolicy({ title: 'P' } as any, req);
-      expect(mockPlatformService.createPolicy).toHaveBeenCalledWith('', '', { title: 'P' });
+      expect(mockPlatformService.createPolicy).toHaveBeenCalledWith('', '', {
+        title: 'P',
+      });
     });
   });
 
   describe('updatePolicy', () => {
     it('should update a policy by id', async () => {
-      mockPlatformService.updatePolicy.mockResolvedValue({ id: 'pol-1', title: 'Updated' });
-      const result = await controller.updatePolicy('pol-1', { title: 'Updated' } as any);
+      mockPlatformService.updatePolicy.mockResolvedValue({
+        id: 'pol-1',
+        title: 'Updated',
+      });
+      const result = await controller.updatePolicy('pol-1', {
+        title: 'Updated',
+      } as any);
       expect(result).toEqual({ id: 'pol-1', title: 'Updated' });
     });
   });
@@ -146,15 +163,30 @@ describe('PlatformController', () => {
 
   // ========== BRANCH COVERAGE ==========
   it('getPolicies — user absent', async () => {
-    try { await Promise.resolve(controller.getPolicies(({} as any))); } catch (_) {}
+    try {
+      await Promise.resolve(controller.getPolicies({} as any));
+    } catch (_) {}
   });
   it('getPolicies — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.getPolicies(({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.getPolicies({ user: { sub: '', tenant_id: '' } } as any),
+      );
+    } catch (_) {}
   });
   it('createPolicy — user absent', async () => {
-    try { await Promise.resolve(controller.createPolicy({} as any, ({} as any))); } catch (_) {}
+    try {
+      await Promise.resolve(controller.createPolicy({} as any, {} as any));
+    } catch (_) {}
   });
   it('createPolicy — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.createPolicy({} as any, ({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.createPolicy(
+          {} as any,
+          { user: { sub: '', tenant_id: '' } } as any,
+        ),
+      );
+    } catch (_) {}
   });
 });

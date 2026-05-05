@@ -15,7 +15,10 @@ describe('SupabaseStrategy', () => {
     process.env.SUPABASE_JWT_SECRET = 'test-secret';
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [SupabaseStrategy, { provide: PrismaService, useValue: mockPrisma }],
+      providers: [
+        SupabaseStrategy,
+        { provide: PrismaService, useValue: mockPrisma },
+      ],
     }).compile();
 
     strategy = module.get<SupabaseStrategy>(SupabaseStrategy);
@@ -69,8 +72,9 @@ describe('SupabaseStrategy', () => {
   // =========================================================================
 
   it('should throw UnauthorizedException when sub is missing', async () => {
-    await expect(strategy.validate({ email: 'test@example.com' }))
-      .rejects.toThrow('Invalid token: missing user ID');
+    await expect(
+      strategy.validate({ email: 'test@example.com' }),
+    ).rejects.toThrow('Invalid token: missing user ID');
   });
 
   it('should throw UnauthorizedException for locked account within 30 min', async () => {
@@ -80,8 +84,13 @@ describe('SupabaseStrategy', () => {
       updated_at: new Date(), // just locked
     });
 
-    await expect(strategy.validate({ sub: 'user-123', email: 'test@example.com', role: 'authenticated' }))
-      .rejects.toThrow('Account is locked');
+    await expect(
+      strategy.validate({
+        sub: 'user-123',
+        email: 'test@example.com',
+        role: 'authenticated',
+      }),
+    ).rejects.toThrow('Account is locked');
   });
 
   it('should auto-unlock account after 30 minutes', async () => {
@@ -93,7 +102,11 @@ describe('SupabaseStrategy', () => {
     });
     (mockPrisma.profiles as any).update = jest.fn().mockResolvedValue({});
 
-    const result = await strategy.validate({ sub: 'user-123', email: 'test@example.com', role: 'authenticated' });
+    const result = await strategy.validate({
+      sub: 'user-123',
+      email: 'test@example.com',
+      role: 'authenticated',
+    });
 
     expect(result.userId).toBe('user-123');
     expect((mockPrisma.profiles as any).update).toHaveBeenCalledWith(
@@ -104,7 +117,11 @@ describe('SupabaseStrategy', () => {
   it('should return null tenant_id when profile does not exist', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(null);
 
-    const result = await strategy.validate({ sub: 'user-999', email: 'test@example.com', role: 'authenticated' });
+    const result = await strategy.validate({
+      sub: 'user-999',
+      email: 'test@example.com',
+      role: 'authenticated',
+    });
 
     expect(result.tenant_id).toBeNull();
   });
@@ -124,10 +141,11 @@ describe('SupabaseStrategy', () => {
 
   it('should throw when SUPABASE_JWT_SECRET is not set', () => {
     delete process.env.SUPABASE_JWT_SECRET;
-    expect(() => new SupabaseStrategy(mockPrisma as any)).toThrow('SUPABASE_JWT_SECRET');
+    expect(() => new SupabaseStrategy(mockPrisma as any)).toThrow(
+      'SUPABASE_JWT_SECRET',
+    );
     process.env.SUPABASE_JWT_SECRET = 'test-secret'; // restore
   });
-
 
   // Branch coverage: L67 arm=1 — lockTime is falsy
   describe('validate branch: no lock time', () => {
@@ -147,11 +165,14 @@ describe('SupabaseStrategy', () => {
           status: 'locked',
           // no updated_at field
         });
-        await strategy.validate({ sub: 'user-locked', email: 'locked@test.com', role: 'authenticated' });
+        await strategy.validate({
+          sub: 'user-locked',
+          email: 'locked@test.com',
+          role: 'authenticated',
+        });
       } catch (e: any) {
         expect(e.message || '').toContain('locked');
       }
     });
   });
-
 });

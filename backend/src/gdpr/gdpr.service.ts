@@ -14,8 +14,18 @@ export class GdprService {
     return this.consentsService.findConsentsByUser(userId, tenantId);
   }
 
-  upsertConsent(userId: string, consentType: string, granted: boolean, tenantId: string) {
-    return this.consentsService.upsertConsent(userId, consentType, granted, tenantId);
+  upsertConsent(
+    userId: string,
+    consentType: string,
+    granted: boolean,
+    tenantId: string,
+  ) {
+    return this.consentsService.upsertConsent(
+      userId,
+      consentType,
+      granted,
+      tenantId,
+    );
   }
 
   updateConsent(consentId: string, granted: boolean, tenantId: string) {

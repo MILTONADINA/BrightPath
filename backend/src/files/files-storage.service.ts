@@ -75,7 +75,10 @@ export class FilesStorageService {
       .createSignedUploadUrl(path, { upsert: false });
 
     if (error || !data) {
-      this.logger.error(`Failed to create signed upload URL: ${error?.message}`, error);
+      this.logger.error(
+        `Failed to create signed upload URL: ${error?.message}`,
+        error,
+      );
       throw new DomainException(
         ErrorCode.INTERNAL_ERROR,
         'Failed to generate upload URL. Please try again.',
@@ -83,7 +86,11 @@ export class FilesStorageService {
       );
     }
 
-    return { uploadUrl: data.signedUrl, path, expiresIn: UPLOAD_URL_EXPIRY_SECONDS };
+    return {
+      uploadUrl: data.signedUrl,
+      path,
+      expiresIn: UPLOAD_URL_EXPIRY_SECONDS,
+    };
   }
 
   async confirmUpload(
@@ -110,7 +117,9 @@ export class FilesStorageService {
       });
 
     if (listError) {
-      this.logger.warn(`Storage list check failed for path "${dto.path}": ${listError.message}`);
+      this.logger.warn(
+        `Storage list check failed for path "${dto.path}": ${listError.message}`,
+      );
     }
 
     if (fileList && fileList.length === 0) {
@@ -121,7 +130,9 @@ export class FilesStorageService {
       );
     }
 
-    const { data: urlData } = client.storage.from(STORAGE_BUCKET).getPublicUrl(dto.path);
+    const { data: urlData } = client.storage
+      .from(STORAGE_BUCKET)
+      .getPublicUrl(dto.path);
     const publicUrl = urlData?.publicUrl ?? '';
 
     const record: FileRecord = {
@@ -148,17 +159,26 @@ export class FilesStorageService {
     return this.toResponse(record);
   }
 
-  async deleteFile(fileId: string, tenantId: string, userId: string): Promise<void> {
+  async deleteFile(
+    fileId: string,
+    tenantId: string,
+    userId: string,
+  ): Promise<void> {
     const record = this.store.get(fileId);
 
     if (!record || record.tenant_id !== tenantId || record.deleted_at) {
-      throw new DomainException(ErrorCode.FILE_NOT_FOUND, `File with ID "${fileId}" not found`);
+      throw new DomainException(
+        ErrorCode.FILE_NOT_FOUND,
+        `File with ID "${fileId}" not found`,
+      );
     }
 
     record.deleted_at = new Date();
     this.store.set(fileId, record);
 
-    this.logger.log(`File soft-deleted: ${fileId} by user ${userId} in tenant ${tenantId}`);
+    this.logger.log(
+      `File soft-deleted: ${fileId} by user ${userId} in tenant ${tenantId}`,
+    );
   }
 
   private extractExtension(filename: string): string {

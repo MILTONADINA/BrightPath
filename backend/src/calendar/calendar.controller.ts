@@ -80,8 +80,20 @@ export class CalendarController {
   }
 
   @Get('events')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD, UserRole.PARENT, UserRole.STUDENT, UserRole.FINANCE, UserRole.EXAM_OFFICER, UserRole.OWNER)
-  @ApiOperation({ summary: 'List calendar events with optional date range and type filter' })
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.HOD,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+    UserRole.FINANCE,
+    UserRole.EXAM_OFFICER,
+    UserRole.OWNER,
+  )
+  @ApiOperation({
+    summary: 'List calendar events with optional date range and type filter',
+  })
   @ApiResponse({ status: 200, description: 'Event list' })
   async getEvents(
     @CurrentUser() user: { id: string },
@@ -105,7 +117,17 @@ export class CalendarController {
   }
 
   @Get('events/upcoming')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD, UserRole.PARENT, UserRole.STUDENT, UserRole.FINANCE, UserRole.EXAM_OFFICER, UserRole.OWNER)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.HOD,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+    UserRole.FINANCE,
+    UserRole.EXAM_OFFICER,
+    UserRole.OWNER,
+  )
   @ApiOperation({ summary: 'Get upcoming events' })
   @ApiResponse({ status: 200, description: 'List of upcoming events' })
   async getUpcomingEvents(
@@ -113,7 +135,11 @@ export class CalendarController {
     @Query() query: UpcomingEventsQueryDto,
   ) {
     const tenantId = await this.getTenantId(user.id);
-    return this.calendarService.getUpcomingEvents(tenantId, user.id, query.limit);
+    return this.calendarService.getUpcomingEvents(
+      tenantId,
+      user.id,
+      query.limit,
+    );
   }
 
   @Put('events/:id')
@@ -128,7 +154,11 @@ export class CalendarController {
     @CurrentUser() user: { id: string },
   ) {
     const tenantId = await this.getTenantId(user.id);
-    return this.calendarService.updateEvent(id, tenantId, dto as Partial<Omit<CalendarEvent, 'id' | 'tenantId'>>);
+    return this.calendarService.updateEvent(
+      id,
+      tenantId,
+      dto as Partial<Omit<CalendarEvent, 'id' | 'tenantId'>>,
+    );
   }
 
   @Delete('events/:id')

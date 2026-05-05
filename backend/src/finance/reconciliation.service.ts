@@ -1,6 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { ReconciliationMatchingService, ReconciliationResult } from './reconciliation-matching.service';
+import {
+  ReconciliationMatchingService,
+  ReconciliationResult,
+} from './reconciliation-matching.service';
 import { ReconciliationCreditService } from './reconciliation-credit.service';
 
 @Injectable()
@@ -13,7 +16,10 @@ export class ReconciliationService {
     private credit: ReconciliationCreditService,
   ) {}
 
-  async reconcilePayment(paymentId: string, tenantId: string): Promise<ReconciliationResult> {
+  async reconcilePayment(
+    paymentId: string,
+    tenantId: string,
+  ): Promise<ReconciliationResult> {
     return this.prisma.$transaction(async (tx) => {
       const payment = await tx.payments.findFirst({
         where: { id: paymentId, tenant_id: tenantId },
@@ -23,7 +29,10 @@ export class ReconciliationService {
         throw new Error(`Payment ${paymentId} not found`);
       }
 
-      const candidates = await this.matching.findCandidateInvoicesTx(tx, payment);
+      const candidates = await this.matching.findCandidateInvoicesTx(
+        tx,
+        payment,
+      );
 
       if (candidates.length === 0) {
         return {
@@ -46,7 +55,12 @@ export class ReconciliationService {
       );
 
       if (exactMatch) {
-        await this.matching.applyPaymentToInvoice(payment.id, exactMatch.id, paymentAmount, tenantId);
+        await this.matching.applyPaymentToInvoice(
+          payment.id,
+          exactMatch.id,
+          paymentAmount,
+          tenantId,
+        );
         return {
           payment_id: payment.id,
           matched_invoices: [exactMatch.id],
@@ -58,11 +72,21 @@ export class ReconciliationService {
 
       // Step 2: Multiple invoice match
       const applyFn = this.matching.applyPaymentToInvoice.bind(this.matching);
-      const multiMatch = await this.matching.tryMultipleInvoiceMatch(payment, candidates, tenantId, applyFn);
+      const multiMatch = await this.matching.tryMultipleInvoiceMatch(
+        payment,
+        candidates,
+        tenantId,
+        applyFn,
+      );
       if (multiMatch) return multiMatch;
 
       // Step 3: Partial payment match
-      const partialMatch = await this.matching.tryPartialMatch(payment, candidates, tenantId, applyFn);
+      const partialMatch = await this.matching.tryPartialMatch(
+        payment,
+        candidates,
+        tenantId,
+        applyFn,
+      );
       if (partialMatch) return partialMatch;
 
       // Step 4: Overpayment
@@ -72,7 +96,12 @@ export class ReconciliationService {
 
       if (paymentAmount > Number(smallestInvoice.total_amount)) {
         const appliedAmount = Number(smallestInvoice.total_amount);
-        await this.matching.applyPaymentToInvoice(payment.id, smallestInvoice.id, appliedAmount, tenantId);
+        await this.matching.applyPaymentToInvoice(
+          payment.id,
+          smallestInvoice.id,
+          appliedAmount,
+          tenantId,
+        );
         const remainingAmount = paymentAmount - appliedAmount;
 
         let creditNoteId: string | null = null;
@@ -87,7 +116,7 @@ export class ReconciliationService {
           creditNoteId = creditNote.id;
           this.logger.log(
             `Credit note ${creditNote.id} created for overpayment: ${paymentCurrency} ${remainingAmount.toFixed(2)} ` +
-            `for student ${payment.student_id} (payment ${payment.id}).`,
+              `for student ${payment.student_id} (payment ${payment.id}).`,
           );
         }
 
@@ -121,10 +150,17 @@ export class ReconciliationService {
     amount: number,
     tenantId: string,
   ): Promise<void> {
-    return this.matching.applyPaymentToInvoice(paymentId, invoiceId, amount, tenantId);
+    return this.matching.applyPaymentToInvoice(
+      paymentId,
+      invoiceId,
+      amount,
+      tenantId,
+    );
   }
 
-  async createCreditNote(data: Parameters<ReconciliationCreditService['createCreditNote']>[0]) {
+  async createCreditNote(
+    data: Parameters<ReconciliationCreditService['createCreditNote']>[0],
+  ) {
     return this.credit.createCreditNote(data);
   }
 
@@ -132,8 +168,18 @@ export class ReconciliationService {
     return this.credit.getCreditNotes(studentId, tenantId);
   }
 
-  async applyCreditNote(creditNoteId: string, invoiceId: string, amount: number, tenantId: string) {
-    return this.credit.applyCreditNote(creditNoteId, invoiceId, amount, tenantId);
+  async applyCreditNote(
+    creditNoteId: string,
+    invoiceId: string,
+    amount: number,
+    tenantId: string,
+  ) {
+    return this.credit.applyCreditNote(
+      creditNoteId,
+      invoiceId,
+      amount,
+      tenantId,
+    );
   }
 
   async getHistory(tenantId: string, limit: number) {
@@ -164,6 +210,10 @@ export class ReconciliationService {
       }
     }
 
-    return { matched: matchedCount, unmatched: payments.length - matchedCount, errors };
+    return {
+      matched: matchedCount,
+      unmatched: payments.length - matchedCount,
+      errors,
+    };
   }
 }

@@ -29,7 +29,9 @@ describe('OrganizationOnboardingController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<OrganizationOnboardingController>(OrganizationOnboardingController);
+    controller = module.get<OrganizationOnboardingController>(
+      OrganizationOnboardingController,
+    );
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -45,7 +47,9 @@ describe('OrganizationOnboardingController', () => {
     });
 
     it('should throw when tenant_id missing', async () => {
-      await expect(controller.getOrgMetrics({ sub: 'u1' } as any)).rejects.toThrow();
+      await expect(
+        controller.getOrgMetrics({ sub: 'u1' } as any),
+      ).rejects.toThrow();
     });
   });
 
@@ -68,7 +72,10 @@ describe('OrganizationOnboardingController', () => {
   describe('updateOnboardingState', () => {
     it('should call service', async () => {
       mockService.updateOnboardingState.mockResolvedValue({});
-      await controller.updateOnboardingState({ sub: 'u1', tenant_id: 't1' } as any, {} as any);
+      await controller.updateOnboardingState(
+        { sub: 'u1', tenant_id: 't1' } as any,
+        {} as any,
+      );
       expect(mockService.updateOnboardingState).toHaveBeenCalled();
     });
   });
@@ -76,28 +83,49 @@ describe('OrganizationOnboardingController', () => {
   describe('completeOnboarding', () => {
     it('should call service', async () => {
       mockService.completeOnboarding.mockResolvedValue({ success: true });
-      expect(await controller.completeOnboarding(user)).toEqual({ success: true });
+      expect(await controller.completeOnboarding(user)).toEqual({
+        success: true,
+      });
     });
   });
 
   describe('trackOnboardingEvent', () => {
     it('should call service', async () => {
       mockService.trackOnboardingEvent.mockResolvedValue({});
-      await controller.trackOnboardingEvent({ sub: 'u1' } as any, { eventType: 'done', stepName: 's1' } as any);
+      await controller.trackOnboardingEvent(
+        { sub: 'u1' } as any,
+        { eventType: 'done', stepName: 's1' } as any,
+      );
       expect(mockService.trackOnboardingEvent).toHaveBeenCalled();
     });
   });
 
   it('getUserOnboardingState — falsy sub', async () => {
-    try { await Promise.resolve(controller.getUserOnboardingState({ sub: '', tenant_id: '' })); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.getUserOnboardingState({ sub: '', tenant_id: '' }),
+      );
+    } catch (_) {}
   });
   it('updateOnboardingState — falsy sub', async () => {
-    try { await Promise.resolve(controller.updateOnboardingState({ sub: '', tenant_id: '' }, {} as any)); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.updateOnboardingState({ sub: '', tenant_id: '' }, {} as any),
+      );
+    } catch (_) {}
   });
   it('completeOnboarding — falsy sub', async () => {
-    try { await Promise.resolve(controller.completeOnboarding({ sub: '', tenant_id: '' })); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.completeOnboarding({ sub: '', tenant_id: '' }),
+      );
+    } catch (_) {}
   });
   it('trackOnboardingEvent — falsy sub', async () => {
-    try { await Promise.resolve(controller.trackOnboardingEvent({ sub: '', tenant_id: '' }, {} as any)); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.trackOnboardingEvent({ sub: '', tenant_id: '' }, {} as any),
+      );
+    } catch (_) {}
   });
 });

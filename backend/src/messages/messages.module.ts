@@ -10,7 +10,11 @@ import { NotificationModule } from '../notifications/notification.module';
 @Module({
   imports: [PrismaModule, NotificationModule],
   controllers: [RealTimeMessagesController, MessagesConversationsController],
-  providers: [MessagesService, MessagesConversationsService, MessagesReadService],
+  providers: [
+    MessagesService,
+    MessagesConversationsService,
+    MessagesReadService,
+  ],
   exports: [MessagesService],
 })
 export class RealTimeMessagesModule {}

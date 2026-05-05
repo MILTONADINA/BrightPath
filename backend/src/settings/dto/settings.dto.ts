@@ -14,7 +14,11 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 // ========== AI Settings ==========
 
 export class UpsertAISettingsDto {
-  @ApiProperty({ description: 'AI feature key', maxLength: 100, example: 'homework_generation' })
+  @ApiProperty({
+    description: 'AI feature key',
+    maxLength: 100,
+    example: 'homework_generation',
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
@@ -25,13 +29,21 @@ export class UpsertAISettingsDto {
   @IsBoolean()
   is_enabled?: boolean;
 
-  @ApiPropertyOptional({ description: 'AI provider name', maxLength: 100, example: 'openai' })
+  @ApiPropertyOptional({
+    description: 'AI provider name',
+    maxLength: 100,
+    example: 'openai',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(100)
   provider?: string;
 
-  @ApiPropertyOptional({ description: 'AI model name', maxLength: 100, example: 'gpt-4' })
+  @ApiPropertyOptional({
+    description: 'AI model name',
+    maxLength: 100,
+    example: 'gpt-4',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(100)
@@ -51,38 +63,59 @@ export class UpsertAISettingsDto {
 // ========== Admission Number Settings ==========
 
 export class UpsertAdmissionNumberSettingsDto {
-  @ApiPropertyOptional({ description: 'Admission number prefix', maxLength: 20, example: 'ADM' })
+  @ApiPropertyOptional({
+    description: 'Admission number prefix',
+    maxLength: 20,
+    example: 'ADM',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(20)
   prefix?: string;
 
-  @ApiPropertyOptional({ description: 'Admission number suffix', maxLength: 20 })
+  @ApiPropertyOptional({
+    description: 'Admission number suffix',
+    maxLength: 20,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(20)
   suffix?: string;
 
-  @ApiPropertyOptional({ description: 'Starting number for the sequence', minimum: 1 })
+  @ApiPropertyOptional({
+    description: 'Starting number for the sequence',
+    minimum: 1,
+  })
   @IsOptional()
   @IsInt()
   @Min(1)
   start_number?: number;
 
-  @ApiPropertyOptional({ description: 'Current number in the sequence', minimum: 0 })
+  @ApiPropertyOptional({
+    description: 'Current number in the sequence',
+    minimum: 0,
+  })
   @IsOptional()
   @IsInt()
   @Min(0)
   current_number?: number;
 
-  @ApiPropertyOptional({ description: 'Zero-padding length', minimum: 1, maximum: 10 })
+  @ApiPropertyOptional({
+    description: 'Zero-padding length',
+    minimum: 1,
+    maximum: 10,
+  })
   @IsOptional()
   @IsInt()
   @Min(1)
   @Max(10)
   padding?: number;
 
-  @ApiPropertyOptional({ description: 'Format template string', maxLength: 100, example: '{prefix}{number}{suffix}' })
+  @ApiPropertyOptional({
+    description: 'Format template string',
+    maxLength: 100,
+    example: '{prefix}{number}{suffix}',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(100)
@@ -92,19 +125,29 @@ export class UpsertAdmissionNumberSettingsDto {
 // ========== SMS Settings ==========
 
 export class UpsertSmsSettingsDto {
-  @ApiProperty({ description: 'SMS provider name', maxLength: 100, example: 'africas_talking' })
+  @ApiProperty({
+    description: 'SMS provider name',
+    maxLength: 100,
+    example: 'africas_talking',
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
   provider!: string;
 
-  @ApiPropertyOptional({ description: 'API key for the SMS provider', maxLength: 255 })
+  @ApiPropertyOptional({
+    description: 'API key for the SMS provider',
+    maxLength: 255,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(255)
   api_key?: string;
 
-  @ApiPropertyOptional({ description: 'Sender ID for outgoing messages', maxLength: 50 })
+  @ApiPropertyOptional({
+    description: 'Sender ID for outgoing messages',
+    maxLength: 50,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(50)
@@ -115,7 +158,11 @@ export class UpsertSmsSettingsDto {
   @IsBoolean()
   is_active?: boolean;
 
-  @ApiPropertyOptional({ description: 'Maximum number of SMS per day', minimum: 1, maximum: 100000 })
+  @ApiPropertyOptional({
+    description: 'Maximum number of SMS per day',
+    minimum: 1,
+    maximum: 100000,
+  })
   @IsOptional()
   @IsInt()
   @Min(1)
@@ -144,7 +191,11 @@ export class UpsertMpesaSettingsDto {
   @MaxLength(255)
   passkey?: string;
 
-  @ApiPropertyOptional({ description: 'M-Pesa environment (sandbox or production)', maxLength: 50, example: 'sandbox' })
+  @ApiPropertyOptional({
+    description: 'M-Pesa environment (sandbox or production)',
+    maxLength: 50,
+    example: 'sandbox',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(50)
@@ -160,7 +211,10 @@ export class UpsertMpesaSettingsDto {
 // ========== WhatsApp Settings ==========
 
 export class UpsertWhatsappSettingsDto {
-  @ApiPropertyOptional({ description: 'WhatsApp provider name', maxLength: 100 })
+  @ApiPropertyOptional({
+    description: 'WhatsApp provider name',
+    maxLength: 100,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(100)
@@ -172,19 +226,27 @@ export class UpsertWhatsappSettingsDto {
   @MaxLength(255)
   api_key?: string;
 
-  @ApiPropertyOptional({ description: 'Phone number ID from provider', maxLength: 50 })
+  @ApiPropertyOptional({
+    description: 'Phone number ID from provider',
+    maxLength: 50,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(50)
   phone_number_id?: string;
 
-  @ApiPropertyOptional({ description: 'WhatsApp Business Account ID', maxLength: 50 })
+  @ApiPropertyOptional({
+    description: 'WhatsApp Business Account ID',
+    maxLength: 50,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(50)
   business_account_id?: string;
 
-  @ApiPropertyOptional({ description: 'Whether WhatsApp integration is active' })
+  @ApiPropertyOptional({
+    description: 'Whether WhatsApp integration is active',
+  })
   @IsOptional()
   @IsBoolean()
   is_active?: boolean;

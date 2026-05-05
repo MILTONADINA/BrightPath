@@ -13,14 +13,14 @@ describe('SyncOfflineController', () => {
   };
 
   const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
-  const mockReqNoTenant = { user: { sub: 'user-1', tenant_id: undefined } } as any;
+  const mockReqNoTenant = {
+    user: { sub: 'user-1', tenant_id: undefined },
+  } as any;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [SyncOfflineController],
-      providers: [
-        { provide: SyncHelperService, useValue: mockHelper },
-      ],
+      providers: [{ provide: SyncHelperService, useValue: mockHelper }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -66,7 +66,9 @@ describe('SyncOfflineController', () => {
 
     it('should throw BadRequestException when tenant_id is missing', async () => {
       const data = { tables: ['students'] };
-      await expect(controller.getOfflinePack(mockReqNoTenant, data as any)).rejects.toThrow(BadRequestException);
+      await expect(
+        controller.getOfflinePack(mockReqNoTenant, data as any),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should pass since parameter for incremental sync', async () => {
@@ -86,7 +88,11 @@ describe('SyncOfflineController', () => {
       const data = { tables: ['subjects'] };
       const result = await controller.getOfflinePack(mockReq, data as any);
       expect(result.data.subjects).toEqual([]);
-      expect(mockHelper.queryTableSafe).toHaveBeenCalledWith('subjects', 'tenant-1', null);
+      expect(mockHelper.queryTableSafe).toHaveBeenCalledWith(
+        'subjects',
+        'tenant-1',
+        null,
+      );
     });
 
     it('should return empty array when query fails for a table', async () => {

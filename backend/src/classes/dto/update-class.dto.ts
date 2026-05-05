@@ -21,17 +21,26 @@ export class UpdateClassDto {
   @MaxLength(50)
   code?: string;
 
-  @ApiPropertyOptional({ description: 'Academic year identifier', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Academic year identifier',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
   academic_year_id?: string;
 
-  @ApiPropertyOptional({ description: 'Grade level identifier', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Grade level identifier',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
   grade_level_id?: string;
 
-  @ApiPropertyOptional({ description: 'Class teacher identifier', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Class teacher identifier',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
   class_teacher_id?: string;

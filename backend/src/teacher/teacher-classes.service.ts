@@ -10,7 +10,8 @@ export class TeacherClassesService {
       where: { user_id: userId, tenant_id: tenantId, deleted_at: null },
       select: { id: true },
     });
-    if (!staff) throw new NotFoundException('Teacher record not found for user');
+    if (!staff)
+      throw new NotFoundException('Teacher record not found for user');
     return staff.id;
   }
 
@@ -49,7 +50,11 @@ export class TeacherClassesService {
       : new Date().toLocaleDateString('en-US', { weekday: 'long' });
 
     return this.prisma.timetable_entries.findMany({
-      where: { teacher_id: staffId, tenant_id: tenantId, day_of_week: dayOfWeek },
+      where: {
+        teacher_id: staffId,
+        tenant_id: tenantId,
+        day_of_week: dayOfWeek,
+      },
       include: {
         class_sections: { select: { name: true } },
         subjects: { select: { name: true } },
@@ -91,7 +96,11 @@ export class TeacherClassesService {
 
   async getClassRoster(classId: string, tenantId: string) {
     const enrollments = await this.prisma.student_enrollments.findMany({
-      where: { class_section_id: classId, tenant_id: tenantId, status: 'enrolled' },
+      where: {
+        class_section_id: classId,
+        tenant_id: tenantId,
+        status: 'enrolled',
+      },
       include: {
         students: { include: { profiles: { select: { full_name: true } } } },
       },
@@ -109,7 +118,10 @@ export class TeacherClassesService {
     const staffId = await this.getStaffId(userId, tenantId);
     const entries = await this.prisma.timetable_entries.findMany({
       where: { teacher_id: staffId, tenant_id: tenantId },
-      select: { subject_id: true, subjects: { select: { id: true, name: true } } },
+      select: {
+        subject_id: true,
+        subjects: { select: { id: true, name: true } },
+      },
       distinct: ['subject_id'],
       take: 100,
     });
@@ -118,8 +130,14 @@ export class TeacherClassesService {
 
   async getClassEnrollments(classId: string, tenantId: string) {
     return this.prisma.student_enrollments.findMany({
-      where: { class_section_id: classId, tenant_id: tenantId, status: 'enrolled' },
-      include: { students: { include: { profiles: { select: { full_name: true } } } } },
+      where: {
+        class_section_id: classId,
+        tenant_id: tenantId,
+        status: 'enrolled',
+      },
+      include: {
+        students: { include: { profiles: { select: { full_name: true } } } },
+      },
       take: 100,
     });
   }
@@ -127,7 +145,11 @@ export class TeacherClassesService {
   async getCurrentTerm(tenantId: string) {
     const now = new Date();
     return this.prisma.terms.findFirst({
-      where: { tenant_id: tenantId, start_date: { lte: now }, end_date: { gte: now } },
+      where: {
+        tenant_id: tenantId,
+        start_date: { lte: now },
+        end_date: { gte: now },
+      },
       orderBy: { start_date: 'desc' },
     });
   }

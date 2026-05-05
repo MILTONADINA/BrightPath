@@ -10,7 +10,11 @@ export class RedisSessionService {
   constructor(private cache: RedisCacheService) {}
 
   // ==================== Session Management ====================
-  async setSession(sessionId: string, data: unknown, ttlSeconds = 86400): Promise<void> {
+  async setSession(
+    sessionId: string,
+    data: unknown,
+    ttlSeconds = 86400,
+  ): Promise<void> {
     await this.cache.set(`session:${sessionId}`, data, ttlSeconds);
   }
 
@@ -33,13 +37,20 @@ export class RedisSessionService {
     await publisher.publish(channel, JSON.stringify(message));
   }
 
-  async subscribe(channel: string, callback: (message: unknown) => void): Promise<void> {
+  async subscribe(
+    channel: string,
+    callback: (message: unknown) => void,
+  ): Promise<void> {
     const subscriber = this.cache.getSubscriber();
     if (!subscriber) return;
     await subscriber.subscribe(channel);
     subscriber.on('message', (ch, msg) => {
       if (ch === channel) {
-        try { callback(JSON.parse(msg)); } catch { callback(msg); }
+        try {
+          callback(JSON.parse(msg));
+        } catch {
+          callback(msg);
+        }
       }
     });
   }

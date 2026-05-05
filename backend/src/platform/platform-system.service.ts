@@ -19,38 +19,95 @@ export class PlatformSystemService {
   }
 
   // ===== AUDIT LOGS =====
-  getAuditLogs(limit?: number) { return this.auditJobs.getAuditLogs(limit); }
-  getSecurityAuditLogs(limit?: number) { return this.auditJobs.getSecurityAuditLogs(limit); }
+  getAuditLogs(limit?: number) {
+    return this.auditJobs.getAuditLogs(limit);
+  }
+  getSecurityAuditLogs(limit?: number) {
+    return this.auditJobs.getSecurityAuditLogs(limit);
+  }
 
   // ===== SCHEDULED JOBS =====
-  getScheduledJobs() { return this.auditJobs.getScheduledJobs(); }
-  updateScheduledJob(id: string, data: Record<string, unknown>) { return this.auditJobs.updateScheduledJob(id, data); }
+  getScheduledJobs() {
+    return this.auditJobs.getScheduledJobs();
+  }
+  updateScheduledJob(id: string, data: Record<string, unknown>) {
+    return this.auditJobs.updateScheduledJob(id, data);
+  }
 
   // ===== SYSTEM HEALTH =====
-  getSystemHealth() { return this.auditJobs.getSystemHealth(); }
-  getLiveActivityFeed(limit?: number) { return this.auditJobs.getLiveActivityFeed(limit); }
+  getSystemHealth() {
+    return this.auditJobs.getSystemHealth();
+  }
+  getLiveActivityFeed(limit?: number) {
+    return this.auditJobs.getLiveActivityFeed(limit);
+  }
 
   // ===== SYSTEM SETTINGS (REDIS) =====
-  getMaintenanceConfig() { return this.settings.getMaintenanceConfig(); }
-  saveMaintenanceConfig(config: Record<string, unknown>) { return this.settings.saveMaintenanceConfig(config); }
-  getRateLimitConfigs() { return this.settings.getRateLimitConfigs(); }
-  saveRateLimitConfigs(configs: Array<Record<string, unknown>>) { return this.settings.saveRateLimitConfigs(configs); }
-  getApiKeys() { return this.settings.getApiKeys(); }
-  saveApiKeys(keys: Array<Record<string, unknown>>) { return this.settings.saveApiKeys(keys); }
+  getMaintenanceConfig() {
+    return this.settings.getMaintenanceConfig();
+  }
+  saveMaintenanceConfig(config: Record<string, unknown>) {
+    return this.settings.saveMaintenanceConfig(config);
+  }
+  getRateLimitConfigs() {
+    return this.settings.getRateLimitConfigs();
+  }
+  saveRateLimitConfigs(configs: Array<Record<string, unknown>>) {
+    return this.settings.saveRateLimitConfigs(configs);
+  }
+  getApiKeys() {
+    return this.settings.getApiKeys();
+  }
+  saveApiKeys(keys: Array<Record<string, unknown>>) {
+    return this.settings.saveApiKeys(keys);
+  }
 
   // ===== PRINCIPAL TRANSFERS =====
-  getTransferRequests() { return this.transfers.getTransferRequests(); }
-  reviewTransferRequest(requestId: string, action: 'approve' | 'reject', reviewerId: string, rejectionReason?: string) {
-    return this.transfers.reviewTransferRequest(requestId, action, reviewerId, rejectionReason);
+  getTransferRequests() {
+    return this.transfers.getTransferRequests();
+  }
+  reviewTransferRequest(
+    requestId: string,
+    action: 'approve' | 'reject',
+    reviewerId: string,
+    rejectionReason?: string,
+  ) {
+    return this.transfers.reviewTransferRequest(
+      requestId,
+      action,
+      reviewerId,
+      rejectionReason,
+    );
   }
 
   // ===== POLICIES =====
-  getPolicies(tenantId: string) { return this.policies.getPolicies(tenantId); }
-  createPolicy(tenantId: string, userId: string, data: { organization_id: string; template_type: string; name: string; description: string; template_data: Record<string, unknown> }) {
+  getPolicies(tenantId: string) {
+    return this.policies.getPolicies(tenantId);
+  }
+  createPolicy(
+    tenantId: string,
+    userId: string,
+    data: {
+      organization_id: string;
+      template_type: string;
+      name: string;
+      description: string;
+      template_data: Record<string, unknown>;
+    },
+  ) {
     return this.policies.createPolicy(tenantId, userId, data);
   }
-  updatePolicy(id: string, data: Partial<{ name: string; description: string; template_data: Record<string, unknown> }>) {
+  updatePolicy(
+    id: string,
+    data: Partial<{
+      name: string;
+      description: string;
+      template_data: Record<string, unknown>;
+    }>,
+  ) {
     return this.policies.updatePolicy(id, data);
   }
-  deletePolicy(id: string) { return this.policies.deletePolicy(id); }
+  deletePolicy(id: string) {
+    return this.policies.deletePolicy(id);
+  }
 }

@@ -51,7 +51,15 @@ export class CalendarToolsController {
   // ============ EXPORT ============
 
   @Get('export/ical')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD, UserRole.PARENT, UserRole.STUDENT, UserRole.OWNER)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.HOD,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+    UserRole.OWNER,
+  )
   @ApiOperation({ summary: 'Export calendar events as iCal (.ics) file' })
   @ApiResponse({ status: 200, description: 'iCal file download' })
   async exportToICal(
@@ -67,7 +75,10 @@ export class CalendarToolsController {
     );
     const ical = await this.calendarService.exportToICal(events);
     res.setHeader('Content-Type', 'text/calendar');
-    res.setHeader('Content-Disposition', `attachment; filename=calendar-${Date.now()}.ics`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename=calendar-${Date.now()}.ics`,
+    );
     res.send(ical);
   }
 
@@ -76,7 +87,10 @@ export class CalendarToolsController {
   @Post('academic-year')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create academic year calendar with terms' })
-  @ApiResponse({ status: 201, description: 'Academic year calendar created with term events' })
+  @ApiResponse({
+    status: 201,
+    description: 'Academic year calendar created with term events',
+  })
   async createAcademicYearCalendar(
     @Body() dto: CreateAcademicYearCalendarDto,
     @CurrentUser() user: { id: string },
@@ -99,7 +113,10 @@ export class CalendarToolsController {
 
   @Post('conflicts/check')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
-  @ApiOperation({ summary: 'Check for scheduling conflicts for given attendees and time range' })
+  @ApiOperation({
+    summary:
+      'Check for scheduling conflicts for given attendees and time range',
+  })
   @ApiResponse({ status: 200, description: 'Conflict check results' })
   async checkConflicts(
     @Body() dto: CheckConflictsDto,

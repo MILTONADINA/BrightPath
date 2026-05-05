@@ -17,7 +17,12 @@ import { EventsService } from './events.service';
 import { Public } from '../auth/public.decorator';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { ApiTags, ApiOperation, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiQuery,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import * as jwt from 'jsonwebtoken';
 
 /**
@@ -69,7 +74,9 @@ export class EventsGateway {
 
     const secret = this.configService.get<string>('SUPABASE_JWT_SECRET');
     if (!secret) {
-      throw new UnauthorizedException('Server misconfigured: missing JWT secret');
+      throw new UnauthorizedException(
+        'Server misconfigured: missing JWT secret',
+      );
     }
 
     let payload: Record<string, unknown>;
@@ -115,7 +122,10 @@ export class EventsGateway {
       map(
         () =>
           ({
-            data: JSON.stringify({ type: 'heartbeat', timestamp: new Date().toISOString() }),
+            data: JSON.stringify({
+              type: 'heartbeat',
+              timestamp: new Date().toISOString(),
+            }),
           }) as MessageEvent,
       ),
     );

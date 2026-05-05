@@ -48,7 +48,9 @@ export class CalendarAcademicService {
       );
     }
 
-    this.logger.log(`Academic year calendar created with ${events.length} events`);
+    this.logger.log(
+      `Academic year calendar created with ${events.length} events`,
+    );
     return events;
   }
 
@@ -89,7 +91,11 @@ export class CalendarAcademicService {
     endDate: Date,
     attendees: string[],
   ): Promise<CalendarEvent[]> {
-    const events = await this.eventsService.getEvents(tenantId, startDate, endDate);
+    const events = await this.eventsService.getEvents(
+      tenantId,
+      startDate,
+      endDate,
+    );
     return events.filter((event) => {
       return event.attendees?.some((attendee) => attendees.includes(attendee));
     });

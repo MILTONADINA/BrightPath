@@ -1,11 +1,10 @@
+import { Controller, Get, UseGuards, Query, Request } from '@nestjs/common';
 import {
-  Controller,
-  Get,
-  UseGuards,
-  Query,
-  Request,
-} from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { TeacherService } from './teacher.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -21,7 +20,9 @@ export class TeacherGradesController {
 
   @Get('cats')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  @ApiOperation({ summary: 'List continuous assessment tests for a class and term' })
+  @ApiOperation({
+    summary: 'List continuous assessment tests for a class and term',
+  })
   @ApiResponse({ status: 200, description: 'List of CATs' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getCATs(
@@ -42,6 +43,10 @@ export class TeacherGradesController {
     @Query('classId') classId: string,
     @Query('subjectId') subjectId: string,
   ) {
-    return this.teacherService.getGradeStatus(classId, subjectId, req.tenantId ?? '');
+    return this.teacherService.getGradeStatus(
+      classId,
+      subjectId,
+      req.tenantId ?? '',
+    );
   }
 }

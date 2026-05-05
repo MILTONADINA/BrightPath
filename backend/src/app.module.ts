@@ -95,7 +95,9 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
         SUPABASE_JWT_SECRET: Joi.string().required(),
         ENCRYPTION_KEY: Joi.string().required(),
         FRONTEND_URL: Joi.string().required(),
-        NODE_ENV: Joi.string().valid('development', 'production', 'test').default('development'),
+        NODE_ENV: Joi.string()
+          .valid('development', 'production', 'test')
+          .default('development'),
         PORT: Joi.number().default(3000),
       }),
       validationOptions: {
@@ -106,9 +108,9 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
     ScheduleModule.forRoot(),
     // Rate limiting — 3 tiers (Batch 1.2)
     ThrottlerModule.forRoot([
-      { name: 'short', ttl: 1000, limit: 5 },     // 5 req/sec burst protection
-      { name: 'medium', ttl: 10000, limit: 30 },   // 30 req/10sec
-      { name: 'long', ttl: 60000, limit: 120 },    // 120 req/min sustained
+      { name: 'short', ttl: 1000, limit: 5 }, // 5 req/sec burst protection
+      { name: 'medium', ttl: 10000, limit: 30 }, // 30 req/10sec
+      { name: 'long', ttl: 60000, limit: 120 }, // 120 req/min sustained
     ]),
     CommonModule,
     SupabaseModule,

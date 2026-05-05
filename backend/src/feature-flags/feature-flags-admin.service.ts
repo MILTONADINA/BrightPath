@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { FeatureFlagsCoreService } from './feature-flags-core.service';
 import { CreateFeatureFlagDto, UpdateFeatureFlagDto } from './dto';
@@ -47,7 +52,8 @@ export class FeatureFlagsAdminService {
 
     const name = dto.name ?? existing.name;
     const description = dto.description ?? existing.description;
-    const defaultEnabled = dto.default_enabled ?? existing.default_enabled ?? existing.is_enabled;
+    const defaultEnabled =
+      dto.default_enabled ?? existing.default_enabled ?? existing.is_enabled;
 
     await this.prisma.$executeRaw`
       UPDATE feature_flags
@@ -66,7 +72,11 @@ export class FeatureFlagsAdminService {
   /**
    * Set a per-tenant feature flag override.
    */
-  async setTenantOverride(tenantId: string, featureKey: string, enabled: boolean) {
+  async setTenantOverride(
+    tenantId: string,
+    featureKey: string,
+    enabled: boolean,
+  ) {
     const flag = await this.core.findFlagByKey(featureKey);
     if (!flag) {
       throw new NotFoundException(`Feature flag '${featureKey}' not found`);

@@ -79,8 +79,7 @@ export class FileResponseDto {
   createdAt!: string;
 
   @ApiPropertyOptional({
-    description:
-      'ISO 8601 timestamp of soft-deletion (null if not deleted)',
+    description: 'ISO 8601 timestamp of soft-deletion (null if not deleted)',
     example: null,
   })
   deletedAt?: string | null;

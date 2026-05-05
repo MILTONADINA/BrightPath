@@ -37,7 +37,8 @@ export class ParentsChildrenService {
       admission_number: l.students?.admission_number,
       class_name: l.students?.student_enrollments?.[0]?.class_sections?.name,
       grade_level:
-        l.students?.student_enrollments?.[0]?.class_sections?.grade_levels?.name,
+        l.students?.student_enrollments?.[0]?.class_sections?.grade_levels
+          ?.name,
     }));
   }
 
@@ -61,7 +62,10 @@ export class ParentsChildrenService {
         students: {
           include: {
             profiles: { select: { full_name: true } },
-            student_enrollments: { where: { status: 'enrolled', tenant_id: tenantId }, take: 1 },
+            student_enrollments: {
+              where: { status: 'enrolled', tenant_id: tenantId },
+              take: 1,
+            },
           },
         },
       },

@@ -17,22 +17,38 @@ const STANDARD_SLOTS = [
 export class TimetableSchedulesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getTeacherSchedule(teacherId: string, tenantId: string, activeTimetableId: string | null) {
+  async getTeacherSchedule(
+    teacherId: string,
+    tenantId: string,
+    activeTimetableId: string | null,
+  ) {
     if (!activeTimetableId) return [];
 
     return this.prisma.timetable_entries.findMany({
-      where: { tenant_id: tenantId, timetable_id: activeTimetableId, teacher_id: teacherId },
+      where: {
+        tenant_id: tenantId,
+        timetable_id: activeTimetableId,
+        teacher_id: teacherId,
+      },
       take: 100,
       include: { class_sections: true, subjects: true },
       orderBy: [{ day_of_week: 'asc' }, { period_number: 'asc' }],
     });
   }
 
-  async getClassSchedule(classSectionId: string, tenantId: string, activeTimetableId: string | null) {
+  async getClassSchedule(
+    classSectionId: string,
+    tenantId: string,
+    activeTimetableId: string | null,
+  ) {
     if (!activeTimetableId) return [];
 
     return this.prisma.timetable_entries.findMany({
-      where: { tenant_id: tenantId, timetable_id: activeTimetableId, class_section_id: classSectionId },
+      where: {
+        tenant_id: tenantId,
+        timetable_id: activeTimetableId,
+        class_section_id: classSectionId,
+      },
       take: 100,
       include: { subjects: true, staff: { include: { profiles: true } } },
       orderBy: [{ day_of_week: 'asc' }, { period_number: 'asc' }],
@@ -58,7 +74,12 @@ export class TimetableSchedulesService {
       tenant_id: tenantId,
       timetable_id: activeTimetableId,
       day_of_week: data.dayOfWeek,
-      OR: [{ start_time: { lte: data.endTime }, end_time: { gte: data.startTime } }],
+      OR: [
+        {
+          start_time: { lte: data.endTime },
+          end_time: { gte: data.startTime },
+        },
+      ],
     };
 
     if (data.periodNumber) {
@@ -68,7 +89,8 @@ export class TimetableSchedulesService {
     }
 
     const resourceConditions: Prisma.timetable_entriesWhereInput[] = [];
-    if (data.classSectionId) resourceConditions.push({ class_section_id: data.classSectionId });
+    if (data.classSectionId)
+      resourceConditions.push({ class_section_id: data.classSectionId });
     if (data.teacherId) resourceConditions.push({ teacher_id: data.teacherId });
     if (resourceConditions.length > 0) {
       where.AND = [{ OR: resourceConditions }];
@@ -85,13 +107,19 @@ export class TimetableSchedulesService {
     activeTimetableId: string | null,
     filters: { classId?: string; teacherId?: string; dayOfWeek: string },
   ) {
-    const allSlots = STANDARD_SLOTS.map((s) => ({ start: s.start, end: s.end, name: s.name }));
+    const allSlots = STANDARD_SLOTS.map((s) => ({
+      start: s.start,
+      end: s.end,
+      name: s.name,
+    }));
 
     if (!activeTimetableId) return allSlots;
 
     const bookedConditions: Prisma.timetable_entriesWhereInput[] = [];
-    if (filters.classId) bookedConditions.push({ class_section_id: filters.classId });
-    if (filters.teacherId) bookedConditions.push({ teacher_id: filters.teacherId });
+    if (filters.classId)
+      bookedConditions.push({ class_section_id: filters.classId });
+    if (filters.teacherId)
+      bookedConditions.push({ teacher_id: filters.teacherId });
 
     if (bookedConditions.length === 0) return allSlots;
 
@@ -107,14 +135,19 @@ export class TimetableSchedulesService {
     });
 
     const bookedPeriods = new Set(bookedEntries.map((e) => e.period_number));
-    return STANDARD_SLOTS
-      .filter((slot) => !bookedPeriods.has(slot.periodNumber))
-      .map((s) => ({ start: s.start, end: s.end, name: s.name }));
+    return STANDARD_SLOTS.filter(
+      (slot) => !bookedPeriods.has(slot.periodNumber),
+    ).map((s) => ({ start: s.start, end: s.end, name: s.name }));
   }
 
   async assignTeacher(
     tenantId: string,
-    data: { userId: string; subjectId: string; classId: string; timetableId?: string },
+    data: {
+      userId: string;
+      subjectId: string;
+      classId: string;
+      timetableId?: string;
+    },
     activeTimetableId: string | null,
   ) {
     const staff = await this.prisma.staff.findFirst({

@@ -26,7 +26,10 @@ jest.mock('pg', () => ({
 const mockPrismaPgCtor = jest.fn();
 jest.mock('@prisma/adapter-pg', () => ({
   PrismaPg: class {
-    constructor(public readonly pool: unknown, public readonly opts: unknown) {
+    constructor(
+      public readonly pool: unknown,
+      public readonly opts: unknown,
+    ) {
       mockPrismaPgCtor(pool, opts);
     }
   },
@@ -49,10 +52,9 @@ describe('PrismaService', () => {
     expect(mockPoolCtor).toHaveBeenCalledWith({
       connectionString: 'postgres://test:test@localhost:5432/test',
     });
-    expect(mockPrismaPgCtor).toHaveBeenCalledWith(
-      expect.any(Object),
-      { schema: 'public' },
-    );
+    expect(mockPrismaPgCtor).toHaveBeenCalledWith(expect.any(Object), {
+      schema: 'public',
+    });
   });
 
   it('falls back to an empty connection string when DATABASE_URL is unset', () => {

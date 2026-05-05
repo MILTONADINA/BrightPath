@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { ClassesGradeLevelsService } from './classes-grade-levels.service';
@@ -35,7 +40,12 @@ export class ClassesService {
 
   async findAll(
     userId: string,
-    query?: { academicYearId?: string; teacherId?: string; page?: number; limit?: number },
+    query?: {
+      academicYearId?: string;
+      teacherId?: string;
+      page?: number;
+      limit?: number;
+    },
   ) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
@@ -46,7 +56,10 @@ export class ClassesService {
     const page = query?.page ?? 1;
     const limit = query?.limit ?? 25;
     const { academicYearId, teacherId } = query || {};
-    const where: Prisma.classesWhereInput = { tenant_id: user.tenant_id, is_active: true };
+    const where: Prisma.classesWhereInput = {
+      tenant_id: user.tenant_id,
+      is_active: true,
+    };
     if (academicYearId) where.academic_year_id = academicYearId;
     if (teacherId) where.class_teacher_id = teacherId;
 
@@ -60,7 +73,10 @@ export class ClassesService {
       this.prisma.classes.count({ where }),
     ]);
 
-    return { data, meta: { total, page, limit, hasMore: page * limit < total } };
+    return {
+      data,
+      meta: { total, page, limit, hasMore: page * limit < total },
+    };
   }
 
   async getTimetable(classId: string, tenantId: string) {
@@ -79,16 +95,27 @@ export class ClassesService {
     });
   }
 
-  async update(id: string, tenantId: string, data: Prisma.classesUncheckedUpdateInput) {
-    const existing = await this.prisma.classes.findFirst({ where: { id, tenant_id: tenantId } });
+  async update(
+    id: string,
+    tenantId: string,
+    data: Prisma.classesUncheckedUpdateInput,
+  ) {
+    const existing = await this.prisma.classes.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
     if (!existing) throw new NotFoundException('Class not found');
     return this.prisma.classes.update({ where: { id }, data });
   }
 
   async remove(id: string, tenantId: string) {
-    const existing = await this.prisma.classes.findFirst({ where: { id, tenant_id: tenantId } });
+    const existing = await this.prisma.classes.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
     if (!existing) throw new NotFoundException('Class not found');
-    return this.prisma.classes.update({ where: { id }, data: { is_active: false } });
+    return this.prisma.classes.update({
+      where: { id },
+      data: { is_active: false },
+    });
   }
 
   async getStudentCount(classId: string, tenantId: string) {
@@ -113,11 +140,18 @@ export class ClassesService {
     return this.gradeLevelsService.findAllGradeLevels(userId);
   }
 
-  createGradeLevel(userId: string, data: Prisma.grade_levelsUncheckedCreateInput) {
+  createGradeLevel(
+    userId: string,
+    data: Prisma.grade_levelsUncheckedCreateInput,
+  ) {
     return this.gradeLevelsService.createGradeLevel(userId, data);
   }
 
-  updateGradeLevel(id: string, tenantId: string, data: Prisma.grade_levelsUncheckedUpdateInput) {
+  updateGradeLevel(
+    id: string,
+    tenantId: string,
+    data: Prisma.grade_levelsUncheckedUpdateInput,
+  ) {
     return this.gradeLevelsService.updateGradeLevel(id, tenantId, data);
   }
 

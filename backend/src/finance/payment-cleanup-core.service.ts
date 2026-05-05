@@ -69,12 +69,18 @@ export class PaymentCleanupCoreService {
         needsReviewPayments.map((payment) => {
           const metadata = (payment.metadata as Record<string, unknown>) || {};
           const retryCount = (metadata.cleanup_retries as number) || 0;
-          this.logger.warn(`Payment ${payment.id} → NEEDS_REVIEW after ${retryCount} retries`);
+          this.logger.warn(
+            `Payment ${payment.id} → NEEDS_REVIEW after ${retryCount} retries`,
+          );
           return this.prisma.payments.update({
             where: { id: payment.id },
             data: {
               status: 'needs_review',
-              metadata: { ...metadata, cleanup_retries: retryCount, resolved_at: new Date().toISOString() },
+              metadata: {
+                ...metadata,
+                cleanup_retries: retryCount,
+                resolved_at: new Date().toISOString(),
+              },
             },
           });
         }),
@@ -83,9 +89,21 @@ export class PaymentCleanupCoreService {
 
     // Query providers sequentially (external HTTP calls are inherently sequential)
     // Then collect results for batched DB updates
-    const completedPayments: { payment: typeof stalePayments[0]; metadata: Record<string, unknown>; retryCount: number }[] = [];
-    const failedPayments: { payment: typeof stalePayments[0]; metadata: Record<string, unknown>; retryCount: number }[] = [];
-    const stillPendingPayments: { payment: typeof stalePayments[0]; metadata: Record<string, unknown>; retryCount: number }[] = [];
+    const completedPayments: {
+      payment: (typeof stalePayments)[0];
+      metadata: Record<string, unknown>;
+      retryCount: number;
+    }[] = [];
+    const failedPayments: {
+      payment: (typeof stalePayments)[0];
+      metadata: Record<string, unknown>;
+      retryCount: number;
+    }[] = [];
+    const stillPendingPayments: {
+      payment: (typeof stalePayments)[0];
+      metadata: Record<string, unknown>;
+      retryCount: number;
+    }[] = [];
 
     for (const payment of toQuery) {
       try {
@@ -114,7 +132,11 @@ export class PaymentCleanupCoreService {
     // before incrementing invoice balances — prevents double-crediting if
     // a provider callback already processed the payment between our query
     // and this write.
-    if (completedPayments.length > 0 || failedPayments.length > 0 || stillPendingPayments.length > 0) {
+    if (
+      completedPayments.length > 0 ||
+      failedPayments.length > 0 ||
+      stillPendingPayments.length > 0
+    ) {
       await this.prisma.$transaction(async (tx) => {
         for (const { payment, metadata } of completedPayments) {
           // Idempotency guard: only transition payments still in 'pending' status.
@@ -122,7 +144,11 @@ export class PaymentCleanupCoreService {
             where: { id: payment.id, status: 'pending' },
             data: {
               status: 'completed',
-              metadata: { ...metadata, resolved_by: 'cleanup_job', resolved_at: new Date().toISOString() } as unknown as Prisma.InputJsonValue,
+              metadata: {
+                ...metadata,
+                resolved_by: 'cleanup_job',
+                resolved_at: new Date().toISOString(),
+              } as unknown as Prisma.InputJsonValue,
             },
           });
 
@@ -133,9 +159,13 @@ export class PaymentCleanupCoreService {
               where: { id: payment.invoice_id },
               data: { amount_paid: { increment: Number(payment.amount) } },
             });
-            this.logger.log(`Payment ${payment.id} → COMPLETED (confirmed by provider)`);
+            this.logger.log(
+              `Payment ${payment.id} → COMPLETED (confirmed by provider)`,
+            );
           } else if (result.count === 0) {
-            this.logger.warn(`Payment ${payment.id} — skipped, no longer pending (already processed)`);
+            this.logger.warn(
+              `Payment ${payment.id} — skipped, no longer pending (already processed)`,
+            );
           }
         }
 
@@ -144,10 +174,17 @@ export class PaymentCleanupCoreService {
             where: { id: payment.id, status: 'pending' },
             data: {
               status: 'failed',
-              metadata: { ...metadata, cleanup_retries: retryCount + 1, failed_reason: 'Provider confirmed failure', resolved_at: new Date().toISOString() } as unknown as Prisma.InputJsonValue,
+              metadata: {
+                ...metadata,
+                cleanup_retries: retryCount + 1,
+                failed_reason: 'Provider confirmed failure',
+                resolved_at: new Date().toISOString(),
+              } as unknown as Prisma.InputJsonValue,
             },
           });
-          this.logger.log(`Payment ${payment.id} → FAILED (confirmed by provider)`);
+          this.logger.log(
+            `Payment ${payment.id} → FAILED (confirmed by provider)`,
+          );
         }
 
         for (const { payment, metadata, retryCount } of stillPendingPayments) {
@@ -157,7 +194,9 @@ export class PaymentCleanupCoreService {
               metadata: { ...metadata, cleanup_retries: retryCount + 1 },
             },
           });
-          this.logger.log(`Payment ${payment.id} — still pending, retry ${retryCount + 1}/5`);
+          this.logger.log(
+            `Payment ${payment.id} — still pending, retry ${retryCount + 1}/5`,
+          );
         }
       });
 
@@ -174,7 +213,12 @@ export class PaymentCleanupCoreService {
   }
 
   async logResolution(
-    payment: { id: string; tenant_id: string; payment_reference: string | null; payment_method: string | null },
+    payment: {
+      id: string;
+      tenant_id: string;
+      payment_reference: string | null;
+      payment_method: string | null;
+    },
     newStatus: string,
     retryCount: number,
   ) {

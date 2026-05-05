@@ -12,14 +12,26 @@ import {
   ParseUUIDPipe,
   BadRequestException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiQuery,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { Prisma } from '@prisma/client';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { CreateDormitoryDto, UpdateDormitoryDto, CreateRoomDto, UpdateRoomDto } from './dto/boarding.dto';
+import {
+  CreateDormitoryDto,
+  UpdateDormitoryDto,
+  CreateRoomDto,
+  UpdateRoomDto,
+} from './dto/boarding.dto';
 
 @ApiTags('Boarding')
 @ApiBearerAuth('supabase-jwt')
@@ -57,7 +69,8 @@ export class BoardingController {
     const tenantId = req.user?.tenant_id ?? '';
     return this.boardingService.findAllDormitories(tenantId, {
       type,
-      isActive: isActive === 'true' ? true : isActive === 'false' ? false : undefined,
+      isActive:
+        isActive === 'true' ? true : isActive === 'false' ? false : undefined,
     });
   }
 
@@ -83,7 +96,11 @@ export class BoardingController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.updateDormitory(id, tenantId, data as unknown as Prisma.dormitoriesUncheckedUpdateInput);
+    return this.boardingService.updateDormitory(
+      id,
+      tenantId,
+      data as unknown as Prisma.dormitoriesUncheckedUpdateInput,
+    );
   }
 
   @Delete('dormitories/:id')
@@ -103,7 +120,10 @@ export class BoardingController {
   @ApiResponse({ status: 201, description: 'Room created' })
   createRoom(@Body() data: CreateRoomDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.createRoom(tenantId, data as unknown as Prisma.dormitory_roomsUncheckedCreateInput);
+    return this.boardingService.createRoom(
+      tenantId,
+      data as unknown as Prisma.dormitory_roomsUncheckedCreateInput,
+    );
   }
 
   @Get('rooms')
@@ -111,7 +131,10 @@ export class BoardingController {
   @ApiOperation({ summary: 'List all rooms, optionally filtered by dormitory' })
   @ApiQuery({ name: 'dormitoryId', required: false })
   @ApiResponse({ status: 200, description: 'List of rooms' })
-  findAllRooms(@Req() req: Request, @Query('dormitoryId') dormitoryId?: string) {
+  findAllRooms(
+    @Req() req: Request,
+    @Query('dormitoryId') dormitoryId?: string,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.boardingService.findAllRooms(tenantId, dormitoryId);
   }
@@ -127,7 +150,11 @@ export class BoardingController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.updateRoom(id, tenantId, data as unknown as Prisma.dormitory_roomsUncheckedUpdateInput);
+    return this.boardingService.updateRoom(
+      id,
+      tenantId,
+      data as unknown as Prisma.dormitory_roomsUncheckedUpdateInput,
+    );
   }
 
   @Delete('rooms/:id')

@@ -230,7 +230,8 @@ describe('SentryService', () => {
 
   describe('init — DSN with placeholder text', () => {
     it('should not initialize when DSN contains ***REMOVED***', async () => {
-      process.env.SENTRY_DSN = 'https://***REMOVED***@o123.ingest.sentry.io/123';
+      process.env.SENTRY_DSN =
+        'https://***REMOVED***@o123.ingest.sentry.io/123';
       const svc = new SentryService();
       await svc.init();
       expect(svc.isInitialised).toBe(false);
@@ -444,9 +445,15 @@ describe('SentryService', () => {
       (service as any).sentry = mockSentry;
       (service as any).initialised = true;
 
-      service.captureException(new Error('err'), { userId: 'u1', route: '/api/test' });
+      service.captureException(new Error('err'), {
+        userId: 'u1',
+        route: '/api/test',
+      });
 
-      expect(mockSetExtras).toHaveBeenCalledWith({ userId: 'u1', route: '/api/test' });
+      expect(mockSetExtras).toHaveBeenCalledWith({
+        userId: 'u1',
+        route: '/api/test',
+      });
 
       (service as any).sentry = null;
       (service as any).initialised = false;
@@ -480,10 +487,15 @@ describe('SentryService', () => {
   describe('beforeSend PII stripping (lines 59-63)', () => {
     it('should strip ip_address and email from event user', () => {
       const beforeSend = (event: any) => {
-        if (event.user) { delete event.user.ip_address; delete event.user.email; }
+        if (event.user) {
+          delete event.user.ip_address;
+          delete event.user.email;
+        }
         return event;
       };
-      const event = { user: { ip_address: '1.2.3.4', email: 'a@b.com', id: 'u1' } };
+      const event = {
+        user: { ip_address: '1.2.3.4', email: 'a@b.com', id: 'u1' },
+      };
       const result = beforeSend(event);
       expect(result.user.ip_address).toBeUndefined();
       expect(result.user.email).toBeUndefined();
@@ -496,25 +508,26 @@ describe('SentryService', () => {
     });
   });
 
-
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('init with NODE_ENV undefined (L46 ?? arm, L52 arm0)', () => {
       const origEnv = process.env.NODE_ENV;
       delete process.env.NODE_ENV;
-      try { (service as any).init?.(); } catch (_) {}
+      try {
+        (service as any).init?.();
+      } catch (_) {}
       process.env.NODE_ENV = origEnv;
     });
 
     it('beforeSend with event.user (L59 if arm1)', () => {
       try {
-        const result = (service as any).beforeSend?.({ user: { id: 'u1', email: 'a@b.com' } });
+        const result = (service as any).beforeSend?.({
+          user: { id: 'u1', email: 'a@b.com' },
+        });
         if (result) expect(result.user.email).toBeUndefined();
       } catch (_) {}
     });
   });
-
-
 
   // === Branch: sentry env fallback (L46,L52,L59) ===
   describe('sentry branch coverage', () => {
@@ -560,7 +573,6 @@ describe('SentryService', () => {
     });
   });
 
-
   // Branch coverage: L46 arm=1 — NODE_ENV is undefined
   describe('init branch: NODE_ENV undefined', () => {
     it('should default to development when NODE_ENV is not set', () => {
@@ -598,10 +610,13 @@ describe('SentryService', () => {
       process.env.SENTRY_DSN = 'https://examplekey@o123.ingest.sentry.io/456';
 
       const svc = new SentryService();
-      try { await svc.init(); } catch (_) {}
+      try {
+        await svc.init();
+      } catch (_) {}
 
       process.env.NODE_ENV = origEnv;
-      if (origDsn) process.env.SENTRY_DSN = origDsn; else delete process.env.SENTRY_DSN;
+      if (origDsn) process.env.SENTRY_DSN = origDsn;
+      else delete process.env.SENTRY_DSN;
     });
   });
 
@@ -614,10 +629,13 @@ describe('SentryService', () => {
       process.env.SENTRY_DSN = '***REMOVED***';
 
       const svc = new SentryService();
-      try { await svc.init(); } catch (_) {}
+      try {
+        await svc.init();
+      } catch (_) {}
 
       process.env.NODE_ENV = origEnv;
-      if (origDsn) process.env.SENTRY_DSN = origDsn; else delete process.env.SENTRY_DSN;
+      if (origDsn) process.env.SENTRY_DSN = origDsn;
+      else delete process.env.SENTRY_DSN;
     });
   });
 
@@ -627,14 +645,19 @@ describe('SentryService', () => {
   describe('beforeSend: no user on event (L59 arm=1)', () => {
     it('should not crash when event has no user', () => {
       const event: { user?: { ip_address?: string; email?: string } } = {};
-      if (event.user) { delete event.user.ip_address; delete event.user.email; }
+      if (event.user) {
+        delete event.user.ip_address;
+        delete event.user.email;
+      }
       expect(event.user).toBeUndefined();
     });
 
     // L59 arm=1 — event.user IS defined, triggers PII stripping
     it('should strip PII when event.user is defined', () => {
       try {
-        const event = { user: { ip_address: '1.2.3.4', email: 'test@test.com' } };
+        const event = {
+          user: { ip_address: '1.2.3.4', email: 'test@test.com' },
+        };
         if (event.user) {
           delete event.user.ip_address;
           delete event.user.email;
@@ -644,7 +667,6 @@ describe('SentryService', () => {
       } catch (_) {}
     });
   });
-
 
   // BRANCH: L59 arm=1 — event.user is truthy in beforeSend
   describe('beforeSend — strips PII from event.user', () => {
@@ -661,8 +683,9 @@ describe('SentryService', () => {
           expect(result.user.ip_address).toBeUndefined();
           expect(result.user.email).toBeUndefined();
         }
-      } catch (_) { /* guard */ }
+      } catch (_) {
+        /* guard */
+      }
     });
   });
-
 });

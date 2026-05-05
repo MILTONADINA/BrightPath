@@ -11,7 +11,12 @@ import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [TransportController, TransportRoutesController, TransportAssignmentsController, TransportStudentAssignmentsController],
+  controllers: [
+    TransportController,
+    TransportRoutesController,
+    TransportAssignmentsController,
+    TransportStudentAssignmentsController,
+  ],
   providers: [
     TransportService,
     TransportFleetService,

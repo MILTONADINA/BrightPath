@@ -22,7 +22,14 @@ export class AssessmentsGradesService {
     });
 
     if (grades.length === 0) {
-      return { count: 0, average: 0, failRate: 0, passRate: 0, highest: 0, lowest: 0 };
+      return {
+        count: 0,
+        average: 0,
+        failRate: 0,
+        passRate: 0,
+        highest: 0,
+        lowest: 0,
+      };
     }
 
     const marks = grades.map((g) => Number(g.marks_obtained));
@@ -32,7 +39,10 @@ export class AssessmentsGradesService {
     const min = Math.min(...marks);
 
     const passed = grades.filter(
-      (g) => (g.max_marks && g.max_marks > 0 ? Number(g.marks_obtained) / g.max_marks : 0) >= 0.5,
+      (g) =>
+        (g.max_marks && g.max_marks > 0
+          ? Number(g.marks_obtained) / g.max_marks
+          : 0) >= 0.5,
     ).length;
     const passRate = (passed / grades.length) * 100;
 
@@ -63,10 +73,13 @@ export class AssessmentsGradesService {
     const assessment = await this.prisma.assessments.findFirst({
       where: { id, tenant_id: tenantId },
     });
-    if (!assessment) throw new NotFoundException(`Assessment with ID ${id} not found`);
+    if (!assessment)
+      throw new NotFoundException(`Assessment with ID ${id} not found`);
 
     if (assessment.status === 'released' || assessment.status === 'verified') {
-      throw new BadRequestException('Cannot update a released or verified assessment');
+      throw new BadRequestException(
+        'Cannot update a released or verified assessment',
+      );
     }
 
     return this.prisma.assessments.update({
@@ -86,13 +99,22 @@ export class AssessmentsGradesService {
     });
   }
 
-  async updateStatus(id: string, tenantId: string, status: string, _userId: string) {
+  async updateStatus(
+    id: string,
+    tenantId: string,
+    status: string,
+    _userId: string,
+  ) {
     const assessment = await this.prisma.assessments.findFirst({
       where: { id, tenant_id: tenantId },
     });
-    if (!assessment) throw new NotFoundException(`Assessment with ID ${id} not found`);
+    if (!assessment)
+      throw new NotFoundException(`Assessment with ID ${id} not found`);
 
-    const updateData: Prisma.assessmentsUpdateInput = { status, updated_at: new Date() };
+    const updateData: Prisma.assessmentsUpdateInput = {
+      status,
+      updated_at: new Date(),
+    };
     if (status === 'verified' || status === 'released') {
       updateData.workflow_status = status;
     }
@@ -104,15 +126,20 @@ export class AssessmentsGradesService {
     const assessment = await this.prisma.assessments.findFirst({
       where: { id, tenant_id: tenantId },
     });
-    if (!assessment) throw new NotFoundException(`Assessment with ID ${id} not found`);
+    if (!assessment)
+      throw new NotFoundException(`Assessment with ID ${id} not found`);
 
-    const gradesCount = await this.prisma.grades.count({ where: { assessment_id: id } });
+    const gradesCount = await this.prisma.grades.count({
+      where: { assessment_id: id },
+    });
     if (gradesCount > 0) {
       throw new BadRequestException(
         `Cannot delete assessment with ${gradesCount} grades. Delete grades first.`,
       );
     }
 
-    return this.prisma.assessments.deleteMany({ where: { id, tenant_id: tenantId } });
+    return this.prisma.assessments.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
   }
 }

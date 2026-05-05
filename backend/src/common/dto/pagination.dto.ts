@@ -1,5 +1,12 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsInt, Min, Max, IsString, Matches } from 'class-validator';
+import {
+  IsOptional,
+  IsInt,
+  Min,
+  Max,
+  IsString,
+  Matches,
+} from 'class-validator';
 import { Transform } from 'class-transformer';
 
 /**
@@ -27,7 +34,8 @@ export class PaginationQueryDto {
   limit?: number = 25;
 
   @ApiPropertyOptional({
-    description: 'Cursor for forward pagination (opaque string from previous response)',
+    description:
+      'Cursor for forward pagination (opaque string from previous response)',
   })
   @IsOptional()
   @IsString()
@@ -41,7 +49,8 @@ export class PaginationQueryDto {
   before?: string;
 
   @ApiPropertyOptional({
-    description: 'Page number (1-based) — use for offset pagination on admin screens',
+    description:
+      'Page number (1-based) — use for offset pagination on admin screens',
     minimum: 1,
   })
   @IsOptional()

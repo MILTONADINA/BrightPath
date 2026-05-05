@@ -34,7 +34,13 @@ export class HealthAdminController {
   @UseGuards(SupabaseGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   async checkRlsPolicies() {
-    const tables = ['profiles', 'students', 'invoices', 'payments', 'grades'] as const;
+    const tables = [
+      'profiles',
+      'students',
+      'invoices',
+      'payments',
+      'grades',
+    ] as const;
     let passed = 0;
     let failed = 0;
 
@@ -108,19 +114,22 @@ export class HealthAdminController {
       const start = Date.now();
       if (query.table === 'profiles') {
         if (tenantId) {
-          await this.prisma.$queryRaw`SELECT id FROM profiles WHERE tenant_id = ${tenantId} LIMIT 50`;
+          await this.prisma
+            .$queryRaw`SELECT id FROM profiles WHERE tenant_id = ${tenantId} LIMIT 50`;
         } else {
           await this.prisma.$queryRaw`SELECT id FROM profiles LIMIT 50`;
         }
       } else if (query.table === 'students') {
         if (tenantId) {
-          await this.prisma.$queryRaw`SELECT id FROM students WHERE tenant_id = ${tenantId} LIMIT 50`;
+          await this.prisma
+            .$queryRaw`SELECT id FROM students WHERE tenant_id = ${tenantId} LIMIT 50`;
         } else {
           await this.prisma.$queryRaw`SELECT id FROM students LIMIT 50`;
         }
       } else if (query.table === 'invoices') {
         if (tenantId) {
-          await this.prisma.$queryRaw`SELECT id FROM invoices WHERE tenant_id = ${tenantId} LIMIT 50`;
+          await this.prisma
+            .$queryRaw`SELECT id FROM invoices WHERE tenant_id = ${tenantId} LIMIT 50`;
         } else {
           await this.prisma.$queryRaw`SELECT id FROM invoices LIMIT 50`;
         }

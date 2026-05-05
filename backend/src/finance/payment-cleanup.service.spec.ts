@@ -105,16 +105,18 @@ describe('PaymentCleanupService', () => {
       });
       global.fetch = mockFetch;
 
-      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) => {
-        const configs: Record<string, string> = {
-          MPESA_CONSUMER_KEY: 'test-key',
-          MPESA_CONSUMER_SECRET: 'test-secret',
-          MPESA_ENVIRONMENT: 'sandbox',
-          MPESA_SHORTCODE: '174379',
-          MPESA_PASSKEY: 'testpasskey',
-        };
-        return configs[key] || defaultVal || null;
-      });
+      mockConfigService.get.mockImplementation(
+        (key: string, defaultVal?: string) => {
+          const configs: Record<string, string> = {
+            MPESA_CONSUMER_KEY: 'test-key',
+            MPESA_CONSUMER_SECRET: 'test-secret',
+            MPESA_ENVIRONMENT: 'sandbox',
+            MPESA_SHORTCODE: '174379',
+            MPESA_PASSKEY: 'testpasskey',
+          };
+          return configs[key] || defaultVal || null;
+        },
+      );
 
       // Mock the transaction
       const mockTx = {
@@ -171,16 +173,18 @@ describe('PaymentCleanupService', () => {
       });
       global.fetch = mockFetch;
 
-      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) => {
-        const configs: Record<string, string> = {
-          MPESA_CONSUMER_KEY: 'key',
-          MPESA_CONSUMER_SECRET: 'secret',
-          MPESA_ENVIRONMENT: 'sandbox',
-          MPESA_SHORTCODE: '174379',
-          MPESA_PASSKEY: 'passkey',
-        };
-        return configs[key] || defaultVal || null;
-      });
+      mockConfigService.get.mockImplementation(
+        (key: string, defaultVal?: string) => {
+          const configs: Record<string, string> = {
+            MPESA_CONSUMER_KEY: 'key',
+            MPESA_CONSUMER_SECRET: 'secret',
+            MPESA_ENVIRONMENT: 'sandbox',
+            MPESA_SHORTCODE: '174379',
+            MPESA_PASSKEY: 'passkey',
+          };
+          return configs[key] || defaultVal || null;
+        },
+      );
 
       const mockTx = {
         payments: {
@@ -226,16 +230,18 @@ describe('PaymentCleanupService', () => {
       });
       global.fetch = mockFetch;
 
-      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) => {
-        const configs: Record<string, string> = {
-          MPESA_CONSUMER_KEY: 'key',
-          MPESA_CONSUMER_SECRET: 'secret',
-          MPESA_ENVIRONMENT: 'sandbox',
-          MPESA_SHORTCODE: '174379',
-          MPESA_PASSKEY: 'passkey',
-        };
-        return configs[key] || defaultVal || null;
-      });
+      mockConfigService.get.mockImplementation(
+        (key: string, defaultVal?: string) => {
+          const configs: Record<string, string> = {
+            MPESA_CONSUMER_KEY: 'key',
+            MPESA_CONSUMER_SECRET: 'secret',
+            MPESA_ENVIRONMENT: 'sandbox',
+            MPESA_SHORTCODE: '174379',
+            MPESA_PASSKEY: 'passkey',
+          };
+          return configs[key] || defaultVal || null;
+        },
+      );
 
       const mockTx = {
         payments: {
@@ -273,17 +279,21 @@ describe('PaymentCleanupService', () => {
       ]);
 
       global.fetch = jest.fn().mockRejectedValue(new Error('Network error'));
-      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) => {
-        const configs: Record<string, string> = {
-          MPESA_CONSUMER_KEY: 'key',
-          MPESA_CONSUMER_SECRET: 'secret',
-          MPESA_ENVIRONMENT: 'sandbox',
-        };
-        return configs[key] || defaultVal || null;
-      });
+      mockConfigService.get.mockImplementation(
+        (key: string, defaultVal?: string) => {
+          const configs: Record<string, string> = {
+            MPESA_CONSUMER_KEY: 'key',
+            MPESA_CONSUMER_SECRET: 'secret',
+            MPESA_ENVIRONMENT: 'sandbox',
+          };
+          return configs[key] || defaultVal || null;
+        },
+      );
 
       // No transaction should be needed since nothing to update
-      await expect(service.handleStalePendingPayments()).resolves.toBeUndefined();
+      await expect(
+        service.handleStalePendingPayments(),
+      ).resolves.toBeUndefined();
     });
 
     it('should skip completed payment when already processed (count=0)', async () => {
@@ -309,16 +319,18 @@ describe('PaymentCleanupService', () => {
       });
       global.fetch = mockFetch;
 
-      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) => {
-        const configs: Record<string, string> = {
-          MPESA_CONSUMER_KEY: 'key',
-          MPESA_CONSUMER_SECRET: 'secret',
-          MPESA_ENVIRONMENT: 'sandbox',
-          MPESA_SHORTCODE: '174379',
-          MPESA_PASSKEY: 'passkey',
-        };
-        return configs[key] || defaultVal || null;
-      });
+      mockConfigService.get.mockImplementation(
+        (key: string, defaultVal?: string) => {
+          const configs: Record<string, string> = {
+            MPESA_CONSUMER_KEY: 'key',
+            MPESA_CONSUMER_SECRET: 'secret',
+            MPESA_ENVIRONMENT: 'sandbox',
+            MPESA_SHORTCODE: '174379',
+            MPESA_PASSKEY: 'passkey',
+          };
+          return configs[key] || defaultVal || null;
+        },
+      );
 
       const mockTx = {
         payments: {
@@ -360,18 +372,23 @@ describe('PaymentCleanupService', () => {
       });
       global.fetch = mockFetch;
 
-      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) => {
-        const configs: Record<string, string> = {
-          MPESA_CONSUMER_KEY: 'key',
-          MPESA_CONSUMER_SECRET: 'secret',
-          MPESA_ENVIRONMENT: 'sandbox',
-          MPESA_SHORTCODE: '174379',
-          MPESA_PASSKEY: 'passkey',
-        };
-        return configs[key] || defaultVal || null;
-      });
+      mockConfigService.get.mockImplementation(
+        (key: string, defaultVal?: string) => {
+          const configs: Record<string, string> = {
+            MPESA_CONSUMER_KEY: 'key',
+            MPESA_CONSUMER_SECRET: 'secret',
+            MPESA_ENVIRONMENT: 'sandbox',
+            MPESA_SHORTCODE: '174379',
+            MPESA_PASSKEY: 'passkey',
+          };
+          return configs[key] || defaultVal || null;
+        },
+      );
 
-      const result = await service.queryProviderStatus('m-pesa', 'checkout-123');
+      const result = await service.queryProviderStatus(
+        'm-pesa',
+        'checkout-123',
+      );
       expect(result).toBe('completed');
     });
 
@@ -400,16 +417,18 @@ describe('PaymentCleanupService', () => {
       });
       global.fetch = mockFetch;
 
-      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) => {
-        const configs: Record<string, string> = {
-          MPESA_CONSUMER_KEY: 'key',
-          MPESA_CONSUMER_SECRET: 'secret',
-          MPESA_ENVIRONMENT: 'production',
-          MPESA_SHORTCODE: '600000',
-          MPESA_PASSKEY: 'passkey',
-        };
-        return configs[key] || defaultVal || null;
-      });
+      mockConfigService.get.mockImplementation(
+        (key: string, defaultVal?: string) => {
+          const configs: Record<string, string> = {
+            MPESA_CONSUMER_KEY: 'key',
+            MPESA_CONSUMER_SECRET: 'secret',
+            MPESA_ENVIRONMENT: 'production',
+            MPESA_SHORTCODE: '600000',
+            MPESA_PASSKEY: 'passkey',
+          };
+          return configs[key] || defaultVal || null;
+        },
+      );
 
       const result = await service.queryMpesaStatus('checkout-abc');
 
@@ -431,16 +450,18 @@ describe('PaymentCleanupService', () => {
       });
       global.fetch = mockFetch;
 
-      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) => {
-        const configs: Record<string, string> = {
-          MPESA_CONSUMER_KEY: 'key',
-          MPESA_CONSUMER_SECRET: 'secret',
-          MPESA_ENVIRONMENT: 'sandbox',
-          MPESA_SHORTCODE: '174379',
-          MPESA_PASSKEY: 'passkey',
-        };
-        return configs[key] || defaultVal || null;
-      });
+      mockConfigService.get.mockImplementation(
+        (key: string, defaultVal?: string) => {
+          const configs: Record<string, string> = {
+            MPESA_CONSUMER_KEY: 'key',
+            MPESA_CONSUMER_SECRET: 'secret',
+            MPESA_ENVIRONMENT: 'sandbox',
+            MPESA_SHORTCODE: '174379',
+            MPESA_PASSKEY: 'passkey',
+          };
+          return configs[key] || defaultVal || null;
+        },
+      );
 
       const result = await service.queryMpesaStatus('checkout-xyz');
       expect(result).toBe('failed');
@@ -461,18 +482,21 @@ describe('PaymentCleanupService', () => {
         json: () => Promise.resolve({ access_token: 'token' }),
       });
       mockFetch.mockResolvedValueOnce({
-        json: () => Promise.resolve({ data: { transaction: { status: 'TS' } } }),
+        json: () =>
+          Promise.resolve({ data: { transaction: { status: 'TS' } } }),
       });
       global.fetch = mockFetch;
 
-      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) => {
-        const configs: Record<string, string> = {
-          AIRTEL_CLIENT_ID: 'client-id',
-          AIRTEL_CLIENT_SECRET: 'client-secret',
-          AIRTEL_ENVIRONMENT: 'sandbox',
-        };
-        return configs[key] || defaultVal || null;
-      });
+      mockConfigService.get.mockImplementation(
+        (key: string, defaultVal?: string) => {
+          const configs: Record<string, string> = {
+            AIRTEL_CLIENT_ID: 'client-id',
+            AIRTEL_CLIENT_SECRET: 'client-secret',
+            AIRTEL_ENVIRONMENT: 'sandbox',
+          };
+          return configs[key] || defaultVal || null;
+        },
+      );
 
       const result = await service.queryAirtelStatus('txn-123');
       expect(result).toBe('completed');
@@ -484,18 +508,21 @@ describe('PaymentCleanupService', () => {
         json: () => Promise.resolve({ access_token: 'token' }),
       });
       mockFetch.mockResolvedValueOnce({
-        json: () => Promise.resolve({ data: { transaction: { status: 'TF' } } }),
+        json: () =>
+          Promise.resolve({ data: { transaction: { status: 'TF' } } }),
       });
       global.fetch = mockFetch;
 
-      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) => {
-        const configs: Record<string, string> = {
-          AIRTEL_CLIENT_ID: 'client-id',
-          AIRTEL_CLIENT_SECRET: 'client-secret',
-          AIRTEL_ENVIRONMENT: 'production',
-        };
-        return configs[key] || defaultVal || null;
-      });
+      mockConfigService.get.mockImplementation(
+        (key: string, defaultVal?: string) => {
+          const configs: Record<string, string> = {
+            AIRTEL_CLIENT_ID: 'client-id',
+            AIRTEL_CLIENT_SECRET: 'client-secret',
+            AIRTEL_ENVIRONMENT: 'production',
+          };
+          return configs[key] || defaultVal || null;
+        },
+      );
 
       const result = await service.queryAirtelStatus('txn-456');
       expect(result).toBe('failed');
@@ -511,18 +538,21 @@ describe('PaymentCleanupService', () => {
         json: () => Promise.resolve({ access_token: 'token' }),
       });
       mockFetch.mockResolvedValueOnce({
-        json: () => Promise.resolve({ data: { transaction: { status: 'PROCESSING' } } }),
+        json: () =>
+          Promise.resolve({ data: { transaction: { status: 'PROCESSING' } } }),
       });
       global.fetch = mockFetch;
 
-      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) => {
-        const configs: Record<string, string> = {
-          AIRTEL_CLIENT_ID: 'client-id',
-          AIRTEL_CLIENT_SECRET: 'client-secret',
-          AIRTEL_ENVIRONMENT: 'sandbox',
-        };
-        return configs[key] || defaultVal || null;
-      });
+      mockConfigService.get.mockImplementation(
+        (key: string, defaultVal?: string) => {
+          const configs: Record<string, string> = {
+            AIRTEL_CLIENT_ID: 'client-id',
+            AIRTEL_CLIENT_SECRET: 'client-secret',
+            AIRTEL_ENVIRONMENT: 'sandbox',
+          };
+          return configs[key] || defaultVal || null;
+        },
+      );
 
       const result = await service.queryAirtelStatus('txn-789');
       expect(result).toBe('pending');
@@ -544,13 +574,15 @@ describe('PaymentCleanupService', () => {
     });
 
     it('should return completed for SUCCESSFUL status', async () => {
-      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) => {
-        const configs: Record<string, string> = {
-          MTN_COLLECTION_SUBSCRIPTION_KEY: 'test-key',
-          MTN_TARGET_ENVIRONMENT: 'sandbox',
-        };
-        return configs[key] || defaultVal || null;
-      });
+      mockConfigService.get.mockImplementation(
+        (key: string, defaultVal?: string) => {
+          const configs: Record<string, string> = {
+            MTN_COLLECTION_SUBSCRIPTION_KEY: 'test-key',
+            MTN_TARGET_ENVIRONMENT: 'sandbox',
+          };
+          return configs[key] || defaultVal || null;
+        },
+      );
       global.fetch = jest.fn().mockResolvedValue({
         json: jest.fn().mockResolvedValue({ status: 'SUCCESSFUL' }),
       }) as any;
@@ -560,13 +592,15 @@ describe('PaymentCleanupService', () => {
     });
 
     it('should return failed for FAILED status', async () => {
-      mockConfigService.get.mockImplementation((key: string, defaultVal?: string) => {
-        const configs: Record<string, string> = {
-          MTN_COLLECTION_SUBSCRIPTION_KEY: 'test-key',
-          MTN_TARGET_ENVIRONMENT: 'sandbox',
-        };
-        return configs[key] || defaultVal || null;
-      });
+      mockConfigService.get.mockImplementation(
+        (key: string, defaultVal?: string) => {
+          const configs: Record<string, string> = {
+            MTN_COLLECTION_SUBSCRIPTION_KEY: 'test-key',
+            MTN_TARGET_ENVIRONMENT: 'sandbox',
+          };
+          return configs[key] || defaultVal || null;
+        },
+      );
       global.fetch = jest.fn().mockResolvedValue({
         json: jest.fn().mockResolvedValue({ status: 'FAILED' }),
       }) as any;
@@ -593,7 +627,12 @@ describe('PaymentCleanupService', () => {
   describe('handleStalePendingPayments - needs_review', () => {
     it('should mark payments as needs_review after 5 retries', async () => {
       mockPrismaService.payments.findMany.mockResolvedValue([
-        { id: 'pay-1', metadata: { cleanup_retries: 5 }, payment_method: 'mpesa', tenant_id: 't1' },
+        {
+          id: 'pay-1',
+          metadata: { cleanup_retries: 5 },
+          payment_method: 'mpesa',
+          tenant_id: 't1',
+        },
       ]);
       mockPrismaService.payments.update.mockResolvedValue({});
       await service.handleStalePendingPayments();
@@ -609,7 +648,9 @@ describe('PaymentCleanupService', () => {
   describe('queryProviderStatus error catch (line 108)', () => {
     it('should log error and continue when queryProviderStatus throws', async () => {
       const origFetch = globalThis.fetch;
-      globalThis.fetch = jest.fn().mockRejectedValue(new Error('Network error'));
+      globalThis.fetch = jest
+        .fn()
+        .mockRejectedValue(new Error('Network error'));
 
       mockConfigService.get.mockImplementation((key: string) => {
         if (key === 'MPESA_CONSUMER_KEY') return 'test-key';
@@ -670,10 +711,18 @@ describe('PaymentCleanupService', () => {
   describe('payment cleanup — null fallbacks', () => {
     it('handles payment with null metadata (|| {} fallback)', async () => {
       mockPrismaService.payments.findMany.mockResolvedValue([
-        { id: 'p1', metadata: null, status: 'pending', payment_method: null, created_at: new Date() },
+        {
+          id: 'p1',
+          metadata: null,
+          status: 'pending',
+          payment_method: null,
+          created_at: new Date(),
+        },
       ]);
       mockPrismaService.payments.update.mockResolvedValue({});
-      try { await service.handleStalePendingPayments(); } catch (_) {}
+      try {
+        await service.handleStalePendingPayments();
+      } catch (_) {}
     });
 
     it('handles cleanup with zero count result', async () => {
@@ -689,44 +738,82 @@ describe('PaymentCleanupService', () => {
   describe('branch coverage — fallback arms', () => {
     it('handleStalePendingPayments with null metadata (L57,L70,L71 || arms)', async () => {
       mockPrismaService.payments.findMany.mockResolvedValue([
-        { id: 'p1', metadata: null, payment_method: null, payment_reference: null, amount: 100, invoice_id: 'inv1' },
+        {
+          id: 'p1',
+          metadata: null,
+          payment_method: null,
+          payment_reference: null,
+          amount: 100,
+          invoice_id: 'inv1',
+        },
       ]);
       (mockPrismaService as any).$transaction = jest.fn(async (cb: any) => {
         const tx = {
-          payments: { updateMany: jest.fn().mockResolvedValue({ count: 1 }), update: jest.fn().mockResolvedValue({}) },
+          payments: {
+            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+            update: jest.fn().mockResolvedValue({}),
+          },
           invoices: { update: jest.fn().mockResolvedValue({}) },
         };
         return cb(tx);
       });
-      (mockPrismaService as any).audit_logs = { create: jest.fn().mockResolvedValue({}) };
-      try { await service.handleStalePendingPayments(); } catch (_) {}
+      (mockPrismaService as any).audit_logs = {
+        create: jest.fn().mockResolvedValue({}),
+      };
+      try {
+        await service.handleStalePendingPayments();
+      } catch (_) {}
     });
 
     it('handleStalePendingPayments with metadata.cleanup_retries=0 (L92 || arm)', async () => {
       mockPrismaService.payments.findMany.mockResolvedValue([
-        { id: 'p1', metadata: { cleanup_retries: 0 }, payment_method: 'mpesa', payment_reference: 'ref1', amount: 50, invoice_id: null },
+        {
+          id: 'p1',
+          metadata: { cleanup_retries: 0 },
+          payment_method: 'mpesa',
+          payment_reference: 'ref1',
+          amount: 50,
+          invoice_id: null,
+        },
       ]);
       (mockPrismaService as any).$transaction = jest.fn(async (cb: any) => {
         const tx = {
-          payments: { updateMany: jest.fn().mockResolvedValue({ count: 0 }), update: jest.fn().mockResolvedValue({}) },
+          payments: {
+            updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+            update: jest.fn().mockResolvedValue({}),
+          },
         };
         return cb(tx);
       });
-      try { await service.handleStalePendingPayments(); } catch (_) {}
+      try {
+        await service.handleStalePendingPayments();
+      } catch (_) {}
     });
 
     it('handleStalePendingPayments result.count === 0 (L137 else-if arm)', async () => {
       mockPrismaService.payments.findMany.mockResolvedValue([
-        { id: 'p1', metadata: {}, payment_method: null, payment_reference: 'ref', amount: 100, invoice_id: 'inv1' },
+        {
+          id: 'p1',
+          metadata: {},
+          payment_method: null,
+          payment_reference: 'ref',
+          amount: 100,
+          invoice_id: 'inv1',
+        },
       ]);
       (mockPrismaService as any).$transaction = jest.fn(async (cb: any) => {
         const tx = {
-          payments: { updateMany: jest.fn().mockResolvedValue({ count: 0 }), update: jest.fn().mockResolvedValue({}) },
+          payments: {
+            updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+            update: jest.fn().mockResolvedValue({}),
+          },
           invoices: { update: jest.fn().mockResolvedValue({}) },
         };
         return cb(tx);
       });
-      try { await service.handleStalePendingPayments(); } catch (_) {}
+      try {
+        await service.handleStalePendingPayments();
+      } catch (_) {}
     });
 
     it('handleStalePendingPayments completes payment with no invoice_id (L131/L137 falsy ladder)', async () => {
@@ -734,8 +821,12 @@ describe('PaymentCleanupService', () => {
       // `result.count > 0 && payment.invoice_id` is false because invoice_id
       // is null, then `else if (result.count === 0)` is false because we
       // mocked count = 1, so neither log branch fires (line 137 falsy arm).
-      const provider = (service as any).providerQuery as { queryProviderStatus: jest.Mock };
-      jest.spyOn(provider, 'queryProviderStatus').mockResolvedValueOnce('completed');
+      const provider = (service as any).providerQuery as {
+        queryProviderStatus: jest.Mock;
+      };
+      jest
+        .spyOn(provider, 'queryProviderStatus')
+        .mockResolvedValueOnce('completed');
 
       mockPrismaService.payments.findMany.mockResolvedValue([
         {
@@ -751,7 +842,10 @@ describe('PaymentCleanupService', () => {
       const invoicesUpdate = jest.fn().mockResolvedValue({});
       (mockPrismaService as any).$transaction = jest.fn(async (cb: any) => {
         const tx = {
-          payments: { updateMany: updateManyMock, update: jest.fn().mockResolvedValue({}) },
+          payments: {
+            updateMany: updateManyMock,
+            update: jest.fn().mockResolvedValue({}),
+          },
           invoices: { update: invoicesUpdate },
         };
         return cb(tx);
@@ -778,8 +872,12 @@ describe('PaymentCleanupService', () => {
         return def || null;
       });
       const mockFetch = jest.spyOn(global, 'fetch' as any);
-      mockFetch.mockResolvedValueOnce({ json: () => Promise.resolve({ access_token: 'tok' }) } as any);
-      mockFetch.mockResolvedValueOnce({ json: () => Promise.resolve({}) } as any);
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ access_token: 'tok' }),
+      } as any);
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({}),
+      } as any);
       try {
         const result = await service.queryMpesaStatus('cr1');
         expect(result).toBe('pending');
@@ -794,7 +892,9 @@ describe('PaymentCleanupService', () => {
         return def || null;
       });
       const mockFetch = jest.spyOn(global, 'fetch' as any);
-      mockFetch.mockResolvedValueOnce({ json: () => Promise.resolve({ status: 'SUCCESSFUL' }) } as any);
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ status: 'SUCCESSFUL' }),
+      } as any);
       try {
         const result = await service.queryMtnStatus('ref1');
         expect(result).toBeDefined();
@@ -807,20 +907,29 @@ describe('PaymentCleanupService', () => {
   describe('handleStalePendingPayments — result.count === 0 (L137 arm=1)', () => {
     it('should skip invoice update when updateMany returns count 0', async () => {
       const stalePayment = {
-        id: 'p1', tenant_id: 't1', payment_reference: 'ref1',
-        payment_method: 'mpesa', created_at: new Date(Date.now() - 700000),
-        metadata: { cleanup_retries: 0 }, invoice_id: 'inv1', amount: 100,
+        id: 'p1',
+        tenant_id: 't1',
+        payment_reference: 'ref1',
+        payment_method: 'mpesa',
+        created_at: new Date(Date.now() - 700000),
+        metadata: { cleanup_retries: 0 },
+        invoice_id: 'inv1',
+        amount: 100,
       };
       mockPrismaService.payments.findMany.mockResolvedValue([stalePayment]);
 
-      jest.spyOn(service as any, 'queryProviderStatus').mockResolvedValue('completed');
+      jest
+        .spyOn(service as any, 'queryProviderStatus')
+        .mockResolvedValue('completed');
 
-      (mockPrismaService as any).$transaction = jest.fn().mockImplementation(async (fn: any) => {
-        return fn({
-          payments: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-          invoices: { update: jest.fn() },
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (fn: any) => {
+          return fn({
+            payments: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+            invoices: { update: jest.fn() },
+          });
         });
-      });
 
       try {
         await service.handleStalePendingPayments();
@@ -831,19 +940,28 @@ describe('PaymentCleanupService', () => {
   describe('handleStalePendingPayments — null metadata toQuery payment', () => {
     it('should handle payment with null metadata in toQuery path', async () => {
       const stalePayment = {
-        id: 'p2', tenant_id: 't1', payment_reference: 'ref2',
-        payment_method: 'mpesa', created_at: new Date(Date.now() - 700000),
-        metadata: null, invoice_id: null, amount: 50,
+        id: 'p2',
+        tenant_id: 't1',
+        payment_reference: 'ref2',
+        payment_method: 'mpesa',
+        created_at: new Date(Date.now() - 700000),
+        metadata: null,
+        invoice_id: null,
+        amount: 50,
       };
       mockPrismaService.payments.findMany.mockResolvedValue([stalePayment]);
 
-      jest.spyOn(service as any, 'queryProviderStatus').mockResolvedValue('pending');
+      jest
+        .spyOn(service as any, 'queryProviderStatus')
+        .mockResolvedValue('pending');
 
-      (mockPrismaService as any).$transaction = jest.fn().mockImplementation(async (fn: any) => {
-        return fn({
-          payments: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (fn: any) => {
+          return fn({
+            payments: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+          });
         });
-      });
 
       try {
         await service.handleStalePendingPayments();
@@ -855,18 +973,29 @@ describe('PaymentCleanupService', () => {
     it('should use empty object when payment.metadata is null in needsReview path', async () => {
       try {
         const stalePayment = {
-          id: 'p-null-meta', tenant_id: 't1', payment_reference: 'ref-nm',
-          payment_method: 'mpesa', created_at: new Date(Date.now() - 700000),
-          metadata: null, invoice_id: null, amount: 50,
+          id: 'p-null-meta',
+          tenant_id: 't1',
+          payment_reference: 'ref-nm',
+          payment_method: 'mpesa',
+          created_at: new Date(Date.now() - 700000),
+          metadata: null,
+          invoice_id: null,
+          amount: 50,
         };
         mockPrismaService.payments.findMany.mockResolvedValue([stalePayment]);
-        jest.spyOn(service as any, 'queryProviderStatus').mockResolvedValue('completed');
-        (mockPrismaService as any).$transaction = jest.fn().mockImplementation(async (fn: any) => {
-          return fn({
-            payments: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-            invoices: { update: jest.fn().mockResolvedValue({}) },
+        jest
+          .spyOn(service as any, 'queryProviderStatus')
+          .mockResolvedValue('completed');
+        (mockPrismaService as any).$transaction = jest
+          .fn()
+          .mockImplementation(async (fn: any) => {
+            return fn({
+              payments: {
+                updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+              },
+              invoices: { update: jest.fn().mockResolvedValue({}) },
+            });
           });
-        });
         await service.handleStalePendingPayments();
       } catch (_) {}
     });
@@ -876,18 +1005,29 @@ describe('PaymentCleanupService', () => {
     it('should log warning when payment was already processed (count=0)', async () => {
       try {
         const stalePayment = {
-          id: 'p-skip', tenant_id: 't1', payment_reference: 'ref-skip',
-          payment_method: 'mpesa', created_at: new Date(Date.now() - 700000),
-          metadata: { cleanup_retries: 1 }, invoice_id: 'inv-1', amount: 100,
+          id: 'p-skip',
+          tenant_id: 't1',
+          payment_reference: 'ref-skip',
+          payment_method: 'mpesa',
+          created_at: new Date(Date.now() - 700000),
+          metadata: { cleanup_retries: 1 },
+          invoice_id: 'inv-1',
+          amount: 100,
         };
         mockPrismaService.payments.findMany.mockResolvedValue([stalePayment]);
-        jest.spyOn(service as any, 'queryProviderStatus').mockResolvedValue('completed');
-        (mockPrismaService as any).$transaction = jest.fn().mockImplementation(async (fn: any) => {
-          return fn({
-            payments: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-            invoices: { update: jest.fn().mockResolvedValue({}) },
+        jest
+          .spyOn(service as any, 'queryProviderStatus')
+          .mockResolvedValue('completed');
+        (mockPrismaService as any).$transaction = jest
+          .fn()
+          .mockImplementation(async (fn: any) => {
+            return fn({
+              payments: {
+                updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+              },
+              invoices: { update: jest.fn().mockResolvedValue({}) },
+            });
           });
-        });
         await service.handleStalePendingPayments();
       } catch (_) {}
     });
@@ -897,15 +1037,21 @@ describe('PaymentCleanupService', () => {
     it('should handle payment with null metadata via || {} fallback', async () => {
       try {
         const oldPayment = {
-          id: 'p-null-meta', tenant_id: 't1', payment_reference: 'ref-nm',
-          payment_method: 'mpesa', created_at: new Date(Date.now() - 200000000),
-          metadata: null, invoice_id: 'inv-1', amount: 100,
+          id: 'p-null-meta',
+          tenant_id: 't1',
+          payment_reference: 'ref-nm',
+          payment_method: 'mpesa',
+          created_at: new Date(Date.now() - 200000000),
+          metadata: null,
+          invoice_id: 'inv-1',
+          amount: 100,
         };
         mockPrismaService.payments.findMany.mockResolvedValue([oldPayment]);
         mockPrismaService.payments.update.mockResolvedValue({});
         await service.handleStalePendingPayments();
-      } catch (_) { /* guard */ }
+      } catch (_) {
+        /* guard */
+      }
     });
   });
-
 });

@@ -19,9 +19,15 @@ export class BackupRestoreService {
   async restoreData(
     tenantId: string,
     backup: BackupExportResult,
-  ): Promise<{ success: boolean; restoredTables: string[]; totalRecords: number }> {
+  ): Promise<{
+    success: boolean;
+    restoredTables: string[];
+    totalRecords: number;
+  }> {
     if (!backup.metadata || !backup.tables) {
-      throw new BadRequestException('Invalid backup format: missing metadata or tables');
+      throw new BadRequestException(
+        'Invalid backup format: missing metadata or tables',
+      );
     }
 
     if (!backup.metadata.version) {
@@ -42,22 +48,36 @@ export class BackupRestoreService {
     let totalRecords = 0;
 
     await this.prisma.$transaction(async (tx) => {
-      if (backup.tables.departments && Array.isArray(backup.tables.departments)) {
+      if (
+        backup.tables.departments &&
+        Array.isArray(backup.tables.departments)
+      ) {
         await tx.departments.deleteMany({ where: { tenant_id: tenantId } });
         await tx.departments.createMany({
           data: (backup.tables.departments as Record<string, unknown>[]).map(
-            (r) => ({ ...r, tenant_id: tenantId }) as unknown as Prisma.departmentsCreateManyInput,
+            (r) =>
+              ({
+                ...r,
+                tenant_id: tenantId,
+              }) as unknown as Prisma.departmentsCreateManyInput,
           ),
         });
         restoredTables.push('departments');
         totalRecords += backup.tables.departments.length;
       }
 
-      if (backup.tables.academic_years && Array.isArray(backup.tables.academic_years)) {
+      if (
+        backup.tables.academic_years &&
+        Array.isArray(backup.tables.academic_years)
+      ) {
         await tx.academic_years.deleteMany({ where: { tenant_id: tenantId } });
         await tx.academic_years.createMany({
           data: (backup.tables.academic_years as Record<string, unknown>[]).map(
-            (r) => ({ ...r, tenant_id: tenantId }) as unknown as Prisma.academic_yearsCreateManyInput,
+            (r) =>
+              ({
+                ...r,
+                tenant_id: tenantId,
+              }) as unknown as Prisma.academic_yearsCreateManyInput,
           ),
         });
         restoredTables.push('academic_years');
@@ -68,7 +88,11 @@ export class BackupRestoreService {
         await tx.terms.deleteMany({ where: { tenant_id: tenantId } });
         await tx.terms.createMany({
           data: (backup.tables.terms as Record<string, unknown>[]).map(
-            (r) => ({ ...r, tenant_id: tenantId }) as unknown as Prisma.termsCreateManyInput,
+            (r) =>
+              ({
+                ...r,
+                tenant_id: tenantId,
+              }) as unknown as Prisma.termsCreateManyInput,
           ),
         });
         restoredTables.push('terms');
@@ -79,7 +103,11 @@ export class BackupRestoreService {
         await tx.subjects.deleteMany({ where: { tenant_id: tenantId } });
         await tx.subjects.createMany({
           data: (backup.tables.subjects as Record<string, unknown>[]).map(
-            (r) => ({ ...r, tenant_id: tenantId }) as unknown as Prisma.subjectsCreateManyInput,
+            (r) =>
+              ({
+                ...r,
+                tenant_id: tenantId,
+              }) as unknown as Prisma.subjectsCreateManyInput,
           ),
         });
         restoredTables.push('subjects');

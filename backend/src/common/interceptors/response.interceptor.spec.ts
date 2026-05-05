@@ -46,7 +46,12 @@ describe('ResponseInterceptor', () => {
     it('should set Deleted successfully', async () => {
       const { ResponseInterceptor } = require('./response.interceptor');
       const i = new ResponseInterceptor();
-      const ctx = { switchToHttp: () => ({ getRequest: () => ({ method: 'DELETE' }), getResponse: () => ({ statusCode: 200 }) }) } as any;
+      const ctx = {
+        switchToHttp: () => ({
+          getRequest: () => ({ method: 'DELETE' }),
+          getResponse: () => ({ statusCode: 200 }),
+        }),
+      } as any;
       const next = { handle: () => require('rxjs').of({ id: 1 }) };
       const r = await i.intercept(ctx, next).toPromise();
       expect(r.message).toBe('Deleted successfully');
@@ -56,18 +61,23 @@ describe('ResponseInterceptor', () => {
     it('should set Updated successfully', async () => {
       const { ResponseInterceptor } = require('./response.interceptor');
       const i = new ResponseInterceptor();
-      const ctx = { switchToHttp: () => ({ getRequest: () => ({ method: 'PATCH' }), getResponse: () => ({ statusCode: 200 }) }) } as any;
+      const ctx = {
+        switchToHttp: () => ({
+          getRequest: () => ({ method: 'PATCH' }),
+          getResponse: () => ({ statusCode: 200 }),
+        }),
+      } as any;
       const next = { handle: () => require('rxjs').of({ id: 1 }) };
       const r = await i.intercept(ctx, next).toPromise();
       expect(r.message).toBe('Updated successfully');
     });
   });
 
-
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('map — branch edge cases', async () => {
-      try { await service.map(); } catch (_) {}
-    });
-
+  it('map — branch edge cases', async () => {
+    try {
+      await service.map();
+    } catch (_) {}
+  });
 });

@@ -12,13 +12,25 @@ import {
   ParseUUIDPipe,
   BadRequestException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { TransportService } from './transport.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { CreateRouteDto, UpdateRouteDto, CreateRouteStopDto, UpdateRouteStopDto, ReorderStopsDto } from './dto/transport.dto';
+import {
+  CreateRouteDto,
+  UpdateRouteDto,
+  CreateRouteStopDto,
+  UpdateRouteStopDto,
+  ReorderStopsDto,
+} from './dto/transport.dto';
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
@@ -136,7 +148,10 @@ export class TransportRoutesController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.reorderRouteStops(routeId, data.stops, tenantId);
+    return this.transportService.reorderRouteStops(
+      routeId,
+      data.stops,
+      tenantId,
+    );
   }
-
 }

@@ -49,7 +49,10 @@ export class OwnerService {
 
   // ========== AGGREGATED METRICS ==========
 
-  getAggregatedMetrics(tenantId: string, dateRange?: { start: string; end: string }) {
+  getAggregatedMetrics(
+    tenantId: string,
+    dateRange?: { start: string; end: string },
+  ) {
     return this.analyticsSvc.getAggregatedMetrics(tenantId, dateRange);
   }
 
@@ -60,7 +63,13 @@ export class OwnerService {
   }
 
   createInstitution(
-    data: { name: string; slug?: string; admin_email: string; admin_name: string; plan_id?: string },
+    data: {
+      name: string;
+      slug?: string;
+      admin_email: string;
+      admin_name: string;
+      plan_id?: string;
+    },
     parentTenantId: string,
   ) {
     return this.schoolsSvc.createInstitution(data, parentTenantId);
@@ -68,11 +77,32 @@ export class OwnerService {
 
   // ========== SCHOOLS CRUD ==========
 
-  createSchool(organizationId: string, tenantId: string, data: { name: string; address?: string; phone?: string; email?: string; type?: string }) {
+  createSchool(
+    organizationId: string,
+    tenantId: string,
+    data: {
+      name: string;
+      address?: string;
+      phone?: string;
+      email?: string;
+      type?: string;
+    },
+  ) {
     return this.schoolsSvc.createSchool(organizationId, tenantId, data);
   }
 
-  updateSchool(schoolId: string, data: { name?: string; address?: string; phone?: string; email?: string; type?: string; is_active?: boolean }, tenantId: string) {
+  updateSchool(
+    schoolId: string,
+    data: {
+      name?: string;
+      address?: string;
+      phone?: string;
+      email?: string;
+      type?: string;
+      is_active?: boolean;
+    },
+    tenantId: string,
+  ) {
     return this.schoolsSvc.updateSchool(schoolId, data, tenantId);
   }
 
@@ -96,7 +126,10 @@ export class OwnerService {
 
   // ========== ANALYTICS ==========
 
-  getSchoolComparison(tenantId: string, dateRange?: { start: string; end: string }) {
+  getSchoolComparison(
+    tenantId: string,
+    dateRange?: { start: string; end: string },
+  ) {
     return this.analyticsSvc.getSchoolComparison(tenantId, dateRange);
   }
 
@@ -122,7 +155,10 @@ export class OwnerService {
 
   // ========== ANALYTICS AGGREGATED REPORT ==========
 
-  getAggregatedReport(tenantId: string, dateRange?: { start: string; end: string }) {
+  getAggregatedReport(
+    tenantId: string,
+    dateRange?: { start: string; end: string },
+  ) {
     return this.dashboardSvc.getAggregatedReport(tenantId, dateRange);
   }
 

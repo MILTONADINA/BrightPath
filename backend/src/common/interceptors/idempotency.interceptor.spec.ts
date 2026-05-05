@@ -75,7 +75,9 @@ describe('IdempotencyInterceptor', () => {
       expect(result1).toEqual({ id: 'first-response' });
 
       // Second call with same key — handler should NOT be called
-      const handleSpy = jest.fn().mockReturnValue(of({ id: 'second-response' }));
+      const handleSpy = jest
+        .fn()
+        .mockReturnValue(of({ id: 'second-response' }));
       const handler2: CallHandler = { handle: handleSpy };
       const result2 = await lastValueFrom(interceptor.intercept(ctx, handler2));
 

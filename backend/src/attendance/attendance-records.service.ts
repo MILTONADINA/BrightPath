@@ -8,9 +8,16 @@ import { Prisma } from '@prisma/client';
 export class AttendanceRecordsService {
   constructor(private prisma: PrismaService) {}
 
-  async createRecord(userId: string, data: Prisma.attendance_recordsUncheckedCreateInput) {
-    const user = await this.prisma.profiles.findUnique({ where: { id: userId }, select: { tenant_id: true } });
-    if (!user || !user.tenant_id) throw new ForbiddenException('User not found or no tenant associated');
+  async createRecord(
+    userId: string,
+    data: Prisma.attendance_recordsUncheckedCreateInput,
+  ) {
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!user || !user.tenant_id)
+      throw new ForbiddenException('User not found or no tenant associated');
     return this.prisma.attendance_records.create({
       data: {
         class_id: data.class_id,
@@ -23,62 +30,131 @@ export class AttendanceRecordsService {
     });
   }
 
-  async upsertEntry(data: Prisma.attendance_entriesUncheckedCreateInput, tenantId: string) {
+  async upsertEntry(
+    data: Prisma.attendance_entriesUncheckedCreateInput,
+    tenantId: string,
+  ) {
     return this.prisma.$transaction(async (tx) => {
       const existing = await tx.attendance_entries.findFirst({
-        where: { attendance_record_id: data.attendance_record_id, student_id: data.student_id, tenant_id: tenantId },
+        where: {
+          attendance_record_id: data.attendance_record_id,
+          student_id: data.student_id,
+          tenant_id: tenantId,
+        },
       });
       if (existing) {
         return tx.attendance_entries.update({
           where: { id: existing.id },
-          data: { status: data.status, notes: data.notes, arrival_time: data.arrival_time },
+          data: {
+            status: data.status,
+            notes: data.notes,
+            arrival_time: data.arrival_time,
+          },
         });
       }
-      return tx.attendance_entries.create({ data: { ...data, tenant_id: tenantId } });
+      return tx.attendance_entries.create({
+        data: { ...data, tenant_id: tenantId },
+      });
     });
   }
 
-  async findAllRecords(userId: string, classId?: string, date?: Date, startDate?: Date, endDate?: Date, page = 1, limit = 25) {
-    const user = await this.prisma.profiles.findUnique({ where: { id: userId }, select: { tenant_id: true } });
-    if (!user || !user.tenant_id) throw new ForbiddenException('User not found or no tenant associated');
+  async findAllRecords(
+    userId: string,
+    classId?: string,
+    date?: Date,
+    startDate?: Date,
+    endDate?: Date,
+    page = 1,
+    limit = 25,
+  ) {
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!user || !user.tenant_id)
+      throw new ForbiddenException('User not found or no tenant associated');
 
-    const where: Prisma.attendance_recordsWhereInput = { tenant_id: user.tenant_id };
+    const where: Prisma.attendance_recordsWhereInput = {
+      tenant_id: user.tenant_id,
+    };
     if (classId) where.class_id = classId;
     if (date) {
       where.date = date;
     } else if (startDate || endDate) {
-      where.date = { ...(startDate ? { gte: startDate } : {}), ...(endDate ? { lte: endDate } : {}) };
+      where.date = {
+        ...(startDate ? { gte: startDate } : {}),
+        ...(endDate ? { lte: endDate } : {}),
+      };
     }
     const take = Math.min(limit, 100);
     const skip = (page - 1) * take;
     const [data, total] = await Promise.all([
       this.prisma.attendance_records.findMany({
-        where, take, skip,
+        where,
+        take,
+        skip,
         include: {
           classes: true,
-          attendance_entries: { include: { students: { select: { id: true, first_name: true, last_name: true, admission_number: true } } } },
+          attendance_entries: {
+            include: {
+              students: {
+                select: {
+                  id: true,
+                  first_name: true,
+                  last_name: true,
+                  admission_number: true,
+                },
+              },
+            },
+          },
         },
         orderBy: { date: 'desc' },
       }),
       this.prisma.attendance_records.count({ where }),
     ]);
-    return { data, meta: { total, page, limit: take, hasMore: page * take < total } };
+    return {
+      data,
+      meta: { total, page, limit: take, hasMore: page * take < total },
+    };
   }
 
-  async updateRecord(id: string, data: Prisma.attendance_recordsUncheckedUpdateInput, tenantId: string) {
-    const record = await this.prisma.attendance_records.findFirst({ where: { id, tenant_id: tenantId } });
-    if (!record) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Attendance record not found or access denied', { recordId: id });
+  async updateRecord(
+    id: string,
+    data: Prisma.attendance_recordsUncheckedUpdateInput,
+    tenantId: string,
+  ) {
+    const record = await this.prisma.attendance_records.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!record)
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'Attendance record not found or access denied',
+        { recordId: id },
+      );
     return this.prisma.attendance_records.update({
       where: { id },
       data,
-      include: { classes: true, attendance_entries: { include: { students: true } } },
+      include: {
+        classes: true,
+        attendance_entries: { include: { students: true } },
+      },
     });
   }
 
   async removeRecord(id: string, tenantId: string) {
-    const record = await this.prisma.attendance_records.findFirst({ where: { id, tenant_id: tenantId } });
-    if (!record) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Attendance record not found or access denied', { recordId: id });
-    return this.prisma.attendance_records.deleteMany({ where: { id, tenant_id: tenantId } });
+    const record = await this.prisma.attendance_records.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!record)
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'Attendance record not found or access denied',
+        { recordId: id },
+      );
+    return this.prisma.attendance_records.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
   }
 
   async findOneRecord(id: string, tenantId: string) {

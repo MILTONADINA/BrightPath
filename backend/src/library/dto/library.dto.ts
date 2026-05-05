@@ -20,7 +20,11 @@ export class CreateBookDto {
   @IsUUID()
   organization_id!: string;
 
-  @ApiProperty({ description: 'Book title', example: 'Introduction to Algorithms', maxLength: 500 })
+  @ApiProperty({
+    description: 'Book title',
+    example: 'Introduction to Algorithms',
+    maxLength: 500,
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(500)
@@ -32,7 +36,11 @@ export class CreateBookDto {
   @MaxLength(255)
   author?: string;
 
-  @ApiPropertyOptional({ description: 'ISBN', example: '978-0-262-03384-8', maxLength: 20 })
+  @ApiPropertyOptional({
+    description: 'ISBN',
+    example: '978-0-262-03384-8',
+    maxLength: 20,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(20)
@@ -55,7 +63,11 @@ export class CreateBookDto {
   @MaxLength(100)
   edition?: string;
 
-  @ApiProperty({ description: 'Book category', example: 'textbook', maxLength: 50 })
+  @ApiProperty({
+    description: 'Book category',
+    example: 'textbook',
+    maxLength: 50,
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(50)
@@ -67,7 +79,12 @@ export class CreateBookDto {
   @MaxLength(255)
   subject?: string;
 
-  @ApiPropertyOptional({ description: 'Language code', example: 'en', default: 'en', maxLength: 10 })
+  @ApiPropertyOptional({
+    description: 'Language code',
+    example: 'en',
+    default: 'en',
+    maxLength: 10,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(10)
@@ -79,19 +96,29 @@ export class CreateBookDto {
   @Min(0)
   total_copies?: number;
 
-  @ApiPropertyOptional({ description: 'Number of available copies', default: 1 })
+  @ApiPropertyOptional({
+    description: 'Number of available copies',
+    default: 1,
+  })
   @IsOptional()
   @IsInt()
   @Min(0)
   available_copies?: number;
 
-  @ApiPropertyOptional({ description: 'Shelf/location identifier', maxLength: 100 })
+  @ApiPropertyOptional({
+    description: 'Shelf/location identifier',
+    maxLength: 100,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(100)
   shelf_location?: string;
 
-  @ApiPropertyOptional({ description: 'Physical condition of the book', example: 'good', maxLength: 50 })
+  @ApiPropertyOptional({
+    description: 'Physical condition of the book',
+    example: 'good',
+    maxLength: 50,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(50)
@@ -107,7 +134,10 @@ export class CreateBookDto {
   @IsNumber()
   purchase_price?: number;
 
-  @ApiPropertyOptional({ description: 'Whether the book is active', default: true })
+  @ApiPropertyOptional({
+    description: 'Whether the book is active',
+    default: true,
+  })
   @IsOptional()
   @IsBoolean()
   is_active?: boolean;
@@ -189,13 +219,19 @@ export class UpdateBookDto {
   @Min(0)
   available_copies?: number;
 
-  @ApiPropertyOptional({ description: 'Shelf/location identifier', maxLength: 100 })
+  @ApiPropertyOptional({
+    description: 'Shelf/location identifier',
+    maxLength: 100,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(100)
   shelf_location?: string;
 
-  @ApiPropertyOptional({ description: 'Physical condition of the book', maxLength: 50 })
+  @ApiPropertyOptional({
+    description: 'Physical condition of the book',
+    maxLength: 50,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(50)
@@ -254,7 +290,10 @@ export class CreateReservationDto {
   @IsUUID()
   bookId!: string;
 
-  @ApiProperty({ description: 'Student ID making the reservation', format: 'uuid' })
+  @ApiProperty({
+    description: 'Student ID making the reservation',
+    format: 'uuid',
+  })
   @IsUUID()
   studentId!: string;
 }

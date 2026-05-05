@@ -19,7 +19,11 @@
  */
 
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication, ValidationPipe, BadRequestException } from '@nestjs/common';
+import {
+  INestApplication,
+  ValidationPipe,
+  BadRequestException,
+} from '@nestjs/common';
 import { APP_FILTER, APP_INTERCEPTOR, APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { PassportModule } from '@nestjs/passport';
@@ -83,14 +87,26 @@ async function buildApp(
         { name: 'long', ttl: 60000, limit: throttleLimits.long },
       ]),
     ],
-    controllers: [AuthController, AuthDevController, AuthIdentityController, AuthUsernameController, AuthImpersonationController],
+    controllers: [
+      AuthController,
+      AuthDevController,
+      AuthIdentityController,
+      AuthUsernameController,
+      AuthImpersonationController,
+    ],
     providers: [
       SupabaseStrategy,
       SupabaseGuard,
       RolesGuard,
       Reflector,
       { provide: PrismaService, useValue: prismaOverride },
-      { provide: SecurityService, useValue: { recordLoginAttempt: jest.fn(), checkAndLockAccount: jest.fn() } },
+      {
+        provide: SecurityService,
+        useValue: {
+          recordLoginAttempt: jest.fn(),
+          checkAndLockAccount: jest.fn(),
+        },
+      },
       { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
       { provide: APP_FILTER, useClass: HttpExceptionFilter },
       { provide: APP_GUARD, useClass: ThrottlerGuard },
@@ -131,7 +147,9 @@ describe('Auth flow integration (contract tests)', () => {
       $queryRaw: jest.fn().mockResolvedValue([{ role: 'admin' }]),
       $executeRaw: jest.fn().mockResolvedValue(1),
       user_roles: {
-        findMany: jest.fn().mockResolvedValue([{ role: 'admin', tenant_id: 'tenant-001' }]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', tenant_id: 'tenant-001' }]),
         findFirst: jest.fn().mockResolvedValue(null),
       },
     };
@@ -150,10 +168,12 @@ describe('Auth flow integration (contract tests)', () => {
     // Re-prime mocks after clearAllMocks removes the mock implementations
     mockPrisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
     mockPrisma.$executeRaw.mockResolvedValue(1);
-    (mockPrisma.user_roles as Record<string, jest.Mock>).findMany.mockResolvedValue([
-      { role: 'admin', tenant_id: 'tenant-001' },
-    ]);
-    (mockPrisma.user_roles as Record<string, jest.Mock>).findFirst.mockResolvedValue(null);
+    (
+      mockPrisma.user_roles as Record<string, jest.Mock>
+    ).findMany.mockResolvedValue([{ role: 'admin', tenant_id: 'tenant-001' }]);
+    (
+      mockPrisma.user_roles as Record<string, jest.Mock>
+    ).findFirst.mockResolvedValue(null);
   });
 
   // ── 1. Protected endpoint rejects missing token ──────────────────────────

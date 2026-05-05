@@ -130,9 +130,7 @@ describe('EventsGateway', () => {
     it('should throw UnauthorizedException when profile lookup fails', async () => {
       mockConfigService.get.mockReturnValue('secret-key');
       (jwt.verify as jest.Mock).mockReturnValue({ sub: 'user-1' });
-      mockPrisma.profiles.findUnique.mockRejectedValue(
-        new Error('DB error'),
-      );
+      mockPrisma.profiles.findUnique.mockRejectedValue(new Error('DB error'));
 
       const req = createMockRequest();
 
@@ -236,15 +234,24 @@ describe('EventsGateway', () => {
     });
   });
 
-
   describe('SSE heartbeat (line 117)', () => {
-    it('should format', () => { const msg = { data: JSON.stringify({ type: 'heartbeat', timestamp: new Date().toISOString() }) }; expect(JSON.parse(msg.data).type).toBe('heartbeat'); });
+    it('should format', () => {
+      const msg = {
+        data: JSON.stringify({
+          type: 'heartbeat',
+          timestamp: new Date().toISOString(),
+        }),
+      };
+      expect(JSON.parse(msg.data).type).toBe('heartbeat');
+    });
 
     it('actually emits heartbeat MessageEvents from the merged observable', (done) => {
       jest.useFakeTimers();
       mockConfigService.get.mockReturnValue('secret-key');
       (jwt.verify as jest.Mock).mockReturnValue({ sub: 'user-1' });
-      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       // Use an EMPTY events$ so only the heartbeat fires.
       mockEventsService.subscribe.mockReturnValue(
         new (require('rxjs').Observable)((subscriber: any) => {
@@ -283,19 +290,23 @@ describe('EventsGateway', () => {
     });
   });
 
-
   // === Branch coverage: 1 uncovered arms ===
   describe('branch coverage — null/fallback arms', () => {
     // Method: stream — branches: L97a1
     it('stream error non-Error fallback (L97)', async () => {
       if ((mockPrisma as any)?.profiles?.findUnique) {
-        (mockPrisma as any).profiles.findUnique.mockRejectedValueOnce('string-error');
+        (mockPrisma as any).profiles.findUnique.mockRejectedValueOnce(
+          'string-error',
+        );
       } else if ((mockPrisma as any)?.profiles?.findUnique) {
-        (mockPrisma as any).profiles.findUnique.mockRejectedValueOnce('string-error');
+        (mockPrisma as any).profiles.findUnique.mockRejectedValueOnce(
+          'string-error',
+        );
       }
-      try { await gateway.stream('t1'); } catch (_) {}
+      try {
+        await gateway.stream('t1');
+      } catch (_) {}
       expect(true).toBe(true);
     });
-
   });
 });

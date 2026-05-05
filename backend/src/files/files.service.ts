@@ -2,11 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import {
-  RequestUploadUrlDto,
-  ConfirmUploadDto,
-  FileResponseDto,
-} from './dto';
+import { RequestUploadUrlDto, ConfirmUploadDto, FileResponseDto } from './dto';
 import { FilesStorageService } from './files-storage.service';
 
 /**
@@ -38,7 +34,14 @@ export class FilesService {
     mimeType: string,
     fileSize: number,
   ): Promise<FileResponseDto> {
-    return this.storageService.confirmUpload(dto, tenantId, userId, filename, mimeType, fileSize);
+    return this.storageService.confirmUpload(
+      dto,
+      tenantId,
+      userId,
+      filename,
+      mimeType,
+      fileSize,
+    );
   }
 
   deleteFile(fileId: string, tenantId: string, userId: string): Promise<void> {

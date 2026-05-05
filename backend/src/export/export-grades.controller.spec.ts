@@ -10,7 +10,12 @@ describe('ExportGradesController', () => {
   let exportService: { exportGrades: jest.Mock };
   let supabase: { getClient: jest.Mock };
   let chain: { select: jest.Mock; eq: jest.Mock };
-  let res: { status: jest.Mock; json: jest.Mock; setHeader: jest.Mock; send: jest.Mock };
+  let res: {
+    status: jest.Mock;
+    json: jest.Mock;
+    setHeader: jest.Mock;
+    send: jest.Mock;
+  };
 
   const buildRes = () => {
     const r: any = {};
@@ -33,7 +38,9 @@ describe('ExportGradesController', () => {
       select: jest.fn().mockReturnValue(chain),
     };
     supabase = {
-      getClient: jest.fn().mockReturnValue({ from: jest.fn().mockReturnValue(fromBuilder) }),
+      getClient: jest
+        .fn()
+        .mockReturnValue({ from: jest.fn().mockReturnValue(fromBuilder) }),
     };
     exportService = {
       exportGrades: jest.fn().mockResolvedValue({
@@ -77,12 +84,7 @@ describe('ExportGradesController', () => {
         error: null,
       });
 
-    await controller.exportGrades(
-      'csv',
-      'student-1',
-      'term-1',
-      res as any,
-    );
+    await controller.exportGrades('csv', 'student-1', 'term-1', res as any);
 
     expect(exportService.exportGrades).toHaveBeenCalledWith(
       [
@@ -118,7 +120,12 @@ describe('ExportGradesController', () => {
   it('skips eq filters when query params are not provided', async () => {
     (chain as any).then = (resolve: any) => resolve({ data: [], error: null });
 
-    await controller.exportGrades('csv', undefined as any, undefined as any, res as any);
+    await controller.exportGrades(
+      'csv',
+      undefined as any,
+      undefined as any,
+      res as any,
+    );
 
     expect(chain.eq).not.toHaveBeenCalled();
     expect(exportService.exportGrades).toHaveBeenCalledWith([], 'csv');

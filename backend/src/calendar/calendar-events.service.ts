@@ -1,4 +1,9 @@
-import { Injectable, Logger, BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CalendarEvent } from './calendar.service';
@@ -62,7 +67,9 @@ export class CalendarEventsService {
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
       this.logger.error(`Failed to create calendar event: ${message}`);
-      throw new BadRequestException(`Failed to create calendar event: ${message}`);
+      throw new BadRequestException(
+        `Failed to create calendar event: ${message}`,
+      );
     }
   }
 
@@ -109,9 +116,11 @@ export class CalendarEventsService {
     >[0]['data'] = { updated_at: new Date() };
 
     if (updates.title !== undefined) updateData.title = updates.title;
-    if (updates.description !== undefined) updateData.description = updates.description;
+    if (updates.description !== undefined)
+      updateData.description = updates.description;
     if (updates.type !== undefined) updateData.event_type = updates.type;
-    if (updates.startDate !== undefined) updateData.start_date = updates.startDate;
+    if (updates.startDate !== undefined)
+      updateData.start_date = updates.startDate;
     if (updates.endDate !== undefined) updateData.end_date = updates.endDate;
     if (updates.location !== undefined) updateData.location = updates.location;
     if (updates.recurrence !== undefined) {
@@ -131,7 +140,9 @@ export class CalendarEventsService {
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
       this.logger.error(`Failed to update calendar event: ${message}`);
-      throw new NotFoundException(`Failed to update calendar event: ${message}`);
+      throw new NotFoundException(
+        `Failed to update calendar event: ${message}`,
+      );
     }
   }
 
@@ -144,7 +155,9 @@ export class CalendarEventsService {
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
       this.logger.error(`Failed to delete calendar event: ${message}`);
-      throw new NotFoundException(`Failed to delete calendar event: ${message}`);
+      throw new NotFoundException(
+        `Failed to delete calendar event: ${message}`,
+      );
     }
   }
 }

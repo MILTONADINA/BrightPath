@@ -60,7 +60,9 @@ export class MessagesThreadService {
     });
 
     if (result.count === 0) {
-      throw new NotFoundException('Message not found or already deleted for this user');
+      throw new NotFoundException(
+        'Message not found or already deleted for this user',
+      );
     }
 
     return { success: true, deletedFor: 'self' };
@@ -73,14 +75,18 @@ export class MessagesThreadService {
         users: { select: { first_name: true, last_name: true, email: true } },
         message_recipients: {
           include: {
-            users: { select: { first_name: true, last_name: true, email: true } },
+            users: {
+              select: { first_name: true, last_name: true, email: true },
+            },
           },
         },
       },
     });
 
     if (!rootMessage) {
-      throw new NotFoundException(`Message with ID ${parentMessageId} not found`);
+      throw new NotFoundException(
+        `Message with ID ${parentMessageId} not found`,
+      );
     }
 
     const replies = await this.prisma.messages.findMany({
@@ -89,7 +95,9 @@ export class MessagesThreadService {
         users: { select: { first_name: true, last_name: true, email: true } },
         message_recipients: {
           include: {
-            users: { select: { first_name: true, last_name: true, email: true } },
+            users: {
+              select: { first_name: true, last_name: true, email: true },
+            },
           },
         },
       },

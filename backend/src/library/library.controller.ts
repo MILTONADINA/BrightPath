@@ -1,8 +1,25 @@
 import {
-  Controller, Get, Post, Patch, Delete, Body, Param, Query,
-  UseGuards, Req, ParseUUIDPipe, BadRequestException,
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  Req,
+  ParseUUIDPipe,
+  BadRequestException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiQuery,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { Prisma } from '@prisma/client';
 import { LibraryService } from './library.service';
@@ -26,7 +43,10 @@ export class LibraryController {
   createBook(@Body() data: CreateBookDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.libraryService.createBook({ ...data, tenant_id: tenantId } as unknown as Prisma.library_booksUncheckedCreateInput);
+    return this.libraryService.createBook({
+      ...data,
+      tenant_id: tenantId,
+    } as unknown as Prisma.library_booksUncheckedCreateInput);
   }
 
   @Get('books')
@@ -45,7 +65,8 @@ export class LibraryController {
     const tenantId = req.user?.tenant_id ?? '';
     return this.libraryService.findAllBooks(tenantId, {
       category,
-      available: available === 'true' ? true : available === 'false' ? false : undefined,
+      available:
+        available === 'true' ? true : available === 'false' ? false : undefined,
       search,
     });
   }
@@ -62,8 +83,16 @@ export class LibraryController {
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
   @ApiOperation({ summary: 'Update a book' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  updateBook(@Param('id', ParseUUIDPipe) id: string, @Body() data: UpdateBookDto, @Req() req: Request) {
-    return this.libraryService.updateBook(id, req.user?.tenant_id ?? '', data as unknown as Prisma.library_booksUncheckedUpdateInput);
+  updateBook(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: UpdateBookDto,
+    @Req() req: Request,
+  ) {
+    return this.libraryService.updateBook(
+      id,
+      req.user?.tenant_id ?? '',
+      data as unknown as Prisma.library_booksUncheckedUpdateInput,
+    );
   }
 
   @Delete('books/:id')

@@ -1,4 +1,9 @@
-import { Injectable, BadRequestException, InternalServerErrorException, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
@@ -22,12 +27,20 @@ export class IntegrationsCredentialsService {
     this.encryptionKey =
       key.length === 32
         ? key
-        : crypto.createHash('sha256').update(key).digest('hex').substring(0, 32);
+        : crypto
+            .createHash('sha256')
+            .update(key)
+            .digest('hex')
+            .substring(0, 32);
   }
 
   encrypt(text: string): string {
     const iv = crypto.randomBytes(16);
-    const cipher = crypto.createCipheriv(this.algorithm, Buffer.from(this.encryptionKey), iv);
+    const cipher = crypto.createCipheriv(
+      this.algorithm,
+      Buffer.from(this.encryptionKey),
+      iv,
+    );
     let encrypted = cipher.update(text);
     encrypted = Buffer.concat([encrypted, cipher.final()]);
     return iv.toString('hex') + ':' + encrypted.toString('hex');
@@ -39,7 +52,11 @@ export class IntegrationsCredentialsService {
     if (!ivHex) throw new BadRequestException('Invalid encrypted text format');
     const iv = Buffer.from(ivHex, 'hex');
     const encryptedText = Buffer.from(textParts.join(':'), 'hex');
-    const decipher = crypto.createDecipheriv(this.algorithm, Buffer.from(this.encryptionKey), iv);
+    const decipher = crypto.createDecipheriv(
+      this.algorithm,
+      Buffer.from(this.encryptionKey),
+      iv,
+    );
     let decrypted = decipher.update(encryptedText);
     decrypted = Buffer.concat([decrypted, decipher.final()]);
     return decrypted.toString();

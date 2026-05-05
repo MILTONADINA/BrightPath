@@ -11,7 +11,12 @@ import {
   ParseUUIDPipe,
 } from '@nestjs/common';
 import { Request } from 'express';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { SecurityService } from './security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -67,7 +72,9 @@ export class SecurityController {
    */
   @Post('sessions/me/terminate-others')
   @SkipRoles()
-  @ApiOperation({ summary: 'Terminate all other sessions for the current user (self-service)' })
+  @ApiOperation({
+    summary: 'Terminate all other sessions for the current user (self-service)',
+  })
   @ApiResponse({ status: 201, description: 'Other sessions terminated' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async terminateMyOtherSessions(
@@ -87,7 +94,9 @@ export class SecurityController {
    */
   @Post('sessions/me/terminate-all')
   @SkipRoles()
-  @ApiOperation({ summary: 'Terminate all sessions for the current user (self-service)' })
+  @ApiOperation({
+    summary: 'Terminate all sessions for the current user (self-service)',
+  })
   @ApiResponse({ status: 201, description: 'All sessions terminated' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async terminateAllMySessions(@Req() req: Request) {

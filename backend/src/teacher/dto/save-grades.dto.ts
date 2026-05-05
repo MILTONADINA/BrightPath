@@ -1,4 +1,10 @@
-import { IsArray, ValidateNested, IsString, IsNumber, IsOptional } from 'class-validator';
+import {
+  IsArray,
+  ValidateNested,
+  IsString,
+  IsNumber,
+  IsOptional,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -18,7 +24,10 @@ export class GradeEntryDto {
 }
 
 export class SaveGradesDto {
-  @ApiProperty({ description: 'List of student grade entries', type: [GradeEntryDto] })
+  @ApiProperty({
+    description: 'List of student grade entries',
+    type: [GradeEntryDto],
+  })
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => GradeEntryDto)

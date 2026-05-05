@@ -128,7 +128,11 @@ export class AssignmentsService {
     return assignment;
   }
 
-  async update(id: string, tenantId: string, updateAssignmentDto: UpdateAssignmentDto) {
+  async update(
+    id: string,
+    tenantId: string,
+    updateAssignmentDto: UpdateAssignmentDto,
+  ) {
     await this.verifyOwnership(id, tenantId);
     return this.prisma.lms_assignments.update({
       where: { id },

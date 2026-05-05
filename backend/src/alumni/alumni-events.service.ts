@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -11,8 +15,18 @@ export class AlumniEventsService {
     return this.prisma.alumni_contributions.create({ data });
   }
 
-  async findContributions(tenantId: string, filters?: { alumniId?: string; type?: string; fromDate?: Date; toDate?: Date }) {
-    const where: Prisma.alumni_contributionsWhereInput = { tenant_id: tenantId };
+  async findContributions(
+    tenantId: string,
+    filters?: {
+      alumniId?: string;
+      type?: string;
+      fromDate?: Date;
+      toDate?: Date;
+    },
+  ) {
+    const where: Prisma.alumni_contributionsWhereInput = {
+      tenant_id: tenantId,
+    };
 
     if (filters?.alumniId) where.alumni_id = filters.alumniId;
     if (filters?.type) where.contribution_type = filters.type;
@@ -56,38 +70,58 @@ export class AlumniEventsService {
     return event;
   }
 
-  async updateEvent(id: string, tenantId: string, data: Prisma.alumni_eventsUncheckedUpdateInput) {
+  async updateEvent(
+    id: string,
+    tenantId: string,
+    data: Prisma.alumni_eventsUncheckedUpdateInput,
+  ) {
     await this.findEventById(id, tenantId);
-    return this.prisma.alumni_events.update({ where: { id }, data: { ...data, updated_at: new Date() } });
+    return this.prisma.alumni_events.update({
+      where: { id },
+      data: { ...data, updated_at: new Date() },
+    });
   }
 
   async deleteEvent(id: string, tenantId: string) {
     await this.findEventById(id, tenantId);
-    return this.prisma.alumni_events.deleteMany({ where: { id, tenant_id: tenantId } });
+    return this.prisma.alumni_events.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
   }
 
   // ========== EVENT REGISTRATIONS ==========
   async registerForEvent(alumniId: string, eventId: string, tenantId: string) {
-    const alumni = await this.prisma.alumni.findFirst({ where: { id: alumniId, tenant_id: tenantId } });
+    const alumni = await this.prisma.alumni.findFirst({
+      where: { id: alumniId, tenant_id: tenantId },
+    });
     if (!alumni) throw new NotFoundException('Alumni not found');
 
-    const event = await this.prisma.alumni_events.findFirst({ where: { id: eventId, tenant_id: tenantId } });
+    const event = await this.prisma.alumni_events.findFirst({
+      where: { id: eventId, tenant_id: tenantId },
+    });
     if (!event) throw new NotFoundException('Event not found');
 
     const existing = await this.prisma.alumni_event_registrations.findFirst({
       where: { alumni_id: alumniId, event_id: eventId },
     });
-    if (existing) throw new BadRequestException('Already registered for this event');
+    if (existing)
+      throw new BadRequestException('Already registered for this event');
 
     return this.prisma.alumni_event_registrations.create({
-      data: { alumni_id: alumniId, event_id: eventId, attendance_status: 'registered' },
+      data: {
+        alumni_id: alumniId,
+        event_id: eventId,
+        attendance_status: 'registered',
+      },
     });
   }
 
   async cancelEventRegistration(registrationId: string, tenantId: string) {
-    const registration = await this.prisma.alumni_event_registrations.findFirst({
-      where: { id: registrationId, alumni: { tenant_id: tenantId } },
-    });
+    const registration = await this.prisma.alumni_event_registrations.findFirst(
+      {
+        where: { id: registrationId, alumni: { tenant_id: tenantId } },
+      },
+    );
     if (!registration) throw new NotFoundException('Registration not found');
     return this.prisma.alumni_event_registrations.update({
       where: { id: registrationId },
@@ -96,9 +130,11 @@ export class AlumniEventsService {
   }
 
   async markAttendance(registrationId: string, tenantId: string) {
-    const registration = await this.prisma.alumni_event_registrations.findFirst({
-      where: { id: registrationId, alumni: { tenant_id: tenantId } },
-    });
+    const registration = await this.prisma.alumni_event_registrations.findFirst(
+      {
+        where: { id: registrationId, alumni: { tenant_id: tenantId } },
+      },
+    );
     if (!registration) throw new NotFoundException('Registration not found');
     return this.prisma.alumni_event_registrations.update({
       where: { id: registrationId },
@@ -108,21 +144,29 @@ export class AlumniEventsService {
 
   // ========== STATS ==========
   async getAlumniStats(tenantId: string) {
-    const [totalAlumni, activeAlumni, totalContributions, upcomingEvents] = await Promise.all([
-      this.prisma.alumni.count({ where: { tenant_id: tenantId } }),
-      this.prisma.alumni.count({ where: { tenant_id: tenantId, is_contactable: true } }),
-      this.prisma.alumni_contributions.aggregate({
-        where: { tenant_id: tenantId },
-        _sum: { amount: true },
-        _count: true,
-      }),
-      this.prisma.alumni_events.count({ where: { tenant_id: tenantId, event_date: { gte: new Date() } } }),
-    ]);
+    const [totalAlumni, activeAlumni, totalContributions, upcomingEvents] =
+      await Promise.all([
+        this.prisma.alumni.count({ where: { tenant_id: tenantId } }),
+        this.prisma.alumni.count({
+          where: { tenant_id: tenantId, is_contactable: true },
+        }),
+        this.prisma.alumni_contributions.aggregate({
+          where: { tenant_id: tenantId },
+          _sum: { amount: true },
+          _count: true,
+        }),
+        this.prisma.alumni_events.count({
+          where: { tenant_id: tenantId, event_date: { gte: new Date() } },
+        }),
+      ]);
 
     const currentYear = new Date().getFullYear();
     const graduationYears = await this.prisma.alumni.groupBy({
       by: ['graduation_year'],
-      where: { tenant_id: tenantId, graduation_year: { gte: currentYear - 10 } },
+      where: {
+        tenant_id: tenantId,
+        graduation_year: { gte: currentYear - 10 },
+      },
       _count: true,
     });
 

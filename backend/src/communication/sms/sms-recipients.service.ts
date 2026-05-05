@@ -23,9 +23,16 @@ export class SmsRecipientsService {
     }));
   }
 
-  async getClassParentPhones(tenantId: string, classId: string): Promise<SmsRecipient[]> {
+  async getClassParentPhones(
+    tenantId: string,
+    classId: string,
+  ): Promise<SmsRecipient[]> {
     const enrollments = await this.prisma.student_enrollments.findMany({
-      where: { tenant_id: tenantId, class_section_id: classId, status: 'active' },
+      where: {
+        tenant_id: tenantId,
+        class_section_id: classId,
+        status: 'active',
+      },
       select: { student_id: true },
       take: 1000,
     });
@@ -35,7 +42,12 @@ export class SmsRecipientsService {
       where: { student_id: { in: studentIds } },
       include: {
         guardians: {
-          select: { phone_primary: true, first_name: true, last_name: true, sms_opt_in: true },
+          select: {
+            phone_primary: true,
+            first_name: true,
+            last_name: true,
+            sms_opt_in: true,
+          },
         },
       },
       take: 500,
@@ -54,9 +66,16 @@ export class SmsRecipientsService {
     return Array.from(new Map(recipients.map((r) => [r.phone, r])).values());
   }
 
-  async getGradeLevelParentPhones(tenantId: string, gradeLevelId: string): Promise<SmsRecipient[]> {
+  async getGradeLevelParentPhones(
+    tenantId: string,
+    gradeLevelId: string,
+  ): Promise<SmsRecipient[]> {
     const enrollments = await this.prisma.student_enrollments.findMany({
-      where: { tenant_id: tenantId, status: 'active', grade_level_id: gradeLevelId },
+      where: {
+        tenant_id: tenantId,
+        status: 'active',
+        grade_level_id: gradeLevelId,
+      },
       select: { student_id: true },
       take: 1000,
     });
@@ -66,7 +85,12 @@ export class SmsRecipientsService {
       where: { student_id: { in: studentIds } },
       include: {
         guardians: {
-          select: { phone_primary: true, first_name: true, last_name: true, sms_opt_in: true },
+          select: {
+            phone_primary: true,
+            first_name: true,
+            last_name: true,
+            sms_opt_in: true,
+          },
         },
       },
       take: 500,

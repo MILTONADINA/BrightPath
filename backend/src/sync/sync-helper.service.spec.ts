@@ -105,11 +105,7 @@ describe('SyncHelperService', () => {
     it.each(ALLOWED_SYNC_TABLES.map((t) => [t]))(
       'issues an updated_at touch for %s',
       async (table) => {
-        await service.touchUpdatedAtSafe(
-          table as SyncableTable,
-          'id-1',
-          't-1',
-        );
+        await service.touchUpdatedAtSafe(table as SyncableTable, 'id-1', 't-1');
         expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
       },
     );

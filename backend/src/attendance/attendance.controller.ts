@@ -44,33 +44,55 @@ export class AttendanceController {
 
   @Post('records')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  @ApiOperation({ summary: 'Create an attendance record for a class on a date' })
-  @ApiResponse({ status: 409, description: 'Attendance record already exists for this class/date' })
+  @ApiOperation({
+    summary: 'Create an attendance record for a class on a date',
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Attendance record already exists for this class/date',
+  })
   createRecord(@Req() req: Request, @Body() dto: CreateAttendanceRecordDto) {
-    return this.attendanceService.createRecord(req.user!.sub, dto as unknown as Prisma.attendance_recordsUncheckedCreateInput);
+    return this.attendanceService.createRecord(
+      req.user!.sub,
+      dto as unknown as Prisma.attendance_recordsUncheckedCreateInput,
+    );
   }
 
   @Post('entries')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  @ApiOperation({ summary: 'Create or update a single attendance entry for a student' })
+  @ApiOperation({
+    summary: 'Create or update a single attendance entry for a student',
+  })
   upsertEntry(@Body() dto: UpsertAttendanceEntryDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.attendanceService.upsertEntry(dto as unknown as Prisma.attendance_entriesUncheckedCreateInput, tenantId);
+    return this.attendanceService.upsertEntry(
+      dto as unknown as Prisma.attendance_entriesUncheckedCreateInput,
+      tenantId,
+    );
   }
 
   @Post('entries/bulk')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  @ApiOperation({ summary: 'Bulk upsert attendance entries for multiple students' })
-  bulkUpsertEntries(@Body() dtos: UpsertAttendanceEntryDto[], @Req() req: Request) {
+  @ApiOperation({
+    summary: 'Bulk upsert attendance entries for multiple students',
+  })
+  bulkUpsertEntries(
+    @Body() dtos: UpsertAttendanceEntryDto[],
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.attendanceService.bulkUpsertEntries(dtos as unknown as Prisma.attendance_entriesUncheckedCreateInput[], tenantId);
+    return this.attendanceService.bulkUpsertEntries(
+      dtos as unknown as Prisma.attendance_entriesUncheckedCreateInput[],
+      tenantId,
+    );
   }
 
   @Post('records/bulk')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({
     summary: 'Mark attendance for multiple students at once',
-    description: 'Primary endpoint for the Flutter attendance screen. Marks all listed students with the same status for a class on a date.',
+    description:
+      'Primary endpoint for the Flutter attendance screen. Marks all listed students with the same status for a class on a date.',
   })
   markBulkAttendance(@Req() req: Request, @Body() dto: BulkMarkAttendanceDto) {
     return this.attendanceService.markBulkAttendance(
@@ -117,21 +139,31 @@ export class AttendanceController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Update an attendance record' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 404, description: 'Record not found or access denied' })
+  @ApiResponse({
+    status: 404,
+    description: 'Record not found or access denied',
+  })
   updateRecord(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateAttendanceRecordDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.attendanceService.updateRecord(id, dto as unknown as Prisma.attendance_recordsUncheckedUpdateInput, tenantId);
+    return this.attendanceService.updateRecord(
+      id,
+      dto as unknown as Prisma.attendance_recordsUncheckedUpdateInput,
+      tenantId,
+    );
   }
 
   @Delete('records/:id')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Delete an attendance record' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 404, description: 'Record not found or access denied' })
+  @ApiResponse({
+    status: 404,
+    description: 'Record not found or access denied',
+  })
   removeRecord(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.attendanceService.removeRecord(id, tenantId);

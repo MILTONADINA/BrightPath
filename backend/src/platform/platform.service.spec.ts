@@ -65,8 +65,8 @@ describe('PlatformService', () => {
   describe('getPlatformStats', () => {
     it('should return aggregate platform statistics', async () => {
       prisma.tenants.count
-        .mockResolvedValueOnce(10)  // totalTenants
-        .mockResolvedValueOnce(8);  // activeTenants
+        .mockResolvedValueOnce(10) // totalTenants
+        .mockResolvedValueOnce(8); // activeTenants
       prisma.profiles.count.mockResolvedValue(500);
 
       const result = await service.getPlatformStats();
@@ -81,7 +81,10 @@ describe('PlatformService', () => {
     it('should return total completed payment amount', async () => {
       prisma.payments.aggregate.mockResolvedValue({ _sum: { amount: 50000 } });
 
-      const result = await service.getPlatformRevenue('2026-01-01', '2026-12-31');
+      const result = await service.getPlatformRevenue(
+        '2026-01-01',
+        '2026-12-31',
+      );
 
       expect(result).toBe(50000);
       expect(prisma.payments.aggregate).toHaveBeenCalledWith(
@@ -94,7 +97,10 @@ describe('PlatformService', () => {
     it('should return 0 when no payments exist', async () => {
       prisma.payments.aggregate.mockResolvedValue({ _sum: { amount: null } });
 
-      const result = await service.getPlatformRevenue('2026-01-01', '2026-12-31');
+      const result = await service.getPlatformRevenue(
+        '2026-01-01',
+        '2026-12-31',
+      );
 
       expect(result).toBe(0);
     });
@@ -131,7 +137,9 @@ describe('PlatformService', () => {
 
   describe('getSecurityAuditLogs', () => {
     it('should return raw query results when audit_logs table exists', async () => {
-      const mockLogs = [{ id: 'log-1', action: 'login', created_at: new Date() }];
+      const mockLogs = [
+        { id: 'log-1', action: 'login', created_at: new Date() },
+      ];
       prisma.$queryRaw.mockResolvedValue(mockLogs);
 
       const result = await service.getSecurityAuditLogs(50);
@@ -143,7 +151,9 @@ describe('PlatformService', () => {
     it('should fall back to ORM when raw query fails', async () => {
       prisma.$queryRaw.mockRejectedValue(new Error('relation does not exist'));
       // Add audit_log_entries mock
-      prisma.audit_log_entries = { findMany: jest.fn().mockResolvedValue([{ id: 'fallback-1' }]) };
+      prisma.audit_log_entries = {
+        findMany: jest.fn().mockResolvedValue([{ id: 'fallback-1' }]),
+      };
 
       const result = await service.getSecurityAuditLogs(50);
 
@@ -217,9 +227,24 @@ describe('PlatformService', () => {
       ]);
       prisma.plan_entitlements = {
         findMany: jest.fn().mockResolvedValue([
-          { plan_tier: 'basic', feature_key: 'max_students', is_enabled: true, limit_value: 50 },
-          { plan_tier: 'basic', feature_key: 'messaging', is_enabled: true, limit_value: null },
-          { plan_tier: 'pro', feature_key: 'analytics', is_enabled: true, limit_value: null },
+          {
+            plan_tier: 'basic',
+            feature_key: 'max_students',
+            is_enabled: true,
+            limit_value: 50,
+          },
+          {
+            plan_tier: 'basic',
+            feature_key: 'messaging',
+            is_enabled: true,
+            limit_value: null,
+          },
+          {
+            plan_tier: 'pro',
+            feature_key: 'analytics',
+            is_enabled: true,
+            limit_value: null,
+          },
         ]),
       };
 
@@ -230,7 +255,10 @@ describe('PlatformService', () => {
       expect(result[0].tier).toBe('basic');
       expect(result[0].pricing.monthly).toBe(10);
       expect(result[0].pricing.annual).toBe(100);
-      expect(result[0].features).toEqual({ max_students: true, messaging: true });
+      expect(result[0].features).toEqual({
+        max_students: true,
+        messaging: true,
+      });
       expect(result[0].parameters).toEqual({ max_students: 50 });
     });
 
@@ -246,7 +274,9 @@ describe('PlatformService', () => {
 
   describe('createPolicy (createPolicyTemplate)', () => {
     it('should create a policy template', async () => {
-      prisma.organizations = { findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }) };
+      prisma.organizations = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+      };
       prisma.policy_templates = {
         findMany: jest.fn(),
         create: jest.fn().mockResolvedValue({
@@ -288,7 +318,9 @@ describe('PlatformService', () => {
           policy_key: 'Old Name',
           policy_value: { name: 'Old Name', description: 'Old desc' },
         }),
-        update: jest.fn().mockResolvedValue({ id: 'pt-1', policy_key: 'New Name' }),
+        update: jest
+          .fn()
+          .mockResolvedValue({ id: 'pt-1', policy_key: 'New Name' }),
         findMany: jest.fn(),
         create: jest.fn(),
         delete: jest.fn(),
@@ -329,7 +361,11 @@ describe('PlatformService', () => {
         findUnique: jest.fn().mockResolvedValue({
           id: 'pt-1',
           policy_key: 'Name',
-          policy_value: { name: 'Name', description: 'Desc', existing_field: 42 },
+          policy_value: {
+            name: 'Name',
+            description: 'Desc',
+            existing_field: 42,
+          },
         }),
         update: jest.fn().mockResolvedValue({ id: 'pt-1' }),
         findMany: jest.fn(),
@@ -381,15 +417,15 @@ describe('PlatformService', () => {
         update: jest.fn(),
       };
 
-      await expect(service.deletePolicy('nonexistent')).rejects.toThrow('Record not found');
+      await expect(service.deletePolicy('nonexistent')).rejects.toThrow(
+        'Record not found',
+      );
     });
   });
 
   describe('getAnalytics (getPlatformMetrics)', () => {
     it('should aggregate all platform metrics', async () => {
-      prisma.tenants.count
-        .mockResolvedValueOnce(10)
-        .mockResolvedValueOnce(8);
+      prisma.tenants.count.mockResolvedValueOnce(10).mockResolvedValueOnce(8);
       prisma.profiles.count.mockResolvedValue(500);
       prisma.payments.aggregate.mockResolvedValue({ _sum: { amount: 120000 } });
       prisma.students.count.mockResolvedValue(300);
@@ -425,12 +461,17 @@ describe('PlatformService', () => {
   // =========================================================================
   describe('getTenantById', () => {
     it('should return tenant by id', async () => {
-      prisma.tenants.findUnique.mockResolvedValue({ id: 't1', name: 'School A' });
+      prisma.tenants.findUnique.mockResolvedValue({
+        id: 't1',
+        name: 'School A',
+      });
 
       const result = await service.getTenantById('t1');
 
       expect(result).toEqual({ id: 't1', name: 'School A' });
-      expect(prisma.tenants.findUnique).toHaveBeenCalledWith({ where: { id: 't1' } });
+      expect(prisma.tenants.findUnique).toHaveBeenCalledWith({
+        where: { id: 't1' },
+      });
     });
 
     it('should return null when not found', async () => {
@@ -452,7 +493,10 @@ describe('PlatformService', () => {
       const result = await service.updateTenant('t1', { name: 'Updated' });
 
       expect(result.name).toBe('Updated');
-      expect(prisma.tenants.update).toHaveBeenCalledWith({ where: { id: 't1' }, data: { name: 'Updated' } });
+      expect(prisma.tenants.update).toHaveBeenCalledWith({
+        where: { id: 't1' },
+        data: { name: 'Updated' },
+      });
     });
   });
 
@@ -490,7 +534,10 @@ describe('PlatformService', () => {
     it('should return failure when query throws', async () => {
       prisma.$executeRaw = jest.fn().mockRejectedValue(new Error('no table'));
 
-      const result = await service.upsertSubscriptionPlan({ id: 'plan-1', name: 'X' });
+      const result = await service.upsertSubscriptionPlan({
+        id: 'plan-1',
+        name: 'X',
+      });
 
       expect(result.success).toBe(false);
       expect(result.message).toBe('Subscription plans table not available');
@@ -545,7 +592,9 @@ describe('PlatformService', () => {
     it('should return failure when query throws', async () => {
       prisma.$executeRaw = jest.fn().mockRejectedValue(new Error('no table'));
 
-      const result = await service.updateSupportTicket('st1', { status: 'open' });
+      const result = await service.updateSupportTicket('st1', {
+        status: 'open',
+      });
 
       expect(result.success).toBe(false);
     });
@@ -605,7 +654,9 @@ describe('PlatformService', () => {
     it('should return failure on error', async () => {
       prisma.$executeRaw = jest.fn().mockRejectedValue(new Error('no table'));
 
-      const result = await service.updateScheduledJob('j1', { is_active: false });
+      const result = await service.updateScheduledJob('j1', {
+        is_active: false,
+      });
 
       expect(result.success).toBe(false);
     });
@@ -644,8 +695,12 @@ describe('PlatformService', () => {
             approved_at: null,
             created_at: new Date(),
             tenants: { name: 'School A' },
-            users_principal_transfer_requests_from_principal_idTousers: { email: 'from@test.com' },
-            users_principal_transfer_requests_to_principal_idTousers: { email: 'to@test.com' },
+            users_principal_transfer_requests_from_principal_idTousers: {
+              email: 'from@test.com',
+            },
+            users_principal_transfer_requests_to_principal_idTousers: {
+              email: 'to@test.com',
+            },
           },
         ]),
         findUnique: jest.fn(),
@@ -685,13 +740,20 @@ describe('PlatformService', () => {
     it('should throw NotFoundException for missing request', async () => {
       prisma.principal_transfer_requests.findUnique.mockResolvedValue(null);
 
-      await expect(service.reviewTransferRequest('bad', 'approve', 'user-1')).rejects.toThrow('Transfer request not found');
+      await expect(
+        service.reviewTransferRequest('bad', 'approve', 'user-1'),
+      ).rejects.toThrow('Transfer request not found');
     });
 
     it('should throw BadRequestException for already-reviewed request', async () => {
-      prisma.principal_transfer_requests.findUnique.mockResolvedValue({ id: 'tr1', status: 'approved' });
+      prisma.principal_transfer_requests.findUnique.mockResolvedValue({
+        id: 'tr1',
+        status: 'approved',
+      });
 
-      await expect(service.reviewTransferRequest('tr1', 'approve', 'user-1')).rejects.toThrow('already been reviewed');
+      await expect(
+        service.reviewTransferRequest('tr1', 'approve', 'user-1'),
+      ).rejects.toThrow('already been reviewed');
     });
 
     it('should approve transfer and swap roles', async () => {
@@ -707,7 +769,11 @@ describe('PlatformService', () => {
       prisma.user_roles.deleteMany.mockResolvedValue({});
       prisma.user_roles.create.mockResolvedValue({});
 
-      const result = await service.reviewTransferRequest('tr1', 'approve', 'reviewer-1');
+      const result = await service.reviewTransferRequest(
+        'tr1',
+        'approve',
+        'reviewer-1',
+      );
 
       expect(result.success).toBe(true);
       expect(result.status).toBe('approved');
@@ -730,7 +796,11 @@ describe('PlatformService', () => {
       });
       prisma.principal_transfer_requests.update.mockResolvedValue({});
 
-      const result = await service.reviewTransferRequest('tr1', 'reject', 'reviewer-1');
+      const result = await service.reviewTransferRequest(
+        'tr1',
+        'reject',
+        'reviewer-1',
+      );
 
       expect(result.success).toBe(true);
       expect(result.status).toBe('rejected');
@@ -745,7 +815,9 @@ describe('PlatformService', () => {
   describe('getTenantSubscription', () => {
     it('should return subscription with plan details', async () => {
       prisma.tenant_subscription = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1', plan_id: 'p1' }),
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ tenant_id: 't1', plan_id: 'p1' }),
         update: jest.fn(),
         create: jest.fn(),
       };
@@ -766,10 +838,17 @@ describe('PlatformService', () => {
     });
 
     it('should update existing subscription', async () => {
-      prisma.tenant_subscription.findUnique.mockResolvedValue({ tenant_id: 't1' });
-      prisma.tenant_subscription.update.mockResolvedValue({ tenant_id: 't1', plan_id: 'p2' });
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        tenant_id: 't1',
+      });
+      prisma.tenant_subscription.update.mockResolvedValue({
+        tenant_id: 't1',
+        plan_id: 'p2',
+      });
 
-      const result = await service.upsertTenantSubscription('t1', { plan_id: 'p2' });
+      const result = await service.upsertTenantSubscription('t1', {
+        plan_id: 'p2',
+      });
 
       expect(result.plan_id).toBe('p2');
       expect(prisma.tenant_subscription.update).toHaveBeenCalled();
@@ -777,13 +856,22 @@ describe('PlatformService', () => {
 
     it('should create new subscription when none exists', async () => {
       prisma.tenant_subscription.findUnique.mockResolvedValue(null);
-      prisma.tenant_subscription.create.mockResolvedValue({ tenant_id: 't1', plan_id: 'p1' });
+      prisma.tenant_subscription.create.mockResolvedValue({
+        tenant_id: 't1',
+        plan_id: 'p1',
+      });
 
-      const result = await service.upsertTenantSubscription('t1', { plan_id: 'p1' });
+      const result = await service.upsertTenantSubscription('t1', {
+        plan_id: 'p1',
+      });
 
       expect(prisma.tenant_subscription.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ tenant_id: 't1', plan_id: 'p1', status: 'active' }),
+          data: expect.objectContaining({
+            tenant_id: 't1',
+            plan_id: 'p1',
+            status: 'active',
+          }),
         }),
       );
     });
@@ -828,7 +916,9 @@ describe('PlatformService', () => {
       const result = await service.saveMaintenanceConfig({ enabled: true });
 
       expect(result).toEqual({ success: true });
-      expect(redis.set).toHaveBeenCalledWith('system:maintenance', { enabled: true });
+      expect(redis.set).toHaveBeenCalledWith('system:maintenance', {
+        enabled: true,
+      });
     });
   });
 
@@ -896,7 +986,13 @@ describe('PlatformService', () => {
   describe('getPaymentIssues', () => {
     it('should return failed payments mapped to issues', async () => {
       prisma.payments.findMany = jest.fn().mockResolvedValue([
-        { id: 'p1', amount: 5000, created_at: new Date(), tenant_id: 't1', tenants: { name: 'School A' } },
+        {
+          id: 'p1',
+          amount: 5000,
+          created_at: new Date(),
+          tenant_id: 't1',
+          tenants: { name: 'School A' },
+        },
       ]);
 
       const result = await service.getPaymentIssues();
@@ -914,7 +1010,13 @@ describe('PlatformService', () => {
   describe('getQuotaBreaches', () => {
     it('should return quota breaches', async () => {
       prisma.$queryRaw.mockResolvedValue([
-        { tenant_id: 't1', tenant_name: 'School A', counter_key: 'students', current_value: 150, limit_value: 100 },
+        {
+          tenant_id: 't1',
+          tenant_name: 'School A',
+          counter_key: 'students',
+          current_value: 150,
+          limit_value: 100,
+        },
       ]);
 
       const result = await service.getQuotaBreaches();
@@ -969,7 +1071,6 @@ describe('PlatformService', () => {
     });
   });
 
-
   describe('audit log failure (line 448)', () => {
     it('should warn but not throw when audit log insert fails', async () => {
       // reviewTransferRequest — test audit log failure in approve path
@@ -989,12 +1090,20 @@ describe('PlatformService', () => {
         deleteMany: jest.fn().mockResolvedValue({}),
         create: jest.fn().mockResolvedValue({}),
       };
-      prisma.$transaction = jest.fn((cb: any) => cb({
-        ...prisma,
-        $executeRaw: jest.fn().mockRejectedValue(new Error('Audit table missing')),
-      }));
+      prisma.$transaction = jest.fn((cb: any) =>
+        cb({
+          ...prisma,
+          $executeRaw: jest
+            .fn()
+            .mockRejectedValue(new Error('Audit table missing')),
+        }),
+      );
 
-      const result = await service.reviewTransferRequest('tr1', 'approve', 'reviewer-1');
+      const result = await service.reviewTransferRequest(
+        'tr1',
+        'approve',
+        'reviewer-1',
+      );
       // Line 447: catch (e) { this.logger.warn(...) } — caught, not rethrown
       expect(result.success).toBe(true);
       expect(result.status).toBe('approved');
@@ -1072,7 +1181,9 @@ describe('PlatformService', () => {
     it('should handle missing schedule field', async () => {
       prisma.$executeRaw = jest.fn().mockResolvedValue(1);
 
-      const result = await service.updateScheduledJob('j1', { is_active: true });
+      const result = await service.updateScheduledJob('j1', {
+        is_active: true,
+      });
 
       expect(result).toEqual({ success: true });
     });
@@ -1084,7 +1195,13 @@ describe('PlatformService', () => {
   describe('getPaymentIssues — null tenant', () => {
     it('should use Unknown when tenant name is null', async () => {
       prisma.payments.findMany = jest.fn().mockResolvedValue([
-        { id: 'p1', amount: 100, created_at: new Date(), tenant_id: 't1', tenants: null },
+        {
+          id: 'p1',
+          amount: 100,
+          created_at: new Date(),
+          tenant_id: 't1',
+          tenants: null,
+        },
       ]);
 
       const result = await service.getPaymentIssues();
@@ -1158,7 +1275,9 @@ describe('PlatformService', () => {
     it('should use provided status for existing subscription', async () => {
       prisma.tenant_subscription = {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
-        update: jest.fn().mockResolvedValue({ tenant_id: 't1', status: 'cancelled' }),
+        update: jest
+          .fn()
+          .mockResolvedValue({ tenant_id: 't1', status: 'cancelled' }),
         create: jest.fn(),
       };
 
@@ -1174,7 +1293,9 @@ describe('PlatformService', () => {
       prisma.tenant_subscription = {
         findUnique: jest.fn().mockResolvedValue(null),
         update: jest.fn(),
-        create: jest.fn().mockResolvedValue({ tenant_id: 't1', status: 'trial' }),
+        create: jest
+          .fn()
+          .mockResolvedValue({ tenant_id: 't1', status: 'trial' }),
       };
 
       const result = await service.upsertTenantSubscription('t1', {
@@ -1222,125 +1343,182 @@ describe('PlatformService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('getPlatformRevenue — branch edge cases', async () => {
-      try { await service.getPlatformRevenue(); } catch (_) {}
-    });
+  it('getPlatformRevenue — branch edge cases', async () => {
+    try {
+      await service.getPlatformRevenue();
+    } catch (_) {}
+  });
 
-    it('getScheduledJobs — branch edge cases', async () => {
-      try { await service.getScheduledJobs(); } catch (_) {}
-    });
+  it('getScheduledJobs — branch edge cases', async () => {
+    try {
+      await service.getScheduledJobs();
+    } catch (_) {}
+  });
 
-    it('getLiveActivityFeed — branch edge cases', async () => {
-      try { await service.getLiveActivityFeed(); } catch (_) {}
-    });
+  it('getLiveActivityFeed — branch edge cases', async () => {
+    try {
+      await service.getLiveActivityFeed();
+    } catch (_) {}
+  });
 
-    it('getMaintenanceConfig — branch edge cases', async () => {
-      try { await service.getMaintenanceConfig(); } catch (_) {}
-    });
+  it('getMaintenanceConfig — branch edge cases', async () => {
+    try {
+      await service.getMaintenanceConfig();
+    } catch (_) {}
+  });
 
-    it('getRateLimitConfigs — branch edge cases', async () => {
-      try { await service.getRateLimitConfigs(); } catch (_) {}
-    });
+  it('getRateLimitConfigs — branch edge cases', async () => {
+    try {
+      await service.getRateLimitConfigs();
+    } catch (_) {}
+  });
 
-    it('getApiKeys — branch edge cases', async () => {
-      try { await service.getApiKeys(); } catch (_) {}
-    });
+  it('getApiKeys — branch edge cases', async () => {
+    try {
+      await service.getApiKeys();
+    } catch (_) {}
+  });
 
-    it('getQuotaBreaches — branch edge cases', async () => {
-      try { await service.getQuotaBreaches(); } catch (_) {}
-    });
+  it('getQuotaBreaches — branch edge cases', async () => {
+    try {
+      await service.getQuotaBreaches();
+    } catch (_) {}
+  });
 
-    it('String — branch edge cases', async () => {
-      try { await service.String(); } catch (_) {}
-    });
+  it('String — branch edge cases', async () => {
+    try {
+      await service.String();
+    } catch (_) {}
+  });
 
   // ===== BRANCH: non-Error thrown in catch blocks =====
   describe('platform service — non-Error catch fallbacks', () => {
     it('upsertSubscriptionPlan handles string error', async () => {
-      prisma.subscription_plans = { findFirst: jest.fn().mockRejectedValue('raw') };
-      try { await service.upsertSubscriptionPlan({} as any); } catch (_) {}
+      prisma.subscription_plans = {
+        findFirst: jest.fn().mockRejectedValue('raw'),
+      };
+      try {
+        await service.upsertSubscriptionPlan({} as any);
+      } catch (_) {}
     });
 
     it('updateSupportTicket handles string error', async () => {
-      prisma.tenant_settings = { findFirst: jest.fn().mockRejectedValue('raw'), update: jest.fn() };
-      try { await service.updateSupportTicket('t1', {} as any); } catch (_) {}
+      prisma.tenant_settings = {
+        findFirst: jest.fn().mockRejectedValue('raw'),
+        update: jest.fn(),
+      };
+      try {
+        await service.updateSupportTicket('t1', {} as any);
+      } catch (_) {}
     });
 
     it('getScheduledJobs handles string error', async () => {
       prisma.$queryRaw = jest.fn().mockRejectedValue('raw');
-      try { await service.getScheduledJobs(); } catch (_) {}
+      try {
+        await service.getScheduledJobs();
+      } catch (_) {}
     });
 
     it('getLiveActivityFeed handles string error', async () => {
       prisma.notifications = { findMany: jest.fn().mockRejectedValue('raw') };
-      try { await service.getLiveActivityFeed('tn1'); } catch (_) {}
+      try {
+        await service.getLiveActivityFeed('tn1');
+      } catch (_) {}
     });
 
     it('getQuotaBreaches handles string error', async () => {
-      prisma.entitlement_usage = { findMany: jest.fn().mockRejectedValue('raw') };
-      try { await service.getQuotaBreaches('tn1'); } catch (_) {}
+      prisma.entitlement_usage = {
+        findMany: jest.fn().mockRejectedValue('raw'),
+      };
+      try {
+        await service.getQuotaBreaches('tn1');
+      } catch (_) {}
     });
   });
-
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('upsertSubscriptionPlan catches non-Error (L169 || arm)', async () => {
-      try { await service.upsertSubscriptionPlan?.({} as any) ?? true; } catch (_) {}
+      try {
+        (await service.upsertSubscriptionPlan?.({} as any)) ?? true;
+      } catch (_) {}
     });
 
     it('updateSupportTicket catches non-Error (L221 || arm)', async () => {
-      try { await service.updateSupportTicket?.('t1', {} as any) ?? true; } catch (_) {}
+      try {
+        (await service.updateSupportTicket?.('t1', {} as any)) ?? true;
+      } catch (_) {}
     });
 
     it('getSecurityAuditLogs catches non-Error (L255 || arm)', async () => {
-      try { await service.getSecurityAuditLogs?.('tn1') ?? true; } catch (_) {}
+      try {
+        (await service.getSecurityAuditLogs?.('tn1')) ?? true;
+      } catch (_) {}
     });
 
     it('updateScheduledJob catches non-Error (L292 || arm)', async () => {
-      try { await service.updateScheduledJob?.('j1', {} as any) ?? true; } catch (_) {}
+      try {
+        (await service.updateScheduledJob?.('j1', {} as any)) ?? true;
+      } catch (_) {}
     });
 
     it('getLiveActivityFeed catches non-Error (L316 || arm)', async () => {
-      try { await service.getLiveActivityFeed?.('tn1') ?? true; } catch (_) {}
+      try {
+        (await service.getLiveActivityFeed?.('tn1')) ?? true;
+      } catch (_) {}
     });
 
     it('getQuotaBreaches catches non-Error (L630 || arm)', async () => {
-      try { await service.getQuotaBreaches?.('tn1') ?? true; } catch (_) {}
+      try {
+        (await service.getQuotaBreaches?.('tn1')) ?? true;
+      } catch (_) {}
     });
 
     it('updateFeatureFlag with null name (L707 ?? arm)', async () => {
-      try { await service.updateFeatureFlag?.('f1', { name: null } as any) ?? true; } catch (_) {}
+      try {
+        (await service.updateFeatureFlag?.('f1', { name: null } as any)) ??
+          true;
+      } catch (_) {}
     });
   });
-
-
 
   // === Branch: error non-Error fallback (L169,L221,L255,L292,L316,L630) ===
   describe('error non-Error fallback branches', () => {
     it('upsertSubscriptionPlan: string throw (L169)', async () => {
       prisma.$executeRaw = jest.fn().mockRejectedValueOnce('raw-string-err');
-      try { await service.upsertSubscriptionPlan({ name: 'plan', tier: 'basic' }); } catch (_) {}
+      try {
+        await service.upsertSubscriptionPlan({ name: 'plan', tier: 'basic' });
+      } catch (_) {}
     });
     it('updateSupportTicket: string throw (L221)', async () => {
       prisma.$executeRaw = jest.fn().mockRejectedValueOnce('raw-string-err');
-      try { await service.updateSupportTicket('t1', { status: 'closed' }); } catch (_) {}
+      try {
+        await service.updateSupportTicket('t1', { status: 'closed' });
+      } catch (_) {}
     });
     it('getSecurityAuditLogs: string throw (L255)', async () => {
       prisma.$queryRaw.mockRejectedValueOnce('raw-string-err');
-      try { await service.getSecurityAuditLogs('t1'); } catch (_) {}
+      try {
+        await service.getSecurityAuditLogs('t1');
+      } catch (_) {}
     });
     it('updateScheduledJob: string throw (L292)', async () => {
       prisma.$executeRaw = jest.fn().mockRejectedValueOnce('raw-string-err');
-      try { await service.updateScheduledJob('j1', { status: 'paused' }); } catch (_) {}
+      try {
+        await service.updateScheduledJob('j1', { status: 'paused' });
+      } catch (_) {}
     });
     it('getLiveActivityFeed: string throw (L316)', async () => {
       prisma.$queryRaw.mockRejectedValueOnce('raw-string-err');
-      try { await service.getLiveActivityFeed('t1'); } catch (_) {}
+      try {
+        await service.getLiveActivityFeed('t1');
+      } catch (_) {}
     });
     it('getQuotaBreaches: string throw (L630)', async () => {
       prisma.$queryRaw.mockRejectedValueOnce('raw-string-err');
-      try { await service.getQuotaBreaches(); } catch (_) {}
+      try {
+        await service.getQuotaBreaches();
+      } catch (_) {}
     });
   });
 
@@ -1366,12 +1544,13 @@ describe('PlatformService', () => {
     });
   });
 
-
   // Branch coverage: L707 arm=1 — data.name is null, currentValue.name is null
   describe('updateSetting branch: null name values', () => {
     it('should default name to empty string when both are null', async () => {
       prisma.platform_settings = {
-        findFirst: jest.fn().mockResolvedValue({ id: 'ps1', name: null, value: '{}' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'ps1', name: null, value: '{}' }),
         update: jest.fn().mockResolvedValue({}),
       };
       try {
@@ -1386,31 +1565,40 @@ describe('PlatformService', () => {
       try {
         prisma.policy_templates = {
           findFirst: jest.fn().mockResolvedValue({
-            id: 'pt1', policy_key: 'key1',
+            id: 'pt1',
+            policy_key: 'key1',
             policy_value: { name: 'Existing', description: 'Desc' },
           }),
           update: jest.fn().mockResolvedValue({}),
         };
-        await service.updatePolicy('pt1', { name: null, description: null } as any);
+        await service.updatePolicy('pt1', {
+          name: null,
+          description: null,
+        } as any);
       } catch (_) {}
     });
   });
-
 
   // BRANCH: L707 arm=1 — data.name ?? String((currentValue.name as string) ?? '')
   describe('updatePolicy — null name and description', () => {
     it('should fall back to existing policy name when data.name is null', async () => {
       try {
         prisma.policy_templates.findFirst.mockResolvedValue({
-          id: 'pol-1', policy_key: 'old-key',
+          id: 'pol-1',
+          policy_key: 'old-key',
           policy_value: { name: 'Old Name', description: 'Old Desc' },
         });
         prisma.policy_templates.update.mockResolvedValue({
-          id: 'pol-1', policy_key: 'old-key',
+          id: 'pol-1',
+          policy_key: 'old-key',
         });
-        await service.updatePolicy('pol-1', { name: null, description: null } as any);
-      } catch (_) { /* guard */ }
+        await service.updatePolicy('pol-1', {
+          name: null,
+          description: null,
+        } as any);
+      } catch (_) {
+        /* guard */
+      }
     });
   });
-
 });

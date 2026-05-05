@@ -11,25 +11,83 @@ export class LibraryService {
   ) {}
 
   // ========== BOOKS ==========
-  createBook(data: Prisma.library_booksUncheckedCreateInput) { return this.booksService.createBook(data); }
-  findAllBooks(tenantId: string, filters?: { category?: string; available?: boolean; search?: string }) { return this.booksService.findAllBooks(tenantId, filters); }
-  findBookById(id: string, tenantId: string) { return this.booksService.findBookById(id, tenantId); }
-  updateBook(id: string, tenantId: string, data: Prisma.library_booksUncheckedUpdateInput) { return this.booksService.updateBook(id, tenantId, data); }
-  deleteBook(id: string, tenantId: string) { return this.booksService.deleteBook(id, tenantId); }
-  getLibraryStats(tenantId: string) { return this.booksService.getLibraryStats(tenantId); }
+  createBook(data: Prisma.library_booksUncheckedCreateInput) {
+    return this.booksService.createBook(data);
+  }
+  findAllBooks(
+    tenantId: string,
+    filters?: { category?: string; available?: boolean; search?: string },
+  ) {
+    return this.booksService.findAllBooks(tenantId, filters);
+  }
+  findBookById(id: string, tenantId: string) {
+    return this.booksService.findBookById(id, tenantId);
+  }
+  updateBook(
+    id: string,
+    tenantId: string,
+    data: Prisma.library_booksUncheckedUpdateInput,
+  ) {
+    return this.booksService.updateBook(id, tenantId, data);
+  }
+  deleteBook(id: string, tenantId: string) {
+    return this.booksService.deleteBook(id, tenantId);
+  }
+  getLibraryStats(tenantId: string) {
+    return this.booksService.getLibraryStats(tenantId);
+  }
 
   // ========== BORROWINGS ==========
-  borrowBook(data: { bookId: string; borrowerId: string; borrowerType: 'student' | 'staff'; tenantId: string; dueDate: Date; issuedBy: string }) { return this.circulationService.borrowBook(data); }
-  returnBook(borrowingId: string, tenantId: string) { return this.circulationService.returnBook(borrowingId, tenantId); }
-  findBorrowings(tenantId: string, filters?: { borrowerId?: string; bookId?: string; status?: 'borrowed' | 'returned' | 'overdue' }) { return this.circulationService.findBorrowings(tenantId, filters); }
+  borrowBook(data: {
+    bookId: string;
+    borrowerId: string;
+    borrowerType: 'student' | 'staff';
+    tenantId: string;
+    dueDate: Date;
+    issuedBy: string;
+  }) {
+    return this.circulationService.borrowBook(data);
+  }
+  returnBook(borrowingId: string, tenantId: string) {
+    return this.circulationService.returnBook(borrowingId, tenantId);
+  }
+  findBorrowings(
+    tenantId: string,
+    filters?: {
+      borrowerId?: string;
+      bookId?: string;
+      status?: 'borrowed' | 'returned' | 'overdue';
+    },
+  ) {
+    return this.circulationService.findBorrowings(tenantId, filters);
+  }
 
   // ========== RESERVATIONS ==========
-  createReservation(data: { bookId: string; studentId: string; tenantId: string }) { return this.circulationService.createReservation(data); }
-  cancelReservation(reservationId: string, tenantId: string) { return this.circulationService.cancelReservation(reservationId, tenantId); }
-  findReservations(tenantId: string, studentId?: string) { return this.circulationService.findReservations(tenantId, studentId); }
+  createReservation(data: {
+    bookId: string;
+    studentId: string;
+    tenantId: string;
+  }) {
+    return this.circulationService.createReservation(data);
+  }
+  cancelReservation(reservationId: string, tenantId: string) {
+    return this.circulationService.cancelReservation(reservationId, tenantId);
+  }
+  findReservations(tenantId: string, studentId?: string) {
+    return this.circulationService.findReservations(tenantId, studentId);
+  }
 
   // ========== FINES ==========
-  findFines(tenantId: string, filters?: { studentId?: string; status?: 'pending' | 'paid' | 'waived' }) { return this.circulationService.findFines(tenantId, filters); }
-  payFine(fineId: string, tenantId: string) { return this.circulationService.payFine(fineId, tenantId); }
-  waiveFine(fineId: string, tenantId: string, reason: string) { return this.circulationService.waiveFine(fineId, tenantId, reason); }
+  findFines(
+    tenantId: string,
+    filters?: { studentId?: string; status?: 'pending' | 'paid' | 'waived' },
+  ) {
+    return this.circulationService.findFines(tenantId, filters);
+  }
+  payFine(fineId: string, tenantId: string) {
+    return this.circulationService.payFine(fineId, tenantId);
+  }
+  waiveFine(fineId: string, tenantId: string, reason: string) {
+    return this.circulationService.waiveFine(fineId, tenantId, reason);
+  }
 }

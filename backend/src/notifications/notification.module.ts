@@ -10,7 +10,12 @@ import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [RedisModule, PrismaModule],
-  providers: [NotificationService, NotificationPushService, NotificationDeliveryService, NotificationPreferencesService],
+  providers: [
+    NotificationService,
+    NotificationPushService,
+    NotificationDeliveryService,
+    NotificationPreferencesService,
+  ],
   controllers: [NotificationController, NotificationBroadcastController],
   exports: [NotificationService],
 })

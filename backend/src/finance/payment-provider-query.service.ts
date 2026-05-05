@@ -25,37 +25,62 @@ export class PaymentProviderQueryService {
         return await this.queryAirtelStatus(reference);
       }
     } catch (e) {
-      this.logger.warn(`Provider status query failed for ${m}/${reference}: ${e}`);
+      this.logger.warn(
+        `Provider status query failed for ${m}/${reference}: ${e}`,
+      );
     }
 
     return 'unknown';
   }
 
-  async queryMpesaStatus(checkoutRequestId: string): Promise<'completed' | 'failed' | 'pending' | 'unknown'> {
+  async queryMpesaStatus(
+    checkoutRequestId: string,
+  ): Promise<'completed' | 'failed' | 'pending' | 'unknown'> {
     const consumerKey = this.config.get('MPESA_CONSUMER_KEY');
     const consumerSecret = this.config.get('MPESA_CONSUMER_SECRET');
     const env = this.config.get('MPESA_ENVIRONMENT', 'sandbox');
     if (!consumerKey || !consumerSecret) return 'unknown';
 
-    const baseUrl = env === 'production'
-      ? 'https://api.safaricom.co.ke'
-      : 'https://sandbox.safaricom.co.ke';
+    const baseUrl =
+      env === 'production'
+        ? 'https://api.safaricom.co.ke'
+        : 'https://sandbox.safaricom.co.ke';
 
-    const auth = Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64');
-    const tokenRes = await fetch(`${baseUrl}/oauth/v1/generate?grant_type=client_credentials`, {
-      headers: { Authorization: `Basic ${auth}` },
-    });
-    const { access_token } = (await tokenRes.json()) as { access_token: string };
+    const auth = Buffer.from(`${consumerKey}:${consumerSecret}`).toString(
+      'base64',
+    );
+    const tokenRes = await fetch(
+      `${baseUrl}/oauth/v1/generate?grant_type=client_credentials`,
+      {
+        headers: { Authorization: `Basic ${auth}` },
+      },
+    );
+    const { access_token } = (await tokenRes.json()) as {
+      access_token: string;
+    };
 
     const shortcode = this.config.get('MPESA_SHORTCODE', '174379');
     const passkey = this.config.get('MPESA_PASSKEY', '');
-    const timestamp = new Date().toISOString().replace(/[-T:.Z]/g, '').slice(0, 14);
-    const password = Buffer.from(`${shortcode}${passkey}${timestamp}`).toString('base64');
+    const timestamp = new Date()
+      .toISOString()
+      .replace(/[-T:.Z]/g, '')
+      .slice(0, 14);
+    const password = Buffer.from(`${shortcode}${passkey}${timestamp}`).toString(
+      'base64',
+    );
 
     const res = await fetch(`${baseUrl}/mpesa/stkpushquery/v1/query`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${access_token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ BusinessShortCode: shortcode, Password: password, Timestamp: timestamp, CheckoutRequestID: checkoutRequestId }),
+      headers: {
+        Authorization: `Bearer ${access_token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        BusinessShortCode: shortcode,
+        Password: password,
+        Timestamp: timestamp,
+        CheckoutRequestID: checkoutRequestId,
+      }),
     });
     const data = (await res.json()) as { ResultCode?: string | number };
     const code = String(data.ResultCode ?? '');
@@ -64,45 +89,72 @@ export class PaymentProviderQueryService {
     return 'pending';
   }
 
-  async queryMtnStatus(referenceId: string): Promise<'completed' | 'failed' | 'pending' | 'unknown'> {
+  async queryMtnStatus(
+    referenceId: string,
+  ): Promise<'completed' | 'failed' | 'pending' | 'unknown'> {
     const subscriptionKey = this.config.get('MTN_COLLECTION_SUBSCRIPTION_KEY');
     const env = this.config.get('MTN_TARGET_ENVIRONMENT', 'sandbox');
     if (!subscriptionKey) return 'unknown';
 
-    const baseUrl = env === 'production'
-      ? 'https://proxy.momoapi.mtn.com'
-      : 'https://sandbox.momodeveloper.mtn.com';
+    const baseUrl =
+      env === 'production'
+        ? 'https://proxy.momoapi.mtn.com'
+        : 'https://sandbox.momodeveloper.mtn.com';
 
-    const res = await fetch(`${baseUrl}/collection/v1_0/requesttopay/${referenceId}`, {
-      headers: { 'Ocp-Apim-Subscription-Key': subscriptionKey, 'X-Target-Environment': env },
-    });
+    const res = await fetch(
+      `${baseUrl}/collection/v1_0/requesttopay/${referenceId}`,
+      {
+        headers: {
+          'Ocp-Apim-Subscription-Key': subscriptionKey,
+          'X-Target-Environment': env,
+        },
+      },
+    );
     const data = (await res.json()) as { status?: string };
     if (data.status === 'SUCCESSFUL') return 'completed';
     if (data.status === 'FAILED') return 'failed';
     return 'pending';
   }
 
-  async queryAirtelStatus(transactionId: string): Promise<'completed' | 'failed' | 'pending' | 'unknown'> {
+  async queryAirtelStatus(
+    transactionId: string,
+  ): Promise<'completed' | 'failed' | 'pending' | 'unknown'> {
     const clientId = this.config.get('AIRTEL_CLIENT_ID');
     const clientSecret = this.config.get('AIRTEL_CLIENT_SECRET');
     const env = this.config.get('AIRTEL_ENVIRONMENT', 'sandbox');
     if (!clientId || !clientSecret) return 'unknown';
 
-    const baseUrl = env === 'production'
-      ? 'https://openapi.airtel.africa'
-      : 'https://openapiuat.airtel.africa';
+    const baseUrl =
+      env === 'production'
+        ? 'https://openapi.airtel.africa'
+        : 'https://openapiuat.airtel.africa';
 
     const tokenRes = await fetch(`${baseUrl}/auth/oauth2/token`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ client_id: clientId, client_secret: clientSecret, grant_type: 'client_credentials' }),
+      body: JSON.stringify({
+        client_id: clientId,
+        client_secret: clientSecret,
+        grant_type: 'client_credentials',
+      }),
     });
-    const { access_token } = (await tokenRes.json()) as { access_token: string };
+    const { access_token } = (await tokenRes.json()) as {
+      access_token: string;
+    };
 
-    const res = await fetch(`${baseUrl}/merchant/v1/payments/${transactionId}`, {
-      headers: { Authorization: `Bearer ${access_token}`, 'X-Country': 'KE', 'X-Currency': 'KES' },
-    });
-    const data = (await res.json()) as { data?: { transaction?: { status?: string } } };
+    const res = await fetch(
+      `${baseUrl}/merchant/v1/payments/${transactionId}`,
+      {
+        headers: {
+          Authorization: `Bearer ${access_token}`,
+          'X-Country': 'KE',
+          'X-Currency': 'KES',
+        },
+      },
+    );
+    const data = (await res.json()) as {
+      data?: { transaction?: { status?: string } };
+    };
     const status = data.data?.transaction?.status?.toUpperCase();
     if (status === 'TS' || status === 'SUCCESS') return 'completed';
     if (status === 'TF' || status === 'FAILED') return 'failed';

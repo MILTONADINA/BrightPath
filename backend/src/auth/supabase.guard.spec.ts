@@ -67,10 +67,10 @@ describe('SupabaseGuard', () => {
       baseCanActivate.mockResolvedValue(true);
       const c = ctx();
       await guard.canActivate(c);
-      expect(reflector.getAllAndOverride).toHaveBeenCalledWith(
-        IS_PUBLIC_KEY,
-        [c.getHandler(), c.getClass()],
-      );
+      expect(reflector.getAllAndOverride).toHaveBeenCalledWith(IS_PUBLIC_KEY, [
+        c.getHandler(),
+        c.getClass(),
+      ]);
     });
   });
 

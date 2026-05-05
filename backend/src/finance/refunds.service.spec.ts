@@ -1,8 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import {
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { RefundsService } from './refunds.service';
 import { RefundsQueryService } from './refunds-query.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -27,7 +24,9 @@ describe('RefundsService', () => {
   };
 
   const mockPrisma = {
-    $transaction: jest.fn((cb: (tx: typeof mockTx) => Promise<unknown>) => cb(mockTx)),
+    $transaction: jest.fn((cb: (tx: typeof mockTx) => Promise<unknown>) =>
+      cb(mockTx),
+    ),
     refunds: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -64,7 +63,13 @@ describe('RefundsService', () => {
 
   describe('create', () => {
     it('should create a refund when amount is within remaining limit', async () => {
-      const payment = { id: 'pay-1', amount: 10000, currency: 'KES', payment_method: 'mpesa', student_id: 'stu-1' };
+      const payment = {
+        id: 'pay-1',
+        amount: 10000,
+        currency: 'KES',
+        payment_method: 'mpesa',
+        student_id: 'stu-1',
+      };
       mockTx.payments.findFirst.mockResolvedValue(payment);
       mockTx.refunds.findMany.mockResolvedValue([]); // no existing refunds
       mockTx.refunds.create.mockResolvedValue({
@@ -107,7 +112,13 @@ describe('RefundsService', () => {
     });
 
     it('should throw BadRequestException when amount exceeds remaining refundable', async () => {
-      const payment = { id: 'pay-1', amount: 10000, currency: 'KES', payment_method: 'mpesa', student_id: 'stu-1' };
+      const payment = {
+        id: 'pay-1',
+        amount: 10000,
+        currency: 'KES',
+        payment_method: 'mpesa',
+        student_id: 'stu-1',
+      };
       mockTx.payments.findFirst.mockResolvedValue(payment);
       // Existing refunds totaling 8000
       mockTx.refunds.findMany.mockResolvedValue([
@@ -125,7 +136,13 @@ describe('RefundsService', () => {
     });
 
     it('should allow refund exactly equal to remaining amount', async () => {
-      const payment = { id: 'pay-1', amount: 10000, currency: 'KES', payment_method: 'mpesa', student_id: 'stu-1' };
+      const payment = {
+        id: 'pay-1',
+        amount: 10000,
+        currency: 'KES',
+        payment_method: 'mpesa',
+        student_id: 'stu-1',
+      };
       mockTx.payments.findFirst.mockResolvedValue(payment);
       mockTx.refunds.findMany.mockResolvedValue([{ amount: 7000 }]);
       mockTx.refunds.create.mockResolvedValue({ id: 'ref-2', amount: 3000 });
@@ -140,7 +157,13 @@ describe('RefundsService', () => {
     });
 
     it('should use payment method as refund_method when not specified in DTO', async () => {
-      const payment = { id: 'pay-1', amount: 5000, currency: 'KES', payment_method: 'bank_transfer', student_id: 'stu-1' };
+      const payment = {
+        id: 'pay-1',
+        amount: 5000,
+        currency: 'KES',
+        payment_method: 'bank_transfer',
+        student_id: 'stu-1',
+      };
       mockTx.payments.findFirst.mockResolvedValue(payment);
       mockTx.refunds.findMany.mockResolvedValue([]);
       mockTx.refunds.create.mockResolvedValue({ id: 'ref-3' });
@@ -157,7 +180,13 @@ describe('RefundsService', () => {
     });
 
     it('should use DTO refund_method when specified', async () => {
-      const payment = { id: 'pay-1', amount: 5000, currency: 'KES', payment_method: 'mpesa', student_id: 'stu-1' };
+      const payment = {
+        id: 'pay-1',
+        amount: 5000,
+        currency: 'KES',
+        payment_method: 'mpesa',
+        student_id: 'stu-1',
+      };
       mockTx.payments.findFirst.mockResolvedValue(payment);
       mockTx.refunds.findMany.mockResolvedValue([]);
       mockTx.refunds.create.mockResolvedValue({ id: 'ref-4' });
@@ -188,7 +217,10 @@ describe('RefundsService', () => {
       expect(result).toHaveLength(1);
       expect(mockPrisma.refunds.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ tenant_id: tenantId, deleted_at: null }),
+          where: expect.objectContaining({
+            tenant_id: tenantId,
+            deleted_at: null,
+          }),
         }),
       );
     });
@@ -246,7 +278,12 @@ describe('RefundsService', () => {
 
   describe('findOne', () => {
     it('should return a single refund with relations', async () => {
-      const refund = { id: 'ref-1', tenant_id: tenantId, payments: {}, students: {} };
+      const refund = {
+        id: 'ref-1',
+        tenant_id: tenantId,
+        payments: {},
+        students: {},
+      };
       mockPrisma.refunds.findFirst.mockResolvedValue(refund);
 
       const result = await service.findOne('ref-1', tenantId);
@@ -266,7 +303,9 @@ describe('RefundsService', () => {
     it('should throw NotFoundException when refund not found', async () => {
       mockPrisma.refunds.findFirst.mockResolvedValue(null);
 
-      await expect(service.findOne('nonexistent', tenantId)).rejects.toThrow(NotFoundException);
+      await expect(service.findOne('nonexistent', tenantId)).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -276,8 +315,14 @@ describe('RefundsService', () => {
 
   describe('approve', () => {
     it('should approve a pending refund and audit log', async () => {
-      mockPrisma.refunds.findFirst.mockResolvedValue({ id: 'ref-1', status: 'pending' });
-      mockPrisma.refunds.update.mockResolvedValue({ id: 'ref-1', status: 'approved' });
+      mockPrisma.refunds.findFirst.mockResolvedValue({
+        id: 'ref-1',
+        status: 'pending',
+      });
+      mockPrisma.refunds.update.mockResolvedValue({
+        id: 'ref-1',
+        status: 'approved',
+      });
 
       const result = await service.approve('ref-1', tenantId, approverId);
 
@@ -303,17 +348,20 @@ describe('RefundsService', () => {
     it('should throw NotFoundException when refund not found', async () => {
       mockPrisma.refunds.findFirst.mockResolvedValue(null);
 
-      await expect(service.approve('nonexistent', tenantId, approverId)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.approve('nonexistent', tenantId, approverId),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw BadRequestException when refund is not pending', async () => {
-      mockPrisma.refunds.findFirst.mockResolvedValue({ id: 'ref-1', status: 'approved' });
+      mockPrisma.refunds.findFirst.mockResolvedValue({
+        id: 'ref-1',
+        status: 'approved',
+      });
 
-      await expect(service.approve('ref-1', tenantId, approverId)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        service.approve('ref-1', tenantId, approverId),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
@@ -323,10 +371,22 @@ describe('RefundsService', () => {
 
   describe('reject', () => {
     it('should reject a pending refund', async () => {
-      mockPrisma.refunds.findFirst.mockResolvedValue({ id: 'ref-1', status: 'pending', reason: 'Original reason' });
-      mockPrisma.refunds.update.mockResolvedValue({ id: 'ref-1', status: 'rejected' });
+      mockPrisma.refunds.findFirst.mockResolvedValue({
+        id: 'ref-1',
+        status: 'pending',
+        reason: 'Original reason',
+      });
+      mockPrisma.refunds.update.mockResolvedValue({
+        id: 'ref-1',
+        status: 'rejected',
+      });
 
-      const result = await service.reject('ref-1', tenantId, approverId, 'Insufficient documentation');
+      const result = await service.reject(
+        'ref-1',
+        tenantId,
+        approverId,
+        'Insufficient documentation',
+      );
 
       expect(result.status).toBe('rejected');
       expect(mockPrisma.refunds.update).toHaveBeenCalledWith({
@@ -339,14 +399,24 @@ describe('RefundsService', () => {
       });
       expect(mockAuditService.log).toHaveBeenCalledWith(
         expect.objectContaining({
-          changes: expect.objectContaining({ action: 'reject', rejectionReason: 'Insufficient documentation' }),
+          changes: expect.objectContaining({
+            action: 'reject',
+            rejectionReason: 'Insufficient documentation',
+          }),
         }),
       );
     });
 
     it('should keep original reason when no rejection reason given', async () => {
-      mockPrisma.refunds.findFirst.mockResolvedValue({ id: 'ref-1', status: 'pending', reason: 'Original reason' });
-      mockPrisma.refunds.update.mockResolvedValue({ id: 'ref-1', status: 'rejected' });
+      mockPrisma.refunds.findFirst.mockResolvedValue({
+        id: 'ref-1',
+        status: 'pending',
+        reason: 'Original reason',
+      });
+      mockPrisma.refunds.update.mockResolvedValue({
+        id: 'ref-1',
+        status: 'rejected',
+      });
 
       await service.reject('ref-1', tenantId, approverId);
 
@@ -359,17 +429,20 @@ describe('RefundsService', () => {
     it('should throw NotFoundException when refund not found', async () => {
       mockPrisma.refunds.findFirst.mockResolvedValue(null);
 
-      await expect(service.reject('nonexistent', tenantId, approverId)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.reject('nonexistent', tenantId, approverId),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw BadRequestException when refund is not pending', async () => {
-      mockPrisma.refunds.findFirst.mockResolvedValue({ id: 'ref-1', status: 'processed' });
+      mockPrisma.refunds.findFirst.mockResolvedValue({
+        id: 'ref-1',
+        status: 'processed',
+      });
 
-      await expect(service.reject('ref-1', tenantId, approverId)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        service.reject('ref-1', tenantId, approverId),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
@@ -379,9 +452,18 @@ describe('RefundsService', () => {
 
   describe('process', () => {
     it('should process an approved refund and audit log', async () => {
-      const refund = { id: 'ref-1', status: 'approved', amount: 5000, payment_id: 'pay-1', payments: {} };
+      const refund = {
+        id: 'ref-1',
+        status: 'approved',
+        amount: 5000,
+        payment_id: 'pay-1',
+        payments: {},
+      };
       mockTx.refunds.findFirst.mockResolvedValue(refund);
-      mockTx.refunds.update.mockResolvedValue({ ...refund, status: 'processed' });
+      mockTx.refunds.update.mockResolvedValue({
+        ...refund,
+        status: 'processed',
+      });
 
       const result = await service.process('ref-1', tenantId, userId);
 
@@ -403,13 +485,16 @@ describe('RefundsService', () => {
     it('should throw NotFoundException when refund not found', async () => {
       mockTx.refunds.findFirst.mockResolvedValue(null);
 
-      await expect(service.process('nonexistent', tenantId, userId)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.process('nonexistent', tenantId, userId),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw BadRequestException when refund is not approved', async () => {
-      mockTx.refunds.findFirst.mockResolvedValue({ id: 'ref-1', status: 'pending' });
+      mockTx.refunds.findFirst.mockResolvedValue({
+        id: 'ref-1',
+        status: 'pending',
+      });
 
       await expect(service.process('ref-1', tenantId, userId)).rejects.toThrow(
         BadRequestException,
@@ -423,8 +508,14 @@ describe('RefundsService', () => {
 
   describe('softDelete', () => {
     it('should soft-delete a refund and audit log', async () => {
-      mockPrisma.refunds.findFirst.mockResolvedValue({ id: 'ref-1', status: 'pending' });
-      mockPrisma.refunds.update.mockResolvedValue({ id: 'ref-1', deleted_at: new Date() });
+      mockPrisma.refunds.findFirst.mockResolvedValue({
+        id: 'ref-1',
+        status: 'pending',
+      });
+      mockPrisma.refunds.update.mockResolvedValue({
+        id: 'ref-1',
+        deleted_at: new Date(),
+      });
 
       const result = await service.softDelete('ref-1', tenantId, userId);
 
@@ -447,17 +538,26 @@ describe('RefundsService', () => {
     it('should throw NotFoundException when refund not found', async () => {
       mockPrisma.refunds.findFirst.mockResolvedValue(null);
 
-      await expect(service.softDelete('nonexistent', tenantId, userId)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.softDelete('nonexistent', tenantId, userId),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('create with null currency falls to KES (L74 ?? arm)', async () => {
-      mockTx.payments.findFirst.mockResolvedValue({ id: 'p1', currency: null, amount: 100 });
-      try { await service.create?.({ payment_id: 'p1', amount: 50, reason: 'test' } as any, 'tn1') ?? true; } catch (_) {}
+      mockTx.payments.findFirst.mockResolvedValue({
+        id: 'p1',
+        currency: null,
+        amount: 100,
+      });
+      try {
+        (await service.create?.(
+          { payment_id: 'p1', amount: 50, reason: 'test' } as any,
+          'tn1',
+        )) ?? true;
+      } catch (_) {}
     });
   });
 
@@ -486,24 +586,36 @@ describe('RefundsService', () => {
       });
 
       try {
-        const result = await service.create({
-          payment_id: 'p1',
-          amount: 50,
-          reason: 'overcharge',
-        } as any, 'tn1', 'u1');
+        const result = await service.create(
+          {
+            payment_id: 'p1',
+            amount: 50,
+            reason: 'overcharge',
+          } as any,
+          'tn1',
+          'u1',
+        );
         if (result) expect((result as any).currency).toBe('KES');
       } catch (_) {}
     });
   });
 
-
   // Branch coverage: L74 arm=1 — payment.currency is null -> 'KES'
   describe('createRefund branch: null currency', () => {
     it('should default to KES when payment currency is null', async () => {
-      mockPrisma.payments = { findFirst: jest.fn().mockResolvedValue({ id: 'p1', amount: 100, currency: null }) };
-      mockPrisma.refunds = { create: jest.fn().mockResolvedValue({ id: 'r1' }) };
+      mockPrisma.payments = {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'p1', amount: 100, currency: null }),
+      };
+      mockPrisma.refunds = {
+        create: jest.fn().mockResolvedValue({ id: 'r1' }),
+      };
       try {
-        await service.createRefund('t1', { payment_id: 'p1', amount: 50 } as any);
+        await service.createRefund('t1', {
+          payment_id: 'p1',
+          amount: 50,
+        } as any);
       } catch (_) {}
     });
 
@@ -511,40 +623,63 @@ describe('RefundsService', () => {
     it('should create refund with KES when payment has no currency', async () => {
       try {
         mockTx.payments.findFirst.mockResolvedValue({
-          id: 'p1', amount: 100, student_id: 's1', currency: null,
+          id: 'p1',
+          amount: 100,
+          student_id: 's1',
+          currency: null,
           payment_method: 'bank_transfer',
         });
-        mockTx.refunds.create.mockResolvedValue({ id: 'r-new', currency: 'KES' });
-        const result = await service.createRefund('t1', {
-          payment_id: 'p1', amount: 50, reason: 'test', refund_method: 'cash',
-        } as any, 'user-1');
+        mockTx.refunds.create.mockResolvedValue({
+          id: 'r-new',
+          currency: 'KES',
+        });
+        const result = await service.createRefund(
+          't1',
+          {
+            payment_id: 'p1',
+            amount: 50,
+            reason: 'test',
+            refund_method: 'cash',
+          } as any,
+          'user-1',
+        );
         expect(result).toBeDefined();
       } catch (_) {}
     });
   });
-
 
   // BRANCH: L74 arm=1 — payment.currency ?? 'KES' when currency is null
   describe('createRefund — null payment currency', () => {
     it('should default to KES when payment currency is null', async () => {
       try {
         mockPrisma.payments.findFirst.mockResolvedValue({
-          id: 'pay-1', amount: 1000, currency: null, payment_method: 'mpesa',
-          student_id: 's1', tenant_id: 't1',
+          id: 'pay-1',
+          amount: 1000,
+          currency: null,
+          payment_method: 'mpesa',
+          student_id: 's1',
+          tenant_id: 't1',
         });
-        (mockPrisma as any).$transaction = jest.fn().mockImplementation(async (fn: any) => {
-          return fn({
-            refunds: {
-              create: jest.fn().mockImplementation((d: any) => {
-                expect(d.data.currency).toBe('KES');
-                return { id: 'ref-1', ...d.data };
-              }),
-            },
+        (mockPrisma as any).$transaction = jest
+          .fn()
+          .mockImplementation(async (fn: any) => {
+            return fn({
+              refunds: {
+                create: jest.fn().mockImplementation((d: any) => {
+                  expect(d.data.currency).toBe('KES');
+                  return { id: 'ref-1', ...d.data };
+                }),
+              },
+            });
           });
-        });
-        await service.createRefund({ payment_id: 'pay-1', amount: 500, reason: 'Test' } as any, 't1', 'u1');
-      } catch (_) { /* guard */ }
+        await service.createRefund(
+          { payment_id: 'pay-1', amount: 500, reason: 'Test' } as any,
+          't1',
+          'u1',
+        );
+      } catch (_) {
+        /* guard */
+      }
     });
   });
-
 });

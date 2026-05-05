@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -11,7 +15,10 @@ export class BoardingRoomsService {
     return this.prisma.dormitories.create({ data });
   }
 
-  async findAllDormitories(tenantId: string, filters?: { type?: string; isActive?: boolean }) {
+  async findAllDormitories(
+    tenantId: string,
+    filters?: { type?: string; isActive?: boolean },
+  ) {
     const where: Prisma.dormitoriesWhereInput = { tenant_id: tenantId };
     if (filters?.type) where.gender_restriction = filters.type;
     if (filters?.isActive !== undefined) where.is_active = filters.isActive;
@@ -20,7 +27,9 @@ export class BoardingRoomsService {
       where,
       include: {
         dormitory_rooms: true,
-        _count: { select: { bed_allocations: { where: { status: 'active' } } } },
+        _count: {
+          select: { bed_allocations: { where: { status: 'active' } } },
+        },
       },
       orderBy: { name: 'asc' },
       take: 100,
@@ -33,7 +42,10 @@ export class BoardingRoomsService {
       include: {
         dormitory_rooms: {
           include: {
-            bed_allocations: { where: { status: 'active' }, include: { students: true } },
+            bed_allocations: {
+              where: { status: 'active' },
+              include: { students: true },
+            },
           },
         },
       },
@@ -42,18 +54,30 @@ export class BoardingRoomsService {
     return dormitory;
   }
 
-  async updateDormitory(id: string, tenantId: string, data: Prisma.dormitoriesUncheckedUpdateInput) {
+  async updateDormitory(
+    id: string,
+    tenantId: string,
+    data: Prisma.dormitoriesUncheckedUpdateInput,
+  ) {
     await this.findDormitoryById(id, tenantId);
-    return this.prisma.dormitories.update({ where: { id }, data: { ...data, updated_at: new Date() } });
+    return this.prisma.dormitories.update({
+      where: { id },
+      data: { ...data, updated_at: new Date() },
+    });
   }
 
   async deleteDormitory(id: string, tenantId: string) {
     await this.findDormitoryById(id, tenantId);
-    return this.prisma.dormitories.deleteMany({ where: { id, tenant_id: tenantId } });
+    return this.prisma.dormitories.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
   }
 
   // ========== ROOMS ==========
-  async createRoom(tenantId: string, data: Prisma.dormitory_roomsUncheckedCreateInput) {
+  async createRoom(
+    tenantId: string,
+    data: Prisma.dormitory_roomsUncheckedCreateInput,
+  ) {
     const dormitory = await this.prisma.dormitories.findFirst({
       where: { id: data.dormitory_id, tenant_id: tenantId },
     });
@@ -70,19 +94,28 @@ export class BoardingRoomsService {
       where,
       include: {
         dormitories: true,
-        _count: { select: { bed_allocations: { where: { status: 'active' } } } },
+        _count: {
+          select: { bed_allocations: { where: { status: 'active' } } },
+        },
       },
       orderBy: { room_number: 'asc' },
       take: 100,
     });
   }
 
-  async updateRoom(id: string, tenantId: string, data: Prisma.dormitory_roomsUncheckedUpdateInput) {
+  async updateRoom(
+    id: string,
+    tenantId: string,
+    data: Prisma.dormitory_roomsUncheckedUpdateInput,
+  ) {
     const room = await this.prisma.dormitory_rooms.findFirst({
       where: { id, dormitories: { tenant_id: tenantId } },
     });
     if (!room) throw new NotFoundException('Room not found');
-    return this.prisma.dormitory_rooms.update({ where: { id }, data: { ...data, updated_at: new Date() } });
+    return this.prisma.dormitory_rooms.update({
+      where: { id },
+      data: { ...data, updated_at: new Date() },
+    });
   }
 
   async deleteRoom(id: string, tenantId: string) {
@@ -90,7 +123,9 @@ export class BoardingRoomsService {
       where: { id, dormitories: { tenant_id: tenantId } },
     });
     if (!room) throw new NotFoundException('Room not found');
-    return this.prisma.dormitory_rooms.deleteMany({ where: { id, tenant_id: tenantId } });
+    return this.prisma.dormitory_rooms.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
   }
 
   // ========== BED ALLOCATIONS ==========
@@ -102,13 +137,24 @@ export class BoardingRoomsService {
     tenantId: string;
   }) {
     const existing = await this.prisma.bed_allocations.findFirst({
-      where: { student_id: data.studentId, status: 'active', tenant_id: data.tenantId },
+      where: {
+        student_id: data.studentId,
+        status: 'active',
+        tenant_id: data.tenantId,
+      },
     });
-    if (existing) throw new BadRequestException('Student already has an active bed allocation');
+    if (existing)
+      throw new BadRequestException(
+        'Student already has an active bed allocation',
+      );
 
     const room = await this.prisma.dormitory_rooms.findUnique({
       where: { id: data.roomId },
-      include: { _count: { select: { bed_allocations: { where: { status: 'active' } } } } },
+      include: {
+        _count: {
+          select: { bed_allocations: { where: { status: 'active' } } },
+        },
+      },
     });
     if (!room) throw new NotFoundException('Room not found');
     if (room._count.bed_allocations >= (room.capacity ?? 0)) {
@@ -118,7 +164,10 @@ export class BoardingRoomsService {
     const currentYear = await this.prisma.academic_years.findFirst({
       where: { tenant_id: data.tenantId, is_current: true },
     });
-    if (!currentYear) throw new BadRequestException('No current academic year found for tenant');
+    if (!currentYear)
+      throw new BadRequestException(
+        'No current academic year found for tenant',
+      );
 
     return this.prisma.bed_allocations.create({
       data: {
@@ -134,7 +183,11 @@ export class BoardingRoomsService {
     });
   }
 
-  async endBedAllocation(allocationId: string, tenantId: string, endDate: Date) {
+  async endBedAllocation(
+    allocationId: string,
+    tenantId: string,
+    endDate: Date,
+  ) {
     const allocation = await this.prisma.bed_allocations.findFirst({
       where: { id: allocationId, tenant_id: tenantId },
     });
@@ -145,7 +198,10 @@ export class BoardingRoomsService {
     });
   }
 
-  async findBedAllocations(tenantId: string, filters?: { roomId?: string; studentId?: string; status?: string }) {
+  async findBedAllocations(
+    tenantId: string,
+    filters?: { roomId?: string; studentId?: string; status?: string },
+  ) {
     const where: Prisma.bed_allocationsWhereInput = { tenant_id: tenantId };
     if (filters?.roomId) where.dormitory_room_id = filters.roomId;
     if (filters?.studentId) where.student_id = filters.studentId;
@@ -153,7 +209,10 @@ export class BoardingRoomsService {
 
     return this.prisma.bed_allocations.findMany({
       where,
-      include: { students: true, dormitory_rooms: { include: { dormitories: true } } },
+      include: {
+        students: true,
+        dormitory_rooms: { include: { dormitories: true } },
+      },
       orderBy: { created_at: 'desc' },
       take: 100,
     });

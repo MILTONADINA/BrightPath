@@ -8,7 +8,10 @@ import {
 } from 'class-validator';
 
 export class UpdateFeeStructureDto {
-  @ApiPropertyOptional({ description: 'Fee structure name', example: 'Tuition Fee - Term 2' })
+  @ApiPropertyOptional({
+    description: 'Fee structure name',
+    example: 'Tuition Fee - Term 2',
+  })
   @IsOptional()
   @IsString()
   name?: string;
@@ -57,7 +60,10 @@ export class UpdateInvoiceDto {
 }
 
 export class InitiateMpesaPaymentDto {
-  @ApiProperty({ description: 'Invoice UUID to pay', example: 'c1d2e3f4-a5b6-7890-abcd-ef1234567890' })
+  @ApiProperty({
+    description: 'Invoice UUID to pay',
+    example: 'c1d2e3f4-a5b6-7890-abcd-ef1234567890',
+  })
   @IsNotEmpty()
   @IsUUID()
   invoice_id!: string;

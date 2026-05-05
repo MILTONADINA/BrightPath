@@ -11,14 +11,26 @@ import {
   ParseUUIDPipe,
   BadRequestException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiQuery,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { Prisma } from '@prisma/client';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { CreateExeatRequestDto, RejectExeatDto, CreateMessBillDto, UpdateMessBillDto } from './dto/boarding.dto';
+import {
+  CreateExeatRequestDto,
+  RejectExeatDto,
+  CreateMessBillDto,
+  UpdateMessBillDto,
+} from './dto/boarding.dto';
 
 @ApiTags('Boarding')
 @ApiBearerAuth('supabase-jwt')
@@ -94,7 +106,10 @@ export class BoardingExeatMessController {
   @ApiOperation({ summary: 'Record student return from exeat' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Return recorded' })
-  recordExeatReturn(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+  recordExeatReturn(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.boardingService.recordExeatReturn(id, tenantId);
   }
@@ -124,7 +139,10 @@ export class BoardingExeatMessController {
     @Query('status') status?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.findMessBills(tenantId, { hostelAllocationId, status });
+    return this.boardingService.findMessBills(tenantId, {
+      hostelAllocationId,
+      status,
+    });
   }
   @Patch('mess-bills/:id')
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
@@ -137,7 +155,11 @@ export class BoardingExeatMessController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.updateMessBill(id, data as unknown as Prisma.mess_billsUncheckedUpdateInput, tenantId);
+    return this.boardingService.updateMessBill(
+      id,
+      data as unknown as Prisma.mess_billsUncheckedUpdateInput,
+      tenantId,
+    );
   }
   @Get('stats')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)

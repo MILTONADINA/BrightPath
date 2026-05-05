@@ -10,9 +10,7 @@ describe('MedicalRecordsController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [MedicalRecordsController],
-      providers: [
-        { provide: MedicalRecordsService, useValue: {} },
-      ],
+      providers: [{ provide: MedicalRecordsService, useValue: {} }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -35,7 +33,9 @@ describe('MedicalRecordsController', () => {
   beforeEach(async () => {
     const module2: TestingModule = await Test.createTestingModule({
       controllers: [MedicalRecordsController],
-      providers: [{ provide: MedicalRecordsService, useValue: mockMedRecordsService }],
+      providers: [
+        { provide: MedicalRecordsService, useValue: mockMedRecordsService },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -43,7 +43,9 @@ describe('MedicalRecordsController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module2.get<MedicalRecordsController>(MedicalRecordsController);
+    controller = module2.get<MedicalRecordsController>(
+      MedicalRecordsController,
+    );
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -77,13 +79,18 @@ describe('MedicalRecordsController', () => {
       mockMedRecordsService.findByStudent.mockResolvedValue([{ id: 'mr1' }]);
       const result = await controller.findByStudent('s1', req);
       expect(result).toHaveLength(1);
-      expect(mockMedRecordsService.findByStudent).toHaveBeenCalledWith('s1', 't1');
+      expect(mockMedRecordsService.findByStudent).toHaveBeenCalledWith(
+        's1',
+        't1',
+      );
     });
   });
 
   describe('getEmergencyInfo', () => {
     it('should get emergency info for a student', async () => {
-      mockMedRecordsService.getEmergencyInfo.mockResolvedValue({ allergies: ['peanuts'] });
+      mockMedRecordsService.getEmergencyInfo.mockResolvedValue({
+        allergies: ['peanuts'],
+      });
       const result = await controller.getEmergencyInfo('s1', req);
       expect(result.allergies).toEqual(['peanuts']);
     });
@@ -91,8 +98,15 @@ describe('MedicalRecordsController', () => {
 
   describe('update', () => {
     it('should update medical record', async () => {
-      mockMedRecordsService.update.mockResolvedValue({ id: 'mr1', notes: 'Updated' });
-      const result = await controller.update('s1', { notes: 'Updated' } as any, req);
+      mockMedRecordsService.update.mockResolvedValue({
+        id: 'mr1',
+        notes: 'Updated',
+      });
+      const result = await controller.update(
+        's1',
+        { notes: 'Updated' } as any,
+        req,
+      );
       expect(result.notes).toBe('Updated');
     });
   });
@@ -107,48 +121,109 @@ describe('MedicalRecordsController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('create — user absent', async () => {
-      try { await Promise.resolve(controller.create({} as any, ({ } as any))); } catch (_) {}
-    });
+  it('create — user absent', async () => {
+    try {
+      await Promise.resolve(controller.create({} as any, {} as any));
+    } catch (_) {}
+  });
 
-    it('findAll — user absent', async () => {
-      try { await Promise.resolve(controller.findAll(({ } as any))); } catch (_) {}
-    });
+  it('findAll — user absent', async () => {
+    try {
+      await Promise.resolve(controller.findAll({} as any));
+    } catch (_) {}
+  });
 
-    it('findAll — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findAll(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('findAll — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findAll({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('findByStudent — user absent', async () => {
-      try { await Promise.resolve(controller.findByStudent('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
+  it('findByStudent — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.findByStudent(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findByStudent — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findByStudent('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('findByStudent — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findByStudent('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('getEmergencyInfo — user absent', async () => {
-      try { await Promise.resolve(controller.getEmergencyInfo('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
+  it('getEmergencyInfo — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.getEmergencyInfo(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getEmergencyInfo — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getEmergencyInfo('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getEmergencyInfo — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getEmergencyInfo('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('update — user absent', async () => {
-      try { await Promise.resolve(controller.update('00000000-0000-0000-0000-000000000001', {} as any, ({ } as any))); } catch (_) {}
-    });
+  it('update — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.update(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('update — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.update('00000000-0000-0000-0000-000000000001', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('update — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.update(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('remove — user absent', async () => {
-      try { await Promise.resolve(controller.remove('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
+  it('remove — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.remove('00000000-0000-0000-0000-000000000001', {} as any),
+      );
+    } catch (_) {}
+  });
 
-    it('remove — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.remove('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
+  it('remove — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.remove('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 });

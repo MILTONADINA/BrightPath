@@ -7,7 +7,12 @@ import { StaffController } from './staff.controller';
 import { StaffAssignmentsController } from './staff-assignments.controller';
 
 @Module({
-  providers: [StaffService, StaffCoreService, StaffCoreCrudService, StaffAssignmentsService],
+  providers: [
+    StaffService,
+    StaffCoreService,
+    StaffCoreCrudService,
+    StaffAssignmentsService,
+  ],
   controllers: [StaffController, StaffAssignmentsController],
 })
 export class StaffModule {}

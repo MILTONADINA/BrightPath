@@ -90,7 +90,9 @@ describe('AdminController', () => {
 
   describe('getImportHistory - error handling', () => {
     it('should return empty array on error', async () => {
-      controller['prisma'].audit_logs = { findMany: jest.fn().mockRejectedValue(new Error('DB error')) };
+      controller['prisma'].audit_logs = {
+        findMany: jest.fn().mockRejectedValue(new Error('DB error')),
+      };
       const user = { userId: 'u1', tenantId: 't1' };
       const result = await controller.getImportHistory(user);
       expect(result).toEqual([]);
@@ -114,42 +116,72 @@ describe('AdminController', () => {
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
   it('getImportHistory — user absent', async () => {
-    try { await Promise.resolve(controller.getImportHistory(({} as any))); } catch (_) {}
+    try {
+      await Promise.resolve(controller.getImportHistory({} as any));
+    } catch (_) {}
   });
 
   it('getImportHistory — falsy tenantId', async () => {
-    try { await Promise.resolve(controller.getImportHistory(({ userId: '', tenantId: '' } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.getImportHistory({ userId: '', tenantId: '' } as any),
+      );
+    } catch (_) {}
   });
 
   it('getImportHistory — custom limit string', async () => {
-    try { await Promise.resolve(controller.getImportHistory(({ userId: 'u1', tenantId: 't1' } as any), '50')); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.getImportHistory(
+          { userId: 'u1', tenantId: 't1' } as any,
+          '50',
+        ),
+      );
+    } catch (_) {}
   });
 
   it('getImportHistory — limit not a number', async () => {
-    try { await Promise.resolve(controller.getImportHistory(({ userId: 'u1', tenantId: 't1' } as any), 'abc')); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.getImportHistory(
+          { userId: 'u1', tenantId: 't1' } as any,
+          'abc',
+        ),
+      );
+    } catch (_) {}
   });
 
   it('cleanupTestData — user absent', async () => {
-    try { await Promise.resolve(controller.cleanupTestData(({} as any))); } catch (_) {}
+    try {
+      await Promise.resolve(controller.cleanupTestData({} as any));
+    } catch (_) {}
   });
 
   it('cleanupTestData — falsy tenantId', async () => {
-    try { await Promise.resolve(controller.cleanupTestData(({ userId: '', tenantId: '' } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.cleanupTestData({ userId: '', tenantId: '' } as any),
+      );
+    } catch (_) {}
   });
-
 
   // === Branch coverage: 1 uncovered arms ===
   describe('branch coverage — null/fallback arms', () => {
     // Method: getImportHistory — branches: L51a1
     it('getImportHistory error non-Error fallback (L51)', async () => {
       if ((prisma as any)?.audit_logs?.findMany) {
-        (prisma as any).audit_logs.findMany.mockRejectedValueOnce('string-error');
+        (prisma as any).audit_logs.findMany.mockRejectedValueOnce(
+          'string-error',
+        );
       } else if ((prisma as any)?.audit_logs?.findMany) {
-        (prisma as any).audit_logs.findMany.mockRejectedValueOnce('string-error');
+        (prisma as any).audit_logs.findMany.mockRejectedValueOnce(
+          'string-error',
+        );
       }
-      try { await controller.getImportHistory('t1'); } catch (_) {}
+      try {
+        await controller.getImportHistory('t1');
+      } catch (_) {}
       expect(true).toBe(true);
     });
-
   });
 });

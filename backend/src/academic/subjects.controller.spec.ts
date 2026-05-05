@@ -24,9 +24,7 @@ describe('SubjectsController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [SubjectsController, SubjectsEnrollmentsController],
-      providers: [
-        { provide: PrismaService, useValue: {} },
-      ],
+      providers: [{ provide: PrismaService, useValue: {} }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -68,8 +66,10 @@ describe('SubjectsController', () => {
         controllers: [SubjectsController, SubjectsEnrollmentsController],
         providers: [{ provide: PrismaService, useValue: mockPrisma }],
       })
-        .overrideGuard(SupabaseGuard).useValue({ canActivate: () => true })
-        .overrideGuard(RolesGuard).useValue({ canActivate: () => true })
+        .overrideGuard(SupabaseGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(RolesGuard)
+        .useValue({ canActivate: () => true })
         .compile();
       ctrl = mergeCtrls(
         mod.get<SubjectsController>(SubjectsController),
@@ -118,16 +118,25 @@ describe('SubjectsController', () => {
 
     it('getStudentEnrollments should query by studentId', async () => {
       await ctrl.getStudentEnrollments('stu1');
-      expect(mockPrisma.student_course_enrollments.findMany).toHaveBeenCalledWith(
+      expect(
+        mockPrisma.student_course_enrollments.findMany,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({ where: { student_id: 'stu1' } }),
       );
     });
 
     it('enrollStudent should create enrollment with tenant_id', async () => {
-      await ctrl.enrollStudent(req, { studentId: 'stu1', courseId: 'c1' } as any);
+      await ctrl.enrollStudent(req, {
+        studentId: 'stu1',
+        courseId: 'c1',
+      } as any);
       expect(mockPrisma.student_course_enrollments.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ student_id: 'stu1', course_id: 'c1', tenant_id: 't1' }),
+          data: expect.objectContaining({
+            student_id: 'stu1',
+            course_id: 'c1',
+            tenant_id: 't1',
+          }),
         }),
       );
     });
@@ -162,8 +171,10 @@ describe('SubjectsController', () => {
         controllers: [SubjectsController, SubjectsEnrollmentsController],
         providers: [{ provide: PrismaService, useValue: mockPrisma2 }],
       })
-        .overrideGuard(SupabaseGuard).useValue({ canActivate: () => true })
-        .overrideGuard(RolesGuard).useValue({ canActivate: () => true })
+        .overrideGuard(SupabaseGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(RolesGuard)
+        .useValue({ canActivate: () => true })
         .compile();
       ctrl2 = mergeCtrls(
         mod.get<SubjectsController>(SubjectsController),
@@ -200,13 +211,17 @@ describe('SubjectsController', () => {
     });
 
     it('enrollStudent with falsy tenant_id falls back to empty string (L176 arm=1)', async () => {
-      await ctrl2.enrollStudent(falsyReq, { studentId: 'stu1', courseId: 'c1' } as any);
-      expect(mockPrisma2.student_course_enrollments.create).toHaveBeenCalledWith(
+      await ctrl2.enrollStudent(falsyReq, {
+        studentId: 'stu1',
+        courseId: 'c1',
+      } as any);
+      expect(
+        mockPrisma2.student_course_enrollments.create,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ tenant_id: '' }),
         }),
       );
     });
   });
-
 });

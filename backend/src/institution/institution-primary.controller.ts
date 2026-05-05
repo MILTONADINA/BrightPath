@@ -34,7 +34,10 @@ export class InstitutionPrimaryController {
   @Get('primary/kcpe-prep')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL, UserRole.STUDENT)
   @ApiOperation({ summary: 'Get KCPE preparation modules' })
-  @ApiResponse({ status: 200, description: 'KCPE modules returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'KCPE modules returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   getKCPEModules(
     @Request() req: AuthenticatedRequest,
@@ -52,7 +55,10 @@ export class InstitutionPrimaryController {
     UserRole.PARENT,
   )
   @ApiOperation({ summary: 'Get KCPE progress for a student' })
-  @ApiResponse({ status: 200, description: 'KCPE progress returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'KCPE progress returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   getKCPEProgress(
     @Request() req: AuthenticatedRequest,
@@ -64,7 +70,10 @@ export class InstitutionPrimaryController {
   @Patch('primary/kcpe-progress')
   @Roles(UserRole.STUDENT, UserRole.TEACHER)
   @ApiOperation({ summary: 'Update KCPE progress' })
-  @ApiResponse({ status: 200, description: 'KCPE progress updated successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'KCPE progress updated successfully',
+  })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   updateKCPEProgress(
@@ -80,7 +89,10 @@ export class InstitutionPrimaryController {
   @Get('primary/kcpe-stats')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get KCPE statistics' })
-  @ApiResponse({ status: 200, description: 'KCPE statistics returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'KCPE statistics returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   getKCPEStats(@Request() req: AuthenticatedRequest) {
     return this.primaryService.getStats(req.user.sub);
@@ -89,7 +101,10 @@ export class InstitutionPrimaryController {
   @Get('primary/reading-levels')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get reading levels' })
-  @ApiResponse({ status: 200, description: 'Reading levels returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Reading levels returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   getReadingLevels(
     @Request() req: AuthenticatedRequest,
@@ -101,7 +116,10 @@ export class InstitutionPrimaryController {
   @Post('primary/reading-levels')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Record a reading assessment' })
-  @ApiResponse({ status: 201, description: 'Reading assessment recorded successfully' })
+  @ApiResponse({
+    status: 201,
+    description: 'Reading assessment recorded successfully',
+  })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   recordReadingAssessment(

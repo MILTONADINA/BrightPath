@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -46,12 +51,14 @@ export class PlatformTransfersService {
       from_principal: profileMap.get(r.from_principal_id) || {
         full_name: 'Unknown',
         email:
-          r.users_principal_transfer_requests_from_principal_idTousers?.email || '',
+          r.users_principal_transfer_requests_from_principal_idTousers?.email ||
+          '',
       },
       to_principal: profileMap.get(r.to_principal_id) || {
         full_name: 'Unknown',
         email:
-          r.users_principal_transfer_requests_to_principal_idTousers?.email || '',
+          r.users_principal_transfer_requests_to_principal_idTousers?.email ||
+          '',
       },
       reason: r.reason,
       effective_date: r.effective_date,
@@ -77,7 +84,9 @@ export class PlatformTransfersService {
     }
 
     if (request.status !== 'pending') {
-      throw new BadRequestException('Transfer request has already been reviewed');
+      throw new BadRequestException(
+        'Transfer request has already been reviewed',
+      );
     }
 
     const newStatus = action === 'approve' ? 'approved' : 'rejected';
@@ -85,7 +94,11 @@ export class PlatformTransfersService {
     await this.prisma.$transaction(async (tx) => {
       await tx.principal_transfer_requests.update({
         where: { id: requestId },
-        data: { status: newStatus, approved_by: reviewerId, approved_at: new Date() },
+        data: {
+          status: newStatus,
+          approved_by: reviewerId,
+          approved_at: new Date(),
+        },
       });
 
       if (action === 'approve') {
@@ -98,7 +111,11 @@ export class PlatformTransfersService {
         });
 
         await tx.user_roles.create({
-          data: { user_id: request.to_principal_id, role: 'principal', tenant_id: request.tenant_id },
+          data: {
+            user_id: request.to_principal_id,
+            role: 'principal',
+            tenant_id: request.tenant_id,
+          },
         });
 
         try {

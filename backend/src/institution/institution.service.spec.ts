@@ -14,10 +14,19 @@ describe('PrePrimaryService', () => {
 
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
-    activity_assessments: { findMany: jest.fn(), create: jest.fn(), count: jest.fn() },
+    activity_assessments: {
+      findMany: jest.fn(),
+      create: jest.fn(),
+      count: jest.fn(),
+    },
     students: { findMany: jest.fn() },
     developmental_milestones: { findMany: jest.fn() },
-    child_milestone_progress: { findMany: jest.fn(), findUnique: jest.fn(), create: jest.fn(), update: jest.fn() },
+    child_milestone_progress: {
+      findMany: jest.fn(),
+      findUnique: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+    },
     daily_activity_reports: { findMany: jest.fn(), create: jest.fn() },
     feeding_logs: { findMany: jest.fn(), create: jest.fn() },
     nap_logs: { create: jest.fn() },
@@ -39,19 +48,26 @@ describe('PrePrimaryService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => { expect(service).toBeDefined(); });
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
 
   it('findAll scopes to tenant via profile lookup', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.activity_assessments.findMany.mockResolvedValue([]);
     await service.findAll(userId);
     expect(mockPrisma.activity_assessments.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tenant_id: tenantId }) })
+      expect.objectContaining({
+        where: expect.objectContaining({ tenant_id: tenantId }),
+      }),
     );
   });
 
   it('findAll throws ForbiddenException when profile has no tenant', async () => {
-    mockPrisma.profiles.findUnique.mockResolvedValue({ id: userId, tenant_id: null });
+    mockPrisma.profiles.findUnique.mockResolvedValue({
+      id: userId,
+      tenant_id: null,
+    });
     await expect(service.findAll(userId)).rejects.toThrow(ForbiddenException);
   });
 
@@ -61,8 +77,11 @@ describe('PrePrimaryService', () => {
     await service.findAll(userId, 'student-1');
     expect(mockPrisma.activity_assessments.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tenant_id: tenantId, student_id: 'student-1' }),
-      })
+        where: expect.objectContaining({
+          tenant_id: tenantId,
+          student_id: 'student-1',
+        }),
+      }),
     );
   });
 
@@ -75,18 +94,23 @@ describe('PrePrimaryService', () => {
     } as any);
     expect(mockPrisma.activity_assessments.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ tenant_id: tenantId, assessed_by: userId }),
-      })
+        data: expect.objectContaining({
+          tenant_id: tenantId,
+          assessed_by: userId,
+        }),
+      }),
     );
   });
 
   it('getStats returns statistics scoped to tenant', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.activity_assessments.count
-      .mockResolvedValueOnce(50)  // totalAssessments
+      .mockResolvedValueOnce(50) // totalAssessments
       .mockResolvedValueOnce(10); // recentActivity
     const result = await service.getStats(userId);
-    expect(result).toEqual(expect.objectContaining({ totalAssessments: 50, recentActivity: 10 }));
+    expect(result).toEqual(
+      expect.objectContaining({ totalAssessments: 50, recentActivity: 10 }),
+    );
   });
 
   it('getActiveStudents scopes to tenant', async () => {
@@ -94,7 +118,9 @@ describe('PrePrimaryService', () => {
     mockPrisma.students.findMany.mockResolvedValue([]);
     await service.getActiveStudents(userId);
     expect(mockPrisma.students.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tenant_id: tenantId }) })
+      expect.objectContaining({
+        where: expect.objectContaining({ tenant_id: tenantId }),
+      }),
     );
   });
 
@@ -104,8 +130,11 @@ describe('PrePrimaryService', () => {
     await service.getMilestones(userId, 'motor');
     expect(mockPrisma.developmental_milestones.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tenant_id: tenantId, domain: 'motor' }),
-      })
+        where: expect.objectContaining({
+          tenant_id: tenantId,
+          domain: 'motor',
+        }),
+      }),
     );
   });
 
@@ -113,7 +142,9 @@ describe('PrePrimaryService', () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
     mockPrisma.child_milestone_progress.findUnique.mockResolvedValue(null);
-    mockPrisma.child_milestone_progress.create.mockResolvedValue({ id: 'mp-1' });
+    mockPrisma.child_milestone_progress.create.mockResolvedValue({
+      id: 'mp-1',
+    });
     await service.recordMilestoneProgress(userId, {
       student_id: 'student-1',
       milestone_id: 'milestone-1',
@@ -121,23 +152,30 @@ describe('PrePrimaryService', () => {
     } as any);
     expect(mockPrisma.child_milestone_progress.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ tenant_id: tenantId, assessed_by: 'staff-1' }),
-      })
+        data: expect.objectContaining({
+          tenant_id: tenantId,
+          assessed_by: 'staff-1',
+        }),
+      }),
     );
   });
 
   it('recordMilestoneProgress updates existing record', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
-    mockPrisma.child_milestone_progress.findUnique.mockResolvedValue({ id: 'existing-1' });
-    mockPrisma.child_milestone_progress.update.mockResolvedValue({ id: 'existing-1' });
+    mockPrisma.child_milestone_progress.findUnique.mockResolvedValue({
+      id: 'existing-1',
+    });
+    mockPrisma.child_milestone_progress.update.mockResolvedValue({
+      id: 'existing-1',
+    });
     await service.recordMilestoneProgress(userId, {
       student_id: 'student-1',
       milestone_id: 'milestone-1',
       status: 'in_progress',
     } as any);
     expect(mockPrisma.child_milestone_progress.update).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 'existing-1' } })
+      expect.objectContaining({ where: { id: 'existing-1' } }),
     );
     expect(mockPrisma.child_milestone_progress.create).not.toHaveBeenCalled();
   });

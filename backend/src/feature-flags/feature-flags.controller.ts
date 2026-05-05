@@ -84,7 +84,7 @@ export class FeatureFlagsController {
     summary: 'Set per-tenant override (platform admin)',
     description:
       'Creates or updates a per-tenant feature flag override. ' +
-      'If tenant_id is omitted in the body, the requesting user\'s tenant is used.',
+      "If tenant_id is omitted in the body, the requesting user's tenant is used.",
   })
   @ApiParam({ name: 'key', description: 'Feature flag key' })
   @ApiResponse({ status: 200, description: 'Override set' })

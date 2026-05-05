@@ -20,7 +20,10 @@ export class SmsRecipientDto {
 }
 
 export class SendSmsDto {
-  @ApiProperty({ description: 'List of SMS recipients', type: [SmsRecipientDto] })
+  @ApiProperty({
+    description: 'List of SMS recipients',
+    type: [SmsRecipientDto],
+  })
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => SmsRecipientDto)
@@ -37,7 +40,10 @@ export class SendSmsDto {
 }
 
 export class SendBulkSmsDto {
-  @ApiProperty({ description: 'Type of recipient group', enum: ['all_parents', 'class', 'grade_level', 'custom'] })
+  @ApiProperty({
+    description: 'Type of recipient group',
+    enum: ['all_parents', 'class', 'grade_level', 'custom'],
+  })
   @IsEnum(['all_parents', 'class', 'grade_level', 'custom'])
   recipientType!: 'all_parents' | 'class' | 'grade_level' | 'custom';
 
@@ -45,7 +51,10 @@ export class SendBulkSmsDto {
   @IsString()
   message!: string;
 
-  @ApiPropertyOptional({ description: 'Filter identifiers for the recipient group', type: [String] })
+  @ApiPropertyOptional({
+    description: 'Filter identifiers for the recipient group',
+    type: [String],
+  })
   @IsArray()
   @IsOptional()
   filterIds?: string[];

@@ -69,7 +69,9 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
           : 0;
 
         if (minutesSinceLock < AUTO_UNLOCK_MINUTES) {
-          this.logger.warn(`Locked account attempted API access: userId=${userId}`);
+          this.logger.warn(
+            `Locked account attempted API access: userId=${userId}`,
+          );
           throw new UnauthorizedException(
             'Account is locked due to too many failed login attempts. Please try again later or contact your administrator.',
           );

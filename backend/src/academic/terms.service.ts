@@ -28,7 +28,9 @@ export class TermsService {
       const yearEnd = new Date(academicYear.end_date);
 
       if (termStart >= termEnd) {
-        throw new BadRequestException('Term start date must be before end date');
+        throw new BadRequestException(
+          'Term start date must be before end date',
+        );
       }
 
       if (termStart < yearStart || termEnd > yearEnd) {
@@ -97,8 +99,12 @@ export class TermsService {
     const existing = await this.findOne(id, tenantId);
 
     // If dates are being updated, validate overlap (excluding self)
-    const newStart = data.start_date ? new Date(data.start_date as string) : existing.start_date;
-    const newEnd = data.end_date ? new Date(data.end_date as string) : existing.end_date;
+    const newStart = data.start_date
+      ? new Date(data.start_date as string)
+      : existing.start_date;
+    const newEnd = data.end_date
+      ? new Date(data.end_date as string)
+      : existing.end_date;
 
     if (newStart >= newEnd) {
       throw new BadRequestException('Term start date must be before end date');
@@ -109,10 +115,7 @@ export class TermsService {
         academic_year_id: existing.academic_year_id,
         tenant_id: tenantId,
         id: { not: id },
-        AND: [
-          { start_date: { lte: newEnd } },
-          { end_date: { gte: newStart } },
-        ],
+        AND: [{ start_date: { lte: newEnd } }, { end_date: { gte: newStart } }],
       },
     });
 

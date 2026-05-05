@@ -44,7 +44,10 @@ export class AcademicProgramsCoursesController {
     @Request() req: Express.Request,
     @Body() data: CreateProgramDto,
   ) {
-    return this.programsService.create(req.user!.sub, data as unknown as Prisma.programsUncheckedCreateInput);
+    return this.programsService.create(
+      req.user!.sub,
+      data as unknown as Prisma.programsUncheckedCreateInput,
+    );
   }
 
   @Get('programs')
@@ -93,7 +96,11 @@ export class AcademicProgramsCoursesController {
     @Body() data: UpdateProgramDto,
     @Request() req: Express.Request,
   ) {
-    return this.programsService.update(id, req.user!.tenant_id || '', data as unknown as Prisma.programsUncheckedUpdateInput);
+    return this.programsService.update(
+      id,
+      req.user!.tenant_id || '',
+      data as unknown as Prisma.programsUncheckedUpdateInput,
+    );
   }
 
   @Delete('programs/:id')
@@ -101,7 +108,10 @@ export class AcademicProgramsCoursesController {
   @ApiOperation({ summary: 'Delete a program' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Program deleted' })
-  removeProgram(@Param('id', ParseUUIDPipe) id: string, @Request() req: Express.Request) {
+  removeProgram(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: Express.Request,
+  ) {
     return this.programsService.remove(id, req.user!.tenant_id || '');
   }
 }

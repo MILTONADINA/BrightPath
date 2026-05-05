@@ -41,10 +41,7 @@ export class DisciplinaryHearingsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Schedule a disciplinary hearing' })
   @ApiResponse({ status: 201, description: 'Hearing scheduled' })
-  scheduleHearing(
-    @Body() data: CreateHearingDto,
-    @Req() req: Request,
-  ) {
+  scheduleHearing(@Body() data: CreateHearingDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
     return this.disciplinaryService.scheduleHearing({

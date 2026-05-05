@@ -87,7 +87,10 @@ describe('SearchService', () => {
   describe('indexDocuments', () => {
     it('should add documents to an index', async () => {
       mockIndex.addDocuments.mockResolvedValue({ taskUid: 1 });
-      const docs = [{ id: '1', name: 'John' }, { id: '2', name: 'Jane' }];
+      const docs = [
+        { id: '1', name: 'John' },
+        { id: '2', name: 'Jane' },
+      ];
       await service.indexDocuments('students', docs);
       expect(mockIndex.addDocuments).toHaveBeenCalledWith(docs);
     });
@@ -175,7 +178,12 @@ describe('SearchService', () => {
       expect(mockClient.multiSearch).toHaveBeenCalledWith({
         queries: [
           { indexUid: 'students', q: 'John', limit: 5, filter: undefined },
-          { indexUid: 'staff', q: 'John', limit: 20, filter: 'status = active' },
+          {
+            indexUid: 'staff',
+            q: 'John',
+            limit: 20,
+            filter: 'status = active',
+          },
         ],
       });
     });
@@ -187,26 +195,35 @@ describe('SearchService', () => {
     it('should search students scoped by tenantId', async () => {
       mockIndex.search.mockResolvedValue({ hits: [] });
       await service.searchStudents('tenant-1', 'Alice');
-      expect(mockIndex.search).toHaveBeenCalledWith('Alice', expect.objectContaining({
-        filter: 'tenant_id = tenant-1',
-      }));
+      expect(mockIndex.search).toHaveBeenCalledWith(
+        'Alice',
+        expect.objectContaining({
+          filter: 'tenant_id = tenant-1',
+        }),
+      );
     });
 
     it('should append status filter when provided', async () => {
       mockIndex.search.mockResolvedValue({ hits: [] });
       await service.searchStudents('tenant-1', 'Alice', { status: 'enrolled' });
-      expect(mockIndex.search).toHaveBeenCalledWith('Alice', expect.objectContaining({
-        filter: 'tenant_id = tenant-1 AND current_status = enrolled',
-      }));
+      expect(mockIndex.search).toHaveBeenCalledWith(
+        'Alice',
+        expect.objectContaining({
+          filter: 'tenant_id = tenant-1 AND current_status = enrolled',
+        }),
+      );
     });
 
     it('should pass limit and offset', async () => {
       mockIndex.search.mockResolvedValue({ hits: [] });
       await service.searchStudents('tenant-1', 'Bob', { limit: 5, offset: 10 });
-      expect(mockIndex.search).toHaveBeenCalledWith('Bob', expect.objectContaining({
-        limit: 5,
-        offset: 10,
-      }));
+      expect(mockIndex.search).toHaveBeenCalledWith(
+        'Bob',
+        expect.objectContaining({
+          limit: 5,
+          offset: 10,
+        }),
+      );
     });
   });
 
@@ -250,9 +267,15 @@ describe('SearchService', () => {
     });
 
     it('should handle already-existing indexes gracefully', async () => {
-      mockClient.createIndex.mockRejectedValue(new Error('index_already_exists'));
-      mockIndex.updateSearchableAttributes.mockRejectedValue(new Error('already exists'));
-      mockIndex.updateFilterableAttributes.mockRejectedValue(new Error('already exists'));
+      mockClient.createIndex.mockRejectedValue(
+        new Error('index_already_exists'),
+      );
+      mockIndex.updateSearchableAttributes.mockRejectedValue(
+        new Error('already exists'),
+      );
+      mockIndex.updateFilterableAttributes.mockRejectedValue(
+        new Error('already exists'),
+      );
 
       // Should not throw due to catch block
       await service.onModuleInit();
@@ -276,13 +299,20 @@ describe('SearchService', () => {
 
       await (service as any).initializeIndexes();
 
-      expect(mockClient.createIndex).toHaveBeenCalledWith('students', { primaryKey: 'id' });
-      expect(mockIndex.updateSearchableAttributes).toHaveBeenCalledWith(
-        ['first_name', 'last_name', 'admission_number', 'email'],
-      );
-      expect(mockIndex.updateFilterableAttributes).toHaveBeenCalledWith(
-        ['tenant_id', 'current_status', 'grade_level'],
-      );
+      expect(mockClient.createIndex).toHaveBeenCalledWith('students', {
+        primaryKey: 'id',
+      });
+      expect(mockIndex.updateSearchableAttributes).toHaveBeenCalledWith([
+        'first_name',
+        'last_name',
+        'admission_number',
+        'email',
+      ]);
+      expect(mockIndex.updateFilterableAttributes).toHaveBeenCalledWith([
+        'tenant_id',
+        'current_status',
+        'grade_level',
+      ]);
     });
 
     it('should catch when createIndex fails (line 73)', async () => {
@@ -294,12 +324,10 @@ describe('SearchService', () => {
     });
   });
 
-
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('constructor handles missing config (L30 arm1)', () => {
       expect(service).toBeDefined();
     });
   });
-
 });

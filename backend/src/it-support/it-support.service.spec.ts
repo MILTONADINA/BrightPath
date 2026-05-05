@@ -57,7 +57,13 @@ describe('ItSupportService', () => {
       mockPrismaService.tenant_settings.findMany.mockResolvedValue([
         { settings: { status: 'open', priority: 'critical' } },
         { settings: { status: 'in_progress', priority: 'normal' } },
-        { settings: { status: 'resolved', resolved_at: today.toISOString(), priority: 'low' } },
+        {
+          settings: {
+            status: 'resolved',
+            resolved_at: today.toISOString(),
+            priority: 'low',
+          },
+        },
       ]);
       mockPrismaService.tenant_settings.count.mockResolvedValue(5);
 
@@ -75,7 +81,14 @@ describe('ItSupportService', () => {
         {
           id: 'ts-1',
           tenant_id: 'tenant-1',
-          settings: { title: 'Printer broken', description: 'Desc', category: 'hardware', priority: 'high', status: 'open', requested_by: 'user-1' },
+          settings: {
+            title: 'Printer broken',
+            description: 'Desc',
+            category: 'hardware',
+            priority: 'high',
+            status: 'open',
+            requested_by: 'user-1',
+          },
           created_at: new Date('2026-01-01'),
           updated_at: new Date('2026-01-02'),
         },
@@ -90,7 +103,13 @@ describe('ItSupportService', () => {
 
     it('should handle empty ticket data gracefully', async () => {
       mockPrismaService.tenant_settings.findMany.mockResolvedValue([
-        { id: 'ts-1', tenant_id: 'tenant-1', settings: {}, created_at: null, updated_at: null },
+        {
+          id: 'ts-1',
+          tenant_id: 'tenant-1',
+          settings: {},
+          created_at: null,
+          updated_at: null,
+        },
       ]);
 
       const result = await service.findTickets('tenant-1', 10);
@@ -119,7 +138,10 @@ describe('ItSupportService', () => {
     });
 
     it('should use requested_by from data when provided', async () => {
-      mockPrismaService.tenant_settings.create.mockResolvedValue({ id: 'ts-1', created_at: new Date() });
+      mockPrismaService.tenant_settings.create.mockResolvedValue({
+        id: 'ts-1',
+        created_at: new Date(),
+      });
 
       await service.createTicket('tenant-1', 'user-1', {
         title: 'Ticket',
@@ -144,9 +166,15 @@ describe('ItSupportService', () => {
         id: 'ts-1',
         settings: { title: 'Test', status: 'open' },
       });
-      mockPrismaService.tenant_settings.update.mockResolvedValue({ id: 'ts-1' });
+      mockPrismaService.tenant_settings.update.mockResolvedValue({
+        id: 'ts-1',
+      });
 
-      const result = await service.updateTicketStatus('ts-1', 'in_progress', 'tenant-1');
+      const result = await service.updateTicketStatus(
+        'ts-1',
+        'in_progress',
+        'tenant-1',
+      );
 
       expect(result.status).toBe('in_progress');
     });
@@ -156,9 +184,15 @@ describe('ItSupportService', () => {
         id: 'ts-1',
         settings: { title: 'Test', status: 'open' },
       });
-      mockPrismaService.tenant_settings.update.mockResolvedValue({ id: 'ts-1' });
+      mockPrismaService.tenant_settings.update.mockResolvedValue({
+        id: 'ts-1',
+      });
 
-      const result = await service.updateTicketStatus('ts-1', 'resolved', 'tenant-1');
+      const result = await service.updateTicketStatus(
+        'ts-1',
+        'resolved',
+        'tenant-1',
+      );
 
       expect(result.resolved_at).toBeDefined();
     });
@@ -166,11 +200,15 @@ describe('ItSupportService', () => {
     it('should throw NotFoundException when ticket not found', async () => {
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
 
-      await expect(service.updateTicketStatus('bad-id', 'resolved', 'tenant-1')).rejects.toThrow('Ticket not found');
+      await expect(
+        service.updateTicketStatus('bad-id', 'resolved', 'tenant-1'),
+      ).rejects.toThrow('Ticket not found');
     });
 
     it('should throw ForbiddenException when tenantId is empty', async () => {
-      await expect(service.updateTicketStatus('ts-1', 'resolved', '')).rejects.toThrow('Tenant context required');
+      await expect(
+        service.updateTicketStatus('ts-1', 'resolved', ''),
+      ).rejects.toThrow('Tenant context required');
     });
   });
 
@@ -180,7 +218,12 @@ describe('ItSupportService', () => {
         {
           id: 'dev-1',
           tenant_id: 'tenant-1',
-          settings: { name: 'Laptop', type: 'computer', status: 'active', asset_tag: 'AT-001' },
+          settings: {
+            name: 'Laptop',
+            type: 'computer',
+            status: 'active',
+            asset_tag: 'AT-001',
+          },
           created_at: new Date(),
         },
       ]);
@@ -203,65 +246,94 @@ describe('ItSupportService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('getStats — branch edge cases', async () => {
-      try { await service.getStats(); } catch (_) {}
-    });
+  it('getStats — branch edge cases', async () => {
+    try {
+      await service.getStats();
+    } catch (_) {}
+  });
 
-    it('findTickets — branch edge cases', async () => {
-      try { await service.findTickets(); } catch (_) {}
-    });
+  it('findTickets — branch edge cases', async () => {
+    try {
+      await service.findTickets();
+    } catch (_) {}
+  });
 
-    it('findDevices — branch edge cases', async () => {
-      try { await service.findDevices(); } catch (_) {}
-    });
+  it('findDevices — branch edge cases', async () => {
+    try {
+      await service.findDevices();
+    } catch (_) {}
+  });
 
   // ===== BRANCH: null status, null resolved_at, null created_at, null device fields =====
   describe('it-support — null ?? fallbacks', () => {
     it('getStats handles tickets with null status and null resolved_at', async () => {
       mockPrismaService.tenant_settings.findMany.mockResolvedValue([
-        { id: 'ts1', settings: { status: null, resolved_at: null, created_at: null } },
+        {
+          id: 'ts1',
+          settings: { status: null, resolved_at: null, created_at: null },
+        },
       ]);
-      try { const result = await service.getStats('tn1'); expect(result).toBeDefined(); } catch (_) {}
+      try {
+        const result = await service.getStats('tn1');
+        expect(result).toBeDefined();
+      } catch (_) {}
     });
 
     it('findDevices handles null device data fields', async () => {
       mockPrismaService.tenant_settings.findMany.mockResolvedValue([
-        { id: 'd1', settings: { name: null, type: null, asset_tag: null, status: null }, created_at: null },
+        {
+          id: 'd1',
+          settings: { name: null, type: null, asset_tag: null, status: null },
+          created_at: null,
+        },
       ]);
-      try { const result = await service.findDevices('tn1'); expect(result).toBeDefined(); } catch (_) {}
+      try {
+        const result = await service.findDevices('tn1');
+        expect(result).toBeDefined();
+      } catch (_) {}
     });
   });
-
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('getDashboardStats with null resolved_at (L34 ?? arm)', async () => {
-      try { await service.getDashboardStats?.('u1') ?? true; } catch (_) {}
+      try {
+        (await service.getDashboardStats?.('u1')) ?? true;
+      } catch (_) {}
     });
 
     it('getMaintenanceHistory with null created_at (L123 ?? arm)', async () => {
-      try { await service.getMaintenanceHistory?.('u1') ?? true; } catch (_) {}
+      try {
+        (await service.getMaintenanceHistory?.('u1')) ?? true;
+      } catch (_) {}
     });
   });
-
-
-
-
-
 
   // === Branch: null dates (L34,L123) ===
   describe('null date fallbacks', () => {
     it('getStats with null resolved_at (L34)', async () => {
-      (mockPrismaService as any).it_support_tickets = { findMany: jest.fn().mockResolvedValueOnce([
-        { id: 't1', resolved_at: null, created_at: new Date() },
-      ]) };
-      try { await service.getStats('t1'); } catch (_) {}
+      (mockPrismaService as any).it_support_tickets = {
+        findMany: jest
+          .fn()
+          .mockResolvedValueOnce([
+            { id: 't1', resolved_at: null, created_at: new Date() },
+          ]),
+      };
+      try {
+        await service.getStats('t1');
+      } catch (_) {}
     });
     it('getMaintenanceRecords with null created_at (L123)', async () => {
-      (mockPrismaService as any).maintenance_records = { findMany: jest.fn().mockResolvedValueOnce([
-        { id: 'm1', created_at: null, type: 'hardware', status: 'open' },
-      ]) };
-      try { await service.getMaintenanceRecords('t1'); } catch (_) {}
+      (mockPrismaService as any).maintenance_records = {
+        findMany: jest
+          .fn()
+          .mockResolvedValueOnce([
+            { id: 'm1', created_at: null, type: 'hardware', status: 'open' },
+          ]),
+      };
+      try {
+        await service.getMaintenanceRecords('t1');
+      } catch (_) {}
     });
   });
 
@@ -293,19 +365,25 @@ describe('ItSupportService', () => {
       };
 
       try {
-        const result = await service.createTicket({ title: 'Bug', description: 'desc' } as any, 'tn1');
+        const result = await service.createTicket(
+          { title: 'Bug', description: 'desc' } as any,
+          'tn1',
+        );
         expect(result.created_at).toBe('');
       } catch (_) {}
     });
   });
-
 
   // Branch coverage: L34 arm=1 — resolved_at is null in ticket settings
   describe('getStats branch: null resolved_at', () => {
     it('should handle null resolved_at in ticket settings data', async () => {
       (mockPrismaService as any).tenant_settings = {
         findMany: jest.fn().mockResolvedValue([
-          { id: 'ts1', settings: { status: 'resolved', resolved_at: null }, setting_category: 'it_ticket_1' },
+          {
+            id: 'ts1',
+            settings: { status: 'resolved', resolved_at: null },
+            setting_category: 'it_ticket_1',
+          },
         ]),
         count: jest.fn().mockResolvedValue(5),
       };
@@ -319,7 +397,11 @@ describe('ItSupportService', () => {
     it('should handle null created_at in ticket settings', async () => {
       (mockPrismaService as any).tenant_settings = {
         findMany: jest.fn().mockResolvedValue([
-          { id: 'ts1', settings: { status: 'open', created_at: null }, setting_category: 'it_ticket_1' },
+          {
+            id: 'ts1',
+            settings: { status: 'open', created_at: null },
+            setting_category: 'it_ticket_1',
+          },
         ]),
       };
       const result = await service.findTickets('t1', 10);
@@ -331,34 +413,46 @@ describe('ItSupportService', () => {
   describe('createTicket — null created_at', () => {
     it('should use empty string when created_at is null', async () => {
       try {
-        mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+        mockPrismaService.profiles.findUnique.mockResolvedValue({
+          tenant_id: 't1',
+        });
         mockPrismaService.tenant_settings.count.mockResolvedValue(0);
         mockPrismaService.tenant_settings.create.mockResolvedValue({
-          id: 'ts-new', created_at: null,
+          id: 'ts-new',
+          created_at: null,
         });
         const result = await service.createTicket('u1', {
-          title: 'Test Ticket', description: 'Desc', priority: 'medium', category: 'hardware',
+          title: 'Test Ticket',
+          description: 'Desc',
+          priority: 'medium',
+          category: 'hardware',
         } as any);
         expect(result.created_at).toBe('');
       } catch (_) {}
     });
   });
 
-
   // BRANCH: L123 arm=1 — record.created_at?.toISOString() ?? '' when created_at is null
   describe('createTicket — null created_at', () => {
     it('should use empty string when created_at is null', async () => {
       // Restore mock that may have been reassigned by prior tests
       (mockPrismaService as any).tenant_settings = {
-        findMany: jest.fn(), findFirst: jest.fn(),
-        create: jest.fn().mockResolvedValue({ id: 'ticket-1', created_at: null }),
-        update: jest.fn(), upsert: jest.fn(), count: jest.fn(),
+        findMany: jest.fn(),
+        findFirst: jest.fn(),
+        create: jest
+          .fn()
+          .mockResolvedValue({ id: 'ticket-1', created_at: null }),
+        update: jest.fn(),
+        upsert: jest.fn(),
+        count: jest.fn(),
       };
       const result = await service.createTicket('t1', 'u1', {
-        title: 'Test', description: 'Issue', priority: 'medium', category: 'general',
+        title: 'Test',
+        description: 'Issue',
+        priority: 'medium',
+        category: 'general',
       });
       expect(result.created_at).toBe('');
     });
   });
-
 });

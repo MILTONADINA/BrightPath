@@ -23,7 +23,9 @@ export class EmailSenderService {
       this.resend = new Resend(apiKey);
       this.logger.log('Resend email client initialized');
     } else {
-      this.logger.warn('RESEND_API_KEY not configured. Email sending will be simulated.');
+      this.logger.warn(
+        'RESEND_API_KEY not configured. Email sending will be simulated.',
+      );
     }
   }
 
@@ -63,11 +65,14 @@ export class EmailSenderService {
         return { success: true, messageId };
       } else {
         const mockId = `mock-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-        this.logger.log(`[SIMULATED] Email to ${recipients.join(', ')}: ${subject}`);
+        this.logger.log(
+          `[SIMULATED] Email to ${recipients.join(', ')}: ${subject}`,
+        );
         return { success: true, messageId: mockId };
       }
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error';
       this.logger.error(`Email send failed: ${errorMessage}`);
       return { success: false, error: errorMessage };
     }
@@ -101,14 +106,23 @@ export class EmailSenderService {
           failed = recipients.length - sent;
         }
       } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+        const errorMessage =
+          error instanceof Error ? error.message : 'Unknown error';
         this.logger.error(`Bulk email failed: ${errorMessage}`);
         failed = recipients.length;
       }
     } else {
       for (const recipient of recipients) {
-        const result = await this.sendEmail({ to: recipient.email, subject, html });
-        if (result.success) { sent++; } else { failed++; }
+        const result = await this.sendEmail({
+          to: recipient.email,
+          subject,
+          html,
+        });
+        if (result.success) {
+          sent++;
+        } else {
+          failed++;
+        }
       }
     }
 

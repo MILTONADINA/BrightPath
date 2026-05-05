@@ -2,11 +2,15 @@ import { IsString, IsOptional, IsObject } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateDelegationDto {
-  @ApiProperty({ description: 'User ID of the delegate (person receiving delegation)' })
+  @ApiProperty({
+    description: 'User ID of the delegate (person receiving delegation)',
+  })
   @IsString()
   delegate_id!: string;
 
-  @ApiProperty({ description: 'Permission scope object defining what is delegated' })
+  @ApiProperty({
+    description: 'Permission scope object defining what is delegated',
+  })
   @IsObject()
   permission_scope!: object;
 

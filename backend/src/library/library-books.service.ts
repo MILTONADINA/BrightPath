@@ -1,7 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -60,7 +57,9 @@ export class LibraryBooksService {
 
   async deleteBook(id: string, tenantId: string) {
     await this.findBookById(id, tenantId);
-    return this.prisma.library_books.deleteMany({ where: { id, tenant_id: tenantId } });
+    return this.prisma.library_books.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
   }
 
   async getLibraryStats(tenantId: string) {
@@ -71,7 +70,11 @@ export class LibraryBooksService {
           where: { tenant_id: tenantId, returned_date: null },
         }),
         this.prisma.library_borrowings.count({
-          where: { tenant_id: tenantId, returned_date: null, due_date: { lt: new Date() } },
+          where: {
+            tenant_id: tenantId,
+            returned_date: null,
+            due_date: { lt: new Date() },
+          },
         }),
         this.prisma.library_fines.aggregate({
           where: { tenant_id: tenantId, status: 'pending' },

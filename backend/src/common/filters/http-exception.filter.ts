@@ -39,7 +39,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
       // Domain-specific error — use the structured error code
       status = exception.getStatus();
       code = exception.code;
-      message = (exception.getResponse() as Record<string, unknown>).message as string;
+      message = (exception.getResponse() as Record<string, unknown>)
+        .message as string;
       details = exception.details || null;
     } else if (exception instanceof HttpException) {
       status = exception.getStatus();

@@ -8,10 +8,14 @@ export class PrePrimaryAssessmentsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findAll(userId: string, studentId?: string) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    const where: Prisma.activity_assessmentsWhereInput = { tenant_id: profile.tenant_id };
+    const where: Prisma.activity_assessmentsWhereInput = {
+      tenant_id: profile.tenant_id,
+    };
     if (studentId) where.student_id = studentId;
 
     return this.prisma.activity_assessments.findMany({
@@ -26,7 +30,9 @@ export class PrePrimaryAssessmentsService {
   }
 
   async create(userId: string, data: CreateActivityAssessmentDto) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.activity_assessments.create({
@@ -38,13 +44,17 @@ export class PrePrimaryAssessmentsService {
         activity_name: data.activity_type,
         observations: data.notes,
         engagement_level: data.score?.toString(),
-        assessment_date: data.assessment_date ? new Date(data.assessment_date) : new Date(),
+        assessment_date: data.assessment_date
+          ? new Date(data.assessment_date)
+          : new Date(),
       },
     });
   }
 
   async getStats(userId: string) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     const totalAssessments = await this.prisma.activity_assessments.count({
@@ -69,7 +79,9 @@ export class PrePrimaryAssessmentsService {
   }
 
   async getActiveStudents(userId: string) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.students.findMany({

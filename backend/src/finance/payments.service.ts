@@ -1,4 +1,11 @@
-import { Injectable, NotFoundException, BadRequestException, ForbiddenException, Inject, forwardRef } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  ForbiddenException,
+  Inject,
+  forwardRef,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { Prisma } from '@prisma/client';
@@ -19,20 +26,31 @@ export class PaymentsService {
       where: { id: userId },
       select: { tenant_id: true },
     });
-    if (!user?.tenant_id) throw new ForbiddenException('User does not have a tenant assigned');
+    if (!user?.tenant_id)
+      throw new ForbiddenException('User does not have a tenant assigned');
 
     const tenantId = user.tenant_id;
 
     const payment = await this.prisma.$transaction(async (tx) => {
       if (data.invoice_id) {
         const invoice = await tx.invoices.findFirst({
-          where: { id: data.invoice_id as string, tenant_id: tenantId, deleted_at: null },
+          where: {
+            id: data.invoice_id,
+            tenant_id: tenantId,
+            deleted_at: null,
+          },
         });
-        if (!invoice) throw new NotFoundException('Invoice not found or has been deleted');
-        const totalPaid = Math.round(Number(invoice.amount_paid ?? 0) * 100) / 100;
-        const totalAmount = Math.round(Number(invoice.total_amount ?? 0) * 100) / 100;
+        if (!invoice)
+          throw new NotFoundException('Invoice not found or has been deleted');
+        const totalPaid =
+          Math.round(Number(invoice.amount_paid ?? 0) * 100) / 100;
+        const totalAmount =
+          Math.round(Number(invoice.total_amount ?? 0) * 100) / 100;
         const outstanding = Math.round((totalAmount - totalPaid) * 100) / 100;
-        if (Math.round(Number(data.amount) * 100) / 100 > outstanding && outstanding >= 0) {
+        if (
+          Math.round(Number(data.amount) * 100) / 100 > outstanding &&
+          outstanding >= 0
+        ) {
           throw new BadRequestException(
             `Payment amount (${data.amount}) exceeds outstanding balance (${outstanding}). Maximum payable: ${outstanding}`,
           );
@@ -41,16 +59,25 @@ export class PaymentsService {
 
       if (data.receipt_number) {
         const existingReceipt = await tx.payments.findFirst({
-          where: { receipt_number: data.receipt_number as string, tenant_id: tenantId, deleted_at: null },
+          where: {
+            receipt_number: data.receipt_number,
+            tenant_id: tenantId,
+            deleted_at: null,
+          },
         });
         if (existingReceipt) {
-          throw new BadRequestException(`Duplicate receipt: a payment with receipt '${data.receipt_number}' already exists`);
+          throw new BadRequestException(
+            `Duplicate receipt: a payment with receipt '${data.receipt_number}' already exists`,
+          );
         }
       }
 
       if (data.payment_reference) {
         const existing = await tx.payments.findFirst({
-          where: { payment_reference: data.payment_reference as string, tenant_id: tenantId },
+          where: {
+            payment_reference: data.payment_reference,
+            tenant_id: tenantId,
+          },
           select: { id: true },
         });
         if (existing) {
@@ -69,7 +96,11 @@ export class PaymentsService {
       action: 'CREATE',
       resourceType: 'Payment',
       resourceId: payment.id,
-      changes: { amount: data.amount, invoiceId: data.invoice_id, method: data.payment_method },
+      changes: {
+        amount: data.amount,
+        invoiceId: data.invoice_id,
+        method: data.payment_method,
+      },
     });
 
     return payment;
@@ -80,7 +111,8 @@ export class PaymentsService {
       where: { id: userId },
       select: { tenant_id: true },
     });
-    if (!user?.tenant_id) throw new ForbiddenException('User does not have a tenant assigned');
+    if (!user?.tenant_id)
+      throw new ForbiddenException('User does not have a tenant assigned');
     const tenantId = user.tenant_id;
 
     return this.prisma.$transaction(async (tx) => {
@@ -89,17 +121,31 @@ export class PaymentsService {
         include: { invoices: true },
       });
       if (!payment) throw new NotFoundException('Payment not found');
-      if (payment.status === 'completed') return { success: true, message: 'Payment already reconciled' };
-      if (!payment.invoices) throw new BadRequestException('Payment is not linked to an invoice');
+      if (payment.status === 'completed')
+        return { success: true, message: 'Payment already reconciled' };
+      if (!payment.invoices)
+        throw new BadRequestException('Payment is not linked to an invoice');
 
       await tx.payments.update({
         where: { id: paymentId },
-        data: { payment_reference: receiptNumber, status: 'completed', payment_date: new Date() },
+        data: {
+          payment_reference: receiptNumber,
+          status: 'completed',
+          payment_date: new Date(),
+        },
       });
 
       const invoice = payment.invoices;
-      const newPaidAmount = Math.round(((Number(invoice.amount_paid) || 0) + (Number(payment.amount) || 0)) * 100) / 100;
-      const newStatus = newPaidAmount >= Math.round((Number(invoice.total_amount) || 0) * 100) / 100 ? 'paid' : 'partial';
+      const newPaidAmount =
+        Math.round(
+          ((Number(invoice.amount_paid) || 0) + (Number(payment.amount) || 0)) *
+            100,
+        ) / 100;
+      const newStatus =
+        newPaidAmount >=
+        Math.round((Number(invoice.total_amount) || 0) * 100) / 100
+          ? 'paid'
+          : 'partial';
 
       await tx.invoices.update({
         where: { id: invoice.id },
@@ -112,7 +158,11 @@ export class PaymentsService {
         action: 'UPDATE',
         resourceType: 'Payment',
         resourceId: paymentId,
-        changes: { action: 'reconcile', receiptNumber, newInvoiceStatus: newStatus },
+        changes: {
+          action: 'reconcile',
+          receiptNumber,
+          newInvoiceStatus: newStatus,
+        },
       });
 
       return { success: true };
@@ -120,22 +170,40 @@ export class PaymentsService {
   }
 
   // Delegated query methods
-  findAll(userId: string, studentId?: string, status?: string, method?: string) {
+  findAll(
+    userId: string,
+    studentId?: string,
+    status?: string,
+    method?: string,
+  ) {
     return this.query.findAll(userId, studentId, status, method);
   }
-  findOne(userId: string, id: string) { return this.query.findOne(userId, id); }
-  update(userId: string, id: string, data: Prisma.paymentsUncheckedUpdateInput) {
+  findOne(userId: string, id: string) {
+    return this.query.findOne(userId, id);
+  }
+  update(
+    userId: string,
+    id: string,
+    data: Prisma.paymentsUncheckedUpdateInput,
+  ) {
     return this.query.update(userId, id, data);
   }
-  findRecent(userId: string, limit: number) { return this.query.findRecent(userId, limit); }
-  findUnmatched(userId: string) { return this.query.findUnmatched(userId); }
+  findRecent(userId: string, limit: number) {
+    return this.query.findRecent(userId, limit);
+  }
+  findUnmatched(userId: string) {
+    return this.query.findUnmatched(userId);
+  }
   getPaymentsByMethod(userId: string, startDate?: string, endDate?: string) {
     return this.query.getPaymentsByMethod(userId, startDate, endDate);
   }
   verifyReceiptUniqueness(receiptNumber: string, tenantId: string) {
     return this.query.verifyReceiptUniqueness(receiptNumber, tenantId);
   }
-  createPaymentPlan(tenantId: string, data: Parameters<PaymentsPlansService['createPaymentPlan']>[1]) {
+  createPaymentPlan(
+    tenantId: string,
+    data: Parameters<PaymentsPlansService['createPaymentPlan']>[1],
+  ) {
     return this.plans.createPaymentPlan(tenantId, data);
   }
 }

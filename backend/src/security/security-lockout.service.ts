@@ -13,14 +13,21 @@ export class SecurityLockoutService {
   constructor(private prisma: PrismaService) {}
 
   /** Throws on DB error — caller is responsible for catching and logging */
-  async recordLoginAttempt(userId: string, ip: string, success: boolean): Promise<void> {
+  async recordLoginAttempt(
+    userId: string,
+    ip: string,
+    success: boolean,
+  ): Promise<void> {
     await this.prisma.login_attempts.create({
       data: { user_id: userId, ip_address: ip, success },
     });
   }
 
   /** Throws on unexpected error — caller is responsible for catching and logging */
-  async checkAndLockAccount(userId: string, ip: string): Promise<{ locked: boolean }> {
+  async checkAndLockAccount(
+    userId: string,
+    ip: string,
+  ): Promise<{ locked: boolean }> {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { status: true, updated_at: true },
@@ -29,22 +36,32 @@ export class SecurityLockoutService {
     if (profile?.status === 'locked') {
       if (profile.updated_at) {
         const lockedAt = new Date(profile.updated_at);
-        const unlockAt = new Date(lockedAt.getTime() + AUTO_UNLOCK_MINUTES * 60 * 1000);
+        const unlockAt = new Date(
+          lockedAt.getTime() + AUTO_UNLOCK_MINUTES * 60 * 1000,
+        );
         if (new Date() >= unlockAt) {
           await this.prisma.profiles.update({
             where: { id: userId },
             data: { status: 'active', updated_at: new Date() },
           });
-          this.logger.log(`Account auto-unlocked after ${AUTO_UNLOCK_MINUTES}min: userId=${userId}`);
+          this.logger.log(
+            `Account auto-unlocked after ${AUTO_UNLOCK_MINUTES}min: userId=${userId}`,
+          );
           return { locked: false };
         }
       }
       return { locked: true };
     }
 
-    const windowStart = new Date(Date.now() - LOCKOUT_WINDOW_MINUTES * 60 * 1000);
+    const windowStart = new Date(
+      Date.now() - LOCKOUT_WINDOW_MINUTES * 60 * 1000,
+    );
     const failedAttempts = await this.prisma.login_attempts.count({
-      where: { user_id: userId, success: false, created_at: { gte: windowStart } },
+      where: {
+        user_id: userId,
+        success: false,
+        created_at: { gte: windowStart },
+      },
     });
 
     if (failedAttempts >= MAX_FAILED_ATTEMPTS) {
@@ -58,7 +75,8 @@ export class SecurityLockoutService {
         select: { tenant_id: true },
       });
       await this.logSecurityEvent({
-        tenant_id: lockedProfile?.tenant_id || '00000000-0000-0000-0000-000000000000',
+        tenant_id:
+          lockedProfile?.tenant_id || '00000000-0000-0000-0000-000000000000',
         user_id: userId,
         event_type: 'account_locked',
         description: `Account locked after ${failedAttempts} failed login attempts from IP ${ip}`,
@@ -68,7 +86,9 @@ export class SecurityLockoutService {
 
       await this.terminateAllSessions(userId);
 
-      this.logger.warn(`Account locked: userId=${userId}, failedAttempts=${failedAttempts}, ip=${ip}`);
+      this.logger.warn(
+        `Account locked: userId=${userId}, failedAttempts=${failedAttempts}, ip=${ip}`,
+      );
       return { locked: true };
     }
 
@@ -76,7 +96,10 @@ export class SecurityLockoutService {
   }
 
   /** Throws on unexpected error — caller is responsible for catching and logging */
-  async adminUnlockAccount(userId: string, adminId: string): Promise<{ success: boolean }> {
+  async adminUnlockAccount(
+    userId: string,
+    adminId: string,
+  ): Promise<{ success: boolean }> {
     await this.prisma.profiles.update({
       where: { id: userId },
       data: { status: 'active', updated_at: new Date() },
@@ -87,14 +110,17 @@ export class SecurityLockoutService {
       select: { tenant_id: true },
     });
     await this.logSecurityEvent({
-      tenant_id: unlockProfile?.tenant_id || '00000000-0000-0000-0000-000000000000',
+      tenant_id:
+        unlockProfile?.tenant_id || '00000000-0000-0000-0000-000000000000',
       user_id: userId,
       event_type: 'account_unlocked',
       description: `Account manually unlocked by admin ${adminId}`,
       severity: 'medium',
     });
 
-    this.logger.log(`Account manually unlocked: userId=${userId}, by admin=${adminId}`);
+    this.logger.log(
+      `Account manually unlocked: userId=${userId}, by admin=${adminId}`,
+    );
     return { success: true };
   }
 
@@ -105,7 +131,9 @@ export class SecurityLockoutService {
     });
   }
 
-  private async logSecurityEvent(data: Prisma.security_audit_eventsUncheckedCreateInput) {
+  private async logSecurityEvent(
+    data: Prisma.security_audit_eventsUncheckedCreateInput,
+  ) {
     const result = await this.prisma.security_audit_events.create({ data });
     if (data.severity === 'high' || data.severity === 'critical') {
       this.logger.error(

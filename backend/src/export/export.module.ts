@@ -9,7 +9,11 @@ import { SupabaseModule } from '../supabase/supabase.module';
 @Module({
   imports: [SupabaseModule],
   providers: [DataExportService, ExportFormatsService],
-  controllers: [ExportController, ExportStudentsController, ExportGradesController],
+  controllers: [
+    ExportController,
+    ExportStudentsController,
+    ExportGradesController,
+  ],
   exports: [DataExportService],
 })
 export class ExportModule {}

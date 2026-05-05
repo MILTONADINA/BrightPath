@@ -60,7 +60,12 @@ export class PrePrimaryService {
   recordToiletLog(userId: string, data: RecordToiletLogDto) {
     return this.logs.recordToiletLog(userId, data);
   }
-  getToiletLogs(userId: string, studentId: string, startDate?: string, endDate?: string) {
+  getToiletLogs(
+    userId: string,
+    studentId: string,
+    startDate?: string,
+    endDate?: string,
+  ) {
     return this.logs.getToiletLogs(userId, studentId, startDate, endDate);
   }
 }

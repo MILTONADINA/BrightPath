@@ -35,10 +35,11 @@ describe('CalendarToolsController', () => {
   });
 
   describe('getTenantId (private, exercised via exportToICal)', () => {
-    const res = () => ({
-      setHeader: jest.fn(),
-      send: jest.fn(),
-    }) as any;
+    const res = () =>
+      ({
+        setHeader: jest.fn(),
+        send: jest.fn(),
+      }) as any;
 
     it('throws UnauthorizedException when profile not found', async () => {
       prisma.profiles.findUnique.mockResolvedValue(null);

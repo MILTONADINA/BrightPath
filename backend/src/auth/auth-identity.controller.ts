@@ -33,12 +33,17 @@ export class AuthIdentityController {
   @ApiOperation({ summary: 'Get identity by user ID' })
   async getIdentityById(@Param('userId') userId: string) {
     try {
-      const result = await this.prisma.$queryRaw<Array<{ id: string; username: string }>>`
+      const result = await this.prisma.$queryRaw<
+        Array<{ id: string; username: string }>
+      >`
         SELECT id, username FROM user_identity WHERE user_id = ${userId} LIMIT 1
       `;
       return result?.[0] || null;
     } catch (error) {
-      this.logger.error('getIdentityById failed', (error as Error)?.message || error);
+      this.logger.error(
+        'getIdentityById failed',
+        (error as Error)?.message || error,
+      );
       return null;
     }
   }
@@ -54,7 +59,10 @@ export class AuthIdentityController {
       `;
       return result?.[0] || null;
     } catch (error) {
-      this.logger.error('getIdentityByUsername failed', (error as Error)?.message || error);
+      this.logger.error(
+        'getIdentityByUsername failed',
+        (error as Error)?.message || error,
+      );
       return null;
     }
   }
@@ -76,7 +84,10 @@ export class AuthIdentityController {
       `;
       return { success: true };
     } catch (error) {
-      this.logger.error('setUsername failed', (error as Error)?.message || error);
+      this.logger.error(
+        'setUsername failed',
+        (error as Error)?.message || error,
+      );
       return { success: false };
     }
   }

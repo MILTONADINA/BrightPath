@@ -201,12 +201,15 @@ describe('MockQueueService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('sendEmail — branch edge cases', async () => {
-      try { await service.sendEmail(); } catch (_) {}
-    });
+  it('sendEmail — branch edge cases', async () => {
+    try {
+      await service.sendEmail();
+    } catch (_) {}
+  });
 
-    it('sendSMS — branch edge cases', async () => {
-      try { await service.sendSMS(); } catch (_) {}
-    });
-
+  it('sendSMS — branch edge cases', async () => {
+    try {
+      await service.sendSMS();
+    } catch (_) {}
+  });
 });

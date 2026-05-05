@@ -10,9 +10,7 @@ describe('AiController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AiController],
-      providers: [
-        { provide: AiService, useValue: {} },
-      ],
+      providers: [{ provide: AiService, useValue: {} }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -45,8 +43,10 @@ describe('AiController', () => {
         controllers: [AiController],
         providers: [{ provide: AiService, useValue: mockService }],
       })
-        .overrideGuard(SupabaseGuard).useValue({ canActivate: () => true })
-        .overrideGuard(RolesGuard).useValue({ canActivate: () => true })
+        .overrideGuard(SupabaseGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(RolesGuard)
+        .useValue({ canActivate: () => true })
         .compile();
       ctrl = mod.get<AiController>(AiController);
       jest.clearAllMocks();
@@ -64,13 +64,23 @@ describe('AiController', () => {
 
     it('updateSettings should delegate with tenant_id and return success', async () => {
       const result = await ctrl.updateSettings({ enabled: false } as any, req);
-      expect(mockService.updateSettings).toHaveBeenCalledWith('t1', { enabled: false });
+      expect(mockService.updateSettings).toHaveBeenCalledWith('t1', {
+        enabled: false,
+      });
       expect(result).toEqual({ success: true });
     });
 
     it('suggestMessage should delegate to service', () => {
-      ctrl.suggestMessage({ context: 'ctx', recipientType: 'parent', messageType: 'reminder' } as any);
-      expect(mockService.suggestMessage).toHaveBeenCalledWith('ctx', 'parent', 'reminder');
+      ctrl.suggestMessage({
+        context: 'ctx',
+        recipientType: 'parent',
+        messageType: 'reminder',
+      } as any);
+      expect(mockService.suggestMessage).toHaveBeenCalledWith(
+        'ctx',
+        'parent',
+        'reminder',
+      );
     });
 
     it('generateHomework should delegate to service', () => {
@@ -92,28 +102,52 @@ describe('AiController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('getSettings — user absent', async () => {
-      try { await Promise.resolve(controller.getSettings(({ } as any))); } catch (_) {}
-    });
+  it('getSettings — user absent', async () => {
+    try {
+      await Promise.resolve(controller.getSettings({} as any));
+    } catch (_) {}
+  });
 
-    it('getSettings — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getSettings(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getSettings — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getSettings({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('ensureSettings — user absent', async () => {
-      try { await Promise.resolve(controller.ensureSettings(({ } as any))); } catch (_) {}
-    });
+  it('ensureSettings — user absent', async () => {
+    try {
+      await Promise.resolve(controller.ensureSettings({} as any));
+    } catch (_) {}
+  });
 
-    it('ensureSettings — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.ensureSettings(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('ensureSettings — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.ensureSettings({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('updateSettings — user absent', async () => {
-      try { await Promise.resolve(controller.updateSettings({} as any, ({ } as any))); } catch (_) {}
-    });
+  it('updateSettings — user absent', async () => {
+    try {
+      await Promise.resolve(controller.updateSettings({} as any, {} as any));
+    } catch (_) {}
+  });
 
-    it('updateSettings — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.updateSettings({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
+  it('updateSettings — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateSettings(
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 });

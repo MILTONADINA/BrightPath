@@ -29,14 +29,25 @@ describe('CommunicationController', () => {
     getBroadcasts: jest.fn(),
   };
 
-  const mockReq = (overrides: Partial<{ tenant_id: string; sub: string; userId: string }> = {}) =>
+  const mockReq = (
+    overrides: Partial<{ tenant_id: string; sub: string; userId: string }> = {},
+  ) =>
     ({
-      user: { tenant_id: 'tenant-1', sub: 'user-1', userId: 'user-1', ...overrides },
+      user: {
+        tenant_id: 'tenant-1',
+        sub: 'user-1',
+        userId: 'user-1',
+        ...overrides,
+      },
     }) as unknown as AuthenticatedRequest;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [CommunicationController, CommunicationAnnouncementsController, CommunicationBroadcastsController],
+      controllers: [
+        CommunicationController,
+        CommunicationAnnouncementsController,
+        CommunicationBroadcastsController,
+      ],
       providers: [
         { provide: CommunicationService, useValue: mockCommunicationService },
       ],
@@ -48,8 +59,12 @@ describe('CommunicationController', () => {
       .compile();
 
     controller = module.get<CommunicationController>(CommunicationController);
-    announcementsController = module.get<CommunicationAnnouncementsController>(CommunicationAnnouncementsController);
-    broadcastsController = module.get<CommunicationBroadcastsController>(CommunicationBroadcastsController);
+    announcementsController = module.get<CommunicationAnnouncementsController>(
+      CommunicationAnnouncementsController,
+    );
+    broadcastsController = module.get<CommunicationBroadcastsController>(
+      CommunicationBroadcastsController,
+    );
   });
 
   afterEach(() => {
@@ -63,11 +78,20 @@ describe('CommunicationController', () => {
   // ========== MESSAGES ==========
   describe('getMessages', () => {
     it('should call service with tenant_id, userId, query, and pagination defaults', async () => {
-      mockCommunicationService.getMessages.mockResolvedValue({ data: [], total: 0 });
+      mockCommunicationService.getMessages.mockResolvedValue({
+        data: [],
+        total: 0,
+      });
       const query = { folder: 'inbox' } as any;
       const pagination = {} as any;
       const result = await controller.getMessages(mockReq(), query, pagination);
-      expect(mockCommunicationService.getMessages).toHaveBeenCalledWith('tenant-1', 'user-1', query, 1, 25);
+      expect(mockCommunicationService.getMessages).toHaveBeenCalledWith(
+        'tenant-1',
+        'user-1',
+        query,
+        1,
+        25,
+      );
       expect(result).toEqual({ data: [], total: 0 });
     });
 
@@ -75,19 +99,37 @@ describe('CommunicationController', () => {
       const query = {} as any;
       const pagination = { page: 3, limit: 50 } as any;
       await controller.getMessages(mockReq(), query, pagination);
-      expect(mockCommunicationService.getMessages).toHaveBeenCalledWith('tenant-1', 'user-1', query, 3, 50);
+      expect(mockCommunicationService.getMessages).toHaveBeenCalledWith(
+        'tenant-1',
+        'user-1',
+        query,
+        3,
+        50,
+      );
     });
 
     it('should fall back to userId when sub is missing', async () => {
-      const req = { user: { tenant_id: 'tenant-1', userId: 'uid-1' } } as unknown as AuthenticatedRequest;
+      const req = {
+        user: { tenant_id: 'tenant-1', userId: 'uid-1' },
+      } as unknown as AuthenticatedRequest;
       await controller.getMessages(req, {} as any, {} as any);
-      expect(mockCommunicationService.getMessages).toHaveBeenCalledWith('tenant-1', 'uid-1', expect.anything(), 1, 25);
+      expect(mockCommunicationService.getMessages).toHaveBeenCalledWith(
+        'tenant-1',
+        'uid-1',
+        expect.anything(),
+        1,
+        25,
+      );
     });
   });
 
   describe('sendMessage', () => {
     it('should call service with tenant_id and sender_id merged into dto', async () => {
-      const dto = { recipient_id: 'r1', subject: 'Hello', body: 'World' } as any;
+      const dto = {
+        recipient_id: 'r1',
+        subject: 'Hello',
+        body: 'World',
+      } as any;
       await controller.sendMessage(mockReq(), dto);
       expect(mockCommunicationService.sendMessage).toHaveBeenCalledWith({
         ...dto,
@@ -101,7 +143,11 @@ describe('CommunicationController', () => {
     it('should call service with id, tenant_id, and userId', async () => {
       mockCommunicationService.getMessage.mockResolvedValue({ id: 'm1' });
       const result = await controller.getMessage(mockReq(), 'm1');
-      expect(mockCommunicationService.getMessage).toHaveBeenCalledWith('m1', 'tenant-1', 'user-1');
+      expect(mockCommunicationService.getMessage).toHaveBeenCalledWith(
+        'm1',
+        'tenant-1',
+        'user-1',
+      );
       expect(result).toEqual({ id: 'm1' });
     });
   });
@@ -110,14 +156,23 @@ describe('CommunicationController', () => {
     it('should call service with id, dto, tenant_id, and userId', async () => {
       const dto = { subject: 'Updated' } as any;
       await controller.updateMessage(mockReq(), 'm1', dto);
-      expect(mockCommunicationService.updateMessage).toHaveBeenCalledWith('m1', dto, 'tenant-1', 'user-1');
+      expect(mockCommunicationService.updateMessage).toHaveBeenCalledWith(
+        'm1',
+        dto,
+        'tenant-1',
+        'user-1',
+      );
     });
   });
 
   describe('deleteMessage', () => {
     it('should call service with id, tenant_id, and userId', async () => {
       await controller.deleteMessage(mockReq(), 'm1');
-      expect(mockCommunicationService.deleteMessage).toHaveBeenCalledWith('m1', 'tenant-1', 'user-1');
+      expect(mockCommunicationService.deleteMessage).toHaveBeenCalledWith(
+        'm1',
+        'tenant-1',
+        'user-1',
+      );
     });
   });
 
@@ -127,13 +182,31 @@ describe('CommunicationController', () => {
       mockCommunicationService.getAnnouncements.mockResolvedValue([]);
       const query = { priority: 'high' } as any;
       const pagination = {} as any;
-      await announcementsController.getAnnouncements(mockReq(), query, pagination);
-      expect(mockCommunicationService.getAnnouncements).toHaveBeenCalledWith('tenant-1', query, 1, 25);
+      await announcementsController.getAnnouncements(
+        mockReq(),
+        query,
+        pagination,
+      );
+      expect(mockCommunicationService.getAnnouncements).toHaveBeenCalledWith(
+        'tenant-1',
+        query,
+        1,
+        25,
+      );
     });
 
     it('should use provided pagination values', async () => {
-      await announcementsController.getAnnouncements(mockReq(), {} as any, { page: 2, limit: 10 } as any);
-      expect(mockCommunicationService.getAnnouncements).toHaveBeenCalledWith('tenant-1', expect.anything(), 2, 10);
+      await announcementsController.getAnnouncements(
+        mockReq(),
+        {} as any,
+        { page: 2, limit: 10 } as any,
+      );
+      expect(mockCommunicationService.getAnnouncements).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.anything(),
+        2,
+        10,
+      );
     });
   });
 
@@ -152,8 +225,14 @@ describe('CommunicationController', () => {
   describe('getAnnouncement', () => {
     it('should call service with id and tenant_id', async () => {
       mockCommunicationService.getAnnouncement.mockResolvedValue({ id: 'a1' });
-      const result = await announcementsController.getAnnouncement(mockReq(), 'a1');
-      expect(mockCommunicationService.getAnnouncement).toHaveBeenCalledWith('a1', 'tenant-1');
+      const result = await announcementsController.getAnnouncement(
+        mockReq(),
+        'a1',
+      );
+      expect(mockCommunicationService.getAnnouncement).toHaveBeenCalledWith(
+        'a1',
+        'tenant-1',
+      );
       expect(result).toEqual({ id: 'a1' });
     });
   });
@@ -162,14 +241,21 @@ describe('CommunicationController', () => {
     it('should call service with id, dto, and tenant_id', async () => {
       const dto = { title: 'Updated Title' } as any;
       await announcementsController.updateAnnouncement(mockReq(), 'a1', dto);
-      expect(mockCommunicationService.updateAnnouncement).toHaveBeenCalledWith('a1', dto, 'tenant-1');
+      expect(mockCommunicationService.updateAnnouncement).toHaveBeenCalledWith(
+        'a1',
+        dto,
+        'tenant-1',
+      );
     });
   });
 
   describe('deleteAnnouncement', () => {
     it('should call service with id and tenant_id', async () => {
       await announcementsController.deleteAnnouncement(mockReq(), 'a1');
-      expect(mockCommunicationService.deleteAnnouncement).toHaveBeenCalledWith('a1', 'tenant-1');
+      expect(mockCommunicationService.deleteAnnouncement).toHaveBeenCalledWith(
+        'a1',
+        'tenant-1',
+      );
     });
   });
 
@@ -178,7 +264,10 @@ describe('CommunicationController', () => {
     it('should call service with userId and tenant_id', async () => {
       mockCommunicationService.getNotifications.mockResolvedValue([]);
       const result = await broadcastsController.getNotifications(mockReq());
-      expect(mockCommunicationService.getNotifications).toHaveBeenCalledWith('user-1', 'tenant-1');
+      expect(mockCommunicationService.getNotifications).toHaveBeenCalledWith(
+        'user-1',
+        'tenant-1',
+      );
       expect(result).toEqual([]);
     });
   });
@@ -187,16 +276,20 @@ describe('CommunicationController', () => {
     it('should call service with ids array, userId, and tenant_id', async () => {
       const dto = { ids: ['n1', 'n2'] } as any;
       await broadcastsController.markNotificationsRead(mockReq(), dto);
-      expect(mockCommunicationService.markNotificationsRead).toHaveBeenCalledWith(
-        ['n1', 'n2'], 'user-1', 'tenant-1',
-      );
+      expect(
+        mockCommunicationService.markNotificationsRead,
+      ).toHaveBeenCalledWith(['n1', 'n2'], 'user-1', 'tenant-1');
     });
   });
 
   // ========== BROADCASTS — now in CommunicationBroadcastsController ==========
   describe('sendBroadcast', () => {
     it('should call service with tenant_id, sender_id, and broadcast fields', () => {
-      const dto = { message: 'School event tomorrow', recipient_type: 'parents', filter_ids: ['c1'] } as any;
+      const dto = {
+        message: 'School event tomorrow',
+        recipient_type: 'parents',
+        filter_ids: ['c1'],
+      } as any;
       broadcastsController.sendBroadcast(mockReq(), dto);
       expect(mockCommunicationService.sendBroadcast).toHaveBeenCalledWith({
         tenant_id: 'tenant-1',
@@ -224,7 +317,9 @@ describe('CommunicationController', () => {
     it('should call service with tenant_id', async () => {
       mockCommunicationService.getBroadcasts.mockResolvedValue([]);
       const result = await broadcastsController.getBroadcasts(mockReq());
-      expect(mockCommunicationService.getBroadcasts).toHaveBeenCalledWith('tenant-1');
+      expect(mockCommunicationService.getBroadcasts).toHaveBeenCalledWith(
+        'tenant-1',
+      );
       expect(result).toEqual([]);
     });
   });
@@ -232,21 +327,38 @@ describe('CommunicationController', () => {
   // ========== Fallback userId resolution ==========
   describe('userId fallback', () => {
     it('should use sub first, then userId for message operations', async () => {
-      const reqWithBoth = { user: { tenant_id: 'tenant-1', sub: 'sub-id', userId: 'uid-id' } } as unknown as AuthenticatedRequest;
+      const reqWithBoth = {
+        user: { tenant_id: 'tenant-1', sub: 'sub-id', userId: 'uid-id' },
+      } as unknown as AuthenticatedRequest;
       await controller.getMessage(reqWithBoth, 'm1');
-      expect(mockCommunicationService.getMessage).toHaveBeenCalledWith('m1', 'tenant-1', 'sub-id');
+      expect(mockCommunicationService.getMessage).toHaveBeenCalledWith(
+        'm1',
+        'tenant-1',
+        'sub-id',
+      );
     });
 
     it('should fall back to userId when sub is missing for notifications', async () => {
-      const req = { user: { tenant_id: 'tenant-1', userId: 'uid-1' } } as unknown as AuthenticatedRequest;
+      const req = {
+        user: { tenant_id: 'tenant-1', userId: 'uid-1' },
+      } as unknown as AuthenticatedRequest;
       await broadcastsController.getNotifications(req);
-      expect(mockCommunicationService.getNotifications).toHaveBeenCalledWith('uid-1', 'tenant-1');
+      expect(mockCommunicationService.getNotifications).toHaveBeenCalledWith(
+        'uid-1',
+        'tenant-1',
+      );
     });
 
     it('should default to empty string when both sub and userId are missing', async () => {
-      const req = { user: { tenant_id: 'tenant-1' } } as unknown as AuthenticatedRequest;
+      const req = {
+        user: { tenant_id: 'tenant-1' },
+      } as unknown as AuthenticatedRequest;
       await controller.deleteMessage(req, 'm1');
-      expect(mockCommunicationService.deleteMessage).toHaveBeenCalledWith('m1', 'tenant-1', '');
+      expect(mockCommunicationService.deleteMessage).toHaveBeenCalledWith(
+        'm1',
+        'tenant-1',
+        '',
+      );
     });
 
     it('updateMessage falls back to empty string for missing tenant_id and userId', async () => {
@@ -254,41 +366,66 @@ describe('CommunicationController', () => {
       const req = { user: {} } as unknown as AuthenticatedRequest;
       await controller.updateMessage(req, 'm1', { body: 'x' } as any);
       expect(mockCommunicationService.updateMessage).toHaveBeenCalledWith(
-        'm1', { body: 'x' }, '', '',
+        'm1',
+        { body: 'x' },
+        '',
+        '',
       );
     });
 
     it('updateMessage falls back to userId when sub is missing', async () => {
-      const req = { user: { tenant_id: 'tenant-1', userId: 'uid-2' } } as unknown as AuthenticatedRequest;
+      const req = {
+        user: { tenant_id: 'tenant-1', userId: 'uid-2' },
+      } as unknown as AuthenticatedRequest;
       await controller.updateMessage(req, 'm2', { body: 'y' } as any);
       expect(mockCommunicationService.updateMessage).toHaveBeenCalledWith(
-        'm2', { body: 'y' }, 'tenant-1', 'uid-2',
+        'm2',
+        { body: 'y' },
+        'tenant-1',
+        'uid-2',
       );
     });
 
     it('deleteMessage falls back to empty tenant_id when missing', async () => {
       const req = { user: { sub: 'u1' } } as unknown as AuthenticatedRequest;
       await controller.deleteMessage(req, 'm3');
-      expect(mockCommunicationService.deleteMessage).toHaveBeenCalledWith('m3', '', 'u1');
+      expect(mockCommunicationService.deleteMessage).toHaveBeenCalledWith(
+        'm3',
+        '',
+        'u1',
+      );
     });
   });
 
   // ========== Error propagation ==========
   describe('error propagation', () => {
     it('should propagate errors from sendMessage', async () => {
-      mockCommunicationService.sendMessage.mockRejectedValue(new Error('Recipient not found'));
-      await expect(controller.sendMessage(mockReq(), {} as any)).rejects.toThrow('Recipient not found');
+      mockCommunicationService.sendMessage.mockRejectedValue(
+        new Error('Recipient not found'),
+      );
+      await expect(
+        controller.sendMessage(mockReq(), {} as any),
+      ).rejects.toThrow('Recipient not found');
     });
 
     it('should propagate errors from createAnnouncement', async () => {
-      mockCommunicationService.createAnnouncement.mockRejectedValue(new Error('Validation failed'));
-      await expect(announcementsController.createAnnouncement(mockReq(), {} as any)).rejects.toThrow('Validation failed');
+      mockCommunicationService.createAnnouncement.mockRejectedValue(
+        new Error('Validation failed'),
+      );
+      await expect(
+        announcementsController.createAnnouncement(mockReq(), {} as any),
+      ).rejects.toThrow('Validation failed');
     });
 
     it('should propagate errors from sendBroadcast', async () => {
-      mockCommunicationService.sendBroadcast.mockRejectedValue(new Error('Invalid recipient type'));
+      mockCommunicationService.sendBroadcast.mockRejectedValue(
+        new Error('Invalid recipient type'),
+      );
       await expect(
-        broadcastsController.sendBroadcast(mockReq(), { message: 'test', recipient_type: 'invalid' } as any),
+        broadcastsController.sendBroadcast(mockReq(), {
+          message: 'test',
+          recipient_type: 'invalid',
+        } as any),
       ).rejects.toThrow('Invalid recipient type');
     });
   });
@@ -300,15 +437,30 @@ describe('CommunicationController', () => {
     it('should fall back to empty strings', async () => {
       mockCommunicationService.getMessages.mockResolvedValue({ data: [] });
       await controller.getMessages(noTenantReq2(), {} as any, {} as any);
-      expect(mockCommunicationService.getMessages).toHaveBeenCalledWith('', '', expect.anything(), 1, 25);
+      expect(mockCommunicationService.getMessages).toHaveBeenCalledWith(
+        '',
+        '',
+        expect.anything(),
+        1,
+        25,
+      );
     });
   });
 
   describe('branch: getAnnouncements with no tenant_id', () => {
     it('should fall back to empty string', async () => {
       mockCommunicationService.getAnnouncements.mockResolvedValue([]);
-      await announcementsController.getAnnouncements(noTenantReq2(), {} as any, {} as any);
-      expect(mockCommunicationService.getAnnouncements).toHaveBeenCalledWith('', expect.anything(), 1, 25);
+      await announcementsController.getAnnouncements(
+        noTenantReq2(),
+        {} as any,
+        {} as any,
+      );
+      expect(mockCommunicationService.getAnnouncements).toHaveBeenCalledWith(
+        '',
+        expect.anything(),
+        1,
+        25,
+      );
     });
   });
 
@@ -316,47 +468,84 @@ describe('CommunicationController', () => {
     it('should fall back to empty strings', async () => {
       mockCommunicationService.getNotifications.mockResolvedValue([]);
       await broadcastsController.getNotifications(noTenantReq2());
-      expect(mockCommunicationService.getNotifications).toHaveBeenCalledWith('', '');
+      expect(mockCommunicationService.getNotifications).toHaveBeenCalledWith(
+        '',
+        '',
+      );
     });
   });
 
   describe('branch: sendBroadcast with no tenant_id/sub/userId', () => {
     it('should fall back to empty strings', async () => {
       mockCommunicationService.sendBroadcast.mockResolvedValue({});
-      await broadcastsController.sendBroadcast(noTenantReq2(), { message: 'hi', recipient_type: 'parents' } as any);
-      expect(mockCommunicationService.sendBroadcast).toHaveBeenCalledWith(expect.objectContaining({
-        tenant_id: '',
-        sender_id: '',
-      }));
+      await broadcastsController.sendBroadcast(noTenantReq2(), {
+        message: 'hi',
+        recipient_type: 'parents',
+      } as any);
+      expect(mockCommunicationService.sendBroadcast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tenant_id: '',
+          sender_id: '',
+        }),
+      );
     });
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
   it('getMessages — user absent', async () => {
-    try { await Promise.resolve(controller.getMessages(({ } as any), {} as any, {} as any)); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.getMessages({} as any, {} as any, {} as any),
+      );
+    } catch (_) {}
   });
 
   it('sendMessage — user absent', async () => {
-    try { await Promise.resolve(controller.sendMessage(({ } as any), {} as any)); } catch (_) {}
+    try {
+      await Promise.resolve(controller.sendMessage({} as any, {} as any));
+    } catch (_) {}
   });
 
   it('getMessage — user absent', async () => {
-    try { await Promise.resolve(controller.getMessage(({ } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.getMessage(
+          {} as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
   });
 
   it('getAnnouncements — user absent', async () => {
-    try { await Promise.resolve(announcementsController.getAnnouncements(({ } as any), {} as any, {} as any)); } catch (_) {}
+    try {
+      await Promise.resolve(
+        announcementsController.getAnnouncements(
+          {} as any,
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
   });
 
   it('getNotifications — user absent', async () => {
-    try { await Promise.resolve(broadcastsController.getNotifications(({ } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(broadcastsController.getNotifications({} as any));
+    } catch (_) {}
   });
 
   it('sendBroadcast — user absent', async () => {
-    try { await Promise.resolve(broadcastsController.sendBroadcast(({ } as any), {} as any)); } catch (_) {}
+    try {
+      await Promise.resolve(
+        broadcastsController.sendBroadcast({} as any, {} as any),
+      );
+    } catch (_) {}
   });
 
   it('getBroadcasts — user absent', async () => {
-    try { await Promise.resolve(broadcastsController.getBroadcasts(({ } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(broadcastsController.getBroadcasts({} as any));
+    } catch (_) {}
   });
 });

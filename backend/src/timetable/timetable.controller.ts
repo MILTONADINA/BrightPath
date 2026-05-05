@@ -1,8 +1,23 @@
 import {
-  Controller, Get, Post, Patch, Delete, Body, Param, Query,
-  UseGuards, Req, ParseUUIDPipe,
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  Req,
+  ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { Prisma } from '@prisma/client';
 import { TimetableService } from './timetable.service';
@@ -10,7 +25,9 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
-  CreateTimetableDto, UpdateTimetableDto, TimetableQueryDto,
+  CreateTimetableDto,
+  UpdateTimetableDto,
+  TimetableQueryDto,
 } from './dto/timetable.dto';
 
 @ApiTags('Timetables')
@@ -28,7 +45,10 @@ export class TimetableController {
   @ApiResponse({ status: 201, description: 'Timetable created' })
   create(@Body() dto: CreateTimetableDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.timetableService.create(dto as unknown as Prisma.timetablesUncheckedCreateInput, tenantId);
+    return this.timetableService.create(
+      dto as unknown as Prisma.timetablesUncheckedCreateInput,
+      tenantId,
+    );
   }
 
   @Get()
@@ -39,7 +59,12 @@ export class TimetableController {
     return this.timetableService.findAll(tenantId, {
       academicYearId: query.academicYearId,
       termId: query.termId,
-      isActive: query.isActive === 'true' ? true : query.isActive === 'false' ? false : undefined,
+      isActive:
+        query.isActive === 'true'
+          ? true
+          : query.isActive === 'false'
+            ? false
+            : undefined,
     });
   }
 
@@ -52,7 +77,9 @@ export class TimetableController {
 
   @Get('stats')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Get timetable statistics (coverage, conflicts, etc.)' })
+  @ApiOperation({
+    summary: 'Get timetable statistics (coverage, conflicts, etc.)',
+  })
   getStats(@Req() req: Request) {
     return this.timetableService.getStats(req.user?.tenant_id ?? '');
   }
@@ -69,8 +96,16 @@ export class TimetableController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Update a timetable' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateTimetableDto, @Req() req: Request) {
-    return this.timetableService.update(id, req.user?.tenant_id ?? '', dto as unknown as Prisma.timetablesUncheckedUpdateInput);
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateTimetableDto,
+    @Req() req: Request,
+  ) {
+    return this.timetableService.update(
+      id,
+      req.user?.tenant_id ?? '',
+      dto as unknown as Prisma.timetablesUncheckedUpdateInput,
+    );
   }
 
   @Delete(':id')
@@ -83,7 +118,9 @@ export class TimetableController {
 
   @Post(':id/activate')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Set a timetable as the active timetable (deactivates others)' })
+  @ApiOperation({
+    summary: 'Set a timetable as the active timetable (deactivates others)',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
   setActive(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     return this.timetableService.setActive(id, req.user?.tenant_id ?? '');

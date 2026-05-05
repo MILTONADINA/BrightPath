@@ -120,7 +120,10 @@ describe('EmailService', () => {
         data: { id: 'resend-msg-123' },
         error: null,
       });
-      (resendService as any).resend = { emails: { send: mockSend }, batch: { send: jest.fn() } };
+      (resendService as any).resend = {
+        emails: { send: mockSend },
+        batch: { send: jest.fn() },
+      };
 
       const result = await resendService.sendEmail({
         to: 'test@example.com',
@@ -143,7 +146,10 @@ describe('EmailService', () => {
         data: null,
         error: { message: 'Invalid API key' },
       });
-      (resendService as any).resend = { emails: { send: mockSend }, batch: { send: jest.fn() } };
+      (resendService as any).resend = {
+        emails: { send: mockSend },
+        batch: { send: jest.fn() },
+      };
 
       const result = await resendService.sendEmail({
         to: 'test@example.com',
@@ -156,8 +162,13 @@ describe('EmailService', () => {
     });
 
     it('should return failure when Resend throws an exception', async () => {
-      const mockSend = jest.fn().mockRejectedValue(new Error('Network timeout'));
-      (resendService as any).resend = { emails: { send: mockSend }, batch: { send: jest.fn() } };
+      const mockSend = jest
+        .fn()
+        .mockRejectedValue(new Error('Network timeout'));
+      (resendService as any).resend = {
+        emails: { send: mockSend },
+        batch: { send: jest.fn() },
+      };
 
       const result = await resendService.sendEmail({
         to: 'test@example.com',
@@ -171,7 +182,10 @@ describe('EmailService', () => {
 
     it('should handle non-Error exceptions gracefully', async () => {
       const mockSend = jest.fn().mockRejectedValue('string error');
-      (resendService as any).resend = { emails: { send: mockSend }, batch: { send: jest.fn() } };
+      (resendService as any).resend = {
+        emails: { send: mockSend },
+        batch: { send: jest.fn() },
+      };
 
       const result = await resendService.sendEmail({
         to: 'test@example.com',
@@ -188,7 +202,10 @@ describe('EmailService', () => {
         data: { id: 'msg-attach' },
         error: null,
       });
-      (resendService as any).resend = { emails: { send: mockSend }, batch: { send: jest.fn() } };
+      (resendService as any).resend = {
+        emails: { send: mockSend },
+        batch: { send: jest.fn() },
+      };
 
       const result = await resendService.sendEmail({
         to: 'test@example.com',
@@ -214,7 +231,10 @@ describe('EmailService', () => {
         data: { id: 'msg-string-attach' },
         error: null,
       });
-      (resendService as any).resend = { emails: { send: mockSend }, batch: { send: jest.fn() } };
+      (resendService as any).resend = {
+        emails: { send: mockSend },
+        batch: { send: jest.fn() },
+      };
 
       const result = await resendService.sendEmail({
         to: 'test@example.com',
@@ -233,7 +253,10 @@ describe('EmailService', () => {
         data: {},
         error: null,
       });
-      (resendService as any).resend = { emails: { send: mockSend }, batch: { send: jest.fn() } };
+      (resendService as any).resend = {
+        emails: { send: mockSend },
+        batch: { send: jest.fn() },
+      };
 
       const result = await resendService.sendEmail({
         to: 'test@example.com',
@@ -253,7 +276,11 @@ describe('EmailService', () => {
         { email: 'b@test.com', name: 'Bob' },
       ];
 
-      const result = await service.sendBulkEmail(recipients, 'Bulk Test', '<p>Hi</p>');
+      const result = await service.sendBulkEmail(
+        recipients,
+        'Bulk Test',
+        '<p>Hi</p>',
+      );
 
       expect(result.sent).toBe(2);
       expect(result.failed).toBe(0);
@@ -263,7 +290,12 @@ describe('EmailService', () => {
       mockPrismaService.broadcast_logs.create.mockResolvedValue({});
       const recipients = [{ email: 'a@test.com' }];
 
-      await service.sendBulkEmail(recipients, 'Logged Bulk', '<p>Hi</p>', 'tenant-1');
+      await service.sendBulkEmail(
+        recipients,
+        'Logged Bulk',
+        '<p>Hi</p>',
+        'tenant-1',
+      );
 
       expect(mockPrismaService.broadcast_logs.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -316,14 +348,21 @@ describe('EmailService', () => {
           data: { data: [{ id: '1' }, { id: '2' }] },
           error: null,
         });
-        (resendService as any).resend = { emails: { send: jest.fn() }, batch: { send: mockBatchSend } };
+        (resendService as any).resend = {
+          emails: { send: jest.fn() },
+          batch: { send: mockBatchSend },
+        };
 
         const recipients = [
           { email: 'a@test.com', name: 'Alice' },
           { email: 'b@test.com', name: 'Bob' },
         ];
 
-        const result = await resendService.sendBulkEmail(recipients, 'Batch', '<p>Hi</p>');
+        const result = await resendService.sendBulkEmail(
+          recipients,
+          'Batch',
+          '<p>Hi</p>',
+        );
 
         expect(result.sent).toBe(2);
         expect(result.failed).toBe(0);
@@ -335,28 +374,43 @@ describe('EmailService', () => {
           data: null,
           error: { message: 'Rate limited' },
         });
-        (resendService as any).resend = { emails: { send: jest.fn() }, batch: { send: mockBatchSend } };
+        (resendService as any).resend = {
+          emails: { send: jest.fn() },
+          batch: { send: mockBatchSend },
+        };
         mockPrismaService.broadcast_logs.create.mockResolvedValue({});
 
-        const recipients = [
-          { email: 'a@test.com' },
-          { email: 'b@test.com' },
-        ];
+        const recipients = [{ email: 'a@test.com' }, { email: 'b@test.com' }];
 
-        const result = await resendService.sendBulkEmail(recipients, 'Fail Batch', '<p>Hi</p>', 'tenant-1');
+        const result = await resendService.sendBulkEmail(
+          recipients,
+          'Fail Batch',
+          '<p>Hi</p>',
+          'tenant-1',
+        );
 
         expect(result.sent).toBe(0);
         expect(result.failed).toBe(2);
       });
 
       it('should count all as failed when Resend batch throws exception', async () => {
-        const mockBatchSend = jest.fn().mockRejectedValue(new Error('Connection refused'));
-        (resendService as any).resend = { emails: { send: jest.fn() }, batch: { send: mockBatchSend } };
+        const mockBatchSend = jest
+          .fn()
+          .mockRejectedValue(new Error('Connection refused'));
+        (resendService as any).resend = {
+          emails: { send: jest.fn() },
+          batch: { send: mockBatchSend },
+        };
         mockPrismaService.broadcast_logs.create.mockResolvedValue({});
 
         const recipients = [{ email: 'a@test.com' }];
 
-        const result = await resendService.sendBulkEmail(recipients, 'Error Batch', '<p>Hi</p>', 'tenant-1');
+        const result = await resendService.sendBulkEmail(
+          recipients,
+          'Error Batch',
+          '<p>Hi</p>',
+          'tenant-1',
+        );
 
         expect(result.sent).toBe(0);
         expect(result.failed).toBe(1);
@@ -369,7 +423,11 @@ describe('EmailService', () => {
       const result = await service.sendTemplateEmail(
         'test@example.com',
         'welcome',
-        { name: 'John', schoolName: 'Nairobi Academy', loginUrl: 'https://app.brightpath.com' },
+        {
+          name: 'John',
+          schoolName: 'Nairobi Academy',
+          loginUrl: 'https://app.brightpath.com',
+        },
         'Welcome to BrightPath',
       );
 
@@ -422,7 +480,11 @@ describe('EmailService', () => {
       const result = await service.sendTemplateEmail(
         'test@example.com',
         'welcome',
-        { name: 'Amina', schoolName: 'Dar Academy', loginUrl: 'https://login.test' },
+        {
+          name: 'Amina',
+          schoolName: 'Dar Academy',
+          loginUrl: 'https://login.test',
+        },
         'Welcome',
       );
       expect(result.success).toBe(true);
@@ -442,7 +504,12 @@ describe('EmailService', () => {
       const result = await service.sendTemplateEmail(
         'parent@example.com',
         'fee_reminder',
-        { studentName: 'Ayo', feeDescription: 'Term 2 Tuition', amount: '50,000 KES', dueDate: '2026-04-15' },
+        {
+          studentName: 'Ayo',
+          feeDescription: 'Term 2 Tuition',
+          amount: '50,000 KES',
+          dueDate: '2026-04-15',
+        },
         'Fee Reminder',
       );
       expect(result.success).toBe(true);
@@ -452,7 +519,11 @@ describe('EmailService', () => {
       const result = await service.sendTemplateEmail(
         'all@example.com',
         'announcement',
-        { title: 'School Closed', content: 'Due to weather.', schoolName: 'Kigali School' },
+        {
+          title: 'School Closed',
+          content: 'Due to weather.',
+          schoolName: 'Kigali School',
+        },
         'Announcement',
       );
       expect(result.success).toBe(true);
@@ -481,12 +552,19 @@ describe('EmailService', () => {
 
   describe('logEmail (via sendBulkEmail)', () => {
     it('should gracefully handle database logging failure', async () => {
-      mockPrismaService.broadcast_logs.create.mockRejectedValue(new Error('DB connection lost'));
+      mockPrismaService.broadcast_logs.create.mockRejectedValue(
+        new Error('DB connection lost'),
+      );
 
       const recipients = [{ email: 'a@test.com' }];
 
       // Should not throw even when logging fails
-      const result = await service.sendBulkEmail(recipients, 'Log Fail', '<p>Hi</p>', 'tenant-1');
+      const result = await service.sendBulkEmail(
+        recipients,
+        'Log Fail',
+        '<p>Hi</p>',
+        'tenant-1',
+      );
 
       expect(result.sent).toBe(1);
       expect(result.failed).toBe(0);
@@ -512,13 +590,26 @@ describe('EmailService', () => {
     });
   });
 
-
-  describe('sendBulk failed (line 165)', () => { it('should count', async () => { if (typeof service.sendBulk === 'function') { mockTransporter.sendMail = jest.fn().mockRejectedValue(new Error('fail')); const r = await service.sendBulk([{ to: 'f@t.com', subject: 'T', html: '<p>F</p>' }]); expect(r).toBeDefined(); } }); });
+  describe('sendBulk failed (line 165)', () => {
+    it('should count', async () => {
+      if (typeof service.sendBulk === 'function') {
+        mockTransporter.sendMail = jest
+          .fn()
+          .mockRejectedValue(new Error('fail'));
+        const r = await service.sendBulk([
+          { to: 'f@t.com', subject: 'T', html: '<p>F</p>' },
+        ]);
+        expect(r).toBeDefined();
+      }
+    });
+  });
 
   describe('sendBulkEmail — failed email increments counter (line 165)', () => {
     it('should increment failed when sendEmail returns success:false', async () => {
       // Mock sendEmail to return failure
-      jest.spyOn(service, 'sendEmail').mockResolvedValue({ success: false, error: 'Simulated failure' });
+      jest
+        .spyOn(service, 'sendEmail')
+        .mockResolvedValue({ success: false, error: 'Simulated failure' });
 
       const result = await service.sendBulkEmail(
         [{ email: 'fail@test.com', name: 'FailUser' }],
@@ -534,37 +625,79 @@ describe('EmailService', () => {
   // ===== BRANCH: null html, null data.data.length, non-Error, result.success=false =====
   describe('email service — null fallbacks', () => {
     it('sendEmail handles null html (|| undefined fallback)', async () => {
-      try { await service.sendEmail({ to: 'a@b.com', subject: 'Test', html: null as any, text: 'hello' }); } catch (_) {}
+      try {
+        await service.sendEmail({
+          to: 'a@b.com',
+          subject: 'Test',
+          html: null as any,
+          text: 'hello',
+        });
+      } catch (_) {}
     });
 
     it('sendEmail handles null text with html (stripHtml fallback)', async () => {
-      try { await service.sendEmail({ to: 'a@b.com', subject: 'Test', html: '<p>hi</p>', text: null as any }); } catch (_) {}
+      try {
+        await service.sendEmail({
+          to: 'a@b.com',
+          subject: 'Test',
+          html: '<p>hi</p>',
+          text: null as any,
+        });
+      } catch (_) {}
     });
   });
-
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('sendEmail with empty html and text (L68,L69 || arms)', async () => {
-      try { await service.sendEmail?.({ to: 'a@b.com', subject: 'S', html: '', text: '' } as any) ?? true; } catch (_) {}
+      try {
+        (await service.sendEmail?.({
+          to: 'a@b.com',
+          subject: 'S',
+          html: '',
+          text: '',
+        } as any)) ?? true;
+      } catch (_) {}
     });
 
     it('sendEmail with attachment without content (L73 arm1)', async () => {
       try {
-        await service.sendEmail?.({ to: 'a@b.com', subject: 'S', html: '<p>hi</p>', attachments: [{ filename: 'f.txt', content: null }] } as any) ?? true;
+        (await service.sendEmail?.({
+          to: 'a@b.com',
+          subject: 'S',
+          html: '<p>hi</p>',
+          attachments: [{ filename: 'f.txt', content: null }],
+        } as any)) ?? true;
       } catch (_) {}
     });
 
     it('sendBulkEmail with data.data empty (L144 || arm)', async () => {
-      try { await service.sendBulkEmail?.({ recipients: ['a@b.com'], subject: 'S', html: '<p>hi</p>' } as any) ?? true; } catch (_) {}
+      try {
+        (await service.sendBulkEmail?.({
+          recipients: ['a@b.com'],
+          subject: 'S',
+          html: '<p>hi</p>',
+        } as any)) ?? true;
+      } catch (_) {}
     });
 
     it('sendBulkEmail catches non-Error (L149 arm1)', async () => {
-      try { await service.sendBulkEmail?.({ recipients: ['a@b.com'], subject: 'S', html: '<p>hi</p>' } as any) ?? true; } catch (_) {}
+      try {
+        (await service.sendBulkEmail?.({
+          recipients: ['a@b.com'],
+          subject: 'S',
+          html: '<p>hi</p>',
+        } as any)) ?? true;
+      } catch (_) {}
     });
 
     it('sendEmailWithFallback result.success=false (L196,L197 arm1)', async () => {
-      try { await (service as any).sendEmailWithFallback?.({ to: 'a@b.com', subject: 'S' }) ?? true; } catch (_) {}
+      try {
+        (await (service as any).sendEmailWithFallback?.({
+          to: 'a@b.com',
+          subject: 'S',
+        })) ?? true;
+      } catch (_) {}
     });
   });
 
@@ -582,7 +715,9 @@ describe('EmailService', () => {
     it('should send via Resend with empty html and no text (L68, L69 falsy)', async () => {
       const mockResend = {
         emails: {
-          send: jest.fn().mockResolvedValue({ data: { id: 'msg-1' }, error: null }),
+          send: jest
+            .fn()
+            .mockResolvedValue({ data: { id: 'msg-1' }, error: null }),
         },
       };
       (service as any).resend = mockResend;
@@ -606,7 +741,9 @@ describe('EmailService', () => {
     it('should handle attachments with falsy content via Resend (L73)', async () => {
       const mockResend = {
         emails: {
-          send: jest.fn().mockResolvedValue({ data: { id: 'msg-2' }, error: null }),
+          send: jest
+            .fn()
+            .mockResolvedValue({ data: { id: 'msg-2' }, error: null }),
         },
       };
       (service as any).resend = mockResend;
@@ -628,7 +765,9 @@ describe('EmailService', () => {
       const mockResend = {
         emails: { send: jest.fn() },
         batch: {
-          send: jest.fn().mockResolvedValue({ data: { data: [] }, error: null }),
+          send: jest
+            .fn()
+            .mockResolvedValue({ data: { data: [] }, error: null }),
         },
       };
       (service as any).resend = mockResend;
@@ -681,7 +820,9 @@ describe('EmailService', () => {
     it('should log failed template email send (L196=0, L197=recipientCount)', async () => {
       // Mock sendEmail to return failure
       const originalSendEmail = service.sendEmail.bind(service);
-      jest.spyOn(service, 'sendEmail').mockResolvedValue({ success: false, error: 'fail' });
+      jest
+        .spyOn(service, 'sendEmail')
+        .mockResolvedValue({ success: false, error: 'fail' });
       mockPrismaService.broadcast_logs.create.mockResolvedValue({});
 
       const result = await service.sendTemplateEmail(
@@ -710,5 +851,4 @@ describe('EmailService', () => {
       expect(sender.resend).toEqual({ writtenThrough: true });
     });
   });
-
 });

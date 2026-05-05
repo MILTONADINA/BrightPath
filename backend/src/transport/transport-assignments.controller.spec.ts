@@ -13,18 +13,28 @@ describe('TransportAssignmentsController', () => {
     endDriverAssignment: jest.fn(),
   };
 
-  const mockReq = (overrides: Partial<{ tenant_id: string; sub: string }> = {}) =>
-    ({ user: { tenant_id: 'tenant-1', sub: 'user-1', ...overrides } }) as unknown as Request;
+  const mockReq = (
+    overrides: Partial<{ tenant_id: string; sub: string }> = {},
+  ) =>
+    ({
+      user: { tenant_id: 'tenant-1', sub: 'user-1', ...overrides },
+    }) as unknown as Request;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [TransportAssignmentsController],
-      providers: [{ provide: TransportService, useValue: mockTransportService }],
+      providers: [
+        { provide: TransportService, useValue: mockTransportService },
+      ],
     })
-      .overrideGuard(SupabaseGuard).useValue({ canActivate: () => true })
-      .overrideGuard(RolesGuard).useValue({ canActivate: () => true })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
       .compile();
-    controller = module.get<TransportAssignmentsController>(TransportAssignmentsController);
+    controller = module.get<TransportAssignmentsController>(
+      TransportAssignmentsController,
+    );
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -36,12 +46,18 @@ describe('TransportAssignmentsController', () => {
       const data = { vehicleId: 'v1' } as any;
       controller.assignDriverToVehicle('d1', data, mockReq());
       expect(mockTransportService.assignDriverToVehicle).toHaveBeenCalledWith({
-        driverId: 'd1', vehicleId: 'v1', tenantId: 'tenant-1',
+        driverId: 'd1',
+        vehicleId: 'v1',
+        tenantId: 'tenant-1',
       });
     });
 
     it('should use empty tenantId when user missing', () => {
-      controller.assignDriverToVehicle('d1', { vehicleId: 'v1' } as any, {} as any);
+      controller.assignDriverToVehicle(
+        'd1',
+        { vehicleId: 'v1' } as any,
+        {} as any,
+      );
       expect(mockTransportService.assignDriverToVehicle).toHaveBeenCalledWith(
         expect.objectContaining({ tenantId: '' }),
       );
@@ -51,12 +67,18 @@ describe('TransportAssignmentsController', () => {
   describe('endDriverAssignment', () => {
     it('should call service with id and tenant_id', () => {
       controller.endDriverAssignment('a1', mockReq());
-      expect(mockTransportService.endDriverAssignment).toHaveBeenCalledWith('a1', 'tenant-1');
+      expect(mockTransportService.endDriverAssignment).toHaveBeenCalledWith(
+        'a1',
+        'tenant-1',
+      );
     });
 
     it('should use empty tenantId when user missing', () => {
       controller.endDriverAssignment('a1', {} as any);
-      expect(mockTransportService.endDriverAssignment).toHaveBeenCalledWith('a1', '');
+      expect(mockTransportService.endDriverAssignment).toHaveBeenCalledWith(
+        'a1',
+        '',
+      );
     });
   });
 });

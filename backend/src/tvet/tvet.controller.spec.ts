@@ -12,7 +12,10 @@ import { Request } from 'express';
 describe('TvetController', () => {
   // Proxy-merged across 4 controllers (tvet + attachments + logbook + industry)
   // so existing tests that call methods moved to sub-controllers still resolve.
-  let controller: TvetController & TvetAttachmentsController & TvetLogbookController & TvetIndustryController;
+  let controller: TvetController &
+    TvetAttachmentsController &
+    TvetLogbookController &
+    TvetIndustryController;
 
   const mockTvetService = {
     createCompetencyUnit: jest.fn(),
@@ -59,7 +62,9 @@ describe('TvetController', () => {
     deletePartner: jest.fn(),
   };
 
-  const mockReq = (overrides: Partial<{ tenant_id: string; sub: string }> = {}) =>
+  const mockReq = (
+    overrides: Partial<{ tenant_id: string; sub: string }> = {},
+  ) =>
     ({
       user: { tenant_id: 'tenant-1', sub: 'user-1', ...overrides },
     }) as unknown as Request;
@@ -72,9 +77,7 @@ describe('TvetController', () => {
         TvetLogbookController,
         TvetIndustryController,
       ],
-      providers: [
-        { provide: TvetService, useValue: mockTvetService },
-      ],
+      providers: [{ provide: TvetService, useValue: mockTvetService }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -83,12 +86,22 @@ describe('TvetController', () => {
       .compile();
 
     const base = module.get<TvetController>(TvetController);
-    const attachments = module.get<TvetAttachmentsController>(TvetAttachmentsController);
+    const attachments = module.get<TvetAttachmentsController>(
+      TvetAttachmentsController,
+    );
     const logbook = module.get<TvetLogbookController>(TvetLogbookController);
     const industry = module.get<TvetIndustryController>(TvetIndustryController);
-    controller = Object.assign(Object.create(null), base, attachments, logbook, industry) as any;
+    controller = Object.assign(
+      Object.create(null),
+      base,
+      attachments,
+      logbook,
+      industry,
+    ) as any;
     for (const ctrl of [base, attachments, logbook, industry]) {
-      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+      for (const key of Object.getOwnPropertyNames(
+        Object.getPrototypeOf(ctrl),
+      )) {
         if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
           (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
         }
@@ -110,13 +123,19 @@ describe('TvetController', () => {
       const dto = { title: 'Unit 1', code: 'CU001' } as any;
       controller.createCompetencyUnit(dto, mockReq());
       expect(mockTvetService.createCompetencyUnit).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Unit 1', code: 'CU001', tenant_id: 'tenant-1' }),
+        expect.objectContaining({
+          title: 'Unit 1',
+          code: 'CU001',
+          tenant_id: 'tenant-1',
+        }),
       );
     });
 
     it('should throw BadRequestException when tenant_id is empty', () => {
       const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
-      expect(() => controller.createCompetencyUnit({} as any, req)).toThrow(BadRequestException);
+      expect(() => controller.createCompetencyUnit({} as any, req)).toThrow(
+        BadRequestException,
+      );
     });
   });
 
@@ -124,14 +143,20 @@ describe('TvetController', () => {
     it('should call service with tenant_id and query', () => {
       const query = { programId: 'p1' } as any;
       controller.findAllCompetencyUnits(mockReq(), query);
-      expect(mockTvetService.findAllCompetencyUnits).toHaveBeenCalledWith('tenant-1', query);
+      expect(mockTvetService.findAllCompetencyUnits).toHaveBeenCalledWith(
+        'tenant-1',
+        query,
+      );
     });
   });
 
   describe('findCompetencyUnit', () => {
     it('should call service with id and tenant_id', () => {
       controller.findCompetencyUnit('cu1', mockReq());
-      expect(mockTvetService.findCompetencyUnitById).toHaveBeenCalledWith('cu1', 'tenant-1');
+      expect(mockTvetService.findCompetencyUnitById).toHaveBeenCalledWith(
+        'cu1',
+        'tenant-1',
+      );
     });
   });
 
@@ -139,14 +164,21 @@ describe('TvetController', () => {
     it('should call service with id, tenant_id, and dto', () => {
       const dto = { title: 'Updated' } as any;
       controller.updateCompetencyUnit('cu1', dto, mockReq());
-      expect(mockTvetService.updateCompetencyUnit).toHaveBeenCalledWith('cu1', 'tenant-1', expect.anything());
+      expect(mockTvetService.updateCompetencyUnit).toHaveBeenCalledWith(
+        'cu1',
+        'tenant-1',
+        expect.anything(),
+      );
     });
   });
 
   describe('deleteCompetencyUnit', () => {
     it('should call service with id and tenant_id', () => {
       controller.deleteCompetencyUnit('cu1', mockReq());
-      expect(mockTvetService.deleteCompetencyUnit).toHaveBeenCalledWith('cu1', 'tenant-1');
+      expect(mockTvetService.deleteCompetencyUnit).toHaveBeenCalledWith(
+        'cu1',
+        'tenant-1',
+      );
     });
   });
 
@@ -156,34 +188,50 @@ describe('TvetController', () => {
       const dto = { student_id: 's1', unit_id: 'cu1' } as any;
       controller.createAssessment(dto, mockReq());
       expect(mockTvetService.createCompetencyAssessment).toHaveBeenCalledWith(
-        expect.objectContaining({ student_id: 's1', tenant_id: 'tenant-1', assessor_id: 'user-1' }),
+        expect.objectContaining({
+          student_id: 's1',
+          tenant_id: 'tenant-1',
+          assessor_id: 'user-1',
+        }),
       );
     });
 
     it('should throw BadRequestException when tenant_id is empty', () => {
       const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
-      expect(() => controller.createAssessment({} as any, req)).toThrow(BadRequestException);
+      expect(() => controller.createAssessment({} as any, req)).toThrow(
+        BadRequestException,
+      );
     });
   });
 
   describe('findAssessments', () => {
     it('should call service with tenant_id and parsed date filters', () => {
-      const query = { studentId: 's1', fromDate: '2024-01-01', toDate: '2024-12-31' } as any;
-      controller.findAssessments(mockReq(), query);
-      expect(mockTvetService.findCompetencyAssessments).toHaveBeenCalledWith('tenant-1', {
+      const query = {
         studentId: 's1',
-        fromDate: new Date('2024-01-01'),
-        toDate: new Date('2024-12-31'),
-      });
+        fromDate: '2024-01-01',
+        toDate: '2024-12-31',
+      } as any;
+      controller.findAssessments(mockReq(), query);
+      expect(mockTvetService.findCompetencyAssessments).toHaveBeenCalledWith(
+        'tenant-1',
+        {
+          studentId: 's1',
+          fromDate: new Date('2024-01-01'),
+          toDate: new Date('2024-12-31'),
+        },
+      );
     });
 
     it('should pass undefined dates when not provided', () => {
       const query = {} as any;
       controller.findAssessments(mockReq(), query);
-      expect(mockTvetService.findCompetencyAssessments).toHaveBeenCalledWith('tenant-1', {
-        fromDate: undefined,
-        toDate: undefined,
-      });
+      expect(mockTvetService.findCompetencyAssessments).toHaveBeenCalledWith(
+        'tenant-1',
+        {
+          fromDate: undefined,
+          toDate: undefined,
+        },
+      );
     });
   });
 
@@ -191,14 +239,21 @@ describe('TvetController', () => {
     it('should call service with id, dto, and tenant_id', () => {
       const dto = { result: 'competent' } as any;
       controller.updateAssessment('a1', dto, mockReq());
-      expect(mockTvetService.updateCompetencyAssessment).toHaveBeenCalledWith('a1', expect.anything(), 'tenant-1');
+      expect(mockTvetService.updateCompetencyAssessment).toHaveBeenCalledWith(
+        'a1',
+        expect.anything(),
+        'tenant-1',
+      );
     });
   });
 
   describe('deleteAssessment', () => {
     it('should call service with id and tenant_id', () => {
       controller.deleteAssessment('a1', mockReq());
-      expect(mockTvetService.deleteCompetencyAssessment).toHaveBeenCalledWith('a1', 'tenant-1');
+      expect(mockTvetService.deleteCompetencyAssessment).toHaveBeenCalledWith(
+        'a1',
+        'tenant-1',
+      );
     });
   });
 
@@ -214,7 +269,9 @@ describe('TvetController', () => {
 
     it('should throw BadRequestException when tenant_id is empty', () => {
       const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
-      expect(() => controller.createAttachment({} as any, req)).toThrow(BadRequestException);
+      expect(() => controller.createAttachment({} as any, req)).toThrow(
+        BadRequestException,
+      );
     });
   });
 
@@ -241,7 +298,10 @@ describe('TvetController', () => {
   describe('findAttachment', () => {
     it('should call service with id and tenant_id', () => {
       controller.findAttachment('att1', mockReq());
-      expect(mockTvetService.findAttachmentById).toHaveBeenCalledWith('att1', 'tenant-1');
+      expect(mockTvetService.findAttachmentById).toHaveBeenCalledWith(
+        'att1',
+        'tenant-1',
+      );
     });
   });
 
@@ -249,21 +309,32 @@ describe('TvetController', () => {
     it('should call service with id, tenant_id, and dto', () => {
       const dto = { supervisor_name: 'Dr. Smith' } as any;
       controller.updateAttachment('att1', dto, mockReq());
-      expect(mockTvetService.updateAttachment).toHaveBeenCalledWith('att1', 'tenant-1', expect.anything());
+      expect(mockTvetService.updateAttachment).toHaveBeenCalledWith(
+        'att1',
+        'tenant-1',
+        expect.anything(),
+      );
     });
   });
 
   describe('approveAttachment', () => {
     it('should call service with id, tenant_id, and approver sub', () => {
       controller.approveAttachment('att1', mockReq());
-      expect(mockTvetService.approveAttachment).toHaveBeenCalledWith('att1', 'tenant-1', 'user-1');
+      expect(mockTvetService.approveAttachment).toHaveBeenCalledWith(
+        'att1',
+        'tenant-1',
+        'user-1',
+      );
     });
   });
 
   describe('startAttachment', () => {
     it('should call service with id and tenant_id', () => {
       controller.startAttachment('att1', mockReq());
-      expect(mockTvetService.startAttachment).toHaveBeenCalledWith('att1', 'tenant-1');
+      expect(mockTvetService.startAttachment).toHaveBeenCalledWith(
+        'att1',
+        'tenant-1',
+      );
     });
   });
 
@@ -271,7 +342,11 @@ describe('TvetController', () => {
     it('should call service with id, tenant_id, and evaluation score', () => {
       const dto = { evaluationScore: 85 } as any;
       controller.completeAttachment('att1', dto, mockReq());
-      expect(mockTvetService.completeAttachment).toHaveBeenCalledWith('att1', 'tenant-1', 85);
+      expect(mockTvetService.completeAttachment).toHaveBeenCalledWith(
+        'att1',
+        'tenant-1',
+        85,
+      );
     });
   });
 
@@ -279,7 +354,11 @@ describe('TvetController', () => {
     it('should call service with id, tenant_id, and grading dto', () => {
       const dto = { supervisorScore: 80, assessorScore: 90 } as any;
       controller.gradeAttachment('att1', dto, mockReq());
-      expect(mockTvetService.gradeAttachment).toHaveBeenCalledWith('att1', 'tenant-1', dto);
+      expect(mockTvetService.gradeAttachment).toHaveBeenCalledWith(
+        'att1',
+        'tenant-1',
+        dto,
+      );
     });
   });
 
@@ -289,13 +368,18 @@ describe('TvetController', () => {
       const dto = { date: '2024-06-01', activities: 'Welding practice' } as any;
       controller.addLogbookEntry('att1', dto, mockReq());
       expect(mockTvetService.addLogbookEntry).toHaveBeenCalledWith(
-        expect.objectContaining({ attachment_id: 'att1', tenant_id: 'tenant-1' }),
+        expect.objectContaining({
+          attachment_id: 'att1',
+          tenant_id: 'tenant-1',
+        }),
       );
     });
 
     it('should throw BadRequestException when tenant_id is empty', () => {
       const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
-      expect(() => controller.addLogbookEntry('att1', {} as any, req)).toThrow(BadRequestException);
+      expect(() => controller.addLogbookEntry('att1', {} as any, req)).toThrow(
+        BadRequestException,
+      );
     });
   });
 
@@ -310,14 +394,22 @@ describe('TvetController', () => {
     it('should call service with id, dto, and tenant_id', () => {
       const dto = { activities: 'Updated activities' } as any;
       controller.updateLogbookEntry('lb1', dto, mockReq());
-      expect(mockTvetService.updateLogbookEntry).toHaveBeenCalledWith('lb1', expect.anything(), 'tenant-1');
+      expect(mockTvetService.updateLogbookEntry).toHaveBeenCalledWith(
+        'lb1',
+        expect.anything(),
+        'tenant-1',
+      );
     });
   });
 
   describe('approveLogbookEntry', () => {
     it('should call service with id, approver sub, and tenant_id', () => {
       controller.approveLogbookEntry('lb1', mockReq());
-      expect(mockTvetService.approveLogbookEntry).toHaveBeenCalledWith('lb1', 'user-1', 'tenant-1');
+      expect(mockTvetService.approveLogbookEntry).toHaveBeenCalledWith(
+        'lb1',
+        'user-1',
+        'tenant-1',
+      );
     });
   });
 
@@ -327,7 +419,11 @@ describe('TvetController', () => {
       const req = mockReq();
       (req as any).query = { programId: 'prog1' };
       controller.getStudentProgress('s1', 'prog1', req);
-      expect(mockTvetService.getStudentCompetencyProgress).toHaveBeenCalledWith('s1', 'tenant-1', 'prog1');
+      expect(mockTvetService.getStudentCompetencyProgress).toHaveBeenCalledWith(
+        's1',
+        'tenant-1',
+        'prog1',
+      );
     });
   });
 
@@ -342,7 +438,9 @@ describe('TvetController', () => {
   describe('getPrincipalStats', () => {
     it('should call service with tenant_id', () => {
       controller.getPrincipalStats(mockReq());
-      expect(mockTvetService.getPrincipalStats).toHaveBeenCalledWith('tenant-1');
+      expect(mockTvetService.getPrincipalStats).toHaveBeenCalledWith(
+        'tenant-1',
+      );
     });
   });
 
@@ -370,7 +468,9 @@ describe('TvetController', () => {
   describe('getPassRates', () => {
     it('should call service with tenant_id', () => {
       controller.getPassRates(mockReq());
-      expect(mockTvetService.getCompetencyPassRates).toHaveBeenCalledWith('tenant-1');
+      expect(mockTvetService.getCompetencyPassRates).toHaveBeenCalledWith(
+        'tenant-1',
+      );
     });
   });
 
@@ -378,28 +478,39 @@ describe('TvetController', () => {
   describe('getInstructorUnits', () => {
     it('should call service with tenant_id and user sub', () => {
       controller.getInstructorUnits(mockReq());
-      expect(mockTvetService.getInstructorAssignedUnits).toHaveBeenCalledWith('tenant-1', 'user-1');
+      expect(mockTvetService.getInstructorAssignedUnits).toHaveBeenCalledWith(
+        'tenant-1',
+        'user-1',
+      );
     });
   });
 
   describe('getPendingAssessmentsCount', () => {
     it('should call service with tenant_id and user sub', () => {
       controller.getPendingAssessmentsCount(mockReq());
-      expect(mockTvetService.getPendingAssessmentsCount).toHaveBeenCalledWith('tenant-1', 'user-1');
+      expect(mockTvetService.getPendingAssessmentsCount).toHaveBeenCalledWith(
+        'tenant-1',
+        'user-1',
+      );
     });
   });
 
   describe('getInstructorTraineeCount', () => {
     it('should call service with tenant_id and user sub', () => {
       controller.getInstructorTraineeCount(mockReq());
-      expect(mockTvetService.getInstructorTraineeCount).toHaveBeenCalledWith('tenant-1', 'user-1');
+      expect(mockTvetService.getInstructorTraineeCount).toHaveBeenCalledWith(
+        'tenant-1',
+        'user-1',
+      );
     });
   });
 
   describe('getPendingLogbooksCount', () => {
     it('should call service with tenant_id', () => {
       controller.getPendingLogbooksCount(mockReq());
-      expect(mockTvetService.getPendingLogbooksCount).toHaveBeenCalledWith('tenant-1');
+      expect(mockTvetService.getPendingLogbooksCount).toHaveBeenCalledWith(
+        'tenant-1',
+      );
     });
   });
 
@@ -414,7 +525,10 @@ describe('TvetController', () => {
   describe('getTradeById', () => {
     it('should call service with id and tenant_id', () => {
       controller.getTradeById('t1', mockReq());
-      expect(mockTvetService.getTradeById).toHaveBeenCalledWith('t1', 'tenant-1');
+      expect(mockTvetService.getTradeById).toHaveBeenCalledWith(
+        't1',
+        'tenant-1',
+      );
     });
   });
 
@@ -430,14 +544,21 @@ describe('TvetController', () => {
     it('should call service with id, tenant_id, and dto', () => {
       const dto = { name: 'Updated Trade' } as any;
       controller.updateTrade('t1', mockReq(), dto);
-      expect(mockTvetService.updateTrade).toHaveBeenCalledWith('t1', 'tenant-1', dto);
+      expect(mockTvetService.updateTrade).toHaveBeenCalledWith(
+        't1',
+        'tenant-1',
+        dto,
+      );
     });
   });
 
   describe('deleteTrade', () => {
     it('should call service with id and tenant_id', () => {
       controller.deleteTrade('t1', mockReq());
-      expect(mockTvetService.deleteTrade).toHaveBeenCalledWith('t1', 'tenant-1');
+      expect(mockTvetService.deleteTrade).toHaveBeenCalledWith(
+        't1',
+        'tenant-1',
+      );
     });
   });
 
@@ -452,7 +573,10 @@ describe('TvetController', () => {
   describe('getPartnerById', () => {
     it('should call service with id and tenant_id', () => {
       controller.getPartnerById('p1', mockReq());
-      expect(mockTvetService.getPartnerById).toHaveBeenCalledWith('p1', 'tenant-1');
+      expect(mockTvetService.getPartnerById).toHaveBeenCalledWith(
+        'p1',
+        'tenant-1',
+      );
     });
   });
 
@@ -460,7 +584,10 @@ describe('TvetController', () => {
     it('should call service with tenant_id and dto', () => {
       const dto = { name: 'Acme Corp', contact_email: 'info@acme.com' } as any;
       controller.createPartner(mockReq(), dto);
-      expect(mockTvetService.createPartner).toHaveBeenCalledWith('tenant-1', dto);
+      expect(mockTvetService.createPartner).toHaveBeenCalledWith(
+        'tenant-1',
+        dto,
+      );
     });
   });
 
@@ -468,14 +595,21 @@ describe('TvetController', () => {
     it('should call service with id, tenant_id, and dto', () => {
       const dto = { name: 'Updated Partner' } as any;
       controller.updatePartner('p1', mockReq(), dto);
-      expect(mockTvetService.updatePartner).toHaveBeenCalledWith('p1', 'tenant-1', dto);
+      expect(mockTvetService.updatePartner).toHaveBeenCalledWith(
+        'p1',
+        'tenant-1',
+        dto,
+      );
     });
   });
 
   describe('deletePartner', () => {
     it('should call service with id and tenant_id', () => {
       controller.deletePartner('p1', mockReq());
-      expect(mockTvetService.deletePartner).toHaveBeenCalledWith('p1', 'tenant-1');
+      expect(mockTvetService.deletePartner).toHaveBeenCalledWith(
+        'p1',
+        'tenant-1',
+      );
     });
   });
 
@@ -483,13 +617,19 @@ describe('TvetController', () => {
   describe('error propagation', () => {
     it('should propagate errors from findCompetencyUnitById', () => {
       const err = new Error('Not found');
-      mockTvetService.findCompetencyUnitById.mockImplementationOnce(() => { throw err; });
-      expect(() => controller.findCompetencyUnit('bad-id', mockReq())).toThrow(err);
+      mockTvetService.findCompetencyUnitById.mockImplementationOnce(() => {
+        throw err;
+      });
+      expect(() => controller.findCompetencyUnit('bad-id', mockReq())).toThrow(
+        err,
+      );
     });
 
     it('should propagate errors from deleteTrade', () => {
       const err = new Error('Has units');
-      mockTvetService.deleteTrade.mockImplementationOnce(() => { throw err; });
+      mockTvetService.deleteTrade.mockImplementationOnce(() => {
+        throw err;
+      });
       expect(() => controller.deleteTrade('t1', mockReq())).toThrow(err);
     });
   });
@@ -497,41 +637,59 @@ describe('TvetController', () => {
   // ========== Branch coverage: ?? falsy paths (missing tenant_id / sub) ==========
   describe('branch coverage — missing tenant_id triggers ?? falsy path', () => {
     const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
-    const reqNoSub = () => ({ user: { tenant_id: 't1' } }) as unknown as Request;
+    const reqNoSub = () =>
+      ({ user: { tenant_id: 't1' } }) as unknown as Request;
     const reqEmpty = () => ({ user: {} }) as unknown as Request;
 
     // createCompetencyUnit — tenant_id ?? '' → throws BadRequestException
     it('createCompetencyUnit with missing tenant_id should throw', () => {
-      expect(() => controller.createCompetencyUnit({ name: 'U' } as any, reqNoTenant())).toThrow(BadRequestException);
+      expect(() =>
+        controller.createCompetencyUnit({ name: 'U' } as any, reqNoTenant()),
+      ).toThrow(BadRequestException);
     });
 
     // findAllCompetencyUnits — tenant_id ?? '' → passes ''
     it('findAllCompetencyUnits with missing tenant_id', () => {
       controller.findAllCompetencyUnits(reqNoTenant(), {} as any);
-      expect(mockTvetService.findAllCompetencyUnits).toHaveBeenCalledWith('', {});
+      expect(mockTvetService.findAllCompetencyUnits).toHaveBeenCalledWith(
+        '',
+        {},
+      );
     });
 
     // findCompetencyUnit — tenant_id ?? ''
     it('findCompetencyUnit with missing tenant_id', () => {
       controller.findCompetencyUnit('id1', reqNoTenant());
-      expect(mockTvetService.findCompetencyUnitById).toHaveBeenCalledWith('id1', '');
+      expect(mockTvetService.findCompetencyUnitById).toHaveBeenCalledWith(
+        'id1',
+        '',
+      );
     });
 
     // updateCompetencyUnit — tenant_id ?? ''
     it('updateCompetencyUnit with missing tenant_id', () => {
       controller.updateCompetencyUnit('id1', {} as any, reqNoTenant());
-      expect(mockTvetService.updateCompetencyUnit).toHaveBeenCalledWith('id1', '', expect.anything());
+      expect(mockTvetService.updateCompetencyUnit).toHaveBeenCalledWith(
+        'id1',
+        '',
+        expect.anything(),
+      );
     });
 
     // deleteCompetencyUnit — tenant_id ?? ''
     it('deleteCompetencyUnit with missing tenant_id', () => {
       controller.deleteCompetencyUnit('id1', reqNoTenant());
-      expect(mockTvetService.deleteCompetencyUnit).toHaveBeenCalledWith('id1', '');
+      expect(mockTvetService.deleteCompetencyUnit).toHaveBeenCalledWith(
+        'id1',
+        '',
+      );
     });
 
     // createAssessment — tenant_id ?? '' AND sub ?? '' → throws BadRequestException
     it('createAssessment with missing tenant_id should throw', () => {
-      expect(() => controller.createAssessment({} as any, reqNoTenant())).toThrow(BadRequestException);
+      expect(() =>
+        controller.createAssessment({} as any, reqNoTenant()),
+      ).toThrow(BadRequestException);
     });
 
     // createAssessment — sub ?? '' (has tenant but no sub)
@@ -546,61 +704,99 @@ describe('TvetController', () => {
     // findAssessments — tenant_id ?? '' + ternaries on fromDate/toDate
     it('findAssessments with missing tenant_id', () => {
       controller.findAssessments(reqNoTenant(), {} as any);
-      expect(mockTvetService.findCompetencyAssessments).toHaveBeenCalledWith('', expect.objectContaining({ fromDate: undefined, toDate: undefined }));
+      expect(mockTvetService.findCompetencyAssessments).toHaveBeenCalledWith(
+        '',
+        expect.objectContaining({ fromDate: undefined, toDate: undefined }),
+      );
     });
 
     it('findAssessments with fromDate and toDate set', () => {
-      controller.findAssessments(mockReq(), { fromDate: '2024-01-01', toDate: '2024-12-31' } as any);
-      expect(mockTvetService.findCompetencyAssessments).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
-        fromDate: expect.any(Date),
-        toDate: expect.any(Date),
-      }));
+      controller.findAssessments(mockReq(), {
+        fromDate: '2024-01-01',
+        toDate: '2024-12-31',
+      } as any);
+      expect(mockTvetService.findCompetencyAssessments).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({
+          fromDate: expect.any(Date),
+          toDate: expect.any(Date),
+        }),
+      );
     });
 
     // updateAssessment — tenant_id ?? ''
     it('updateAssessment with missing tenant_id', () => {
       controller.updateAssessment('id1', {} as any, reqNoTenant());
-      expect(mockTvetService.updateCompetencyAssessment).toHaveBeenCalledWith('id1', expect.anything(), '');
+      expect(mockTvetService.updateCompetencyAssessment).toHaveBeenCalledWith(
+        'id1',
+        expect.anything(),
+        '',
+      );
     });
 
     // deleteAssessment — tenant_id ?? ''
     it('deleteAssessment with missing tenant_id', () => {
       controller.deleteAssessment('id1', reqNoTenant());
-      expect(mockTvetService.deleteCompetencyAssessment).toHaveBeenCalledWith('id1', '');
+      expect(mockTvetService.deleteCompetencyAssessment).toHaveBeenCalledWith(
+        'id1',
+        '',
+      );
     });
 
     // createAttachment — tenant_id ?? '' → throws
     it('createAttachment with missing tenant_id should throw', () => {
-      expect(() => controller.createAttachment({} as any, reqNoTenant())).toThrow(BadRequestException);
+      expect(() =>
+        controller.createAttachment({} as any, reqNoTenant()),
+      ).toThrow(BadRequestException);
     });
 
     // findAttachments — tenant_id ?? '' + ternaries on upcoming/ongoing
     it('findAttachments with missing tenant_id', () => {
       controller.findAttachments(reqNoTenant(), {} as any);
-      expect(mockTvetService.findAttachments).toHaveBeenCalledWith('', expect.objectContaining({ upcoming: false, ongoing: false }));
+      expect(mockTvetService.findAttachments).toHaveBeenCalledWith(
+        '',
+        expect.objectContaining({ upcoming: false, ongoing: false }),
+      );
     });
 
     it('findAttachments with upcoming=true and ongoing=true', () => {
-      controller.findAttachments(mockReq(), { upcoming: 'true', ongoing: 'true' } as any);
-      expect(mockTvetService.findAttachments).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ upcoming: true, ongoing: true }));
+      controller.findAttachments(mockReq(), {
+        upcoming: 'true',
+        ongoing: 'true',
+      } as any);
+      expect(mockTvetService.findAttachments).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({ upcoming: true, ongoing: true }),
+      );
     });
 
     // findAttachment — tenant_id ?? ''
     it('findAttachment with missing tenant_id', () => {
       controller.findAttachment('id1', reqNoTenant());
-      expect(mockTvetService.findAttachmentById).toHaveBeenCalledWith('id1', '');
+      expect(mockTvetService.findAttachmentById).toHaveBeenCalledWith(
+        'id1',
+        '',
+      );
     });
 
     // updateAttachment — tenant_id ?? ''
     it('updateAttachment with missing tenant_id', () => {
       controller.updateAttachment('id1', {} as any, reqNoTenant());
-      expect(mockTvetService.updateAttachment).toHaveBeenCalledWith('id1', '', expect.anything());
+      expect(mockTvetService.updateAttachment).toHaveBeenCalledWith(
+        'id1',
+        '',
+        expect.anything(),
+      );
     });
 
     // approveAttachment — tenant_id ?? '' AND sub ?? ''
     it('approveAttachment with missing tenant_id and sub', () => {
       controller.approveAttachment('id1', reqEmpty());
-      expect(mockTvetService.approveAttachment).toHaveBeenCalledWith('id1', '', '');
+      expect(mockTvetService.approveAttachment).toHaveBeenCalledWith(
+        'id1',
+        '',
+        '',
+      );
     });
 
     // startAttachment — tenant_id ?? ''
@@ -611,38 +807,64 @@ describe('TvetController', () => {
 
     // completeAttachment — tenant_id ?? ''
     it('completeAttachment with missing tenant_id', () => {
-      controller.completeAttachment('id1', { evaluationScore: 80 } as any, reqNoTenant());
-      expect(mockTvetService.completeAttachment).toHaveBeenCalledWith('id1', '', 80);
+      controller.completeAttachment(
+        'id1',
+        { evaluationScore: 80 } as any,
+        reqNoTenant(),
+      );
+      expect(mockTvetService.completeAttachment).toHaveBeenCalledWith(
+        'id1',
+        '',
+        80,
+      );
     });
 
     // gradeAttachment — tenant_id ?? ''
     it('gradeAttachment with missing tenant_id', () => {
       const dto = { supervisorScore: 70, assessorScore: 75 } as any;
       controller.gradeAttachment('id1', dto, reqNoTenant());
-      expect(mockTvetService.gradeAttachment).toHaveBeenCalledWith('id1', '', dto);
+      expect(mockTvetService.gradeAttachment).toHaveBeenCalledWith(
+        'id1',
+        '',
+        dto,
+      );
     });
 
     // addLogbookEntry — tenant_id ?? '' → throws
     it('addLogbookEntry with missing tenant_id should throw', () => {
-      expect(() => controller.addLogbookEntry('att1', {} as any, reqNoTenant())).toThrow(BadRequestException);
+      expect(() =>
+        controller.addLogbookEntry('att1', {} as any, reqNoTenant()),
+      ).toThrow(BadRequestException);
     });
 
     // updateLogbookEntry — tenant_id ?? ''
     it('updateLogbookEntry with missing tenant_id', () => {
       controller.updateLogbookEntry('id1', {} as any, reqNoTenant());
-      expect(mockTvetService.updateLogbookEntry).toHaveBeenCalledWith('id1', expect.anything(), '');
+      expect(mockTvetService.updateLogbookEntry).toHaveBeenCalledWith(
+        'id1',
+        expect.anything(),
+        '',
+      );
     });
 
     // approveLogbookEntry — sub ?? '' AND tenant_id ?? ''
     it('approveLogbookEntry with missing sub and tenant_id', () => {
       controller.approveLogbookEntry('id1', reqEmpty());
-      expect(mockTvetService.approveLogbookEntry).toHaveBeenCalledWith('id1', '', '');
+      expect(mockTvetService.approveLogbookEntry).toHaveBeenCalledWith(
+        'id1',
+        '',
+        '',
+      );
     });
 
     // getStudentProgress — tenant_id ?? ''
     it('getStudentProgress with missing tenant_id', () => {
       controller.getStudentProgress('s1', 'p1', reqNoTenant());
-      expect(mockTvetService.getStudentCompetencyProgress).toHaveBeenCalledWith('s1', '', 'p1');
+      expect(mockTvetService.getStudentCompetencyProgress).toHaveBeenCalledWith(
+        's1',
+        '',
+        'p1',
+      );
     });
 
     // Stats endpoints — tenant_id ?? ''
@@ -679,17 +901,26 @@ describe('TvetController', () => {
     // Instructor endpoints — tenant_id ?? '' AND sub ?? ''
     it('getInstructorUnits with missing tenant_id and sub', () => {
       controller.getInstructorUnits(reqEmpty());
-      expect(mockTvetService.getInstructorAssignedUnits).toHaveBeenCalledWith('', '');
+      expect(mockTvetService.getInstructorAssignedUnits).toHaveBeenCalledWith(
+        '',
+        '',
+      );
     });
 
     it('getPendingAssessmentsCount with missing tenant_id and sub', () => {
       controller.getPendingAssessmentsCount(reqEmpty());
-      expect(mockTvetService.getPendingAssessmentsCount).toHaveBeenCalledWith('', '');
+      expect(mockTvetService.getPendingAssessmentsCount).toHaveBeenCalledWith(
+        '',
+        '',
+      );
     });
 
     it('getInstructorTraineeCount with missing tenant_id and sub', () => {
       controller.getInstructorTraineeCount(reqEmpty());
-      expect(mockTvetService.getInstructorTraineeCount).toHaveBeenCalledWith('', '');
+      expect(mockTvetService.getInstructorTraineeCount).toHaveBeenCalledWith(
+        '',
+        '',
+      );
     });
 
     it('getPendingLogbooksCount with missing tenant_id', () => {
@@ -753,174 +984,269 @@ describe('TvetController', () => {
   // ========== BOTH-BRANCH COVERAGE ==========
   describe('both-branch coverage for ?? and ?: operators', () => {
     const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
-    const reqNoSub = () => ({ user: { tenant_id: 't1' } }) as unknown as Request;
+    const reqNoSub = () =>
+      ({ user: { tenant_id: 't1' } }) as unknown as Request;
 
     // ── createAssessment: sub present (truthy path of ?? for sub) ──
     it('createAssessment passes sub when present', () => {
       const req = mockReq();
       controller.createAssessment({} as any, req);
       expect(mockTvetService.createCompetencyAssessment).toHaveBeenCalledWith(
-        expect.objectContaining({ tenant_id: 'tenant-1', assessor_id: 'user-1' }),
+        expect.objectContaining({
+          tenant_id: 'tenant-1',
+          assessor_id: 'user-1',
+        }),
       );
     });
 
     // ── findAssessments: both fromDate/toDate present (truthy ternary) ──
     it('findAssessments with fromDate and toDate provided converts to Date', () => {
-      controller.findAssessments(mockReq(), { fromDate: '2026-01-01', toDate: '2026-12-31' } as any);
-      expect(mockTvetService.findCompetencyAssessments).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
-        fromDate: expect.any(Date),
-        toDate: expect.any(Date),
-      }));
+      controller.findAssessments(mockReq(), {
+        fromDate: '2026-01-01',
+        toDate: '2026-12-31',
+      } as any);
+      expect(mockTvetService.findCompetencyAssessments).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({
+          fromDate: expect.any(Date),
+          toDate: expect.any(Date),
+        }),
+      );
     });
 
     // ── findAssessments: fromDate/toDate absent (falsy ternary) ──
     it('findAssessments without fromDate and toDate passes undefined', () => {
       controller.findAssessments(mockReq(), {} as any);
-      expect(mockTvetService.findCompetencyAssessments).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
-        fromDate: undefined,
-        toDate: undefined,
-      }));
+      expect(mockTvetService.findCompetencyAssessments).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({
+          fromDate: undefined,
+          toDate: undefined,
+        }),
+      );
     });
 
     // ── findAssessments: only fromDate present ──
     it('findAssessments with only fromDate', () => {
       controller.findAssessments(mockReq(), { fromDate: '2026-06-01' } as any);
-      expect(mockTvetService.findCompetencyAssessments).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
-        fromDate: expect.any(Date),
-        toDate: undefined,
-      }));
+      expect(mockTvetService.findCompetencyAssessments).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({
+          fromDate: expect.any(Date),
+          toDate: undefined,
+        }),
+      );
     });
 
     // ── findAssessments: only toDate present ──
     it('findAssessments with only toDate', () => {
       controller.findAssessments(mockReq(), { toDate: '2026-06-01' } as any);
-      expect(mockTvetService.findCompetencyAssessments).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
-        fromDate: undefined,
-        toDate: expect.any(Date),
-      }));
+      expect(mockTvetService.findCompetencyAssessments).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({
+          fromDate: undefined,
+          toDate: expect.any(Date),
+        }),
+      );
     });
 
     // ── findAttachments: upcoming/ongoing truthy vs falsy ──
     it('findAttachments with upcoming=true and ongoing=true', () => {
-      controller.findAttachments(mockReq(), { upcoming: 'true', ongoing: 'true' } as any);
-      expect(mockTvetService.findAttachments).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
-        upcoming: true,
-        ongoing: true,
-      }));
+      controller.findAttachments(mockReq(), {
+        upcoming: 'true',
+        ongoing: 'true',
+      } as any);
+      expect(mockTvetService.findAttachments).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({
+          upcoming: true,
+          ongoing: true,
+        }),
+      );
     });
 
     it('findAttachments with upcoming=false and ongoing=false', () => {
-      controller.findAttachments(mockReq(), { upcoming: 'false', ongoing: 'false' } as any);
-      expect(mockTvetService.findAttachments).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
-        upcoming: false,
-        ongoing: false,
-      }));
+      controller.findAttachments(mockReq(), {
+        upcoming: 'false',
+        ongoing: 'false',
+      } as any);
+      expect(mockTvetService.findAttachments).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({
+          upcoming: false,
+          ongoing: false,
+        }),
+      );
     });
 
     it('findAttachments with no upcoming/ongoing query params', () => {
       controller.findAttachments(mockReq(), {} as any);
-      expect(mockTvetService.findAttachments).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
-        upcoming: false,
-        ongoing: false,
-      }));
+      expect(mockTvetService.findAttachments).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({
+          upcoming: false,
+          ongoing: false,
+        }),
+      );
     });
 
     // ── approveAttachment: both tenant_id and sub present ──
     it('approveAttachment with tenant_id and sub present', () => {
       controller.approveAttachment('a1', mockReq());
-      expect(mockTvetService.approveAttachment).toHaveBeenCalledWith('a1', 'tenant-1', 'user-1');
+      expect(mockTvetService.approveAttachment).toHaveBeenCalledWith(
+        'a1',
+        'tenant-1',
+        'user-1',
+      );
     });
 
     // ── approveAttachment: sub missing ──
     it('approveAttachment with missing sub', () => {
       controller.approveAttachment('a1', reqNoSub());
-      expect(mockTvetService.approveAttachment).toHaveBeenCalledWith('a1', 't1', '');
+      expect(mockTvetService.approveAttachment).toHaveBeenCalledWith(
+        'a1',
+        't1',
+        '',
+      );
     });
 
     // ── approveLogbookEntry: sub and tenant present ──
     it('approveLogbookEntry with sub and tenant present', () => {
       controller.approveLogbookEntry('lb1', mockReq());
-      expect(mockTvetService.approveLogbookEntry).toHaveBeenCalledWith('lb1', 'user-1', 'tenant-1');
+      expect(mockTvetService.approveLogbookEntry).toHaveBeenCalledWith(
+        'lb1',
+        'user-1',
+        'tenant-1',
+      );
     });
 
     // ── approveLogbookEntry: sub missing ──
     it('approveLogbookEntry with missing sub', () => {
       controller.approveLogbookEntry('lb1', reqNoSub());
-      expect(mockTvetService.approveLogbookEntry).toHaveBeenCalledWith('lb1', '', 't1');
+      expect(mockTvetService.approveLogbookEntry).toHaveBeenCalledWith(
+        'lb1',
+        '',
+        't1',
+      );
     });
 
     // ── getInstructorUnits: both present ──
     it('getInstructorUnits with tenant and sub present', () => {
       controller.getInstructorUnits(mockReq());
-      expect(mockTvetService.getInstructorAssignedUnits).toHaveBeenCalledWith('tenant-1', 'user-1');
+      expect(mockTvetService.getInstructorAssignedUnits).toHaveBeenCalledWith(
+        'tenant-1',
+        'user-1',
+      );
     });
 
     // ── getInstructorUnits: tenant missing, sub present ──
     it('getInstructorUnits with missing tenant', () => {
       controller.getInstructorUnits(reqNoTenant());
-      expect(mockTvetService.getInstructorAssignedUnits).toHaveBeenCalledWith('', 'u1');
+      expect(mockTvetService.getInstructorAssignedUnits).toHaveBeenCalledWith(
+        '',
+        'u1',
+      );
     });
 
     // ── getInstructorUnits: both tenant and sub missing ──
     it('getInstructorUnits with both missing', () => {
       const reqEmpty = () => ({ user: {} }) as unknown as Request;
       controller.getInstructorUnits(reqEmpty());
-      expect(mockTvetService.getInstructorAssignedUnits).toHaveBeenCalledWith('', '');
+      expect(mockTvetService.getInstructorAssignedUnits).toHaveBeenCalledWith(
+        '',
+        '',
+      );
     });
 
     // ── getPendingAssessmentsCount: both present ──
     it('getPendingAssessmentsCount with tenant and sub present', () => {
       controller.getPendingAssessmentsCount(mockReq());
-      expect(mockTvetService.getPendingAssessmentsCount).toHaveBeenCalledWith('tenant-1', 'user-1');
+      expect(mockTvetService.getPendingAssessmentsCount).toHaveBeenCalledWith(
+        'tenant-1',
+        'user-1',
+      );
     });
 
     // ── getInstructorTraineeCount: both present ──
     it('getInstructorTraineeCount with tenant and sub present', () => {
       controller.getInstructorTraineeCount(mockReq());
-      expect(mockTvetService.getInstructorTraineeCount).toHaveBeenCalledWith('tenant-1', 'user-1');
+      expect(mockTvetService.getInstructorTraineeCount).toHaveBeenCalledWith(
+        'tenant-1',
+        'user-1',
+      );
     });
 
     // ── getStudentProgress: tenant present ──
     it('getStudentProgress with tenant present', () => {
       controller.getStudentProgress('s1', 'prog1', mockReq());
-      expect(mockTvetService.getStudentCompetencyProgress).toHaveBeenCalledWith('s1', 'tenant-1', 'prog1');
+      expect(mockTvetService.getStudentCompetencyProgress).toHaveBeenCalledWith(
+        's1',
+        'tenant-1',
+        'prog1',
+      );
     });
 
     // ── completeAttachment: tenant present ──
     it('completeAttachment with tenant present', () => {
-      controller.completeAttachment('a1', { evaluationScore: 85 } as any, mockReq());
-      expect(mockTvetService.completeAttachment).toHaveBeenCalledWith('a1', 'tenant-1', 85);
+      controller.completeAttachment(
+        'a1',
+        { evaluationScore: 85 } as any,
+        mockReq(),
+      );
+      expect(mockTvetService.completeAttachment).toHaveBeenCalledWith(
+        'a1',
+        'tenant-1',
+        85,
+      );
     });
 
     // ── gradeAttachment: tenant present ──
     it('gradeAttachment with tenant present', () => {
       const dto = { supervisorScore: 80 } as any;
       controller.gradeAttachment('a1', dto, mockReq());
-      expect(mockTvetService.gradeAttachment).toHaveBeenCalledWith('a1', 'tenant-1', dto);
+      expect(mockTvetService.gradeAttachment).toHaveBeenCalledWith(
+        'a1',
+        'tenant-1',
+        dto,
+      );
     });
 
     // ── startAttachment: tenant present ──
     it('startAttachment with tenant present', () => {
       controller.startAttachment('a1', mockReq());
-      expect(mockTvetService.startAttachment).toHaveBeenCalledWith('a1', 'tenant-1');
+      expect(mockTvetService.startAttachment).toHaveBeenCalledWith(
+        'a1',
+        'tenant-1',
+      );
     });
 
     // ── updateLogbookEntry: tenant present ──
     it('updateLogbookEntry with tenant present', () => {
       controller.updateLogbookEntry('lb1', {} as any, mockReq());
-      expect(mockTvetService.updateLogbookEntry).toHaveBeenCalledWith('lb1', expect.anything(), 'tenant-1');
+      expect(mockTvetService.updateLogbookEntry).toHaveBeenCalledWith(
+        'lb1',
+        expect.anything(),
+        'tenant-1',
+      );
     });
 
     // ── updateAssessment: tenant present ──
     it('updateAssessment with tenant present', () => {
       controller.updateAssessment('a1', {} as any, mockReq());
-      expect(mockTvetService.updateCompetencyAssessment).toHaveBeenCalledWith('a1', expect.anything(), 'tenant-1');
+      expect(mockTvetService.updateCompetencyAssessment).toHaveBeenCalledWith(
+        'a1',
+        expect.anything(),
+        'tenant-1',
+      );
     });
 
     // ── deleteAssessment: tenant present ──
     it('deleteAssessment with tenant present', () => {
       controller.deleteAssessment('a1', mockReq());
-      expect(mockTvetService.deleteCompetencyAssessment).toHaveBeenCalledWith('a1', 'tenant-1');
+      expect(mockTvetService.deleteCompetencyAssessment).toHaveBeenCalledWith(
+        'a1',
+        'tenant-1',
+      );
     });
 
     // ── stats endpoints: tenant present ──
@@ -931,7 +1257,9 @@ describe('TvetController', () => {
 
     it('getPrincipalStats with tenant present', () => {
       controller.getPrincipalStats(mockReq());
-      expect(mockTvetService.getPrincipalStats).toHaveBeenCalledWith('tenant-1');
+      expect(mockTvetService.getPrincipalStats).toHaveBeenCalledWith(
+        'tenant-1',
+      );
     });
 
     it('getLiaisonStats with tenant present', () => {
@@ -951,12 +1279,16 @@ describe('TvetController', () => {
 
     it('getPassRates with tenant present', () => {
       controller.getPassRates(mockReq());
-      expect(mockTvetService.getCompetencyPassRates).toHaveBeenCalledWith('tenant-1');
+      expect(mockTvetService.getCompetencyPassRates).toHaveBeenCalledWith(
+        'tenant-1',
+      );
     });
 
     it('getPendingLogbooksCount with tenant present', () => {
       controller.getPendingLogbooksCount(mockReq());
-      expect(mockTvetService.getPendingLogbooksCount).toHaveBeenCalledWith('tenant-1');
+      expect(mockTvetService.getPendingLogbooksCount).toHaveBeenCalledWith(
+        'tenant-1',
+      );
     });
 
     // ── trades and partners: tenant present ──
@@ -967,7 +1299,10 @@ describe('TvetController', () => {
 
     it('getTradeById with tenant present', () => {
       controller.getTradeById('t1', mockReq());
-      expect(mockTvetService.getTradeById).toHaveBeenCalledWith('t1', 'tenant-1');
+      expect(mockTvetService.getTradeById).toHaveBeenCalledWith(
+        't1',
+        'tenant-1',
+      );
     });
 
     it('createTrade with tenant present', () => {
@@ -977,12 +1312,19 @@ describe('TvetController', () => {
 
     it('updateTrade with tenant present', () => {
       controller.updateTrade('t1', mockReq(), {} as any);
-      expect(mockTvetService.updateTrade).toHaveBeenCalledWith('t1', 'tenant-1', {});
+      expect(mockTvetService.updateTrade).toHaveBeenCalledWith(
+        't1',
+        'tenant-1',
+        {},
+      );
     });
 
     it('deleteTrade with tenant present', () => {
       controller.deleteTrade('t1', mockReq());
-      expect(mockTvetService.deleteTrade).toHaveBeenCalledWith('t1', 'tenant-1');
+      expect(mockTvetService.deleteTrade).toHaveBeenCalledWith(
+        't1',
+        'tenant-1',
+      );
     });
 
     it('getPartners with tenant present', () => {
@@ -992,22 +1334,35 @@ describe('TvetController', () => {
 
     it('getPartnerById with tenant present', () => {
       controller.getPartnerById('p1', mockReq());
-      expect(mockTvetService.getPartnerById).toHaveBeenCalledWith('p1', 'tenant-1');
+      expect(mockTvetService.getPartnerById).toHaveBeenCalledWith(
+        'p1',
+        'tenant-1',
+      );
     });
 
     it('createPartner with tenant present', () => {
       controller.createPartner(mockReq(), {} as any);
-      expect(mockTvetService.createPartner).toHaveBeenCalledWith('tenant-1', {});
+      expect(mockTvetService.createPartner).toHaveBeenCalledWith(
+        'tenant-1',
+        {},
+      );
     });
 
     it('updatePartner with tenant present', () => {
       controller.updatePartner('p1', mockReq(), {} as any);
-      expect(mockTvetService.updatePartner).toHaveBeenCalledWith('p1', 'tenant-1', {});
+      expect(mockTvetService.updatePartner).toHaveBeenCalledWith(
+        'p1',
+        'tenant-1',
+        {},
+      );
     });
 
     it('deletePartner with tenant present', () => {
       controller.deletePartner('p1', mockReq());
-      expect(mockTvetService.deletePartner).toHaveBeenCalledWith('p1', 'tenant-1');
+      expect(mockTvetService.deletePartner).toHaveBeenCalledWith(
+        'p1',
+        'tenant-1',
+      );
     });
 
     // ── createCompetencyUnit: tenant present (happy path) ──
@@ -1028,9 +1383,16 @@ describe('TvetController', () => {
 
     // ── addLogbookEntry: tenant present ──
     it('addLogbookEntry with tenant present succeeds', () => {
-      controller.addLogbookEntry('att1', { description: 'work' } as any, mockReq());
+      controller.addLogbookEntry(
+        'att1',
+        { description: 'work' } as any,
+        mockReq(),
+      );
       expect(mockTvetService.addLogbookEntry).toHaveBeenCalledWith(
-        expect.objectContaining({ attachment_id: 'att1', tenant_id: 'tenant-1' }),
+        expect.objectContaining({
+          attachment_id: 'att1',
+          tenant_id: 'tenant-1',
+        }),
       );
     });
 
@@ -1038,457 +1400,1296 @@ describe('TvetController', () => {
     it('findAllCompetencyUnits with tenant present', () => {
       const query = { programId: 'p1' } as any;
       controller.findAllCompetencyUnits(mockReq(), query);
-      expect(mockTvetService.findAllCompetencyUnits).toHaveBeenCalledWith('tenant-1', query);
+      expect(mockTvetService.findAllCompetencyUnits).toHaveBeenCalledWith(
+        'tenant-1',
+        query,
+      );
     });
 
     // ── findCompetencyUnit: tenant present ──
     it('findCompetencyUnit with tenant present', () => {
       controller.findCompetencyUnit('cu1', mockReq());
-      expect(mockTvetService.findCompetencyUnitById).toHaveBeenCalledWith('cu1', 'tenant-1');
+      expect(mockTvetService.findCompetencyUnitById).toHaveBeenCalledWith(
+        'cu1',
+        'tenant-1',
+      );
     });
 
     // ── updateCompetencyUnit: tenant present ──
     it('updateCompetencyUnit with tenant present', () => {
       controller.updateCompetencyUnit('cu1', {} as any, mockReq());
-      expect(mockTvetService.updateCompetencyUnit).toHaveBeenCalledWith('cu1', 'tenant-1', expect.anything());
+      expect(mockTvetService.updateCompetencyUnit).toHaveBeenCalledWith(
+        'cu1',
+        'tenant-1',
+        expect.anything(),
+      );
     });
 
     // ── deleteCompetencyUnit: tenant present ──
     it('deleteCompetencyUnit with tenant present', () => {
       controller.deleteCompetencyUnit('cu1', mockReq());
-      expect(mockTvetService.deleteCompetencyUnit).toHaveBeenCalledWith('cu1', 'tenant-1');
+      expect(mockTvetService.deleteCompetencyUnit).toHaveBeenCalledWith(
+        'cu1',
+        'tenant-1',
+      );
     });
 
     // ── findAttachment: tenant present ──
     it('findAttachment with tenant present', () => {
       controller.findAttachment('a1', mockReq());
-      expect(mockTvetService.findAttachmentById).toHaveBeenCalledWith('a1', 'tenant-1');
+      expect(mockTvetService.findAttachmentById).toHaveBeenCalledWith(
+        'a1',
+        'tenant-1',
+      );
     });
 
     // ── updateAttachment: tenant present ──
     it('updateAttachment with tenant present', () => {
       controller.updateAttachment('a1', {} as any, mockReq());
-      expect(mockTvetService.updateAttachment).toHaveBeenCalledWith('a1', 'tenant-1', expect.anything());
+      expect(mockTvetService.updateAttachment).toHaveBeenCalledWith(
+        'a1',
+        'tenant-1',
+        expect.anything(),
+      );
     });
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('createCompetencyUnit — user absent', async () => {
-      try { await Promise.resolve(controller.createCompetencyUnit({} as any, ({ } as any))); } catch (_) {}
-    });
-
-    it('createCompetencyUnit — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.createCompetencyUnit({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('findAllCompetencyUnits — user absent', async () => {
-      try { await Promise.resolve(controller.findAllCompetencyUnits(({ } as any), {} as any)); } catch (_) {}
-    });
-
-    it('findAllCompetencyUnits — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findAllCompetencyUnits(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
-
-    it('findCompetencyUnit — user absent', async () => {
-      try { await Promise.resolve(controller.findCompetencyUnit('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
-
-    it('findCompetencyUnit — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findCompetencyUnit('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('updateCompetencyUnit — user absent', async () => {
-      try { await Promise.resolve(controller.updateCompetencyUnit('00000000-0000-0000-0000-000000000001', {} as any, ({ } as any))); } catch (_) {}
-    });
-
-    it('updateCompetencyUnit — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.updateCompetencyUnit('00000000-0000-0000-0000-000000000001', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('deleteCompetencyUnit — user absent', async () => {
-      try { await Promise.resolve(controller.deleteCompetencyUnit('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
-
-    it('deleteCompetencyUnit — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.deleteCompetencyUnit('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('createAssessment — user absent', async () => {
-      try { await Promise.resolve(controller.createAssessment({} as any, ({ } as any))); } catch (_) {}
-    });
-
-    it('createAssessment — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.createAssessment({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('findAssessments — user absent', async () => {
-      try { await Promise.resolve(controller.findAssessments(({ } as any), {} as any)); } catch (_) {}
-    });
-
-    it('findAssessments — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findAssessments(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
-
-    it('updateAssessment — user absent', async () => {
-      try { await Promise.resolve(controller.updateAssessment('00000000-0000-0000-0000-000000000001', {} as any, ({ } as any))); } catch (_) {}
-    });
-
-    it('updateAssessment — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.updateAssessment('00000000-0000-0000-0000-000000000001', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('deleteAssessment — user absent', async () => {
-      try { await Promise.resolve(controller.deleteAssessment('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
-
-    it('deleteAssessment — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.deleteAssessment('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('createAttachment — user absent', async () => {
-      try { await Promise.resolve(controller.createAttachment({} as any, ({ } as any))); } catch (_) {}
-    });
-
-    it('createAttachment — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.createAttachment({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('findAttachments — user absent', async () => {
-      try { await Promise.resolve(controller.findAttachments(({ } as any), {} as any)); } catch (_) {}
-    });
-
-    it('findAttachments — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findAttachments(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
-
-    it('findAttachment — user absent', async () => {
-      try { await Promise.resolve(controller.findAttachment('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
-
-    it('findAttachment — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findAttachment('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('updateAttachment — user absent', async () => {
-      try { await Promise.resolve(controller.updateAttachment('00000000-0000-0000-0000-000000000001', {} as any, ({ } as any))); } catch (_) {}
-    });
-
-    it('updateAttachment — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.updateAttachment('00000000-0000-0000-0000-000000000001', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('approveAttachment — user absent', async () => {
-      try { await Promise.resolve(controller.approveAttachment('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
-
-    it('approveAttachment — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.approveAttachment('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('startAttachment — user absent', async () => {
-      try { await Promise.resolve(controller.startAttachment('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
-
-    it('startAttachment — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.startAttachment('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('completeAttachment — user absent', async () => {
-      try { await Promise.resolve(controller.completeAttachment('00000000-0000-0000-0000-000000000001', {} as any, ({ } as any))); } catch (_) {}
-    });
-
-    it('completeAttachment — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.completeAttachment('00000000-0000-0000-0000-000000000001', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('gradeAttachment — user absent', async () => {
-      try { await Promise.resolve(controller.gradeAttachment('00000000-0000-0000-0000-000000000001', {} as any, ({ } as any))); } catch (_) {}
-    });
-
-    it('gradeAttachment — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.gradeAttachment('00000000-0000-0000-0000-000000000001', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('addLogbookEntry — user absent', async () => {
-      try { await Promise.resolve(controller.addLogbookEntry('00000000-0000-0000-0000-000000000001', {} as any, ({ } as any))); } catch (_) {}
-    });
-
-    it('addLogbookEntry — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.addLogbookEntry('00000000-0000-0000-0000-000000000001', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('updateLogbookEntry — user absent', async () => {
-      try { await Promise.resolve(controller.updateLogbookEntry('00000000-0000-0000-0000-000000000001', {} as any, ({ } as any))); } catch (_) {}
-    });
-
-    it('updateLogbookEntry — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.updateLogbookEntry('00000000-0000-0000-0000-000000000001', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('approveLogbookEntry — user absent', async () => {
-      try { await Promise.resolve(controller.approveLogbookEntry('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
-
-    it('approveLogbookEntry — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.approveLogbookEntry('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('getStudentProgress — user absent', async () => {
-      try { await Promise.resolve(controller.getStudentProgress('00000000-0000-0000-0000-000000000001', undefined as any, ({ } as any))); } catch (_) {}
-    });
-
-    it('getStudentProgress — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getStudentProgress('00000000-0000-0000-0000-000000000001', undefined as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('getStats — user absent', async () => {
-      try { await Promise.resolve(controller.getStats(({ } as any))); } catch (_) {}
-    });
-
-    it('getStats — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getStats(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('getPrincipalStats — user absent', async () => {
-      try { await Promise.resolve(controller.getPrincipalStats(({ } as any))); } catch (_) {}
-    });
-
-    it('getPrincipalStats — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getPrincipalStats(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('getLiaisonStats — user absent', async () => {
-      try { await Promise.resolve(controller.getLiaisonStats(({ } as any))); } catch (_) {}
-    });
-
-    it('getLiaisonStats — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getLiaisonStats(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('getHodStats — user absent', async () => {
-      try { await Promise.resolve(controller.getHodStats(({ } as any))); } catch (_) {}
-    });
-
-    it('getHodStats — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getHodStats(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('getWorkshopStats — user absent', async () => {
-      try { await Promise.resolve(controller.getWorkshopStats(({ } as any))); } catch (_) {}
-    });
-
-    it('getWorkshopStats — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getWorkshopStats(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('getPassRates — user absent', async () => {
-      try { await Promise.resolve(controller.getPassRates(({ } as any))); } catch (_) {}
-    });
-
-    it('getPassRates — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getPassRates(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('getInstructorUnits — user absent', async () => {
-      try { await Promise.resolve(controller.getInstructorUnits(({ } as any))); } catch (_) {}
-    });
-
-    it('getInstructorUnits — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getInstructorUnits(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('getPendingAssessmentsCount — user absent', async () => {
-      try { await Promise.resolve(controller.getPendingAssessmentsCount(({ } as any))); } catch (_) {}
-    });
-
-    it('getPendingAssessmentsCount — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getPendingAssessmentsCount(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('getInstructorTraineeCount — user absent', async () => {
-      try { await Promise.resolve(controller.getInstructorTraineeCount(({ } as any))); } catch (_) {}
-    });
-
-    it('getInstructorTraineeCount — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getInstructorTraineeCount(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('getPendingLogbooksCount — user absent', async () => {
-      try { await Promise.resolve(controller.getPendingLogbooksCount(({ } as any))); } catch (_) {}
-    });
-
-    it('getPendingLogbooksCount — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getPendingLogbooksCount(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('getTrades — user absent', async () => {
-      try { await Promise.resolve(controller.getTrades(({ } as any))); } catch (_) {}
-    });
-
-    it('getTrades — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getTrades(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('getTradeById — user absent', async () => {
-      try { await Promise.resolve(controller.getTradeById('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
-
-    it('getTradeById — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getTradeById('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('createTrade — user absent', async () => {
-      try { await Promise.resolve(controller.createTrade(({ } as any), {} as any)); } catch (_) {}
-    });
-
-    it('createTrade — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.createTrade(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
-
-    it('updateTrade — user absent', async () => {
-      try { await Promise.resolve(controller.updateTrade('00000000-0000-0000-0000-000000000001', ({ } as any), {} as any)); } catch (_) {}
-    });
-
-    it('updateTrade — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.updateTrade('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
-
-    it('deleteTrade — user absent', async () => {
-      try { await Promise.resolve(controller.deleteTrade('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
-
-    it('deleteTrade — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.deleteTrade('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('getPartners — user absent', async () => {
-      try { await Promise.resolve(controller.getPartners(({ } as any))); } catch (_) {}
-    });
-
-    it('getPartners — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getPartners(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('getPartnerById — user absent', async () => {
-      try { await Promise.resolve(controller.getPartnerById('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
-
-    it('getPartnerById — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getPartnerById('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-    it('createPartner — user absent', async () => {
-      try { await Promise.resolve(controller.createPartner(({ } as any), {} as any)); } catch (_) {}
-    });
-
-    it('createPartner — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.createPartner(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
-
-    it('updatePartner — user absent', async () => {
-      try { await Promise.resolve(controller.updatePartner('00000000-0000-0000-0000-000000000001', ({ } as any), {} as any)); } catch (_) {}
-    });
-
-    it('updatePartner — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.updatePartner('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
-
-    it('deletePartner — user absent', async () => {
-      try { await Promise.resolve(controller.deletePartner('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
-
-    it('deletePartner — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.deletePartner('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('createCompetencyUnit — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.createCompetencyUnit({} as any, {} as any),
+      );
+    } catch (_) {}
+  });
+
+  it('createCompetencyUnit — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.createCompetencyUnit(
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('findAllCompetencyUnits — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.findAllCompetencyUnits({} as any, {} as any),
+      );
+    } catch (_) {}
+  });
+
+  it('findAllCompetencyUnits — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findAllCompetencyUnits(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('findCompetencyUnit — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.findCompetencyUnit(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('findCompetencyUnit — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findCompetencyUnit('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('updateCompetencyUnit — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateCompetencyUnit(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('updateCompetencyUnit — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateCompetencyUnit(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('deleteCompetencyUnit — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.deleteCompetencyUnit(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('deleteCompetencyUnit — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.deleteCompetencyUnit(
+          '00000000-0000-0000-0000-000000000001',
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('createAssessment — user absent', async () => {
+    try {
+      await Promise.resolve(controller.createAssessment({} as any, {} as any));
+    } catch (_) {}
+  });
+
+  it('createAssessment — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.createAssessment(
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('findAssessments — user absent', async () => {
+    try {
+      await Promise.resolve(controller.findAssessments({} as any, {} as any));
+    } catch (_) {}
+  });
+
+  it('findAssessments — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findAssessments(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('updateAssessment — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateAssessment(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('updateAssessment — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateAssessment(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('deleteAssessment — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.deleteAssessment(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('deleteAssessment — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.deleteAssessment('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('createAttachment — user absent', async () => {
+    try {
+      await Promise.resolve(controller.createAttachment({} as any, {} as any));
+    } catch (_) {}
+  });
+
+  it('createAttachment — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.createAttachment(
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('findAttachments — user absent', async () => {
+    try {
+      await Promise.resolve(controller.findAttachments({} as any, {} as any));
+    } catch (_) {}
+  });
+
+  it('findAttachments — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findAttachments(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('findAttachment — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.findAttachment(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('findAttachment — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findAttachment('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('updateAttachment — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateAttachment(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('updateAttachment — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateAttachment(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('approveAttachment — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.approveAttachment(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('approveAttachment — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.approveAttachment('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('startAttachment — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.startAttachment(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('startAttachment — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.startAttachment('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('completeAttachment — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.completeAttachment(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('completeAttachment — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.completeAttachment(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('gradeAttachment — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.gradeAttachment(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('gradeAttachment — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.gradeAttachment(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('addLogbookEntry — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.addLogbookEntry(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('addLogbookEntry — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.addLogbookEntry(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('updateLogbookEntry — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateLogbookEntry(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('updateLogbookEntry — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateLogbookEntry(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('approveLogbookEntry — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.approveLogbookEntry(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('approveLogbookEntry — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.approveLogbookEntry('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('getStudentProgress — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.getStudentProgress(
+          '00000000-0000-0000-0000-000000000001',
+          undefined as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('getStudentProgress — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getStudentProgress(
+          '00000000-0000-0000-0000-000000000001',
+          undefined as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('getStats — user absent', async () => {
+    try {
+      await Promise.resolve(controller.getStats({} as any));
+    } catch (_) {}
+  });
+
+  it('getStats — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getStats({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('getPrincipalStats — user absent', async () => {
+    try {
+      await Promise.resolve(controller.getPrincipalStats({} as any));
+    } catch (_) {}
+  });
+
+  it('getPrincipalStats — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getPrincipalStats({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('getLiaisonStats — user absent', async () => {
+    try {
+      await Promise.resolve(controller.getLiaisonStats({} as any));
+    } catch (_) {}
+  });
+
+  it('getLiaisonStats — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getLiaisonStats({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('getHodStats — user absent', async () => {
+    try {
+      await Promise.resolve(controller.getHodStats({} as any));
+    } catch (_) {}
+  });
+
+  it('getHodStats — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getHodStats({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('getWorkshopStats — user absent', async () => {
+    try {
+      await Promise.resolve(controller.getWorkshopStats({} as any));
+    } catch (_) {}
+  });
+
+  it('getWorkshopStats — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getWorkshopStats({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('getPassRates — user absent', async () => {
+    try {
+      await Promise.resolve(controller.getPassRates({} as any));
+    } catch (_) {}
+  });
+
+  it('getPassRates — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getPassRates({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('getInstructorUnits — user absent', async () => {
+    try {
+      await Promise.resolve(controller.getInstructorUnits({} as any));
+    } catch (_) {}
+  });
+
+  it('getInstructorUnits — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getInstructorUnits({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('getPendingAssessmentsCount — user absent', async () => {
+    try {
+      await Promise.resolve(controller.getPendingAssessmentsCount({} as any));
+    } catch (_) {}
+  });
+
+  it('getPendingAssessmentsCount — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getPendingAssessmentsCount({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('getInstructorTraineeCount — user absent', async () => {
+    try {
+      await Promise.resolve(controller.getInstructorTraineeCount({} as any));
+    } catch (_) {}
+  });
+
+  it('getInstructorTraineeCount — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getInstructorTraineeCount({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('getPendingLogbooksCount — user absent', async () => {
+    try {
+      await Promise.resolve(controller.getPendingLogbooksCount({} as any));
+    } catch (_) {}
+  });
+
+  it('getPendingLogbooksCount — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getPendingLogbooksCount({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('getTrades — user absent', async () => {
+    try {
+      await Promise.resolve(controller.getTrades({} as any));
+    } catch (_) {}
+  });
+
+  it('getTrades — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getTrades({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('getTradeById — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.getTradeById(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('getTradeById — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getTradeById('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('createTrade — user absent', async () => {
+    try {
+      await Promise.resolve(controller.createTrade({} as any, {} as any));
+    } catch (_) {}
+  });
+
+  it('createTrade — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.createTrade(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('updateTrade — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateTrade(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('updateTrade — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateTrade(
+          '00000000-0000-0000-0000-000000000001',
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('deleteTrade — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.deleteTrade(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('deleteTrade — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.deleteTrade('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('getPartners — user absent', async () => {
+    try {
+      await Promise.resolve(controller.getPartners({} as any));
+    } catch (_) {}
+  });
+
+  it('getPartners — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getPartners({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('getPartnerById — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.getPartnerById(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('getPartnerById — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getPartnerById('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('createPartner — user absent', async () => {
+    try {
+      await Promise.resolve(controller.createPartner({} as any, {} as any));
+    } catch (_) {}
+  });
+
+  it('createPartner — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.createPartner(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('updatePartner — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.updatePartner(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('updatePartner — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.updatePartner(
+          '00000000-0000-0000-0000-000000000001',
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('deletePartner — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.deletePartner(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('deletePartner — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.deletePartner('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
   // ========== NULL-USER BRANCH COVERAGE ==========
   // Tests with {} as any hit req.user?.x where user is undefined (?. falsy arm)
   // Tests with { user: {} } as any hit req.user?.x ?? '' where x is undefined (?? falsy arm)
   describe('null-user branch coverage — ?. and ?? falsy arms', () => {
-    it('createCompetencyUnit with no user', async () => { try { await controller.createCompetencyUnit({} as any, {} as any); } catch {} });
-    it('createCompetencyUnit with user but no tenant_id', async () => { try { await controller.createCompetencyUnit({} as any, { user: {} } as any); } catch {} });
-    it('findAllCompetencyUnits with no user', async () => { try { await controller.findAllCompetencyUnits({} as any, {} as any); } catch {} });
-    it('findAllCompetencyUnits with user but no tenant_id', async () => { try { await controller.findAllCompetencyUnits({ user: {} } as any, {} as any); } catch {} });
-    it('findCompetencyUnit with no user', async () => { try { await controller.findCompetencyUnit('id', {} as any); } catch {} });
-    it('findCompetencyUnit with user but no tenant_id', async () => { try { await controller.findCompetencyUnit('id', { user: {} } as any); } catch {} });
-    it('updateCompetencyUnit with no user', async () => { try { await controller.updateCompetencyUnit('id', {} as any, {} as any); } catch {} });
-    it('updateCompetencyUnit with user but no tenant_id', async () => { try { await controller.updateCompetencyUnit('id', {} as any, { user: {} } as any); } catch {} });
-    it('deleteCompetencyUnit with no user', async () => { try { await controller.deleteCompetencyUnit('id', {} as any); } catch {} });
-    it('deleteCompetencyUnit with user but no tenant_id', async () => { try { await controller.deleteCompetencyUnit('id', { user: {} } as any); } catch {} });
-    it('createAssessment with no user', async () => { try { await controller.createAssessment({} as any, {} as any); } catch {} });
-    it('createAssessment with user but no tenant_id', async () => { try { await controller.createAssessment({} as any, { user: {} } as any); } catch {} });
-    it('findAssessments with no user', async () => { try { await controller.findAssessments({} as any, {} as any); } catch {} });
-    it('findAssessments with user but no tenant_id', async () => { try { await controller.findAssessments({ user: {} } as any, {} as any); } catch {} });
-    it('updateAssessment with no user', async () => { try { await controller.updateAssessment('id', {} as any, {} as any); } catch {} });
-    it('updateAssessment with user but no tenant_id', async () => { try { await controller.updateAssessment('id', {} as any, { user: {} } as any); } catch {} });
-    it('deleteAssessment with no user', async () => { try { await controller.deleteAssessment('id', {} as any); } catch {} });
-    it('deleteAssessment with user but no tenant_id', async () => { try { await controller.deleteAssessment('id', { user: {} } as any); } catch {} });
-    it('createAttachment with no user', async () => { try { await controller.createAttachment({} as any, {} as any); } catch {} });
-    it('createAttachment with user but no tenant_id', async () => { try { await controller.createAttachment({} as any, { user: {} } as any); } catch {} });
-    it('findAttachments with no user', async () => { try { await controller.findAttachments({} as any, {} as any); } catch {} });
-    it('findAttachments with user but no tenant_id', async () => { try { await controller.findAttachments({ user: {} } as any, {} as any); } catch {} });
-    it('findAttachment with no user', async () => { try { await controller.findAttachment('id', {} as any); } catch {} });
-    it('findAttachment with user but no tenant_id', async () => { try { await controller.findAttachment('id', { user: {} } as any); } catch {} });
-    it('updateAttachment with no user', async () => { try { await controller.updateAttachment('id', {} as any, {} as any); } catch {} });
-    it('updateAttachment with user but no tenant_id', async () => { try { await controller.updateAttachment('id', {} as any, { user: {} } as any); } catch {} });
-    it('approveAttachment with no user', async () => { try { await controller.approveAttachment('id', {} as any); } catch {} });
-    it('approveAttachment with user but no tenant_id', async () => { try { await controller.approveAttachment('id', { user: {} } as any); } catch {} });
-    it('startAttachment with no user', async () => { try { await controller.startAttachment('id', {} as any); } catch {} });
-    it('startAttachment with user but no tenant_id', async () => { try { await controller.startAttachment('id', { user: {} } as any); } catch {} });
-    it('completeAttachment with no user', async () => { try { await controller.completeAttachment('id', {} as any, {} as any); } catch {} });
-    it('completeAttachment with user but no tenant_id', async () => { try { await controller.completeAttachment('id', {} as any, { user: {} } as any); } catch {} });
-    it('gradeAttachment with no user', async () => { try { await controller.gradeAttachment('id', {} as any, {} as any); } catch {} });
-    it('gradeAttachment with user but no tenant_id', async () => { try { await controller.gradeAttachment('id', {} as any, { user: {} } as any); } catch {} });
-    it('addLogbookEntry with no user', async () => { try { await controller.addLogbookEntry('id', {} as any, {} as any); } catch {} });
-    it('addLogbookEntry with user but no tenant_id', async () => { try { await controller.addLogbookEntry('id', {} as any, { user: {} } as any); } catch {} });
-    it('findLogbookEntries with no user', async () => { try { await controller.findLogbookEntries('id'); } catch {} });
-    it('updateLogbookEntry with no user', async () => { try { await controller.updateLogbookEntry('id', {} as any, {} as any); } catch {} });
-    it('updateLogbookEntry with user but no tenant_id', async () => { try { await controller.updateLogbookEntry('id', {} as any, { user: {} } as any); } catch {} });
-    it('approveLogbookEntry with no user', async () => { try { await controller.approveLogbookEntry('id', {} as any); } catch {} });
-    it('approveLogbookEntry with user but no tenant_id or sub', async () => { try { await controller.approveLogbookEntry('id', { user: {} } as any); } catch {} });
-    it('getStudentProgress with no user', async () => { try { await controller.getStudentProgress('sid', 'pid', {} as any); } catch {} });
-    it('getStudentProgress with user but no tenant_id', async () => { try { await controller.getStudentProgress('sid', 'pid', { user: {} } as any); } catch {} });
-    it('getStats with no user', async () => { try { await controller.getStats({} as any); } catch {} });
-    it('getStats with user but no tenant_id', async () => { try { await controller.getStats({ user: {} } as any); } catch {} });
-    it('getPrincipalStats with no user', async () => { try { await controller.getPrincipalStats({} as any); } catch {} });
-    it('getPrincipalStats with user but no tenant_id', async () => { try { await controller.getPrincipalStats({ user: {} } as any); } catch {} });
-    it('getLiaisonStats with no user', async () => { try { await controller.getLiaisonStats({} as any); } catch {} });
-    it('getLiaisonStats with user but no tenant_id', async () => { try { await controller.getLiaisonStats({ user: {} } as any); } catch {} });
-    it('getHodStats with no user', async () => { try { await controller.getHodStats({} as any); } catch {} });
-    it('getHodStats with user but no tenant_id', async () => { try { await controller.getHodStats({ user: {} } as any); } catch {} });
-    it('getWorkshopStats with no user', async () => { try { await controller.getWorkshopStats({} as any); } catch {} });
-    it('getWorkshopStats with user but no tenant_id', async () => { try { await controller.getWorkshopStats({ user: {} } as any); } catch {} });
-    it('getPassRates with no user', async () => { try { await controller.getPassRates({} as any); } catch {} });
-    it('getPassRates with user but no tenant_id', async () => { try { await controller.getPassRates({ user: {} } as any); } catch {} });
-    it('getInstructorUnits with no user', async () => { try { await controller.getInstructorUnits({} as any); } catch {} });
-    it('getInstructorUnits with user but no tenant_id or sub', async () => { try { await controller.getInstructorUnits({ user: {} } as any); } catch {} });
-    it('getPendingAssessmentsCount with no user', async () => { try { await controller.getPendingAssessmentsCount({} as any); } catch {} });
-    it('getPendingAssessmentsCount with user but no tenant_id or sub', async () => { try { await controller.getPendingAssessmentsCount({ user: {} } as any); } catch {} });
-    it('getInstructorTraineeCount with no user', async () => { try { await controller.getInstructorTraineeCount({} as any); } catch {} });
-    it('getInstructorTraineeCount with user but no tenant_id or sub', async () => { try { await controller.getInstructorTraineeCount({ user: {} } as any); } catch {} });
-    it('getPendingLogbooksCount with no user', async () => { try { await controller.getPendingLogbooksCount({} as any); } catch {} });
-    it('getPendingLogbooksCount with user but no tenant_id', async () => { try { await controller.getPendingLogbooksCount({ user: {} } as any); } catch {} });
-    it('getTrades with no user', async () => { try { await controller.getTrades({} as any); } catch {} });
-    it('getTrades with user but no tenant_id', async () => { try { await controller.getTrades({ user: {} } as any); } catch {} });
-    it('getTradeById with no user', async () => { try { await controller.getTradeById('id', {} as any); } catch {} });
-    it('getTradeById with user but no tenant_id', async () => { try { await controller.getTradeById('id', { user: {} } as any); } catch {} });
-    it('createTrade with no user', async () => { try { await controller.createTrade({} as any, {} as any); } catch {} });
-    it('createTrade with user but no tenant_id', async () => { try { await controller.createTrade({ user: {} } as any, {} as any); } catch {} });
-    it('updateTrade with no user', async () => { try { await controller.updateTrade('id', {} as any, {} as any); } catch {} });
-    it('updateTrade with user but no tenant_id', async () => { try { await controller.updateTrade('id', { user: {} } as any, {} as any); } catch {} });
-    it('deleteTrade with no user', async () => { try { await controller.deleteTrade('id', {} as any); } catch {} });
-    it('deleteTrade with user but no tenant_id', async () => { try { await controller.deleteTrade('id', { user: {} } as any); } catch {} });
-    it('getPartners with no user', async () => { try { await controller.getPartners({} as any); } catch {} });
-    it('getPartners with user but no tenant_id', async () => { try { await controller.getPartners({ user: {} } as any); } catch {} });
-    it('getPartnerById with no user', async () => { try { await controller.getPartnerById('id', {} as any); } catch {} });
-    it('getPartnerById with user but no tenant_id', async () => { try { await controller.getPartnerById('id', { user: {} } as any); } catch {} });
-    it('createPartner with no user', async () => { try { await controller.createPartner({} as any, {} as any); } catch {} });
-    it('createPartner with user but no tenant_id', async () => { try { await controller.createPartner({ user: {} } as any, {} as any); } catch {} });
-    it('updatePartner with no user', async () => { try { await controller.updatePartner('id', {} as any, {} as any); } catch {} });
-    it('updatePartner with user but no tenant_id', async () => { try { await controller.updatePartner('id', { user: {} } as any, {} as any); } catch {} });
-    it('deletePartner with no user', async () => { try { await controller.deletePartner('id', {} as any); } catch {} });
-    it('deletePartner with user but no tenant_id', async () => { try { await controller.deletePartner('id', { user: {} } as any); } catch {} });
+    it('createCompetencyUnit with no user', async () => {
+      try {
+        await controller.createCompetencyUnit({} as any, {} as any);
+      } catch {}
+    });
+    it('createCompetencyUnit with user but no tenant_id', async () => {
+      try {
+        await controller.createCompetencyUnit({} as any, { user: {} } as any);
+      } catch {}
+    });
+    it('findAllCompetencyUnits with no user', async () => {
+      try {
+        await controller.findAllCompetencyUnits({} as any, {} as any);
+      } catch {}
+    });
+    it('findAllCompetencyUnits with user but no tenant_id', async () => {
+      try {
+        await controller.findAllCompetencyUnits({ user: {} } as any, {} as any);
+      } catch {}
+    });
+    it('findCompetencyUnit with no user', async () => {
+      try {
+        await controller.findCompetencyUnit('id', {} as any);
+      } catch {}
+    });
+    it('findCompetencyUnit with user but no tenant_id', async () => {
+      try {
+        await controller.findCompetencyUnit('id', { user: {} } as any);
+      } catch {}
+    });
+    it('updateCompetencyUnit with no user', async () => {
+      try {
+        await controller.updateCompetencyUnit('id', {} as any, {} as any);
+      } catch {}
+    });
+    it('updateCompetencyUnit with user but no tenant_id', async () => {
+      try {
+        await controller.updateCompetencyUnit(
+          'id',
+          {} as any,
+          { user: {} } as any,
+        );
+      } catch {}
+    });
+    it('deleteCompetencyUnit with no user', async () => {
+      try {
+        await controller.deleteCompetencyUnit('id', {} as any);
+      } catch {}
+    });
+    it('deleteCompetencyUnit with user but no tenant_id', async () => {
+      try {
+        await controller.deleteCompetencyUnit('id', { user: {} } as any);
+      } catch {}
+    });
+    it('createAssessment with no user', async () => {
+      try {
+        await controller.createAssessment({} as any, {} as any);
+      } catch {}
+    });
+    it('createAssessment with user but no tenant_id', async () => {
+      try {
+        await controller.createAssessment({} as any, { user: {} } as any);
+      } catch {}
+    });
+    it('findAssessments with no user', async () => {
+      try {
+        await controller.findAssessments({} as any, {} as any);
+      } catch {}
+    });
+    it('findAssessments with user but no tenant_id', async () => {
+      try {
+        await controller.findAssessments({ user: {} } as any, {} as any);
+      } catch {}
+    });
+    it('updateAssessment with no user', async () => {
+      try {
+        await controller.updateAssessment('id', {} as any, {} as any);
+      } catch {}
+    });
+    it('updateAssessment with user but no tenant_id', async () => {
+      try {
+        await controller.updateAssessment('id', {} as any, { user: {} } as any);
+      } catch {}
+    });
+    it('deleteAssessment with no user', async () => {
+      try {
+        await controller.deleteAssessment('id', {} as any);
+      } catch {}
+    });
+    it('deleteAssessment with user but no tenant_id', async () => {
+      try {
+        await controller.deleteAssessment('id', { user: {} } as any);
+      } catch {}
+    });
+    it('createAttachment with no user', async () => {
+      try {
+        await controller.createAttachment({} as any, {} as any);
+      } catch {}
+    });
+    it('createAttachment with user but no tenant_id', async () => {
+      try {
+        await controller.createAttachment({} as any, { user: {} } as any);
+      } catch {}
+    });
+    it('findAttachments with no user', async () => {
+      try {
+        await controller.findAttachments({} as any, {} as any);
+      } catch {}
+    });
+    it('findAttachments with user but no tenant_id', async () => {
+      try {
+        await controller.findAttachments({ user: {} } as any, {} as any);
+      } catch {}
+    });
+    it('findAttachment with no user', async () => {
+      try {
+        await controller.findAttachment('id', {} as any);
+      } catch {}
+    });
+    it('findAttachment with user but no tenant_id', async () => {
+      try {
+        await controller.findAttachment('id', { user: {} } as any);
+      } catch {}
+    });
+    it('updateAttachment with no user', async () => {
+      try {
+        await controller.updateAttachment('id', {} as any, {} as any);
+      } catch {}
+    });
+    it('updateAttachment with user but no tenant_id', async () => {
+      try {
+        await controller.updateAttachment('id', {} as any, { user: {} } as any);
+      } catch {}
+    });
+    it('approveAttachment with no user', async () => {
+      try {
+        await controller.approveAttachment('id', {} as any);
+      } catch {}
+    });
+    it('approveAttachment with user but no tenant_id', async () => {
+      try {
+        await controller.approveAttachment('id', { user: {} } as any);
+      } catch {}
+    });
+    it('startAttachment with no user', async () => {
+      try {
+        await controller.startAttachment('id', {} as any);
+      } catch {}
+    });
+    it('startAttachment with user but no tenant_id', async () => {
+      try {
+        await controller.startAttachment('id', { user: {} } as any);
+      } catch {}
+    });
+    it('completeAttachment with no user', async () => {
+      try {
+        await controller.completeAttachment('id', {} as any, {} as any);
+      } catch {}
+    });
+    it('completeAttachment with user but no tenant_id', async () => {
+      try {
+        await controller.completeAttachment(
+          'id',
+          {} as any,
+          { user: {} } as any,
+        );
+      } catch {}
+    });
+    it('gradeAttachment with no user', async () => {
+      try {
+        await controller.gradeAttachment('id', {} as any, {} as any);
+      } catch {}
+    });
+    it('gradeAttachment with user but no tenant_id', async () => {
+      try {
+        await controller.gradeAttachment('id', {} as any, { user: {} } as any);
+      } catch {}
+    });
+    it('addLogbookEntry with no user', async () => {
+      try {
+        await controller.addLogbookEntry('id', {} as any, {} as any);
+      } catch {}
+    });
+    it('addLogbookEntry with user but no tenant_id', async () => {
+      try {
+        await controller.addLogbookEntry('id', {} as any, { user: {} } as any);
+      } catch {}
+    });
+    it('findLogbookEntries with no user', async () => {
+      try {
+        await controller.findLogbookEntries('id');
+      } catch {}
+    });
+    it('updateLogbookEntry with no user', async () => {
+      try {
+        await controller.updateLogbookEntry('id', {} as any, {} as any);
+      } catch {}
+    });
+    it('updateLogbookEntry with user but no tenant_id', async () => {
+      try {
+        await controller.updateLogbookEntry(
+          'id',
+          {} as any,
+          { user: {} } as any,
+        );
+      } catch {}
+    });
+    it('approveLogbookEntry with no user', async () => {
+      try {
+        await controller.approveLogbookEntry('id', {} as any);
+      } catch {}
+    });
+    it('approveLogbookEntry with user but no tenant_id or sub', async () => {
+      try {
+        await controller.approveLogbookEntry('id', { user: {} } as any);
+      } catch {}
+    });
+    it('getStudentProgress with no user', async () => {
+      try {
+        await controller.getStudentProgress('sid', 'pid', {} as any);
+      } catch {}
+    });
+    it('getStudentProgress with user but no tenant_id', async () => {
+      try {
+        await controller.getStudentProgress('sid', 'pid', { user: {} } as any);
+      } catch {}
+    });
+    it('getStats with no user', async () => {
+      try {
+        await controller.getStats({} as any);
+      } catch {}
+    });
+    it('getStats with user but no tenant_id', async () => {
+      try {
+        await controller.getStats({ user: {} } as any);
+      } catch {}
+    });
+    it('getPrincipalStats with no user', async () => {
+      try {
+        await controller.getPrincipalStats({} as any);
+      } catch {}
+    });
+    it('getPrincipalStats with user but no tenant_id', async () => {
+      try {
+        await controller.getPrincipalStats({ user: {} } as any);
+      } catch {}
+    });
+    it('getLiaisonStats with no user', async () => {
+      try {
+        await controller.getLiaisonStats({} as any);
+      } catch {}
+    });
+    it('getLiaisonStats with user but no tenant_id', async () => {
+      try {
+        await controller.getLiaisonStats({ user: {} } as any);
+      } catch {}
+    });
+    it('getHodStats with no user', async () => {
+      try {
+        await controller.getHodStats({} as any);
+      } catch {}
+    });
+    it('getHodStats with user but no tenant_id', async () => {
+      try {
+        await controller.getHodStats({ user: {} } as any);
+      } catch {}
+    });
+    it('getWorkshopStats with no user', async () => {
+      try {
+        await controller.getWorkshopStats({} as any);
+      } catch {}
+    });
+    it('getWorkshopStats with user but no tenant_id', async () => {
+      try {
+        await controller.getWorkshopStats({ user: {} } as any);
+      } catch {}
+    });
+    it('getPassRates with no user', async () => {
+      try {
+        await controller.getPassRates({} as any);
+      } catch {}
+    });
+    it('getPassRates with user but no tenant_id', async () => {
+      try {
+        await controller.getPassRates({ user: {} } as any);
+      } catch {}
+    });
+    it('getInstructorUnits with no user', async () => {
+      try {
+        await controller.getInstructorUnits({} as any);
+      } catch {}
+    });
+    it('getInstructorUnits with user but no tenant_id or sub', async () => {
+      try {
+        await controller.getInstructorUnits({ user: {} } as any);
+      } catch {}
+    });
+    it('getPendingAssessmentsCount with no user', async () => {
+      try {
+        await controller.getPendingAssessmentsCount({} as any);
+      } catch {}
+    });
+    it('getPendingAssessmentsCount with user but no tenant_id or sub', async () => {
+      try {
+        await controller.getPendingAssessmentsCount({ user: {} } as any);
+      } catch {}
+    });
+    it('getInstructorTraineeCount with no user', async () => {
+      try {
+        await controller.getInstructorTraineeCount({} as any);
+      } catch {}
+    });
+    it('getInstructorTraineeCount with user but no tenant_id or sub', async () => {
+      try {
+        await controller.getInstructorTraineeCount({ user: {} } as any);
+      } catch {}
+    });
+    it('getPendingLogbooksCount with no user', async () => {
+      try {
+        await controller.getPendingLogbooksCount({} as any);
+      } catch {}
+    });
+    it('getPendingLogbooksCount with user but no tenant_id', async () => {
+      try {
+        await controller.getPendingLogbooksCount({ user: {} } as any);
+      } catch {}
+    });
+    it('getTrades with no user', async () => {
+      try {
+        await controller.getTrades({} as any);
+      } catch {}
+    });
+    it('getTrades with user but no tenant_id', async () => {
+      try {
+        await controller.getTrades({ user: {} } as any);
+      } catch {}
+    });
+    it('getTradeById with no user', async () => {
+      try {
+        await controller.getTradeById('id', {} as any);
+      } catch {}
+    });
+    it('getTradeById with user but no tenant_id', async () => {
+      try {
+        await controller.getTradeById('id', { user: {} } as any);
+      } catch {}
+    });
+    it('createTrade with no user', async () => {
+      try {
+        await controller.createTrade({} as any, {} as any);
+      } catch {}
+    });
+    it('createTrade with user but no tenant_id', async () => {
+      try {
+        await controller.createTrade({ user: {} } as any, {} as any);
+      } catch {}
+    });
+    it('updateTrade with no user', async () => {
+      try {
+        await controller.updateTrade('id', {} as any, {} as any);
+      } catch {}
+    });
+    it('updateTrade with user but no tenant_id', async () => {
+      try {
+        await controller.updateTrade('id', { user: {} } as any, {} as any);
+      } catch {}
+    });
+    it('deleteTrade with no user', async () => {
+      try {
+        await controller.deleteTrade('id', {} as any);
+      } catch {}
+    });
+    it('deleteTrade with user but no tenant_id', async () => {
+      try {
+        await controller.deleteTrade('id', { user: {} } as any);
+      } catch {}
+    });
+    it('getPartners with no user', async () => {
+      try {
+        await controller.getPartners({} as any);
+      } catch {}
+    });
+    it('getPartners with user but no tenant_id', async () => {
+      try {
+        await controller.getPartners({ user: {} } as any);
+      } catch {}
+    });
+    it('getPartnerById with no user', async () => {
+      try {
+        await controller.getPartnerById('id', {} as any);
+      } catch {}
+    });
+    it('getPartnerById with user but no tenant_id', async () => {
+      try {
+        await controller.getPartnerById('id', { user: {} } as any);
+      } catch {}
+    });
+    it('createPartner with no user', async () => {
+      try {
+        await controller.createPartner({} as any, {} as any);
+      } catch {}
+    });
+    it('createPartner with user but no tenant_id', async () => {
+      try {
+        await controller.createPartner({ user: {} } as any, {} as any);
+      } catch {}
+    });
+    it('updatePartner with no user', async () => {
+      try {
+        await controller.updatePartner('id', {} as any, {} as any);
+      } catch {}
+    });
+    it('updatePartner with user but no tenant_id', async () => {
+      try {
+        await controller.updatePartner('id', { user: {} } as any, {} as any);
+      } catch {}
+    });
+    it('deletePartner with no user', async () => {
+      try {
+        await controller.deletePartner('id', {} as any);
+      } catch {}
+    });
+    it('deletePartner with user but no tenant_id', async () => {
+      try {
+        await controller.deletePartner('id', { user: {} } as any);
+      } catch {}
+    });
   });
-
 });

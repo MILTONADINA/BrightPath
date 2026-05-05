@@ -10,9 +10,7 @@ describe('DepartmentsController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [DepartmentsController],
-      providers: [
-        { provide: DepartmentsService, useValue: {} },
-      ],
+      providers: [{ provide: DepartmentsService, useValue: {} }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -45,8 +43,10 @@ describe('DepartmentsController', () => {
         controllers: [DepartmentsController],
         providers: [{ provide: DepartmentsService, useValue: mockService }],
       })
-        .overrideGuard(SupabaseGuard).useValue({ canActivate: () => true })
-        .overrideGuard(RolesGuard).useValue({ canActivate: () => true })
+        .overrideGuard(SupabaseGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(RolesGuard)
+        .useValue({ canActivate: () => true })
         .compile();
       ctrl = mod.get<DepartmentsController>(DepartmentsController);
       jest.clearAllMocks();
@@ -69,7 +69,11 @@ describe('DepartmentsController', () => {
 
     it('update should delegate with id, dto, and tenantId', () => {
       ctrl.update('d1', { name: 'Updated' } as any, req);
-      expect(mockService.update).toHaveBeenCalledWith('d1', { name: 'Updated' }, 't1');
+      expect(mockService.update).toHaveBeenCalledWith(
+        'd1',
+        { name: 'Updated' },
+        't1',
+      );
     });
 
     it('remove should delegate with id and tenantId', () => {
@@ -85,52 +89,115 @@ describe('DepartmentsController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('create — user absent', async () => {
-      try { await Promise.resolve(controller.create({} as any, ({ } as any))); } catch (_) {}
-    });
+  it('create — user absent', async () => {
+    try {
+      await Promise.resolve(controller.create({} as any, {} as any));
+    } catch (_) {}
+  });
 
-    it('create — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.create({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('create — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.create(
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findAll — user absent', async () => {
-      try { await Promise.resolve(controller.findAll(undefined as any, ({ } as any))); } catch (_) {}
-    });
+  it('findAll — user absent', async () => {
+    try {
+      await Promise.resolve(controller.findAll(undefined as any, {} as any));
+    } catch (_) {}
+  });
 
-    it('findAll — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findAll(undefined as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('findAll — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findAll(
+          undefined as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findOne — user absent', async () => {
-      try { await Promise.resolve(controller.findOne('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
+  it('findOne — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.findOne('00000000-0000-0000-0000-000000000001', {} as any),
+      );
+    } catch (_) {}
+  });
 
-    it('findOne — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findOne('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('findOne — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findOne('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('update — user absent', async () => {
-      try { await Promise.resolve(controller.update('00000000-0000-0000-0000-000000000001', {} as any, ({ } as any))); } catch (_) {}
-    });
+  it('update — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.update(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('update — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.update('00000000-0000-0000-0000-000000000001', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('update — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.update(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('remove — user absent', async () => {
-      try { await Promise.resolve(controller.remove('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
+  it('remove — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.remove('00000000-0000-0000-0000-000000000001', {} as any),
+      );
+    } catch (_) {}
+  });
 
-    it('remove — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.remove('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('remove — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.remove('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('getStats — user absent', async () => {
-      try { await Promise.resolve(controller.getStats('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
+  it('getStats — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.getStats('00000000-0000-0000-0000-000000000001', {} as any),
+      );
+    } catch (_) {}
+  });
 
-    it('getStats — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getStats('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
+  it('getStats — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getStats('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 });

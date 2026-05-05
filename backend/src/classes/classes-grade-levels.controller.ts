@@ -23,7 +23,10 @@ import { ClassesService } from './classes.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { CreateGradeLevelDto, UpdateGradeLevelDto } from './dto/update-class.dto';
+import {
+  CreateGradeLevelDto,
+  UpdateGradeLevelDto,
+} from './dto/update-class.dto';
 
 @ApiTags('Classes')
 @ApiBearerAuth('supabase-jwt')
@@ -35,7 +38,10 @@ export class ClassesGradeLevelsController {
   @Get('grade-levels')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'List all grade levels' })
-  @ApiResponse({ status: 200, description: 'Grade levels returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Grade levels returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   findAllGradeLevels(@Req() req: Request) {
     return this.classesService.findAllGradeLevels(req.user!.sub);
@@ -48,11 +54,11 @@ export class ClassesGradeLevelsController {
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
-  createGradeLevel(
-    @Req() req: Request,
-    @Body() data: CreateGradeLevelDto,
-  ) {
-    return this.classesService.createGradeLevel(req.user!.sub, data as unknown as Prisma.grade_levelsUncheckedCreateInput); // DTO→Prisma type bridge
+  createGradeLevel(@Req() req: Request, @Body() data: CreateGradeLevelDto) {
+    return this.classesService.createGradeLevel(
+      req.user!.sub,
+      data as unknown as Prisma.grade_levelsUncheckedCreateInput,
+    ); // DTO→Prisma type bridge
   }
 
   @Patch('grade-levels/:id')
@@ -68,7 +74,11 @@ export class ClassesGradeLevelsController {
     @Body() data: UpdateGradeLevelDto,
     @Req() req: Request & { user?: { sub: string; tenant_id?: string } },
   ) {
-    return this.classesService.updateGradeLevel(id, req.user?.tenant_id ?? '', data as unknown as Prisma.grade_levelsUncheckedUpdateInput); // DTO→Prisma type bridge
+    return this.classesService.updateGradeLevel(
+      id,
+      req.user?.tenant_id ?? '',
+      data as unknown as Prisma.grade_levelsUncheckedUpdateInput,
+    ); // DTO→Prisma type bridge
   }
 
   @Delete('grade-levels/:id')

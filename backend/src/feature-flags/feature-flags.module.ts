@@ -9,7 +9,12 @@ import { FeatureFlagGuard } from './feature-flag.guard';
 @Module({
   imports: [PrismaModule],
   controllers: [FeatureFlagsController],
-  providers: [FeatureFlagsService, FeatureFlagsCoreService, FeatureFlagsAdminService, FeatureFlagGuard],
+  providers: [
+    FeatureFlagsService,
+    FeatureFlagsCoreService,
+    FeatureFlagsAdminService,
+    FeatureFlagGuard,
+  ],
   exports: [FeatureFlagsService, FeatureFlagGuard],
 })
 export class FeatureFlagsModule {}

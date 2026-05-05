@@ -30,10 +30,12 @@ describe('RolesController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [RolesController, RolesContextsController, RolesPermissionsController],
-      providers: [
-        { provide: PrismaService, useValue: mockPrismaService },
+      controllers: [
+        RolesController,
+        RolesContextsController,
+        RolesPermissionsController,
       ],
+      providers: [{ provide: PrismaService, useValue: mockPrismaService }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -42,8 +44,12 @@ describe('RolesController', () => {
       .compile();
 
     controller = module.get<RolesController>(RolesController);
-    contextsController = module.get<RolesContextsController>(RolesContextsController);
-    permissionsController = module.get<RolesPermissionsController>(RolesPermissionsController);
+    contextsController = module.get<RolesContextsController>(
+      RolesContextsController,
+    );
+    permissionsController = module.get<RolesPermissionsController>(
+      RolesPermissionsController,
+    );
   });
 
   afterEach(() => {
@@ -133,8 +139,15 @@ describe('RolesController', () => {
   describe('createRoleContext', () => {
     it('should create a new role context', async () => {
       const data = { user_id: 'user-2', role: 'teacher' };
-      mockPrismaService.user_roles.create.mockResolvedValue({ id: 'rc-1', ...data, tenant_id: 'tenant-1' });
-      const result = await contextsController.createRoleContext(mockReq, data as any);
+      mockPrismaService.user_roles.create.mockResolvedValue({
+        id: 'rc-1',
+        ...data,
+        tenant_id: 'tenant-1',
+      });
+      const result = await contextsController.createRoleContext(
+        mockReq,
+        data as any,
+      );
       expect(result.id).toBe('rc-1');
       expect(mockPrismaService.user_roles.create).toHaveBeenCalledWith({
         data: expect.objectContaining({ tenant_id: 'tenant-1' }),
@@ -142,9 +155,16 @@ describe('RolesController', () => {
     });
 
     it('should use data.tenant_id when req.user.tenant_id is falsy', async () => {
-      const data = { user_id: 'user-2', role: 'teacher', tenant_id: 'custom-tenant' };
+      const data = {
+        user_id: 'user-2',
+        role: 'teacher',
+        tenant_id: 'custom-tenant',
+      };
       mockPrismaService.user_roles.create.mockResolvedValue({ id: 'rc-2' });
-      await contextsController.createRoleContext({ user: { sub: 'u-1' } } as any, data as any);
+      await contextsController.createRoleContext(
+        { user: { sub: 'u-1' } } as any,
+        data as any,
+      );
       expect(mockPrismaService.user_roles.create).toHaveBeenCalledWith({
         data: expect.objectContaining({ tenant_id: 'custom-tenant' }),
       });
@@ -154,8 +174,14 @@ describe('RolesController', () => {
   describe('updateRoleContext', () => {
     it('should update a role context by id', async () => {
       const data = { role: 'principal' };
-      mockPrismaService.user_roles.update.mockResolvedValue({ id: 'rc-1', role: 'principal' });
-      const result = await contextsController.updateRoleContext('rc-1', data as any);
+      mockPrismaService.user_roles.update.mockResolvedValue({
+        id: 'rc-1',
+        role: 'principal',
+      });
+      const result = await contextsController.updateRoleContext(
+        'rc-1',
+        data as any,
+      );
       expect(result.role).toBe('principal');
       expect(mockPrismaService.user_roles.update).toHaveBeenCalledWith({
         where: { id: 'rc-1' },
@@ -179,7 +205,9 @@ describe('RolesController', () => {
 
   describe('checkPermission', () => {
     it('should allow platform_admin all permissions', async () => {
-      mockPrismaService.user_roles.findMany.mockResolvedValue([{ role: 'platform_admin' }]);
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'platform_admin' },
+      ]);
       const result = await permissionsController.checkPermission({
         userId: 'user-1',
         action: 'delete',
@@ -189,7 +217,9 @@ describe('RolesController', () => {
     });
 
     it('should allow owner all permissions via wildcard', async () => {
-      mockPrismaService.user_roles.findMany.mockResolvedValue([{ role: 'owner' }]);
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'owner' },
+      ]);
       const result = await permissionsController.checkPermission({
         userId: 'user-1',
         action: 'create',
@@ -199,7 +229,9 @@ describe('RolesController', () => {
     });
 
     it('should allow teacher to create assessments', async () => {
-      mockPrismaService.user_roles.findMany.mockResolvedValue([{ role: 'teacher' }]);
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'teacher' },
+      ]);
       const result = await permissionsController.checkPermission({
         userId: 'user-1',
         action: 'create',
@@ -209,7 +241,9 @@ describe('RolesController', () => {
     });
 
     it('should deny teacher to delete students', async () => {
-      mockPrismaService.user_roles.findMany.mockResolvedValue([{ role: 'teacher' }]);
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'teacher' },
+      ]);
       const result = await permissionsController.checkPermission({
         userId: 'user-1',
         action: 'delete',
@@ -219,7 +253,9 @@ describe('RolesController', () => {
     });
 
     it('should deny access for unknown role', async () => {
-      mockPrismaService.user_roles.findMany.mockResolvedValue([{ role: 'unknown_role' }]);
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'unknown_role' },
+      ]);
       const result = await permissionsController.checkPermission({
         userId: 'user-1',
         action: 'read',
@@ -229,7 +265,9 @@ describe('RolesController', () => {
     });
 
     it('should allow finance to create invoices', async () => {
-      mockPrismaService.user_roles.findMany.mockResolvedValue([{ role: 'finance' }]);
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'finance' },
+      ]);
       const result = await permissionsController.checkPermission({
         userId: 'user-1',
         action: 'create',
@@ -239,7 +277,9 @@ describe('RolesController', () => {
     });
 
     it('should allow parent to read grades', async () => {
-      mockPrismaService.user_roles.findMany.mockResolvedValue([{ role: 'parent' }]);
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'parent' },
+      ]);
       const result = await permissionsController.checkPermission({
         userId: 'user-1',
         action: 'read',
@@ -266,9 +306,15 @@ describe('RolesController', () => {
 
   describe('getIdentityByUsername', () => {
     it('should look up user by email or full_name', async () => {
-      const profile = { id: 'u-1', email: 'john@example.com', full_name: 'John', tenant_id: 't-1' };
+      const profile = {
+        id: 'u-1',
+        email: 'john@example.com',
+        full_name: 'John',
+        tenant_id: 't-1',
+      };
       mockPrismaService.profiles.findFirst.mockResolvedValue(profile);
-      const result = await permissionsController.getIdentityByUsername('john@example.com');
+      const result =
+        await permissionsController.getIdentityByUsername('john@example.com');
       expect(result).toEqual(profile);
       expect(mockPrismaService.profiles.findFirst).toHaveBeenCalledWith({
         where: {
@@ -287,9 +333,7 @@ describe('RolesController', () => {
       expect(mockPrismaService.profiles.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
-            OR: expect.arrayContaining([
-              { email: 'john@example.com' },
-            ]),
+            OR: expect.arrayContaining([{ email: 'john@example.com' }]),
           }),
         }),
       );
@@ -297,14 +341,20 @@ describe('RolesController', () => {
 
     it('should return null when user not found', async () => {
       mockPrismaService.profiles.findFirst.mockResolvedValue(null);
-      const result = await permissionsController.getIdentityByUsername('nobody');
+      const result =
+        await permissionsController.getIdentityByUsername('nobody');
       expect(result).toBeNull();
     });
   });
 
   describe('getIdentity', () => {
     it('should return user identity by userId', async () => {
-      const profile = { id: 'u-1', email: 'john@e.com', full_name: 'John', tenant_id: 't-1' };
+      const profile = {
+        id: 'u-1',
+        email: 'john@e.com',
+        full_name: 'John',
+        tenant_id: 't-1',
+      };
       mockPrismaService.profiles.findUnique.mockResolvedValue(profile);
       const result = await permissionsController.getIdentity('u-1');
       expect(result).toEqual(profile);
@@ -323,14 +373,33 @@ describe('RolesController', () => {
 
   // ========== BRANCH COVERAGE ==========
   it('getMyRoles — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.getMyRoles(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.getMyRoles({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
   });
 
   it('getAllContexts — falsy tenant/sub', async () => {
-    try { await Promise.resolve(contextsController.getAllContexts(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        contextsController.getAllContexts({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
   });
 
   it('createRoleContext — falsy tenant/sub', async () => {
-    try { await Promise.resolve(contextsController.createRoleContext(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
+    try {
+      await Promise.resolve(
+        contextsController.createRoleContext(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
   });
 });

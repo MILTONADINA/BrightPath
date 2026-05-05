@@ -1,5 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsUUID, IsNumber, IsOptional, Min, IsInt } from 'class-validator';
+import {
+  IsString,
+  IsUUID,
+  IsNumber,
+  IsOptional,
+  Min,
+  IsInt,
+} from 'class-validator';
 
 export class CreateGradeDto {
   @ApiProperty({ description: 'Tenant ID', format: 'uuid' })
@@ -31,12 +38,19 @@ export class CreateGradeDto {
   @Min(0)
   marks_obtained!: number;
 
-  @ApiProperty({ description: 'Maximum possible marks', example: 100, minimum: 0 })
+  @ApiProperty({
+    description: 'Maximum possible marks',
+    example: 100,
+    minimum: 0,
+  })
   @IsInt()
   @Min(0)
   max_marks!: number;
 
-  @ApiPropertyOptional({ description: 'Letter grade (e.g., A, B+, C)', example: 'A' })
+  @ApiPropertyOptional({
+    description: 'Letter grade (e.g., A, B+, C)',
+    example: 'A',
+  })
   @IsString()
   @IsOptional()
   letter_grade?: string;
@@ -46,7 +60,10 @@ export class CreateGradeDto {
   @IsOptional()
   points?: number;
 
-  @ApiPropertyOptional({ description: 'Teacher remarks', example: 'Excellent performance' })
+  @ApiPropertyOptional({
+    description: 'Teacher remarks',
+    example: 'Excellent performance',
+  })
   @IsString()
   @IsOptional()
   remarks?: string;

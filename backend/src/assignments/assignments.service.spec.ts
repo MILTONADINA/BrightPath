@@ -53,7 +53,10 @@ describe('AssignmentsService', () => {
         title: 'Homework 1',
         due_date: '2025-06-01',
       };
-      mockPrismaService.lms_assignments.create.mockResolvedValue({ id: 'assign-1', ...dto });
+      mockPrismaService.lms_assignments.create.mockResolvedValue({
+        id: 'assign-1',
+        ...dto,
+      });
 
       const result = await service.create(dto as any, 'tenant-1', 'user-1');
 
@@ -75,7 +78,10 @@ describe('AssignmentsService', () => {
         assignment_type: 'homework',
         term_id: 'term-1',
       };
-      mockPrismaService.lms_assignments.create.mockResolvedValue({ id: 'a-1', ...dto });
+      mockPrismaService.lms_assignments.create.mockResolvedValue({
+        id: 'a-1',
+        ...dto,
+      });
 
       await service.create(dto as any, 'tenant-1', 'teacher-123');
 
@@ -96,7 +102,10 @@ describe('AssignmentsService', () => {
         assignment_type: 'project',
         term_id: 'term-1',
       };
-      mockPrismaService.lms_assignments.create.mockResolvedValue({ id: 'a-2', ...dto });
+      mockPrismaService.lms_assignments.create.mockResolvedValue({
+        id: 'a-2',
+        ...dto,
+      });
 
       await service.create(dto as any, 'tenant-1', 'user-1');
 
@@ -143,7 +152,9 @@ describe('AssignmentsService', () => {
     };
 
     it('should return all assignments for a tenant', async () => {
-      mockPrismaService.lms_assignments.findMany.mockResolvedValue([baseMockAssignment]);
+      mockPrismaService.lms_assignments.findMany.mockResolvedValue([
+        baseMockAssignment,
+      ]);
 
       const result = await service.findAll('tenant-1');
 
@@ -176,7 +187,9 @@ describe('AssignmentsService', () => {
     });
 
     it('should include created_by_profile from users relation', async () => {
-      mockPrismaService.lms_assignments.findMany.mockResolvedValue([baseMockAssignment]);
+      mockPrismaService.lms_assignments.findMany.mockResolvedValue([
+        baseMockAssignment,
+      ]);
 
       const result = await service.findAll('tenant-1');
 
@@ -223,7 +236,13 @@ describe('AssignmentsService', () => {
     it('should filter published status as is_published=true', async () => {
       mockPrismaService.lms_assignments.findMany.mockResolvedValue([]);
 
-      await service.findAll('tenant-1', undefined, undefined, undefined, 'published');
+      await service.findAll(
+        'tenant-1',
+        undefined,
+        undefined,
+        undefined,
+        'published',
+      );
 
       expect(mockPrismaService.lms_assignments.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -235,7 +254,13 @@ describe('AssignmentsService', () => {
     it('should filter draft status as is_published=false', async () => {
       mockPrismaService.lms_assignments.findMany.mockResolvedValue([]);
 
-      await service.findAll('tenant-1', undefined, undefined, undefined, 'draft');
+      await service.findAll(
+        'tenant-1',
+        undefined,
+        undefined,
+        undefined,
+        'draft',
+      );
 
       expect(mockPrismaService.lms_assignments.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -256,13 +281,18 @@ describe('AssignmentsService', () => {
         users: { id: 'u-1', first_name: 'Jane', last_name: 'Smith' },
         assignment_submissions: [],
       };
-      mockPrismaService.lms_assignments.findFirst.mockResolvedValue(mockAssignment);
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue(
+        mockAssignment,
+      );
 
       const result = await service.findOne('assign-1', 'tenant-1');
 
       expect(result).not.toBeNull();
       expect(result!.status).toBe('published');
-      expect(result!.created_by_profile).toEqual({ id: 'u-1', full_name: 'Jane Smith' });
+      expect(result!.created_by_profile).toEqual({
+        id: 'u-1',
+        full_name: 'Jane Smith',
+      });
     });
 
     it('should return null when assignment not found', async () => {
@@ -283,7 +313,9 @@ describe('AssignmentsService', () => {
         users: null,
         assignment_submissions: [{ id: 'sub-1', student_id: 'student-1' }],
       };
-      mockPrismaService.lms_assignments.findFirst.mockResolvedValue(mockAssignment);
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue(
+        mockAssignment,
+      );
 
       const result = await service.findOne('assign-1', 'tenant-1');
 
@@ -293,10 +325,18 @@ describe('AssignmentsService', () => {
 
   describe('update', () => {
     it('should update assignment after verifying ownership', async () => {
-      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({ id: 'assign-1', tenant_id: 'tenant-1' });
-      mockPrismaService.lms_assignments.update.mockResolvedValue({ id: 'assign-1', title: 'Updated Title' });
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'assign-1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.lms_assignments.update.mockResolvedValue({
+        id: 'assign-1',
+        title: 'Updated Title',
+      });
 
-      const result = await service.update('assign-1', 'tenant-1', { title: 'Updated Title' } as any);
+      const result = await service.update('assign-1', 'tenant-1', {
+        title: 'Updated Title',
+      } as any);
 
       expect(result.title).toBe('Updated Title');
     });
@@ -304,11 +344,16 @@ describe('AssignmentsService', () => {
     it('should throw NotFoundException when assignment not found', async () => {
       mockPrismaService.lms_assignments.findFirst.mockResolvedValue(null);
 
-      await expect(service.update('bad-id', 'tenant-1', {} as any)).rejects.toThrow(NotFoundException);
+      await expect(
+        service.update('bad-id', 'tenant-1', {} as any),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should map class_section_id to class_id and total_points to max_score', async () => {
-      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({ id: 'a-1', tenant_id: 'tenant-1' });
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a-1',
+        tenant_id: 'tenant-1',
+      });
       mockPrismaService.lms_assignments.update.mockResolvedValue({ id: 'a-1' });
 
       await service.update('a-1', 'tenant-1', {
@@ -329,8 +374,14 @@ describe('AssignmentsService', () => {
 
   describe('publish', () => {
     it('should set is_published to true after verifying ownership', async () => {
-      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({ id: 'a-1', tenant_id: 'tenant-1' });
-      mockPrismaService.lms_assignments.update.mockResolvedValue({ id: 'a-1', is_published: true });
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a-1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.lms_assignments.update.mockResolvedValue({
+        id: 'a-1',
+        is_published: true,
+      });
 
       const result = await service.publish('a-1', 'tenant-1');
 
@@ -344,14 +395,22 @@ describe('AssignmentsService', () => {
     it('should throw NotFoundException when publishing nonexistent assignment', async () => {
       mockPrismaService.lms_assignments.findFirst.mockResolvedValue(null);
 
-      await expect(service.publish('bad-id', 'tenant-1')).rejects.toThrow(NotFoundException);
+      await expect(service.publish('bad-id', 'tenant-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
   describe('close', () => {
     it('should set is_published to false after verifying ownership', async () => {
-      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({ id: 'a-1', tenant_id: 'tenant-1' });
-      mockPrismaService.lms_assignments.update.mockResolvedValue({ id: 'a-1', is_published: false });
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a-1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.lms_assignments.update.mockResolvedValue({
+        id: 'a-1',
+        is_published: false,
+      });
 
       const result = await service.close('a-1', 'tenant-1');
 
@@ -365,14 +424,21 @@ describe('AssignmentsService', () => {
     it('should throw NotFoundException when closing nonexistent assignment', async () => {
       mockPrismaService.lms_assignments.findFirst.mockResolvedValue(null);
 
-      await expect(service.close('bad-id', 'tenant-1')).rejects.toThrow(NotFoundException);
+      await expect(service.close('bad-id', 'tenant-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
   describe('remove', () => {
     it('should delete assignment after verifying ownership', async () => {
-      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({ id: 'a-1', tenant_id: 'tenant-1' });
-      (mockPrismaService.lms_assignments as any).deleteMany = jest.fn().mockResolvedValue({ count: 1 });
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a-1',
+        tenant_id: 'tenant-1',
+      });
+      (mockPrismaService.lms_assignments as any).deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
 
       const result = await service.remove('a-1', 'tenant-1');
 
@@ -382,16 +448,25 @@ describe('AssignmentsService', () => {
     it('should throw NotFoundException when deleting nonexistent assignment', async () => {
       mockPrismaService.lms_assignments.findFirst.mockResolvedValue(null);
 
-      await expect(service.remove('bad-id', 'tenant-1')).rejects.toThrow(NotFoundException);
+      await expect(service.remove('bad-id', 'tenant-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should scope deleteMany by tenant_id for safety', async () => {
-      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({ id: 'a-1', tenant_id: 'tenant-1' });
-      (mockPrismaService.lms_assignments as any).deleteMany = jest.fn().mockResolvedValue({ count: 1 });
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a-1',
+        tenant_id: 'tenant-1',
+      });
+      (mockPrismaService.lms_assignments as any).deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
 
       await service.remove('a-1', 'tenant-1');
 
-      expect((mockPrismaService.lms_assignments as any).deleteMany).toHaveBeenCalledWith({
+      expect(
+        (mockPrismaService.lms_assignments as any).deleteMany,
+      ).toHaveBeenCalledWith({
         where: { id: 'a-1', tenant_id: 'tenant-1' },
       });
     });
@@ -399,8 +474,9 @@ describe('AssignmentsService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('findOne — branch edge cases', async () => {
-      try { await service.findOne(); } catch (_) {}
-    });
-
+  it('findOne — branch edge cases', async () => {
+    try {
+      await service.findOne();
+    } catch (_) {}
+  });
 });

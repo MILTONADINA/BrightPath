@@ -1,8 +1,17 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsOptional, IsNumber, IsDateString, IsUUID } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsNumber,
+  IsDateString,
+  IsUUID,
+} from 'class-validator';
 
 export class CreateAssessmentDto {
-  @ApiPropertyOptional({ description: 'Tenant ID (usually derived from JWT)', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Tenant ID (usually derived from JWT)',
+    format: 'uuid',
+  })
   @IsUUID()
   @IsOptional()
   tenant_id!: string;
@@ -11,12 +20,19 @@ export class CreateAssessmentDto {
   @IsString()
   name!: string;
 
-  @ApiPropertyOptional({ description: 'Assessment type', example: 'exam', enum: ['cat', 'exam', 'quiz', 'assignment', 'project'] })
+  @ApiPropertyOptional({
+    description: 'Assessment type',
+    example: 'exam',
+    enum: ['cat', 'exam', 'quiz', 'assignment', 'project'],
+  })
   @IsString()
   @IsOptional()
   type?: string;
 
-  @ApiPropertyOptional({ description: 'Weight in final grade (0-100)', example: 30 })
+  @ApiPropertyOptional({
+    description: 'Weight in final grade (0-100)',
+    example: 30,
+  })
   @IsNumber()
   @IsOptional()
   weight?: number;
@@ -31,7 +47,10 @@ export class CreateAssessmentDto {
   @IsOptional()
   due_date?: string;
 
-  @ApiPropertyOptional({ description: 'Status', enum: ['draft', 'published', 'locked', 'submitted', 'verified', 'released'] })
+  @ApiPropertyOptional({
+    description: 'Status',
+    enum: ['draft', 'published', 'locked', 'submitted', 'verified', 'released'],
+  })
   @IsString()
   @IsOptional()
   status?: string;

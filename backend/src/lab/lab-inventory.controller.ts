@@ -41,10 +41,7 @@ export class LabInventoryController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   @ApiOperation({ summary: 'Create a maintenance record' })
   @ApiResponse({ status: 201, description: 'Maintenance record created' })
-  createMaintenance(
-    @Body() data: CreateMaintenanceDto,
-    @Req() req: Request,
-  ) {
+  createMaintenance(@Body() data: CreateMaintenanceDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.labService.createMaintenance({
       ...data,
@@ -75,7 +72,10 @@ export class LabInventoryController {
   @ApiOperation({ summary: 'Complete a maintenance record' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Maintenance completed' })
-  completeMaintenance(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+  completeMaintenance(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.labService.completeMaintenance(id, tenantId);
   }
@@ -86,10 +86,7 @@ export class LabInventoryController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Add a chemical to inventory' })
   @ApiResponse({ status: 201, description: 'Chemical added' })
-  createChemical(
-    @Body() data: CreateChemicalDto,
-    @Req() req: Request,
-  ) {
+  createChemical(@Body() data: CreateChemicalDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.labService.createChemical({
       ...data,

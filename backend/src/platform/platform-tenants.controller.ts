@@ -47,7 +47,10 @@ export class PlatformTenantsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateTenantDto,
   ) {
-    return this.platformService.updateTenant(id, data as unknown as Record<string, unknown>);
+    return this.platformService.updateTenant(
+      id,
+      data as unknown as Record<string, unknown>,
+    );
   }
 
   @Get('tenants/:id/analytics')
@@ -73,13 +76,17 @@ export class PlatformTenantsController {
   @ApiOperation({ summary: 'Create or update a subscription plan' })
   @Roles(UserRole.PLATFORM_ADMIN)
   upsertSubscriptionPlan(@Body() plan: UpsertSubscriptionPlanDto) {
-    return this.platformService.upsertSubscriptionPlan(plan as unknown as Record<string, unknown>);
+    return this.platformService.upsertSubscriptionPlan(
+      plan as unknown as Record<string, unknown>,
+    );
   }
 
   @Get('tenants/:tenantId/subscription')
   @ApiOperation({ summary: 'Get subscription for a tenant' })
   @Roles(UserRole.PLATFORM_ADMIN)
-  async getTenantSubscription(@Param('tenantId', ParseUUIDPipe) tenantId: string) {
+  async getTenantSubscription(
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
+  ) {
     return this.platformService.getTenantSubscription(tenantId);
   }
 

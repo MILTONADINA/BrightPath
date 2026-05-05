@@ -67,7 +67,9 @@ describe('AttendanceService', () => {
   // Helper: mock user profile lookup
   const mockUserProfile = (tenantId: string | null) => {
     (mockPrismaService as any).profiles = {
-      findUnique: jest.fn().mockResolvedValue(tenantId ? { tenant_id: tenantId } : null),
+      findUnique: jest
+        .fn()
+        .mockResolvedValue(tenantId ? { tenant_id: tenantId } : null),
     };
   };
 
@@ -97,7 +99,11 @@ describe('AttendanceService', () => {
       mockUserProfile(null);
 
       await expect(
-        service.createRecord('user-1', { class_id: 'c1', date: '2026-04-01' as any, tenant_id: 't1' }),
+        service.createRecord('user-1', {
+          class_id: 'c1',
+          date: '2026-04-01' as any,
+          tenant_id: 't1',
+        }),
       ).rejects.toThrow('User not found or no tenant associated');
     });
   });
@@ -109,14 +115,23 @@ describe('AttendanceService', () => {
       const mockTx = {
         attendance_entries: {
           findFirst: jest.fn().mockResolvedValue({ id: 'entry-1' }),
-          update: jest.fn().mockResolvedValue({ id: 'entry-1', status: 'present' }),
+          update: jest
+            .fn()
+            .mockResolvedValue({ id: 'entry-1', status: 'present' }),
           create: jest.fn(),
         },
       };
-      (mockPrismaService as any).$transaction = jest.fn().mockImplementation(async (fn) => fn(mockTx));
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (fn) => fn(mockTx));
 
       const result = await service.upsertEntry(
-        { attendance_record_id: 'rec-1', student_id: 's1', status: 'present', tenant_id: 't1' } as any,
+        {
+          attendance_record_id: 'rec-1',
+          student_id: 's1',
+          status: 'present',
+          tenant_id: 't1',
+        } as any,
         'tenant-1',
       );
 
@@ -130,13 +145,22 @@ describe('AttendanceService', () => {
         attendance_entries: {
           findFirst: jest.fn().mockResolvedValue(null),
           update: jest.fn(),
-          create: jest.fn().mockResolvedValue({ id: 'entry-new', status: 'absent' }),
+          create: jest
+            .fn()
+            .mockResolvedValue({ id: 'entry-new', status: 'absent' }),
         },
       };
-      (mockPrismaService as any).$transaction = jest.fn().mockImplementation(async (fn) => fn(mockTx));
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (fn) => fn(mockTx));
 
       const result = await service.upsertEntry(
-        { attendance_record_id: 'rec-1', student_id: 's1', status: 'absent', tenant_id: 't1' } as any,
+        {
+          attendance_record_id: 'rec-1',
+          student_id: 's1',
+          status: 'absent',
+          tenant_id: 't1',
+        } as any,
         'tenant-1',
       );
 
@@ -151,10 +175,9 @@ describe('AttendanceService', () => {
   describe('validateStudentEnrollments', () => {
     it('should pass when all students are enrolled', async () => {
       (mockPrismaService as any).student_enrollments = {
-        findMany: jest.fn().mockResolvedValue([
-          { student_id: 's1' },
-          { student_id: 's2' },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ student_id: 's1' }, { student_id: 's2' }]),
       };
 
       await expect(
@@ -168,7 +191,11 @@ describe('AttendanceService', () => {
       };
 
       await expect(
-        service.validateStudentEnrollments(['s1', 's2', 's3'], 'class-1', 'tenant-1'),
+        service.validateStudentEnrollments(
+          ['s1', 's2', 's3'],
+          'class-1',
+          'tenant-1',
+        ),
       ).rejects.toThrow('Students not enrolled in this class: s2, s3');
     });
 
@@ -190,18 +217,37 @@ describe('AttendanceService', () => {
     it('should partition into updates and creates', async () => {
       const mockTx = {
         attendance_entries: {
-          findMany: jest.fn()
-            .mockResolvedValueOnce([{ id: 'existing-1', attendance_record_id: 'rec-1', student_id: 's1' }])
+          findMany: jest
+            .fn()
+            .mockResolvedValueOnce([
+              {
+                id: 'existing-1',
+                attendance_record_id: 'rec-1',
+                student_id: 's1',
+              },
+            ])
             .mockResolvedValueOnce([{ id: 'existing-1' }, { id: 'new-1' }]),
           update: jest.fn().mockResolvedValue({}),
           createMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
       };
-      (mockPrismaService as any).$transaction = jest.fn().mockImplementation(async (fn) => fn(mockTx));
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (fn) => fn(mockTx));
 
       const data = [
-        { attendance_record_id: 'rec-1', student_id: 's1', status: 'present', tenant_id: 't1' },
-        { attendance_record_id: 'rec-1', student_id: 's2', status: 'absent', tenant_id: 't1' },
+        {
+          attendance_record_id: 'rec-1',
+          student_id: 's1',
+          status: 'present',
+          tenant_id: 't1',
+        },
+        {
+          attendance_record_id: 'rec-1',
+          student_id: 's2',
+          status: 'absent',
+          tenant_id: 't1',
+        },
       ];
 
       const result = await service.bulkUpsertEntries(data as any, 'tenant-1');
@@ -217,8 +263,12 @@ describe('AttendanceService', () => {
   describe('findAllRecords', () => {
     it('should return paginated records', async () => {
       mockUserProfile('tenant-1');
-      mockPrismaService.attendance_records.findMany.mockResolvedValue([{ id: 'rec-1' }]);
-      (mockPrismaService.attendance_records as any).count = jest.fn().mockResolvedValue(1);
+      mockPrismaService.attendance_records.findMany.mockResolvedValue([
+        { id: 'rec-1' },
+      ]);
+      (mockPrismaService.attendance_records as any).count = jest
+        .fn()
+        .mockResolvedValue(1);
 
       const result = await service.findAllRecords('user-1');
 
@@ -233,30 +283,38 @@ describe('AttendanceService', () => {
       // API. Resolve the records service directly.
       mockUserProfile('tenant-1');
       mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
-      (mockPrismaService.attendance_records as any).count = jest.fn().mockResolvedValue(0);
-      const recordsSvc = (service as any).recordsSvc as { findAllRecords: (...args: any[]) => Promise<unknown> };
+      (mockPrismaService.attendance_records as any).count = jest
+        .fn()
+        .mockResolvedValue(0);
+      const recordsSvc = (service as any).recordsSvc as {
+        findAllRecords: (...args: any[]) => Promise<unknown>;
+      };
       await recordsSvc.findAllRecords('user-1');
-      expect(mockPrismaService.attendance_records.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ skip: 0, take: 25 }),
-      );
+      expect(
+        mockPrismaService.attendance_records.findMany,
+      ).toHaveBeenCalledWith(expect.objectContaining({ skip: 0, take: 25 }));
     });
 
     it('should throw when user has no tenant', async () => {
       mockUserProfile(null);
 
-      await expect(service.findAllRecords('user-1'))
-        .rejects.toThrow('User not found or no tenant associated');
+      await expect(service.findAllRecords('user-1')).rejects.toThrow(
+        'User not found or no tenant associated',
+      );
     });
 
     it('should filter by classId and date', async () => {
       mockUserProfile('tenant-1');
       mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
-      (mockPrismaService.attendance_records as any).count = jest.fn().mockResolvedValue(0);
+      (mockPrismaService.attendance_records as any).count = jest
+        .fn()
+        .mockResolvedValue(0);
 
       const date = new Date('2026-04-01');
       await service.findAllRecords('user-1', 'class-1', date);
 
-      const call = mockPrismaService.attendance_records.findMany.mock.calls[0][0];
+      const call =
+        mockPrismaService.attendance_records.findMany.mock.calls[0][0];
       expect(call.where.class_id).toBe('class-1');
       expect(call.where.date).toEqual(date);
     });
@@ -264,24 +322,38 @@ describe('AttendanceService', () => {
     it('should filter by date range when no exact date', async () => {
       mockUserProfile('tenant-1');
       mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
-      (mockPrismaService.attendance_records as any).count = jest.fn().mockResolvedValue(0);
+      (mockPrismaService.attendance_records as any).count = jest
+        .fn()
+        .mockResolvedValue(0);
 
       const start = new Date('2026-04-01');
       const end = new Date('2026-04-30');
       await service.findAllRecords('user-1', undefined, undefined, start, end);
 
-      const call = mockPrismaService.attendance_records.findMany.mock.calls[0][0];
+      const call =
+        mockPrismaService.attendance_records.findMany.mock.calls[0][0];
       expect(call.where.date).toEqual({ gte: start, lte: end });
     });
 
     it('should cap limit at 100', async () => {
       mockUserProfile('tenant-1');
       mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
-      (mockPrismaService.attendance_records as any).count = jest.fn().mockResolvedValue(0);
+      (mockPrismaService.attendance_records as any).count = jest
+        .fn()
+        .mockResolvedValue(0);
 
-      await service.findAllRecords('user-1', undefined, undefined, undefined, undefined, 1, 500);
+      await service.findAllRecords(
+        'user-1',
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        1,
+        500,
+      );
 
-      const call = mockPrismaService.attendance_records.findMany.mock.calls[0][0];
+      const call =
+        mockPrismaService.attendance_records.findMany.mock.calls[0][0];
       expect(call.take).toBe(100);
     });
   });
@@ -290,10 +362,19 @@ describe('AttendanceService', () => {
 
   describe('updateRecord', () => {
     it('should update an attendance record', async () => {
-      mockPrismaService.attendance_records.findFirst.mockResolvedValue({ id: 'rec-1' });
-      mockPrismaService.attendance_records.update.mockResolvedValue({ id: 'rec-1', notes: 'Updated' });
+      mockPrismaService.attendance_records.findFirst.mockResolvedValue({
+        id: 'rec-1',
+      });
+      mockPrismaService.attendance_records.update.mockResolvedValue({
+        id: 'rec-1',
+        notes: 'Updated',
+      });
 
-      const result = await service.updateRecord('rec-1', { notes: 'Updated' }, 'tenant-1');
+      const result = await service.updateRecord(
+        'rec-1',
+        { notes: 'Updated' },
+        'tenant-1',
+      );
 
       expect(result.notes).toBe('Updated');
     });
@@ -301,8 +382,9 @@ describe('AttendanceService', () => {
     it('should throw when record not found', async () => {
       mockPrismaService.attendance_records.findFirst.mockResolvedValue(null);
 
-      await expect(service.updateRecord('nonexistent', {}, 'tenant-1'))
-        .rejects.toThrow('Attendance record not found or access denied');
+      await expect(
+        service.updateRecord('nonexistent', {}, 'tenant-1'),
+      ).rejects.toThrow('Attendance record not found or access denied');
     });
   });
 
@@ -310,8 +392,12 @@ describe('AttendanceService', () => {
 
   describe('removeRecord', () => {
     it('should delete an attendance record', async () => {
-      mockPrismaService.attendance_records.findFirst.mockResolvedValue({ id: 'rec-1' });
-      (mockPrismaService.attendance_records as any).deleteMany = jest.fn().mockResolvedValue({ count: 1 });
+      mockPrismaService.attendance_records.findFirst.mockResolvedValue({
+        id: 'rec-1',
+      });
+      (mockPrismaService.attendance_records as any).deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
 
       const result = await service.removeRecord('rec-1', 'tenant-1');
 
@@ -321,8 +407,9 @@ describe('AttendanceService', () => {
     it('should throw when record not found', async () => {
       mockPrismaService.attendance_records.findFirst.mockResolvedValue(null);
 
-      await expect(service.removeRecord('nonexistent', 'tenant-1'))
-        .rejects.toThrow('Attendance record not found or access denied');
+      await expect(
+        service.removeRecord('nonexistent', 'tenant-1'),
+      ).rejects.toThrow('Attendance record not found or access denied');
     });
   });
 
@@ -331,11 +418,13 @@ describe('AttendanceService', () => {
   describe('getStudentStats', () => {
     it('should return student attendance stats', async () => {
       mockUserProfile('tenant-1');
-      (mockPrismaService.attendance_entries as any).groupBy = jest.fn().mockResolvedValue([
-        { status: 'present', _count: { status: 15 } },
-        { status: 'absent', _count: { status: 3 } },
-        { status: 'late', _count: { status: 2 } },
-      ]);
+      (mockPrismaService.attendance_entries as any).groupBy = jest
+        .fn()
+        .mockResolvedValue([
+          { status: 'present', _count: { status: 15 } },
+          { status: 'absent', _count: { status: 3 } },
+          { status: 'late', _count: { status: 2 } },
+        ]);
 
       const result = await service.getStudentStats('user-1', 'student-1');
 
@@ -349,25 +438,34 @@ describe('AttendanceService', () => {
     it('should throw when user has no tenant', async () => {
       mockUserProfile(null);
 
-      await expect(service.getStudentStats('user-1', 's1'))
-        .rejects.toThrow('User not found or no tenant associated');
+      await expect(service.getStudentStats('user-1', 's1')).rejects.toThrow(
+        'User not found or no tenant associated',
+      );
     });
 
     it('should filter by date range', async () => {
       mockUserProfile('tenant-1');
-      (mockPrismaService.attendance_entries as any).groupBy = jest.fn().mockResolvedValue([]);
+      (mockPrismaService.attendance_entries as any).groupBy = jest
+        .fn()
+        .mockResolvedValue([]);
 
       const start = new Date('2026-01-01');
       const end = new Date('2026-03-31');
       await service.getStudentStats('user-1', 's1', start, end);
 
-      const call = (mockPrismaService.attendance_entries as any).groupBy.mock.calls[0][0];
-      expect(call.where.attendance_records.date).toEqual({ gte: start, lte: end });
+      const call = (mockPrismaService.attendance_entries as any).groupBy.mock
+        .calls[0][0];
+      expect(call.where.attendance_records.date).toEqual({
+        gte: start,
+        lte: end,
+      });
     });
 
     it('should return 0 attendance rate when no entries', async () => {
       mockUserProfile('tenant-1');
-      (mockPrismaService.attendance_entries as any).groupBy = jest.fn().mockResolvedValue([]);
+      (mockPrismaService.attendance_entries as any).groupBy = jest
+        .fn()
+        .mockResolvedValue([]);
 
       const result = await service.getStudentStats('user-1', 's1');
 
@@ -381,10 +479,12 @@ describe('AttendanceService', () => {
   describe('getClassStats', () => {
     it('should return class attendance stats', async () => {
       mockUserProfile('tenant-1');
-      (mockPrismaService.attendance_entries as any).groupBy = jest.fn().mockResolvedValue([
-        { status: 'present', _count: { status: 25 } },
-        { status: 'absent', _count: { status: 5 } },
-      ]);
+      (mockPrismaService.attendance_entries as any).groupBy = jest
+        .fn()
+        .mockResolvedValue([
+          { status: 'present', _count: { status: 25 } },
+          { status: 'absent', _count: { status: 5 } },
+        ]);
 
       const result = await service.getClassStats('user-1', 'class-1');
 
@@ -396,18 +496,22 @@ describe('AttendanceService', () => {
     it('should throw when user has no tenant', async () => {
       mockUserProfile(null);
 
-      await expect(service.getClassStats('user-1', 'class-1'))
-        .rejects.toThrow('User not found or no tenant associated');
+      await expect(service.getClassStats('user-1', 'class-1')).rejects.toThrow(
+        'User not found or no tenant associated',
+      );
     });
 
     it('should filter by date', async () => {
       mockUserProfile('tenant-1');
-      (mockPrismaService.attendance_entries as any).groupBy = jest.fn().mockResolvedValue([]);
+      (mockPrismaService.attendance_entries as any).groupBy = jest
+        .fn()
+        .mockResolvedValue([]);
 
       const date = new Date('2026-04-01');
       await service.getClassStats('user-1', 'class-1', date);
 
-      const call = (mockPrismaService.attendance_entries as any).groupBy.mock.calls[0][0];
+      const call = (mockPrismaService.attendance_entries as any).groupBy.mock
+        .calls[0][0];
       expect(call.where.attendance_records.date).toEqual(date);
     });
   });
@@ -417,11 +521,13 @@ describe('AttendanceService', () => {
   describe('getSchoolStats', () => {
     it('should return school-wide attendance stats', async () => {
       mockUserProfile('tenant-1');
-      (mockPrismaService.attendance_entries as any).groupBy = jest.fn().mockResolvedValue([
-        { status: 'present', _count: { status: 200 } },
-        { status: 'absent', _count: { status: 50 } },
-        { status: 'late', _count: { status: 10 } },
-      ]);
+      (mockPrismaService.attendance_entries as any).groupBy = jest
+        .fn()
+        .mockResolvedValue([
+          { status: 'present', _count: { status: 200 } },
+          { status: 'absent', _count: { status: 50 } },
+          { status: 'late', _count: { status: 10 } },
+        ]);
 
       const result = await service.getSchoolStats('user-1');
 
@@ -433,8 +539,9 @@ describe('AttendanceService', () => {
     it('should throw when user has no tenant', async () => {
       mockUserProfile(null);
 
-      await expect(service.getSchoolStats('user-1'))
-        .rejects.toThrow('User not found or no tenant associated');
+      await expect(service.getSchoolStats('user-1')).rejects.toThrow(
+        'User not found or no tenant associated',
+      );
     });
   });
 
@@ -454,9 +561,7 @@ describe('AttendanceService', () => {
         },
         {
           id: 'rec-2',
-          attendance_entries: [
-            { status: 'present' },
-          ],
+          attendance_entries: [{ status: 'present' }],
         },
       ]);
 
@@ -471,8 +576,9 @@ describe('AttendanceService', () => {
     it('should throw when user has no tenant', async () => {
       mockUserProfile(null);
 
-      await expect(service.getTeacherStats('user-1', 'teacher-1'))
-        .rejects.toThrow('User not found or no tenant associated');
+      await expect(
+        service.getTeacherStats('user-1', 'teacher-1'),
+      ).rejects.toThrow('User not found or no tenant associated');
     });
 
     it('should return 0 rate when no entries', async () => {
@@ -491,12 +597,16 @@ describe('AttendanceService', () => {
   describe('findOneRecord', () => {
     it('should return a single record with entries', async () => {
       const mockRecord = { id: 'rec-1', attendance_entries: [{ id: 'e1' }] };
-      mockPrismaService.attendance_records.findFirst.mockResolvedValue(mockRecord);
+      mockPrismaService.attendance_records.findFirst.mockResolvedValue(
+        mockRecord,
+      );
 
       const result = await service.findOneRecord('rec-1', 'tenant-1');
 
       expect(result).toEqual(mockRecord);
-      expect(mockPrismaService.attendance_records.findFirst).toHaveBeenCalledWith({
+      expect(
+        mockPrismaService.attendance_records.findFirst,
+      ).toHaveBeenCalledWith({
         where: { id: 'rec-1', tenant_id: 'tenant-1' },
         include: { attendance_entries: { include: { students: true } } },
       });
@@ -517,24 +627,35 @@ describe('AttendanceService', () => {
     it('should find or create record and bulk upsert entries', async () => {
       mockUserProfile('tenant-1');
       (mockPrismaService as any).student_enrollments = {
-        findMany: jest.fn().mockResolvedValue([{ student_id: 's1' }, { student_id: 's2' }]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ student_id: 's1' }, { student_id: 's2' }]),
       };
-      mockPrismaService.attendance_records.findUnique.mockResolvedValue({ id: 'rec-1' });
+      mockPrismaService.attendance_records.findUnique.mockResolvedValue({
+        id: 'rec-1',
+      });
 
       // Mock bulkUpsertEntries via $transaction
       const mockTx = {
         attendance_entries: {
-          findMany: jest.fn()
+          findMany: jest
+            .fn()
             .mockResolvedValueOnce([])
             .mockResolvedValueOnce([{ id: 'e1' }, { id: 'e2' }]),
           createMany: jest.fn().mockResolvedValue({ count: 2 }),
           update: jest.fn(),
         },
       };
-      (mockPrismaService as any).$transaction = jest.fn().mockImplementation(async (fn) => fn(mockTx));
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (fn) => fn(mockTx));
 
       const result = await service.markBulkAttendance(
-        'user-1', 'class-1', new Date('2026-04-01'), ['s1', 's2'], 'present',
+        'user-1',
+        'class-1',
+        new Date('2026-04-01'),
+        ['s1', 's2'],
+        'present',
       );
 
       expect(result).toHaveLength(2);
@@ -546,20 +667,31 @@ describe('AttendanceService', () => {
         findMany: jest.fn().mockResolvedValue([{ student_id: 's1' }]),
       };
       mockPrismaService.attendance_records.findUnique.mockResolvedValue(null);
-      mockPrismaService.attendance_records.create.mockResolvedValue({ id: 'rec-new' });
+      mockPrismaService.attendance_records.create.mockResolvedValue({
+        id: 'rec-new',
+      });
 
       const mockTx = {
         attendance_entries: {
-          findMany: jest.fn()
+          findMany: jest
+            .fn()
             .mockResolvedValueOnce([])
             .mockResolvedValueOnce([{ id: 'e1' }]),
           createMany: jest.fn().mockResolvedValue({ count: 1 }),
           update: jest.fn(),
         },
       };
-      (mockPrismaService as any).$transaction = jest.fn().mockImplementation(async (fn) => fn(mockTx));
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (fn) => fn(mockTx));
 
-      await service.markBulkAttendance('user-1', 'class-1', new Date('2026-04-01'), ['s1'], 'present');
+      await service.markBulkAttendance(
+        'user-1',
+        'class-1',
+        new Date('2026-04-01'),
+        ['s1'],
+        'present',
+      );
 
       expect(mockPrismaService.attendance_records.create).toHaveBeenCalled();
     });
@@ -568,7 +700,13 @@ describe('AttendanceService', () => {
       mockUserProfile(null);
 
       await expect(
-        service.markBulkAttendance('user-1', 'class-1', new Date(), ['s1'], 'present'),
+        service.markBulkAttendance(
+          'user-1',
+          'class-1',
+          new Date(),
+          ['s1'],
+          'present',
+        ),
       ).rejects.toThrow('User not found or no tenant associated');
     });
 
@@ -579,7 +717,13 @@ describe('AttendanceService', () => {
       };
 
       await expect(
-        service.markBulkAttendance('user-1', 'class-1', new Date(), ['s1', 's2'], 'present'),
+        service.markBulkAttendance(
+          'user-1',
+          'class-1',
+          new Date(),
+          ['s1', 's2'],
+          'present',
+        ),
       ).rejects.toThrow('Students not enrolled in this class');
     });
   });
@@ -605,8 +749,9 @@ describe('AttendanceService', () => {
     it('should throw when user has no tenant', async () => {
       mockUserProfile(null);
 
-      await expect(service.getTrends('user-1'))
-        .rejects.toThrow('Tenant not found');
+      await expect(service.getTrends('user-1')).rejects.toThrow(
+        'Tenant not found',
+      );
     });
 
     it('should aggregate records by date correctly', async () => {
@@ -616,10 +761,7 @@ describe('AttendanceService', () => {
       mockPrismaService.attendance_records.findMany.mockResolvedValue([
         {
           date: new Date(todayStr),
-          attendance_entries: [
-            { status: 'present' },
-            { status: 'absent' },
-          ],
+          attendance_entries: [{ status: 'present' }, { status: 'absent' }],
         },
       ]);
 
@@ -645,7 +787,9 @@ describe('AttendanceService', () => {
       // service, so the inner default is unreachable from the facade.
       mockUserProfile('tenant-1');
       mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
-      const statsSvc = (service as any).statsSvc as { getTrends: (uid: string, d?: number) => Promise<unknown[]> };
+      const statsSvc = (service as any).statsSvc as {
+        getTrends: (uid: string, d?: number) => Promise<unknown[]>;
+      };
       const result = await statsSvc.getTrends('user-1');
       expect(result).toHaveLength(7);
     });
@@ -664,56 +808,81 @@ describe('AttendanceService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('createRecord — branch edge cases', async () => {
-      try { await service.createRecord(); } catch (_) {}
-    });
+  it('createRecord — branch edge cases', async () => {
+    try {
+      await service.createRecord();
+    } catch (_) {}
+  });
 
-    it('findAllRecords — branch edge cases', async () => {
-      try { await service.findAllRecords(); } catch (_) {}
-    });
+  it('findAllRecords — branch edge cases', async () => {
+    try {
+      await service.findAllRecords();
+    } catch (_) {}
+  });
 
-    it('getStudentStats — branch edge cases', async () => {
-      try { await service.getStudentStats(); } catch (_) {}
-    });
+  it('getStudentStats — branch edge cases', async () => {
+    try {
+      await service.getStudentStats();
+    } catch (_) {}
+  });
 
-    it('getClassStats — branch edge cases', async () => {
-      try { await service.getClassStats(); } catch (_) {}
-    });
+  it('getClassStats — branch edge cases', async () => {
+    try {
+      await service.getClassStats();
+    } catch (_) {}
+  });
 
-    it('getSchoolStats — branch edge cases', async () => {
-      try { await service.getSchoolStats(); } catch (_) {}
-    });
+  it('getSchoolStats — branch edge cases', async () => {
+    try {
+      await service.getSchoolStats();
+    } catch (_) {}
+  });
 
-    it('getTeacherStats — branch edge cases', async () => {
-      try { await service.getTeacherStats(); } catch (_) {}
-    });
+  it('getTeacherStats — branch edge cases', async () => {
+    try {
+      await service.getTeacherStats();
+    } catch (_) {}
+  });
 
-    it('markBulkAttendance — branch edge cases', async () => {
-      try { await service.markBulkAttendance(); } catch (_) {}
-    });
+  it('markBulkAttendance — branch edge cases', async () => {
+    try {
+      await service.markBulkAttendance();
+    } catch (_) {}
+  });
 
-    it('getTrends — branch edge cases', async () => {
-      try { await service.getTrends(); } catch (_) {}
-    });
+  it('getTrends — branch edge cases', async () => {
+    try {
+      await service.getTrends();
+    } catch (_) {}
+  });
 
   // ===== BRANCH: bulkUpsertEntries — toCreate empty (if arm=1) =====
   describe('bulkUpsertEntries — empty toCreate', () => {
     it('handles case where all entries exist (toCreate is empty)', async () => {
-      (mockPrismaService as any).$transaction = jest.fn().mockImplementation(async (cb) => {
-        const tx = {
-          attendance_entries: {
-            findMany: jest.fn().mockResolvedValue([
-              { id: 'e1', attendance_record_id: 'r1', student_id: 's1' },
-            ]),
-            update: jest.fn().mockResolvedValue({}),
-            createMany: jest.fn().mockResolvedValue({ count: 0 }),
-          },
-        };
-        return cb(tx);
-      });
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (cb) => {
+          const tx = {
+            attendance_entries: {
+              findMany: jest
+                .fn()
+                .mockResolvedValue([
+                  { id: 'e1', attendance_record_id: 'r1', student_id: 's1' },
+                ]),
+              update: jest.fn().mockResolvedValue({}),
+              createMany: jest.fn().mockResolvedValue({ count: 0 }),
+            },
+          };
+          return cb(tx);
+        });
       try {
         await service.bulkUpsertEntries('u1', [
-          { record_id: 'r1', student_id: 's1', status: 'present', tenant_id: 'tn1' },
+          {
+            record_id: 'r1',
+            student_id: 's1',
+            status: 'present',
+            tenant_id: 'tn1',
+          },
         ] as any);
       } catch (_) {}
     });
@@ -782,11 +951,19 @@ describe('AttendanceService', () => {
     it('handles name filter and date matching', async () => {
       const today = new Date().toISOString().slice(0, 10);
       mockPrismaService.attendance_records.findMany.mockResolvedValue([
-        { date: new Date(today), class_section: { name: 'Class A' },
-          attendance_entries: [{ status: 'present' }, { status: 'absent' }] },
+        {
+          date: new Date(today),
+          class_section: { name: 'Class A' },
+          attendance_entries: [{ status: 'present' }, { status: 'absent' }],
+        },
       ]);
       try {
-        const result = await service.getTrends('tn1', undefined, undefined, 'Class A');
+        const result = await service.getTrends(
+          'tn1',
+          undefined,
+          undefined,
+          'Class A',
+        );
         expect(result).toBeDefined();
       } catch (_) {}
     });
@@ -797,21 +974,39 @@ describe('AttendanceService', () => {
     it('skips createMany when all entries exist (toCreate.length === 0)', async () => {
       const txMock = {
         attendance_entries: {
-          findMany: jest.fn()
+          findMany: jest
+            .fn()
             .mockResolvedValueOnce([
-              { id: 'e1', student_id: 's1', attendance_record_id: 'r1', status: 'present' },
+              {
+                id: 'e1',
+                student_id: 's1',
+                attendance_record_id: 'r1',
+                status: 'present',
+              },
             ])
             .mockResolvedValue([
-              { id: 'e1', student_id: 's1', attendance_record_id: 'r1', status: 'present' },
+              {
+                id: 'e1',
+                student_id: 's1',
+                attendance_record_id: 'r1',
+                status: 'present',
+              },
             ]),
           update: jest.fn().mockResolvedValue({}),
           createMany: jest.fn(),
         },
       };
-      mockPrismaService.$transaction.mockImplementation((fn: any) => fn(txMock));
+      mockPrismaService.$transaction.mockImplementation((fn: any) =>
+        fn(txMock),
+      );
       try {
         await service.bulkUpsertEntries([
-          { student_id: 's1', attendance_record_id: 'r1', status: 'present', tenant_id: 'tn1' },
+          {
+            student_id: 's1',
+            attendance_record_id: 'r1',
+            status: 'present',
+            tenant_id: 'tn1',
+          },
         ] as any);
       } catch (_) {}
     });
@@ -820,26 +1015,36 @@ describe('AttendanceService', () => {
   // ===== BRANCH COVERAGE: findAllRecords — startDate/endDate filters =====
   describe('findAllRecords — date range filters', () => {
     it('applies startDate and endDate filters', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tn1',
+      });
       mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
       mockPrismaService.attendance_records.count.mockResolvedValue(0);
       try {
         const result = await service.findAllRecords(
-          'u1', undefined, undefined,
-          new Date('2026-01-01'), new Date('2026-12-31'),
+          'u1',
+          undefined,
+          undefined,
+          new Date('2026-01-01'),
+          new Date('2026-12-31'),
         );
         expect(result).toBeDefined();
       } catch (_) {}
     });
 
     it('applies only startDate filter', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tn1',
+      });
       mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
       mockPrismaService.attendance_records.count.mockResolvedValue(0);
       try {
         const result = await service.findAllRecords(
-          'u1', undefined, undefined,
-          new Date('2026-01-01'), undefined,
+          'u1',
+          undefined,
+          undefined,
+          new Date('2026-01-01'),
+          undefined,
         );
         expect(result).toBeDefined();
       } catch (_) {}
@@ -849,7 +1054,9 @@ describe('AttendanceService', () => {
   // ===== BRANCH COVERAGE: getStudentStats — entry with null status =====
   describe('getStudentStats — null status entries', () => {
     it('skips entries with null status', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tn1',
+      });
       mockPrismaService.attendance_entries.groupBy.mockResolvedValue([
         { status: null, _count: { status: 0 } },
         { status: 'present', _count: { status: 5 } },
@@ -862,7 +1069,9 @@ describe('AttendanceService', () => {
     });
 
     it('returns 0 attendanceRate when total is 0', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tn1',
+      });
       mockPrismaService.attendance_entries.groupBy.mockResolvedValue([]);
       try {
         const result = await service.getStudentStats('u1', 's1');
@@ -874,7 +1083,9 @@ describe('AttendanceService', () => {
   // ===== BRANCH COVERAGE: getClassStats — null status =====
   describe('getClassStats — null status entries', () => {
     it('skips entries with null status', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tn1',
+      });
       mockPrismaService.attendance_entries.groupBy.mockResolvedValue([
         { status: null, _count: { status: 0 } },
       ]);
@@ -888,7 +1099,9 @@ describe('AttendanceService', () => {
   // ===== BRANCH COVERAGE: getSchoolStats — no date, null status =====
   describe('getSchoolStats — null status entries', () => {
     it('handles entries with null status and no date filter', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tn1',
+      });
       mockPrismaService.attendance_entries.groupBy.mockResolvedValue([
         { status: null, _count: { status: 0 } },
         { status: 'late', _count: { status: 3 } },
@@ -903,33 +1116,55 @@ describe('AttendanceService', () => {
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('findAll with startDate only (no endDate) hits L186 gte branch', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
-      (mockPrismaService.attendance_entries as any).findMany = jest.fn().mockResolvedValue([]);
-      (mockPrismaService.attendance_entries as any).count = jest.fn().mockResolvedValue(0);
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tn1',
+      });
+      (mockPrismaService.attendance_entries as any).findMany = jest
+        .fn()
+        .mockResolvedValue([]);
+      (mockPrismaService.attendance_entries as any).count = jest
+        .fn()
+        .mockResolvedValue(0);
       try {
-        await service.findAll('u1', { startDate: '2024-01-01', page: 1, limit: 10 } as any);
+        await service.findAll('u1', {
+          startDate: '2024-01-01',
+          page: 1,
+          limit: 10,
+        } as any);
       } catch (_) {}
     });
 
     it('getStudentStats with startDate and endDate (L291,L292)', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
-      (mockPrismaService.attendance_entries as any).groupBy = jest.fn().mockResolvedValue([]);
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tn1',
+      });
+      (mockPrismaService.attendance_entries as any).groupBy = jest
+        .fn()
+        .mockResolvedValue([]);
       try {
         await service.getStudentStats('u1', 's1', '2024-01-01', '2024-06-30');
       } catch (_) {}
     });
 
     it('getSchoolStats without date param (L387 arm0 — no date filter)', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
-      (mockPrismaService.attendance_entries as any).groupBy = jest.fn().mockResolvedValue([]);
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tn1',
+      });
+      (mockPrismaService.attendance_entries as any).groupBy = jest
+        .fn()
+        .mockResolvedValue([]);
       try {
         await service.getSchoolStats('u1');
       } catch (_) {}
     });
 
     it('getSchoolStats with total=0 (L417 arm1 — attendanceRate=0)', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
-      (mockPrismaService.attendance_entries as any).groupBy = jest.fn().mockResolvedValue([]);
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tn1',
+      });
+      (mockPrismaService.attendance_entries as any).groupBy = jest
+        .fn()
+        .mockResolvedValue([]);
       try {
         const result = await service.getSchoolStats('u1');
         expect(result.attendanceRate).toBe(0);
@@ -937,34 +1172,42 @@ describe('AttendanceService', () => {
     });
 
     it('bulkMark with absent student not in nameMap (L566 if arm1)', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tn1',
+      });
       (mockPrismaService as any).attendance_records = {
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({ id: 'ar1' }),
       };
-      (mockPrismaService.attendance_entries as any).createMany = jest.fn().mockResolvedValue({ count: 1 });
+      (mockPrismaService.attendance_entries as any).createMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
       (mockPrismaService as any).students = {
         findMany: jest.fn().mockResolvedValue([]),
       };
       try {
         await service.bulkMark('u1', {
-          class_id: 'c1', date: new Date(), entries: [{ student_id: 's1', status: 'absent' }],
+          class_id: 'c1',
+          date: new Date(),
+          entries: [{ student_id: 's1', status: 'absent' }],
         } as any);
       } catch (_) {}
     });
   });
 
-
-
   // === Branch: no startDate/endDate (L186,L291,L292) ===
   describe('no date filters fallback', () => {
     it('getClassAttendance without startDate (L186)', async () => {
       mockPrismaService.attendance_entries.findMany.mockResolvedValueOnce([]);
-      try { await service.getClassAttendance('t1', 'c1'); } catch (_) {}
+      try {
+        await service.getClassAttendance('t1', 'c1');
+      } catch (_) {}
     });
     it('getStudentStats without dates (L291,L292)', async () => {
       mockPrismaService.attendance_entries.findMany.mockResolvedValueOnce([]);
-      try { await service.getStudentStats('t1', 's1'); } catch (_) {}
+      try {
+        await service.getStudentStats('t1', 's1');
+      } catch (_) {}
     });
   });
 
@@ -994,22 +1237,27 @@ describe('AttendanceService', () => {
   // ====================================================================
   describe('getSummary — date and name filters', () => {
     it('should apply date filter when date is provided (L387 arm=0)', async () => {
-      (mockPrismaService as any).profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }) };
+      (mockPrismaService as any).profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
+      };
       (mockPrismaService as any).attendance_entries = {
         ...mockPrismaService.attendance_entries,
         groupBy: jest.fn().mockResolvedValue([]),
       };
 
       try {
-        await service.getSummary({ tenant_id: 'tn1' } as any, { date: new Date('2026-01-15') } as any);
+        await service.getSummary(
+          { tenant_id: 'tn1' } as any,
+          { date: new Date('2026-01-15') } as any,
+        );
       } catch (_) {}
     });
 
     it('should skip notification when name is falsy (L566)', async () => {
       (mockPrismaService as any).students = {
-        findMany: jest.fn().mockResolvedValue([
-          { id: 's1', first_name: '', last_name: '' },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: 's1', first_name: '', last_name: '' }]),
       };
 
       try {
@@ -1031,10 +1279,15 @@ describe('AttendanceService', () => {
       (mockPrismaService as any).profiles = {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
       };
-      (mockPrismaService as any).attendance_entries.groupBy = jest.fn().mockResolvedValue([]);
+      (mockPrismaService as any).attendance_entries.groupBy = jest
+        .fn()
+        .mockResolvedValue([]);
 
       const result = await service.getStudentStats(
-        'u1', 's1', new Date('2026-01-01'), new Date('2026-06-30'),
+        'u1',
+        's1',
+        new Date('2026-01-01'),
+        new Date('2026-06-30'),
       );
       expect(result).toBeDefined();
       expect(result.total).toBe(0);
@@ -1051,7 +1304,9 @@ describe('AttendanceService', () => {
       (mockPrismaService as any).profiles = {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
       };
-      (mockPrismaService as any).attendance_entries.groupBy = jest.fn().mockResolvedValue([]);
+      (mockPrismaService as any).attendance_entries.groupBy = jest
+        .fn()
+        .mockResolvedValue([]);
 
       const result = await service.getSchoolStats('u1', new Date('2026-03-15'));
       expect(result).toBeDefined();
@@ -1063,12 +1318,18 @@ describe('AttendanceService', () => {
   // ====================================================================
   describe('markBulkAttendance — student not in nameMap (L566 arm=1)', () => {
     it('skips notification when student name not found', async () => {
-      mockPrismaService.attendance_records.findFirst.mockResolvedValue({ id: 'rec1' });
-      (mockPrismaService as any).attendance_entries.upsert = jest.fn().mockResolvedValue({});
+      mockPrismaService.attendance_records.findFirst.mockResolvedValue({
+        id: 'rec1',
+      });
+      (mockPrismaService as any).attendance_entries.upsert = jest
+        .fn()
+        .mockResolvedValue({});
       (mockPrismaService as any).students = {
         findMany: jest.fn().mockResolvedValue([]),
       };
-      (mockPrismaService as any).$transaction = jest.fn(async (fn: any) => fn(mockPrismaService));
+      (mockPrismaService as any).$transaction = jest.fn(async (fn: any) =>
+        fn(mockPrismaService),
+      );
 
       try {
         await service.markBulkAttendance(
@@ -1083,12 +1344,13 @@ describe('AttendanceService', () => {
     });
   });
 
-
   // Branch coverage: L186 arm=1 — no startDate, only endDate in date range
   describe('findAllRecords branch: no startDate', () => {
     it('should query without startDate in date range', async () => {
       try {
-        (mockPrismaService as any).profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }) };
+        (mockPrismaService as any).profiles = {
+          findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
+        };
         (mockPrismaService as any).attendance_records = {
           findMany: jest.fn().mockResolvedValue([]),
           count: jest.fn().mockResolvedValue(0),
@@ -1097,7 +1359,15 @@ describe('AttendanceService', () => {
           create: jest.fn(),
           update: jest.fn(),
         };
-        await service.findAllRecords('u1', undefined, undefined, undefined, new Date('2024-01-31'), 1, 20);
+        await service.findAllRecords(
+          'u1',
+          undefined,
+          undefined,
+          undefined,
+          new Date('2024-01-31'),
+          1,
+          20,
+        );
       } catch (_) {}
     });
   });
@@ -1105,18 +1375,31 @@ describe('AttendanceService', () => {
   // Branch coverage: L291 arm=1 — no startDate, L292 arm=1 — no endDate in getStudentStats
   describe('getStudentStats branch: endDate only (no startDate)', () => {
     it('should only set endDate on date range', async () => {
-      (mockPrismaService as any).profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }) };
-      (mockPrismaService.attendance_entries as any).groupBy = jest.fn().mockResolvedValue([]);
+      (mockPrismaService as any).profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
+      };
+      (mockPrismaService.attendance_entries as any).groupBy = jest
+        .fn()
+        .mockResolvedValue([]);
       try {
-        await service.getStudentStats('u1', 's1', undefined, new Date('2024-12-31'));
+        await service.getStudentStats(
+          'u1',
+          's1',
+          undefined,
+          new Date('2024-12-31'),
+        );
       } catch (_) {}
     });
   });
 
   describe('getStudentStats branch: startDate only (no endDate)', () => {
     it('should only set startDate on date range', async () => {
-      (mockPrismaService as any).profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }) };
-      (mockPrismaService.attendance_entries as any).groupBy = jest.fn().mockResolvedValue([]);
+      (mockPrismaService as any).profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
+      };
+      (mockPrismaService.attendance_entries as any).groupBy = jest
+        .fn()
+        .mockResolvedValue([]);
       try {
         await service.getStudentStats('u1', 's1', new Date('2024-01-01'));
       } catch (_) {}
@@ -1126,15 +1409,25 @@ describe('AttendanceService', () => {
   // Branch coverage: L566 arm=1 — student name not found in map
   describe('markBulkAttendance branch: name not found for student', () => {
     it('should skip notification when student name is not in nameMap', async () => {
-      mockPrismaService.attendance_records.create.mockResolvedValue({ id: 'rec1' });
-      mockPrismaService.attendance_entries.createMany.mockResolvedValue({ count: 1 });
-      (mockPrismaService as any).students = { findMany: jest.fn().mockResolvedValue([]) };
+      mockPrismaService.attendance_records.create.mockResolvedValue({
+        id: 'rec1',
+      });
+      mockPrismaService.attendance_entries.createMany.mockResolvedValue({
+        count: 1,
+      });
+      (mockPrismaService as any).students = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
       try {
-        await service.markBulkAttendance('t1', {
-          class_id: 'c1',
-          date: new Date().toISOString().split('T')[0],
-          entries: [{ student_id: 'missing-student', status: 'absent' }],
-        } as any, { sub: 'user1', tenant_id: 't1' } as any);
+        await service.markBulkAttendance(
+          't1',
+          {
+            class_id: 'c1',
+            date: new Date().toISOString().split('T')[0],
+            entries: [{ student_id: 'missing-student', status: 'absent' }],
+          } as any,
+          { sub: 'user1', tenant_id: 't1' } as any,
+        );
       } catch (_) {}
     });
   });
@@ -1143,25 +1436,36 @@ describe('AttendanceService', () => {
   describe('bulkAttendance — absent notification with missing name', () => {
     it('should skip notification when student name is not in nameMap', async () => {
       try {
-        (mockPrismaService as any).students = { findMany: jest.fn().mockResolvedValue([]) };
-        mockPrismaService.attendance_records.create.mockResolvedValue({ id: 'rec-1' });
-        mockPrismaService.attendance_entries.createMany.mockResolvedValue({ count: 1 });
+        (mockPrismaService as any).students = {
+          findMany: jest.fn().mockResolvedValue([]),
+        };
+        mockPrismaService.attendance_records.create.mockResolvedValue({
+          id: 'rec-1',
+        });
+        mockPrismaService.attendance_entries.createMany.mockResolvedValue({
+          count: 1,
+        });
 
-        await service.createBulkAttendance({
-          classId: 'c1', date: new Date().toISOString(),
-          entries: [{ student_id: 'unknown-student', status: 'absent' }],
-        } as any, { sub: 'user1', tenant_id: 't1' } as any);
+        await service.createBulkAttendance(
+          {
+            classId: 'c1',
+            date: new Date().toISOString(),
+            entries: [{ student_id: 'unknown-student', status: 'absent' }],
+          } as any,
+          { sub: 'user1', tenant_id: 't1' } as any,
+        );
       } catch (_) {}
     });
   });
-
 
   // BRANCH: L566 arm=1 — name is truthy → notify absence
   describe('markBulkAttendance — student name found triggers notification', () => {
     it('should send absence notification when student name exists in map', async () => {
       try {
         mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
-        mockPrismaService.attendance_records.createMany.mockResolvedValue({ count: 1 });
+        mockPrismaService.attendance_records.createMany.mockResolvedValue({
+          count: 1,
+        });
         mockPrismaService.students.findMany.mockResolvedValue([
           { id: 's1', first_name: 'John', last_name: 'Doe' },
         ]);
@@ -1172,8 +1476,9 @@ describe('AttendanceService', () => {
           new Date(),
           { sub: 'u1', tenant_id: 't1' } as any,
         );
-      } catch (_) { /* guard */ }
+      } catch (_) {
+        /* guard */
+      }
     });
   });
-
 });

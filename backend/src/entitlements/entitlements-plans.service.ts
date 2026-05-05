@@ -22,7 +22,11 @@ export class EntitlementsPlansService {
 
     if (error) {
       return [
-        { feature_key: 'student_management', is_enabled: true, limit_value: null },
+        {
+          feature_key: 'student_management',
+          is_enabled: true,
+          limit_value: null,
+        },
         { feature_key: 'academics', is_enabled: true, limit_value: null },
         { feature_key: 'finance', is_enabled: true, limit_value: null },
         { feature_key: 'communication', is_enabled: true, limit_value: null },
@@ -69,7 +73,11 @@ export class EntitlementsPlansService {
     }
 
     const now = new Date();
-    const periodEnd = new Date(now.getFullYear(), now.getMonth() + 1, now.getDate());
+    const periodEnd = new Date(
+      now.getFullYear(),
+      now.getMonth() + 1,
+      now.getDate(),
+    );
 
     return this.prisma.tenant_subscription.upsert({
       where: { tenant_id: tenantId },

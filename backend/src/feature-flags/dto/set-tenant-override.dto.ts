@@ -3,7 +3,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class SetTenantOverrideDto {
   @ApiPropertyOptional({
-    description: 'Tenant ID (defaults to the requesting user\'s tenant)',
+    description: "Tenant ID (defaults to the requesting user's tenant)",
   })
   @IsOptional()
   @IsUUID()

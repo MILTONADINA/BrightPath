@@ -1,10 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  IsString,
-  IsOptional,
-  IsBoolean,
-  MaxLength,
-} from 'class-validator';
+import { IsString, IsOptional, IsBoolean, MaxLength } from 'class-validator';
 
 export class UpdateTenantDto {
   @ApiPropertyOptional({ description: 'Tenant name', maxLength: 255 })
@@ -39,7 +34,9 @@ export class UpdateTenantDto {
 }
 
 export class UpsertSubscriptionPlanDto {
-  @ApiPropertyOptional({ description: 'Existing plan ID (uuid) — omit to create new' })
+  @ApiPropertyOptional({
+    description: 'Existing plan ID (uuid) — omit to create new',
+  })
   @IsOptional()
   @IsString()
   id?: string;
@@ -90,7 +87,10 @@ export class UpdateScheduledJobDto {
   @IsBoolean()
   is_active?: boolean;
 
-  @ApiPropertyOptional({ description: 'Cron schedule expression', maxLength: 100 })
+  @ApiPropertyOptional({
+    description: 'Cron schedule expression',
+    maxLength: 100,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(100)

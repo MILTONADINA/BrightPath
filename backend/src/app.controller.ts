@@ -1,7 +1,13 @@
 import { Controller, Get, Post, Body, Logger } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
-import { IsString, IsEmail, IsNotEmpty, MaxLength, IsOptional } from 'class-validator';
+import {
+  IsString,
+  IsEmail,
+  IsNotEmpty,
+  MaxLength,
+  IsOptional,
+} from 'class-validator';
 import { AppService } from './app.service';
 
 class ContactDto {
@@ -37,7 +43,9 @@ export class AppController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 429, description: 'Rate limit exceeded' })
   async submitContactForm(@Body() dto: ContactDto) {
-    this.logger.log(`Contact form: ${dto.name} <${dto.email}> — ${dto.schoolName || 'N/A'} (${dto.country || 'N/A'})`);
+    this.logger.log(
+      `Contact form: ${dto.name} <${dto.email}> — ${dto.schoolName || 'N/A'} (${dto.country || 'N/A'})`,
+    );
 
     // Fire-and-forget email to admin — failure does not affect response
     try {
@@ -46,7 +54,10 @@ export class AppController {
         const { Resend } = await import('resend');
         const resend = new Resend(apiKey);
         await resend.emails.send({
-          from: process.env.MAIL_FROM || process.env.EMAIL_FROM || 'BrightPath <onboarding@resend.dev>',
+          from:
+            process.env.MAIL_FROM ||
+            process.env.EMAIL_FROM ||
+            'BrightPath <onboarding@resend.dev>',
           to: 'miltonadina@gmail.com',
           subject: `BrightPath Contact: ${dto.schoolName || dto.name}`,
           text: `Name: ${dto.name}\nEmail: ${dto.email}\nSchool: ${dto.schoolName || 'N/A'}\nCountry: ${dto.country || 'N/A'}\n\nMessage:\n${dto.message}`,

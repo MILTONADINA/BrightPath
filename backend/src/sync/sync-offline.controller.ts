@@ -6,7 +6,12 @@ import {
   Request,
   BadRequestException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiResponse,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
@@ -17,7 +22,12 @@ interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
 }
 
-const ALLOWED_READ_TABLES = ['students', 'classes', 'subjects', 'staff'] as const;
+const ALLOWED_READ_TABLES = [
+  'students',
+  'classes',
+  'subjects',
+  'staff',
+] as const;
 type AllowedReadTable = (typeof ALLOWED_READ_TABLES)[number];
 
 /**
@@ -40,7 +50,10 @@ export class SyncOfflineController {
   @Post('offline-pack')
   @ApiOperation({ summary: 'Get offline data pack for PWA/Flutter' })
   @ApiResponse({ status: 200, description: 'Offline data returned' })
-  @ApiResponse({ status: 400, description: 'Validation failed or missing tenant' })
+  @ApiResponse({
+    status: 400,
+    description: 'Validation failed or missing tenant',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getOfflinePack(
     @Request() req: AuthenticatedRequest,
@@ -57,7 +70,11 @@ export class SyncOfflineController {
         continue;
       }
       try {
-        result[table] = await this.helper.queryTableSafe(table, tenantId, since);
+        result[table] = await this.helper.queryTableSafe(
+          table,
+          tenantId,
+          since,
+        );
       } catch {
         result[table] = [];
       }

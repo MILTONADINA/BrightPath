@@ -59,8 +59,17 @@ describe('TimetableService', () => {
 
   describe('create', () => {
     it('should create a timetable scoped to tenant', async () => {
-      const createData = { name: 'Term 1 2025', academic_year_id: 'year-1', tenant_id: 'tenant-1' };
-      const mockTimetable = { id: 'tt-1', ...createData, academic_years: {}, terms: {} };
+      const createData = {
+        name: 'Term 1 2025',
+        academic_year_id: 'year-1',
+        tenant_id: 'tenant-1',
+      };
+      const mockTimetable = {
+        id: 'tt-1',
+        ...createData,
+        academic_years: {},
+        terms: {},
+      };
       mockPrismaService.timetables.create.mockResolvedValue(mockTimetable);
 
       const result = await service.create(createData as any, 'tenant-1');
@@ -77,7 +86,12 @@ describe('TimetableService', () => {
   describe('findAll', () => {
     it('should return all timetables for a tenant', async () => {
       const mockTimetables = [
-        { id: 'tt-1', name: 'Term 1', tenant_id: 'tenant-1', _count: { timetable_entries: 10 } },
+        {
+          id: 'tt-1',
+          name: 'Term 1',
+          tenant_id: 'tenant-1',
+          _count: { timetable_entries: 10 },
+        },
       ];
       mockPrismaService.timetables.findMany.mockResolvedValue(mockTimetables);
 
@@ -104,7 +118,12 @@ describe('TimetableService', () => {
 
   describe('findById', () => {
     it('should return timetable when found in tenant', async () => {
-      const mockTimetable = { id: 'tt-1', name: 'Term 1', tenant_id: 'tenant-1', timetable_entries: [] };
+      const mockTimetable = {
+        id: 'tt-1',
+        name: 'Term 1',
+        tenant_id: 'tenant-1',
+        timetable_entries: [],
+      };
       mockPrismaService.timetables.findFirst.mockResolvedValue(mockTimetable);
 
       const result = await service.findById('tt-1', 'tenant-1');
@@ -115,7 +134,9 @@ describe('TimetableService', () => {
     it('should throw NotFoundException when timetable not found', async () => {
       mockPrismaService.timetables.findFirst.mockResolvedValue(null);
 
-      await expect(service.findById('nonexistent', 'tenant-1')).rejects.toThrow(NotFoundException);
+      await expect(service.findById('nonexistent', 'tenant-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -147,7 +168,10 @@ describe('TimetableService', () => {
   describe('getStats', () => {
     it('should return timetable statistics', async () => {
       mockPrismaService.timetables.count.mockResolvedValue(3);
-      mockPrismaService.timetables.findFirst.mockResolvedValue({ id: 'tt-1', name: 'Term 1 2025' });
+      mockPrismaService.timetables.findFirst.mockResolvedValue({
+        id: 'tt-1',
+        name: 'Term 1 2025',
+      });
       mockPrismaService.timetable_entries.count.mockResolvedValue(45);
 
       const result = await service.getStats('tenant-1');
@@ -181,11 +205,18 @@ describe('TimetableService', () => {
       });
 
       expect(slots).toHaveLength(8);
-      expect(slots[0]).toEqual({ start: '08:00', end: '08:40', name: 'Period 1' });
+      expect(slots[0]).toEqual({
+        start: '08:00',
+        end: '08:40',
+        name: 'Period 1',
+      });
     });
 
     it('should filter out booked slots', async () => {
-      mockPrismaService.timetables.findFirst.mockResolvedValue({ id: 'tt-1', is_active: true });
+      mockPrismaService.timetables.findFirst.mockResolvedValue({
+        id: 'tt-1',
+        is_active: true,
+      });
       // Periods 1 and 3 are booked
       mockPrismaService.timetable_entries.findMany.mockResolvedValue([
         { period_number: 1, start_time: '08:00', end_time: '08:40' },
@@ -199,19 +230,27 @@ describe('TimetableService', () => {
       });
 
       expect(slots).toHaveLength(6);
-      expect(slots.find((s: { name: string }) => s.name === 'Period 1')).toBeUndefined();
-      expect(slots.find((s: { name: string }) => s.name === 'Period 3')).toBeUndefined();
+      expect(
+        slots.find((s: { name: string }) => s.name === 'Period 1'),
+      ).toBeUndefined();
+      expect(
+        slots.find((s: { name: string }) => s.name === 'Period 3'),
+      ).toBeUndefined();
     });
   });
 
   describe('clearTimetable', () => {
     it('should delete all entries for a given timetable', async () => {
-      mockPrismaService.timetable_entries.deleteMany.mockResolvedValue({ count: 10 });
+      mockPrismaService.timetable_entries.deleteMany.mockResolvedValue({
+        count: 10,
+      });
 
       const result = await service.clearTimetable('tt-1', 'tenant-1');
 
       expect(result.count).toBe(10);
-      expect(mockPrismaService.timetable_entries.deleteMany).toHaveBeenCalledWith({
+      expect(
+        mockPrismaService.timetable_entries.deleteMany,
+      ).toHaveBeenCalledWith({
         where: { timetable_id: 'tt-1', tenant_id: 'tenant-1' },
       });
     });
@@ -227,7 +266,10 @@ describe('TimetableService', () => {
     });
 
     it('should return teacher schedule from active timetable', async () => {
-      mockPrismaService.timetables.findFirst.mockResolvedValue({ id: 'tt-1', is_active: true });
+      mockPrismaService.timetables.findFirst.mockResolvedValue({
+        id: 'tt-1',
+        is_active: true,
+      });
       mockPrismaService.timetable_entries.findMany.mockResolvedValue([
         { id: 'entry-1', teacher_id: 'teacher-1', day_of_week: 'monday' },
       ]);
@@ -244,25 +286,38 @@ describe('TimetableService', () => {
 
   describe('update', () => {
     it('should update a timetable after verifying it exists', async () => {
-      const existing = { id: 'tt-1', name: 'Term 1', tenant_id: 'tenant-1', timetable_entries: [] };
+      const existing = {
+        id: 'tt-1',
+        name: 'Term 1',
+        tenant_id: 'tenant-1',
+        timetable_entries: [],
+      };
       mockPrismaService.timetables.findFirst.mockResolvedValue(existing);
-      mockPrismaService.timetables.update.mockResolvedValue({ ...existing, name: 'Term 1 Updated' });
+      mockPrismaService.timetables.update.mockResolvedValue({
+        ...existing,
+        name: 'Term 1 Updated',
+      });
 
-      const result = await service.update('tt-1', 'tenant-1', { name: 'Term 1 Updated' } as any);
+      const result = await service.update('tt-1', 'tenant-1', {
+        name: 'Term 1 Updated',
+      } as any);
 
       expect(result.name).toBe('Term 1 Updated');
       expect(mockPrismaService.timetables.update).toHaveBeenCalledWith({
         where: { id: 'tt-1' },
-        data: expect.objectContaining({ name: 'Term 1 Updated', updated_at: expect.any(Date) }),
+        data: expect.objectContaining({
+          name: 'Term 1 Updated',
+          updated_at: expect.any(Date),
+        }),
       });
     });
 
     it('should throw NotFoundException when timetable does not exist', async () => {
       mockPrismaService.timetables.findFirst.mockResolvedValue(null);
 
-      await expect(service.update('nonexistent', 'tenant-1', { name: 'X' } as any)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.update('nonexistent', 'tenant-1', { name: 'X' } as any),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -272,9 +327,16 @@ describe('TimetableService', () => {
 
   describe('delete', () => {
     it('should delete a timetable after verifying it exists', async () => {
-      const existing = { id: 'tt-1', name: 'Term 1', tenant_id: 'tenant-1', timetable_entries: [] };
+      const existing = {
+        id: 'tt-1',
+        name: 'Term 1',
+        tenant_id: 'tenant-1',
+        timetable_entries: [],
+      };
       mockPrismaService.timetables.findFirst.mockResolvedValue(existing);
-      mockPrismaService.timetables.deleteMany = jest.fn().mockResolvedValue({ count: 1 });
+      mockPrismaService.timetables.deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
 
       const result = await service.delete('tt-1', 'tenant-1');
 
@@ -287,7 +349,9 @@ describe('TimetableService', () => {
     it('should throw NotFoundException when timetable does not exist', async () => {
       mockPrismaService.timetables.findFirst.mockResolvedValue(null);
 
-      await expect(service.delete('nonexistent', 'tenant-1')).rejects.toThrow(NotFoundException);
+      await expect(service.delete('nonexistent', 'tenant-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -315,7 +379,10 @@ describe('TimetableService', () => {
       expect(result.id).toBe('entry-1');
       expect(mockPrismaService.timetable_entries.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ tenant_id: 'tenant-1', timetable_id: 'tt-1' }),
+          data: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            timetable_id: 'tt-1',
+          }),
         }),
       );
     });
@@ -367,8 +434,14 @@ describe('TimetableService', () => {
 
   describe('findEntryById', () => {
     it('should return entry when found', async () => {
-      const mockEntry = { id: 'entry-1', tenant_id: 'tenant-1', day_of_week: 'monday' };
-      mockPrismaService.timetable_entries.findFirst.mockResolvedValue(mockEntry);
+      const mockEntry = {
+        id: 'entry-1',
+        tenant_id: 'tenant-1',
+        day_of_week: 'monday',
+      };
+      mockPrismaService.timetable_entries.findFirst.mockResolvedValue(
+        mockEntry,
+      );
 
       const result = await service.findEntryById('entry-1', 'tenant-1');
 
@@ -378,9 +451,9 @@ describe('TimetableService', () => {
     it('should throw NotFoundException when entry not found', async () => {
       mockPrismaService.timetable_entries.findFirst.mockResolvedValue(null);
 
-      await expect(service.findEntryById('nonexistent', 'tenant-1')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.findEntryById('nonexistent', 'tenant-1'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -390,7 +463,11 @@ describe('TimetableService', () => {
 
   describe('updateEntry', () => {
     it('should update entry after verifying it exists', async () => {
-      const existing = { id: 'entry-1', tenant_id: 'tenant-1', day_of_week: 'monday' };
+      const existing = {
+        id: 'entry-1',
+        tenant_id: 'tenant-1',
+        day_of_week: 'monday',
+      };
       mockPrismaService.timetable_entries.findFirst.mockResolvedValue(existing);
       mockPrismaService.timetable_entries.update.mockResolvedValue({
         ...existing,
@@ -404,7 +481,10 @@ describe('TimetableService', () => {
       expect(result.day_of_week).toBe('wednesday');
       expect(mockPrismaService.timetable_entries.update).toHaveBeenCalledWith({
         where: { id: 'entry-1' },
-        data: expect.objectContaining({ day_of_week: 'wednesday', updated_at: expect.any(Date) }),
+        data: expect.objectContaining({
+          day_of_week: 'wednesday',
+          updated_at: expect.any(Date),
+        }),
         include: expect.any(Object),
       });
     });
@@ -413,7 +493,9 @@ describe('TimetableService', () => {
       mockPrismaService.timetable_entries.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.updateEntry('nonexistent', 'tenant-1', { day_of_week: 'friday' } as any),
+        service.updateEntry('nonexistent', 'tenant-1', {
+          day_of_week: 'friday',
+        } as any),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -426,7 +508,9 @@ describe('TimetableService', () => {
     it('should delete entry after verifying it exists', async () => {
       const existing = { id: 'entry-1', tenant_id: 'tenant-1' };
       mockPrismaService.timetable_entries.findFirst.mockResolvedValue(existing);
-      mockPrismaService.timetable_entries.deleteMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.timetable_entries.deleteMany.mockResolvedValue({
+        count: 1,
+      });
 
       const result = await service.deleteEntry('entry-1', 'tenant-1');
 
@@ -436,9 +520,9 @@ describe('TimetableService', () => {
     it('should throw NotFoundException when entry does not exist', async () => {
       mockPrismaService.timetable_entries.findFirst.mockResolvedValue(null);
 
-      await expect(service.deleteEntry('nonexistent', 'tenant-1')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.deleteEntry('nonexistent', 'tenant-1'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -448,7 +532,9 @@ describe('TimetableService', () => {
 
   describe('bulkCreateEntries', () => {
     it('should create multiple entries with tenant_id injected', async () => {
-      mockPrismaService.timetable_entries.createMany.mockResolvedValue({ count: 3 });
+      mockPrismaService.timetable_entries.createMany.mockResolvedValue({
+        count: 3,
+      });
 
       const entries = [
         { timetable_id: 'tt-1', day_of_week: 'monday', period_number: 1 },
@@ -456,12 +542,21 @@ describe('TimetableService', () => {
         { timetable_id: 'tt-1', day_of_week: 'tuesday', period_number: 1 },
       ];
 
-      const result = await service.bulkCreateEntries(entries as any, 'tenant-1');
+      const result = await service.bulkCreateEntries(
+        entries as any,
+        'tenant-1',
+      );
 
       expect(result.count).toBe(3);
-      expect(mockPrismaService.timetable_entries.createMany).toHaveBeenCalledWith({
+      expect(
+        mockPrismaService.timetable_entries.createMany,
+      ).toHaveBeenCalledWith({
         data: expect.arrayContaining([
-          expect.objectContaining({ tenant_id: 'tenant-1', day_of_week: 'monday', period_number: 1 }),
+          expect.objectContaining({
+            tenant_id: 'tenant-1',
+            day_of_week: 'monday',
+            period_number: 1,
+          }),
         ]),
         skipDuplicates: true,
       });
@@ -486,7 +581,10 @@ describe('TimetableService', () => {
     });
 
     it('should return hasConflict true when entries overlap', async () => {
-      mockPrismaService.timetables.findFirst.mockResolvedValue({ id: 'tt-1', is_active: true });
+      mockPrismaService.timetables.findFirst.mockResolvedValue({
+        id: 'tt-1',
+        is_active: true,
+      });
       mockPrismaService.timetable_entries.count.mockResolvedValue(1);
 
       const result = await service.checkConflicts('tenant-1', {
@@ -500,7 +598,10 @@ describe('TimetableService', () => {
     });
 
     it('should return hasConflict false when no entries overlap', async () => {
-      mockPrismaService.timetables.findFirst.mockResolvedValue({ id: 'tt-1', is_active: true });
+      mockPrismaService.timetables.findFirst.mockResolvedValue({
+        id: 'tt-1',
+        is_active: true,
+      });
       mockPrismaService.timetable_entries.count.mockResolvedValue(0);
 
       const result = await service.checkConflicts('tenant-1', {
@@ -514,7 +615,10 @@ describe('TimetableService', () => {
     });
 
     it('should exclude a specific entry when excludeEntryId is provided', async () => {
-      mockPrismaService.timetables.findFirst.mockResolvedValue({ id: 'tt-1', is_active: true });
+      mockPrismaService.timetables.findFirst.mockResolvedValue({
+        id: 'tt-1',
+        is_active: true,
+      });
       mockPrismaService.timetable_entries.count.mockResolvedValue(0);
 
       await service.checkConflicts('tenant-1', {
@@ -535,7 +639,10 @@ describe('TimetableService', () => {
     });
 
     it('should add period_number to OR conditions when provided', async () => {
-      mockPrismaService.timetables.findFirst.mockResolvedValue({ id: 'tt-1', is_active: true });
+      mockPrismaService.timetables.findFirst.mockResolvedValue({
+        id: 'tt-1',
+        is_active: true,
+      });
       mockPrismaService.timetable_entries.count.mockResolvedValue(0);
 
       await service.checkConflicts('tenant-1', {
@@ -595,7 +702,10 @@ describe('TimetableService', () => {
     });
 
     it('should return class schedule from active timetable', async () => {
-      mockPrismaService.timetables.findFirst.mockResolvedValue({ id: 'tt-1', is_active: true });
+      mockPrismaService.timetables.findFirst.mockResolvedValue({
+        id: 'tt-1',
+        is_active: true,
+      });
       mockPrismaService.timetable_entries.findMany.mockResolvedValue([
         { id: 'e-1', class_section_id: 'cs-1', day_of_week: 'monday' },
         { id: 'e-2', class_section_id: 'cs-1', day_of_week: 'tuesday' },
@@ -622,13 +732,20 @@ describe('TimetableService', () => {
 
   describe('getAvailableSlots — edge cases', () => {
     it('should return all slots when no classId or teacherId provided', async () => {
-      mockPrismaService.timetables.findFirst.mockResolvedValue({ id: 'tt-1', is_active: true });
+      mockPrismaService.timetables.findFirst.mockResolvedValue({
+        id: 'tt-1',
+        is_active: true,
+      });
 
-      const slots = await service.getAvailableSlots('tenant-1', { dayOfWeek: 'monday' });
+      const slots = await service.getAvailableSlots('tenant-1', {
+        dayOfWeek: 'monday',
+      });
 
       expect(slots).toHaveLength(8);
       // Should not have called findMany since no resource conditions
-      expect(mockPrismaService.timetable_entries.findMany).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.timetable_entries.findMany,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -639,8 +756,13 @@ describe('TimetableService', () => {
   describe('assignTeacher', () => {
     it('should create a timetable entry for the teacher assignment', async () => {
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
-      mockPrismaService.timetables.findFirst.mockResolvedValue({ id: 'tt-1', is_active: true });
-      mockPrismaService.timetable_entries.create.mockResolvedValue({ id: 'entry-new' });
+      mockPrismaService.timetables.findFirst.mockResolvedValue({
+        id: 'tt-1',
+        is_active: true,
+      });
+      mockPrismaService.timetable_entries.create.mockResolvedValue({
+        id: 'entry-new',
+      });
 
       const result = await service.assignTeacher('tenant-1', {
         userId: 'user-1',
@@ -686,7 +808,9 @@ describe('TimetableService', () => {
 
     it('should use provided timetableId over active timetable', async () => {
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
-      mockPrismaService.timetable_entries.create.mockResolvedValue({ id: 'entry-custom' });
+      mockPrismaService.timetable_entries.create.mockResolvedValue({
+        id: 'entry-custom',
+      });
 
       await service.assignTeacher('tenant-1', {
         userId: 'user-1',
@@ -730,19 +854,25 @@ describe('TimetableService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('getStats — branch edge cases', async () => {
-      try { await service.getStats(); } catch (_) {}
-    });
-
+  it('getStats — branch edge cases', async () => {
+    try {
+      await service.getStats();
+    } catch (_) {}
+  });
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('checkConflicts with OR conditions (L303 if arm1)', async () => {
-      try { await service.checkConflicts?.({} as any, 'tn1') ?? true; } catch (_) {}
+      try {
+        (await service.checkConflicts?.({} as any, 'tn1')) ?? true;
+      } catch (_) {}
     });
 
     it('checkResourceConflicts with conditions (L316 if arm1)', async () => {
-      try { await (service as any).checkResourceConflicts?.({} as any, 'tn1') ?? true; } catch (_) {}
+      try {
+        (await (service as any).checkResourceConflicts?.({} as any, 'tn1')) ??
+          true;
+      } catch (_) {}
     });
   });
 
@@ -756,14 +886,17 @@ describe('TimetableService', () => {
         findMany: jest.fn().mockResolvedValue([]),
       };
       try {
-        await service.checkConflicts({
-          dayOfWeek: 1,
-          startTime: '08:00',
-          endTime: '09:00',
-          periodNumber: 3,
-          classSectionId: 'cs-1',
-          teacherId: 'teacher-1',
-        } as any, 'tn1');
+        await service.checkConflicts(
+          {
+            dayOfWeek: 1,
+            startTime: '08:00',
+            endTime: '09:00',
+            periodNumber: 3,
+            classSectionId: 'cs-1',
+            teacherId: 'teacher-1',
+          } as any,
+          'tn1',
+        );
       } catch (_) {}
     });
 
@@ -772,24 +905,30 @@ describe('TimetableService', () => {
         findMany: jest.fn().mockResolvedValue([]),
       };
       try {
-        await service.checkConflicts({
-          dayOfWeek: 1,
-          startTime: '08:00',
-          endTime: '09:00',
-          classSectionId: 'cs-1',
-        } as any, 'tn1');
+        await service.checkConflicts(
+          {
+            dayOfWeek: 1,
+            startTime: '08:00',
+            endTime: '09:00',
+            classSectionId: 'cs-1',
+          } as any,
+          'tn1',
+        );
       } catch (_) {}
     });
   });
 
-
   // Branch coverage: L303 arm=1 — where.OR not present/not array
   describe('checkConflicts branch: no OR conditions', () => {
     it('should handle missing OR conditions in conflict check', async () => {
-      mockPrismaService.timetable_slots = { findMany: jest.fn().mockResolvedValue([]) };
+      mockPrismaService.timetable_slots = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
       try {
         await service.checkConflicts('t1', {
-          day: 'monday', start_time: '08:00', end_time: '09:00',
+          day: 'monday',
+          start_time: '08:00',
+          end_time: '09:00',
         } as any);
       } catch (_) {}
     });
@@ -798,10 +937,14 @@ describe('TimetableService', () => {
   // Branch coverage: L316 arm=1 — no resource conditions
   describe('checkConflicts branch: empty resource conditions', () => {
     it('should skip resource conditions when none specified', async () => {
-      mockPrismaService.timetable_slots = { findMany: jest.fn().mockResolvedValue([]) };
+      mockPrismaService.timetable_slots = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
       try {
         await service.checkConflicts('t1', {
-          day: 'monday', start_time: '08:00', end_time: '09:00',
+          day: 'monday',
+          start_time: '08:00',
+          end_time: '09:00',
           class_id: 'c1',
         } as any);
       } catch (_) {}
@@ -814,8 +957,11 @@ describe('TimetableService', () => {
       try {
         mockPrismaService.timetable_entries.count.mockResolvedValue(0);
         const result = await service.checkConflicts('t1', {
-          dayOfWeek: 'monday', startTime: '08:00', endTime: '09:00',
-          periodNumber: 3, classSectionId: 'c1',
+          dayOfWeek: 'monday',
+          startTime: '08:00',
+          endTime: '09:00',
+          periodNumber: 3,
+          classSectionId: 'c1',
         } as any);
         expect(result).toBeDefined();
       } catch (_) {}
@@ -828,14 +974,16 @@ describe('TimetableService', () => {
       try {
         mockPrismaService.timetable_entries.count.mockResolvedValue(1);
         const result = await service.checkConflicts('t1', {
-          dayOfWeek: 'monday', startTime: '08:00', endTime: '09:00',
-          classSectionId: 'c1', teacherId: 't1',
+          dayOfWeek: 'monday',
+          startTime: '08:00',
+          endTime: '09:00',
+          classSectionId: 'c1',
+          teacherId: 't1',
         } as any);
         expect(result).toBeDefined();
       } catch (_) {}
     });
   });
-
 
   // BRANCH: L303 arm=1 — where.OR && Array.isArray(where.OR) → push periodNumber
   // BRANCH: L316 arm=1 — resourceConditions.length > 0 → add AND clause
@@ -843,14 +991,25 @@ describe('TimetableService', () => {
     it('should add period and resource conditions to conflict query', async () => {
       // Restore mocks that may have been reassigned by prior tests
       (mockPrismaService as any).timetables = {
-        create: jest.fn(), findMany: jest.fn(),
-        findFirst: jest.fn().mockResolvedValue({ id: 'tt-active', status: 'active' }),
-        update: jest.fn(), updateMany: jest.fn(), delete: jest.fn(), count: jest.fn(),
+        create: jest.fn(),
+        findMany: jest.fn(),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'tt-active', status: 'active' }),
+        update: jest.fn(),
+        updateMany: jest.fn(),
+        delete: jest.fn(),
+        count: jest.fn(),
       };
       (mockPrismaService as any).timetable_entries = {
-        create: jest.fn(), findMany: jest.fn(), findFirst: jest.fn(),
-        update: jest.fn(), delete: jest.fn(), deleteMany: jest.fn(),
-        createMany: jest.fn(), count: jest.fn().mockResolvedValue(0),
+        create: jest.fn(),
+        findMany: jest.fn(),
+        findFirst: jest.fn(),
+        update: jest.fn(),
+        delete: jest.fn(),
+        deleteMany: jest.fn(),
+        createMany: jest.fn(),
+        count: jest.fn().mockResolvedValue(0),
       };
       const result = await service.checkConflicts('t1', {
         dayOfWeek: 'monday',
@@ -866,14 +1025,25 @@ describe('TimetableService', () => {
     it('should check conflicts without resource conditions', async () => {
       // Restore mocks
       (mockPrismaService as any).timetables = {
-        create: jest.fn(), findMany: jest.fn(),
-        findFirst: jest.fn().mockResolvedValue({ id: 'tt-active', status: 'active' }),
-        update: jest.fn(), updateMany: jest.fn(), delete: jest.fn(), count: jest.fn(),
+        create: jest.fn(),
+        findMany: jest.fn(),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'tt-active', status: 'active' }),
+        update: jest.fn(),
+        updateMany: jest.fn(),
+        delete: jest.fn(),
+        count: jest.fn(),
       };
       (mockPrismaService as any).timetable_entries = {
-        create: jest.fn(), findMany: jest.fn(), findFirst: jest.fn(),
-        update: jest.fn(), delete: jest.fn(), deleteMany: jest.fn(),
-        createMany: jest.fn(), count: jest.fn().mockResolvedValue(1),
+        create: jest.fn(),
+        findMany: jest.fn(),
+        findFirst: jest.fn(),
+        update: jest.fn(),
+        delete: jest.fn(),
+        deleteMany: jest.fn(),
+        createMany: jest.fn(),
+        count: jest.fn().mockResolvedValue(1),
       };
       // No classSectionId or teacherId → resourceConditions empty → L316 arm=1
       const result = await service.checkConflicts('t1', {
@@ -884,5 +1054,4 @@ describe('TimetableService', () => {
       expect(result.hasConflict).toBe(true);
     });
   });
-
 });

@@ -154,7 +154,9 @@ describe('IntegrationsService', () => {
       });
 
       expect(result).toEqual({ id: 'is-1' });
-      expect((mockPrismaService as any).integration_settings.upsert).toHaveBeenCalledWith({
+      expect(
+        (mockPrismaService as any).integration_settings.upsert,
+      ).toHaveBeenCalledWith({
         where: {
           tenant_id_integration_type_provider: {
             tenant_id: 't1',
@@ -192,7 +194,9 @@ describe('IntegrationsService', () => {
       await service.saveCredentials('t1', 'sms', 'at', { apiKey: 'key-123' });
 
       // Now mock findUnique to return the encrypted value
-      (mockPrismaService as any).integration_settings.findUnique.mockResolvedValue({
+      (
+        mockPrismaService as any
+      ).integration_settings.findUnique.mockResolvedValue({
         config_encrypted: savedEncrypted,
       });
 
@@ -223,7 +227,9 @@ describe('IntegrationsService', () => {
 
     it('should return null when decryption fails', async () => {
       (mockPrismaService as any).integration_settings = {
-        findUnique: jest.fn().mockResolvedValue({ config_encrypted: 'invalid:data' }),
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ config_encrypted: 'invalid:data' }),
       };
 
       const result = await service.getCredentials('t1', 'sms', 'at');
@@ -275,11 +281,16 @@ describe('IntegrationsService', () => {
           of({ data: { access_token: 'tok-123' } }),
         );
 
-        const result = await service.testConnection('t1', 'mpesa', 'safaricom', {
-          consumerKey: 'ck',
-          consumerSecret: 'cs',
-          isSandbox: true,
-        });
+        const result = await service.testConnection(
+          't1',
+          'mpesa',
+          'safaricom',
+          {
+            consumerKey: 'ck',
+            consumerSecret: 'cs',
+            isSandbox: true,
+          },
+        );
 
         expect(result.success).toBe(true);
         expect(result.message).toBe('Connection successful');
@@ -289,10 +300,15 @@ describe('IntegrationsService', () => {
         const { of } = require('rxjs');
         mockHttpService.get.mockReturnValue(of({ data: {} }));
 
-        const result = await service.testConnection('t1', 'mpesa', 'safaricom', {
-          consumerKey: 'ck',
-          consumerSecret: 'cs',
-        });
+        const result = await service.testConnection(
+          't1',
+          'mpesa',
+          'safaricom',
+          {
+            consumerKey: 'ck',
+            consumerSecret: 'cs',
+          },
+        );
 
         expect(result.success).toBe(false);
         expect(result.error).toContain('No access token received');
@@ -307,10 +323,15 @@ describe('IntegrationsService', () => {
           })),
         );
 
-        const result = await service.testConnection('t1', 'mpesa', 'safaricom', {
-          consumerKey: 'bad',
-          consumerSecret: 'bad',
-        });
+        const result = await service.testConnection(
+          't1',
+          'mpesa',
+          'safaricom',
+          {
+            consumerKey: 'bad',
+            consumerSecret: 'bad',
+          },
+        );
 
         expect(result.success).toBe(false);
         expect(result.error).toContain('Invalid credentials');
@@ -351,7 +372,12 @@ describe('IntegrationsService', () => {
       });
 
       it('should return failure when secret_key is missing', async () => {
-        const result = await service.testConnection('t1', 'stripe', 'stripe', {});
+        const result = await service.testConnection(
+          't1',
+          'stripe',
+          'stripe',
+          {},
+        );
 
         expect(result.success).toBe(false);
         expect(result.error).toBe('Missing secret key');
@@ -382,21 +408,31 @@ describe('IntegrationsService', () => {
           of({ data: { UserData: { balance: 'KES 100' } } }),
         );
 
-        const result = await service.testConnection('t1', 'sms', 'africas_talking', {
-          apiKey: 'key',
-          username: 'sandbox',
-          isSandbox: true,
-        });
+        const result = await service.testConnection(
+          't1',
+          'sms',
+          'africas_talking',
+          {
+            apiKey: 'key',
+            username: 'sandbox',
+            isSandbox: true,
+          },
+        );
 
         expect(result.success).toBe(true);
         expect(result.message).toContain("Africa's Talking");
       });
 
       it('should return failure when apiKey or username missing', async () => {
-        const result = await service.testConnection('t1', 'sms', 'africas_talking', {
-          apiKey: '',
-          username: '',
-        });
+        const result = await service.testConnection(
+          't1',
+          'sms',
+          'africas_talking',
+          {
+            apiKey: '',
+            username: '',
+          },
+        );
 
         expect(result.success).toBe(false);
         expect(result.error).toBe('Missing apiKey or username');
@@ -406,10 +442,15 @@ describe('IntegrationsService', () => {
         const { of } = require('rxjs');
         mockHttpService.get.mockReturnValue(of({ data: {} }));
 
-        const result = await service.testConnection('t1', 'sms', 'africas_talking', {
-          apiKey: 'key',
-          username: 'user',
-        });
+        const result = await service.testConnection(
+          't1',
+          'sms',
+          'africas_talking',
+          {
+            apiKey: 'key',
+            username: 'user',
+          },
+        );
 
         expect(result.success).toBe(false);
         expect(result.error).toBe('Invalid response from provider');
@@ -421,10 +462,15 @@ describe('IntegrationsService', () => {
           throwError(() => ({ message: 'Timeout' })),
         );
 
-        const result = await service.testConnection('t1', 'sms', 'africas_talking', {
-          apiKey: 'key',
-          username: 'user',
-        });
+        const result = await service.testConnection(
+          't1',
+          'sms',
+          'africas_talking',
+          {
+            apiKey: 'key',
+            username: 'user',
+          },
+        );
 
         expect(result.success).toBe(false);
         expect(result.error).toContain('Timeout');
@@ -489,9 +535,7 @@ describe('IntegrationsService', () => {
 
       it('should return success when phone number ID matches', async () => {
         const { of } = require('rxjs');
-        mockHttpService.get.mockReturnValue(
-          of({ data: { id: 'phone-123' } }),
-        );
+        mockHttpService.get.mockReturnValue(of({ data: { id: 'phone-123' } }));
 
         const result = await service.testConnection('t1', 'whatsapp', 'meta', {
           accessToken: 'tok',
@@ -550,7 +594,9 @@ describe('IntegrationsService', () => {
         isSandbox: true,
       });
 
-      (mockPrismaService as any).integration_settings.findUnique.mockResolvedValue({
+      (
+        mockPrismaService as any
+      ).integration_settings.findUnique.mockResolvedValue({
         config_encrypted: savedEncrypted,
       });
 
@@ -580,7 +626,12 @@ describe('IntegrationsService', () => {
       mockHttpService.get.mockReturnValue(of({ data: null }));
 
       // type='stripe' routes to testStripe
-      const result = await service.testConnection('tenant-1', 'stripe', 'stripe', { secret_key: 'sk_test_xxx' });
+      const result = await service.testConnection(
+        'tenant-1',
+        'stripe',
+        'stripe',
+        { secret_key: 'sk_test_xxx' },
+      );
       expect(result.success).toBe(false);
       expect(result.error).toBe('Connection failed');
     });
@@ -590,37 +641,45 @@ describe('IntegrationsService', () => {
     it('should attempt SMTP connection test', async () => {
       // This exercises the SMTP test path — may succeed or throw based on env
       try {
-        const result = await service.testConnection('tenant-1', 'email', 'custom_smtp', {
-          smtpHost: 'smtp.example.com',
-          smtpPort: 587,
-          smtpUsername: 'user@example.com',
-          smtpPassword: 'pass',
-        });
+        const result = await service.testConnection(
+          'tenant-1',
+          'email',
+          'custom_smtp',
+          {
+            smtpHost: 'smtp.example.com',
+            smtpPort: 587,
+            smtpUsername: 'user@example.com',
+            smtpPassword: 'pass',
+          },
+        );
         expect(result).toBeDefined();
       } catch (err) {
         // Expected — SMTP connection will fail without real server
         expect(err).toBeDefined();
       }
     });
-
   });
-
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('getCredentials — branch edge cases', async () => {
-      try { await service.getCredentials(); } catch (_) {}
-    });
-
+  it('getCredentials — branch edge cases', async () => {
+    try {
+      await service.getCredentials();
+    } catch (_) {}
+  });
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('syncToLMS with error chain (L195 arm1+arm2)', async () => {
-      try { await service.syncToLMS?.('tn1', {}) ?? true; } catch (_) {}
+      try {
+        (await service.syncToLMS?.('tn1', {})) ?? true;
+      } catch (_) {}
     });
 
     it('syncFromSIS with error chain (L237 arm1+arm2)', async () => {
-      try { await service.syncFromSIS?.('tn1', {}) ?? true; } catch (_) {}
+      try {
+        (await service.syncFromSIS?.('tn1', {})) ?? true;
+      } catch (_) {}
     });
   });
 
@@ -649,14 +708,15 @@ describe('IntegrationsService', () => {
     });
   });
 
-
   // Branch coverage: L195 arm=1 — MPesa error with e.message only
   describe('testMpesa branch: error with message only', () => {
     it('should use e.message when no response.data.errorMessage', async () => {
       try {
         await service.testConnection('t1', 'mpesa', {
-          consumer_key: 'bad', consumer_secret: 'bad',
-          shortcode: '12345', passkey: 'pk',
+          consumer_key: 'bad',
+          consumer_secret: 'bad',
+          shortcode: '12345',
+          passkey: 'pk',
         });
       } catch (_) {}
     });
@@ -667,8 +727,10 @@ describe('IntegrationsService', () => {
     it('should fallback to Unknown error when no message properties exist', async () => {
       try {
         await service.testConnection('t1', 'mpesa', {
-          consumer_key: '', consumer_secret: '',
-          shortcode: '', passkey: '',
+          consumer_key: '',
+          consumer_secret: '',
+          shortcode: '',
+          passkey: '',
         });
       } catch (_) {}
     });
@@ -695,7 +757,7 @@ describe('IntegrationsService', () => {
       // Throw a plain object so both `e.response?.data?.error?.message` and
       // `e.message` are undefined → third arm "Unknown error" taken.
       mockHttpService.get.mockReturnValueOnce(
-        throwError(() => ({} as unknown)),
+        throwError(() => ({}) as unknown),
       );
       const result = await service.testConnection('t1', 'stripe', 'stripe', {
         secret_key: 'sk_test_x',
@@ -732,23 +794,35 @@ describe('IntegrationsService', () => {
   describe('testMpesa branch: error message fallbacks', () => {
     it('should use e.message when errorMessage is missing', async () => {
       const { of, throwError } = await import('rxjs');
-      mockHttpService.get.mockReturnValue(throwError(() => ({
-        response: { data: {} },
-        message: 'Network error',
-      })));
+      mockHttpService.get.mockReturnValue(
+        throwError(() => ({
+          response: { data: {} },
+          message: 'Network error',
+        })),
+      );
       try {
-        await service.testConnection('t1', 'mpesa', { consumerKey: 'k', consumerSecret: 's', isSandbox: true });
+        await service.testConnection('t1', 'mpesa', {
+          consumerKey: 'k',
+          consumerSecret: 's',
+          isSandbox: true,
+        });
       } catch (_) {}
     });
 
     // L195 arm=2 — MPesa error with no message at all
     it('should use Unknown error when both are missing', async () => {
       const { throwError } = await import('rxjs');
-      mockHttpService.get.mockReturnValue(throwError(() => ({
-        response: { data: {} },
-      })));
+      mockHttpService.get.mockReturnValue(
+        throwError(() => ({
+          response: { data: {} },
+        })),
+      );
       try {
-        await service.testConnection('t1', 'mpesa', { consumerKey: 'k', consumerSecret: 's', isSandbox: true });
+        await service.testConnection('t1', 'mpesa', {
+          consumerKey: 'k',
+          consumerSecret: 's',
+          isSandbox: true,
+        });
       } catch (_) {}
     });
   });
@@ -757,23 +831,31 @@ describe('IntegrationsService', () => {
   describe('testStripe branch: error with message only', () => {
     it('should use e.message when nested error.message is missing', async () => {
       const { throwError } = await import('rxjs');
-      mockHttpService.get.mockReturnValue(throwError(() => ({
-        response: { data: { error: {} } },
-        message: 'Request failed',
-      })));
+      mockHttpService.get.mockReturnValue(
+        throwError(() => ({
+          response: { data: { error: {} } },
+          message: 'Request failed',
+        })),
+      );
       try {
-        await service.testConnection('t1', 'stripe', { secret_key: 'sk_test_bad' });
+        await service.testConnection('t1', 'stripe', {
+          secret_key: 'sk_test_bad',
+        });
       } catch (_) {}
     });
 
     // L237 arm=2 — Stripe error with nothing
     it('should use Unknown error when no message available', async () => {
       const { throwError } = await import('rxjs');
-      mockHttpService.get.mockReturnValue(throwError(() => ({
-        response: { data: {} },
-      })));
+      mockHttpService.get.mockReturnValue(
+        throwError(() => ({
+          response: { data: {} },
+        })),
+      );
       try {
-        await service.testConnection('t1', 'stripe', { secret_key: 'sk_test_bad' });
+        await service.testConnection('t1', 'stripe', {
+          secret_key: 'sk_test_bad',
+        });
       } catch (_) {}
     });
   });
@@ -784,11 +866,15 @@ describe('IntegrationsService', () => {
     it('should use e.message when response error message is missing', async () => {
       try {
         const { throwError } = require('rxjs');
-        mockHttpService.get.mockReturnValue(throwError(() => ({
-          message: 'Connection refused',
-          response: { data: { error: {} } },
-        })));
-        const result = await service.testConnection('t1', 'stripe', { secret_key: 'sk_test_1' });
+        mockHttpService.get.mockReturnValue(
+          throwError(() => ({
+            message: 'Connection refused',
+            response: { data: { error: {} } },
+          })),
+        );
+        const result = await service.testConnection('t1', 'stripe', {
+          secret_key: 'sk_test_1',
+        });
         expect(result).toBeDefined();
       } catch (_) {}
     });
@@ -796,15 +882,18 @@ describe('IntegrationsService', () => {
     it('should use Unknown error when both message sources are falsy', async () => {
       try {
         const { throwError } = require('rxjs');
-        mockHttpService.get.mockReturnValue(throwError(() => ({
-          response: { data: {} },
-        })));
-        const result = await service.testConnection('t1', 'stripe', { secret_key: 'sk_test_2' });
+        mockHttpService.get.mockReturnValue(
+          throwError(() => ({
+            response: { data: {} },
+          })),
+        );
+        const result = await service.testConnection('t1', 'stripe', {
+          secret_key: 'sk_test_2',
+        });
         expect(result).toBeDefined();
       } catch (_) {}
     });
   });
-
 
   // BRANCH: L237 arm=1 — e.message fallback when e.response?.data?.error?.message is undefined
   // BRANCH: L237 arm=2 — 'Unknown error' fallback when both are undefined
@@ -818,7 +907,9 @@ describe('IntegrationsService', () => {
         const result = await service.testConnection('stripe', {});
         expect(result.success).toBe(false);
         expect(result.error).toContain('Connection refused');
-      } catch (_) { /* guard */ }
+      } catch (_) {
+        /* guard */
+      }
     });
 
     it('should fall back to Unknown error when no message properties exist', async () => {
@@ -827,8 +918,9 @@ describe('IntegrationsService', () => {
         const result = await service.testConnection('stripe', {});
         expect(result.success).toBe(false);
         expect(result.error).toContain('Unknown error');
-      } catch (_) { /* guard */ }
+      } catch (_) {
+        /* guard */
+      }
     });
   });
-
 });

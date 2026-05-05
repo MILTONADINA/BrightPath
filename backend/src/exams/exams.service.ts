@@ -17,29 +17,126 @@ export class ExamsService {
   ) {}
 
   // ---- SESSIONS ----
-  createSession(data: Prisma.exam_sessionsUncheckedCreateInput, userId: string) { return this.sessions.createSession(data, userId); }
-  findAllSessions(tenantId: string, academicYearId?: string) { return this.sessions.findAllSessions(tenantId, academicYearId); }
-  findOneSession(id: string, tenantId: string) { return this.sessions.findOneSession(id, tenantId); }
-  updateSession(id: string, tenantId: string, data: Prisma.exam_sessionsUncheckedUpdateInput) { return this.sessions.updateSession(id, tenantId, data); }
-  createTimetableEntry(data: Prisma.exam_timetable_entriesUncheckedCreateInput, tenantId: string) { return this.sessions.createTimetableEntry(data, tenantId); }
-  getTimetable(sessionId: string, tenantId: string) { return this.sessions.getTimetable(sessionId, tenantId); }
-  getStatistics(examSessionId: string, tenantId: string) { return this.sessions.getStatistics(examSessionId, tenantId); }
-  assignInvigilator(data: { exam_timetable_entry_id: string; staff_id: string; room: string; role?: string; notes?: string; tenant_id: string }) { return this.sessions.assignInvigilator(data); }
-  getInvigilatorAssignments(entryId: string, tenantId: string) { return this.sessions.getInvigilatorAssignments(entryId, tenantId); }
-  getStaffSchedule(staffId: string, examSessionId: string, tenantId: string) { return this.sessions.getStaffSchedule(staffId, examSessionId, tenantId); }
+  createSession(
+    data: Prisma.exam_sessionsUncheckedCreateInput,
+    userId: string,
+  ) {
+    return this.sessions.createSession(data, userId);
+  }
+  findAllSessions(tenantId: string, academicYearId?: string) {
+    return this.sessions.findAllSessions(tenantId, academicYearId);
+  }
+  findOneSession(id: string, tenantId: string) {
+    return this.sessions.findOneSession(id, tenantId);
+  }
+  updateSession(
+    id: string,
+    tenantId: string,
+    data: Prisma.exam_sessionsUncheckedUpdateInput,
+  ) {
+    return this.sessions.updateSession(id, tenantId, data);
+  }
+  createTimetableEntry(
+    data: Prisma.exam_timetable_entriesUncheckedCreateInput,
+    tenantId: string,
+  ) {
+    return this.sessions.createTimetableEntry(data, tenantId);
+  }
+  getTimetable(sessionId: string, tenantId: string) {
+    return this.sessions.getTimetable(sessionId, tenantId);
+  }
+  getStatistics(examSessionId: string, tenantId: string) {
+    return this.sessions.getStatistics(examSessionId, tenantId);
+  }
+  assignInvigilator(data: {
+    exam_timetable_entry_id: string;
+    staff_id: string;
+    room: string;
+    role?: string;
+    notes?: string;
+    tenant_id: string;
+  }) {
+    return this.sessions.assignInvigilator(data);
+  }
+  getInvigilatorAssignments(entryId: string, tenantId: string) {
+    return this.sessions.getInvigilatorAssignments(entryId, tenantId);
+  }
+  getStaffSchedule(staffId: string, examSessionId: string, tenantId: string) {
+    return this.sessions.getStaffSchedule(staffId, examSessionId, tenantId);
+  }
 
   // ---- SEATING ----
-  getSeating(entryId: string, tenantId: string) { return this.seating.getSeating(entryId, tenantId); }
-  generateSeating(input: { exam_timetable_entry_id: string; student_ids: string[]; rooms: Array<{ name: string; capacity: number; rows: number; columns: number }> }) { return this.seating.generateSeating(input); }
-  getStudentSeating(studentId: string, examSessionId: string, tenantId: string) { return this.seating.getStudentSeating(studentId, examSessionId, tenantId); }
+  getSeating(entryId: string, tenantId: string) {
+    return this.seating.getSeating(entryId, tenantId);
+  }
+  generateSeating(input: {
+    exam_timetable_entry_id: string;
+    student_ids: string[];
+    rooms: Array<{
+      name: string;
+      capacity: number;
+      rows: number;
+      columns: number;
+    }>;
+  }) {
+    return this.seating.generateSeating(input);
+  }
+  getStudentSeating(
+    studentId: string,
+    examSessionId: string,
+    tenantId: string,
+  ) {
+    return this.seating.getStudentSeating(studentId, examSessionId, tenantId);
+  }
 
   // ---- REPORTS ----
-  getTerms(tenantId: string) { return this.reports.getTerms(tenantId); }
-  getClasses(tenantId: string) { return this.reports.getClasses(tenantId); }
-  getSubjects(tenantId: string) { return this.reports.getSubjects(tenantId); }
-  getClassSections(tenantId: string) { return this.reports.getClassSections(tenantId); }
-  getGradeCompleteness(tenantId: string, termId: string) { return this.reports.getGradeCompleteness(tenantId, termId); }
-  getMissingGrades(tenantId: string, assessmentId: string, subjectId: string, classSectionId: string) { return this.reports.getMissingGrades(tenantId, assessmentId, subjectId, classSectionId); }
-  getExamReportStats(tenantId: string, termId: string, classId?: string, subjectId?: string) { return this.reports.getExamReportStats(tenantId, termId, classId, subjectId); }
-  generatePdfReport(tenantId: string, termId: string, classId?: string, courseId?: string) { return this.reports.generatePdfReport(tenantId, termId, classId, courseId); }
+  getTerms(tenantId: string) {
+    return this.reports.getTerms(tenantId);
+  }
+  getClasses(tenantId: string) {
+    return this.reports.getClasses(tenantId);
+  }
+  getSubjects(tenantId: string) {
+    return this.reports.getSubjects(tenantId);
+  }
+  getClassSections(tenantId: string) {
+    return this.reports.getClassSections(tenantId);
+  }
+  getGradeCompleteness(tenantId: string, termId: string) {
+    return this.reports.getGradeCompleteness(tenantId, termId);
+  }
+  getMissingGrades(
+    tenantId: string,
+    assessmentId: string,
+    subjectId: string,
+    classSectionId: string,
+  ) {
+    return this.reports.getMissingGrades(
+      tenantId,
+      assessmentId,
+      subjectId,
+      classSectionId,
+    );
+  }
+  getExamReportStats(
+    tenantId: string,
+    termId: string,
+    classId?: string,
+    subjectId?: string,
+  ) {
+    return this.reports.getExamReportStats(
+      tenantId,
+      termId,
+      classId,
+      subjectId,
+    );
+  }
+  generatePdfReport(
+    tenantId: string,
+    termId: string,
+    classId?: string,
+    courseId?: string,
+  ) {
+    return this.reports.generatePdfReport(tenantId, termId, classId, courseId);
+  }
 }

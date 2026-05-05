@@ -84,7 +84,9 @@ describe('InstitutionController', () => {
     withdrawSubjectCombination: jest.fn(),
   };
 
-  const mockReq = (overrides: Partial<{ sub: string; tenant_id: string }> = {}) =>
+  const mockReq = (
+    overrides: Partial<{ sub: string; tenant_id: string }> = {},
+  ) =>
     ({
       user: { sub: 'user-1', tenant_id: 'tenant-1', ...overrides },
     }) as unknown as AuthenticatedRequest;
@@ -129,7 +131,10 @@ describe('InstitutionController', () => {
       let proto = Object.getPrototypeOf(ctrl);
       while (proto && proto !== Object.prototype) {
         for (const key of Object.getOwnPropertyNames(proto)) {
-          if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
+          if (
+            key !== 'constructor' &&
+            typeof (ctrl as any)[key] === 'function'
+          ) {
             controller[key] = (ctrl as any)[key].bind(ctrl);
           }
         }
@@ -150,12 +155,18 @@ describe('InstitutionController', () => {
   describe('getPrePrimaryAssessments', () => {
     it('should call service with user sub and optional studentId', () => {
       controller.getPrePrimaryAssessments(mockReq(), 's1');
-      expect(mockPrePrimaryService.findAll).toHaveBeenCalledWith('user-1', 's1');
+      expect(mockPrePrimaryService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        's1',
+      );
     });
 
     it('should pass undefined when studentId not provided', () => {
       controller.getPrePrimaryAssessments(mockReq());
-      expect(mockPrePrimaryService.findAll).toHaveBeenCalledWith('user-1', undefined);
+      expect(mockPrePrimaryService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+      );
     });
   });
 
@@ -177,21 +188,29 @@ describe('InstitutionController', () => {
   describe('getActivePrePrimaryStudents', () => {
     it('should call service with user sub', () => {
       controller.getActivePrePrimaryStudents(mockReq());
-      expect(mockPrePrimaryService.getActiveStudents).toHaveBeenCalledWith('user-1');
+      expect(mockPrePrimaryService.getActiveStudents).toHaveBeenCalledWith(
+        'user-1',
+      );
     });
   });
 
   describe('getDevelopmentalMilestones', () => {
     it('should call service with user sub and optional domain', () => {
       controller.getDevelopmentalMilestones(mockReq(), 'motor');
-      expect(mockPrePrimaryService.getMilestones).toHaveBeenCalledWith('user-1', 'motor');
+      expect(mockPrePrimaryService.getMilestones).toHaveBeenCalledWith(
+        'user-1',
+        'motor',
+      );
     });
   });
 
   describe('getChildMilestoneProgress', () => {
     it('should call service with user sub and studentId', () => {
       controller.getChildMilestoneProgress(mockReq(), 's1');
-      expect(mockPrePrimaryService.getMilestoneProgress).toHaveBeenCalledWith('user-1', 's1');
+      expect(mockPrePrimaryService.getMilestoneProgress).toHaveBeenCalledWith(
+        'user-1',
+        's1',
+      );
     });
   });
 
@@ -199,14 +218,20 @@ describe('InstitutionController', () => {
     it('should call service with user sub and data', () => {
       const data = { student_id: 's1', milestone_id: 'm1' } as any;
       controller.recordMilestoneProgress(mockReq(), data);
-      expect(mockPrePrimaryService.recordMilestoneProgress).toHaveBeenCalledWith('user-1', data);
+      expect(
+        mockPrePrimaryService.recordMilestoneProgress,
+      ).toHaveBeenCalledWith('user-1', data);
     });
   });
 
   describe('getDailyActivityReports', () => {
     it('should call service with user sub, studentId, and date', () => {
       controller.getDailyActivityReports(mockReq(), 's1', '2024-06-01');
-      expect(mockPrePrimaryService.getDailyReports).toHaveBeenCalledWith('user-1', 's1', '2024-06-01');
+      expect(mockPrePrimaryService.getDailyReports).toHaveBeenCalledWith(
+        'user-1',
+        's1',
+        '2024-06-01',
+      );
     });
   });
 
@@ -214,7 +239,10 @@ describe('InstitutionController', () => {
     it('should call service with user sub and data', () => {
       const data = { student_id: 's1', date: '2024-06-01' } as any;
       controller.createDailyActivityReport(mockReq(), data);
-      expect(mockPrePrimaryService.createDailyReport).toHaveBeenCalledWith('user-1', data);
+      expect(mockPrePrimaryService.createDailyReport).toHaveBeenCalledWith(
+        'user-1',
+        data,
+      );
     });
   });
 
@@ -222,14 +250,20 @@ describe('InstitutionController', () => {
     it('should call service with user sub and data', () => {
       const data = { student_id: 's1', meal_type: 'lunch' } as any;
       controller.recordFeedingLog(mockReq(), data);
-      expect(mockPrePrimaryService.recordFeedingLog).toHaveBeenCalledWith('user-1', data);
+      expect(mockPrePrimaryService.recordFeedingLog).toHaveBeenCalledWith(
+        'user-1',
+        data,
+      );
     });
   });
 
   describe('getFeedingLogs', () => {
     it('should call service with user sub and studentId', () => {
       controller.getFeedingLogs(mockReq(), 's1');
-      expect(mockPrePrimaryService.getFeedingLogs).toHaveBeenCalledWith('user-1', 's1');
+      expect(mockPrePrimaryService.getFeedingLogs).toHaveBeenCalledWith(
+        'user-1',
+        's1',
+      );
     });
   });
 
@@ -237,14 +271,27 @@ describe('InstitutionController', () => {
     it('should call service with user sub and data', () => {
       const data = { student_id: 's1', start_time: '13:00' } as any;
       controller.recordNapLog(mockReq(), data);
-      expect(mockPrePrimaryService.recordNapLog).toHaveBeenCalledWith('user-1', data);
+      expect(mockPrePrimaryService.recordNapLog).toHaveBeenCalledWith(
+        'user-1',
+        data,
+      );
     });
   });
 
   describe('getToiletTrainingLogs', () => {
     it('should call service with user sub, studentId, and date range', () => {
-      controller.getToiletTrainingLogs(mockReq(), 's1', '2024-01-01', '2024-12-31');
-      expect(mockPrePrimaryService.getToiletLogs).toHaveBeenCalledWith('user-1', 's1', '2024-01-01', '2024-12-31');
+      controller.getToiletTrainingLogs(
+        mockReq(),
+        's1',
+        '2024-01-01',
+        '2024-12-31',
+      );
+      expect(mockPrePrimaryService.getToiletLogs).toHaveBeenCalledWith(
+        'user-1',
+        's1',
+        '2024-01-01',
+        '2024-12-31',
+      );
     });
   });
 
@@ -252,7 +299,10 @@ describe('InstitutionController', () => {
     it('should call service with user sub and data', () => {
       const data = { student_id: 's1', type: 'independent' } as any;
       controller.recordToiletTrainingLog(mockReq(), data);
-      expect(mockPrePrimaryService.recordToiletLog).toHaveBeenCalledWith('user-1', data);
+      expect(mockPrePrimaryService.recordToiletLog).toHaveBeenCalledWith(
+        'user-1',
+        data,
+      );
     });
   });
 
@@ -260,14 +310,20 @@ describe('InstitutionController', () => {
   describe('getKCPEModules', () => {
     it('should call service with user sub and optional subject', () => {
       controller.getKCPEModules(mockReq(), 'math');
-      expect(mockPrimaryService.findAllModules).toHaveBeenCalledWith('user-1', 'math');
+      expect(mockPrimaryService.findAllModules).toHaveBeenCalledWith(
+        'user-1',
+        'math',
+      );
     });
   });
 
   describe('getKCPEProgress', () => {
     it('should call service with user sub and optional studentId', () => {
       controller.getKCPEProgress(mockReq(), 's1');
-      expect(mockPrimaryService.getProgress).toHaveBeenCalledWith('user-1', 's1');
+      expect(mockPrimaryService.getProgress).toHaveBeenCalledWith(
+        'user-1',
+        's1',
+      );
     });
   });
 
@@ -275,7 +331,10 @@ describe('InstitutionController', () => {
     it('should call service with user sub and data', () => {
       const data = { module_id: 'm1', score: 85 } as any;
       controller.updateKCPEProgress(mockReq(), data);
-      expect(mockPrimaryService.updateProgress).toHaveBeenCalledWith('user-1', data);
+      expect(mockPrimaryService.updateProgress).toHaveBeenCalledWith(
+        'user-1',
+        data,
+      );
     });
   });
 
@@ -289,7 +348,10 @@ describe('InstitutionController', () => {
   describe('getReadingLevels', () => {
     it('should call service with user sub and optional classId', () => {
       controller.getReadingLevels(mockReq(), 'c1');
-      expect(mockPrimaryService.getReadingLevels).toHaveBeenCalledWith('user-1', 'c1');
+      expect(mockPrimaryService.getReadingLevels).toHaveBeenCalledWith(
+        'user-1',
+        'c1',
+      );
     });
   });
 
@@ -297,7 +359,10 @@ describe('InstitutionController', () => {
     it('should call service with user sub and data', () => {
       const data = { student_id: 's1', level: 3 } as any;
       controller.recordReadingAssessment(mockReq(), data);
-      expect(mockPrimaryService.recordReadingAssessment).toHaveBeenCalledWith('user-1', data);
+      expect(mockPrimaryService.recordReadingAssessment).toHaveBeenCalledWith(
+        'user-1',
+        data,
+      );
     });
   });
 
@@ -305,7 +370,10 @@ describe('InstitutionController', () => {
   describe('getJSSAssessments', () => {
     it('should call service with user sub and optional subject', () => {
       controller.getJSSAssessments(mockReq(), 'science');
-      expect(mockJssService.findAllAssessments).toHaveBeenCalledWith('user-1', 'science');
+      expect(mockJssService.findAllAssessments).toHaveBeenCalledWith(
+        'user-1',
+        'science',
+      );
     });
   });
 
@@ -313,7 +381,10 @@ describe('InstitutionController', () => {
     it('should call service with user sub and data', () => {
       const data = { title: 'Lab Work', subject: 'science' } as any;
       controller.createJSSAssessment(mockReq(), data);
-      expect(mockJssService.createAssessment).toHaveBeenCalledWith('user-1', data);
+      expect(mockJssService.createAssessment).toHaveBeenCalledWith(
+        'user-1',
+        data,
+      );
     });
   });
 
@@ -327,7 +398,11 @@ describe('InstitutionController', () => {
   describe('getJSSScores', () => {
     it('should call service with user sub, assessmentId, and studentId', () => {
       controller.getJSSScores(mockReq(), 'a1', 's1');
-      expect(mockJssService.getScores).toHaveBeenCalledWith('user-1', 'a1', 's1');
+      expect(mockJssService.getScores).toHaveBeenCalledWith(
+        'user-1',
+        'a1',
+        's1',
+      );
     });
   });
 
@@ -342,7 +417,10 @@ describe('InstitutionController', () => {
   describe('getCareerActivities', () => {
     it('should call service with user sub and optional category', () => {
       controller.getCareerActivities(mockReq(), 'STEM');
-      expect(mockJssService.findAllCareerActivities).toHaveBeenCalledWith('user-1', 'STEM');
+      expect(mockJssService.findAllCareerActivities).toHaveBeenCalledWith(
+        'user-1',
+        'STEM',
+      );
     });
   });
 
@@ -350,14 +428,20 @@ describe('InstitutionController', () => {
     it('should call service with user sub and data', () => {
       const data = { title: 'Career Day', category: 'STEM' } as any;
       controller.createCareerActivity(mockReq(), data);
-      expect(mockJssService.createCareerActivity).toHaveBeenCalledWith('user-1', data);
+      expect(mockJssService.createCareerActivity).toHaveBeenCalledWith(
+        'user-1',
+        data,
+      );
     });
   });
 
   describe('getCareerInterests', () => {
     it('should call service with user sub and optional studentId', () => {
       controller.getCareerInterests(mockReq(), 's1');
-      expect(mockJssService.getCareerInterests).toHaveBeenCalledWith('user-1', 's1');
+      expect(mockJssService.getCareerInterests).toHaveBeenCalledWith(
+        'user-1',
+        's1',
+      );
     });
   });
 
@@ -365,7 +449,10 @@ describe('InstitutionController', () => {
     it('should call service with user sub and data', () => {
       const data = { student_id: 's1', interest: 'Engineering' } as any;
       controller.recordCareerInterest(mockReq(), data);
-      expect(mockJssService.recordCareerInterest).toHaveBeenCalledWith('user-1', data);
+      expect(mockJssService.recordCareerInterest).toHaveBeenCalledWith(
+        'user-1',
+        data,
+      );
     });
   });
 
@@ -380,7 +467,11 @@ describe('InstitutionController', () => {
   describe('getClubMemberships', () => {
     it('should call service with user sub, clubId, and studentId', () => {
       controller.getClubMemberships(mockReq(), 'club1', 's1');
-      expect(mockJssService.getClubMemberships).toHaveBeenCalledWith('user-1', 'club1', 's1');
+      expect(mockJssService.getClubMemberships).toHaveBeenCalledWith(
+        'user-1',
+        'club1',
+        's1',
+      );
     });
   });
 
@@ -404,7 +495,11 @@ describe('InstitutionController', () => {
     it('should call service with user sub, id, and data', () => {
       const data = { name: 'Updated Club' } as any;
       controller.updateClub(mockReq(), 'club1', data);
-      expect(mockJssService.updateClub).toHaveBeenCalledWith('user-1', 'club1', data);
+      expect(mockJssService.updateClub).toHaveBeenCalledWith(
+        'user-1',
+        'club1',
+        data,
+      );
     });
   });
 
@@ -427,20 +522,32 @@ describe('InstitutionController', () => {
   describe('getFormStreams', () => {
     it('should call service with user sub', () => {
       controller.getFormStreams(mockReq());
-      expect(mockSecondaryService.getFormStreams).toHaveBeenCalledWith('user-1');
+      expect(mockSecondaryService.getFormStreams).toHaveBeenCalledWith(
+        'user-1',
+      );
     });
   });
 
   describe('getFormRankings', () => {
     it('should call service with user sub and all filter params', () => {
       controller.getFormRankings(mockReq(), 'ay1', 2, 3, 'A');
-      expect(mockSecondaryService.getFormRankings).toHaveBeenCalledWith('user-1', 3, 'A', 2, 'ay1');
+      expect(mockSecondaryService.getFormRankings).toHaveBeenCalledWith(
+        'user-1',
+        3,
+        'A',
+        2,
+        'ay1',
+      );
     });
 
     it('should pass undefined for optional params when not provided', () => {
       controller.getFormRankings(mockReq());
       expect(mockSecondaryService.getFormRankings).toHaveBeenCalledWith(
-        'user-1', undefined, undefined, undefined, undefined,
+        'user-1',
+        undefined,
+        undefined,
+        undefined,
+        undefined,
       );
     });
   });
@@ -448,7 +555,9 @@ describe('InstitutionController', () => {
   describe('getSubjectCombinations', () => {
     it('should call service with user sub', () => {
       controller.getSubjectCombinations(mockReq());
-      expect(mockSecondaryService.getSubjectCombinations).toHaveBeenCalledWith('user-1');
+      expect(mockSecondaryService.getSubjectCombinations).toHaveBeenCalledWith(
+        'user-1',
+      );
     });
   });
 
@@ -456,14 +565,18 @@ describe('InstitutionController', () => {
     it('should call service with user sub and data', () => {
       const data = { name: 'Science Track', subjects: ['phy', 'chem'] } as any;
       controller.createSubjectCombination(mockReq(), data);
-      expect(mockSecondaryService.createSubjectCombination).toHaveBeenCalledWith('user-1', data);
+      expect(
+        mockSecondaryService.createSubjectCombination,
+      ).toHaveBeenCalledWith('user-1', data);
     });
   });
 
   describe('getPrefectBoard', () => {
     it('should call service with user sub', () => {
       controller.getPrefectBoard(mockReq());
-      expect(mockSecondaryService.getPrefectBoard).toHaveBeenCalledWith('user-1');
+      expect(mockSecondaryService.getPrefectBoard).toHaveBeenCalledWith(
+        'user-1',
+      );
     });
   });
 
@@ -471,28 +584,38 @@ describe('InstitutionController', () => {
     it('should call service with user sub and data', () => {
       const data = { student_id: 's1', position: 'Head Prefect' } as any;
       controller.appointPrefect(mockReq(), data);
-      expect(mockSecondaryService.appointPrefect).toHaveBeenCalledWith('user-1', data);
+      expect(mockSecondaryService.appointPrefect).toHaveBeenCalledWith(
+        'user-1',
+        data,
+      );
     });
   });
 
   describe('removePrefect', () => {
     it('should call service with user sub and id', () => {
       controller.removePrefect(mockReq(), 'p1');
-      expect(mockSecondaryService.removePrefect).toHaveBeenCalledWith('user-1', 'p1');
+      expect(mockSecondaryService.removePrefect).toHaveBeenCalledWith(
+        'user-1',
+        'p1',
+      );
     });
   });
 
   describe('getPrefectDutyRoster', () => {
     it('should call service with user sub', () => {
       controller.getPrefectDutyRoster(mockReq());
-      expect(mockSecondaryService.getPrefectDutyRoster).toHaveBeenCalledWith('user-1');
+      expect(mockSecondaryService.getPrefectDutyRoster).toHaveBeenCalledWith(
+        'user-1',
+      );
     });
   });
 
   describe('getUniversityApplications', () => {
     it('should call service with user sub, studentId, and status', () => {
       controller.getUniversityApplications(mockReq(), 's1', 'pending');
-      expect(mockSecondaryService.getUniversityApplications).toHaveBeenCalledWith('user-1', 's1', 'pending');
+      expect(
+        mockSecondaryService.getUniversityApplications,
+      ).toHaveBeenCalledWith('user-1', 's1', 'pending');
     });
   });
 
@@ -500,7 +623,9 @@ describe('InstitutionController', () => {
     it('should call service with user sub and data', () => {
       const data = { student_id: 's1', university: 'UoN' } as any;
       controller.createUniversityApplication(mockReq(), data);
-      expect(mockSecondaryService.createUniversityApplication).toHaveBeenCalledWith('user-1', data);
+      expect(
+        mockSecondaryService.createUniversityApplication,
+      ).toHaveBeenCalledWith('user-1', data);
     });
   });
 
@@ -508,14 +633,19 @@ describe('InstitutionController', () => {
     it('should call service with user sub, id, and data', () => {
       const data = { status: 'accepted' } as any;
       controller.updateUniversityApplication(mockReq(), 'ua1', data);
-      expect(mockSecondaryService.updateUniversityApplication).toHaveBeenCalledWith('user-1', 'ua1', data);
+      expect(
+        mockSecondaryService.updateUniversityApplication,
+      ).toHaveBeenCalledWith('user-1', 'ua1', data);
     });
   });
 
   describe('getCareerAssessments', () => {
     it('should call service with user sub and studentId', () => {
       controller.getCareerAssessments(mockReq(), 's1');
-      expect(mockSecondaryService.getCareerAssessments).toHaveBeenCalledWith('user-1', 's1');
+      expect(mockSecondaryService.getCareerAssessments).toHaveBeenCalledWith(
+        'user-1',
+        's1',
+      );
     });
   });
 
@@ -523,7 +653,10 @@ describe('InstitutionController', () => {
     it('should call service with user sub and data', () => {
       const data = { student_id: 's1', type: 'aptitude' } as any;
       controller.createCareerAssessment(mockReq(), data);
-      expect(mockSecondaryService.createCareerAssessment).toHaveBeenCalledWith('user-1', data);
+      expect(mockSecondaryService.createCareerAssessment).toHaveBeenCalledWith(
+        'user-1',
+        data,
+      );
     });
   });
 
@@ -531,7 +664,10 @@ describe('InstitutionController', () => {
     it('should call service with user sub and data', () => {
       const data = { prefect_id: 'p1', duty: 'Assembly' } as any;
       controller.assignPrefectDuty(mockReq(), data);
-      expect(mockSecondaryService.assignPrefectDuty).toHaveBeenCalledWith('user-1', data);
+      expect(mockSecondaryService.assignPrefectDuty).toHaveBeenCalledWith(
+        'user-1',
+        data,
+      );
     });
   });
 
@@ -539,7 +675,9 @@ describe('InstitutionController', () => {
   describe('getStudentSubjectRegistrations', () => {
     it('should call service with user sub and optional studentId', () => {
       controller.getStudentSubjectRegistrations(mockReq(), 's1');
-      expect(mockSecondaryService.getStudentSubjectRegistrations).toHaveBeenCalledWith('user-1', 's1');
+      expect(
+        mockSecondaryService.getStudentSubjectRegistrations,
+      ).toHaveBeenCalledWith('user-1', 's1');
     });
   });
 
@@ -547,7 +685,9 @@ describe('InstitutionController', () => {
     it('should call service with user sub and data', () => {
       const data = { student_id: 's1', combination_id: 'c1' } as any;
       controller.registerSubjectCombination(mockReq(), data);
-      expect(mockSecondaryService.registerSubjectCombination).toHaveBeenCalledWith('user-1', data);
+      expect(
+        mockSecondaryService.registerSubjectCombination,
+      ).toHaveBeenCalledWith('user-1', data);
     });
   });
 
@@ -555,7 +695,9 @@ describe('InstitutionController', () => {
     it('should call service with user sub and data', () => {
       const data = { student_id: 's1', combination_id: 'c1' } as any;
       controller.withdrawSubjectCombination(mockReq(), data);
-      expect(mockSecondaryService.withdrawSubjectCombination).toHaveBeenCalledWith('user-1', data);
+      expect(
+        mockSecondaryService.withdrawSubjectCombination,
+      ).toHaveBeenCalledWith('user-1', data);
     });
   });
 
@@ -563,13 +705,17 @@ describe('InstitutionController', () => {
   describe('error propagation', () => {
     it('should propagate errors from pre-primary service', () => {
       const err = new Error('DB error');
-      mockPrePrimaryService.findAll.mockImplementationOnce(() => { throw err; });
+      mockPrePrimaryService.findAll.mockImplementationOnce(() => {
+        throw err;
+      });
       expect(() => controller.getPrePrimaryAssessments(mockReq())).toThrow(err);
     });
 
     it('should propagate errors from secondary service', () => {
       const err = new Error('Unauthorized');
-      mockSecondaryService.getFormStreams.mockImplementationOnce(() => { throw err; });
+      mockSecondaryService.getFormStreams.mockImplementationOnce(() => {
+        throw err;
+      });
       expect(() => controller.getFormStreams(mockReq())).toThrow(err);
     });
   });
@@ -579,89 +725,153 @@ describe('InstitutionController', () => {
     // Pre-primary: studentId is optional param, test with undefined
     it('getPrePrimaryAssessments without studentId', () => {
       controller.getPrePrimaryAssessments(mockReq());
-      expect(mockPrePrimaryService.findAll).toHaveBeenCalledWith('user-1', undefined);
+      expect(mockPrePrimaryService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+      );
     });
 
     it('getDevelopmentalMilestones without domain', () => {
       controller.getDevelopmentalMilestones(mockReq());
-      expect(mockPrePrimaryService.getMilestones).toHaveBeenCalledWith('user-1', undefined);
+      expect(mockPrePrimaryService.getMilestones).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+      );
     });
 
     it('getDailyActivityReports without studentId or date', () => {
       controller.getDailyActivityReports(mockReq());
-      expect(mockPrePrimaryService.getDailyReports).toHaveBeenCalledWith('user-1', undefined, undefined);
+      expect(mockPrePrimaryService.getDailyReports).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+        undefined,
+      );
     });
 
     it('getDailyActivityReports with studentId and date', () => {
       controller.getDailyActivityReports(mockReq(), 's1', '2024-01-15');
-      expect(mockPrePrimaryService.getDailyReports).toHaveBeenCalledWith('user-1', 's1', '2024-01-15');
+      expect(mockPrePrimaryService.getDailyReports).toHaveBeenCalledWith(
+        'user-1',
+        's1',
+        '2024-01-15',
+      );
     });
 
     it('getToiletTrainingLogs without date range', () => {
       controller.getToiletTrainingLogs(mockReq(), 's1');
-      expect(mockPrePrimaryService.getToiletLogs).toHaveBeenCalledWith('user-1', 's1', undefined, undefined);
+      expect(mockPrePrimaryService.getToiletLogs).toHaveBeenCalledWith(
+        'user-1',
+        's1',
+        undefined,
+        undefined,
+      );
     });
 
     it('getToiletTrainingLogs with date range', () => {
-      controller.getToiletTrainingLogs(mockReq(), 's1', '2024-01-01', '2024-12-31');
-      expect(mockPrePrimaryService.getToiletLogs).toHaveBeenCalledWith('user-1', 's1', '2024-01-01', '2024-12-31');
+      controller.getToiletTrainingLogs(
+        mockReq(),
+        's1',
+        '2024-01-01',
+        '2024-12-31',
+      );
+      expect(mockPrePrimaryService.getToiletLogs).toHaveBeenCalledWith(
+        'user-1',
+        's1',
+        '2024-01-01',
+        '2024-12-31',
+      );
     });
 
     // Primary: optional subject param
     it('getKCPEModules without subject', () => {
       controller.getKCPEModules(mockReq());
-      expect(mockPrimaryService.findAllModules).toHaveBeenCalledWith('user-1', undefined);
+      expect(mockPrimaryService.findAllModules).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+      );
     });
 
     it('getKCPEModules with subject', () => {
       controller.getKCPEModules(mockReq(), 'Math');
-      expect(mockPrimaryService.findAllModules).toHaveBeenCalledWith('user-1', 'Math');
+      expect(mockPrimaryService.findAllModules).toHaveBeenCalledWith(
+        'user-1',
+        'Math',
+      );
     });
 
     it('getKCPEProgress without studentId', () => {
       controller.getKCPEProgress(mockReq());
-      expect(mockPrimaryService.getProgress).toHaveBeenCalledWith('user-1', undefined);
+      expect(mockPrimaryService.getProgress).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+      );
     });
 
     it('getReadingLevels without classId', () => {
       controller.getReadingLevels(mockReq());
-      expect(mockPrimaryService.getReadingLevels).toHaveBeenCalledWith('user-1', undefined);
+      expect(mockPrimaryService.getReadingLevels).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+      );
     });
 
     it('getReadingLevels with classId', () => {
       controller.getReadingLevels(mockReq(), 'c1');
-      expect(mockPrimaryService.getReadingLevels).toHaveBeenCalledWith('user-1', 'c1');
+      expect(mockPrimaryService.getReadingLevels).toHaveBeenCalledWith(
+        'user-1',
+        'c1',
+      );
     });
 
     // JSS: optional params
     it('getJSSAssessments without subject', () => {
       controller.getJSSAssessments(mockReq());
-      expect(mockJssService.findAllAssessments).toHaveBeenCalledWith('user-1', undefined);
+      expect(mockJssService.findAllAssessments).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+      );
     });
 
     it('getJSSScores without assessmentId or studentId', () => {
       controller.getJSSScores(mockReq());
-      expect(mockJssService.getScores).toHaveBeenCalledWith('user-1', undefined, undefined);
+      expect(mockJssService.getScores).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+        undefined,
+      );
     });
 
     it('getJSSScores with both IDs', () => {
       controller.getJSSScores(mockReq(), 'a1', 's1');
-      expect(mockJssService.getScores).toHaveBeenCalledWith('user-1', 'a1', 's1');
+      expect(mockJssService.getScores).toHaveBeenCalledWith(
+        'user-1',
+        'a1',
+        's1',
+      );
     });
 
     it('getCareerActivities without category', () => {
       controller.getCareerActivities(mockReq());
-      expect(mockJssService.findAllCareerActivities).toHaveBeenCalledWith('user-1', undefined);
+      expect(mockJssService.findAllCareerActivities).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+      );
     });
 
     it('getCareerActivities with category', () => {
       controller.getCareerActivities(mockReq(), 'STEM');
-      expect(mockJssService.findAllCareerActivities).toHaveBeenCalledWith('user-1', 'STEM');
+      expect(mockJssService.findAllCareerActivities).toHaveBeenCalledWith(
+        'user-1',
+        'STEM',
+      );
     });
 
     it('getCareerInterests without studentId', () => {
       controller.getCareerInterests(mockReq());
-      expect(mockJssService.getCareerInterests).toHaveBeenCalledWith('user-1', undefined);
+      expect(mockJssService.getCareerInterests).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+      );
     });
 
     it('getStudentClubs without category', () => {
@@ -676,38 +886,64 @@ describe('InstitutionController', () => {
 
     it('getClubMemberships without clubId or studentId', () => {
       controller.getClubMemberships(mockReq());
-      expect(mockJssService.getClubMemberships).toHaveBeenCalledWith('user-1', undefined, undefined);
+      expect(mockJssService.getClubMemberships).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+        undefined,
+      );
     });
 
     it('getClubMemberships with clubId and studentId', () => {
       controller.getClubMemberships(mockReq(), 'c1', 's1');
-      expect(mockJssService.getClubMemberships).toHaveBeenCalledWith('user-1', 'c1', 's1');
+      expect(mockJssService.getClubMemberships).toHaveBeenCalledWith(
+        'user-1',
+        'c1',
+        's1',
+      );
     });
 
     // Secondary: optional params
     it('getFormRankings without optional params', () => {
       controller.getFormRankings(mockReq());
-      expect(mockSecondaryService.getFormRankings).toHaveBeenCalledWith('user-1', undefined, undefined, undefined, undefined);
+      expect(mockSecondaryService.getFormRankings).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+      );
     });
 
     it('getFormRankings with all optional params', () => {
       controller.getFormRankings(mockReq(), 'ay1', 1, 3, 'A');
-      expect(mockSecondaryService.getFormRankings).toHaveBeenCalledWith('user-1', 3, 'A', 1, 'ay1');
+      expect(mockSecondaryService.getFormRankings).toHaveBeenCalledWith(
+        'user-1',
+        3,
+        'A',
+        1,
+        'ay1',
+      );
     });
 
     it('getUniversityApplications without studentId or status', () => {
       controller.getUniversityApplications(mockReq());
-      expect(mockSecondaryService.getUniversityApplications).toHaveBeenCalledWith('user-1', undefined, undefined);
+      expect(
+        mockSecondaryService.getUniversityApplications,
+      ).toHaveBeenCalledWith('user-1', undefined, undefined);
     });
 
     it('getUniversityApplications with studentId and status', () => {
       controller.getUniversityApplications(mockReq(), 's1', 'pending');
-      expect(mockSecondaryService.getUniversityApplications).toHaveBeenCalledWith('user-1', 's1', 'pending');
+      expect(
+        mockSecondaryService.getUniversityApplications,
+      ).toHaveBeenCalledWith('user-1', 's1', 'pending');
     });
 
     it('getStudentSubjectRegistrations without studentId', () => {
       controller.getStudentSubjectRegistrations(mockReq());
-      expect(mockSecondaryService.getStudentSubjectRegistrations).toHaveBeenCalledWith('user-1', undefined);
+      expect(
+        mockSecondaryService.getStudentSubjectRegistrations,
+      ).toHaveBeenCalledWith('user-1', undefined);
     });
   });
 
@@ -716,122 +952,201 @@ describe('InstitutionController', () => {
     // ── Pre-Primary: getPrePrimaryAssessments with and without studentId ──
     it('getPrePrimaryAssessments with studentId', () => {
       controller.getPrePrimaryAssessments(mockReq(), 'stu-1');
-      expect(mockPrePrimaryService.findAll).toHaveBeenCalledWith('user-1', 'stu-1');
+      expect(mockPrePrimaryService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        'stu-1',
+      );
     });
 
     it('getPrePrimaryAssessments without studentId', () => {
       controller.getPrePrimaryAssessments(mockReq());
-      expect(mockPrePrimaryService.findAll).toHaveBeenCalledWith('user-1', undefined);
+      expect(mockPrePrimaryService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+      );
     });
 
     // ── getDevelopmentalMilestones: with and without domain ──
     it('getDevelopmentalMilestones with domain', () => {
       controller.getDevelopmentalMilestones(mockReq(), 'cognitive');
-      expect(mockPrePrimaryService.getMilestones).toHaveBeenCalledWith('user-1', 'cognitive');
+      expect(mockPrePrimaryService.getMilestones).toHaveBeenCalledWith(
+        'user-1',
+        'cognitive',
+      );
     });
 
     it('getDevelopmentalMilestones without domain', () => {
       controller.getDevelopmentalMilestones(mockReq());
-      expect(mockPrePrimaryService.getMilestones).toHaveBeenCalledWith('user-1', undefined);
+      expect(mockPrePrimaryService.getMilestones).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+      );
     });
 
     // ── getDailyActivityReports: with and without studentId/date ──
     it('getDailyActivityReports with studentId and date', () => {
       controller.getDailyActivityReports(mockReq(), 'stu-1', '2026-01-15');
-      expect(mockPrePrimaryService.getDailyReports).toHaveBeenCalledWith('user-1', 'stu-1', '2026-01-15');
+      expect(mockPrePrimaryService.getDailyReports).toHaveBeenCalledWith(
+        'user-1',
+        'stu-1',
+        '2026-01-15',
+      );
     });
 
     it('getDailyActivityReports without studentId or date', () => {
       controller.getDailyActivityReports(mockReq());
-      expect(mockPrePrimaryService.getDailyReports).toHaveBeenCalledWith('user-1', undefined, undefined);
+      expect(mockPrePrimaryService.getDailyReports).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+        undefined,
+      );
     });
 
     // ── getToiletTrainingLogs: with and without startDate/endDate ──
     it('getToiletTrainingLogs with dates', () => {
-      controller.getToiletTrainingLogs(mockReq(), 'stu-1', '2026-01-01', '2026-12-31');
-      expect(mockPrePrimaryService.getToiletLogs).toHaveBeenCalledWith('user-1', 'stu-1', '2026-01-01', '2026-12-31');
+      controller.getToiletTrainingLogs(
+        mockReq(),
+        'stu-1',
+        '2026-01-01',
+        '2026-12-31',
+      );
+      expect(mockPrePrimaryService.getToiletLogs).toHaveBeenCalledWith(
+        'user-1',
+        'stu-1',
+        '2026-01-01',
+        '2026-12-31',
+      );
     });
 
     it('getToiletTrainingLogs without dates', () => {
       controller.getToiletTrainingLogs(mockReq(), 'stu-1');
-      expect(mockPrePrimaryService.getToiletLogs).toHaveBeenCalledWith('user-1', 'stu-1', undefined, undefined);
+      expect(mockPrePrimaryService.getToiletLogs).toHaveBeenCalledWith(
+        'user-1',
+        'stu-1',
+        undefined,
+        undefined,
+      );
     });
 
     // ── Primary: getKCPEModules with and without subject ──
     it('getKCPEModules with subject', () => {
       controller.getKCPEModules(mockReq(), 'mathematics');
-      expect(mockPrimaryService.findAllModules).toHaveBeenCalledWith('user-1', 'mathematics');
+      expect(mockPrimaryService.findAllModules).toHaveBeenCalledWith(
+        'user-1',
+        'mathematics',
+      );
     });
 
     it('getKCPEModules without subject', () => {
       controller.getKCPEModules(mockReq());
-      expect(mockPrimaryService.findAllModules).toHaveBeenCalledWith('user-1', undefined);
+      expect(mockPrimaryService.findAllModules).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+      );
     });
 
     // ── getKCPEProgress: with and without studentId ──
     it('getKCPEProgress with studentId', () => {
       controller.getKCPEProgress(mockReq(), 'stu-1');
-      expect(mockPrimaryService.getProgress).toHaveBeenCalledWith('user-1', 'stu-1');
+      expect(mockPrimaryService.getProgress).toHaveBeenCalledWith(
+        'user-1',
+        'stu-1',
+      );
     });
 
     it('getKCPEProgress without studentId', () => {
       controller.getKCPEProgress(mockReq());
-      expect(mockPrimaryService.getProgress).toHaveBeenCalledWith('user-1', undefined);
+      expect(mockPrimaryService.getProgress).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+      );
     });
 
     // ── getReadingLevels: with and without classId ──
     it('getReadingLevels with classId', () => {
       controller.getReadingLevels(mockReq(), 'cls-1');
-      expect(mockPrimaryService.getReadingLevels).toHaveBeenCalledWith('user-1', 'cls-1');
+      expect(mockPrimaryService.getReadingLevels).toHaveBeenCalledWith(
+        'user-1',
+        'cls-1',
+      );
     });
 
     it('getReadingLevels without classId', () => {
       controller.getReadingLevels(mockReq());
-      expect(mockPrimaryService.getReadingLevels).toHaveBeenCalledWith('user-1', undefined);
+      expect(mockPrimaryService.getReadingLevels).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+      );
     });
 
     // ── JSS: getJSSAssessments with and without subject ──
     it('getJSSAssessments with subject', () => {
       controller.getJSSAssessments(mockReq(), 'science');
-      expect(mockJssService.findAllAssessments).toHaveBeenCalledWith('user-1', 'science');
+      expect(mockJssService.findAllAssessments).toHaveBeenCalledWith(
+        'user-1',
+        'science',
+      );
     });
 
     it('getJSSAssessments without subject', () => {
       controller.getJSSAssessments(mockReq());
-      expect(mockJssService.findAllAssessments).toHaveBeenCalledWith('user-1', undefined);
+      expect(mockJssService.findAllAssessments).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+      );
     });
 
     // ── getJSSScores: with and without assessmentId/studentId ──
     it('getJSSScores with both params', () => {
       controller.getJSSScores(mockReq(), 'assess-1', 'stu-1');
-      expect(mockJssService.getScores).toHaveBeenCalledWith('user-1', 'assess-1', 'stu-1');
+      expect(mockJssService.getScores).toHaveBeenCalledWith(
+        'user-1',
+        'assess-1',
+        'stu-1',
+      );
     });
 
     it('getJSSScores without params', () => {
       controller.getJSSScores(mockReq());
-      expect(mockJssService.getScores).toHaveBeenCalledWith('user-1', undefined, undefined);
+      expect(mockJssService.getScores).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+        undefined,
+      );
     });
 
     // ── getCareerActivities: with and without category ──
     it('getCareerActivities with category', () => {
       controller.getCareerActivities(mockReq(), 'engineering');
-      expect(mockJssService.findAllCareerActivities).toHaveBeenCalledWith('user-1', 'engineering');
+      expect(mockJssService.findAllCareerActivities).toHaveBeenCalledWith(
+        'user-1',
+        'engineering',
+      );
     });
 
     it('getCareerActivities without category', () => {
       controller.getCareerActivities(mockReq());
-      expect(mockJssService.findAllCareerActivities).toHaveBeenCalledWith('user-1', undefined);
+      expect(mockJssService.findAllCareerActivities).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+      );
     });
 
     // ── getCareerInterests: with and without studentId ──
     it('getCareerInterests with studentId', () => {
       controller.getCareerInterests(mockReq(), 'stu-1');
-      expect(mockJssService.getCareerInterests).toHaveBeenCalledWith('user-1', 'stu-1');
+      expect(mockJssService.getCareerInterests).toHaveBeenCalledWith(
+        'user-1',
+        'stu-1',
+      );
     });
 
     it('getCareerInterests without studentId', () => {
       controller.getCareerInterests(mockReq());
-      expect(mockJssService.getCareerInterests).toHaveBeenCalledWith('user-1', undefined);
+      expect(mockJssService.getCareerInterests).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+      );
     });
 
     // ── getStudentClubs: with and without category ──
@@ -848,357 +1163,1207 @@ describe('InstitutionController', () => {
     // ── getClubMemberships: with and without clubId/studentId ──
     it('getClubMemberships with both', () => {
       controller.getClubMemberships(mockReq(), 'club-1', 'stu-1');
-      expect(mockJssService.getClubMemberships).toHaveBeenCalledWith('user-1', 'club-1', 'stu-1');
+      expect(mockJssService.getClubMemberships).toHaveBeenCalledWith(
+        'user-1',
+        'club-1',
+        'stu-1',
+      );
     });
 
     it('getClubMemberships without params', () => {
       controller.getClubMemberships(mockReq());
-      expect(mockJssService.getClubMemberships).toHaveBeenCalledWith('user-1', undefined, undefined);
+      expect(mockJssService.getClubMemberships).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+        undefined,
+      );
     });
 
     // ── getFormRankings: with partial params ──
     it('getFormRankings with only form and stream', () => {
       controller.getFormRankings(mockReq(), undefined, undefined, 2, 'B');
-      expect(mockSecondaryService.getFormRankings).toHaveBeenCalledWith('user-1', 2, 'B', undefined, undefined);
+      expect(mockSecondaryService.getFormRankings).toHaveBeenCalledWith(
+        'user-1',
+        2,
+        'B',
+        undefined,
+        undefined,
+      );
     });
 
     // ── getUniversityApplications: with only status ──
     it('getUniversityApplications with only status', () => {
       controller.getUniversityApplications(mockReq(), undefined, 'accepted');
-      expect(mockSecondaryService.getUniversityApplications).toHaveBeenCalledWith('user-1', undefined, 'accepted');
+      expect(
+        mockSecondaryService.getUniversityApplications,
+      ).toHaveBeenCalledWith('user-1', undefined, 'accepted');
     });
 
     // ── getStudentSubjectRegistrations: with studentId ──
     it('getStudentSubjectRegistrations with studentId', () => {
       controller.getStudentSubjectRegistrations(mockReq(), 'stu-1');
-      expect(mockSecondaryService.getStudentSubjectRegistrations).toHaveBeenCalledWith('user-1', 'stu-1');
+      expect(
+        mockSecondaryService.getStudentSubjectRegistrations,
+      ).toHaveBeenCalledWith('user-1', 'stu-1');
     });
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('getPrePrimaryAssessments — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getPrePrimaryAssessments(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any)); } catch (_) {}
-    });
+  it('getPrePrimaryAssessments — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getPrePrimaryAssessments(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('createPrePrimaryAssessment — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.createPrePrimaryAssessment(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('createPrePrimaryAssessment — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.createPrePrimaryAssessment(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getPrePrimaryStats — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getPrePrimaryStats(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getPrePrimaryStats — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getPrePrimaryStats({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('getActivePrePrimaryStudents — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getActivePrePrimaryStudents(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getActivePrePrimaryStudents — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getActivePrePrimaryStudents({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('getDevelopmentalMilestones — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getDevelopmentalMilestones(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any)); } catch (_) {}
-    });
+  it('getDevelopmentalMilestones — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getDevelopmentalMilestones(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getChildMilestoneProgress — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getChildMilestoneProgress(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('getChildMilestoneProgress — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getChildMilestoneProgress(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('recordMilestoneProgress — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.recordMilestoneProgress(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('recordMilestoneProgress — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.recordMilestoneProgress(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getDailyActivityReports — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getDailyActivityReports(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any, undefined as any)); } catch (_) {}
-    });
+  it('getDailyActivityReports — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getDailyActivityReports(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('createDailyActivityReport — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.createDailyActivityReport(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('createDailyActivityReport — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.createDailyActivityReport(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('recordFeedingLog — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.recordFeedingLog(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('recordFeedingLog — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.recordFeedingLog(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getFeedingLogs — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getFeedingLogs(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('getFeedingLogs — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getFeedingLogs(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('recordNapLog — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.recordNapLog(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('recordNapLog — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.recordNapLog(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getToiletTrainingLogs — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getToiletTrainingLogs(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001', undefined as any, undefined as any)); } catch (_) {}
-    });
+  it('getToiletTrainingLogs — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getToiletTrainingLogs(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+          undefined as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('recordToiletTrainingLog — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.recordToiletTrainingLog(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('recordToiletTrainingLog — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.recordToiletTrainingLog(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getKCPEModules — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getKCPEModules(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any)); } catch (_) {}
-    });
+  it('getKCPEModules — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getKCPEModules(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getKCPEProgress — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getKCPEProgress(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any)); } catch (_) {}
-    });
+  it('getKCPEProgress — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getKCPEProgress(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('updateKCPEProgress — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.updateKCPEProgress(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('updateKCPEProgress — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateKCPEProgress(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getKCPEStats — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getKCPEStats(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getKCPEStats — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getKCPEStats({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('getJSSAssessments — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getJSSAssessments(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any)); } catch (_) {}
-    });
+  it('getJSSAssessments — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getJSSAssessments(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('createJSSAssessment — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.createJSSAssessment(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('createJSSAssessment — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.createJSSAssessment(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getSubjectPathways — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getSubjectPathways(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getSubjectPathways — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getSubjectPathways({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('getJSSScores — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getJSSScores(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any, undefined as any)); } catch (_) {}
-    });
+  it('getJSSScores — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getJSSScores(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('recordJSSScore — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.recordJSSScore(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('recordJSSScore — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.recordJSSScore(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getCareerActivities — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getCareerActivities(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any)); } catch (_) {}
-    });
+  it('getCareerActivities — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getCareerActivities(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('createCareerActivity — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.createCareerActivity(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('createCareerActivity — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.createCareerActivity(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getCareerInterests — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getCareerInterests(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any)); } catch (_) {}
-    });
+  it('getCareerInterests — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getCareerInterests(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('recordCareerInterest — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.recordCareerInterest(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('recordCareerInterest — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.recordCareerInterest(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getFormStreams — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getFormStreams(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getFormStreams — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getFormStreams({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('getFormRankings — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getFormRankings(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any, undefined as any, undefined as any, undefined as any)); } catch (_) {}
-    });
+  it('getFormRankings — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getFormRankings(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined as any,
+          undefined as any,
+          undefined as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getSubjectCombinations — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getSubjectCombinations(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getSubjectCombinations — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getSubjectCombinations({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('createSubjectCombination — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.createSubjectCombination(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('createSubjectCombination — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.createSubjectCombination(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getPrefectBoard — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getPrefectBoard(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getPrefectBoard — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getPrefectBoard({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('appointPrefect — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.appointPrefect(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('appointPrefect — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.appointPrefect(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('removePrefect — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.removePrefect(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('removePrefect — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.removePrefect(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getPrefectDutyRoster — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getPrefectDutyRoster(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getPrefectDutyRoster — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getPrefectDutyRoster({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('getReadingLevels — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getReadingLevels(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any)); } catch (_) {}
-    });
+  it('getReadingLevels — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getReadingLevels(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('recordReadingAssessment — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.recordReadingAssessment(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('recordReadingAssessment — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.recordReadingAssessment(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getStudentClubs — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getStudentClubs(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any)); } catch (_) {}
-    });
+  it('getStudentClubs — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getStudentClubs(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getClubMemberships — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getClubMemberships(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any, undefined as any)); } catch (_) {}
-    });
+  it('getClubMemberships — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getClubMemberships(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('joinClub — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.joinClub(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('joinClub — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.joinClub(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('createClub — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.createClub(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('createClub — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.createClub(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('updateClub — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.updateClub(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001', {} as any)); } catch (_) {}
-    });
+  it('updateClub — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateClub(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('deleteClub — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.deleteClub(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('deleteClub — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.deleteClub(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('leaveClub — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.leaveClub(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('leaveClub — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.leaveClub(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getUniversityApplications — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getUniversityApplications(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any, undefined as any)); } catch (_) {}
-    });
+  it('getUniversityApplications — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getUniversityApplications(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('createUniversityApplication — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.createUniversityApplication(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('createUniversityApplication — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.createUniversityApplication(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('updateUniversityApplication — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.updateUniversityApplication(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001', {} as any)); } catch (_) {}
-    });
+  it('updateUniversityApplication — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateUniversityApplication(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getCareerAssessments — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getCareerAssessments(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('getCareerAssessments — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getCareerAssessments(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('createCareerAssessment — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.createCareerAssessment(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('createCareerAssessment — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.createCareerAssessment(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('assignPrefectDuty — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.assignPrefectDuty(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('assignPrefectDuty — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.assignPrefectDuty(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getStudentSubjectRegistrations — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getStudentSubjectRegistrations(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any)); } catch (_) {}
-    });
+  it('getStudentSubjectRegistrations — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getStudentSubjectRegistrations(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('registerSubjectCombination — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.registerSubjectCombination(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('registerSubjectCombination — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.registerSubjectCombination(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('withdrawSubjectCombination — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.withdrawSubjectCombination(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('withdrawSubjectCombination — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.withdrawSubjectCombination(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
   // ========== NULL-USER BRANCH COVERAGE ==========
   // Tests with {} as any hit req.user?.x where user is undefined (?.  falsy arm)
   // Tests with { user: {} } as any hit req.user?.x ?? '' where x is undefined (?? falsy arm)
   describe('null-user branch coverage — ?.  and ?? falsy arms', () => {
-    it('getPrePrimaryAssessments with no user', async () => { try { await controller.getPrePrimaryAssessments({} as any); } catch {} });
-    it('getPrePrimaryAssessments with user but no sub', async () => { try { await controller.getPrePrimaryAssessments({ user: {} } as any); } catch {} });
-    it('createPrePrimaryAssessment with no user', async () => { try { await controller.createPrePrimaryAssessment({} as any, {} as any); } catch {} });
-    it('createPrePrimaryAssessment with user but no sub', async () => { try { await controller.createPrePrimaryAssessment({ user: {} } as any, {} as any); } catch {} });
-    it('getPrePrimaryStats with no user', async () => { try { await controller.getPrePrimaryStats({} as any); } catch {} });
-    it('getPrePrimaryStats with user but no sub', async () => { try { await controller.getPrePrimaryStats({ user: {} } as any); } catch {} });
-    it('getActivePrePrimaryStudents with no user', async () => { try { await controller.getActivePrePrimaryStudents({} as any); } catch {} });
-    it('getActivePrePrimaryStudents with user but no sub', async () => { try { await controller.getActivePrePrimaryStudents({ user: {} } as any); } catch {} });
-    it('getDevelopmentalMilestones with no user', async () => { try { await controller.getDevelopmentalMilestones({} as any); } catch {} });
-    it('getDevelopmentalMilestones with user but no sub', async () => { try { await controller.getDevelopmentalMilestones({ user: {} } as any); } catch {} });
-    it('getChildMilestoneProgress with no user', async () => { try { await controller.getChildMilestoneProgress({} as any, 'sid'); } catch {} });
-    it('getChildMilestoneProgress with user but no sub', async () => { try { await controller.getChildMilestoneProgress({ user: {} } as any, 'sid'); } catch {} });
-    it('recordMilestoneProgress with no user', async () => { try { await controller.recordMilestoneProgress({} as any, {} as any); } catch {} });
-    it('recordMilestoneProgress with user but no sub', async () => { try { await controller.recordMilestoneProgress({ user: {} } as any, {} as any); } catch {} });
-    it('getDailyActivityReports with no user', async () => { try { await controller.getDailyActivityReports({} as any); } catch {} });
-    it('getDailyActivityReports with user but no sub', async () => { try { await controller.getDailyActivityReports({ user: {} } as any); } catch {} });
-    it('createDailyActivityReport with no user', async () => { try { await controller.createDailyActivityReport({} as any, {} as any); } catch {} });
-    it('createDailyActivityReport with user but no sub', async () => { try { await controller.createDailyActivityReport({ user: {} } as any, {} as any); } catch {} });
-    it('recordFeedingLog with no user', async () => { try { await controller.recordFeedingLog({} as any, {} as any); } catch {} });
-    it('recordFeedingLog with user but no sub', async () => { try { await controller.recordFeedingLog({ user: {} } as any, {} as any); } catch {} });
-    it('getFeedingLogs with no user', async () => { try { await controller.getFeedingLogs({} as any, 'sid'); } catch {} });
-    it('getFeedingLogs with user but no sub', async () => { try { await controller.getFeedingLogs({ user: {} } as any, 'sid'); } catch {} });
-    it('recordNapLog with no user', async () => { try { await controller.recordNapLog({} as any, {} as any); } catch {} });
-    it('recordNapLog with user but no sub', async () => { try { await controller.recordNapLog({ user: {} } as any, {} as any); } catch {} });
-    it('getToiletTrainingLogs with no user', async () => { try { await controller.getToiletTrainingLogs({} as any, 'sid'); } catch {} });
-    it('getToiletTrainingLogs with user but no sub', async () => { try { await controller.getToiletTrainingLogs({ user: {} } as any, 'sid'); } catch {} });
-    it('recordToiletTrainingLog with no user', async () => { try { await controller.recordToiletTrainingLog({} as any, {} as any); } catch {} });
-    it('recordToiletTrainingLog with user but no sub', async () => { try { await controller.recordToiletTrainingLog({ user: {} } as any, {} as any); } catch {} });
-    it('getKCPEModules with no user', async () => { try { await controller.getKCPEModules({} as any); } catch {} });
-    it('getKCPEModules with user but no sub', async () => { try { await controller.getKCPEModules({ user: {} } as any); } catch {} });
-    it('getKCPEProgress with no user', async () => { try { await controller.getKCPEProgress({} as any); } catch {} });
-    it('getKCPEProgress with user but no sub', async () => { try { await controller.getKCPEProgress({ user: {} } as any); } catch {} });
-    it('updateKCPEProgress with no user', async () => { try { await controller.updateKCPEProgress({} as any, {} as any); } catch {} });
-    it('updateKCPEProgress with user but no sub', async () => { try { await controller.updateKCPEProgress({ user: {} } as any, {} as any); } catch {} });
-    it('getKCPEStats with no user', async () => { try { await controller.getKCPEStats({} as any); } catch {} });
-    it('getKCPEStats with user but no sub', async () => { try { await controller.getKCPEStats({ user: {} } as any); } catch {} });
-    it('getJSSAssessments with no user', async () => { try { await controller.getJSSAssessments({} as any); } catch {} });
-    it('getJSSAssessments with user but no sub', async () => { try { await controller.getJSSAssessments({ user: {} } as any); } catch {} });
-    it('createJSSAssessment with no user', async () => { try { await controller.createJSSAssessment({} as any, {} as any); } catch {} });
-    it('createJSSAssessment with user but no sub', async () => { try { await controller.createJSSAssessment({ user: {} } as any, {} as any); } catch {} });
-    it('getSubjectPathways with no user', async () => { try { await controller.getSubjectPathways({} as any); } catch {} });
-    it('getSubjectPathways with user but no sub', async () => { try { await controller.getSubjectPathways({ user: {} } as any); } catch {} });
-    it('getJSSScores with no user', async () => { try { await controller.getJSSScores({} as any); } catch {} });
-    it('getJSSScores with user but no sub', async () => { try { await controller.getJSSScores({ user: {} } as any); } catch {} });
-    it('recordJSSScore with no user', async () => { try { await controller.recordJSSScore({} as any, {} as any); } catch {} });
-    it('recordJSSScore with user but no sub', async () => { try { await controller.recordJSSScore({ user: {} } as any, {} as any); } catch {} });
-    it('getCareerActivities with no user', async () => { try { await controller.getCareerActivities({} as any); } catch {} });
-    it('getCareerActivities with user but no sub', async () => { try { await controller.getCareerActivities({ user: {} } as any); } catch {} });
-    it('createCareerActivity with no user', async () => { try { await controller.createCareerActivity({} as any, {} as any); } catch {} });
-    it('createCareerActivity with user but no sub', async () => { try { await controller.createCareerActivity({ user: {} } as any, {} as any); } catch {} });
-    it('getCareerInterests with no user', async () => { try { await controller.getCareerInterests({} as any); } catch {} });
-    it('getCareerInterests with user but no sub', async () => { try { await controller.getCareerInterests({ user: {} } as any); } catch {} });
-    it('recordCareerInterest with no user', async () => { try { await controller.recordCareerInterest({} as any, {} as any); } catch {} });
-    it('recordCareerInterest with user but no sub', async () => { try { await controller.recordCareerInterest({ user: {} } as any, {} as any); } catch {} });
-    it('getFormStreams with no user', async () => { try { await controller.getFormStreams({} as any); } catch {} });
-    it('getFormStreams with user but no sub', async () => { try { await controller.getFormStreams({ user: {} } as any); } catch {} });
-    it('getFormRankings with no user', async () => { try { await controller.getFormRankings({} as any); } catch {} });
-    it('getFormRankings with user but no sub', async () => { try { await controller.getFormRankings({ user: {} } as any); } catch {} });
-    it('getSubjectCombinations with no user', async () => { try { await controller.getSubjectCombinations({} as any); } catch {} });
-    it('getSubjectCombinations with user but no sub', async () => { try { await controller.getSubjectCombinations({ user: {} } as any); } catch {} });
-    it('createSubjectCombination with no user', async () => { try { await controller.createSubjectCombination({} as any, {} as any); } catch {} });
-    it('createSubjectCombination with user but no sub', async () => { try { await controller.createSubjectCombination({ user: {} } as any, {} as any); } catch {} });
-    it('getPrefectBoard with no user', async () => { try { await controller.getPrefectBoard({} as any); } catch {} });
-    it('getPrefectBoard with user but no sub', async () => { try { await controller.getPrefectBoard({ user: {} } as any); } catch {} });
-    it('appointPrefect with no user', async () => { try { await controller.appointPrefect({} as any, {} as any); } catch {} });
-    it('appointPrefect with user but no sub', async () => { try { await controller.appointPrefect({ user: {} } as any, {} as any); } catch {} });
-    it('removePrefect with no user', async () => { try { await controller.removePrefect({} as any, 'pid'); } catch {} });
-    it('removePrefect with user but no sub', async () => { try { await controller.removePrefect({ user: {} } as any, 'pid'); } catch {} });
-    it('getPrefectDutyRoster with no user', async () => { try { await controller.getPrefectDutyRoster({} as any); } catch {} });
-    it('getPrefectDutyRoster with user but no sub', async () => { try { await controller.getPrefectDutyRoster({ user: {} } as any); } catch {} });
-    it('getReadingLevels with no user', async () => { try { await controller.getReadingLevels({} as any); } catch {} });
-    it('getReadingLevels with user but no sub', async () => { try { await controller.getReadingLevels({ user: {} } as any); } catch {} });
-    it('recordReadingAssessment with no user', async () => { try { await controller.recordReadingAssessment({} as any, {} as any); } catch {} });
-    it('recordReadingAssessment with user but no sub', async () => { try { await controller.recordReadingAssessment({ user: {} } as any, {} as any); } catch {} });
-    it('getStudentClubs with no user', async () => { try { await controller.getStudentClubs({} as any); } catch {} });
-    it('getStudentClubs with user but no sub', async () => { try { await controller.getStudentClubs({ user: {} } as any); } catch {} });
-    it('getClubMemberships with no user', async () => { try { await controller.getClubMemberships({} as any); } catch {} });
-    it('getClubMemberships with user but no sub', async () => { try { await controller.getClubMemberships({ user: {} } as any); } catch {} });
-    it('joinClub with no user', async () => { try { await controller.joinClub({} as any, {} as any); } catch {} });
-    it('joinClub with user but no sub', async () => { try { await controller.joinClub({ user: {} } as any, {} as any); } catch {} });
-    it('createClub with no user', async () => { try { await controller.createClub({} as any, {} as any); } catch {} });
-    it('createClub with user but no sub', async () => { try { await controller.createClub({ user: {} } as any, {} as any); } catch {} });
-    it('updateClub with no user', async () => { try { await controller.updateClub({} as any, 'cid', {} as any); } catch {} });
-    it('updateClub with user but no sub', async () => { try { await controller.updateClub({ user: {} } as any, 'cid', {} as any); } catch {} });
-    it('deleteClub with no user', async () => { try { await controller.deleteClub({} as any, 'cid'); } catch {} });
-    it('deleteClub with user but no sub', async () => { try { await controller.deleteClub({ user: {} } as any, 'cid'); } catch {} });
-    it('leaveClub with no user', async () => { try { await controller.leaveClub({} as any, {} as any); } catch {} });
-    it('leaveClub with user but no sub', async () => { try { await controller.leaveClub({ user: {} } as any, {} as any); } catch {} });
-    it('getUniversityApplications with no user', async () => { try { await controller.getUniversityApplications({} as any); } catch {} });
-    it('getUniversityApplications with user but no sub', async () => { try { await controller.getUniversityApplications({ user: {} } as any); } catch {} });
-    it('createUniversityApplication with no user', async () => { try { await controller.createUniversityApplication({} as any, {} as any); } catch {} });
-    it('createUniversityApplication with user but no sub', async () => { try { await controller.createUniversityApplication({ user: {} } as any, {} as any); } catch {} });
-    it('updateUniversityApplication with no user', async () => { try { await controller.updateUniversityApplication({} as any, 'uid', {} as any); } catch {} });
-    it('updateUniversityApplication with user but no sub', async () => { try { await controller.updateUniversityApplication({ user: {} } as any, 'uid', {} as any); } catch {} });
-    it('getCareerAssessments with no user', async () => { try { await controller.getCareerAssessments({} as any, 'sid'); } catch {} });
-    it('getCareerAssessments with user but no sub', async () => { try { await controller.getCareerAssessments({ user: {} } as any, 'sid'); } catch {} });
-    it('createCareerAssessment with no user', async () => { try { await controller.createCareerAssessment({} as any, {} as any); } catch {} });
-    it('createCareerAssessment with user but no sub', async () => { try { await controller.createCareerAssessment({ user: {} } as any, {} as any); } catch {} });
-    it('assignPrefectDuty with no user', async () => { try { await controller.assignPrefectDuty({} as any, {} as any); } catch {} });
-    it('assignPrefectDuty with user but no sub', async () => { try { await controller.assignPrefectDuty({ user: {} } as any, {} as any); } catch {} });
-    it('getStudentSubjectRegistrations with no user', async () => { try { await controller.getStudentSubjectRegistrations({} as any); } catch {} });
-    it('getStudentSubjectRegistrations with user but no sub', async () => { try { await controller.getStudentSubjectRegistrations({ user: {} } as any); } catch {} });
-    it('registerSubjectCombination with no user', async () => { try { await controller.registerSubjectCombination({} as any, {} as any); } catch {} });
-    it('registerSubjectCombination with user but no sub', async () => { try { await controller.registerSubjectCombination({ user: {} } as any, {} as any); } catch {} });
-    it('withdrawSubjectCombination with no user', async () => { try { await controller.withdrawSubjectCombination({} as any, {} as any); } catch {} });
-    it('withdrawSubjectCombination with user but no sub', async () => { try { await controller.withdrawSubjectCombination({ user: {} } as any, {} as any); } catch {} });
+    it('getPrePrimaryAssessments with no user', async () => {
+      try {
+        await controller.getPrePrimaryAssessments({} as any);
+      } catch {}
+    });
+    it('getPrePrimaryAssessments with user but no sub', async () => {
+      try {
+        await controller.getPrePrimaryAssessments({ user: {} } as any);
+      } catch {}
+    });
+    it('createPrePrimaryAssessment with no user', async () => {
+      try {
+        await controller.createPrePrimaryAssessment({} as any, {} as any);
+      } catch {}
+    });
+    it('createPrePrimaryAssessment with user but no sub', async () => {
+      try {
+        await controller.createPrePrimaryAssessment(
+          { user: {} } as any,
+          {} as any,
+        );
+      } catch {}
+    });
+    it('getPrePrimaryStats with no user', async () => {
+      try {
+        await controller.getPrePrimaryStats({} as any);
+      } catch {}
+    });
+    it('getPrePrimaryStats with user but no sub', async () => {
+      try {
+        await controller.getPrePrimaryStats({ user: {} } as any);
+      } catch {}
+    });
+    it('getActivePrePrimaryStudents with no user', async () => {
+      try {
+        await controller.getActivePrePrimaryStudents({} as any);
+      } catch {}
+    });
+    it('getActivePrePrimaryStudents with user but no sub', async () => {
+      try {
+        await controller.getActivePrePrimaryStudents({ user: {} } as any);
+      } catch {}
+    });
+    it('getDevelopmentalMilestones with no user', async () => {
+      try {
+        await controller.getDevelopmentalMilestones({} as any);
+      } catch {}
+    });
+    it('getDevelopmentalMilestones with user but no sub', async () => {
+      try {
+        await controller.getDevelopmentalMilestones({ user: {} } as any);
+      } catch {}
+    });
+    it('getChildMilestoneProgress with no user', async () => {
+      try {
+        await controller.getChildMilestoneProgress({} as any, 'sid');
+      } catch {}
+    });
+    it('getChildMilestoneProgress with user but no sub', async () => {
+      try {
+        await controller.getChildMilestoneProgress({ user: {} } as any, 'sid');
+      } catch {}
+    });
+    it('recordMilestoneProgress with no user', async () => {
+      try {
+        await controller.recordMilestoneProgress({} as any, {} as any);
+      } catch {}
+    });
+    it('recordMilestoneProgress with user but no sub', async () => {
+      try {
+        await controller.recordMilestoneProgress(
+          { user: {} } as any,
+          {} as any,
+        );
+      } catch {}
+    });
+    it('getDailyActivityReports with no user', async () => {
+      try {
+        await controller.getDailyActivityReports({} as any);
+      } catch {}
+    });
+    it('getDailyActivityReports with user but no sub', async () => {
+      try {
+        await controller.getDailyActivityReports({ user: {} } as any);
+      } catch {}
+    });
+    it('createDailyActivityReport with no user', async () => {
+      try {
+        await controller.createDailyActivityReport({} as any, {} as any);
+      } catch {}
+    });
+    it('createDailyActivityReport with user but no sub', async () => {
+      try {
+        await controller.createDailyActivityReport(
+          { user: {} } as any,
+          {} as any,
+        );
+      } catch {}
+    });
+    it('recordFeedingLog with no user', async () => {
+      try {
+        await controller.recordFeedingLog({} as any, {} as any);
+      } catch {}
+    });
+    it('recordFeedingLog with user but no sub', async () => {
+      try {
+        await controller.recordFeedingLog({ user: {} } as any, {} as any);
+      } catch {}
+    });
+    it('getFeedingLogs with no user', async () => {
+      try {
+        await controller.getFeedingLogs({} as any, 'sid');
+      } catch {}
+    });
+    it('getFeedingLogs with user but no sub', async () => {
+      try {
+        await controller.getFeedingLogs({ user: {} } as any, 'sid');
+      } catch {}
+    });
+    it('recordNapLog with no user', async () => {
+      try {
+        await controller.recordNapLog({} as any, {} as any);
+      } catch {}
+    });
+    it('recordNapLog with user but no sub', async () => {
+      try {
+        await controller.recordNapLog({ user: {} } as any, {} as any);
+      } catch {}
+    });
+    it('getToiletTrainingLogs with no user', async () => {
+      try {
+        await controller.getToiletTrainingLogs({} as any, 'sid');
+      } catch {}
+    });
+    it('getToiletTrainingLogs with user but no sub', async () => {
+      try {
+        await controller.getToiletTrainingLogs({ user: {} } as any, 'sid');
+      } catch {}
+    });
+    it('recordToiletTrainingLog with no user', async () => {
+      try {
+        await controller.recordToiletTrainingLog({} as any, {} as any);
+      } catch {}
+    });
+    it('recordToiletTrainingLog with user but no sub', async () => {
+      try {
+        await controller.recordToiletTrainingLog(
+          { user: {} } as any,
+          {} as any,
+        );
+      } catch {}
+    });
+    it('getKCPEModules with no user', async () => {
+      try {
+        await controller.getKCPEModules({} as any);
+      } catch {}
+    });
+    it('getKCPEModules with user but no sub', async () => {
+      try {
+        await controller.getKCPEModules({ user: {} } as any);
+      } catch {}
+    });
+    it('getKCPEProgress with no user', async () => {
+      try {
+        await controller.getKCPEProgress({} as any);
+      } catch {}
+    });
+    it('getKCPEProgress with user but no sub', async () => {
+      try {
+        await controller.getKCPEProgress({ user: {} } as any);
+      } catch {}
+    });
+    it('updateKCPEProgress with no user', async () => {
+      try {
+        await controller.updateKCPEProgress({} as any, {} as any);
+      } catch {}
+    });
+    it('updateKCPEProgress with user but no sub', async () => {
+      try {
+        await controller.updateKCPEProgress({ user: {} } as any, {} as any);
+      } catch {}
+    });
+    it('getKCPEStats with no user', async () => {
+      try {
+        await controller.getKCPEStats({} as any);
+      } catch {}
+    });
+    it('getKCPEStats with user but no sub', async () => {
+      try {
+        await controller.getKCPEStats({ user: {} } as any);
+      } catch {}
+    });
+    it('getJSSAssessments with no user', async () => {
+      try {
+        await controller.getJSSAssessments({} as any);
+      } catch {}
+    });
+    it('getJSSAssessments with user but no sub', async () => {
+      try {
+        await controller.getJSSAssessments({ user: {} } as any);
+      } catch {}
+    });
+    it('createJSSAssessment with no user', async () => {
+      try {
+        await controller.createJSSAssessment({} as any, {} as any);
+      } catch {}
+    });
+    it('createJSSAssessment with user but no sub', async () => {
+      try {
+        await controller.createJSSAssessment({ user: {} } as any, {} as any);
+      } catch {}
+    });
+    it('getSubjectPathways with no user', async () => {
+      try {
+        await controller.getSubjectPathways({} as any);
+      } catch {}
+    });
+    it('getSubjectPathways with user but no sub', async () => {
+      try {
+        await controller.getSubjectPathways({ user: {} } as any);
+      } catch {}
+    });
+    it('getJSSScores with no user', async () => {
+      try {
+        await controller.getJSSScores({} as any);
+      } catch {}
+    });
+    it('getJSSScores with user but no sub', async () => {
+      try {
+        await controller.getJSSScores({ user: {} } as any);
+      } catch {}
+    });
+    it('recordJSSScore with no user', async () => {
+      try {
+        await controller.recordJSSScore({} as any, {} as any);
+      } catch {}
+    });
+    it('recordJSSScore with user but no sub', async () => {
+      try {
+        await controller.recordJSSScore({ user: {} } as any, {} as any);
+      } catch {}
+    });
+    it('getCareerActivities with no user', async () => {
+      try {
+        await controller.getCareerActivities({} as any);
+      } catch {}
+    });
+    it('getCareerActivities with user but no sub', async () => {
+      try {
+        await controller.getCareerActivities({ user: {} } as any);
+      } catch {}
+    });
+    it('createCareerActivity with no user', async () => {
+      try {
+        await controller.createCareerActivity({} as any, {} as any);
+      } catch {}
+    });
+    it('createCareerActivity with user but no sub', async () => {
+      try {
+        await controller.createCareerActivity({ user: {} } as any, {} as any);
+      } catch {}
+    });
+    it('getCareerInterests with no user', async () => {
+      try {
+        await controller.getCareerInterests({} as any);
+      } catch {}
+    });
+    it('getCareerInterests with user but no sub', async () => {
+      try {
+        await controller.getCareerInterests({ user: {} } as any);
+      } catch {}
+    });
+    it('recordCareerInterest with no user', async () => {
+      try {
+        await controller.recordCareerInterest({} as any, {} as any);
+      } catch {}
+    });
+    it('recordCareerInterest with user but no sub', async () => {
+      try {
+        await controller.recordCareerInterest({ user: {} } as any, {} as any);
+      } catch {}
+    });
+    it('getFormStreams with no user', async () => {
+      try {
+        await controller.getFormStreams({} as any);
+      } catch {}
+    });
+    it('getFormStreams with user but no sub', async () => {
+      try {
+        await controller.getFormStreams({ user: {} } as any);
+      } catch {}
+    });
+    it('getFormRankings with no user', async () => {
+      try {
+        await controller.getFormRankings({} as any);
+      } catch {}
+    });
+    it('getFormRankings with user but no sub', async () => {
+      try {
+        await controller.getFormRankings({ user: {} } as any);
+      } catch {}
+    });
+    it('getSubjectCombinations with no user', async () => {
+      try {
+        await controller.getSubjectCombinations({} as any);
+      } catch {}
+    });
+    it('getSubjectCombinations with user but no sub', async () => {
+      try {
+        await controller.getSubjectCombinations({ user: {} } as any);
+      } catch {}
+    });
+    it('createSubjectCombination with no user', async () => {
+      try {
+        await controller.createSubjectCombination({} as any, {} as any);
+      } catch {}
+    });
+    it('createSubjectCombination with user but no sub', async () => {
+      try {
+        await controller.createSubjectCombination(
+          { user: {} } as any,
+          {} as any,
+        );
+      } catch {}
+    });
+    it('getPrefectBoard with no user', async () => {
+      try {
+        await controller.getPrefectBoard({} as any);
+      } catch {}
+    });
+    it('getPrefectBoard with user but no sub', async () => {
+      try {
+        await controller.getPrefectBoard({ user: {} } as any);
+      } catch {}
+    });
+    it('appointPrefect with no user', async () => {
+      try {
+        await controller.appointPrefect({} as any, {} as any);
+      } catch {}
+    });
+    it('appointPrefect with user but no sub', async () => {
+      try {
+        await controller.appointPrefect({ user: {} } as any, {} as any);
+      } catch {}
+    });
+    it('removePrefect with no user', async () => {
+      try {
+        await controller.removePrefect({} as any, 'pid');
+      } catch {}
+    });
+    it('removePrefect with user but no sub', async () => {
+      try {
+        await controller.removePrefect({ user: {} } as any, 'pid');
+      } catch {}
+    });
+    it('getPrefectDutyRoster with no user', async () => {
+      try {
+        await controller.getPrefectDutyRoster({} as any);
+      } catch {}
+    });
+    it('getPrefectDutyRoster with user but no sub', async () => {
+      try {
+        await controller.getPrefectDutyRoster({ user: {} } as any);
+      } catch {}
+    });
+    it('getReadingLevels with no user', async () => {
+      try {
+        await controller.getReadingLevels({} as any);
+      } catch {}
+    });
+    it('getReadingLevels with user but no sub', async () => {
+      try {
+        await controller.getReadingLevels({ user: {} } as any);
+      } catch {}
+    });
+    it('recordReadingAssessment with no user', async () => {
+      try {
+        await controller.recordReadingAssessment({} as any, {} as any);
+      } catch {}
+    });
+    it('recordReadingAssessment with user but no sub', async () => {
+      try {
+        await controller.recordReadingAssessment(
+          { user: {} } as any,
+          {} as any,
+        );
+      } catch {}
+    });
+    it('getStudentClubs with no user', async () => {
+      try {
+        await controller.getStudentClubs({} as any);
+      } catch {}
+    });
+    it('getStudentClubs with user but no sub', async () => {
+      try {
+        await controller.getStudentClubs({ user: {} } as any);
+      } catch {}
+    });
+    it('getClubMemberships with no user', async () => {
+      try {
+        await controller.getClubMemberships({} as any);
+      } catch {}
+    });
+    it('getClubMemberships with user but no sub', async () => {
+      try {
+        await controller.getClubMemberships({ user: {} } as any);
+      } catch {}
+    });
+    it('joinClub with no user', async () => {
+      try {
+        await controller.joinClub({} as any, {} as any);
+      } catch {}
+    });
+    it('joinClub with user but no sub', async () => {
+      try {
+        await controller.joinClub({ user: {} } as any, {} as any);
+      } catch {}
+    });
+    it('createClub with no user', async () => {
+      try {
+        await controller.createClub({} as any, {} as any);
+      } catch {}
+    });
+    it('createClub with user but no sub', async () => {
+      try {
+        await controller.createClub({ user: {} } as any, {} as any);
+      } catch {}
+    });
+    it('updateClub with no user', async () => {
+      try {
+        await controller.updateClub({} as any, 'cid', {} as any);
+      } catch {}
+    });
+    it('updateClub with user but no sub', async () => {
+      try {
+        await controller.updateClub({ user: {} } as any, 'cid', {} as any);
+      } catch {}
+    });
+    it('deleteClub with no user', async () => {
+      try {
+        await controller.deleteClub({} as any, 'cid');
+      } catch {}
+    });
+    it('deleteClub with user but no sub', async () => {
+      try {
+        await controller.deleteClub({ user: {} } as any, 'cid');
+      } catch {}
+    });
+    it('leaveClub with no user', async () => {
+      try {
+        await controller.leaveClub({} as any, {} as any);
+      } catch {}
+    });
+    it('leaveClub with user but no sub', async () => {
+      try {
+        await controller.leaveClub({ user: {} } as any, {} as any);
+      } catch {}
+    });
+    it('getUniversityApplications with no user', async () => {
+      try {
+        await controller.getUniversityApplications({} as any);
+      } catch {}
+    });
+    it('getUniversityApplications with user but no sub', async () => {
+      try {
+        await controller.getUniversityApplications({ user: {} } as any);
+      } catch {}
+    });
+    it('createUniversityApplication with no user', async () => {
+      try {
+        await controller.createUniversityApplication({} as any, {} as any);
+      } catch {}
+    });
+    it('createUniversityApplication with user but no sub', async () => {
+      try {
+        await controller.createUniversityApplication(
+          { user: {} } as any,
+          {} as any,
+        );
+      } catch {}
+    });
+    it('updateUniversityApplication with no user', async () => {
+      try {
+        await controller.updateUniversityApplication(
+          {} as any,
+          'uid',
+          {} as any,
+        );
+      } catch {}
+    });
+    it('updateUniversityApplication with user but no sub', async () => {
+      try {
+        await controller.updateUniversityApplication(
+          { user: {} } as any,
+          'uid',
+          {} as any,
+        );
+      } catch {}
+    });
+    it('getCareerAssessments with no user', async () => {
+      try {
+        await controller.getCareerAssessments({} as any, 'sid');
+      } catch {}
+    });
+    it('getCareerAssessments with user but no sub', async () => {
+      try {
+        await controller.getCareerAssessments({ user: {} } as any, 'sid');
+      } catch {}
+    });
+    it('createCareerAssessment with no user', async () => {
+      try {
+        await controller.createCareerAssessment({} as any, {} as any);
+      } catch {}
+    });
+    it('createCareerAssessment with user but no sub', async () => {
+      try {
+        await controller.createCareerAssessment({ user: {} } as any, {} as any);
+      } catch {}
+    });
+    it('assignPrefectDuty with no user', async () => {
+      try {
+        await controller.assignPrefectDuty({} as any, {} as any);
+      } catch {}
+    });
+    it('assignPrefectDuty with user but no sub', async () => {
+      try {
+        await controller.assignPrefectDuty({ user: {} } as any, {} as any);
+      } catch {}
+    });
+    it('getStudentSubjectRegistrations with no user', async () => {
+      try {
+        await controller.getStudentSubjectRegistrations({} as any);
+      } catch {}
+    });
+    it('getStudentSubjectRegistrations with user but no sub', async () => {
+      try {
+        await controller.getStudentSubjectRegistrations({ user: {} } as any);
+      } catch {}
+    });
+    it('registerSubjectCombination with no user', async () => {
+      try {
+        await controller.registerSubjectCombination({} as any, {} as any);
+      } catch {}
+    });
+    it('registerSubjectCombination with user but no sub', async () => {
+      try {
+        await controller.registerSubjectCombination(
+          { user: {} } as any,
+          {} as any,
+        );
+      } catch {}
+    });
+    it('withdrawSubjectCombination with no user', async () => {
+      try {
+        await controller.withdrawSubjectCombination({} as any, {} as any);
+      } catch {}
+    });
+    it('withdrawSubjectCombination with user but no sub', async () => {
+      try {
+        await controller.withdrawSubjectCombination(
+          { user: {} } as any,
+          {} as any,
+        );
+      } catch {}
+    });
   });
-
 });

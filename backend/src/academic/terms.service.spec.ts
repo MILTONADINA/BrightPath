@@ -116,7 +116,10 @@ describe('TermsService', () => {
         end_date: new Date('2025-12-31'),
       });
       mockPrismaService.terms.findFirst.mockResolvedValue(null);
-      mockPrismaService.terms.create.mockResolvedValue({ id: 't-1', name: 'Term 1' });
+      mockPrismaService.terms.create.mockResolvedValue({
+        id: 't-1',
+        name: 'Term 1',
+      });
 
       const result = await service.create({
         academic_year_id: 'ay-1',
@@ -130,7 +133,11 @@ describe('TermsService', () => {
     });
 
     it('should create term when no dates provided (skips date validation)', async () => {
-      mockPrismaService.academic_years.findFirst.mockResolvedValue({ id: 'ay-1', start_date: new Date(), end_date: new Date() });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay-1',
+        start_date: new Date(),
+        end_date: new Date(),
+      });
       mockPrismaService.terms.create.mockResolvedValue({ id: 't-1' });
 
       const result = await service.create({
@@ -147,11 +154,15 @@ describe('TermsService', () => {
     it('should throw when user has no tenant', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(null);
 
-      await expect(service.findAll('user-1')).rejects.toThrow('User not found or not associated with a tenant');
+      await expect(service.findAll('user-1')).rejects.toThrow(
+        'User not found or not associated with a tenant',
+      );
     });
 
     it('should return terms for tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       mockPrismaService.terms.findMany.mockResolvedValue([{ id: 't-1' }]);
 
       const result = await service.findAll('user-1');
@@ -160,7 +171,9 @@ describe('TermsService', () => {
     });
 
     it('should filter by academicYearId when provided', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       mockPrismaService.terms.findMany.mockResolvedValue([]);
 
       await service.findAll('user-1', 'ay-1');
@@ -185,7 +198,9 @@ describe('TermsService', () => {
     it('should throw NotFoundException when not found', async () => {
       mockPrismaService.terms.findFirst.mockResolvedValue(null);
 
-      await expect(service.findOne('bad', 'tenant-1')).rejects.toThrow('Term not found');
+      await expect(service.findOne('bad', 'tenant-1')).rejects.toThrow(
+        'Term not found',
+      );
     });
   });
 
@@ -199,27 +214,48 @@ describe('TermsService', () => {
       });
 
       await expect(
-        service.update('t-1', 'tenant-1', { start_date: '2025-05-01', end_date: '2025-04-01' }),
+        service.update('t-1', 'tenant-1', {
+          start_date: '2025-05-01',
+          end_date: '2025-04-01',
+        }),
       ).rejects.toThrow('Term start date must be before end date');
     });
 
     it('should throw ConflictException when update causes overlap', async () => {
       mockPrismaService.terms.findFirst
-        .mockResolvedValueOnce({ id: 't-1', start_date: new Date('2025-01-01'), end_date: new Date('2025-04-01'), academic_year_id: 'ay-1' })
+        .mockResolvedValueOnce({
+          id: 't-1',
+          start_date: new Date('2025-01-01'),
+          end_date: new Date('2025-04-01'),
+          academic_year_id: 'ay-1',
+        })
         .mockResolvedValueOnce({ name: 'Overlapping Term' });
 
       await expect(
-        service.update('t-1', 'tenant-1', { start_date: '2025-03-01', end_date: '2025-06-01' }),
+        service.update('t-1', 'tenant-1', {
+          start_date: '2025-03-01',
+          end_date: '2025-06-01',
+        }),
       ).rejects.toThrow('Term overlaps with existing term');
     });
 
     it('should update term when no overlap', async () => {
       mockPrismaService.terms.findFirst
-        .mockResolvedValueOnce({ id: 't-1', start_date: new Date('2025-01-01'), end_date: new Date('2025-04-01'), academic_year_id: 'ay-1' })
+        .mockResolvedValueOnce({
+          id: 't-1',
+          start_date: new Date('2025-01-01'),
+          end_date: new Date('2025-04-01'),
+          academic_year_id: 'ay-1',
+        })
         .mockResolvedValueOnce(null); // no overlap
-      mockPrismaService.terms.update.mockResolvedValue({ id: 't-1', name: 'Updated' });
+      mockPrismaService.terms.update.mockResolvedValue({
+        id: 't-1',
+        name: 'Updated',
+      });
 
-      const result = await service.update('t-1', 'tenant-1', { name: 'Updated' });
+      const result = await service.update('t-1', 'tenant-1', {
+        name: 'Updated',
+      });
 
       expect(result.name).toBe('Updated');
     });
@@ -228,7 +264,9 @@ describe('TermsService', () => {
   describe('remove', () => {
     it('should delete term after verifying it exists', async () => {
       mockPrismaService.terms.findFirst.mockResolvedValue({ id: 't-1' });
-      mockPrismaService.terms.deleteMany = jest.fn().mockResolvedValue({ count: 1 });
+      mockPrismaService.terms.deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
 
       const result = await service.remove('t-1', 'tenant-1');
 
@@ -238,14 +276,17 @@ describe('TermsService', () => {
     it('should throw NotFoundException when term not found', async () => {
       mockPrismaService.terms.findFirst.mockResolvedValue(null);
 
-      await expect(service.remove('bad', 'tenant-1')).rejects.toThrow('Term not found');
+      await expect(service.remove('bad', 'tenant-1')).rejects.toThrow(
+        'Term not found',
+      );
     });
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('update — branch edge cases', async () => {
-      try { await service.update(); } catch (_) {}
-    });
-
+  it('update — branch edge cases', async () => {
+    try {
+      await service.update();
+    } catch (_) {}
+  });
 });

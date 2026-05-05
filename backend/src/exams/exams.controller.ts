@@ -45,7 +45,10 @@ export class ExamsController {
   @ApiOperation({ summary: 'Create an exam session' })
   @ApiResponse({ status: 201, description: 'Exam session created' })
   createSession(@Body() dto: CreateExamSessionDto, @Req() req: Request) {
-    return this.examsService.createSession(dto as unknown as Prisma.exam_sessionsUncheckedCreateInput, req.user?.sub ?? '');
+    return this.examsService.createSession(
+      dto as unknown as Prisma.exam_sessionsUncheckedCreateInput,
+      req.user?.sub ?? '',
+    );
   }
 
   @Get('sessions')
@@ -58,7 +61,12 @@ export class ExamsController {
   }
 
   @Get('sessions/:id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER, UserRole.PRINCIPAL)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.EXAM_OFFICER,
+    UserRole.PRINCIPAL,
+  )
   @ApiOperation({ summary: 'Get exam session by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
   findOneSession(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
@@ -69,12 +77,26 @@ export class ExamsController {
   @Roles(UserRole.ADMIN, UserRole.EXAM_OFFICER)
   @ApiOperation({ summary: 'Update an exam session' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  updateSession(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateExamSessionDto, @Req() req: Request) {
-    return this.examsService.updateSession(id, req.user?.tenant_id ?? '', dto as unknown as Prisma.exam_sessionsUncheckedUpdateInput); // DTO→Prisma type bridge
+  updateSession(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateExamSessionDto,
+    @Req() req: Request,
+  ) {
+    return this.examsService.updateSession(
+      id,
+      req.user?.tenant_id ?? '',
+      dto as unknown as Prisma.exam_sessionsUncheckedUpdateInput,
+    ); // DTO→Prisma type bridge
   }
 
   @Get('sessions/:id/statistics')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER, UserRole.PRINCIPAL, UserRole.HOD)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.EXAM_OFFICER,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+  )
   @ApiOperation({ summary: 'Get statistics for an exam session' })
   @ApiParam({ name: 'id', format: 'uuid' })
   getStatistics(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
@@ -87,13 +109,26 @@ export class ExamsController {
   @Roles(UserRole.ADMIN, UserRole.EXAM_OFFICER)
   @ApiOperation({ summary: 'Create an exam timetable entry' })
   @ApiResponse({ status: 201, description: 'Timetable entry created' })
-  createTimetableEntry(@Body() dto: CreateExamTimetableEntryDto, @Req() req: Request) {
+  createTimetableEntry(
+    @Body() dto: CreateExamTimetableEntryDto,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.examsService.createTimetableEntry(dto as unknown as Prisma.exam_timetable_entriesUncheckedCreateInput, tenantId);
+    return this.examsService.createTimetableEntry(
+      dto as unknown as Prisma.exam_timetable_entriesUncheckedCreateInput,
+      tenantId,
+    );
   }
 
   @Get('sessions/:id/timetable')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER, UserRole.PRINCIPAL, UserRole.STUDENT, UserRole.PARENT)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.EXAM_OFFICER,
+    UserRole.PRINCIPAL,
+    UserRole.STUDENT,
+    UserRole.PARENT,
+  )
   @ApiOperation({ summary: 'Get exam timetable for a session' })
   @ApiParam({ name: 'id', format: 'uuid' })
   getTimetable(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
@@ -111,7 +146,12 @@ export class ExamsController {
   }
 
   @Get('timetable/:id/seating')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER, UserRole.PRINCIPAL)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.EXAM_OFFICER,
+    UserRole.PRINCIPAL,
+  )
   @ApiOperation({ summary: 'Get seating arrangement for a timetable entry' })
   @ApiParam({ name: 'id', format: 'uuid' })
   getSeating(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
@@ -127,7 +167,10 @@ export class ExamsController {
     @Query('exam_session_id') examSessionId: string,
     @Req() req: Request,
   ) {
-    return this.examsService.getStudentSeating(studentId, examSessionId, req.user?.tenant_id ?? '');
+    return this.examsService.getStudentSeating(
+      studentId,
+      examSessionId,
+      req.user?.tenant_id ?? '',
+    );
   }
-
 }

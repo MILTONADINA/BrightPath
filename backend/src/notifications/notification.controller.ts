@@ -23,9 +23,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { UpdateNotificationPreferencesDto } from './dto/update-notification-preferences.dto';
-import {
-  NotificationsQueryDto,
-} from './dto/notifications.dto';
+import { NotificationsQueryDto } from './dto/notifications.dto';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
 
 interface AuthenticatedUser {
@@ -44,21 +42,30 @@ export class NotificationController {
 
   @Get('preferences')
   @SkipRoles() // Any authenticated user can view their own preferences
-  @ApiOperation({ summary: 'Get current user\'s notification preferences' })
-  @ApiResponse({ status: 200, description: 'Notification channel and type preferences' })
+  @ApiOperation({ summary: "Get current user's notification preferences" })
+  @ApiResponse({
+    status: 200,
+    description: 'Notification channel and type preferences',
+  })
   async getMyPreferences(@CurrentUser() user: AuthenticatedUser) {
     return this.notificationService.getPreferences(user.sub, user.tenant_id);
   }
 
   @Patch('preferences')
   @SkipRoles() // Any authenticated user can update their own preferences
-  @ApiOperation({ summary: 'Update notification preferences (channels and types)' })
+  @ApiOperation({
+    summary: 'Update notification preferences (channels and types)',
+  })
   @ApiResponse({ status: 200, description: 'Preferences updated' })
   async updateMyPreferences(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: UpdateNotificationPreferencesDto,
   ) {
-    return this.notificationService.updatePreferences(user.sub, dto, user.tenant_id);
+    return this.notificationService.updatePreferences(
+      user.sub,
+      dto,
+      user.tenant_id,
+    );
   }
 
   // ============ NOTIFICATIONS ============
@@ -66,9 +73,16 @@ export class NotificationController {
   @Get('unread-count')
   @SkipRoles() // Any authenticated user can check their unread count
   @ApiOperation({ summary: 'Get count of unread notifications' })
-  @ApiResponse({ status: 200, description: 'Unread count', schema: { properties: { count: { type: 'number' } } } })
+  @ApiResponse({
+    status: 200,
+    description: 'Unread count',
+    schema: { properties: { count: { type: 'number' } } },
+  })
   async getUnreadCount(@CurrentUser() user: AuthenticatedUser) {
-    const count = await this.notificationService.getUnreadCount(user.sub, user.tenant_id ?? '');
+    const count = await this.notificationService.getUnreadCount(
+      user.sub,
+      user.tenant_id ?? '',
+    );
     return { count };
   }
 
@@ -81,10 +95,14 @@ export class NotificationController {
     @Query() query: NotificationsQueryDto,
     @Query() pagination: PaginationQueryDto,
   ) {
-    return this.notificationService.getUserNotifications(user.sub, user.tenant_id ?? '', {
-      limit: pagination.limit ?? query.limit ?? 25,
-      unreadOnly: query.unreadOnly === 'true',
-    });
+    return this.notificationService.getUserNotifications(
+      user.sub,
+      user.tenant_id ?? '',
+      {
+        limit: pagination.limit ?? query.limit ?? 25,
+        unreadOnly: query.unreadOnly === 'true',
+      },
+    );
   }
 
   @Post(':id/read')
@@ -96,16 +114,25 @@ export class NotificationController {
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    await this.notificationService.markAsRead(id, user.sub, user.tenant_id ?? '');
+    await this.notificationService.markAsRead(
+      id,
+      user.sub,
+      user.tenant_id ?? '',
+    );
     return { success: true };
   }
 
   @Post('read-all')
   @SkipRoles() // Any authenticated user can mark all their notifications
-  @ApiOperation({ summary: 'Mark all notifications as read for the current user' })
+  @ApiOperation({
+    summary: 'Mark all notifications as read for the current user',
+  })
   @ApiResponse({ status: 200, description: 'All notifications marked as read' })
   async markAllAsRead(@CurrentUser() user: AuthenticatedUser) {
-    await this.notificationService.markAllAsRead(user.sub, user.tenant_id ?? '');
+    await this.notificationService.markAllAsRead(
+      user.sub,
+      user.tenant_id ?? '',
+    );
     return { success: true };
   }
 
@@ -118,7 +145,11 @@ export class NotificationController {
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    await this.notificationService.deleteNotification(id, user.sub, user.tenant_id ?? '');
+    await this.notificationService.deleteNotification(
+      id,
+      user.sub,
+      user.tenant_id ?? '',
+    );
     return { success: true };
   }
 }

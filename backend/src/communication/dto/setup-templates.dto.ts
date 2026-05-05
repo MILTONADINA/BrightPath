@@ -30,12 +30,18 @@ class TemplateDto {
   @IsNotEmpty()
   body!: string;
 
-  @ApiProperty({ description: 'Communication channels (e.g. email, sms)', type: [String] })
+  @ApiProperty({
+    description: 'Communication channels (e.g. email, sms)',
+    type: [String],
+  })
   @IsArray()
   @IsString({ each: true })
   channel!: string[];
 
-  @ApiProperty({ description: 'Template variable placeholders', type: [String] })
+  @ApiProperty({
+    description: 'Template variable placeholders',
+    type: [String],
+  })
   @IsArray()
   @IsString({ each: true })
   variables!: string[];
@@ -57,7 +63,10 @@ class TemplateDto {
 }
 
 export class SetupTemplatesDto {
-  @ApiProperty({ description: 'Array of message templates', type: [TemplateDto] })
+  @ApiProperty({
+    description: 'Array of message templates',
+    type: [TemplateDto],
+  })
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => TemplateDto)

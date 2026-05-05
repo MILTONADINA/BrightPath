@@ -29,7 +29,10 @@ export class DataExportService {
     data: Record<string, unknown>[],
     columns: { header: string; dataKey: string }[],
     title: string,
-    options?: { orientation?: 'portrait' | 'landscape'; pageSize?: 'a4' | 'letter' },
+    options?: {
+      orientation?: 'portrait' | 'landscape';
+      pageSize?: 'a4' | 'letter';
+    },
   ): Buffer {
     return this.formats.exportToPDF(data, columns, title, options);
   }
@@ -41,25 +44,59 @@ export class DataExportService {
     format: 'csv' | 'excel' | 'pdf',
   ): Promise<{ data: string | Buffer; mimeType: string; extension: string }> {
     const columns = [
-      { header: 'Admission Number', key: 'admission_number', dataKey: 'admission_number', width: 20 },
-      { header: 'First Name', key: 'first_name', dataKey: 'first_name', width: 20 },
-      { header: 'Last Name', key: 'last_name', dataKey: 'last_name', width: 20 },
-      { header: 'Grade Level', key: 'grade_level', dataKey: 'grade_level', width: 15 },
-      { header: 'Status', key: 'current_status', dataKey: 'current_status', width: 15 },
-      { header: 'Enrollment Date', key: 'enrollment_date', dataKey: 'enrollment_date', width: 20 },
+      {
+        header: 'Admission Number',
+        key: 'admission_number',
+        dataKey: 'admission_number',
+        width: 20,
+      },
+      {
+        header: 'First Name',
+        key: 'first_name',
+        dataKey: 'first_name',
+        width: 20,
+      },
+      {
+        header: 'Last Name',
+        key: 'last_name',
+        dataKey: 'last_name',
+        width: 20,
+      },
+      {
+        header: 'Grade Level',
+        key: 'grade_level',
+        dataKey: 'grade_level',
+        width: 15,
+      },
+      {
+        header: 'Status',
+        key: 'current_status',
+        dataKey: 'current_status',
+        width: 15,
+      },
+      {
+        header: 'Enrollment Date',
+        key: 'enrollment_date',
+        dataKey: 'enrollment_date',
+        width: 20,
+      },
     ];
 
     switch (format) {
       case 'csv':
         return {
-          data: this.formats.exportToCSV(students, columns.map((c) => c.key)),
+          data: this.formats.exportToCSV(
+            students,
+            columns.map((c) => c.key),
+          ),
           mimeType: 'text/csv',
           extension: 'csv',
         };
       case 'excel':
         return {
           data: await this.formats.exportToExcel(students, columns, 'Students'),
-          mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          mimeType:
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
           extension: 'xlsx',
         };
       case 'pdf':
@@ -77,10 +114,20 @@ export class DataExportService {
     options?: { studentName?: string; term?: string },
   ): Promise<{ data: string | Buffer; mimeType: string; extension: string }> {
     const columns = [
-      { header: 'Subject', key: 'subject_name', dataKey: 'subject_name', width: 25 },
+      {
+        header: 'Subject',
+        key: 'subject_name',
+        dataKey: 'subject_name',
+        width: 25,
+      },
       { header: 'Score', key: 'score', dataKey: 'score', width: 10 },
       { header: 'Grade', key: 'grade', dataKey: 'grade', width: 10 },
-      { header: 'Teacher', key: 'teacher_name', dataKey: 'teacher_name', width: 20 },
+      {
+        header: 'Teacher',
+        key: 'teacher_name',
+        dataKey: 'teacher_name',
+        width: 20,
+      },
       { header: 'Comments', key: 'comments', dataKey: 'comments', width: 40 },
     ];
 
@@ -89,19 +136,25 @@ export class DataExportService {
     switch (format) {
       case 'csv':
         return {
-          data: this.formats.exportToCSV(grades, columns.map((c) => c.key)),
+          data: this.formats.exportToCSV(
+            grades,
+            columns.map((c) => c.key),
+          ),
           mimeType: 'text/csv',
           extension: 'csv',
         };
       case 'excel':
         return {
           data: await this.formats.exportToExcel(grades, columns, 'Grades'),
-          mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          mimeType:
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
           extension: 'xlsx',
         };
       case 'pdf':
         return {
-          data: this.formats.exportToPDF(grades, columns, title, { orientation: 'landscape' }),
+          data: this.formats.exportToPDF(grades, columns, title, {
+            orientation: 'landscape',
+          }),
           mimeType: 'application/pdf',
           extension: 'pdf',
         };

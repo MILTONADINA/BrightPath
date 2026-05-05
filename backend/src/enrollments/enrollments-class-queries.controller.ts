@@ -29,7 +29,10 @@ export class EnrollmentsClassQueriesController {
   @Get('class/:classSectionId')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get enrollments for a class section' })
-  @ApiResponse({ status: 200, description: 'Class enrollments returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Class enrollments returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async findByClass(
     @Req() req: Request,
@@ -47,7 +50,10 @@ export class EnrollmentsClassQueriesController {
   @Get('class/:classSectionId/detailed')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get detailed enrollments for a class section' })
-  @ApiResponse({ status: 200, description: 'Detailed class enrollments returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Detailed class enrollments returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async findByClassDetailed(
     @Req() req: Request,
@@ -65,7 +71,10 @@ export class EnrollmentsClassQueriesController {
   @Get('class/:classSectionId/stats')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get enrollment statistics for a class section' })
-  @ApiResponse({ status: 200, description: 'Class enrollment statistics returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Class enrollment statistics returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getClassStats(
     @Req() req: Request,
@@ -85,7 +94,10 @@ export class EnrollmentsClassQueriesController {
     @Param('classSectionId', ParseUUIDPipe) classSectionId: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    const count = await this.enrollmentsService.getActiveCount(tenantId, classSectionId);
+    const count = await this.enrollmentsService.getActiveCount(
+      tenantId,
+      classSectionId,
+    );
     return { count };
   }
 
@@ -95,10 +107,7 @@ export class EnrollmentsClassQueriesController {
   @ApiResponse({ status: 200, description: 'Enrollment returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Enrollment not found' })
-  async findOne(
-    @Req() req: Request,
-    @Param('id', ParseUUIDPipe) id: string,
-  ) {
+  async findOne(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.enrollmentsService.findOne(tenantId, id);
   }

@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
-import { SubscriptionStatus, SubscriptionStatusResult } from './subscription.service';
+import {
+  SubscriptionStatus,
+  SubscriptionStatusResult,
+} from './subscription.service';
 
 @Injectable()
 export class SubscriptionStatusService {
@@ -10,7 +13,9 @@ export class SubscriptionStatusService {
     private readonly redis: RedisService,
   ) {}
 
-  async checkSubscriptionStatus(tenantId: string): Promise<SubscriptionStatusResult> {
+  async checkSubscriptionStatus(
+    tenantId: string,
+  ): Promise<SubscriptionStatusResult> {
     const subscription = await this.prisma.tenant_subscription.findUnique({
       where: { tenant_id: tenantId },
     });
@@ -30,9 +35,13 @@ export class SubscriptionStatusService {
     const now = new Date();
     let daysPastDue = 0;
 
-    if (subscription.current_period_end && now > subscription.current_period_end) {
+    if (
+      subscription.current_period_end &&
+      now > subscription.current_period_end
+    ) {
       daysPastDue = Math.floor(
-        (now.getTime() - subscription.current_period_end.getTime()) / (1000 * 60 * 60 * 24),
+        (now.getTime() - subscription.current_period_end.getTime()) /
+          (1000 * 60 * 60 * 24),
       );
     }
 

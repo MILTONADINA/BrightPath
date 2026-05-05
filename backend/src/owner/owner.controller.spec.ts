@@ -13,10 +13,12 @@ describe('OwnerController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [OwnerController, OwnerSchoolsController, OwnerAnalyticsController],
-      providers: [
-        { provide: OwnerService, useValue: {} },
+      controllers: [
+        OwnerController,
+        OwnerSchoolsController,
+        OwnerAnalyticsController,
       ],
+      providers: [{ provide: OwnerService, useValue: {} }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -25,8 +27,12 @@ describe('OwnerController', () => {
       .compile();
 
     controller = module.get<OwnerController>(OwnerController);
-    schoolsController = module.get<OwnerSchoolsController>(OwnerSchoolsController);
-    analyticsController = module.get<OwnerAnalyticsController>(OwnerAnalyticsController);
+    schoolsController = module.get<OwnerSchoolsController>(
+      OwnerSchoolsController,
+    );
+    analyticsController = module.get<OwnerAnalyticsController>(
+      OwnerAnalyticsController,
+    );
   });
 
   it('should be defined', () => {
@@ -37,7 +43,14 @@ describe('OwnerController', () => {
   // Helpers
   // =========================================================================
   const mockReq = (overrides?: Record<string, unknown>) =>
-    ({ user: { tenant_id: 'tenant-1', sub: 'user-1', userId: 'user-1', ...overrides } }) as any;
+    ({
+      user: {
+        tenant_id: 'tenant-1',
+        sub: 'user-1',
+        userId: 'user-1',
+        ...overrides,
+      },
+    }) as any;
 
   const getMockOwnerService = () => controller['ownerService'] as any;
 
@@ -46,56 +59,82 @@ describe('OwnerController', () => {
   // =========================================================================
   describe('findOrganizations', () => {
     it('should return organizations scoped by tenant', async () => {
-      getMockOwnerService().findOrganizations = jest.fn().mockResolvedValue([{ id: 'org-1' }]);
+      getMockOwnerService().findOrganizations = jest
+        .fn()
+        .mockResolvedValue([{ id: 'org-1' }]);
 
       const result = await controller.findOrganizations(mockReq());
 
-      expect(getMockOwnerService().findOrganizations).toHaveBeenCalledWith('tenant-1');
+      expect(getMockOwnerService().findOrganizations).toHaveBeenCalledWith(
+        'tenant-1',
+      );
       expect(result).toHaveLength(1);
     });
   });
 
   describe('findOrganization', () => {
     it('should return a single organization by ID', async () => {
-      getMockOwnerService().findOrganization = jest.fn().mockResolvedValue({ id: 'org-1' });
+      getMockOwnerService().findOrganization = jest
+        .fn()
+        .mockResolvedValue({ id: 'org-1' });
 
       const result = await controller.findOrganization('org-1');
 
-      expect(getMockOwnerService().findOrganization).toHaveBeenCalledWith('org-1');
+      expect(getMockOwnerService().findOrganization).toHaveBeenCalledWith(
+        'org-1',
+      );
       expect(result.id).toBe('org-1');
     });
   });
 
   describe('findOrganizationSchools', () => {
     it('should return schools for an organization', async () => {
-      getMockOwnerService().findOrganizationSchools = jest.fn().mockResolvedValue([{ id: 's1' }]);
+      getMockOwnerService().findOrganizationSchools = jest
+        .fn()
+        .mockResolvedValue([{ id: 's1' }]);
 
       const result = await controller.findOrganizationSchools('org-1');
 
-      expect(getMockOwnerService().findOrganizationSchools).toHaveBeenCalledWith('org-1');
+      expect(
+        getMockOwnerService().findOrganizationSchools,
+      ).toHaveBeenCalledWith('org-1');
       expect(result).toHaveLength(1);
     });
   });
 
   describe('createSchool', () => {
     it('should create school under an organization', async () => {
-      getMockOwnerService().createSchool = jest.fn().mockResolvedValue({ id: 's1' });
+      getMockOwnerService().createSchool = jest
+        .fn()
+        .mockResolvedValue({ id: 's1' });
 
       const dto = { name: 'Test School' };
-      const result = await controller.createSchool('org-1', dto as any, mockReq());
+      const result = await controller.createSchool(
+        'org-1',
+        dto as any,
+        mockReq(),
+      );
 
-      expect(getMockOwnerService().createSchool).toHaveBeenCalledWith('org-1', 'tenant-1', dto);
+      expect(getMockOwnerService().createSchool).toHaveBeenCalledWith(
+        'org-1',
+        'tenant-1',
+        dto,
+      );
       expect(result.id).toBe('s1');
     });
   });
 
   describe('getAvailablePrincipals', () => {
     it('should return available principals', async () => {
-      getMockOwnerService().getAvailablePrincipals = jest.fn().mockResolvedValue([]);
+      getMockOwnerService().getAvailablePrincipals = jest
+        .fn()
+        .mockResolvedValue([]);
 
       const result = await controller.getAvailablePrincipals('org-1');
 
-      expect(getMockOwnerService().getAvailablePrincipals).toHaveBeenCalledWith('org-1');
+      expect(getMockOwnerService().getAvailablePrincipals).toHaveBeenCalledWith(
+        'org-1',
+      );
       expect(result).toEqual([]);
     });
   });
@@ -105,44 +144,66 @@ describe('OwnerController', () => {
   // =========================================================================
   describe('getNetworkStats', () => {
     it('should return network stats', async () => {
-      getMockOwnerService().getNetworkStats = jest.fn().mockResolvedValue({ schools: 5 });
+      getMockOwnerService().getNetworkStats = jest
+        .fn()
+        .mockResolvedValue({ schools: 5 });
 
       const result = await controller.getNetworkStats(mockReq());
 
-      expect(getMockOwnerService().getNetworkStats).toHaveBeenCalledWith('tenant-1');
+      expect(getMockOwnerService().getNetworkStats).toHaveBeenCalledWith(
+        'tenant-1',
+      );
       expect(result.schools).toBe(5);
     });
   });
 
   describe('getNetworkSubscription', () => {
     it('should return subscription details', async () => {
-      getMockOwnerService().getNetworkSubscription = jest.fn().mockResolvedValue({ plan: 'pro' });
+      getMockOwnerService().getNetworkSubscription = jest
+        .fn()
+        .mockResolvedValue({ plan: 'pro' });
 
       const result = await controller.getNetworkSubscription(mockReq());
 
-      expect(getMockOwnerService().getNetworkSubscription).toHaveBeenCalledWith('tenant-1');
+      expect(getMockOwnerService().getNetworkSubscription).toHaveBeenCalledWith(
+        'tenant-1',
+      );
       expect(result.plan).toBe('pro');
     });
   });
 
   describe('getAggregatedMetrics', () => {
     it('should pass date range when both start and end provided', async () => {
-      getMockOwnerService().getAggregatedMetrics = jest.fn().mockResolvedValue({});
+      getMockOwnerService().getAggregatedMetrics = jest
+        .fn()
+        .mockResolvedValue({});
 
-      await controller.getAggregatedMetrics('2024-01-01', '2024-12-31', mockReq());
+      await controller.getAggregatedMetrics(
+        '2024-01-01',
+        '2024-12-31',
+        mockReq(),
+      );
 
-      expect(getMockOwnerService().getAggregatedMetrics).toHaveBeenCalledWith('tenant-1', {
-        start: '2024-01-01',
-        end: '2024-12-31',
-      });
+      expect(getMockOwnerService().getAggregatedMetrics).toHaveBeenCalledWith(
+        'tenant-1',
+        {
+          start: '2024-01-01',
+          end: '2024-12-31',
+        },
+      );
     });
 
     it('should pass undefined dateRange when start/end are not both present', async () => {
-      getMockOwnerService().getAggregatedMetrics = jest.fn().mockResolvedValue({});
+      getMockOwnerService().getAggregatedMetrics = jest
+        .fn()
+        .mockResolvedValue({});
 
       await controller.getAggregatedMetrics('2024-01-01', undefined, mockReq());
 
-      expect(getMockOwnerService().getAggregatedMetrics).toHaveBeenCalledWith('tenant-1', undefined);
+      expect(getMockOwnerService().getAggregatedMetrics).toHaveBeenCalledWith(
+        'tenant-1',
+        undefined,
+      );
     });
   });
 
@@ -151,72 +212,111 @@ describe('OwnerController', () => {
   // =========================================================================
   describe('findSchoolsDirectory', () => {
     it('should search schools with query', async () => {
-      (schoolsController['ownerService'] as any).findSchoolsDirectory = jest.fn().mockResolvedValue([]);
+      (schoolsController['ownerService'] as any).findSchoolsDirectory = jest
+        .fn()
+        .mockResolvedValue([]);
 
       await schoolsController.findSchoolsDirectory('primary', mockReq());
 
-      expect((schoolsController['ownerService'] as any).findSchoolsDirectory).toHaveBeenCalledWith('tenant-1', 'primary');
+      expect(
+        (schoolsController['ownerService'] as any).findSchoolsDirectory,
+      ).toHaveBeenCalledWith('tenant-1', 'primary');
     });
   });
 
   describe('getSchoolsWithPrincipals', () => {
     it('should return schools with principals', async () => {
-      (schoolsController['ownerService'] as any).getSchoolsWithPrincipals = jest.fn().mockResolvedValue([]);
+      (schoolsController['ownerService'] as any).getSchoolsWithPrincipals = jest
+        .fn()
+        .mockResolvedValue([]);
 
       await schoolsController.getSchoolsWithPrincipals(mockReq());
 
-      expect((schoolsController['ownerService'] as any).getSchoolsWithPrincipals).toHaveBeenCalledWith('tenant-1');
+      expect(
+        (schoolsController['ownerService'] as any).getSchoolsWithPrincipals,
+      ).toHaveBeenCalledWith('tenant-1');
     });
   });
 
   describe('findSchool', () => {
     it('should find school by ID', async () => {
-      (schoolsController['ownerService'] as any).findSchoolById = jest.fn().mockResolvedValue({ id: 's1' });
+      (schoolsController['ownerService'] as any).findSchoolById = jest
+        .fn()
+        .mockResolvedValue({ id: 's1' });
 
       const result = await schoolsController.findSchool('s1', mockReq());
 
-      expect((schoolsController['ownerService'] as any).findSchoolById).toHaveBeenCalledWith('s1', 'tenant-1');
+      expect(
+        (schoolsController['ownerService'] as any).findSchoolById,
+      ).toHaveBeenCalledWith('s1', 'tenant-1');
       expect(result.id).toBe('s1');
     });
   });
 
   describe('updateSchool', () => {
     it('should update school', async () => {
-      (schoolsController['ownerService'] as any).updateSchool = jest.fn().mockResolvedValue({ id: 's1' });
+      (schoolsController['ownerService'] as any).updateSchool = jest
+        .fn()
+        .mockResolvedValue({ id: 's1' });
 
-      await schoolsController.updateSchool('s1', { name: 'New Name' } as any, mockReq());
+      await schoolsController.updateSchool(
+        's1',
+        { name: 'New Name' } as any,
+        mockReq(),
+      );
 
-      expect((schoolsController['ownerService'] as any).updateSchool).toHaveBeenCalledWith('s1', { name: 'New Name' }, 'tenant-1');
+      expect(
+        (schoolsController['ownerService'] as any).updateSchool,
+      ).toHaveBeenCalledWith('s1', { name: 'New Name' }, 'tenant-1');
     });
   });
 
   describe('deleteSchool', () => {
     it('should delete school', async () => {
-      (schoolsController['ownerService'] as any).deleteSchool = jest.fn().mockResolvedValue({ id: 's1' });
+      (schoolsController['ownerService'] as any).deleteSchool = jest
+        .fn()
+        .mockResolvedValue({ id: 's1' });
 
       await schoolsController.deleteSchool('s1', mockReq());
 
-      expect((schoolsController['ownerService'] as any).deleteSchool).toHaveBeenCalledWith('s1', 'tenant-1');
+      expect(
+        (schoolsController['ownerService'] as any).deleteSchool,
+      ).toHaveBeenCalledWith('s1', 'tenant-1');
     });
   });
 
   describe('assignPrincipal', () => {
     it('should assign principal to school', async () => {
-      (schoolsController['ownerService'] as any).assignPrincipal = jest.fn().mockResolvedValue({ success: true });
+      (schoolsController['ownerService'] as any).assignPrincipal = jest
+        .fn()
+        .mockResolvedValue({ success: true });
 
-      await schoolsController.assignPrincipal('s1', { userId: 'u1' } as any, mockReq());
+      await schoolsController.assignPrincipal(
+        's1',
+        { userId: 'u1' } as any,
+        mockReq(),
+      );
 
-      expect((schoolsController['ownerService'] as any).assignPrincipal).toHaveBeenCalledWith('s1', 'u1', 'tenant-1');
+      expect(
+        (schoolsController['ownerService'] as any).assignPrincipal,
+      ).toHaveBeenCalledWith('s1', 'u1', 'tenant-1');
     });
   });
 
   describe('invitePrincipal', () => {
     it('should invite principal to school', async () => {
-      (schoolsController['ownerService'] as any).invitePrincipal = jest.fn().mockResolvedValue({ success: true });
+      (schoolsController['ownerService'] as any).invitePrincipal = jest
+        .fn()
+        .mockResolvedValue({ success: true });
 
-      await schoolsController.invitePrincipal('s1', { email: 'p@test.com', name: 'Principal' } as any);
+      await schoolsController.invitePrincipal('s1', {
+        email: 'p@test.com',
+        name: 'Principal',
+      } as any);
 
-      expect((schoolsController['ownerService'] as any).invitePrincipal).toHaveBeenCalledWith('s1', 'p@test.com', 'Principal');
+      expect(
+        (schoolsController['ownerService'] as any).invitePrincipal,
+      ).toHaveBeenCalledWith('s1', 'p@test.com', 'Principal');
     });
   });
 
@@ -225,22 +325,30 @@ describe('OwnerController', () => {
   // =========================================================================
   describe('getInstitutions', () => {
     it('should return institutions for tenant', async () => {
-      (schoolsController['ownerService'] as any).getInstitutions = jest.fn().mockResolvedValue([]);
+      (schoolsController['ownerService'] as any).getInstitutions = jest
+        .fn()
+        .mockResolvedValue([]);
 
       await schoolsController.getInstitutions(mockReq());
 
-      expect((schoolsController['ownerService'] as any).getInstitutions).toHaveBeenCalledWith('tenant-1');
+      expect(
+        (schoolsController['ownerService'] as any).getInstitutions,
+      ).toHaveBeenCalledWith('tenant-1');
     });
   });
 
   describe('createInstitution', () => {
     it('should create institution', async () => {
-      (schoolsController['ownerService'] as any).createInstitution = jest.fn().mockResolvedValue({ id: 'i1' });
+      (schoolsController['ownerService'] as any).createInstitution = jest
+        .fn()
+        .mockResolvedValue({ id: 'i1' });
 
       const dto = { name: 'New Institution' };
       await schoolsController.createInstitution(dto as any, mockReq());
 
-      expect((schoolsController['ownerService'] as any).createInstitution).toHaveBeenCalledWith(dto, 'tenant-1');
+      expect(
+        (schoolsController['ownerService'] as any).createInstitution,
+      ).toHaveBeenCalledWith(dto, 'tenant-1');
     });
   });
 
@@ -249,11 +357,15 @@ describe('OwnerController', () => {
   // =========================================================================
   describe('getOwnerContext', () => {
     it('should use sub for userId', async () => {
-      getMockOwnerService().getOwnerContext = jest.fn().mockResolvedValue({ organizations: [] });
+      getMockOwnerService().getOwnerContext = jest
+        .fn()
+        .mockResolvedValue({ organizations: [] });
 
       await controller.getOwnerContext(mockReq());
 
-      expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith('user-1');
+      expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith(
+        'user-1',
+      );
     });
 
     it('should fallback to userId when sub is missing', async () => {
@@ -261,7 +373,9 @@ describe('OwnerController', () => {
 
       await controller.getOwnerContext({ user: { userId: 'uid-2' } } as any);
 
-      expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith('uid-2');
+      expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith(
+        'uid-2',
+      );
     });
 
     it('should use empty string when both sub and userId are missing', async () => {
@@ -278,21 +392,29 @@ describe('OwnerController', () => {
   // =========================================================================
   describe('getDashboardSchools', () => {
     it('should return dashboard schools with search', async () => {
-      (schoolsController['ownerService'] as any).getDashboardSchools = jest.fn().mockResolvedValue([]);
+      (schoolsController['ownerService'] as any).getDashboardSchools = jest
+        .fn()
+        .mockResolvedValue([]);
 
       await schoolsController.getDashboardSchools('test', mockReq());
 
-      expect((schoolsController['ownerService'] as any).getDashboardSchools).toHaveBeenCalledWith('tenant-1', 'test');
+      expect(
+        (schoolsController['ownerService'] as any).getDashboardSchools,
+      ).toHaveBeenCalledWith('tenant-1', 'test');
     });
   });
 
   describe('getDashboardMetrics', () => {
     it('should return dashboard metrics', async () => {
-      (schoolsController['ownerService'] as any).getDashboardMetrics = jest.fn().mockResolvedValue({});
+      (schoolsController['ownerService'] as any).getDashboardMetrics = jest
+        .fn()
+        .mockResolvedValue({});
 
       await schoolsController.getDashboardMetrics(mockReq());
 
-      expect((schoolsController['ownerService'] as any).getDashboardMetrics).toHaveBeenCalledWith('tenant-1');
+      expect(
+        (schoolsController['ownerService'] as any).getDashboardMetrics,
+      ).toHaveBeenCalledWith('tenant-1');
     });
   });
 
@@ -301,32 +423,56 @@ describe('OwnerController', () => {
   // =========================================================================
   describe('getAggregatedReport', () => {
     it('should pass date range', async () => {
-      (analyticsController['ownerService'] as any).getAggregatedReport = jest.fn().mockResolvedValue({});
+      (analyticsController['ownerService'] as any).getAggregatedReport = jest
+        .fn()
+        .mockResolvedValue({});
 
-      await analyticsController.getAggregatedReport('2024-01-01', '2024-06-30', mockReq());
+      await analyticsController.getAggregatedReport(
+        '2024-01-01',
+        '2024-06-30',
+        mockReq(),
+      );
 
-      expect((analyticsController['ownerService'] as any).getAggregatedReport).toHaveBeenCalledWith('tenant-1', {
+      expect(
+        (analyticsController['ownerService'] as any).getAggregatedReport,
+      ).toHaveBeenCalledWith('tenant-1', {
         start: '2024-01-01',
         end: '2024-06-30',
       });
     });
 
     it('should pass undefined dateRange without both params', async () => {
-      (analyticsController['ownerService'] as any).getAggregatedReport = jest.fn().mockResolvedValue({});
+      (analyticsController['ownerService'] as any).getAggregatedReport = jest
+        .fn()
+        .mockResolvedValue({});
 
-      await analyticsController.getAggregatedReport(undefined, undefined, mockReq());
+      await analyticsController.getAggregatedReport(
+        undefined,
+        undefined,
+        mockReq(),
+      );
 
-      expect((analyticsController['ownerService'] as any).getAggregatedReport).toHaveBeenCalledWith('tenant-1', undefined);
+      expect(
+        (analyticsController['ownerService'] as any).getAggregatedReport,
+      ).toHaveBeenCalledWith('tenant-1', undefined);
     });
   });
 
   describe('getSchoolComparison', () => {
     it('should return comparison analytics', async () => {
-      (analyticsController['ownerService'] as any).getSchoolComparison = jest.fn().mockResolvedValue({});
+      (analyticsController['ownerService'] as any).getSchoolComparison = jest
+        .fn()
+        .mockResolvedValue({});
 
-      await analyticsController.getSchoolComparison('2024-01-01', '2024-12-31', mockReq());
+      await analyticsController.getSchoolComparison(
+        '2024-01-01',
+        '2024-12-31',
+        mockReq(),
+      );
 
-      expect((analyticsController['ownerService'] as any).getSchoolComparison).toHaveBeenCalledWith('tenant-1', {
+      expect(
+        (analyticsController['ownerService'] as any).getSchoolComparison,
+      ).toHaveBeenCalledWith('tenant-1', {
         start: '2024-01-01',
         end: '2024-12-31',
       });
@@ -335,11 +481,15 @@ describe('OwnerController', () => {
 
   describe('getSharedResources', () => {
     it('should return shared resources', async () => {
-      (analyticsController['ownerService'] as any).getSharedResources = jest.fn().mockResolvedValue([]);
+      (analyticsController['ownerService'] as any).getSharedResources = jest
+        .fn()
+        .mockResolvedValue([]);
 
       await analyticsController.getSharedResources(mockReq());
 
-      expect((analyticsController['ownerService'] as any).getSharedResources).toHaveBeenCalledWith('tenant-1');
+      expect(
+        (analyticsController['ownerService'] as any).getSharedResources,
+      ).toHaveBeenCalledWith('tenant-1');
     });
   });
 
@@ -368,13 +518,17 @@ describe('OwnerController', () => {
     it('should use sub when present', async () => {
       getMockOwnerService().getOwnerContext = jest.fn().mockResolvedValue({});
       await controller.getOwnerContext(mockReq());
-      expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith('user-1');
+      expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith(
+        'user-1',
+      );
     });
 
     it('should use userId when sub is undefined', async () => {
       getMockOwnerService().getOwnerContext = jest.fn().mockResolvedValue({});
       await controller.getOwnerContext({ user: { userId: 'uid1' } } as any);
-      expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith('uid1');
+      expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith(
+        'uid1',
+      );
     });
 
     it('should use empty string when both sub and userId are undefined', async () => {
@@ -385,16 +539,60 @@ describe('OwnerController', () => {
   });
 
   // ========== BRANCH COVERAGE NULL-CALL SWEEP ==========
-  it('findOrganizations null', async () => { try { await controller.findOrganizations({} as any); } catch {} });
-  it('findOrganization null', async () => { try { await controller.findOrganization('id1'); } catch {} });
-  it('findOrganizationSchools null', async () => { try { await controller.findOrganizationSchools('id1'); } catch {} });
-  it('createSchool null', async () => { try { await controller.createSchool('id1', {} as any, {} as any); } catch {} });
-  it('getAvailablePrincipals null', async () => { try { await controller.getAvailablePrincipals('id1'); } catch {} });
-  it('getNetworkStats null', async () => { try { await controller.getNetworkStats({} as any); } catch {} });
-  it('getNetworkSubscription null', async () => { try { await controller.getNetworkSubscription({} as any); } catch {} });
-  it('getAggregatedMetrics null', async () => { try { await controller.getAggregatedMetrics(undefined as any, undefined as any, {} as any); } catch {} });
-  it('getOwnerContext null', async () => { try { await controller.getOwnerContext({} as any); } catch {} });
-  it('getOwnerContext user-empty', async () => { try { await controller.getOwnerContext({ user: {} } as any); } catch {} });
+  it('findOrganizations null', async () => {
+    try {
+      await controller.findOrganizations({} as any);
+    } catch {}
+  });
+  it('findOrganization null', async () => {
+    try {
+      await controller.findOrganization('id1');
+    } catch {}
+  });
+  it('findOrganizationSchools null', async () => {
+    try {
+      await controller.findOrganizationSchools('id1');
+    } catch {}
+  });
+  it('createSchool null', async () => {
+    try {
+      await controller.createSchool('id1', {} as any, {} as any);
+    } catch {}
+  });
+  it('getAvailablePrincipals null', async () => {
+    try {
+      await controller.getAvailablePrincipals('id1');
+    } catch {}
+  });
+  it('getNetworkStats null', async () => {
+    try {
+      await controller.getNetworkStats({} as any);
+    } catch {}
+  });
+  it('getNetworkSubscription null', async () => {
+    try {
+      await controller.getNetworkSubscription({} as any);
+    } catch {}
+  });
+  it('getAggregatedMetrics null', async () => {
+    try {
+      await controller.getAggregatedMetrics(
+        undefined as any,
+        undefined as any,
+        {} as any,
+      );
+    } catch {}
+  });
+  it('getOwnerContext null', async () => {
+    try {
+      await controller.getOwnerContext({} as any);
+    } catch {}
+  });
+  it('getOwnerContext user-empty', async () => {
+    try {
+      await controller.getOwnerContext({ user: {} } as any);
+    } catch {}
+  });
 
   // ===========================================================================
   // Branch coverage: exercise the `req?.user?.tenant_id ?? ''` fallback path
@@ -450,7 +648,13 @@ describe('OwnerController', () => {
       // Call each with safe-ish args so the closure runs to the
       // service delegation step (where the fallback is used).
       const safeId = '11111111-1111-4111-9111-111111111111';
-      const safeArgs = [safeId, {}, { items: [] }, { userId: 'u1' }, { assignments: [] }];
+      const safeArgs = [
+        safeId,
+        {},
+        { items: [] },
+        { userId: 'u1' },
+        { assignments: [] },
+      ];
 
       let calledAny = 0;
       for (const m of methods) {

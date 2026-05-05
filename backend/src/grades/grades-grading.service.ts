@@ -14,17 +14,25 @@ export class GradesGradingService {
   ) {}
 
   async createBulk(grades: CreateGradeDto[], userId: string) {
-    const assessmentIds = [...new Set(grades.map(g => g.assessment_id))];
+    const assessmentIds = [...new Set(grades.map((g) => g.assessment_id))];
     const assessments = await this.prisma.assessments.findMany({
       where: { id: { in: assessmentIds } },
       select: { id: true, max_marks: true },
       take: 500,
     });
-    const maxMap = new Map(assessments.map(a => [a.id, a.max_marks]));
+    const maxMap = new Map(assessments.map((a) => [a.id, a.max_marks]));
     for (const grade of grades) {
       const maxMarks = maxMap.get(grade.assessment_id);
       if (maxMarks !== undefined && grade.marks_obtained > maxMarks) {
-        throw new DomainException(ErrorCode.GRADE_OUT_OF_RANGE, `Marks obtained (${grade.marks_obtained}) exceeds assessment max (${maxMarks}) for student ${grade.student_id}`, { marksObtained: grade.marks_obtained, maxMarks, studentId: grade.student_id });
+        throw new DomainException(
+          ErrorCode.GRADE_OUT_OF_RANGE,
+          `Marks obtained (${grade.marks_obtained}) exceeds assessment max (${maxMarks}) for student ${grade.student_id}`,
+          {
+            marksObtained: grade.marks_obtained,
+            maxMarks,
+            studentId: grade.student_id,
+          },
+        );
       }
     }
     const gradesWithMeta = grades.map((grade) => ({
@@ -45,7 +53,11 @@ export class GradesGradingService {
     return this.prisma.grades.createMany({ data: gradesWithMeta });
   }
 
-  async setupGradingSystems(dto: SetupGradingSystemsDto, tenantId: string, _userId: string) {
+  async setupGradingSystems(
+    dto: SetupGradingSystemsDto,
+    tenantId: string,
+    _userId: string,
+  ) {
     return this.prisma.$transaction(async (tx) => {
       await tx.grading_systems.deleteMany({ where: { tenant_id: tenantId } });
       if (dto.grading_systems.length > 0) {
@@ -62,12 +74,23 @@ export class GradesGradingService {
     });
   }
 
-  async calculateStudentAverage(studentId: string, subjectId: string, termId: string, tenantId: string) {
+  async calculateStudentAverage(
+    studentId: string,
+    subjectId: string,
+    termId: string,
+    tenantId: string,
+  ) {
     const grades = await this.prisma.grades.findMany({
-      where: { student_id: studentId, subject_id: subjectId, term_id: termId, tenant_id: tenantId },
+      where: {
+        student_id: studentId,
+        subject_id: subjectId,
+        term_id: termId,
+        tenant_id: tenantId,
+      },
       take: 100,
     });
-    if (grades.length === 0) return { average: 0, totalWeight: 0, letterGrade: 'N/A' };
+    if (grades.length === 0)
+      return { average: 0, totalWeight: 0, letterGrade: 'N/A' };
     let weightedSum = 0;
     let totalWeight = 0;
     grades.forEach((grade) => {
@@ -80,7 +103,14 @@ export class GradesGradingService {
     });
     const average = totalWeight > 0 ? weightedSum / totalWeight : 0;
     const gradeRanges = await this.gradesCrud.loadGradeRanges(tenantId);
-    const letterGrade = this.gradesCrud.calculateLetterGrade(average, gradeRanges);
-    return { average: Math.round(average * 100) / 100, totalWeight, letterGrade };
+    const letterGrade = this.gradesCrud.calculateLetterGrade(
+      average,
+      gradeRanges,
+    );
+    return {
+      average: Math.round(average * 100) / 100,
+      totalWeight,
+      letterGrade,
+    };
   }
 }

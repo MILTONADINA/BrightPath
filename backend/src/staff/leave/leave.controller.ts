@@ -9,7 +9,12 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { LeaveService } from './leave.service';
 import { RejectLeaveRequestDto } from './dto/reject-leave-request.dto';
@@ -49,7 +54,10 @@ export class LeaveController {
   @Get('requests/staff/:staffId')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get leave requests for a staff member' })
-  findByStaff(@Param('staffId', ParseUUIDPipe) staffId: string, @Req() req: Request) {
+  findByStaff(
+    @Param('staffId', ParseUUIDPipe) staffId: string,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.leaveService.findByStaff(staffId, tenantId);
   }
@@ -88,7 +96,10 @@ export class LeaveController {
   @Get('balance/:staffId')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get leave balance for a staff member' })
-  getBalance(@Param('staffId', ParseUUIDPipe) staffId: string, @Req() req: Request) {
+  getBalance(
+    @Param('staffId', ParseUUIDPipe) staffId: string,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.leaveService.getBalance(staffId, tenantId);
   }

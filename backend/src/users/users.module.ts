@@ -9,6 +9,10 @@ import { SecurityModule } from '../security/security.module';
 @Module({
   imports: [SecurityModule],
   providers: [UsersService, UsersProfileService],
-  controllers: [UsersController, UsersPreferencesController, UsersAdminController],
+  controllers: [
+    UsersController,
+    UsersPreferencesController,
+    UsersAdminController,
+  ],
 })
 export class UsersModule {}

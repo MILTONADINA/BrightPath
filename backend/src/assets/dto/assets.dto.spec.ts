@@ -18,11 +18,19 @@ describe('CreateAssetDto', () => {
 
 describe('CreateAssetCategoryDto', () => {
   it('should pass with valid category_name', async () => {
-    const dto = plainToInstance(CreateAssetCategoryDto, { category_name: 'Furniture' });
+    const dto = plainToInstance(CreateAssetCategoryDto, {
+      category_name: 'Furniture',
+    });
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
   });
 
-  it('should validate TransferAssetsDto', async () => { const { plainToInstance } = require('class-transformer'); const { validate } = require('class-validator'); const { TransferAssetsDto } = require('./assets.dto'); const dto = plainToInstance(TransferAssetsDto, { transfers: [] }); const errors = await validate(dto); expect(errors).toHaveLength(0); });
-
+  it('should validate TransferAssetsDto', async () => {
+    const { plainToInstance } = require('class-transformer');
+    const { validate } = require('class-validator');
+    const { TransferAssetsDto } = require('./assets.dto');
+    const dto = plainToInstance(TransferAssetsDto, { transfers: [] });
+    const errors = await validate(dto);
+    expect(errors).toHaveLength(0);
+  });
 });

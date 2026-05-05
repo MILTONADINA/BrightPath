@@ -62,10 +62,16 @@ export class GuardiansController {
   @Get('student/:studentId')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.PARENT)
   @ApiOperation({ summary: 'Get guardians for a specific student' })
-  @ApiResponse({ status: 200, description: 'List of guardians for the student' })
+  @ApiResponse({
+    status: 200,
+    description: 'List of guardians for the student',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Student not found' })
-  findByStudent(@Param('studentId', ParseUUIDPipe) studentId: string, @Req() req: Request) {
+  findByStudent(
+    @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.guardiansService.findByStudentId(studentId, tenantId);
   }

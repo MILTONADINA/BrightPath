@@ -25,7 +25,9 @@ describe('OnboardingController', () => {
     user_roles: { create: jest.fn() },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $executeRaw: jest.fn(),
-    $transaction: jest.fn((cb: (tx: unknown) => Promise<unknown>) => cb(mockPrisma)),
+    $transaction: jest.fn((cb: (tx: unknown) => Promise<unknown>) =>
+      cb(mockPrisma),
+    ),
   };
 
   const user = { sub: 'u1', tenant_id: 't1' };
@@ -45,10 +47,18 @@ describe('OnboardingController', () => {
       .compile();
 
     const _baseCtrl = module.get<OnboardingController>(OnboardingController);
-    const _invitationsCtrl = module.get<OnboardingInvitationsController>(OnboardingInvitationsController);
-    controller = Object.assign(Object.create(null), _baseCtrl, _invitationsCtrl) as any;
+    const _invitationsCtrl = module.get<OnboardingInvitationsController>(
+      OnboardingInvitationsController,
+    );
+    controller = Object.assign(
+      Object.create(null),
+      _baseCtrl,
+      _invitationsCtrl,
+    ) as any;
     for (const ctrl of [_baseCtrl, _invitationsCtrl]) {
-      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+      for (const key of Object.getOwnPropertyNames(
+        Object.getPrototypeOf(ctrl),
+      )) {
         if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
           (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
         }
@@ -71,31 +81,48 @@ describe('OnboardingController', () => {
 
     it('should get onboarding state', async () => {
       service.getOnboardingState.mockResolvedValue({ completed: false });
-      expect(await controller.getOnboardingState(user)).toEqual({ completed: false });
+      expect(await controller.getOnboardingState(user)).toEqual({
+        completed: false,
+      });
     });
 
     it('should get profile status', async () => {
-      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1', school_id: 's1' });
-      expect(await controller.getProfileStatus(user)).toEqual({ tenant_id: 't1', school_id: 's1' });
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 't1',
+        school_id: 's1',
+      });
+      expect(await controller.getProfileStatus(user)).toEqual({
+        tenant_id: 't1',
+        school_id: 's1',
+      });
     });
   });
 
   describe('POST endpoints', () => {
     it('should send OTP', async () => {
       service.sendOtp.mockResolvedValue({ verificationId: 'v1' });
-      expect(await controller.sendOtp({ identifier: 'test@test.com' } as any)).toEqual({ verificationId: 'v1' });
+      expect(
+        await controller.sendOtp({ identifier: 'test@test.com' } as any),
+      ).toEqual({ verificationId: 'v1' });
     });
 
     it('should accept invitation', async () => {
       mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
-        id: 'inv-1', tenant_id: 't1', school_id: 's1', role: 'teacher',
-        status: 'pending', display_name: 'Test', email: 'test@test.com',
+        id: 'inv-1',
+        tenant_id: 't1',
+        school_id: 's1',
+        role: 'teacher',
+        status: 'pending',
+        display_name: 'Test',
+        email: 'test@test.com',
         expires_at: new Date(Date.now() + 86400000),
       });
       mockPrisma.user_invitations_v2.update.mockResolvedValue({});
       mockPrisma.profiles.upsert.mockResolvedValue({});
       mockPrisma.user_roles.create.mockResolvedValue({});
-      const result = await controller.acceptInvitation(user, { invitationToken: 'tok' } as any);
+      const result = await controller.acceptInvitation(user, {
+        invitationToken: 'tok',
+      } as any);
       expect(result).toEqual({ success: true });
     });
   });
@@ -103,47 +130,84 @@ describe('OnboardingController', () => {
   describe('acceptInvitation — edge cases', () => {
     it('should fail when invitation not found', async () => {
       mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(null);
-      const result = await controller.acceptInvitation(user, { invitationToken: 'bad' } as any);
-      expect(result).toEqual({ success: false, error: 'Invitation not found or already accepted' });
+      const result = await controller.acceptInvitation(user, {
+        invitationToken: 'bad',
+      } as any);
+      expect(result).toEqual({
+        success: false,
+        error: 'Invitation not found or already accepted',
+      });
     });
 
     it('should fail when invitation expired', async () => {
       mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
-        id: 'inv-1', tenant_id: 't1', school_id: 's1', role: 'teacher',
-        status: 'pending', display_name: 'Test', email: 'test@test.com',
+        id: 'inv-1',
+        tenant_id: 't1',
+        school_id: 's1',
+        role: 'teacher',
+        status: 'pending',
+        display_name: 'Test',
+        email: 'test@test.com',
         expires_at: new Date(Date.now() - 86400000), // expired
       });
-      const result = await controller.acceptInvitation(user, { invitationToken: 'tok' } as any);
-      expect(result).toEqual({ success: false, error: 'Invitation has expired' });
+      const result = await controller.acceptInvitation(user, {
+        invitationToken: 'tok',
+      } as any);
+      expect(result).toEqual({
+        success: false,
+        error: 'Invitation has expired',
+      });
     });
 
     it('should handle transaction error gracefully', async () => {
       mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
-        id: 'inv-1', tenant_id: 't1', school_id: 's1', role: 'teacher',
-        status: 'pending', display_name: 'Test', email: 'test@test.com',
+        id: 'inv-1',
+        tenant_id: 't1',
+        school_id: 's1',
+        role: 'teacher',
+        status: 'pending',
+        display_name: 'Test',
+        email: 'test@test.com',
         expires_at: new Date(Date.now() + 86400000),
       });
       mockPrisma.$transaction.mockRejectedValueOnce(new Error('TX failed'));
-      const result = await controller.acceptInvitation(user, { invitationToken: 'tok' } as any);
+      const result = await controller.acceptInvitation(user, {
+        invitationToken: 'tok',
+      } as any);
       expect(result.success).toBe(false);
       expect(result.error).toContain('TX failed');
     });
 
     it('should reject when authenticated user email differs from invitation email', async () => {
       mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
-        id: 'inv-1', tenant_id: 't1', school_id: 's1', role: 'teacher',
-        status: 'pending', display_name: 'Test', email: 'invited@test.com',
+        id: 'inv-1',
+        tenant_id: 't1',
+        school_id: 's1',
+        role: 'teacher',
+        status: 'pending',
+        display_name: 'Test',
+        email: 'invited@test.com',
         expires_at: new Date(Date.now() + 86400000),
       });
       const differentUser = { ...user, email: 'different@test.com' } as any;
-      const result = await controller.acceptInvitation(differentUser, { invitationToken: 'tok' } as any);
-      expect(result).toEqual({ success: false, error: 'This invitation was sent to a different email address' });
+      const result = await controller.acceptInvitation(differentUser, {
+        invitationToken: 'tok',
+      } as any);
+      expect(result).toEqual({
+        success: false,
+        error: 'This invitation was sent to a different email address',
+      });
     });
 
     it('should swallow audit log creation errors (non-blocking)', async () => {
       mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
-        id: 'inv-1', tenant_id: 't1', school_id: 's1', role: 'teacher',
-        status: 'pending', display_name: 'Test', email: 'test@test.com',
+        id: 'inv-1',
+        tenant_id: 't1',
+        school_id: 's1',
+        role: 'teacher',
+        status: 'pending',
+        display_name: 'Test',
+        email: 'test@test.com',
         invited_by: 'admin-1',
         expires_at: new Date(Date.now() + 86400000),
       });
@@ -151,9 +215,13 @@ describe('OnboardingController', () => {
       mockPrisma.profiles.upsert.mockResolvedValue({});
       mockPrisma.user_roles.create.mockResolvedValue({});
       // Force audit_logs.create to reject — the .catch() should swallow it
-      mockPrisma.audit_logs.create.mockRejectedValueOnce(new Error('audit log db down'));
+      mockPrisma.audit_logs.create.mockRejectedValueOnce(
+        new Error('audit log db down'),
+      );
 
-      const result = await controller.acceptInvitation(user, { invitationToken: 'tok' } as any);
+      const result = await controller.acceptInvitation(user, {
+        invitationToken: 'tok',
+      } as any);
       // Despite audit log failure, invitation acceptance should still return success
       expect(result).toEqual({ success: true });
       // Allow microtask queue to flush the catch handler
@@ -176,7 +244,9 @@ describe('OnboardingController', () => {
     });
 
     it('should return error on DB failure', async () => {
-      mockPrisma.user_invitations_v2.findFirst.mockRejectedValue(new Error('DB'));
+      mockPrisma.user_invitations_v2.findFirst.mockRejectedValue(
+        new Error('DB'),
+      );
       const result = await controller.getInvitationByToken('tok');
       expect(result).toEqual({ error: 'Failed to fetch invitation' });
     });
@@ -185,17 +255,30 @@ describe('OnboardingController', () => {
   describe('verifyOtp', () => {
     it('should verify OTP code', async () => {
       service.verifyOtp.mockResolvedValue({ success: true });
-      const result = await controller.verifyOtp({ verificationId: 'v1', code: '123456', identifier: 'test@test.com' } as any);
+      const result = await controller.verifyOtp({
+        verificationId: 'v1',
+        code: '123456',
+        identifier: 'test@test.com',
+      } as any);
       expect(result).toEqual({ success: true });
-      expect(service.verifyOtp).toHaveBeenCalledWith('v1', '123456', 'test@test.com');
+      expect(service.verifyOtp).toHaveBeenCalledWith(
+        'v1',
+        '123456',
+        'test@test.com',
+      );
     });
   });
 
   describe('createInvitation', () => {
     it('should create invitation with tenant context', async () => {
       service.createInvitation.mockResolvedValue({ id: 'inv-1' });
-      const authReq: any = { user: { sub: 'u1', userId: 'u1', tenant_id: 't1' } };
-      const result = await controller.createInvitation(authReq, { email: 'new@e.com', role: 'teacher' } as any);
+      const authReq: any = {
+        user: { sub: 'u1', userId: 'u1', tenant_id: 't1' },
+      };
+      const result = await controller.createInvitation(authReq, {
+        email: 'new@e.com',
+        role: 'teacher',
+      } as any);
       expect(result).toEqual({ id: 'inv-1' });
     });
   });
@@ -238,48 +321,84 @@ describe('OnboardingController', () => {
       const dto = { invitationToken: 'tok-123' };
 
       // Invitation found but email doesn't match
-      (mockPrisma.user_invitations_v2.findFirst as jest.Mock).mockResolvedValue({
-        id: 'inv-1',
-        invitation_token: 'tok-123',
-        email: 'invited@school.com',
-        status: 'pending',
-        expires_at: new Date(Date.now() + 86400000), // not expired
-        tenant_id: 't1',
-        role: 'teacher',
-      });
+      (mockPrisma.user_invitations_v2.findFirst as jest.Mock).mockResolvedValue(
+        {
+          id: 'inv-1',
+          invitation_token: 'tok-123',
+          email: 'invited@school.com',
+          status: 'pending',
+          expires_at: new Date(Date.now() + 86400000), // not expired
+          tenant_id: 't1',
+          role: 'teacher',
+        },
+      );
 
-      const result = await controller.acceptInvitation(mockReq as any, dto as any);
+      const result = await controller.acceptInvitation(
+        mockReq as any,
+        dto as any,
+      );
       expect(result).toBeDefined();
       // Result depends on whether email check fires — coverage of line 160 is the goal
       expect(typeof result.success).toBe('boolean');
     });
   });
 
-
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('getIncompleteState — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getIncompleteState(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getIncompleteState — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getIncompleteState({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('getOnboardingState — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getOnboardingState(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getOnboardingState — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getOnboardingState({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('getOnboardingStatus — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getOnboardingStatus(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getOnboardingStatus — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getOnboardingStatus({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('createInvitation — user absent', async () => {
-      try { await Promise.resolve(controller.createInvitation(({ } as any), {} as any)); } catch (_) {}
-    });
+  it('createInvitation — user absent', async () => {
+    try {
+      await Promise.resolve(controller.createInvitation({} as any, {} as any));
+    } catch (_) {}
+  });
 
-    it('createInvitation — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.createInvitation(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('createInvitation — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.createInvitation(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getProfileStatus — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getProfileStatus(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
+  it('getProfileStatus — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getProfileStatus({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 });

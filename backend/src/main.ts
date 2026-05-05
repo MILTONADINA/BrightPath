@@ -49,13 +49,22 @@ async function bootstrap() {
   );
 
   // API responses should not be cached by proxies/CDNs (prevents stale data + data leakage)
-  app.use((_req: unknown, res: { setHeader: (k: string, v: string) => void }, next: () => void) => {
-    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-    res.setHeader('Pragma', 'no-cache');
-    res.setHeader('Expires', '0');
-    res.setHeader('Surrogate-Control', 'no-store');
-    next();
-  });
+  app.use(
+    (
+      _req: unknown,
+      res: { setHeader: (k: string, v: string) => void },
+      next: () => void,
+    ) => {
+      res.setHeader(
+        'Cache-Control',
+        'no-store, no-cache, must-revalidate, proxy-revalidate',
+      );
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+      res.setHeader('Surrogate-Control', 'no-store');
+      next();
+    },
+  );
 
   // Enable CORS — production restricts to FRONTEND_URL only
   const isProduction = process.env.NODE_ENV === 'production';
@@ -123,12 +132,17 @@ async function bootstrap() {
       .setTitle('BrightPath API')
       .setDescription(
         'Multi-surface school management platform API. ' +
-        'Serves web portal (React/MUI), native apps (Flutter), and PWA. ' +
-        'All business data access goes through this API — no direct database calls from clients.',
+          'Serves web portal (React/MUI), native apps (Flutter), and PWA. ' +
+          'All business data access goes through this API — no direct database calls from clients.',
       )
       .setVersion('1.0')
       .addBearerAuth(
-        { type: 'http', scheme: 'bearer', bearerFormat: 'JWT', description: 'Supabase JWT token' },
+        {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          description: 'Supabase JWT token',
+        },
         'supabase-jwt',
       )
       .addServer('http://localhost:3000', 'Local development')

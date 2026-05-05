@@ -41,7 +41,11 @@ export class EnrollmentsService {
     return this.querySvc.findByClass(tenantId, classSectionId, status);
   }
 
-  findByClassDetailed(tenantId: string, classSectionId: string, status = 'enrolled') {
+  findByClassDetailed(
+    tenantId: string,
+    classSectionId: string,
+    status = 'enrolled',
+  ) {
     return this.querySvc.findByClassDetailed(tenantId, classSectionId, status);
   }
 
@@ -61,15 +65,34 @@ export class EnrollmentsService {
     return this.querySvc.getStats(tenantId, academicYearId);
   }
 
-  checkExisting(tenantId: string, studentId: string, classSectionId: string, academicYearId: string, status = 'enrolled') {
-    return this.querySvc.checkExisting(tenantId, studentId, classSectionId, academicYearId, status);
+  checkExisting(
+    tenantId: string,
+    studentId: string,
+    classSectionId: string,
+    academicYearId: string,
+    status = 'enrolled',
+  ) {
+    return this.querySvc.checkExisting(
+      tenantId,
+      studentId,
+      classSectionId,
+      academicYearId,
+      status,
+    );
   }
 
   // ============================================
   // CRUD
   // ============================================
 
-  create(data: { student_id: string; class_section_id: string; grade_level_id: string; academic_year_id: string; tenant_id: string; enrollment_date?: string }) {
+  create(data: {
+    student_id: string;
+    class_section_id: string;
+    grade_level_id: string;
+    academic_year_id: string;
+    tenant_id: string;
+    enrollment_date?: string;
+  }) {
     return this.mutationsSvc.create(data);
   }
 
@@ -89,8 +112,18 @@ export class EnrollmentsService {
     return this.mutationsSvc.withdraw(tenantId, id, reason);
   }
 
-  transfer(tenantId: string, id: string, newClassSectionId: string, newGradeLevelId?: string) {
-    return this.mutationsSvc.transfer(tenantId, id, newClassSectionId, newGradeLevelId);
+  transfer(
+    tenantId: string,
+    id: string,
+    newClassSectionId: string,
+    newGradeLevelId?: string,
+  ) {
+    return this.mutationsSvc.transfer(
+      tenantId,
+      id,
+      newClassSectionId,
+      newGradeLevelId,
+    );
   }
 
   complete(tenantId: string, id: string) {
@@ -101,20 +134,64 @@ export class EnrollmentsService {
   // BULK OPERATIONS
   // ============================================
 
-  bulkEnroll(enrollments: { student_id: string; class_section_id: string; grade_level_id: string; academic_year_id: string; tenant_id: string }[]) {
+  bulkEnroll(
+    enrollments: {
+      student_id: string;
+      class_section_id: string;
+      grade_level_id: string;
+      academic_year_id: string;
+      tenant_id: string;
+    }[],
+  ) {
     return this.mutationsSvc.bulkEnroll(enrollments);
   }
 
-  bulkEnrollStudents(studentIds: string[], classSectionId: string, gradeLevelId: string, academicYearId: string, tenantId: string) {
-    return this.mutationsSvc.bulkEnrollStudents(studentIds, classSectionId, gradeLevelId, academicYearId, tenantId);
+  bulkEnrollStudents(
+    studentIds: string[],
+    classSectionId: string,
+    gradeLevelId: string,
+    academicYearId: string,
+    tenantId: string,
+  ) {
+    return this.mutationsSvc.bulkEnrollStudents(
+      studentIds,
+      classSectionId,
+      gradeLevelId,
+      academicYearId,
+      tenantId,
+    );
   }
 
-  promote(tenantId: string, fromClassSectionId: string, toClassSectionId: string, toGradeLevelId: string, academicYearId: string) {
-    return this.mutationsSvc.promote(tenantId, fromClassSectionId, toClassSectionId, toGradeLevelId, academicYearId);
+  promote(
+    tenantId: string,
+    fromClassSectionId: string,
+    toClassSectionId: string,
+    toGradeLevelId: string,
+    academicYearId: string,
+  ) {
+    return this.mutationsSvc.promote(
+      tenantId,
+      fromClassSectionId,
+      toClassSectionId,
+      toGradeLevelId,
+      academicYearId,
+    );
   }
 
-  batchPromote(tenantId: string, enrollmentIds: string[], toClassSectionId: string, toGradeLevelId: string, academicYearId: string) {
-    return this.mutationsSvc.batchPromote(tenantId, enrollmentIds, toClassSectionId, toGradeLevelId, academicYearId);
+  batchPromote(
+    tenantId: string,
+    enrollmentIds: string[],
+    toClassSectionId: string,
+    toGradeLevelId: string,
+    academicYearId: string,
+  ) {
+    return this.mutationsSvc.batchPromote(
+      tenantId,
+      enrollmentIds,
+      toClassSectionId,
+      toGradeLevelId,
+      academicYearId,
+    );
   }
 
   batchWithdraw(tenantId: string, enrollmentIds: string[], reason: string) {

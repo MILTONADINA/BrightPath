@@ -34,7 +34,11 @@ import { ResponseInterceptor } from '../common/interceptors/response.interceptor
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { MessageResponseDto, PaginatedMessagesResponseDto, ConversationResponseDto } from './dto/message-response.dto';
+import {
+  MessageResponseDto,
+  PaginatedMessagesResponseDto,
+  ConversationResponseDto,
+} from './dto/message-response.dto';
 
 // ── Shared fixtures ────────────────────────────────────────────────────────
 
@@ -46,7 +50,9 @@ const CONVERSATION_ID = 'cccccccc-0001-4000-a000-000000000001';
 const MESSAGE_ID_1 = 'dddddddd-0001-4000-a000-000000000001';
 const MESSAGE_ID_2 = 'dddddddd-0001-4000-a000-000000000002';
 
-function buildMessageResponse(overrides: Partial<MessageResponseDto> = {}): MessageResponseDto {
+function buildMessageResponse(
+  overrides: Partial<MessageResponseDto> = {},
+): MessageResponseDto {
   return {
     id: MESSAGE_ID_1,
     conversationId: CONVERSATION_ID,
@@ -97,7 +103,10 @@ describe('Messages contract integration', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       imports: [ConfigModule.forRoot({ isGlobal: true })],
-      controllers: [RealTimeMessagesController, MessagesConversationsController],
+      controllers: [
+        RealTimeMessagesController,
+        MessagesConversationsController,
+      ],
       providers: [
         { provide: MessagesService, useValue: mockService },
         { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
@@ -187,7 +196,9 @@ describe('Messages contract integration', () => {
 
       // Both calls return the same message ID
       expect(firstRes.body.data.id).toBe(secondRes.body.data.id);
-      expect(firstRes.body.data.clientMessageId).toBe(secondRes.body.data.clientMessageId);
+      expect(firstRes.body.data.clientMessageId).toBe(
+        secondRes.body.data.clientMessageId,
+      );
     });
 
     it('service is called with the correct sender and tenantId from the JWT context', async () => {
@@ -199,9 +210,11 @@ describe('Messages contract integration', () => {
         .expect(201);
 
       expect(mockService.sendMessage).toHaveBeenCalledWith(
-        expect.objectContaining({ clientMessageId: messagePayload.clientMessageId }),
-        USER_A,      // sender ID from JWT sub claim
-        TENANT_A,    // tenant ID from JWT tenant_id claim
+        expect.objectContaining({
+          clientMessageId: messagePayload.clientMessageId,
+        }),
+        USER_A, // sender ID from JWT sub claim
+        TENANT_A, // tenant ID from JWT tenant_id claim
       );
     });
 
@@ -272,7 +285,10 @@ describe('Messages contract integration', () => {
     it('returns paginated response with data, hasMore, and nextCursor fields', async () => {
       const messages = [
         buildMessageResponse({ id: MESSAGE_ID_1 }),
-        buildMessageResponse({ id: MESSAGE_ID_2, createdAt: new Date('2026-01-15T09:00:00Z').toISOString() }),
+        buildMessageResponse({
+          id: MESSAGE_ID_2,
+          createdAt: new Date('2026-01-15T09:00:00Z').toISOString(),
+        }),
       ];
       mockService.listMessages.mockResolvedValueOnce(
         buildPaginatedResponse(messages, false, null),
@@ -494,7 +510,8 @@ describe('Messages contract integration', () => {
         .query({ conversationId: CONVERSATION_ID })
         .expect(200);
 
-      const [, calledUserId, calledTenantId] = mockService.listMessages.mock.calls[0];
+      const [, calledUserId, calledTenantId] =
+        mockService.listMessages.mock.calls[0];
       expect(calledUserId).toBe(USER_B);
       expect(calledTenantId).toBe(TENANT_B);
     });
@@ -536,7 +553,8 @@ describe('Messages contract integration', () => {
         })
         .expect(201);
 
-      const [, calledSenderId, calledTenantId] = mockService.sendMessage.mock.calls[0];
+      const [, calledSenderId, calledTenantId] =
+        mockService.sendMessage.mock.calls[0];
       expect(calledSenderId).toBe(USER_B);
       expect(calledTenantId).toBe(TENANT_B);
     });
@@ -552,7 +570,11 @@ describe('Messages contract integration', () => {
           type: 'direct',
           title: null,
           participants: [
-            { userId: USER_A, role: 'member', joinedAt: new Date().toISOString() },
+            {
+              userId: USER_A,
+              role: 'member',
+              joinedAt: new Date().toISOString(),
+            },
           ],
           lastMessage: buildMessageResponse(),
           lastMessageAt: new Date().toISOString(),
@@ -585,7 +607,10 @@ describe('Messages contract integration', () => {
         .get('/api/v1/messages/conversations')
         .expect(200);
 
-      expect(mockService.listConversations).toHaveBeenCalledWith(USER_A, TENANT_A);
+      expect(mockService.listConversations).toHaveBeenCalledWith(
+        USER_A,
+        TENANT_A,
+      );
     });
   });
 });

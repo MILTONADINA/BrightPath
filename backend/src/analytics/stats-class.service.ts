@@ -59,7 +59,9 @@ export class StatsClassService {
           : 0;
       const passRate =
         scores.length > 0
-          ? Math.round((scores.filter((s) => s >= 50).length / scores.length) * 100)
+          ? Math.round(
+              (scores.filter((s) => s >= 50).length / scores.length) * 100,
+            )
           : 0;
 
       return {

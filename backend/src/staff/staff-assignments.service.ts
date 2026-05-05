@@ -50,7 +50,11 @@ export class StaffAssignmentsService {
     });
   }
 
-  async getAssignments(staffId: string, tenantId: string, academicYearId?: string) {
+  async getAssignments(
+    staffId: string,
+    tenantId: string,
+    academicYearId?: string,
+  ) {
     const staff = await this.prisma.staff.findFirst({
       where: { id: staffId, tenant_id: tenantId },
       select: { user_id: true },

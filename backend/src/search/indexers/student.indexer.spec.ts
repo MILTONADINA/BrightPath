@@ -135,8 +135,9 @@ describe('StudentIndexer', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('indexStudents — branch edge cases', async () => {
-      try { await indexer.indexStudents(); } catch (_) {}
-    });
-
+  it('indexStudents — branch edge cases', async () => {
+    try {
+      await indexer.indexStudents();
+    } catch (_) {}
+  });
 });

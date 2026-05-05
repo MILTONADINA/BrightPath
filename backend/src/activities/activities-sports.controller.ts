@@ -39,13 +39,22 @@ export class ActivitiesSportsController {
   // ========== STUDENT ACTIVITIES ==========
 
   @Get('students/:studentId')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.STUDENT,
+    UserRole.PARENT,
+  )
   @ApiOperation({ summary: 'Get all activities for a specific student' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'List of student activities' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Student not found' })
-  getStudentActivities(@Param('studentId', ParseUUIDPipe) studentId: string, @Req() req: Request) {
+  getStudentActivities(
+    @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.activitiesService.getStudentActivities(studentId, tenantId);
   }
@@ -127,7 +136,11 @@ export class ActivitiesSportsController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Sports event not found' })
-  updateSportsEvent(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateSportsEventDto, @Req() req: Request) {
+  updateSportsEvent(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateSportsEventDto,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.activitiesService.updateSportsEvent(id, tenantId, dto);
   }

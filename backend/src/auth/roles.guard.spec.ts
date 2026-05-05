@@ -175,7 +175,9 @@ describe('RolesGuard', () => {
 
       const context = createMockExecutionContext({ sub: 'user-1' });
 
-      await expect(guard.canActivate(context)).rejects.toThrow('Insufficient permissions');
+      await expect(guard.canActivate(context)).rejects.toThrow(
+        'Insufficient permissions',
+      );
     });
   });
 
@@ -191,7 +193,9 @@ describe('RolesGuard', () => {
 
       const context = createMockExecutionContext({ sub: 'user-1' });
 
-      await expect(guard.canActivate(context)).rejects.toThrow('No roles assigned');
+      await expect(guard.canActivate(context)).rejects.toThrow(
+        'No roles assigned',
+      );
     });
 
     it('should throw tenant-specific error when user has roles in other tenant', async () => {
@@ -201,11 +205,15 @@ describe('RolesGuard', () => {
       });
 
       mockPrismaService.user_roles.findMany.mockResolvedValue([]);
-      mockPrismaService.user_roles.findFirst.mockResolvedValue({ tenant_id: 'other-tenant' });
+      mockPrismaService.user_roles.findFirst.mockResolvedValue({
+        tenant_id: 'other-tenant',
+      });
 
       const context = createMockExecutionContext({ sub: 'user-1' });
 
-      await expect(guard.canActivate(context)).rejects.toThrow('do not have permission');
+      await expect(guard.canActivate(context)).rejects.toThrow(
+        'do not have permission',
+      );
     });
   });
 
@@ -229,7 +237,9 @@ describe('RolesGuard', () => {
         getClass: () => ({}),
       } as any;
 
-      await expect(guard.canActivate(context)).rejects.toThrow('Tenant context mismatch');
+      await expect(guard.canActivate(context)).rejects.toThrow(
+        'Tenant context mismatch',
+      );
     });
   });
 
@@ -291,12 +301,7 @@ describe('RolesGuard', () => {
         { role: 'admin', tenant_id: 't-b' },
       ]);
 
-      const context = createMockExecutionContext(
-        { sub: 'user-1' },
-        {},
-        {},
-        {},
-      );
+      const context = createMockExecutionContext({ sub: 'user-1' }, {}, {}, {});
 
       const result = await guard.canActivate(context);
       expect(result).toBe(true);
@@ -312,12 +317,7 @@ describe('RolesGuard', () => {
         { role: 'admin', tenant_id: null },
       ]);
 
-      const context = createMockExecutionContext(
-        { sub: 'user-1' },
-        {},
-        {},
-        {},
-      );
+      const context = createMockExecutionContext({ sub: 'user-1' }, {}, {}, {});
 
       const result = await guard.canActivate(context);
       expect(result).toBe(true);
@@ -348,15 +348,27 @@ function createMockExecutionContext(
   } as ExecutionContext;
 }
 
-
 describe('RolesGuard — additional coverage', () => {
   it('should extract tenant_id from request body (line 197)', () => {
     const { RolesGuard } = require('./roles.guard');
     const { Reflector } = require('@nestjs/core');
     const reflector = new Reflector();
     jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(undefined);
-    const guard = new RolesGuard(reflector, { findMany: jest.fn().mockResolvedValue([]) } as any);
-    const ctx = { switchToHttp: () => ({ getRequest: () => ({ user: { sub: 'u1' }, headers: {}, query: {}, body: { tenant_id: 'bt1' } }) }), getHandler: () => ({}), getClass: () => ({}) } as any;
+    const guard = new RolesGuard(reflector, {
+      findMany: jest.fn().mockResolvedValue([]),
+    } as any);
+    const ctx = {
+      switchToHttp: () => ({
+        getRequest: () => ({
+          user: { sub: 'u1' },
+          headers: {},
+          query: {},
+          body: { tenant_id: 'bt1' },
+        }),
+      }),
+      getHandler: () => ({}),
+      getClass: () => ({}),
+    } as any;
     const result = guard.canActivate(ctx);
     expect(result).toBeDefined();
   });
@@ -368,22 +380,30 @@ describe('RolesGuard — additional coverage', () => {
     const { SKIP_ROLES_KEY } = require('./skip-roles.decorator');
     const reflector = new Reflector();
     // Return false for SKIP_ROLES_KEY, return ['admin'] for ROLES_KEY
-    jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key: string) => {
-      if (key === SKIP_ROLES_KEY) return false;
-      return ['admin'];
-    });
-    const guard = new RolesGuard(reflector, { user_roles: { findMany: jest.fn() } } as any);
+    jest
+      .spyOn(reflector, 'getAllAndOverride')
+      .mockImplementation((key: string) => {
+        if (key === SKIP_ROLES_KEY) return false;
+        return ['admin'];
+      });
+    const guard = new RolesGuard(reflector, {
+      user_roles: { findMany: jest.fn() },
+    } as any);
     // User exists but has no sub or userId
     const ctx = {
       switchToHttp: () => ({
-        getRequest: () => ({ user: { email: 'test@test.com' }, headers: {}, query: {}, body: {} }),
+        getRequest: () => ({
+          user: { email: 'test@test.com' },
+          headers: {},
+          query: {},
+          body: {},
+        }),
       }),
       getHandler: () => ({}),
       getClass: () => ({}),
     } as any;
     await expect(guard.canActivate(ctx)).rejects.toThrow(UnauthorizedException);
   });
-
 
   // Branch coverage: L146 arm=1 — single role with tenant_id
   describe('canActivate branch: single role with tenant_id', () => {
@@ -407,9 +427,10 @@ describe('RolesGuard — additional coverage', () => {
   describe('canActivate — single role tenant fallback', () => {
     it('should use tenant_id from single user role when no tenantId header', async () => {
       try {
-        jest.spyOn(reflector, 'getAllAndOverride')
-          .mockReturnValueOnce(undefined)   // SKIP_ROLES_KEY
-          .mockReturnValueOnce(['admin']);   // ROLES_KEY
+        jest
+          .spyOn(reflector, 'getAllAndOverride')
+          .mockReturnValueOnce(undefined) // SKIP_ROLES_KEY
+          .mockReturnValueOnce(['admin']); // ROLES_KEY
         mockPrismaService.user_roles.findMany.mockResolvedValue([
           { role: 'admin', tenant_id: 'tenant-from-role' },
         ]);
@@ -430,7 +451,6 @@ describe('RolesGuard — additional coverage', () => {
       } catch (_) {}
     });
   });
-
 
   // BRANCH: L146 arm=1 — userRoles.length === 1 && userRoles[0].tenant_id
   describe('canActivate — single tenant auto-assign', () => {
@@ -456,8 +476,9 @@ describe('RolesGuard — additional coverage', () => {
         ]);
         const result = await guard.canActivate(context as any);
         expect(result).toBeDefined();
-      } catch (_) { /* guard */ }
+      } catch (_) {
+        /* guard */
+      }
     });
   });
-
 });

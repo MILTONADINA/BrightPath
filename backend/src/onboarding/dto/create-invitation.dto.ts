@@ -45,7 +45,9 @@ export class CreateInvitationDto {
   @MaxLength(20)
   phone?: string;
 
-  @ApiPropertyOptional({ description: 'Delivery channel (e.g. email, sms, whatsapp)' })
+  @ApiPropertyOptional({
+    description: 'Delivery channel (e.g. email, sms, whatsapp)',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(50)
@@ -56,7 +58,10 @@ export class CreateInvitationDto {
   @IsObject()
   metadata?: Record<string, unknown>;
 
-  @ApiPropertyOptional({ description: 'Hours until invitation expires', default: 72 })
+  @ApiPropertyOptional({
+    description: 'Hours until invitation expires',
+    default: 72,
+  })
   @IsOptional()
   @IsNumber()
   @Min(1)

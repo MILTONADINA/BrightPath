@@ -14,51 +14,139 @@ export class PlatformService {
   ) {}
 
   // Stats
-  getPlatformStats() { return this.stats.getPlatformStats(); }
-  getPlatformRevenue(startDate: string, endDate: string) { return this.stats.getPlatformRevenue(startDate, endDate); }
-  getPlatformMetrics() { return this.stats.getPlatformMetrics(); }
-  getPaymentIssues() { return this.stats.getPaymentIssues(); }
-  getQuotaBreaches() { return this.stats.getQuotaBreaches(); }
+  getPlatformStats() {
+    return this.stats.getPlatformStats();
+  }
+  getPlatformRevenue(startDate: string, endDate: string) {
+    return this.stats.getPlatformRevenue(startDate, endDate);
+  }
+  getPlatformMetrics() {
+    return this.stats.getPlatformMetrics();
+  }
+  getPaymentIssues() {
+    return this.stats.getPaymentIssues();
+  }
+  getQuotaBreaches() {
+    return this.stats.getQuotaBreaches();
+  }
 
   // Tenants
-  getTenants() { return this.tenants.getTenants(); }
-  getTenantById(id: string) { return this.tenants.getTenantById(id); }
-  updateTenant(id: string, data: Record<string, unknown>) { return this.tenants.updateTenant(id, data); }
-  getTenantAnalytics(tenantId: string) { return this.tenants.getTenantAnalytics(tenantId); }
-  getTenantSubscription(tenantId: string) { return this.tenants.getTenantSubscription(tenantId); }
-  upsertTenantSubscription(tenantId: string, data: { plan_id: string; status?: string }) {
+  getTenants() {
+    return this.tenants.getTenants();
+  }
+  getTenantById(id: string) {
+    return this.tenants.getTenantById(id);
+  }
+  updateTenant(id: string, data: Record<string, unknown>) {
+    return this.tenants.updateTenant(id, data);
+  }
+  getTenantAnalytics(tenantId: string) {
+    return this.tenants.getTenantAnalytics(tenantId);
+  }
+  getTenantSubscription(tenantId: string) {
+    return this.tenants.getTenantSubscription(tenantId);
+  }
+  upsertTenantSubscription(
+    tenantId: string,
+    data: { plan_id: string; status?: string },
+  ) {
     return this.tenants.upsertTenantSubscription(tenantId, data);
   }
 
   // Billing
-  getAllPlans() { return this.billing.getAllPlans(); }
-  upsertSubscriptionPlan(plan: Record<string, unknown>) { return this.billing.upsertSubscriptionPlan(plan); }
-  getSupportTickets(status?: string) { return this.billing.getSupportTickets(status); }
-  updateSupportTicket(id: string, data: Record<string, unknown>) { return this.billing.updateSupportTicket(id, data); }
+  getAllPlans() {
+    return this.billing.getAllPlans();
+  }
+  upsertSubscriptionPlan(plan: Record<string, unknown>) {
+    return this.billing.upsertSubscriptionPlan(plan);
+  }
+  getSupportTickets(status?: string) {
+    return this.billing.getSupportTickets(status);
+  }
+  updateSupportTicket(id: string, data: Record<string, unknown>) {
+    return this.billing.updateSupportTicket(id, data);
+  }
 
   // System
-  getAuditLogs(limit?: number) { return this.system.getAuditLogs(limit); }
-  getSecurityAuditLogs(limit?: number) { return this.system.getSecurityAuditLogs(limit); }
-  getScheduledJobs() { return this.system.getScheduledJobs(); }
-  updateScheduledJob(id: string, data: Record<string, unknown>) { return this.system.updateScheduledJob(id, data); }
-  getSystemHealth() { return this.system.getSystemHealth(); }
-  getLiveActivityFeed(limit?: number) { return this.system.getLiveActivityFeed(limit); }
-  getMaintenanceConfig() { return this.system.getMaintenanceConfig(); }
-  saveMaintenanceConfig(config: Record<string, unknown>) { return this.system.saveMaintenanceConfig(config); }
-  getRateLimitConfigs() { return this.system.getRateLimitConfigs(); }
-  saveRateLimitConfigs(configs: Array<Record<string, unknown>>) { return this.system.saveRateLimitConfigs(configs); }
-  getApiKeys() { return this.system.getApiKeys(); }
-  saveApiKeys(keys: Array<Record<string, unknown>>) { return this.system.saveApiKeys(keys); }
-  getTransferRequests() { return this.system.getTransferRequests(); }
-  reviewTransferRequest(requestId: string, action: 'approve' | 'reject', reviewerId: string, rejectionReason?: string) {
-    return this.system.reviewTransferRequest(requestId, action, reviewerId, rejectionReason);
+  getAuditLogs(limit?: number) {
+    return this.system.getAuditLogs(limit);
   }
-  getPolicies(tenantId: string) { return this.system.getPolicies(tenantId); }
-  createPolicy(tenantId: string, userId: string, data: { organization_id: string; template_type: string; name: string; description: string; template_data: Record<string, unknown> }) {
+  getSecurityAuditLogs(limit?: number) {
+    return this.system.getSecurityAuditLogs(limit);
+  }
+  getScheduledJobs() {
+    return this.system.getScheduledJobs();
+  }
+  updateScheduledJob(id: string, data: Record<string, unknown>) {
+    return this.system.updateScheduledJob(id, data);
+  }
+  getSystemHealth() {
+    return this.system.getSystemHealth();
+  }
+  getLiveActivityFeed(limit?: number) {
+    return this.system.getLiveActivityFeed(limit);
+  }
+  getMaintenanceConfig() {
+    return this.system.getMaintenanceConfig();
+  }
+  saveMaintenanceConfig(config: Record<string, unknown>) {
+    return this.system.saveMaintenanceConfig(config);
+  }
+  getRateLimitConfigs() {
+    return this.system.getRateLimitConfigs();
+  }
+  saveRateLimitConfigs(configs: Array<Record<string, unknown>>) {
+    return this.system.saveRateLimitConfigs(configs);
+  }
+  getApiKeys() {
+    return this.system.getApiKeys();
+  }
+  saveApiKeys(keys: Array<Record<string, unknown>>) {
+    return this.system.saveApiKeys(keys);
+  }
+  getTransferRequests() {
+    return this.system.getTransferRequests();
+  }
+  reviewTransferRequest(
+    requestId: string,
+    action: 'approve' | 'reject',
+    reviewerId: string,
+    rejectionReason?: string,
+  ) {
+    return this.system.reviewTransferRequest(
+      requestId,
+      action,
+      reviewerId,
+      rejectionReason,
+    );
+  }
+  getPolicies(tenantId: string) {
+    return this.system.getPolicies(tenantId);
+  }
+  createPolicy(
+    tenantId: string,
+    userId: string,
+    data: {
+      organization_id: string;
+      template_type: string;
+      name: string;
+      description: string;
+      template_data: Record<string, unknown>;
+    },
+  ) {
     return this.system.createPolicy(tenantId, userId, data);
   }
-  updatePolicy(id: string, data: Partial<{ name: string; description: string; template_data: Record<string, unknown> }>) {
+  updatePolicy(
+    id: string,
+    data: Partial<{
+      name: string;
+      description: string;
+      template_data: Record<string, unknown>;
+    }>,
+  ) {
     return this.system.updatePolicy(id, data);
   }
-  deletePolicy(id: string) { return this.system.deletePolicy(id); }
+  deletePolicy(id: string) {
+    return this.system.deletePolicy(id);
+  }
 }

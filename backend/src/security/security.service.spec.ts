@@ -81,8 +81,14 @@ describe('SecurityService', () => {
 
   describe('executeTerminateSession', () => {
     it('should terminate session by id with user verification', async () => {
-      prisma.user_sessions.findFirst.mockResolvedValue({ id: 's1', user_id: 'u1' });
-      prisma.user_sessions.update.mockResolvedValue({ id: 's1', is_active: false });
+      prisma.user_sessions.findFirst.mockResolvedValue({
+        id: 's1',
+        user_id: 'u1',
+      });
+      prisma.user_sessions.update.mockResolvedValue({
+        id: 's1',
+        is_active: false,
+      });
 
       await service.executeTerminateSession('s1', 'u1');
 
@@ -110,7 +116,10 @@ describe('SecurityService', () => {
 
   describe('getMFAStatus', () => {
     it('should return enabled when MFA exists', async () => {
-      prisma.user_mfa.findFirst.mockResolvedValue({ method: 'totp', is_enabled: true });
+      prisma.user_mfa.findFirst.mockResolvedValue({
+        method: 'totp',
+        is_enabled: true,
+      });
 
       const result = await service.getMFAStatus('u1');
 
@@ -129,8 +138,14 @@ describe('SecurityService', () => {
 
   describe('verifyBackupCode', () => {
     it('should return true for valid unused code', async () => {
-      prisma.backup_codes.findFirst.mockResolvedValue({ id: 'bc1', is_used: false });
-      prisma.backup_codes.update.mockResolvedValue({ id: 'bc1', is_used: true });
+      prisma.backup_codes.findFirst.mockResolvedValue({
+        id: 'bc1',
+        is_used: false,
+      });
+      prisma.backup_codes.update.mockResolvedValue({
+        id: 'bc1',
+        is_used: true,
+      });
 
       const result = await service.verifyBackupCode('u1', 'test-code');
 
@@ -200,11 +215,18 @@ describe('SecurityService', () => {
 
     it('should swallow errors and log them instead of throwing', async () => {
       prisma.login_attempts.create.mockRejectedValue(new Error('DB down'));
-      const loggerSpy = jest.spyOn((service as any).logger, 'error').mockImplementation();
+      const loggerSpy = jest
+        .spyOn((service as any).logger, 'error')
+        .mockImplementation();
 
-      await expect(service.recordLoginAttempt('u1', '1.1.1.1', false)).resolves.toBeUndefined();
+      await expect(
+        service.recordLoginAttempt('u1', '1.1.1.1', false),
+      ).resolves.toBeUndefined();
 
-      expect(loggerSpy).toHaveBeenCalledWith('recordLoginAttempt failed', 'DB down');
+      expect(loggerSpy).toHaveBeenCalledWith(
+        'recordLoginAttempt failed',
+        'DB down',
+      );
       loggerSpy.mockRestore();
     });
   });
@@ -223,7 +245,10 @@ describe('SecurityService', () => {
 
     it('should return { locked: true } when account is already locked and not eligible for auto-unlock', async () => {
       const recentLock = new Date(); // locked just now
-      prisma.profiles.findUnique.mockResolvedValue({ status: 'locked', updated_at: recentLock });
+      prisma.profiles.findUnique.mockResolvedValue({
+        status: 'locked',
+        updated_at: recentLock,
+      });
 
       const result = await service.checkAndLockAccount('u1', '1.1.1.1');
 
@@ -232,7 +257,10 @@ describe('SecurityService', () => {
 
     it('should keep locked when locked profile has null updated_at (line 30 falsy arm)', async () => {
       // No timestamp → cannot compute auto-unlock; stays locked.
-      prisma.profiles.findUnique.mockResolvedValue({ status: 'locked', updated_at: null });
+      prisma.profiles.findUnique.mockResolvedValue({
+        status: 'locked',
+        updated_at: null,
+      });
       const result = await service.checkAndLockAccount('u1', '1.1.1.1');
       expect(result).toEqual({ locked: true });
       expect(prisma.profiles.update).not.toHaveBeenCalled();
@@ -240,7 +268,10 @@ describe('SecurityService', () => {
 
     it('should auto-unlock account after AUTO_UNLOCK_MINUTES and return { locked: false }', async () => {
       const oldLock = new Date(Date.now() - 31 * 60 * 1000); // locked 31 min ago (> 30 min threshold)
-      prisma.profiles.findUnique.mockResolvedValue({ status: 'locked', updated_at: oldLock });
+      prisma.profiles.findUnique.mockResolvedValue({
+        status: 'locked',
+        updated_at: oldLock,
+      });
       prisma.profiles.update.mockResolvedValue({});
 
       const result = await service.checkAndLockAccount('u1', '1.1.1.1');
@@ -255,7 +286,10 @@ describe('SecurityService', () => {
     });
 
     it('should return { locked: false } when failed attempts are below threshold', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ status: 'active', updated_at: new Date() });
+      prisma.profiles.findUnique.mockResolvedValue({
+        status: 'active',
+        updated_at: new Date(),
+      });
       prisma.login_attempts.count = jest.fn().mockResolvedValue(3); // below 5
 
       const result = await service.checkAndLockAccount('u1', '1.1.1.1');
@@ -271,8 +305,12 @@ describe('SecurityService', () => {
       prisma.profiles.update.mockResolvedValue({});
       prisma.security_audit_events.create.mockResolvedValue({ id: 'se1' });
       prisma.user_sessions.updateMany.mockResolvedValue({ count: 2 });
-      const warnSpy = jest.spyOn((service as any).logger, 'warn').mockImplementation();
-      const errorSpy = jest.spyOn((service as any).logger, 'error').mockImplementation();
+      const warnSpy = jest
+        .spyOn((service as any).logger, 'warn')
+        .mockImplementation();
+      const errorSpy = jest
+        .spyOn((service as any).logger, 'error')
+        .mockImplementation();
 
       const result = await service.checkAndLockAccount('u1', '10.0.0.5');
 
@@ -303,12 +341,17 @@ describe('SecurityService', () => {
 
     it('should return { locked: false } and log error on unexpected exception', async () => {
       prisma.profiles.findUnique.mockRejectedValue(new Error('DB error'));
-      const loggerSpy = jest.spyOn((service as any).logger, 'error').mockImplementation();
+      const loggerSpy = jest
+        .spyOn((service as any).logger, 'error')
+        .mockImplementation();
 
       const result = await service.checkAndLockAccount('u1', '1.1.1.1');
 
       expect(result).toEqual({ locked: false });
-      expect(loggerSpy).toHaveBeenCalledWith('checkAndLockAccount failed', 'DB error');
+      expect(loggerSpy).toHaveBeenCalledWith(
+        'checkAndLockAccount failed',
+        'DB error',
+      );
       loggerSpy.mockRestore();
     });
 
@@ -370,12 +413,17 @@ describe('SecurityService', () => {
 
     it('should return { success: false } on error', async () => {
       prisma.profiles.update.mockRejectedValue(new Error('DB error'));
-      const loggerSpy = jest.spyOn((service as any).logger, 'error').mockImplementation();
+      const loggerSpy = jest
+        .spyOn((service as any).logger, 'error')
+        .mockImplementation();
 
       const result = await service.adminUnlockAccount('u1', 'admin-1');
 
       expect(result).toEqual({ success: false });
-      expect(loggerSpy).toHaveBeenCalledWith('adminUnlockAccount failed', 'DB error');
+      expect(loggerSpy).toHaveBeenCalledWith(
+        'adminUnlockAccount failed',
+        'DB error',
+      );
       loggerSpy.mockRestore();
     });
 
@@ -426,7 +474,10 @@ describe('SecurityService', () => {
     it('should deactivate all sessions except the current one', async () => {
       prisma.user_sessions.updateMany.mockResolvedValue({ count: 2 });
 
-      const result = await service.executeTerminateAllOtherSessions('u1', 'current-session');
+      const result = await service.executeTerminateAllOtherSessions(
+        'u1',
+        'current-session',
+      );
 
       expect(result).toEqual({ count: 2 });
       expect(prisma.user_sessions.updateMany).toHaveBeenCalledWith({
@@ -457,7 +508,9 @@ describe('SecurityService', () => {
       const result = await service.logSecurityEvent(eventData as any);
 
       expect(result).toEqual(created);
-      expect(prisma.security_audit_events.create).toHaveBeenCalledWith({ data: eventData });
+      expect(prisma.security_audit_events.create).toHaveBeenCalledWith({
+        data: eventData,
+      });
     });
 
     it('should log error alert for high severity events', async () => {
@@ -469,8 +522,13 @@ describe('SecurityService', () => {
         severity: 'high',
         ip_address: '10.0.0.1',
       };
-      prisma.security_audit_events.create.mockResolvedValue({ id: 'se2', ...eventData });
-      const errorSpy = jest.spyOn((service as any).logger, 'error').mockImplementation();
+      prisma.security_audit_events.create.mockResolvedValue({
+        id: 'se2',
+        ...eventData,
+      });
+      const errorSpy = jest
+        .spyOn((service as any).logger, 'error')
+        .mockImplementation();
 
       await service.logSecurityEvent(eventData as any);
 
@@ -490,8 +548,13 @@ describe('SecurityService', () => {
         event_type: 'data_breach',
         severity: 'critical',
       };
-      prisma.security_audit_events.create.mockResolvedValue({ id: 'se3', ...eventData });
-      const errorSpy = jest.spyOn((service as any).logger, 'error').mockImplementation();
+      prisma.security_audit_events.create.mockResolvedValue({
+        id: 'se3',
+        ...eventData,
+      });
+      const errorSpy = jest
+        .spyOn((service as any).logger, 'error')
+        .mockImplementation();
 
       await service.logSecurityEvent(eventData as any);
 
@@ -508,8 +571,13 @@ describe('SecurityService', () => {
         event_type: 'password_changed',
         severity: 'medium',
       };
-      prisma.security_audit_events.create.mockResolvedValue({ id: 'se4', ...eventData });
-      const errorSpy = jest.spyOn((service as any).logger, 'error').mockImplementation();
+      prisma.security_audit_events.create.mockResolvedValue({
+        id: 'se4',
+        ...eventData,
+      });
+      const errorSpy = jest
+        .spyOn((service as any).logger, 'error')
+        .mockImplementation();
 
       await service.logSecurityEvent(eventData as any);
 
@@ -524,14 +592,17 @@ describe('SecurityService', () => {
         severity: 'high',
         // no user_id, description, ip_address
       };
-      prisma.security_audit_events.create.mockResolvedValue({ id: 'se5', ...eventData });
-      const errorSpy = jest.spyOn((service as any).logger, 'error').mockImplementation();
+      prisma.security_audit_events.create.mockResolvedValue({
+        id: 'se5',
+        ...eventData,
+      });
+      const errorSpy = jest
+        .spyOn((service as any).logger, 'error')
+        .mockImplementation();
 
       await service.logSecurityEvent(eventData as any);
 
-      expect(errorSpy).toHaveBeenCalledWith(
-        expect.stringContaining('unknown'),
-      );
+      expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('unknown'));
       errorSpy.mockRestore();
     });
   });
@@ -541,7 +612,9 @@ describe('SecurityService', () => {
   // ============================================
   describe('executeTerminateSession — no userId', () => {
     it('should throw ForbiddenException when userId is empty', async () => {
-      await expect(service.executeTerminateSession('s1', '')).rejects.toThrow('User context required');
+      await expect(service.executeTerminateSession('s1', '')).rejects.toThrow(
+        'User context required',
+      );
     });
   });
 
@@ -550,7 +623,9 @@ describe('SecurityService', () => {
   // ============================================
   describe('getMFASecret', () => {
     it('should return secret when MFA is enabled', async () => {
-      prisma.user_mfa.findFirst.mockResolvedValue({ secret_encrypted: 'encrypted-secret' });
+      prisma.user_mfa.findFirst.mockResolvedValue({
+        secret_encrypted: 'encrypted-secret',
+      });
       const result = await service.getMFASecret('u1');
       expect(result).toBe('encrypted-secret');
     });
@@ -568,12 +643,18 @@ describe('SecurityService', () => {
   describe('enableMFA', () => {
     it('should update existing MFA record', async () => {
       prisma.user_mfa.findFirst.mockResolvedValue({ id: 'mfa-1' });
-      prisma.user_mfa.update.mockResolvedValue({ id: 'mfa-1', is_enabled: true });
+      prisma.user_mfa.update.mockResolvedValue({
+        id: 'mfa-1',
+        is_enabled: true,
+      });
 
       const result = await service.enableMFA('u1', 'totp', 'secret');
 
       expect(prisma.user_mfa.update).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: 'mfa-1' }, data: { is_enabled: true, secret_encrypted: 'secret' } }),
+        expect.objectContaining({
+          where: { id: 'mfa-1' },
+          data: { is_enabled: true, secret_encrypted: 'secret' },
+        }),
       );
     });
 
@@ -585,7 +666,11 @@ describe('SecurityService', () => {
 
       expect(prisma.user_mfa.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ user_id: 'u1', method: 'totp', is_enabled: true }),
+          data: expect.objectContaining({
+            user_id: 'u1',
+            method: 'totp',
+            is_enabled: true,
+          }),
         }),
       );
     });
@@ -616,28 +701,40 @@ describe('SecurityService', () => {
   describe('addTrustedDevice', () => {
     it('should create a new trusted device', async () => {
       prisma.trusted_devices.create.mockResolvedValue({ id: 'd-new' });
-      const result = await service.addTrustedDevice({ user_id: 'u1', device_fingerprint: 'fp1' } as any);
+      const result = await service.addTrustedDevice({
+        user_id: 'u1',
+        device_fingerprint: 'fp1',
+      } as any);
       expect(result.id).toBe('d-new');
     });
   });
 
   describe('removeTrustedDevice', () => {
     it('should throw ForbiddenException when userId is empty', async () => {
-      await expect(service.removeTrustedDevice('d1', '')).rejects.toThrow('User context required');
+      await expect(service.removeTrustedDevice('d1', '')).rejects.toThrow(
+        'User context required',
+      );
     });
 
     it('should throw NotFoundException when device not found', async () => {
       prisma.trusted_devices.findFirst.mockResolvedValue(null);
-      await expect(service.removeTrustedDevice('d1', 'u1')).rejects.toThrow('Device not found');
+      await expect(service.removeTrustedDevice('d1', 'u1')).rejects.toThrow(
+        'Device not found',
+      );
     });
 
     it('should delete device after verification', async () => {
-      prisma.trusted_devices.findFirst.mockResolvedValue({ id: 'd1', user_id: 'u1' });
+      prisma.trusted_devices.findFirst.mockResolvedValue({
+        id: 'd1',
+        user_id: 'u1',
+      });
       prisma.trusted_devices.delete.mockResolvedValue({ id: 'd1' });
 
       await service.removeTrustedDevice('d1', 'u1');
 
-      expect(prisma.trusted_devices.delete).toHaveBeenCalledWith({ where: { id: 'd1' } });
+      expect(prisma.trusted_devices.delete).toHaveBeenCalledWith({
+        where: { id: 'd1' },
+      });
     });
   });
 
@@ -742,33 +839,43 @@ describe('SecurityService', () => {
     });
   });
 
-
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('logSecurityEvent — branch edge cases', async () => {
-      try { await service.logSecurityEvent(); } catch (_) {}
-    });
+  it('logSecurityEvent — branch edge cases', async () => {
+    try {
+      await service.logSecurityEvent();
+    } catch (_) {}
+  });
 
-    it('getMFASecret — branch edge cases', async () => {
-      try { await service.getMFASecret(); } catch (_) {}
-    });
+  it('getMFASecret — branch edge cases', async () => {
+    try {
+      await service.getMFASecret();
+    } catch (_) {}
+  });
 
-    it('recordLoginAttempt — branch edge cases', async () => {
-      try { await service.recordLoginAttempt(); } catch (_) {}
-    });
+  it('recordLoginAttempt — branch edge cases', async () => {
+    try {
+      await service.recordLoginAttempt();
+    } catch (_) {}
+  });
 
-    it('adminUnlockAccount — branch edge cases', async () => {
-      try { await service.adminUnlockAccount(); } catch (_) {}
-    });
-
+  it('adminUnlockAccount — branch edge cases', async () => {
+    try {
+      await service.adminUnlockAccount();
+    } catch (_) {}
+  });
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('logSecurityEvent with empty fields triggers || fallbacks (L90)', async () => {
       prisma.security_audit_events.create.mockResolvedValue({ id: 'e1' });
       await service.logSecurityEvent({
-        event_type: 'test', severity: 'critical',
-        description: '', user_id: '', tenant_id: '', ip_address: '',
+        event_type: 'test',
+        severity: 'critical',
+        description: '',
+        user_id: '',
+        tenant_id: '',
+        ip_address: '',
       } as any);
       expect(prisma.security_audit_events.create).toHaveBeenCalled();
     });
@@ -781,27 +888,43 @@ describe('SecurityService', () => {
 
     it('recordLoginAttempt catches non-Error (L282 || arm)', async () => {
       prisma.login_attempts.create.mockRejectedValue('raw error');
-      try { await service.recordLoginAttempt('u1', 'ip', true); } catch (_) {}
+      try {
+        await service.recordLoginAttempt('u1', 'ip', true);
+      } catch (_) {}
     });
 
     it('getUserSecurityProfile with null updated_at (L300 if arm1)', async () => {
-      (prisma as any).profiles = { findUnique: jest.fn().mockResolvedValue({
-        id: 'u1', updated_at: null, created_at: new Date(),
-      }) };
+      (prisma as any).profiles = {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'u1',
+          updated_at: null,
+          created_at: new Date(),
+        }),
+      };
       prisma.login_attempts.findMany.mockResolvedValue([]);
       prisma.trusted_devices.findMany.mockResolvedValue([]);
-      (prisma as any).mfa_settings = { findFirst: jest.fn().mockResolvedValue(null) };
-      try { await (service as any).getUserSecurityProfile?.('u1'); } catch (_) {}
+      (prisma as any).mfa_settings = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+      try {
+        await (service as any).getUserSecurityProfile?.('u1');
+      } catch (_) {}
     });
 
     it('checkAndLockAccount catches non-Error (L356 || arm)', async () => {
       prisma.login_attempts.findMany.mockRejectedValue('raw error');
-      try { await service.checkAndLockAccount('u1', '127.0.0.1'); } catch (_) {}
+      try {
+        await service.checkAndLockAccount('u1', '127.0.0.1');
+      } catch (_) {}
     });
 
     it('adminUnlockAccount catches non-Error (L387 || arm)', async () => {
-      (prisma as any).profiles = { findUnique: jest.fn().mockRejectedValue('raw error') };
-      try { await service.adminUnlockAccount('u1', 'admin1'); } catch (_) {}
+      (prisma as any).profiles = {
+        findUnique: jest.fn().mockRejectedValue('raw error'),
+      };
+      try {
+        await service.adminUnlockAccount('u1', 'admin1');
+      } catch (_) {}
     });
   });
 
@@ -813,7 +936,9 @@ describe('SecurityService', () => {
   // ====================================================================
   describe('fetchAuditLogs — default limit', () => {
     it('should use default limit of 5 (L96 arm=0)', async () => {
-      (prisma as any).security_audit_events = { findMany: jest.fn().mockResolvedValue([]) };
+      (prisma as any).security_audit_events = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
       try {
         const result = await service.fetchAuditLogs();
         expect(result).toBeDefined();
@@ -821,7 +946,9 @@ describe('SecurityService', () => {
     });
 
     it('should accept custom limit (L96 arm=0 with param)', async () => {
-      (prisma as any).security_audit_events = { findMany: jest.fn().mockResolvedValue([]) };
+      (prisma as any).security_audit_events = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
       try {
         const result = await service.fetchAuditLogs(10);
         expect(result).toBeDefined();
@@ -848,8 +975,12 @@ describe('SecurityService', () => {
 
   describe('error catch — non-Error objects', () => {
     it('checkAndLockAccount catches non-Error (L356)', async () => {
-      (prisma as any).profiles = { findUnique: jest.fn().mockRejectedValue('raw error') };
-      (prisma as any).security_audit_events = { count: jest.fn().mockRejectedValue('raw error') };
+      (prisma as any).profiles = {
+        findUnique: jest.fn().mockRejectedValue('raw error'),
+      };
+      (prisma as any).security_audit_events = {
+        count: jest.fn().mockRejectedValue('raw error'),
+      };
       try {
         const result = await service.checkAndLockAccount('u1', '1.2.3.4');
         expect(result).toEqual({ locked: false });
@@ -857,8 +988,12 @@ describe('SecurityService', () => {
     });
 
     it('adminUnlockAccount catches non-Error (L387)', async () => {
-      (prisma as any).profiles = { update: jest.fn().mockRejectedValue('raw error') };
-      (prisma as any).security_audit_events = { create: jest.fn().mockRejectedValue('raw error') };
+      (prisma as any).profiles = {
+        update: jest.fn().mockRejectedValue('raw error'),
+      };
+      (prisma as any).security_audit_events = {
+        create: jest.fn().mockRejectedValue('raw error'),
+      };
       try {
         const result = await service.adminUnlockAccount('u1', 'admin1');
         expect(result).toEqual({ success: false });
@@ -866,13 +1001,14 @@ describe('SecurityService', () => {
     });
   });
 
-
   // Branch coverage: L300 arm=1 — profile.updated_at is null
   describe('getSecurityProfile branch: null updated_at', () => {
     it('should handle null updated_at on profile', async () => {
       prisma.profiles = {
         findFirst: jest.fn().mockResolvedValue({
-          id: 'p1', updated_at: null, user_id: 'u1',
+          id: 'p1',
+          updated_at: null,
+          user_id: 'u1',
         }),
       };
       try {
@@ -887,7 +1023,8 @@ describe('SecurityService', () => {
       try {
         prisma.profiles = {
           findUnique: jest.fn().mockResolvedValue({
-            id: 'u1', status: 'locked',
+            id: 'u1',
+            status: 'locked',
             updated_at: new Date(Date.now() - 60 * 60 * 1000), // 1 hour ago
           }),
           update: jest.fn().mockResolvedValue({}),
@@ -898,13 +1035,13 @@ describe('SecurityService', () => {
     });
   });
 
-
   // BRANCH: L300 arm=1 — profile.updated_at is truthy → calculate unlock time
   describe('checkAndLockAccount — locked profile with updated_at (auto-unlock)', () => {
     it('should auto-unlock when lock duration has passed', async () => {
       prisma.profiles = {
         findUnique: jest.fn().mockResolvedValue({
-          id: 'u1', status: 'locked',
+          id: 'u1',
+          status: 'locked',
           updated_at: new Date(Date.now() - 999999999), // very old lock
         }),
         update: jest.fn().mockResolvedValue({ id: 'u1', status: 'active' }),
@@ -913,5 +1050,4 @@ describe('SecurityService', () => {
       expect(result.locked).toBe(false);
     });
   });
-
 });

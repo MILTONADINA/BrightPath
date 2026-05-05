@@ -230,6 +230,14 @@ describe('SecurityService', () => {
       expect(result).toEqual({ locked: true });
     });
 
+    it('should keep locked when locked profile has null updated_at (line 30 falsy arm)', async () => {
+      // No timestamp → cannot compute auto-unlock; stays locked.
+      prisma.profiles.findUnique.mockResolvedValue({ status: 'locked', updated_at: null });
+      const result = await service.checkAndLockAccount('u1', '1.1.1.1');
+      expect(result).toEqual({ locked: true });
+      expect(prisma.profiles.update).not.toHaveBeenCalled();
+    });
+
     it('should auto-unlock account after AUTO_UNLOCK_MINUTES and return { locked: false }', async () => {
       const oldLock = new Date(Date.now() - 31 * 60 * 1000); // locked 31 min ago (> 30 min threshold)
       prisma.profiles.findUnique.mockResolvedValue({ status: 'locked', updated_at: oldLock });

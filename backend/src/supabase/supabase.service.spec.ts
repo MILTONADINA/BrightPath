@@ -42,6 +42,15 @@ describe('SupabaseService', () => {
     expect(service.getClient()).toBeDefined();
   });
 
+  it('should NOT warn when service role key is configured (line 27 falsy arm)', () => {
+    const warnSpy = jest.spyOn(service.logger, 'warn');
+    (configService.get as jest.Mock).mockImplementation((key: string) =>
+      key === 'SUPABASE_SERVICE_ROLE_KEY' ? 'sk-real-key' : undefined,
+    );
+    service.onModuleInit();
+    expect(warnSpy).not.toHaveBeenCalled();
+  });
+
   it('should warn when service role key missing', () => {
     const warnSpy = jest.spyOn(service.logger, 'warn');
     (configService.get).mockReturnValue(undefined);

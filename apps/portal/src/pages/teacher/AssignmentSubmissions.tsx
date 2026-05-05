@@ -4,36 +4,19 @@
  */
 
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DownloadIcon from "@mui/icons-material/Download";
 import ErrorIcon from "@mui/icons-material/Error";
-import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
-import PeopleIcon from "@mui/icons-material/People";
-import PersonIcon from "@mui/icons-material/Person";
-import ReplayIcon from "@mui/icons-material/Replay";
-import VisibilityIcon from "@mui/icons-material/Visibility";
 import { useParams, useNavigate } from "react-router-dom";
-import { format } from "date-fns";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import {
   Select,
   SelectContent,
@@ -41,7 +24,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { SubmissionStatus } from "@/types/database";
 import Box from "@mui/material/Box";
 import MuiAlert from "@mui/material/Alert";
 import { useAssignmentSubmissionsData } from "@/hooks/useAssignmentSubmissions";

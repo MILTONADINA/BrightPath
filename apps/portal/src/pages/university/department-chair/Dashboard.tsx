@@ -4,7 +4,6 @@ import BarChartIcon from "@mui/icons-material/BarChart";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DescriptionIcon from "@mui/icons-material/Description";
-import ErrorIcon from "@mui/icons-material/Error";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
@@ -12,12 +11,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { assignInstructorToSection, createCourseSection } from "@/lib/api/university";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDeptChairStats, useDeptCourses, useDeptStaff } from "@/hooks/useUniversity";
-import type { Course } from "@/hooks/useUniversity";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
 import {
   Select,
   SelectContent,

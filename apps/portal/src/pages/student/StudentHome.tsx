@@ -4,7 +4,6 @@
  */
 
 import ErrorIcon from "@mui/icons-material/Error";
-import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
@@ -22,7 +21,6 @@ import { TimetableCard, StudentStatsCards } from "./StudentTimetableCard";
 import { GradesCard, AttendanceCard, AssignmentsAnnouncementsCards } from "./StudentGradesAttendanceCards";
 
 export default function StudentHome() {
-  const navigate = useNavigate();
   const { profile } = useAuth();
 
   const { data: studentData, isLoading: studentLoading, error: studentError } = useStudentProfile();

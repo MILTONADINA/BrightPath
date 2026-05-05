@@ -5,19 +5,11 @@
 
 import { useState, useMemo } from "react";
 import Box from "@mui/material/Box";
-import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import DescriptionIcon from "@mui/icons-material/Description";
-import DownloadIcon from "@mui/icons-material/Download";
 import ErrorIcon from "@mui/icons-material/Error";
-import FolderOpenIcon from "@mui/icons-material/FolderOpen";
-import ImageIcon from "@mui/icons-material/Image";
-import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import SearchIcon from "@mui/icons-material/Search";
-import VideocamIcon from "@mui/icons-material/Videocam";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -26,7 +18,6 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
 import { studentPortalService, type CourseMaterial } from "@/lib/api/student-portal";
 import { StudentMaterialsList } from "./StudentMaterialsList";
-import { format } from "date-fns";
 import {
   Select,
   SelectContent,
@@ -112,22 +103,6 @@ const StudentMaterials = () => {
       return true;
     });
   }, [materials, searchQuery, courseFilter]);
-
-  const getFileIcon = (fileType: string) => {
-    if (fileType.includes("image")) return <ImageIcon sx={{ height: 20, width: 20, color: "#388e3c" }} />;
-    if (fileType.includes("video")) return <VideocamIcon sx={{ height: 20, width: 20, color: "secondary.dark" }} />;
-    if (fileType.includes("audio")) return <ImageIcon sx={{ height: 20, width: 20, color: "#e91e63" }} />; // Fallback icon
-    if (fileType.includes("pdf")) return <DescriptionIcon sx={{ height: 20, width: 20, color: "error.main" }} />;
-    if (fileType.includes("document") || fileType.includes("word"))
-      return <DescriptionIcon sx={{ height: 20, width: 20, color: "primary.main" }} />;
-    return <InsertDriveFileIcon sx={{ height: 20, width: 20, color: "text.secondary" }} />;
-  };
-
-  const formatFileSize = (bytes: number): string => {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  };
 
   const handleDownload = async (material: CourseMaterial) => {
     if (material.file_url) {

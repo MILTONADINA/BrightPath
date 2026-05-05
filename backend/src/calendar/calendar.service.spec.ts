@@ -446,6 +446,36 @@ describe('CalendarService', () => {
     });
   });
 
+  describe('checkConflicts — attendee predicate runs', () => {
+    it('returns events whose attendees overlap the requested set', async () => {
+      // The repository never populates `attendees` today, so the .some()
+      // predicate stays uncalled in normal flow. Stub getEvents to return
+      // synthetic events with attendees so the inner arrow is exercised.
+      const academic = (service as any).academicService as {
+        eventsService: { getEvents: jest.Mock };
+      };
+      jest.spyOn(academic.eventsService, 'getEvents').mockResolvedValueOnce([
+        {
+          id: 'e1', tenantId: 'tenant-1', title: 'standup', type: 'meeting',
+          startDate: new Date(), endDate: new Date(), attendees: ['alice', 'bob'],
+        } as any,
+        {
+          id: 'e2', tenantId: 'tenant-1', title: 'lunch', type: 'meeting',
+          startDate: new Date(), endDate: new Date(), attendees: ['carol'],
+        } as any,
+      ]);
+
+      const result = await service.checkConflicts(
+        'tenant-1',
+        new Date(),
+        new Date(),
+        ['bob'],
+      );
+      expect(result).toHaveLength(1);
+      expect(result[0].id).toBe('e1');
+    });
+  });
+
   describe('checkConflicts', () => {
     it('should return empty when no events have matching attendees', async () => {
       const mockRows = [

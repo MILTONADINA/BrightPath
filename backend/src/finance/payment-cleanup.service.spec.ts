@@ -729,6 +729,40 @@ describe('PaymentCleanupService', () => {
       try { await service.handleStalePendingPayments(); } catch (_) {}
     });
 
+    it('handleStalePendingPayments completes payment with no invoice_id (L131/L137 falsy ladder)', async () => {
+      // Payment has no invoice_id and provider says completed: outer
+      // `result.count > 0 && payment.invoice_id` is false because invoice_id
+      // is null, then `else if (result.count === 0)` is false because we
+      // mocked count = 1, so neither log branch fires (line 137 falsy arm).
+      const provider = (service as any).providerQuery as { queryProviderStatus: jest.Mock };
+      jest.spyOn(provider, 'queryProviderStatus').mockResolvedValueOnce('completed');
+
+      mockPrismaService.payments.findMany.mockResolvedValue([
+        {
+          id: 'p1',
+          metadata: { cleanup_retries: 0 },
+          payment_method: 'mpesa',
+          payment_reference: 'ref',
+          amount: 100,
+          invoice_id: null,
+        },
+      ]);
+      const updateManyMock = jest.fn().mockResolvedValue({ count: 1 });
+      const invoicesUpdate = jest.fn().mockResolvedValue({});
+      (mockPrismaService as any).$transaction = jest.fn(async (cb: any) => {
+        const tx = {
+          payments: { updateMany: updateManyMock, update: jest.fn().mockResolvedValue({}) },
+          invoices: { update: invoicesUpdate },
+        };
+        return cb(tx);
+      });
+
+      await service.handleStalePendingPayments();
+      expect(updateManyMock).toHaveBeenCalled();
+      // No invoice_id → invoice update NOT triggered
+      expect(invoicesUpdate).not.toHaveBeenCalled();
+    });
+
     it('queryProviderStatus with null method (L185 || arm)', async () => {
       const result = await service.queryProviderStatus(null, 'ref');
       expect(result).toBe('unknown');

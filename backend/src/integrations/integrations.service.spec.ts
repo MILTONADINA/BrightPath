@@ -675,6 +675,45 @@ describe('IntegrationsService', () => {
   });
 
   // Branch coverage: L237 arm=1/2 — Stripe error variants
+  // BRANCH: deterministic coverage of Stripe error-message fallback chain
+  describe('testStripe — explicit error chain coverage', () => {
+    const { of, throwError } = require('rxjs');
+
+    it('uses e.message when response.data.error.message is missing', async () => {
+      // Throw an Error so e.response is undefined → first arm null → second arm taken
+      mockHttpService.get.mockReturnValueOnce(
+        throwError(() => new Error('plain network failure')),
+      );
+      const result = await service.testConnection('t1', 'stripe', 'stripe', {
+        secret_key: 'sk_test_x',
+      });
+      expect(result.success).toBe(false);
+      expect(result.error).toContain('plain network failure');
+    });
+
+    it('falls back to "Unknown error" when error has neither response nor message', async () => {
+      // Throw a plain object so both `e.response?.data?.error?.message` and
+      // `e.message` are undefined → third arm "Unknown error" taken.
+      mockHttpService.get.mockReturnValueOnce(
+        throwError(() => ({} as unknown)),
+      );
+      const result = await service.testConnection('t1', 'stripe', 'stripe', {
+        secret_key: 'sk_test_x',
+      });
+      expect(result.success).toBe(false);
+      expect(result.error).toContain('Unknown error');
+    });
+
+    it('returns generic failure when response is empty (line 78 fallthrough)', async () => {
+      mockHttpService.get.mockReturnValueOnce(of({ data: null }));
+      const result = await service.testConnection('t1', 'stripe', 'stripe', {
+        secret_key: 'sk_test_x',
+      });
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('Connection failed');
+    });
+  });
+
   describe('testStripe branch: error message fallbacks', () => {
     it('should handle Stripe errors with message only', async () => {
       try {

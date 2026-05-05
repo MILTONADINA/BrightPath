@@ -752,6 +752,20 @@ describe('DisciplinaryService', () => {
         }),
       );
     });
+
+    it('should filter by toDate only (line 140 falsy arm)', async () => {
+      const toDate = new Date('2026-06-30');
+
+      await service.findCounselingSessions('tenant-1', { toDate });
+
+      expect(mockPrismaService.counseling_sessions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            session_date: { lte: toDate },
+          }),
+        }),
+      );
+    });
   });
 
   // =========================================================================

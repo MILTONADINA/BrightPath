@@ -19,10 +19,19 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import Box from "@mui/material/Box";
+import type {
+  DropzoneRootProps,
+  DropzoneInputProps,
+} from "react-dropzone";
+import type {
+  StudentAssignmentView,
+  StudentSubmissionFile,
+  StudentSubmissionView,
+} from "./types";
 
 interface StudentAssignmentSubmissionProps {
-  assignment: any;
-  submission: any;
+  assignment: StudentAssignmentView;
+  submission: StudentSubmissionView | null;
   canSubmit: boolean;
   textContent: string;
   setTextContent: (value: string) => void;
@@ -35,8 +44,8 @@ interface StudentAssignmentSubmissionProps {
   saveDraftPending: boolean;
   setShowSubmitDialog: (value: boolean) => void;
   dropzone: {
-    getRootProps: () => any;
-    getInputProps: () => any;
+    getRootProps: () => DropzoneRootProps;
+    getInputProps: () => DropzoneInputProps;
     isDragActive: boolean;
   };
 }
@@ -111,7 +120,7 @@ export function StudentAssignmentSubmission({
             {/* Existing files */}
             {submission?.files && submission.files.length > 0 && (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mb: 2 }}>
-                {submission.files.map((file: any) => (
+                {submission.files.map((file: StudentSubmissionFile) => (
                   <Box
                     key={file.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -263,7 +272,7 @@ export function StudentAssignmentSubmission({
             <div>
               <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Submitted Files</Box>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                {submission.files.map((file: any) => (
+                {submission.files.map((file: StudentSubmissionFile) => (
                   <Box
                     key={file.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

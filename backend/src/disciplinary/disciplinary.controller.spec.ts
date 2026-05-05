@@ -550,7 +550,7 @@ describe('DisciplinaryController', () => {
   // ========== Branch coverage: ?? falsy paths and ternary coverage ==========
   describe('branch coverage — missing tenant_id / sub triggers ?? falsy path', () => {
     const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
-    const reqEmpty = () => ({ user: {} }) as unknown as Request;
+    const _reqEmpty = () => ({ user: {} }) as unknown as Request;
 
     // createIncident — tenant_id ?? '' AND sub ?? '' → throws
     it('createIncident with missing tenant_id should throw', () => {
@@ -829,7 +829,7 @@ describe('DisciplinaryController', () => {
 
   // ========== BOTH-BRANCH COVERAGE ==========
   describe('both-branch coverage for ?? and ?: operators', () => {
-    const reqNoSub = () =>
+    const _reqNoSub = () =>
       ({ user: { tenant_id: 't1' } }) as unknown as Request;
 
     // ── createIncident: sub present ──

@@ -1,7 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { RedisService } from '../redis/redis.service';
-import { NotificationService } from '../notifications/notification.service';
 import { SubscriptionStatusService } from './subscription-status.service';
 import { SubscriptionLifecycleService } from './subscription-lifecycle.service';
 

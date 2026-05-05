@@ -8,12 +8,7 @@ import {
   UseGuards,
   Logger,
 } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiBearerAuth,
-} from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { RolesGuard } from '../auth/roles.guard';

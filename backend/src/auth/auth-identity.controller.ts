@@ -94,7 +94,7 @@ export class AuthIdentityController {
 
   @Post('identity/:userId/reauth')
   @ApiOperation({ summary: 'Trigger re-authentication for a user' })
-  triggerReauth(@Param('userId') userId: string) {
+  triggerReauth(@Param('userId') _userId: string) {
     return { success: true, message: 'Re-authentication required' };
   }
 }

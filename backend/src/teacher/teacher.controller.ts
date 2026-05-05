@@ -2,10 +2,8 @@ import {
   Controller,
   Get,
   Post,
-  Delete,
   UseGuards,
   Query,
-  Param,
   Body,
   Request,
 } from '@nestjs/common';
@@ -13,7 +11,6 @@ import {
   ApiTags,
   ApiOperation,
   ApiResponse,
-  ApiParam,
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { TeacherService } from './teacher.service';

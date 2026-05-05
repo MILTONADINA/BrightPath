@@ -282,8 +282,6 @@ describe('main.ts bootstrap', () => {
   // Coverage: validation pipe exceptionFactory (lines 96-103)
   // ==========================================================================
   it('should configure validation pipe with exceptionFactory', async () => {
-    const { BadRequestException } = require('@nestjs/common');
-
     jest.isolateModules(() => {
       require('./main');
     });

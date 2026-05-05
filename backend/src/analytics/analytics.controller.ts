@@ -73,9 +73,7 @@ export class AnalyticsController {
   @ApiResponse({ status: 201, description: 'Created successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.SCHOOL_ADMIN)
-  async refreshInsights(
-    @CurrentUser() user: { userId: string; tenant_id?: string },
-  ) {
+  refreshInsights(@CurrentUser() user: { userId: string; tenant_id?: string }) {
     const tenantId = user.tenant_id;
     if (!tenantId) return { cleared: false };
     this.insightsService.clearCache(tenantId);

@@ -1,5 +1,4 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
 import { EntitlementsService } from './entitlements.service';
 import { EntitlementsQuotaService } from './entitlements-quota.service';
 import { EntitlementsPlansService } from './entitlements-plans.service';

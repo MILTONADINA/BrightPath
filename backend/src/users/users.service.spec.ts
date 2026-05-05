@@ -484,7 +484,7 @@ describe('UsersService', () => {
           raw_user_meta_data: null,
         }),
       };
-      const result = await service.getProfile('u1');
+      await service.getProfile('u1');
       expect(mockPrismaService.profiles.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ full_name: '' }),

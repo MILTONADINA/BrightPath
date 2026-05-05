@@ -7,7 +7,7 @@ import { Job } from 'bullmq';
 
 describe('EmailProcessor', () => {
   let processor: EmailProcessor;
-  let emailService: jest.Mocked<EmailService>;
+  let _emailService: jest.Mocked<EmailService>;
 
   const mockEmailService = {
     sendEmail: jest.fn(),
@@ -33,7 +33,7 @@ describe('EmailProcessor', () => {
     }).compile();
 
     processor = module.get<EmailProcessor>(EmailProcessor);
-    emailService = module.get(EmailService);
+    _emailService = module.get(EmailService);
   });
 
   const createMockJob = (name: string, data: Record<string, unknown>): Job => {

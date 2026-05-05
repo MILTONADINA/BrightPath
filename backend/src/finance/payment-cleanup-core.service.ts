@@ -123,7 +123,9 @@ export class PaymentCleanupCoreService {
           stillPendingPayments.push({ payment, metadata, retryCount });
         }
       } catch (error) {
-        this.logger.error(`Failed to resolve payment ${payment.id}: ${error}`);
+        this.logger.error(
+          `Failed to resolve payment ${payment.id}: ${String(error)}`,
+        );
       }
     }
 

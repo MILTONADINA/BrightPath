@@ -1,10 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
-import {
-  SubscriptionStatus,
-  SubscriptionStatusResult,
-} from './subscription.service';
+import { SubscriptionStatusResult } from './subscription.service';
 
 @Injectable()
 export class SubscriptionStatusService {

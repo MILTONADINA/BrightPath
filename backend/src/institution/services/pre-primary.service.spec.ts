@@ -953,7 +953,7 @@ describe('PrePrimaryService', () => {
       };
       mockPrismaService.feeding_logs.create.mockResolvedValue({ id: 'fl-1' });
 
-      const result = await service.recordFeedingLog('u1', {
+      await service.recordFeedingLog('u1', {
         student_id: 's1',
         log_date: '2026-04-01',
         meal_type: 'lunch',

@@ -597,7 +597,7 @@ describe('SettingsController', () => {
   describe('branch coverage — findAllCountries', () => {
     it('should call findAllCountries without auth', () => {
       mockSettingsService.findAllCountries.mockResolvedValue([{ code: 'KE' }]);
-      const result = controller.findAllCountries();
+      controller.findAllCountries();
       expect(mockSettingsService.findAllCountries).toHaveBeenCalled();
     });
   });
@@ -608,7 +608,7 @@ describe('SettingsController', () => {
   describe('branch coverage — findAllTenants', () => {
     it('should call findAllTenants', () => {
       mockSettingsService.findAllTenants.mockResolvedValue([]);
-      const result = controller.findAllTenants();
+      controller.findAllTenants();
       expect(mockSettingsService.findAllTenants).toHaveBeenCalled();
     });
   });

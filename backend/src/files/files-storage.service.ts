@@ -159,6 +159,11 @@ export class FilesStorageService {
     return this.toResponse(record);
   }
 
+  // Async signature is preserved because the in-memory store will be
+  // replaced with Supabase storage.delete() — at which point the body
+  // will await. Tests use `.rejects.toThrow(...)` against the returned
+  // Promise, so a sync `void` signature would change the test contract.
+  // eslint-disable-next-line @typescript-eslint/require-await
   async deleteFile(
     fileId: string,
     tenantId: string,

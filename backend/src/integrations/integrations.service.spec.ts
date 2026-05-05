@@ -793,7 +793,7 @@ describe('IntegrationsService', () => {
   // L195 arm=1 — MPesa error with e.message but no e.response.data.errorMessage
   describe('testMpesa branch: error message fallbacks', () => {
     it('should use e.message when errorMessage is missing', async () => {
-      const { of, throwError } = await import('rxjs');
+      const { throwError } = await import('rxjs');
       mockHttpService.get.mockReturnValue(
         throwError(() => ({
           response: { data: {} },

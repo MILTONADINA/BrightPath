@@ -134,7 +134,7 @@ describe('AppVersionController', () => {
     // Helpers live in app-version.helpers.ts as plain functions (extracted
     // from the controller in the Gap 5 split). Import-and-call them here
     // instead of reaching into the controller instance.
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
+
     const helpers = require('./app-version.helpers');
 
     it('normalizePlatform handles null raw (L122 arm=1)', () => {

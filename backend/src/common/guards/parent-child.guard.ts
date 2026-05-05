@@ -9,13 +9,6 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { ROLE_HIERARCHY, type AppRole } from '../../auth/app-roles';
 
 /**
- * Roles that bypass parent-child validation (staff and above).
- * Any role with a hierarchy level < 80 (i.e., not parent/student) is considered staff.
- */
-const PARENT_ROLE = 'parent';
-const STUDENT_ROLE = 'student';
-
-/**
  * ParentChildGuard
  *
  * Prevents parents from accessing student data for children they are not linked to.

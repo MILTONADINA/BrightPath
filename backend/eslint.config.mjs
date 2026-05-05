@@ -35,8 +35,13 @@ export default tseslint.config(
       '@typescript-eslint/no-unsafe-return': 'warn',
       '@typescript-eslint/no-unused-vars': [
         'error',
-        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          caughtErrorsIgnorePattern: '^_',
+        },
       ],
+      'no-empty': ['error', { allowEmptyCatch: true }],
       'prettier/prettier': ['error', { endOfLine: 'auto' }],
     },
   },
@@ -44,5 +49,16 @@ export default tseslint.config(
     // Disable type-checked rules for spec files (they're excluded from tsconfig)
     files: ['**/*.spec.ts'],
     ...tseslint.configs.disableTypeChecked,
+  },
+  {
+    // Specs frequently use `try { ... } catch (_) {}` smoke patterns and
+    // mock parameters that match `_`, plus `require()` for jest.doMock
+    // helpers. Production code keeps the strict variants of these rules.
+    files: ['**/*.spec.ts'],
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
+      '@typescript-eslint/no-unused-expressions': 'off',
+      '@typescript-eslint/no-unsafe-function-type': 'off',
+    },
   },
 );

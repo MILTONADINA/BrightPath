@@ -135,7 +135,7 @@ describe('FinancialController', () => {
   describe('findAllPayments', () => {
     it('should list payments', async () => {
       mockFinancialService.findAllPayments = jest.fn().mockResolvedValue([]);
-      const result = await controller.findAllPayments(req);
+      await controller.findAllPayments(req);
       expect(mockFinancialService.findAllPayments).toHaveBeenCalled();
     });
   });
@@ -252,7 +252,7 @@ describe('FinancialController', () => {
       mockFinancialService.getFeeStats = jest
         .fn()
         .mockResolvedValue({ total: 1000 });
-      const result = await controller.getFeeStats(req);
+      await controller.getFeeStats(req);
       expect(mockFinancialService.getFeeStats).toHaveBeenCalledWith('u1');
     });
   });

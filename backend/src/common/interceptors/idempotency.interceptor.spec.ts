@@ -1,5 +1,5 @@
 import { ExecutionContext, CallHandler } from '@nestjs/common';
-import { of, lastValueFrom, throwError } from 'rxjs';
+import { of, lastValueFrom } from 'rxjs';
 import { IdempotencyInterceptor } from './idempotency.interceptor';
 
 describe('IdempotencyInterceptor', () => {

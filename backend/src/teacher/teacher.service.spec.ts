@@ -1331,7 +1331,7 @@ describe('TeacherService', () => {
     it('should convert due_date string to Date when provided (L238 arm=0)', async () => {
       mockPrismaService.lms_assignments.create.mockResolvedValue({ id: 'a1' });
 
-      const result = await service.createHomework({
+      await service.createHomework({
         title: 'Homework 1',
         description: 'Do problems',
         class_id: 'cls-1',
@@ -1405,7 +1405,7 @@ describe('TeacherService', () => {
       mockPrismaService.assessments.create.mockResolvedValue({ id: 'ev-1' });
 
       try {
-        const result = await service.createAssessment('u1', {
+        await service.createAssessment('u1', {
           title: 'Quiz',
           type: 'quiz',
           class_id: 'cls-1',

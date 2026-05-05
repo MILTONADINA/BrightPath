@@ -173,10 +173,6 @@ describe('AdminController', () => {
         (prisma as any).audit_logs.findMany.mockRejectedValueOnce(
           'string-error',
         );
-      } else if ((prisma as any)?.audit_logs?.findMany) {
-        (prisma as any).audit_logs.findMany.mockRejectedValueOnce(
-          'string-error',
-        );
       }
       try {
         await controller.getImportHistory('t1');

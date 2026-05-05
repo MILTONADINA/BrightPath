@@ -79,7 +79,7 @@ export class ExamsPdfService {
         doc.fontSize(10).font('Helvetica');
         for (const assessment of data.assessments) {
           doc.text(
-            `- ${assessment.name} (${assessment.type ?? 'N/A'}, Max: ${assessment.max_marks ?? 100})`,
+            `- ${assessment.name} (${assessment.type ?? 'N/A'}, Max: ${Number(assessment.max_marks ?? 100)})`,
           );
         }
         doc.moveDown(1);

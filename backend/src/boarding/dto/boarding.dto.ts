@@ -7,7 +7,6 @@ import {
   IsInt,
   IsUUID,
   IsNumber,
-  IsEnum,
   MaxLength,
   IsNotEmpty,
   Min,

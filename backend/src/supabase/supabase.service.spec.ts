@@ -106,7 +106,6 @@ describe('SupabaseService', () => {
     it('should warn when no Supabase key is configured', () => {
       try {
         const { SupabaseService } = require('./supabase.service');
-        const { ConfigService } = require('@nestjs/config');
         const emptyConfig = {
           get: jest.fn().mockReturnValue(undefined),
         };

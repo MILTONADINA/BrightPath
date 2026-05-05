@@ -3,7 +3,6 @@ import { Reflector } from '@nestjs/core';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FeatureFlagGuard } from './feature-flag.guard';
 import { FeatureFlagsService } from './feature-flags.service';
-import { FEATURE_FLAG_KEY } from './feature-flag.decorator';
 
 describe('FeatureFlagGuard', () => {
   let guard: FeatureFlagGuard;

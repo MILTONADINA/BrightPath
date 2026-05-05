@@ -182,7 +182,7 @@ export class AttendanceBulkService {
     });
 
     if (status === 'absent') {
-      (async () => {
+      void (async () => {
         try {
           const students = await this.prisma.students.findMany({
             where: { id: { in: studentIds }, tenant_id: user.tenant_id! },
@@ -204,7 +204,7 @@ export class AttendanceBulkService {
             }),
           );
         } catch (e) {
-          this.logger.warn(`Failed to notify absent students: ${e}`);
+          this.logger.warn(`Failed to notify absent students: ${String(e)}`);
         }
       })();
     }

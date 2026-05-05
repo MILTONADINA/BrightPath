@@ -1,6 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { SupabaseService } from '../supabase/supabase.service';
-import { PrismaService } from '../prisma/prisma.service';
 import { EntitlementsQuotaService } from './entitlements-quota.service';
 import { EntitlementsPlansService } from './entitlements-plans.service';
 

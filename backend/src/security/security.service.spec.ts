@@ -648,7 +648,7 @@ describe('SecurityService', () => {
         is_enabled: true,
       });
 
-      const result = await service.enableMFA('u1', 'totp', 'secret');
+      await service.enableMFA('u1', 'totp', 'secret');
 
       expect(prisma.user_mfa.update).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -662,7 +662,7 @@ describe('SecurityService', () => {
       prisma.user_mfa.findFirst.mockResolvedValue(null);
       prisma.user_mfa.create.mockResolvedValue({ id: 'mfa-new' });
 
-      const result = await service.enableMFA('u1', 'totp', 'secret');
+      await service.enableMFA('u1', 'totp', 'secret');
 
       expect(prisma.user_mfa.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -792,7 +792,7 @@ describe('SecurityService', () => {
   describe('fetchAuditLogs', () => {
     it('should return recent audit logs', async () => {
       prisma.security_audit_events.findMany.mockResolvedValue([]);
-      const result = await service.fetchAuditLogs(10);
+      await service.fetchAuditLogs(10);
       expect(prisma.security_audit_events.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ take: 10 }),
       );

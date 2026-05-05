@@ -219,7 +219,7 @@ describe('DepartmentsService', () => {
         tenant_id: 'tn1',
       });
       mockPrismaService.departments.update.mockResolvedValue({ id: 'd1' });
-      const result = await service.update('d1', 'tn1', { name: 'Dept A' });
+      await service.update('d1', 'tn1', { name: 'Dept A' });
       expect(mockPrismaService.departments.update).toHaveBeenCalled();
     });
 
@@ -229,7 +229,7 @@ describe('DepartmentsService', () => {
         tenant_id: 'tn1',
       });
       mockPrismaService.departments.update.mockResolvedValue({ id: 'd1' });
-      const result = await service.update('d1', 'tn1', {
+      await service.update('d1', 'tn1', {
         name: 'Dept A',
         code: 'DA',
         description: 'Desc',

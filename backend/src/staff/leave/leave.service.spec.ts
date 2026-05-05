@@ -436,7 +436,7 @@ describe('LeaveService', () => {
 
     it('getDefaultDays with unknown type (L263 || arm)', async () => {
       try {
-        const days = (service as any).getDefaultDays?.('unknown_type');
+        const _days = (service as any).getDefaultDays?.('unknown_type');
       } catch (_) {}
     });
   });

@@ -61,7 +61,7 @@ export class InsightsService {
       return insights;
     } catch (error) {
       this.logger.error(
-        `Failed to generate insights for tenant ${tenantId}: ${error}`,
+        `Failed to generate insights for tenant ${tenantId}: ${String(error)}`,
       );
       return cached?.insights ?? (await this.getFallbackInsights(tenantId));
     }

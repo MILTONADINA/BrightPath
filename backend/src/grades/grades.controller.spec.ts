@@ -98,11 +98,7 @@ describe('GradesController', () => {
       const query = { studentId: 's-1', subjectId: 'sub-1' };
       const pagination = { page: 2, limit: 10 };
       mockGradesService.findAll.mockReturnValue({ data: [], meta: {} });
-      const result = controller.findAll(
-        query as any,
-        pagination as any,
-        mockReq,
-      );
+      controller.findAll(query as any, pagination as any, mockReq);
       expect(mockGradesService.findAll).toHaveBeenCalledWith('tenant-1', {
         studentId: 's-1',
         subjectId: 'sub-1',

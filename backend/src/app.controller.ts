@@ -64,7 +64,7 @@ export class AppController {
         });
       }
     } catch (e) {
-      this.logger.warn(`Contact email failed (non-fatal): ${e}`);
+      this.logger.warn(`Contact email failed (non-fatal): ${String(e)}`);
     }
 
     return { success: true };

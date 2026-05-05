@@ -89,6 +89,8 @@ describe('NotificationService', () => {
     });
     (service as any).onModuleInit = () => pushService.onModuleInit();
     (service as any).getDeviceTokens = (userId: string) => (pushService as any).getDeviceTokens(userId);
+    (service as any).sendPushNotification = (n: any) => (pushService as any).sendPushNotification(n);
+    (service as any).sendFcmNotification = (n: any) => (pushService as any).sendFcmNotification(n);
     (service as any).isInQuietHours = (start: string, end: string, tz: string) =>
       deliveryService.isInQuietHours(start, end, tz);
   });
@@ -2314,6 +2316,29 @@ describe('NotificationService', () => {
           type: 'general', channels: ['push'], read: false, createdAt: new Date(),
         });
       } catch (_) {}
+    });
+
+    it('sendPushNotification handles registration-token-not-registered (line 85 OR right arm)', async () => {
+      const admin = require('firebase-admin');
+      (service as any).fcmEnabled = true;
+      mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
+        settings: { tokens: [{ token: 'gone' }] },
+      });
+      admin.messaging.mockReturnValue({
+        sendEachForMulticast: jest.fn().mockResolvedValue({
+          successCount: 0,
+          failureCount: 1,
+          responses: [
+            { error: { code: 'messaging/registration-token-not-registered' } },
+          ],
+        }),
+      });
+      mockPrismaService.tenant_settings.update.mockResolvedValue({});
+      await (service as any).sendPushNotification({
+        id: 'n1', tenantId: 'tn1', userId: 'u1', title: 'T', message: 'M',
+        type: 'general', channels: ['push'], read: false, createdAt: new Date(),
+      });
+      expect(mockPrismaService.tenant_settings.update).toHaveBeenCalled();
     });
 
     it('sendPushNotification handles invalid-registration-token (L294 — invalidTokens > 0)', async () => {

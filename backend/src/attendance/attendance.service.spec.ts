@@ -227,6 +227,20 @@ describe('AttendanceService', () => {
       expect(result.meta.page).toBe(1);
     });
 
+    it('AttendanceRecordsService.findAllRecords uses default page/limit when omitted', async () => {
+      // The facade always forwards page/limit defaults to the records
+      // service, so its own defaults are unreachable through the public
+      // API. Resolve the records service directly.
+      mockUserProfile('tenant-1');
+      mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
+      (mockPrismaService.attendance_records as any).count = jest.fn().mockResolvedValue(0);
+      const recordsSvc = (service as any).recordsSvc as { findAllRecords: (...args: any[]) => Promise<unknown> };
+      await recordsSvc.findAllRecords('user-1');
+      expect(mockPrismaService.attendance_records.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ skip: 0, take: 25 }),
+      );
+    });
+
     it('should throw when user has no tenant', async () => {
       mockUserProfile(null);
 

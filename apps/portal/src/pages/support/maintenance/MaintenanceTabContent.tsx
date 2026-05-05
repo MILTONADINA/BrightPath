@@ -10,56 +10,11 @@ import LightbulbIcon from "@mui/icons-material/Lightbulb";
 import { format } from "date-fns";
 import type { MaintenanceRequest, Facility } from "@/hooks/useMaintenance";
 import Box from "@mui/material/Box";
+import { getStatusBadge, getPriorityBadge, getCategoryIcon } from "./MaintenanceTabContent.helpers";
 
-// NOTE: Droplets and ThermometerSun are referenced in original but not imported from MUI.
+// NOTE: Droplets is referenced in the SuppliesTab below but not imported from MUI.
 // Keeping the same pattern as the original code.
 declare const Droplets: React.ComponentType<{ sx?: object }>;
-declare const ThermometerSun: React.ComponentType<{ sx?: object }>;
-
-export function getStatusBadge(status: string) {
-  switch (status) {
-    case "completed":
-      return <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Completed</Badge>;
-    case "in_progress":
-      return <Badge sx={{ bgcolor: 'primary.light', color: 'primary.main' }}>In Progress</Badge>;
-    case "pending":
-      return <Badge sx={{ bgcolor: 'warning.light', color: 'warning.main' }}>Pending</Badge>;
-    case "on_hold":
-      return <Badge sx={{ bgcolor: 'grey.100', color: 'text.primary' }}>On Hold</Badge>;
-    default:
-      return <Badge variant="secondary">{status}</Badge>;
-  }
-}
-
-export function getPriorityBadge(priority: string) {
-  switch (priority) {
-    case "urgent":
-      return <Badge variant="destructive">Urgent</Badge>;
-    case "high":
-      return <Badge sx={{ bgcolor: 'warning.light', color: 'warning.main' }}>High</Badge>;
-    case "normal":
-      return <Badge variant="outline">Normal</Badge>;
-    case "low":
-      return <Badge variant="secondary">Low</Badge>;
-    default:
-      return <Badge variant="outline">{priority}</Badge>;
-  }
-}
-
-export function getCategoryIcon(category: string) {
-  switch (category) {
-    case "electrical":
-      return <LightbulbIcon sx={{ height: 16, width: 16 }} />;
-    case "plumbing":
-      return <Droplets sx={{ height: 16, width: 16 }} />;
-    case "hvac":
-      return <ThermometerSun sx={{ height: 16, width: 16 }} />;
-    case "structural":
-      return <ApartmentIcon sx={{ height: 16, width: 16 }} />;
-    default:
-      return <ConstructionIcon sx={{ height: 16, width: 16 }} />;
-  }
-}
 
 interface WorkOrdersTabProps {
   requests: MaintenanceRequest[] | undefined;

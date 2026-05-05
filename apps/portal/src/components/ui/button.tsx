@@ -3,6 +3,7 @@
  * Exports shadcn-compatible API (Button, ButtonProps, buttonVariants)
  * so all consuming files continue to work without changes.
  */
+/* eslint-disable react-refresh/only-export-components */
 
 import * as React from "react";
 import MuiButton from "@mui/material/Button";

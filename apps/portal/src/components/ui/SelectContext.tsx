@@ -2,6 +2,7 @@
  * Select Context and Root Component
  * Shared context for the MUI-based Select implementation
  */
+/* eslint-disable react-refresh/only-export-components */
 
 import * as React from "react";
 import Box from "@mui/material/Box";

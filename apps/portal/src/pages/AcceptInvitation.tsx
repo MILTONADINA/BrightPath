@@ -12,8 +12,8 @@ import { Box } from "@mui/material";
 import {
   AcceptInvitationLoading,
   AcceptInvitationError,
-  resolveRedirectForRole,
 } from "./acceptInvitationViews";
+import { resolveRedirectForRole } from "./acceptInvitationViews.helpers";
 import {
   validatePasswordForm,
   signUpInvitedUser,

@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { programTypes } from "@/components/admin/ProgramDialog";
+import { programTypes } from "@/components/admin/ProgramDialog.constants";
 import type { ProgramDetail } from "@/hooks/useProgramsManagement";
 import Box from "@mui/material/Box";
 

@@ -38,10 +38,12 @@ import {
   FacilitiesTab,
   ScheduleTab,
   SuppliesTab,
+} from '@/pages/support/maintenance/MaintenanceTabContent';
+import {
   getStatusBadge,
   getPriorityBadge,
   getCategoryIcon,
-} from '@/pages/support/maintenance/MaintenanceTabContent';
+} from '@/pages/support/maintenance/MaintenanceTabContent.helpers';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(

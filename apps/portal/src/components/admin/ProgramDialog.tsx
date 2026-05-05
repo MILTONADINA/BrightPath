@@ -24,16 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { ProgramFormData } from "@/hooks/useProgramsManagement";
-
-const programTypes = [
-  { value: "certificate", label: "Certificate" },
-  { value: "diploma", label: "Diploma" },
-  { value: "associate_degree", label: "Associate Degree" },
-  { value: "bachelors", label: "Bachelor's Degree" },
-  { value: "masters", label: "Master's Degree" },
-  { value: "doctorate", label: "Doctorate" },
-  { value: "postgraduate_diploma", label: "Postgraduate Diploma" },
-];
+import { programTypes } from "./ProgramDialog.constants";
 
 interface ProgramDialogProps {
   open: boolean;
@@ -209,5 +200,3 @@ export function ProgramDialog({
     </Dialog>
   );
 }
-
-export { programTypes };

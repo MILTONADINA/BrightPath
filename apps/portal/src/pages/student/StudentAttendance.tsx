@@ -19,7 +19,8 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
 import { studentPortalService } from "@/lib/api/student-portal";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval } from "date-fns";
-import { AttendanceCalendar, getStatusIcon } from "./AttendanceCalendar";
+import { AttendanceCalendar } from "./AttendanceCalendar";
+import { getStatusIcon } from "./AttendanceCalendar.helpers";
 import {
   Select,
   SelectContent,

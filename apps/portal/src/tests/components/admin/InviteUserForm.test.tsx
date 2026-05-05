@@ -17,7 +17,8 @@ vi.mock('@/lib/production-logger', () => ({
   prodConsole: { error: vi.fn(), warn: vi.fn(), log: vi.fn() },
 }));
 
-import { InviteUserForm, inviteSchema } from '@/components/admin/InviteUserForm';
+import { InviteUserForm } from '@/components/admin/InviteUserForm';
+import { inviteSchema } from '@/components/admin/InviteUserForm.types';
 
 describe('InviteUserForm', () => {
   const mockOnSubmit = vi.fn();

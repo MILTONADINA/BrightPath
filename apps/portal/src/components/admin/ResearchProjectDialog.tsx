@@ -12,18 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-
-export interface ResearchProjectFormData {
-  title: string;
-  abstract: string;
-  research_type: string;
-  student_program_enrollment_id: string;
-  supervisor_id: string;
-  co_supervisor_id: string;
-  status: string;
-  proposal_date: string;
-  keywords: string;
-}
+import { type ResearchProjectFormData } from "./ResearchProjectDialog.types";
 
 interface StaffItem { id: string; profiles?: { full_name: string } }
 
@@ -45,11 +34,6 @@ const statusOptions = [
   { value: "corrections", label: "Corrections" }, { value: "approved", label: "Approved" },
   { value: "published", label: "Published" },
 ];
-
-export const INITIAL_FORM_DATA: ResearchProjectFormData = {
-  title: "", abstract: "", research_type: "", student_program_enrollment_id: "",
-  supervisor_id: "", co_supervisor_id: "", status: "proposal", proposal_date: "", keywords: "",
-};
 
 interface ResearchProjectDialogProps {
   open: boolean;

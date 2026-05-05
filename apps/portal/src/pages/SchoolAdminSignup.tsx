@@ -16,7 +16,8 @@ import Paper from "@mui/material/Paper";
 import Link from "@mui/material/Link";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { useSchoolAdminSignup } from "./hooks/useSchoolAdminSignup";
-import { SignupSocialButtons, SCHOOL_LEVELS, COUNTRIES } from "./SignupSocialButtons";
+import { SignupSocialButtons } from "./SignupSocialButtons";
+import { SCHOOL_LEVELS, COUNTRIES } from "./SignupSocialButtons.constants";
 
 function SchoolAdminSignup() {
   const {

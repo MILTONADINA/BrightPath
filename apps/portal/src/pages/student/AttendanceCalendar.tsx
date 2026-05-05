@@ -1,29 +1,11 @@
 import React from "react";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import CancelIcon from "@mui/icons-material/Cancel";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import ErrorIcon from "@mui/icons-material/Error";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import type { AttendanceRecord, AttendanceStatus } from "@/lib/api/student-portal";
+import type { AttendanceRecord } from "@/lib/api/student-portal";
 import { format, isWeekend } from "date-fns";
 import Box from "@mui/material/Box";
-
-function getStatusIcon(status: AttendanceStatus) {
-  switch (status) {
-    case "present":
-      return <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
-    case "absent":
-      return <CancelIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
-    case "late":
-      return <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />;
-    case "excused":
-      return <ErrorIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />;
-    default:
-      return null;
-  }
-}
+import { getStatusIcon } from "./AttendanceCalendar.helpers";
 
 interface AttendanceCalendarProps {
   selectedMonth: Date;
@@ -123,5 +105,3 @@ export function AttendanceCalendar({
     </Card>
   );
 }
-
-export { getStatusIcon };

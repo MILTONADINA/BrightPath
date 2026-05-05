@@ -18,7 +18,8 @@ import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 import { Box } from "@mui/material";
 import { prodConsole } from "@/lib/production-logger";
-import { DepartmentFormDialog, validateDepartmentForm, type DepartmentFormData, type FormErrors } from "./DepartmentFormDialog";
+import { DepartmentFormDialog } from "./DepartmentFormDialog";
+import { validateDepartmentForm, type DepartmentFormData, type FormErrors } from "./DepartmentFormDialog.types";
 import { DepartmentTable, DeleteConfirmDialog } from "./DepartmentTable";
 
 const QUERY_STALE_TIME = 5 * 60 * 1000; // 5 minutes

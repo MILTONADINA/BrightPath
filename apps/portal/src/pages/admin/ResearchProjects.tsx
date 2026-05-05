@@ -39,9 +39,11 @@ import Box from "@mui/material/Box";
 import {
   ResearchProjectDialog,
   DeleteResearchProjectDialog,
+} from "@/components/admin/ResearchProjectDialog";
+import {
   INITIAL_FORM_DATA,
   type ResearchProjectFormData,
-} from "@/components/admin/ResearchProjectDialog";
+} from "@/components/admin/ResearchProjectDialog.types";
 
 const researchTypes = [
   { value: "thesis", label: "Thesis" },

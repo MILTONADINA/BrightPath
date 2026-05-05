@@ -23,7 +23,8 @@ import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { fetchUniversityApplications, createUniversityApplication, type UniversityApplication } from '@/lib/api/institution';
-import ApplicationDialog, { EMPTY_APPLICATION_FORM, type ApplicationFormData } from '@/components/secondary/ApplicationDialog';
+import ApplicationDialog from '@/components/secondary/ApplicationDialog';
+import { EMPTY_APPLICATION_FORM, type ApplicationFormData } from '@/components/secondary/ApplicationDialog.types';
 import type { Student } from '@/types/models';
 
 import Box from "@mui/material/Box";

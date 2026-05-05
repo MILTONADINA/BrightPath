@@ -54,7 +54,8 @@ vi.mock('@/components/ui/select', () => ({
   SelectItem: ({ children, value }: any) => <div data-value={value}>{children}</div>,
 }));
 
-import { ProgramDialog, programTypes } from '@/components/admin/ProgramDialog';
+import { ProgramDialog } from '@/components/admin/ProgramDialog';
+import { programTypes } from '@/components/admin/ProgramDialog.constants';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(

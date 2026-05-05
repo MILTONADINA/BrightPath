@@ -61,7 +61,8 @@ vi.mock('@/components/ui/select', () => ({
   SelectItem: ({ children, value }: any) => <div data-value={value}>{children}</div>,
 }));
 
-import { ResearchProjectDialog, DeleteResearchProjectDialog, INITIAL_FORM_DATA } from '@/components/admin/ResearchProjectDialog';
+import { ResearchProjectDialog, DeleteResearchProjectDialog } from '@/components/admin/ResearchProjectDialog';
+import { INITIAL_FORM_DATA } from '@/components/admin/ResearchProjectDialog.types';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(

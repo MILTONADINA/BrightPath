@@ -19,7 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { formatFileSize } from "./MaterialsList";
+import { formatFileSize } from "./MaterialsList.helpers";
 
 interface Course {
   id: string;

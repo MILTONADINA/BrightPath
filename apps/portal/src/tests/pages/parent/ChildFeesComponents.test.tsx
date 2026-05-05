@@ -51,7 +51,8 @@ vi.mock('@/components/ui/button', () => ({
   Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
 }));
 
-import { InvoicesTable, PaymentHistoryTable, getStatusIcon, getStatusBadgeVariant } from '@/pages/parent/ChildFeesComponents';
+import { InvoicesTable, PaymentHistoryTable } from '@/pages/parent/ChildFeesComponents';
+import { getStatusIcon, getStatusBadgeVariant } from '@/pages/parent/ChildFeesComponents.helpers';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(

@@ -18,7 +18,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { fetchPrefectBoard, appointPrefectBoardMember, removePrefectBoardMember, fetchPrefectDutyRoster, fetchActiveStudents, type PrefectBoardMember, type PrefectDutyAssignment } from '@/lib/api/institution';
-import PrefectDialog, { HOUSES, EMPTY_PREFECT_FORM, type PrefectFormData } from '@/components/secondary/PrefectDialog';
+import PrefectDialog from '@/components/secondary/PrefectDialog';
+import { HOUSES, EMPTY_PREFECT_FORM, type PrefectFormData } from '@/components/secondary/PrefectDialog.types';
 import { PrefectStatsCards } from './PrefectStatsCards';
 
 import Box from "@mui/material/Box";

@@ -59,8 +59,8 @@ vi.mock('@/components/ui/dialog', () => ({
 
 vi.mock('lucide-react', () => ({ default: () => <svg /> }));
 
-import PrefectDialog, { EMPTY_PREFECT_FORM, HOUSES } from '@/components/secondary/PrefectDialog';
-import type { PrefectFormData } from '@/components/secondary/PrefectDialog';
+import PrefectDialog from '@/components/secondary/PrefectDialog';
+import { EMPTY_PREFECT_FORM, HOUSES, type PrefectFormData } from '@/components/secondary/PrefectDialog.types';
 
 const mockStudents = [
   { id: 's1', first_name: 'Alice', last_name: 'Kamau' },

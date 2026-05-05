@@ -39,11 +39,11 @@ import { useSendReportCardEmail } from "@/hooks/useNotifications";
 import { useReportCardGenerator } from "./useReportCardGenerator";
 import Box from "@mui/material/Box";
 import { ReportCardEmailDialog } from "@/components/parent/ReportCardEmailDialog";
+import { GradesSummary } from "@/components/parent/GradesSummary";
 import {
-  GradesSummary,
   computeSubjectPerformance,
   calculateLetterGrade,
-} from "@/components/parent/GradesSummary";
+} from "@/components/parent/GradesSummary.helpers";
 
 export default function ParentGrades() {
   const { profile } = useAuth();

@@ -2,9 +2,6 @@
  * Sub-components for ChildFees page: InvoicesTable and PaymentHistoryTable
  */
 
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
-import CancelIcon from "@mui/icons-material/Cancel";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DescriptionIcon from "@mui/icons-material/Description";
 import DownloadIcon from "@mui/icons-material/Download";
 import ErrorIcon from "@mui/icons-material/Error";
@@ -18,34 +15,7 @@ import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { formatCurrency } from "@/lib/utils";
 import Box from "@mui/material/Box";
-
-export function getStatusIcon(status: string) {
-  switch (status) {
-    case "paid":
-      return <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
-    case "partial":
-      return <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />;
-    case "pending":
-      return <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />;
-    case "overdue":
-      return <CancelIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
-    default:
-      return <DescriptionIcon sx={{ height: 16, width: 16 }} />;
-  }
-}
-
-export function getStatusBadgeVariant(status: string): "default" | "secondary" | "destructive" | "outline" {
-  switch (status) {
-    case "paid":
-      return "default";
-    case "partial":
-      return "secondary";
-    case "overdue":
-      return "destructive";
-    default:
-      return "outline";
-  }
-}
+import { getStatusIcon, getStatusBadgeVariant } from "./ChildFeesComponents.helpers";
 
 interface Invoice {
   id: string;

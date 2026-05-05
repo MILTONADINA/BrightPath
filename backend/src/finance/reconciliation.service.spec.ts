@@ -261,6 +261,26 @@ describe('ReconciliationService', () => {
         }),
       );
     });
+
+    it('should still succeed when the invoice cannot be located mid-tx (line 90 falsy arm)', async () => {
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockPrismaService));
+      (mockPrismaService as any).credit_notes = {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'cn-1', remaining_balance: 100, tenant_id: 'tenant-1', status: 'active',
+        }),
+        update: jest.fn().mockResolvedValue({}),
+      };
+      (mockPrismaService as any).credit_note_applications = {
+        create: jest.fn().mockResolvedValue({}),
+      };
+      // Invoice disappears between find and apply (or never matched the tenant).
+      mockPrismaService.invoices.findFirst.mockResolvedValue(null);
+      mockPrismaService.invoices.update.mockResolvedValue({});
+
+      const result = await service.applyCreditNote('cn-1', 'gone-inv', 30, 'tenant-1');
+      expect(result.success).toBe(true);
+      expect(mockPrismaService.invoices.update).not.toHaveBeenCalled();
+    });
   });
 
   describe('createCreditNote', () => {

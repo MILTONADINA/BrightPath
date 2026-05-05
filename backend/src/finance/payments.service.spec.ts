@@ -546,6 +546,24 @@ describe('PaymentsService', () => {
 
       expect(mockPrisma.payment_installments.create).toHaveBeenCalledTimes(3);
     });
+
+    it('should fall through frequency ladder for unknown values (line 58 falsy arm)', async () => {
+      // Frequency that is none of monthly/weekly/termly: every installment
+      // dueDate stays equal to startDate.
+      mockPrisma.payment_plans.create.mockResolvedValue({ id: 'pp1' });
+      mockPrisma.payment_installments.create.mockResolvedValue({});
+
+      await service.createPaymentPlan(tenantId, {
+        studentId: 's1',
+        totalAmount: 100,
+        installmentsCount: 2,
+        frequency: 'one_time' as any,
+        startDate: '2024-01-01',
+        currency: 'KES',
+      });
+
+      expect(mockPrisma.payment_installments.create).toHaveBeenCalledTimes(2);
+    });
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========

@@ -694,6 +694,40 @@ describe('SecurityService', () => {
     });
   });
 
+  // The facade forwards explicit limits to SecuritySessionsService, so
+  // its own defaults are unreachable from the public API. Resolve the
+  // sessions service directly to exercise them.
+  describe('SecuritySessionsService default limit args', () => {
+    let sessionsSvc: SecuritySessionsService;
+    beforeEach(() => {
+      sessionsSvc = (service as any).sessions as SecuritySessionsService;
+    });
+
+    it('fetchSecurityEvents defaults limit to 50', async () => {
+      prisma.security_audit_events.findMany.mockResolvedValue([]);
+      await sessionsSvc.fetchSecurityEvents('u1');
+      expect(prisma.security_audit_events.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 50 }),
+      );
+    });
+
+    it('fetchAuditLogs defaults limit to 5', async () => {
+      prisma.security_audit_events.findMany.mockResolvedValue([]);
+      await sessionsSvc.fetchAuditLogs();
+      expect(prisma.security_audit_events.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 5 }),
+      );
+    });
+
+    it('fetchLoginAttempts defaults limit to 20', async () => {
+      prisma.login_attempts.findMany.mockResolvedValue([]);
+      await sessionsSvc.fetchLoginAttempts('u1');
+      expect(prisma.login_attempts.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 20 }),
+      );
+    });
+  });
+
   describe('instance', () => {
     it('should be defined', () => {
       expect(service).toBeDefined();

@@ -4,6 +4,24 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from '../../src/app.module';
 
+// Common API envelope for typing the supertest response body.
+interface ApiEnvelope<T = unknown> {
+  success: boolean;
+  data: T;
+}
+interface HealthData {
+  status: string;
+  timestamp: string;
+}
+interface DetailedHealthData {
+  status: 'healthy' | 'degraded' | 'unhealthy';
+  checks: Record<string, unknown>;
+  uptime: number;
+}
+interface RootData {
+  message: string;
+}
+
 /**
  * Auth & Health E2E Tests
  *
@@ -40,8 +58,9 @@ describe('Auth & Health (e2e)', () => {
         .get('/health')
         .expect(200)
         .expect((res) => {
-          expect(res.body.data.status).toBe('ok');
-          expect(res.body.data.timestamp).toBeDefined();
+          const body = res.body as ApiEnvelope<HealthData>;
+          expect(body.data.status).toBe('ok');
+          expect(body.data.timestamp).toBeDefined();
         });
     });
   });
@@ -52,9 +71,10 @@ describe('Auth & Health (e2e)', () => {
         .get('/health/detailed')
         .expect(200)
         .expect((res) => {
-          expect(res.body.data.status).toMatch(/healthy|degraded|unhealthy/);
-          expect(res.body.data.checks).toBeDefined();
-          expect(res.body.data.uptime).toBeGreaterThanOrEqual(0);
+          const body = res.body as ApiEnvelope<DetailedHealthData>;
+          expect(body.data.status).toMatch(/healthy|degraded|unhealthy/);
+          expect(body.data.checks).toBeDefined();
+          expect(body.data.uptime).toBeGreaterThanOrEqual(0);
         });
     });
   });
@@ -67,7 +87,8 @@ describe('Auth & Health (e2e)', () => {
         .get('/')
         .expect(200)
         .expect((res) => {
-          expect(res.body.data.message).toBeDefined();
+          const body = res.body as ApiEnvelope<RootData>;
+          expect(body.data.message).toBeDefined();
         });
     });
   });
@@ -103,7 +124,8 @@ describe('Auth & Health (e2e)', () => {
         })
         .expect(201)
         .expect((res) => {
-          expect(res.body.success).toBe(true);
+          const body = res.body as ApiEnvelope;
+          expect(body.success).toBe(true);
         });
     });
 

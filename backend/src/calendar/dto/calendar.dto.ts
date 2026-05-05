@@ -147,7 +147,7 @@ export class UpcomingEventsQueryDto {
   @IsOptional()
   @IsInt()
   @Min(1)
-  @Transform(({ value }) => parseInt(value, 10))
+  @Transform(({ value }) => parseInt(String(value), 10))
   limit?: number;
 }
 

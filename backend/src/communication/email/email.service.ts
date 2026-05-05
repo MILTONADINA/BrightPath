@@ -35,11 +35,11 @@ export class EmailService {
   ) {}
 
   // Proxy resend client for spec backward compatibility
-  get resend() {
+  get resend(): EmailSenderService['resend'] {
     return this.senderService.resend;
   }
-  set resend(val: unknown) {
-    this.senderService.resend = val as any;
+  set resend(val: EmailSenderService['resend']) {
+    this.senderService.resend = val;
   }
 
   sendEmail(options: EmailOptions): Promise<EmailResult> {

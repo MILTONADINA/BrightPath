@@ -5,6 +5,7 @@ import {
   CallHandler,
   Logger,
 } from '@nestjs/common';
+import type { Request } from 'express';
 import { Observable, of } from 'rxjs';
 import { tap } from 'rxjs/operators';
 
@@ -27,8 +28,9 @@ export class IdempotencyInterceptor implements NestInterceptor {
   private readonly TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    const request = context.switchToHttp().getRequest();
-    const key = request.headers['x-idempotency-key'];
+    const request = context.switchToHttp().getRequest<Request>();
+    const headerVal = request.headers['x-idempotency-key'];
+    const key = Array.isArray(headerVal) ? headerVal[0] : headerVal;
 
     // Only apply to mutation methods
     if (!key || !['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method)) {

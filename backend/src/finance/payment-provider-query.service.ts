@@ -36,9 +36,9 @@ export class PaymentProviderQueryService {
   async queryMpesaStatus(
     checkoutRequestId: string,
   ): Promise<'completed' | 'failed' | 'pending' | 'unknown'> {
-    const consumerKey = this.config.get('MPESA_CONSUMER_KEY');
-    const consumerSecret = this.config.get('MPESA_CONSUMER_SECRET');
-    const env = this.config.get('MPESA_ENVIRONMENT', 'sandbox');
+    const consumerKey = this.config.get<string>('MPESA_CONSUMER_KEY');
+    const consumerSecret = this.config.get<string>('MPESA_CONSUMER_SECRET');
+    const env = this.config.get<string>('MPESA_ENVIRONMENT', 'sandbox');
     if (!consumerKey || !consumerSecret) return 'unknown';
 
     const baseUrl =
@@ -59,8 +59,8 @@ export class PaymentProviderQueryService {
       access_token: string;
     };
 
-    const shortcode = this.config.get('MPESA_SHORTCODE', '174379');
-    const passkey = this.config.get('MPESA_PASSKEY', '');
+    const shortcode = this.config.get<string>('MPESA_SHORTCODE', '174379');
+    const passkey = this.config.get<string>('MPESA_PASSKEY', '');
     const timestamp = new Date()
       .toISOString()
       .replace(/[-T:.Z]/g, '')
@@ -92,8 +92,10 @@ export class PaymentProviderQueryService {
   async queryMtnStatus(
     referenceId: string,
   ): Promise<'completed' | 'failed' | 'pending' | 'unknown'> {
-    const subscriptionKey = this.config.get('MTN_COLLECTION_SUBSCRIPTION_KEY');
-    const env = this.config.get('MTN_TARGET_ENVIRONMENT', 'sandbox');
+    const subscriptionKey = this.config.get<string>(
+      'MTN_COLLECTION_SUBSCRIPTION_KEY',
+    );
+    const env = this.config.get<string>('MTN_TARGET_ENVIRONMENT', 'sandbox');
     if (!subscriptionKey) return 'unknown';
 
     const baseUrl =
@@ -119,9 +121,9 @@ export class PaymentProviderQueryService {
   async queryAirtelStatus(
     transactionId: string,
   ): Promise<'completed' | 'failed' | 'pending' | 'unknown'> {
-    const clientId = this.config.get('AIRTEL_CLIENT_ID');
-    const clientSecret = this.config.get('AIRTEL_CLIENT_SECRET');
-    const env = this.config.get('AIRTEL_ENVIRONMENT', 'sandbox');
+    const clientId = this.config.get<string>('AIRTEL_CLIENT_ID');
+    const clientSecret = this.config.get<string>('AIRTEL_CLIENT_SECRET');
+    const env = this.config.get<string>('AIRTEL_ENVIRONMENT', 'sandbox');
     if (!clientId || !clientSecret) return 'unknown';
 
     const baseUrl =

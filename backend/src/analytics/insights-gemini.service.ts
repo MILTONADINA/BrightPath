@@ -135,8 +135,8 @@ Severities: info (normal), warning (needs attention), critical (urgent)`;
       .replace(/^```json?\n?/i, '')
       .replace(/\n?```$/i, '')
       .trim();
-    const parsed = JSON.parse(jsonStr);
-    return (parsed.insights || []) as Insight[];
+    const parsed = JSON.parse(jsonStr) as { insights?: Insight[] };
+    return parsed.insights ?? [];
   }
 
   buildFallbackFromData(data: Record<string, unknown>): Insight[] {

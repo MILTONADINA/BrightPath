@@ -14,17 +14,36 @@
 
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 
-// Sentry types are loaded dynamically — keep this `any` so the
-// require() below doesn't force a hard dep on @sentry/node.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type SentryNodeModule = any;
+interface SentryEvent {
+  user?: { ip_address?: string; email?: string };
+}
+
+interface SentryScope {
+  setExtras: (extras: Record<string, unknown>) => void;
+}
+
+interface SentryInitOptions {
+  dsn: string;
+  environment: string;
+  tracesSampleRate: number;
+  integrations: unknown[];
+  beforeSend: (event: SentryEvent) => SentryEvent;
+}
+
+// Structural type for the subset of @sentry/node we actually use. Loaded
+// via dynamic require() so the app still boots when the package is absent.
+interface SentryNodeModule {
+  init: (opts: SentryInitOptions) => void;
+  httpIntegration: (opts: { tracing: boolean }) => unknown;
+  captureException: (exception: unknown) => void;
+  withScope: (cb: (scope: SentryScope) => void) => void;
+  setUser: (user: { id: string } | null) => void;
+  setTag: (key: string, value: string) => void;
+}
 
 @Injectable()
 export class SentryService implements OnModuleInit {
   private readonly logger = new Logger(SentryService.name);
-  // SentryNodeModule already includes `null` because it's `any`; the
-  // explicit `| null` makes intent obvious to readers.
-  // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents
   private sentry: SentryNodeModule | null = null;
   private initialised = false;
 
@@ -51,7 +70,7 @@ export class SentryService implements OnModuleInit {
     try {
       // Dynamic require so the app starts even when @sentry/node is not installed
       // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const SentryNode: SentryNodeModule = require('@sentry/node');
+      const SentryNode = require('@sentry/node') as SentryNodeModule;
 
       const environment = process.env.NODE_ENV ?? 'development';
 
@@ -62,7 +81,7 @@ export class SentryService implements OnModuleInit {
         tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1.0,
         // Attach the request URL and user agent to all events
         integrations: [SentryNode.httpIntegration({ tracing: true })],
-        beforeSend(event: { user?: { ip_address?: string; email?: string } }) {
+        beforeSend(event: SentryEvent) {
           // Strip PII: remove IP addresses from user context
           if (event.user) {
             delete event.user.ip_address;
@@ -96,12 +115,10 @@ export class SentryService implements OnModuleInit {
 
     try {
       if (extras && Object.keys(extras).length > 0) {
-        this.sentry.withScope(
-          (scope: { setExtras: (extras: Record<string, unknown>) => void }) => {
-            scope.setExtras(extras);
-            this.sentry!.captureException(exception);
-          },
-        );
+        this.sentry.withScope((scope: SentryScope) => {
+          scope.setExtras(extras);
+          this.sentry!.captureException(exception);
+        });
       } else {
         this.sentry.captureException(exception);
       }

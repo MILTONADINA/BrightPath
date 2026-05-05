@@ -33,14 +33,14 @@ export class CommMessagesQueryDto {
   @IsOptional()
   @IsInt()
   @Min(1)
-  @Transform(({ value }) => parseInt(value, 10))
+  @Transform(({ value }) => parseInt(String(value), 10))
   limit?: number;
 
   @ApiPropertyOptional({ description: 'Offset for pagination', default: 0 })
   @IsOptional()
   @IsInt()
   @Min(0)
-  @Transform(({ value }) => parseInt(value, 10))
+  @Transform(({ value }) => parseInt(String(value), 10))
   offset?: number;
 }
 

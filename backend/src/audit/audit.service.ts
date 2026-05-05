@@ -47,7 +47,7 @@ export class AuditService {
           status: 'success',
         },
       })
-      .catch((err) => {
+      .catch((err: Error) => {
         this.logger.warn(`Audit log failed: ${err.message}`);
       });
   }

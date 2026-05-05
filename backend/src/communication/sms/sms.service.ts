@@ -15,11 +15,11 @@ export class SmsService {
   ) {}
 
   // Proxy africastalking client for spec backward compatibility
-  get africastalking() {
+  get africastalking(): SmsSenderService['africastalking'] {
     return this.sender.africastalking;
   }
-  set africastalking(val: unknown) {
-    this.sender.africastalking = val as any;
+  set africastalking(val: SmsSenderService['africastalking']) {
+    this.sender.africastalking = val;
   }
 
   sendSms(

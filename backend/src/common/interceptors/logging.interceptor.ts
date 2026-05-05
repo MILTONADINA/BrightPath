@@ -12,7 +12,6 @@ import { v4 as uuidv4 } from 'uuid';
 
 interface AuthenticatedRequestShape extends Request {
   requestId?: string;
-  user?: { sub?: string; tenant_id?: string };
 }
 
 interface NestHttpError {

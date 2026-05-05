@@ -70,7 +70,7 @@ cd apps/flutter && flutter analyze       # 0 issues
 |---|---|---|---|
 | Q-1 | high | Render backend `brightpath-api` SUSPENDED (billing). Production is down; e2e tests cannot reach API. | Blocked on payment |
 | Q-2 | high | GitHub Actions budget exhausted. CI not running on PRs. | Blocked on payment |
-| Q-3 | medium | `profiles.school_id` and `user_invitations_v2.school_id` have the same naming bug as the now-fixed `user_roles.school_id` — they FK to `organizations(id)` despite the column name. **This rename is an API-contract breaking change** because Portal and Flutter clients consume `school_id` from `/users/me/profile`, `/parents/profile`, and the onboarding endpoints. Requires expand-contract (add new field, dual-write, migrate clients, drop old field). Not a single-deploy rename like `user_roles` was. | Deferred — needs expand-contract plan |
+| Q-3 | medium | `profiles.school_id`, `user_invitations_v2.school_id`, and `departments.school_id` have the same naming bug as the now-fixed `user_roles.school_id` — they FK to `organizations(id)` despite the column name. Migration `20260504170000_add_organization_id_columns_for_expand_contract.sql` is the **expand** half: adds `organization_id` column on all three tables, backfills from `school_id`, attaches the matching FK and indexes. Prisma schema updated to expose both columns. Step 5 (DTO emits both fields), step 6 (clients switch reads to `organization_id`), step 7 (drop `school_id`) are follow-ups. The migration applies cleanly when Render is back. | Expand draft committed — clients still read school_id |
 | Q-4 | low | Jest's `json-summary` reporter silently drops ~234 files in this project. Worked around by `scripts/rebuild-coverage-summary.js` running post-test. Threshold gate is correct. | Workaround in place |
 | Q-5 | low | Backend branch coverage at 82.37% (gate 80%). The remaining 17.63% are overwhelmingly TS decorator-emit metadata in NestJS controllers (every `@Param`, `@Body`, `@Req`, `@Query`, `@Roles` decorator emits a 2-arm conditional that's structurally unreachable through tests). 14 commits on 2026-05-04 PM (Phase D pass) systematically closed every reachable branch in service-layer code that wasn't a defensive `?? fallback` for impossible states. The remaining service-layer gaps are dead defensive code (e.g. `if (firstKey !== undefined)` after a Map.set). | Accepted ceiling |
 | Q-6 | low | Portal vitest coverage takes ~30+ min on Windows (Vitest 4 with `pool: 'forks'`, `maxForks: 2`). CI uses 16-shard to compensate. The 2026-05-04 local run produced 2,233 .tmp coverage shards but the merge phase didn't finalize a coverage-final.json — likely vitest crashed during aggregation. CI is the source of truth for portal coverage. | Tooling artifact — use CI |
@@ -99,7 +99,12 @@ The current `main` branch contains code changes that require coordinated DB migr
 ```bash
 # 1. Apply pending Supabase migrations
 cd supabase
-supabase db push   # applies 20260504000001_rename_user_roles_school_id_to_organization_id.sql
+supabase db push
+#  applies in order:
+#  - 20260504000001_rename_user_roles_school_id_to_organization_id.sql
+#  - 20260504170000_add_organization_id_columns_for_expand_contract.sql
+#    (additive — adds organization_id columns + FK + indexes on
+#     profiles / user_invitations_v2 / departments. school_id stays.)
 
 # 2. Trigger Render deploy (deploys updated Prisma schema + code)
 # Render auto-deploys from main on push, or trigger manually:

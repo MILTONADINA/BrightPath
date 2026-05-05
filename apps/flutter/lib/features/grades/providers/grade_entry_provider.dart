@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:uuid/uuid.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/offline/connectivity_monitor.dart';
 import '../../../core/offline/sync_queue.dart';
@@ -7,6 +6,7 @@ import '../../../core/offline/sync_service.dart';
 import '../../../core/auth/auth_service.dart';
 import '../models/grade_entry.dart';
 import 'grade_entry_state.dart';
+import 'grade_save_service.dart';
 
 // Re-export the state class so existing imports of grade_entry_provider.dart
 // still resolve `GradeEntryState`.
@@ -112,59 +112,44 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
   }
 
   /// Save all grade entries via bulk upsert.
-  /// If offline, queues via SyncQueueManager.
+  /// If offline, queues via SyncQueueManager. The actual API/queue plumbing
+  /// lives in [GradeSaveService] so it is unit-testable without a
+  /// ProviderScope; this method handles state transitions only.
   Future<bool> saveGrades() async {
     if (state.selectedAssessmentId == null || state.selectedClassId == null) {
       return false;
     }
 
-    // Only save entries that have marks
     final filledEntries =
         state.entries.where((e) => e.marksObtained != null).toList();
     if (filledEntries.isEmpty) return false;
 
     state = state.copyWith(isSaving: true, error: null, savedOffline: false);
 
-    final payload = {
-      'assessment_id': state.selectedAssessmentId,
-      'class_id': state.selectedClassId,
-      'tenant_id': _tenantId,
-      'grades': filledEntries.map((e) => e.toJson()).toList(),
-    };
+    final payload = GradeSaveService.buildPayload(
+      assessmentId: state.selectedAssessmentId!,
+      classId: state.selectedClassId!,
+      tenantId: _tenantId,
+      filledEntries: filledEntries,
+    );
 
-    if (_isOnline) {
-      try {
-        await _api.post<dynamic>('/grades/bulk-upsert', data: payload);
-        state = state.copyWith(isSaving: false);
-        return true;
-      } catch (e) {
-        // Online save failed -- fall through to offline queue
-        return await _queueOffline(payload);
-      }
-    } else {
-      return await _queueOffline(payload);
-    }
-  }
+    final service = GradeSaveService.withDeps(
+      apiPost: (path, body) async => _api.post<dynamic>(path, data: body),
+      isOnline: () => _isOnline,
+      enqueueSync: (op) => _syncQueue.enqueue(op),
+      tenantIdProvider: () => _tenantId,
+    );
 
-  Future<bool> _queueOffline(Map<String, dynamic> payload) async {
-    try {
-      await _syncQueue.enqueue(SyncOperation(
-        id: const Uuid().v4(),
-        type: SyncOperationType.create,
-        table: 'grades',
-        entityId: payload['assessmentId'] as String? ?? const Uuid().v4(),
-        data: payload,
-        tenantId: _tenantId ?? '',
-      ),);
-      state = state.copyWith(isSaving: false, savedOffline: true);
-      return true;
-    } catch (e) {
-      state = state.copyWith(
-        isSaving: false,
-        error: 'Failed to save grades',
-      );
+    final result = await service.save(payload);
+    if (!result.success) {
+      state = state.copyWith(isSaving: false, error: 'Failed to save grades');
       return false;
     }
+    state = state.copyWith(
+      isSaving: false,
+      savedOffline: result.savedOffline,
+    );
+    return true;
   }
 }
 

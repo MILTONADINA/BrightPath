@@ -248,6 +248,29 @@ describe('CommunicationController', () => {
       await controller.deleteMessage(req, 'm1');
       expect(mockCommunicationService.deleteMessage).toHaveBeenCalledWith('m1', 'tenant-1', '');
     });
+
+    it('updateMessage falls back to empty string for missing tenant_id and userId', async () => {
+      // Both `tenant_id || ''` and `sub || userId || ''` left arms falsy.
+      const req = { user: {} } as unknown as AuthenticatedRequest;
+      await controller.updateMessage(req, 'm1', { body: 'x' } as any);
+      expect(mockCommunicationService.updateMessage).toHaveBeenCalledWith(
+        'm1', { body: 'x' }, '', '',
+      );
+    });
+
+    it('updateMessage falls back to userId when sub is missing', async () => {
+      const req = { user: { tenant_id: 'tenant-1', userId: 'uid-2' } } as unknown as AuthenticatedRequest;
+      await controller.updateMessage(req, 'm2', { body: 'y' } as any);
+      expect(mockCommunicationService.updateMessage).toHaveBeenCalledWith(
+        'm2', { body: 'y' }, 'tenant-1', 'uid-2',
+      );
+    });
+
+    it('deleteMessage falls back to empty tenant_id when missing', async () => {
+      const req = { user: { sub: 'u1' } } as unknown as AuthenticatedRequest;
+      await controller.deleteMessage(req, 'm3');
+      expect(mockCommunicationService.deleteMessage).toHaveBeenCalledWith('m3', '', 'u1');
+    });
   });
 
   // ========== Error propagation ==========

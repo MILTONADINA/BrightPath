@@ -157,6 +157,20 @@ describe('EntitlementsService', () => {
         p_increment: 1,
       });
     });
+
+    it('falls back to current=0 when RPC fails for non-students counter', async () => {
+      // The Prisma fallback only counts students for `students_count`.
+      // For any other counter, the `if` at line 47 is falsy and current
+      // stays at 0 — exercises the missing arm of that branch.
+      const mockRpc = jest.fn().mockResolvedValue({ data: null, error: { message: 'rpc missing' } });
+      mockSupabaseService.getClient.mockReturnValue({ rpc: mockRpc });
+
+      const result = await service.checkQuotaAvailable('tenant-1', 'staff_count', 1);
+
+      expect(result.current).toBe(0);
+      expect(result.allowed).toBe(true);
+      expect(mockPrismaService.students.count).not.toHaveBeenCalled();
+    });
   });
 
   // =========================================================================

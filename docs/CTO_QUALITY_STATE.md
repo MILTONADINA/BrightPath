@@ -50,7 +50,7 @@ cd apps/flutter && flutter analyze       # 0 issues
 | `backend-deploy.yml` | build | `nest build` | TS errors fail here |
 | `backend-deploy.yml` | integration | `test:integration --forceExit` | Real Nest app + supertest |
 | `ci-comprehensive.yml` | typecheck | portal + TS2304 regression guard | 16-shard test matrix |
-| `ci-comprehensive.yml` | lint | portal `lint:ci` | |
+| `ci-comprehensive.yml` | lint | portal `lint:ci` | Cleared all 320 latent warnings to 0/0 on 2026-05-04 PM (266 unused-vars, 36 react-refresh extracted to sibling files, 17 explicit-any properly typed, 1 exhaustive-deps fixed). |
 | `ci-comprehensive.yml` | coverage | portal 16-shard, codecov upload | Advisory |
 | `ci-comprehensive.yml` | build | portal vite build, ≤20 MB | |
 | `flutter-ci.yml` | analyze | `flutter analyze --no-fatal-infos` | Was non-fatal until 2026-05-04 |

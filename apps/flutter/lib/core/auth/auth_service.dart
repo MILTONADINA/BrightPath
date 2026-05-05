@@ -10,6 +10,7 @@ import '../../features/dashboard/screens/home_screen.dart';
 import '../../features/grades/screens/grades_screen.dart';
 import '../../features/timetable/screens/timetable_screen.dart';
 import '../../features/attendance/screens/attendance_list_screen.dart';
+import 'auth_identity_fetcher.dart';
 
 /// Auth state
 enum AuthStatus { unknown, authenticated, unauthenticated }
@@ -79,32 +80,18 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   /// Fetch the user's roles and tenant ID from the backend after authentication.
+  /// Network + parsing logic lives in [AuthIdentityFetcher] so it can be
+  /// unit-tested without a Riverpod ProviderScope.
   Future<void> _fetchRolesAndTenant() async {
-    try {
-      final api = ref.read(apiClientProvider);
-
-      // Fetch roles from GET /auth/roles → { roles: ['admin', ...] }
-      final rolesResponse = await api.get<dynamic>('/auth/roles');
-      final rolesData = rolesResponse.data;
-      final rolesList = (rolesData is Map && rolesData['roles'] is List)
-          ? (rolesData['roles'] as List).map((r) => r.toString()).toList()
-          : <String>[];
-
-      // Fetch profile from GET /users/me/profile → { id, tenant_id, ... }
-      final profileResponse = await api.get<dynamic>('/users/me/profile');
-      final profileData = profileResponse.data;
-      final tenantId = (profileData is Map)
-          ? profileData['tenant_id']?.toString()
-          : null;
-
-      state = state.copyWith(
-        roles: rolesList,
-        tenantId: tenantId,
-      );
-    } catch (e) {
-      // Roles/profile fetch failed — user is authenticated but roles unknown
-      debugPrint('[Auth] Failed to fetch roles/profile: $e');
-    }
+    final api = ref.read(apiClientProvider);
+    final fetcher = AuthIdentityFetcher(
+      (path) async => (await api.get<dynamic>(path)).data,
+    );
+    final identity = await fetcher.fetch();
+    state = state.copyWith(
+      roles: identity.roles,
+      tenantId: identity.tenantId,
+    );
   }
 
   Future<void> signIn({required String email, required String password}) async {

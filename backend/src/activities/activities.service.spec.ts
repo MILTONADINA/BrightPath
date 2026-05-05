@@ -167,6 +167,17 @@ describe('ActivitiesService', () => {
       mockPrismaService.extra_curricular_activities.count.mockResolvedValue(0);
     });
 
+    it('ActivitiesCoreService.findAllActivities uses default page/limit when omitted', async () => {
+      // The facade always forwards page/limit, so the default args on the
+      // core service are unreachable through the public API. Resolve the
+      // core service directly to exercise the page=1, limit=25 defaults.
+      const coreSvc = (service as any).coreService as ActivitiesCoreService;
+      await coreSvc.findAllActivities('tenant-1');
+      expect(mockPrismaService.extra_curricular_activities.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ skip: 0, take: 25 }),
+      );
+    });
+
     it('should apply category filter', async () => {
       await service.findAllActivities('tenant-1', { category: 'sport' });
 

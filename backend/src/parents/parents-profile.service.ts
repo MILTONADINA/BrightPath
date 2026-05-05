@@ -104,6 +104,7 @@ export class ParentsProfileService {
         avatar_url: true,
         tenant_id: true,
         school_id: true,
+        organization_id: true,
       },
     });
   }

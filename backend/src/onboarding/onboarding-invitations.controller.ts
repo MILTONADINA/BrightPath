@@ -108,7 +108,10 @@ export class OnboardingInvitationsController {
         });
         const profileData = {
           tenant_id: invitation.tenant_id,
+          // Dual-write during the school_id → organization_id transition
+          // (Q-3). Both columns share the same FK target (organizations.id).
           school_id: invitation.school_id,
+          organization_id: invitation.school_id,
           full_name: invitation.display_name,
           email: invitation.email,
         };

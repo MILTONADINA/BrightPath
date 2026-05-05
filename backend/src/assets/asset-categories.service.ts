@@ -90,6 +90,8 @@ export class AssetCategoriesService {
       );
     }
 
-    return this.prisma.asset_categories.deleteMany({ where: { id, tenant_id: tenantId } });
+    return this.prisma.asset_categories.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
   }
 }

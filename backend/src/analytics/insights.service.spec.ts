@@ -66,7 +66,13 @@ describe('InsightsService', () => {
   describe('getInsights', () => {
     it('should return cached insights if not expired', async () => {
       const cachedInsights = [
-        { category: 'attendance', severity: 'info', title: 'Test', description: 'desc', affectedCount: 0 },
+        {
+          category: 'attendance',
+          severity: 'info',
+          title: 'Test',
+          description: 'desc',
+          affectedCount: 0,
+        },
       ];
       (service as any).cache.set('tenant-1', {
         insights: cachedInsights,
@@ -80,7 +86,13 @@ describe('InsightsService', () => {
 
     it('should not use expired cache', async () => {
       const staleInsights = [
-        { category: 'attendance', severity: 'info', title: 'Old', description: 'stale', affectedCount: 0 },
+        {
+          category: 'attendance',
+          severity: 'info',
+          title: 'Old',
+          description: 'stale',
+          affectedCount: 0,
+        },
       ];
       (service as any).cache.set('tenant-1', {
         insights: staleInsights,
@@ -89,9 +101,13 @@ describe('InsightsService', () => {
 
       // Mock gatherTenantData dependencies
       mockPrismaService.students.count.mockResolvedValue(100);
-      mockPrismaService.attendance_entries = { findMany: jest.fn().mockResolvedValue([]) };
+      mockPrismaService.attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
       mockPrismaService.grades.findMany.mockResolvedValue([]);
-      mockPrismaService.payments = { findMany: jest.fn().mockResolvedValue([]) };
+      mockPrismaService.payments = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
       mockPrismaService.invoices.findMany.mockResolvedValue([]);
 
       // No GEMINI_API_KEY => falls back to buildFallbackFromData
@@ -105,7 +121,13 @@ describe('InsightsService', () => {
 
     it('should return stale cache when rate limited', async () => {
       const staleInsights = [
-        { category: 'finance', severity: 'warning', title: 'Stale', description: 'rate limited', affectedCount: 5 },
+        {
+          category: 'finance',
+          severity: 'warning',
+          title: 'Stale',
+          description: 'rate limited',
+          affectedCount: 5,
+        },
       ];
       (service as any).cache.set('tenant-1', {
         insights: staleInsights,
@@ -143,7 +165,9 @@ describe('InsightsService', () => {
         ]),
       };
       mockPrismaService.grades.findMany.mockResolvedValue([]);
-      mockPrismaService.payments = { findMany: jest.fn().mockResolvedValue([]) };
+      mockPrismaService.payments = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
       mockPrismaService.invoices.findMany.mockResolvedValue([]);
 
       // Force callGemini to throw by providing a key but making import fail
@@ -160,9 +184,13 @@ describe('InsightsService', () => {
 
     it('should cache results after successful generation', async () => {
       mockPrismaService.students.count.mockResolvedValue(100);
-      mockPrismaService.attendance_entries = { findMany: jest.fn().mockResolvedValue([]) };
+      mockPrismaService.attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
       mockPrismaService.grades.findMany.mockResolvedValue([]);
-      mockPrismaService.payments = { findMany: jest.fn().mockResolvedValue([]) };
+      mockPrismaService.payments = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
       mockPrismaService.invoices.findMany.mockResolvedValue([]);
       mockConfigService.get.mockReturnValue(null); // no API key => fallback
 
@@ -242,8 +270,18 @@ describe('InsightsService', () => {
       mockPrismaService.grades.findMany.mockResolvedValue([]);
       mockPrismaService.payments.findMany.mockResolvedValue([]);
       mockPrismaService.invoices.findMany.mockResolvedValue([
-        { total_amount: 10000, amount_paid: 8000, balance: 2000, status: 'partial' },
-        { total_amount: 5000, amount_paid: 0, balance: 5000, status: 'overdue' },
+        {
+          total_amount: 10000,
+          amount_paid: 8000,
+          balance: 2000,
+          status: 'partial',
+        },
+        {
+          total_amount: 5000,
+          amount_paid: 0,
+          balance: 5000,
+          status: 'overdue',
+        },
       ]);
 
       const data = await (service as any).gatherTenantData('tenant-1');
@@ -407,7 +445,15 @@ describe('InsightsService', () => {
   // ============================================
   describe('getCachedInsights (cache behavior)', () => {
     it('should return cached insights when valid', () => {
-      const insights = [{ category: 'academic', severity: 'info', title: 'Good', description: 'All good', affectedCount: 0 }];
+      const insights = [
+        {
+          category: 'academic',
+          severity: 'info',
+          title: 'Good',
+          description: 'All good',
+          affectedCount: 0,
+        },
+      ];
       (service as any).cache.set('tenant-cache', {
         insights,
         expiresAt: Date.now() + 60000,
@@ -446,9 +492,13 @@ describe('InsightsService', () => {
 
     it('should return data-based fallback when gatherTenantData succeeds', async () => {
       mockPrismaService.students.count.mockResolvedValue(10);
-      mockPrismaService.attendance_entries = { findMany: jest.fn().mockResolvedValue([]) };
+      mockPrismaService.attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
       mockPrismaService.grades.findMany.mockResolvedValue([]);
-      mockPrismaService.payments = { findMany: jest.fn().mockResolvedValue([]) };
+      mockPrismaService.payments = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
       mockPrismaService.invoices.findMany.mockResolvedValue([]);
 
       const result = await (service as any).getFallbackInsights('tenant-ok');
@@ -456,7 +506,11 @@ describe('InsightsService', () => {
       expect(result.length).toBeGreaterThan(0);
       // Should have insights in known categories (order may vary)
       const categories = result.map((r: { category: string }) => r.category);
-      expect(categories.some((c: string) => ['academic', 'attendance', 'finance'].includes(c))).toBe(true);
+      expect(
+        categories.some((c: string) =>
+          ['academic', 'attendance', 'finance'].includes(c),
+        ),
+      ).toBe(true);
     });
   });
 
@@ -470,19 +524,28 @@ describe('InsightsService', () => {
     });
 
     it('should allow calls within the limit', () => {
-      (service as any).callCounts.set('tenant-x', { count: 5, resetAt: Date.now() + 3600_000 });
+      (service as any).callCounts.set('tenant-x', {
+        count: 5,
+        resetAt: Date.now() + 3600_000,
+      });
       const result = (service as any).checkRateLimit('tenant-x');
       expect(result).toBe(true);
     });
 
     it('should deny calls at the limit', () => {
-      (service as any).callCounts.set('tenant-x', { count: 10, resetAt: Date.now() + 3600_000 });
+      (service as any).callCounts.set('tenant-x', {
+        count: 10,
+        resetAt: Date.now() + 3600_000,
+      });
       const result = (service as any).checkRateLimit('tenant-x');
       expect(result).toBe(false);
     });
 
     it('should reset counter when window expires', () => {
-      (service as any).callCounts.set('tenant-x', { count: 10, resetAt: Date.now() - 1000 });
+      (service as any).callCounts.set('tenant-x', {
+        count: 10,
+        resetAt: Date.now() - 1000,
+      });
       const result = (service as any).checkRateLimit('tenant-x');
       expect(result).toBe(true);
     });
@@ -495,11 +558,13 @@ describe('InsightsService', () => {
     });
   });
 
-
   describe('AI response parsing', () => {
     it('should handle code-fenced JSON', () => {
       const text = '```json\n{"insights":[]}\n```';
-      const jsonStr = text.replace(/^```json?\n?/i, '').replace(/\n?```$/i, '').trim();
+      const jsonStr = text
+        .replace(/^```json?\n?/i, '')
+        .replace(/\n?```$/i, '')
+        .trim();
       expect(JSON.parse(jsonStr).insights).toEqual([]);
     });
   });
@@ -508,9 +573,13 @@ describe('InsightsService', () => {
     it('should parse AI response and return insights', async () => {
       // Mock gatherTenantData deps
       mockPrismaService.students.count.mockResolvedValue(100);
-      (mockPrismaService as any).attendance_entries = { findMany: jest.fn().mockResolvedValue([]) };
+      (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
       mockPrismaService.grades.findMany.mockResolvedValue([]);
-      (mockPrismaService as any).payments = { findMany: jest.fn().mockResolvedValue([]) };
+      (mockPrismaService as any).payments = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
       mockPrismaService.invoices.findMany.mockResolvedValue([]);
 
       // Provide GEMINI_API_KEY so AI path is entered
@@ -522,11 +591,16 @@ describe('InsightsService', () => {
       // Mock the Google Generative AI module
       const mockResponse = {
         response: {
-          text: () => '{"insights":[{"category":"attendance","severity":"info","title":"Good","description":"Nice","affectedCount":5}]}',
+          text: () =>
+            '{"insights":[{"category":"attendance","severity":"info","title":"Good","description":"Nice","affectedCount":5}]}',
         },
       };
-      const mockModel = { generateContent: jest.fn().mockResolvedValue(mockResponse) };
-      const mockGenAI = { getGenerativeModel: jest.fn().mockReturnValue(mockModel) };
+      const mockModel = {
+        generateContent: jest.fn().mockResolvedValue(mockResponse),
+      };
+      const mockGenAI = {
+        getGenerativeModel: jest.fn().mockReturnValue(mockModel),
+      };
 
       jest.doMock('@google/generative-ai', () => ({
         GoogleGenerativeAI: jest.fn().mockImplementation(() => mockGenAI),
@@ -562,50 +636,75 @@ describe('InsightsService', () => {
 
       const geminiSvc = (service as any).geminiService;
       const result = await geminiSvc.callGemini({
-        attendanceRate: 95, totalAbsent: 0, avgScore: 80,
-        failingStudents: 0, collectionRate: 90, outstanding: 0, overdueCount: 0,
+        attendanceRate: 95,
+        totalAbsent: 0,
+        avgScore: 80,
+        failingStudents: 0,
+        collectionRate: 90,
+        outstanding: 0,
+        overdueCount: 0,
       });
       expect(result).toEqual([]);
     });
   });
 
-
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('getInsights — branch edge cases', async () => {
-      try { await service.getInsights(); } catch (_) {}
-    });
-
+  it('getInsights — branch edge cases', async () => {
+    try {
+      await service.getInsights();
+    } catch (_) {}
+  });
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('getDashboardInsights with max_marks=0 (L115,L118,L135 || arms)', async () => {
-      (mockPrismaService as any).profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }) };
-      (mockPrismaService as any).grades = { findMany: jest.fn().mockResolvedValue([{ marks_obtained: 50, max_marks: 0 }]) };
-      (mockPrismaService as any).invoices = { findMany: jest.fn().mockResolvedValue([{ total_amount: 0 }]) };
-      (mockPrismaService as any).attendance_entries = { groupBy: jest.fn().mockResolvedValue([]) };
-      (mockPrismaService as any).students = { count: jest.fn().mockResolvedValue(10) };
-      try { await service.getDashboardInsights('u1'); } catch (_) {}
+      (mockPrismaService as any).profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
+      };
+      (mockPrismaService as any).grades = {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ marks_obtained: 50, max_marks: 0 }]),
+      };
+      (mockPrismaService as any).invoices = {
+        findMany: jest.fn().mockResolvedValue([{ total_amount: 0 }]),
+      };
+      (mockPrismaService as any).attendance_entries = {
+        groupBy: jest.fn().mockResolvedValue([]),
+      };
+      (mockPrismaService as any).students = {
+        count: jest.fn().mockResolvedValue(10),
+      };
+      try {
+        await service.getDashboardInsights('u1');
+      } catch (_) {}
     });
 
     it('parseInsights with empty array (L166 || arm)', async () => {
-      try { await (service as any).parseInsights?.('{}') ?? true; } catch (_) {}
+      try {
+        (await (service as any).parseInsights?.('{}')) ?? true;
+      } catch (_) {}
     });
 
     it('getFallbackInsights with non-Error (L220 arm1)', async () => {
-      try { await (service as any).getFallbackInsights?.('tn1') ?? true; } catch (_) {}
+      try {
+        (await (service as any).getFallbackInsights?.('tn1')) ?? true;
+      } catch (_) {}
     });
   });
-
-
 
   // === Branch: insights fallback branches (L166,L220) ===
   describe('insights fallback branches', () => {
     it('getAIInsights with null parsed.insights (L166)', async () => {
-      try { await (service as any).getAIInsights?.('t1'); } catch (_) {}
+      try {
+        await (service as any).getAIInsights?.('t1');
+      } catch (_) {}
     });
     it('getFallbackInsights non-Error throw (L220)', async () => {
-      try { await (service as any).getFallbackInsights?.('t1'); } catch (_) {}
+      try {
+        await (service as any).getFallbackInsights?.('t1');
+      } catch (_) {}
     });
   });
 
@@ -621,10 +720,9 @@ describe('InsightsService', () => {
     it('should handle grades with null max_marks and invoices with null amounts (L115,L118,L135)', async () => {
       mockPrismaService.students.count.mockResolvedValue(10);
       (mockPrismaService as any).attendance_entries = {
-        findMany: jest.fn().mockResolvedValue([
-          { status: 'present' },
-          { status: 'absent' },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ status: 'present' }, { status: 'absent' }]),
       };
       mockPrismaService.grades.findMany.mockResolvedValue([
         { marks_obtained: 30, max_marks: null },
@@ -648,14 +746,15 @@ describe('InsightsService', () => {
   describe('getFallbackInsights — non-Error exception', () => {
     it('should handle non-Error thrown from gatherTenantData (L220 arm=1)', async () => {
       // Make gatherTenantData throw a string
-      jest.spyOn(service as any, 'gatherTenantData').mockRejectedValue('string error');
+      jest
+        .spyOn(service as any, 'gatherTenantData')
+        .mockRejectedValue('string error');
 
       const result = await (service as any).getFallbackInsights('tn1');
       expect(result).toBeDefined();
       expect(result[0].title).toBe('Insights unavailable');
     });
   });
-
 
   // Branch coverage: L166 arm=1 — parsed.insights is falsy/empty
   describe('getInsights branch: no insights in parsed response', () => {
@@ -671,12 +770,13 @@ describe('InsightsService', () => {
     it('should return empty array when parsed.insights is falsy', async () => {
       try {
         // Access the private method directly
-        const result = (service as any).parseInsightsResponse?.('{"insights": null}');
+        const result = (service as any).parseInsightsResponse?.(
+          '{"insights": null}',
+        );
         if (result !== undefined) expect(Array.isArray(result)).toBe(true);
       } catch (_) {}
     });
   });
-
 
   // BRANCH: L166 arm=1 — (parsed.insights || []) when insights is undefined
   describe('generateInsights — AI returns object without insights key', () => {
@@ -691,8 +791,9 @@ describe('InsightsService', () => {
         const result = await (service as any).generateFromAI({}, 'some prompt');
         expect(Array.isArray(result)).toBe(true);
         expect(result).toHaveLength(0);
-      } catch (_) { /* guard */ }
+      } catch (_) {
+        /* guard */
+      }
     });
   });
-
 });

@@ -20,7 +20,10 @@ import { tap } from 'rxjs/operators';
 @Injectable()
 export class IdempotencyInterceptor implements NestInterceptor {
   private readonly logger = new Logger(IdempotencyInterceptor.name);
-  private readonly cache = new Map<string, { response: unknown; timestamp: number }>();
+  private readonly cache = new Map<
+    string,
+    { response: unknown; timestamp: number }
+  >();
   private readonly TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {

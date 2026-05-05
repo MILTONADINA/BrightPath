@@ -1,4 +1,16 @@
-import { Controller, Get, Post, Patch, Put, Body, Param, Query, UseGuards, Req, ParseUUIDPipe } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Put,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  Req,
+  ParseUUIDPipe,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { PlatformService } from './platform.service';
@@ -8,7 +20,10 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { ReviewTransferRequestDto } from './dto/review-transfer-request.dto';
 import { SaveMaintenanceConfigDto } from './dto/save-maintenance-config.dto';
 import { SaveApiKeysDto } from './dto/save-api-keys.dto';
-import { UpdateSupportTicketDto, UpdateScheduledJobDto } from './dto/update-tenant.dto';
+import {
+  UpdateSupportTicketDto,
+  UpdateScheduledJobDto,
+} from './dto/update-tenant.dto';
 
 @ApiTags('Platform Admin')
 @ApiBearerAuth('supabase-jwt')
@@ -31,7 +46,10 @@ export class PlatformAdminController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateSupportTicketDto,
   ) {
-    return this.platformService.updateSupportTicket(id, data as unknown as Record<string, unknown>);
+    return this.platformService.updateSupportTicket(
+      id,
+      data as unknown as Record<string, unknown>,
+    );
   }
 
   @Get('audit-logs')
@@ -62,7 +80,10 @@ export class PlatformAdminController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateScheduledJobDto,
   ) {
-    return this.platformService.updateScheduledJob(id, data as unknown as Record<string, unknown>);
+    return this.platformService.updateScheduledJob(
+      id,
+      data as unknown as Record<string, unknown>,
+    );
   }
 
   @Get('transfer-requests')
@@ -100,7 +121,9 @@ export class PlatformAdminController {
   @ApiOperation({ summary: 'Save maintenance configuration' })
   @Roles(UserRole.PLATFORM_ADMIN)
   async saveMaintenanceConfig(@Body() dto: SaveMaintenanceConfigDto) {
-    return this.platformService.saveMaintenanceConfig(dto as unknown as Record<string, unknown>);
+    return this.platformService.saveMaintenanceConfig(
+      dto as unknown as Record<string, unknown>,
+    );
   }
 
   @Get('api-keys')
@@ -114,7 +137,9 @@ export class PlatformAdminController {
   @ApiOperation({ summary: 'Save API keys' })
   @Roles(UserRole.PLATFORM_ADMIN)
   async saveApiKeys(@Body() dto: SaveApiKeysDto) {
-    return this.platformService.saveApiKeys(dto.keys as unknown as Array<Record<string, unknown>>);
+    return this.platformService.saveApiKeys(
+      dto.keys as unknown as Array<Record<string, unknown>>,
+    );
   }
 
   @Get('rate-limits')
@@ -142,9 +167,45 @@ export class PlatformAdminController {
   @Roles(UserRole.PLATFORM_ADMIN)
   getDeployments() {
     return [
-      { id: 'current', version: '2.8.4', environment: 'production', status: 'deployed', deployed_at: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(), waves: [{ name: 'Beta Group', progress: 100, status: 'complete' }, { name: 'Early Adopters', progress: 100, status: 'complete' }, { name: 'General Release', progress: 85, status: 'in_progress' }], release_notes: 'Performance improvements and bug fixes' },
-      { id: 'previous', version: '2.8.3', environment: 'production', status: 'superseded', deployed_at: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString(), waves: [{ name: 'Beta Group', progress: 100, status: 'complete' }, { name: 'Early Adopters', progress: 100, status: 'complete' }, { name: 'General Release', progress: 100, status: 'complete' }], release_notes: 'New dashboard features and UI updates' },
-      { id: 'staging', version: '2.9.0-beta.1', environment: 'staging', status: 'testing', deployed_at: new Date().toISOString(), waves: [], release_notes: 'Upcoming features for v2.9' },
+      {
+        id: 'current',
+        version: '2.8.4',
+        environment: 'production',
+        status: 'deployed',
+        deployed_at: new Date(
+          Date.now() - 7 * 24 * 60 * 60 * 1000,
+        ).toISOString(),
+        waves: [
+          { name: 'Beta Group', progress: 100, status: 'complete' },
+          { name: 'Early Adopters', progress: 100, status: 'complete' },
+          { name: 'General Release', progress: 85, status: 'in_progress' },
+        ],
+        release_notes: 'Performance improvements and bug fixes',
+      },
+      {
+        id: 'previous',
+        version: '2.8.3',
+        environment: 'production',
+        status: 'superseded',
+        deployed_at: new Date(
+          Date.now() - 14 * 24 * 60 * 60 * 1000,
+        ).toISOString(),
+        waves: [
+          { name: 'Beta Group', progress: 100, status: 'complete' },
+          { name: 'Early Adopters', progress: 100, status: 'complete' },
+          { name: 'General Release', progress: 100, status: 'complete' },
+        ],
+        release_notes: 'New dashboard features and UI updates',
+      },
+      {
+        id: 'staging',
+        version: '2.9.0-beta.1',
+        environment: 'staging',
+        status: 'testing',
+        deployed_at: new Date().toISOString(),
+        waves: [],
+        release_notes: 'Upcoming features for v2.9',
+      },
     ];
   }
 }

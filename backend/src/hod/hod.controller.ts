@@ -1,10 +1,4 @@
-import {
-  Controller,
-  Get,
-  Param,
-  UseGuards,
-  Req,
-} from '@nestjs/common';
+import { Controller, Get, Param, UseGuards, Req } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { HodService } from './hod.service';
@@ -73,5 +67,4 @@ export class HodController {
     const tenantId = req.user?.tenant_id ?? '';
     return this.hodService.findDepartmentSubjects(id, tenantId);
   }
-
 }

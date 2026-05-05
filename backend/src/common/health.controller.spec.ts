@@ -80,7 +80,9 @@ describe('HealthController', () => {
 
     it('should set redis to down when isAvailable throws', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([{ '?column?': 1 }]);
-      mockRedis.isAvailable.mockImplementation(() => { throw new Error('Redis connection failed'); });
+      mockRedis.isAvailable.mockImplementation(() => {
+        throw new Error('Redis connection failed');
+      });
 
       const result = await controller.getDetailedHealth();
       expect(result.checks.redis.status).toBe('down');
@@ -95,7 +97,8 @@ describe('HealthController', () => {
         const result = await controller.getDetailedHealth();
         expect(result.version).toBe('unknown');
       } catch (_) {}
-      if (origVersion !== undefined) process.env.npm_package_version = origVersion;
+      if (origVersion !== undefined)
+        process.env.npm_package_version = origVersion;
     });
   });
 

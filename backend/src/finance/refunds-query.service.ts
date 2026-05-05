@@ -13,7 +13,10 @@ export class RefundsQueryService {
     tenantId: string,
     filters?: { status?: string; skip?: number; take?: number },
   ) {
-    const where: Prisma.refundsWhereInput = { tenant_id: tenantId, deleted_at: null };
+    const where: Prisma.refundsWhereInput = {
+      tenant_id: tenantId,
+      deleted_at: null,
+    };
 
     if (filters?.status) {
       if (filters.status.includes(',')) {
@@ -31,12 +34,21 @@ export class RefundsQueryService {
       include: {
         payments: {
           select: {
-            id: true, receipt_number: true, amount: true,
-            payment_method: true, payment_date: true, status: true,
+            id: true,
+            receipt_number: true,
+            amount: true,
+            payment_method: true,
+            payment_date: true,
+            status: true,
           },
         },
         students: {
-          select: { id: true, first_name: true, last_name: true, admission_number: true },
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            admission_number: true,
+          },
         },
       },
     });
@@ -51,14 +63,26 @@ export class RefundsQueryService {
       include: {
         payments: {
           select: {
-            id: true, receipt_number: true, amount: true,
-            payment_method: true, payment_date: true, status: true, student_id: true,
+            id: true,
+            receipt_number: true,
+            amount: true,
+            payment_method: true,
+            payment_date: true,
+            status: true,
+            student_id: true,
           },
         },
         students: {
-          select: { id: true, first_name: true, last_name: true, admission_number: true },
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            admission_number: true,
+          },
         },
-        users_refunds_requested_byTousers: { select: { id: true, email: true } },
+        users_refunds_requested_byTousers: {
+          select: { id: true, email: true },
+        },
         users_refunds_approved_byTousers: { select: { id: true, email: true } },
       },
     });

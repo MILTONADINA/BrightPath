@@ -1,4 +1,9 @@
-import { Injectable, ForbiddenException, NotFoundException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  ForbiddenException,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -13,10 +18,14 @@ export class JssClubsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getClubs(userId: string, category?: string) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    const where: Prisma.student_clubsWhereInput = { tenant_id: profile.tenant_id };
+    const where: Prisma.student_clubsWhereInput = {
+      tenant_id: profile.tenant_id,
+    };
     if (category && category !== 'All') where.category = category;
 
     return this.prisma.student_clubs.findMany({
@@ -30,11 +39,19 @@ export class JssClubsService {
     });
   }
 
-  async getClubMemberships(userId: string, clubId?: string, studentId?: string) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+  async getClubMemberships(
+    userId: string,
+    clubId?: string,
+    studentId?: string,
+  ) {
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    const where: Prisma.club_membershipsWhereInput = { tenant_id: profile.tenant_id };
+    const where: Prisma.club_membershipsWhereInput = {
+      tenant_id: profile.tenant_id,
+    };
     if (clubId) where.club_id = clubId;
     if (studentId) where.student_id = studentId;
 
@@ -49,7 +66,9 @@ export class JssClubsService {
   }
 
   async joinClub(userId: string, data: JoinClubDto) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     const clubId = data.club_id;
@@ -72,7 +91,9 @@ export class JssClubsService {
   }
 
   async createClub(userId: string, data: CreateClubDto) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.student_clubs.create({
@@ -91,7 +112,9 @@ export class JssClubsService {
   }
 
   async updateClub(userId: string, clubId: string, data: UpdateClubDto) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     const club = await this.prisma.student_clubs.findFirst({
@@ -117,7 +140,9 @@ export class JssClubsService {
   }
 
   async deleteClub(userId: string, clubId: string) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     const club = await this.prisma.student_clubs.findFirst({
@@ -131,14 +156,20 @@ export class JssClubsService {
   }
 
   async leaveClub(userId: string, data: LeaveClubDto) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     const studentId = data.student_id ?? userId;
     const clubId = data.club_id;
 
     const membership = await this.prisma.club_memberships.findFirst({
-      where: { club_id: clubId, student_id: studentId, tenant_id: profile.tenant_id },
+      where: {
+        club_id: clubId,
+        student_id: studentId,
+        tenant_id: profile.tenant_id,
+      },
     });
     if (!membership) throw new NotFoundException('Membership not found');
 

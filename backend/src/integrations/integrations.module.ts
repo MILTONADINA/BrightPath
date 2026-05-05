@@ -10,7 +10,11 @@ import { ConfigModule } from '@nestjs/config';
 @Module({
   imports: [PrismaModule, HttpModule, ConfigModule],
   controllers: [IntegrationsController],
-  providers: [IntegrationsService, IntegrationsCredentialsService, IntegrationsTestService],
+  providers: [
+    IntegrationsService,
+    IntegrationsCredentialsService,
+    IntegrationsTestService,
+  ],
   exports: [IntegrationsService],
 })
 export class IntegrationsModule {}

@@ -6,7 +6,10 @@ export class IncrementUsageDto {
   @IsString()
   counterKey!: string;
 
-  @ApiPropertyOptional({ description: 'Amount to increment by (defaults to 1)', minimum: 1 })
+  @ApiPropertyOptional({
+    description: 'Amount to increment by (defaults to 1)',
+    minimum: 1,
+  })
   @IsOptional()
   @IsInt()
   @Min(1)

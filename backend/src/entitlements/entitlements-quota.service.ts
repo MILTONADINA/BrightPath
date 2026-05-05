@@ -29,7 +29,9 @@ export class EntitlementsQuotaService {
     const data = response.data as QuotaStatus | null;
 
     if (error) {
-      this.logger.warn(`Quota RPC failed (${error.message}), using Prisma fallback`);
+      this.logger.warn(
+        `Quota RPC failed (${error.message}), using Prisma fallback`,
+      );
       return this.checkQuotaFallback(tenantId, counterKey, increment);
     }
 
@@ -58,7 +60,10 @@ export class EntitlementsQuotaService {
       current,
       available,
       percentUsed: Math.round((current / STARTER_LIMIT) * 100),
-      reason: current + increment > STARTER_LIMIT ? 'Student limit reached' : undefined,
+      reason:
+        current + increment > STARTER_LIMIT
+          ? 'Student limit reached'
+          : undefined,
     };
   }
 
@@ -69,7 +74,14 @@ export class EntitlementsQuotaService {
   ): Promise<void> {
     const now = new Date();
     const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const periodEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+    const periodEnd = new Date(
+      now.getFullYear(),
+      now.getMonth() + 1,
+      0,
+      23,
+      59,
+      59,
+    );
 
     const { data: existing } = await this.supabase
       .getClient()
@@ -109,7 +121,14 @@ export class EntitlementsQuotaService {
   async getCurrentUsage(tenantId: string, counterKey: string): Promise<number> {
     const now = new Date();
     const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const periodEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+    const periodEnd = new Date(
+      now.getFullYear(),
+      now.getMonth() + 1,
+      0,
+      23,
+      59,
+      59,
+    );
 
     const { data, error } = await this.supabase
       .getClient()

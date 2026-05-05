@@ -1,5 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsUUID, IsDateString, IsArray, IsEnum, ArrayMinSize } from 'class-validator';
+import {
+  IsUUID,
+  IsDateString,
+  IsArray,
+  IsEnum,
+  ArrayMinSize,
+} from 'class-validator';
 
 export class BulkMarkAttendanceDto {
   @ApiProperty({ description: 'Class ID', format: 'uuid' })

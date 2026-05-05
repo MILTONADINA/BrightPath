@@ -15,7 +15,11 @@ import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [PlatformController, PlatformTenantsController, PlatformAdminController],
+  controllers: [
+    PlatformController,
+    PlatformTenantsController,
+    PlatformAdminController,
+  ],
   providers: [
     PlatformService,
     PlatformStatsService,

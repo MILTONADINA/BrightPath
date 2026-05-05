@@ -44,7 +44,9 @@ export class UpdateStaffDto {
   @IsUUID()
   department_id?: string;
 
-  @ApiPropertyOptional({ description: 'Whether the staff member is a teaching staff' })
+  @ApiPropertyOptional({
+    description: 'Whether the staff member is a teaching staff',
+  })
   @IsOptional()
   @IsBoolean()
   is_teaching_staff?: boolean;

@@ -27,7 +27,9 @@ export class MessageResponseDto {
   @ApiPropertyOptional({ description: 'Attachment URL if present' })
   attachmentUrl?: string | null;
 
-  @ApiPropertyOptional({ description: 'Client-generated message ID for idempotency' })
+  @ApiPropertyOptional({
+    description: 'Client-generated message ID for idempotency',
+  })
   clientMessageId?: string | null;
 
   @ApiPropertyOptional({ description: 'ID of the message being replied to' })
@@ -50,7 +52,9 @@ export class ConversationResponseDto {
   @ApiProperty({ description: 'Conversation type (direct or group)' })
   type!: string;
 
-  @ApiPropertyOptional({ description: 'Conversation title (for group conversations)' })
+  @ApiPropertyOptional({
+    description: 'Conversation title (for group conversations)',
+  })
   title?: string | null;
 
   @ApiProperty({ description: 'List of participant user IDs' })
@@ -62,7 +66,9 @@ export class ConversationResponseDto {
   @ApiPropertyOptional({ description: 'Timestamp of last message' })
   lastMessageAt?: string | null;
 
-  @ApiProperty({ description: 'Number of unread messages for the requesting user' })
+  @ApiProperty({
+    description: 'Number of unread messages for the requesting user',
+  })
   unreadCount!: number;
 
   @ApiProperty({ description: 'Conversation creation timestamp' })
@@ -87,7 +93,9 @@ export class PaginatedMessagesResponseDto {
   @ApiProperty({ description: 'List of messages', type: [MessageResponseDto] })
   data!: MessageResponseDto[];
 
-  @ApiPropertyOptional({ description: 'Cursor for next page (ID of oldest message returned)' })
+  @ApiPropertyOptional({
+    description: 'Cursor for next page (ID of oldest message returned)',
+  })
   nextCursor?: string | null;
 
   @ApiProperty({ description: 'Whether there are more messages' })

@@ -18,10 +18,16 @@ export interface Insight {
 @Injectable()
 export class InsightsService {
   private readonly logger = new Logger(InsightsService.name);
-  private readonly cache = new Map<string, { insights: Insight[]; expiresAt: number }>();
+  private readonly cache = new Map<
+    string,
+    { insights: Insight[]; expiresAt: number }
+  >();
   private readonly CACHE_TTL = 3600_000;
   private readonly MAX_CALLS_PER_HOUR = 10;
-  private readonly callCounts = new Map<string, { count: number; resetAt: number }>();
+  private readonly callCounts = new Map<
+    string,
+    { count: number; resetAt: number }
+  >();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -48,10 +54,15 @@ export class InsightsService {
       const data = await this.geminiService.gatherTenantData(tenantId);
       const insights = await this.geminiService.callGemini(data);
 
-      this.cache.set(tenantId, { insights, expiresAt: Date.now() + this.CACHE_TTL });
+      this.cache.set(tenantId, {
+        insights,
+        expiresAt: Date.now() + this.CACHE_TTL,
+      });
       return insights;
     } catch (error) {
-      this.logger.error(`Failed to generate insights for tenant ${tenantId}: ${error}`);
+      this.logger.error(
+        `Failed to generate insights for tenant ${tenantId}: ${error}`,
+      );
       return cached?.insights ?? (await this.getFallbackInsights(tenantId));
     }
   }
@@ -85,13 +96,19 @@ export class InsightsService {
       const data = await this.gatherTenantData(tenantId);
       return this.buildFallbackFromData(data);
     } catch (error) {
-      this.logger.error('getFallbackInsights failed', error instanceof Error ? error.message : error);
-      return [{
-        category: 'academic', severity: 'info',
-        title: 'Insights unavailable',
-        description: 'Unable to generate insights at this time.',
-        affectedCount: 0,
-      }];
+      this.logger.error(
+        'getFallbackInsights failed',
+        error instanceof Error ? error.message : error,
+      );
+      return [
+        {
+          category: 'academic',
+          severity: 'info',
+          title: 'Insights unavailable',
+          description: 'Unable to generate insights at this time.',
+          affectedCount: 0,
+        },
+      ];
     }
   }
 }

@@ -1,6 +1,9 @@
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
-import { LinkGuardianToStudentDto, GuardianRelationship } from './link-guardian.dto';
+import {
+  LinkGuardianToStudentDto,
+  GuardianRelationship,
+} from './link-guardian.dto';
 
 describe('LinkGuardianToStudentDto', () => {
   const validUuid1 = '550e8400-e29b-41d4-a716-446655440000';

@@ -40,7 +40,9 @@ export class EntitlementsSubscriptionController {
    */
   @Get('plans/:planId/features')
   @ApiOperation({ summary: 'Get features for a specific plan' })
-  async getPlanFeatures(@Param('planId', ParseUUIDPipe) planId: string): Promise<unknown[]> {
+  async getPlanFeatures(
+    @Param('planId', ParseUUIDPipe) planId: string,
+  ): Promise<unknown[]> {
     return await this.entitlementsService.getPlanFeatures(planId);
   }
 

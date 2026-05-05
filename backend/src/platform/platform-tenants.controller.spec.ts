@@ -50,7 +50,9 @@ describe('PlatformTenantsController', () => {
 
   it('updateTenant forwards id and body', async () => {
     await controller.updateTenant('uuid-1', { name: 'New' } as any);
-    expect(platform.updateTenant).toHaveBeenCalledWith('uuid-1', { name: 'New' });
+    expect(platform.updateTenant).toHaveBeenCalledWith('uuid-1', {
+      name: 'New',
+    });
   });
 
   it('getTenantAnalytics passes the id', async () => {
@@ -68,7 +70,9 @@ describe('PlatformTenantsController', () => {
   it('upsertSubscriptionPlan forwards plan body', () => {
     platform.upsertSubscriptionPlan.mockReturnValue({ id: 'plan-1' });
     const result = controller.upsertSubscriptionPlan({ name: 'Pro' } as any);
-    expect(platform.upsertSubscriptionPlan).toHaveBeenCalledWith({ name: 'Pro' });
+    expect(platform.upsertSubscriptionPlan).toHaveBeenCalledWith({
+      name: 'Pro',
+    });
     expect(result).toEqual({ id: 'plan-1' });
   });
 

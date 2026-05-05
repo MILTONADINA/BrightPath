@@ -6,15 +6,39 @@ export class TvetStatsService {
   constructor(private prisma: PrismaService) {}
 
   async getTvetStats(tenantId: string) {
-    const [totalUnits, totalAssessments, competentAssessments, activeAttachments, pendingApprovals] = await Promise.all([
+    const [
+      totalUnits,
+      totalAssessments,
+      competentAssessments,
+      activeAttachments,
+      pendingApprovals,
+    ] = await Promise.all([
       this.prisma.competency_units.count({ where: { tenant_id: tenantId } }),
-      this.prisma.competency_assessments.count({ where: { tenant_id: tenantId } }),
-      this.prisma.competency_assessments.count({ where: { tenant_id: tenantId, overall_result: 'competent' } }),
-      this.prisma.industry_attachments.count({ where: { tenant_id: tenantId, status: 'ongoing' } }),
-      this.prisma.industry_attachments.count({ where: { tenant_id: tenantId, status: 'pending' } }),
+      this.prisma.competency_assessments.count({
+        where: { tenant_id: tenantId },
+      }),
+      this.prisma.competency_assessments.count({
+        where: { tenant_id: tenantId, overall_result: 'competent' },
+      }),
+      this.prisma.industry_attachments.count({
+        where: { tenant_id: tenantId, status: 'ongoing' },
+      }),
+      this.prisma.industry_attachments.count({
+        where: { tenant_id: tenantId, status: 'pending' },
+      }),
     ]);
-    const competencyRate = totalAssessments > 0 ? Math.round((competentAssessments / totalAssessments) * 100) : 0;
-    return { totalCompetencyUnits: totalUnits, totalAssessments, competentAssessments, competencyRate, activeAttachments, pendingAttachmentApprovals: pendingApprovals };
+    const competencyRate =
+      totalAssessments > 0
+        ? Math.round((competentAssessments / totalAssessments) * 100)
+        : 0;
+    return {
+      totalCompetencyUnits: totalUnits,
+      totalAssessments,
+      competentAssessments,
+      competencyRate,
+      activeAttachments,
+      pendingAttachmentApprovals: pendingApprovals,
+    };
   }
 
   async getPrincipalStats(tenantId: string) {
@@ -22,25 +46,50 @@ export class TvetStatsService {
       this.prisma.students.count({ where: { tenant_id: tenantId } }),
       this.prisma.staff.count({ where: { tenant_id: tenantId } }),
       this.prisma.competency_units.count({ where: { tenant_id: tenantId } }),
-      this.prisma.industry_attachments.count({ where: { tenant_id: tenantId, status: 'ongoing' } }),
+      this.prisma.industry_attachments.count({
+        where: { tenant_id: tenantId, status: 'ongoing' },
+      }),
     ]);
-    return { students, instructors: staff, trades: 0, partners: 0, activeAttachments: attachments, competencyUnits: units };
+    return {
+      students,
+      instructors: staff,
+      trades: 0,
+      partners: 0,
+      activeAttachments: attachments,
+      competencyUnits: units,
+    };
   }
 
   async getLiaisonStats(tenantId: string) {
     const [active, pending] = await Promise.all([
-      this.prisma.industry_attachments.count({ where: { tenant_id: tenantId, status: 'ongoing' } }),
-      this.prisma.industry_attachments.count({ where: { tenant_id: tenantId, status: { in: ['pending', 'approved'] } } }),
+      this.prisma.industry_attachments.count({
+        where: { tenant_id: tenantId, status: 'ongoing' },
+      }),
+      this.prisma.industry_attachments.count({
+        where: { tenant_id: tenantId, status: { in: ['pending', 'approved'] } },
+      }),
     ]);
-    return { totalPartners: 0, activePartners: 0, activePlacements: active, pendingPlacements: pending };
+    return {
+      totalPartners: 0,
+      activePartners: 0,
+      activePlacements: active,
+      pendingPlacements: pending,
+    };
   }
 
   async getHodStats(tenantId: string) {
     const [units, completed] = await Promise.all([
       this.prisma.competency_units.count({ where: { tenant_id: tenantId } }),
-      this.prisma.competency_assessments.count({ where: { tenant_id: tenantId, overall_result: 'competent' } }),
+      this.prisma.competency_assessments.count({
+        where: { tenant_id: tenantId, overall_result: 'competent' },
+      }),
     ]);
-    return { units, instructors: 0, trainees: 0, completedAssessments: completed };
+    return {
+      units,
+      instructors: 0,
+      trainees: 0,
+      completedAssessments: completed,
+    };
   }
 
   getWorkshopStats(_tenantId: string) {
@@ -56,12 +105,20 @@ export class TvetStatsService {
     });
     const unitIds = assessments.map((a) => a.unit_id);
     if (unitIds.length === 0) return [];
-    return this.prisma.competency_units.findMany({ where: { id: { in: unitIds } }, include: { programs: true }, take: 200 });
+    return this.prisma.competency_units.findMany({
+      where: { id: { in: unitIds } },
+      include: { programs: true },
+      take: 200,
+    });
   }
 
   async getPendingAssessmentsCount(tenantId: string, assessorId: string) {
     return this.prisma.competency_assessments.count({
-      where: { tenant_id: tenantId, assessor_id: assessorId, overall_result: 'not_yet_competent' },
+      where: {
+        tenant_id: tenantId,
+        assessor_id: assessorId,
+        overall_result: 'not_yet_competent',
+      },
     });
   }
 
@@ -74,7 +131,9 @@ export class TvetStatsService {
   }
 
   async getPendingLogbooksCount(tenantId: string) {
-    return this.prisma.attachment_logbooks.count({ where: { tenant_id: tenantId, supervisor_comments: null } });
+    return this.prisma.attachment_logbooks.count({
+      where: { tenant_id: tenantId, supervisor_comments: null },
+    });
   }
 
   async getCompetencyPassRates(tenantId: string) {

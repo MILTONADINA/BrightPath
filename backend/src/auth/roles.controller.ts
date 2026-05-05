@@ -12,7 +12,6 @@ import { RolesGuard } from './roles.guard';
 import { Roles, UserRole } from './roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 
-
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
 }
@@ -88,5 +87,4 @@ export class RolesController {
       take: 100,
     });
   }
-
 }

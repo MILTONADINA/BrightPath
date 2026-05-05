@@ -20,10 +20,19 @@ export class ActivitiesSportsService {
     return this.prisma.houses.create({ data });
   }
 
-  async updateHouse(id: string, tenantId: string, data: Prisma.housesUncheckedUpdateInput) {
-    const house = await this.prisma.houses.findFirst({ where: { id, tenant_id: tenantId } });
+  async updateHouse(
+    id: string,
+    tenantId: string,
+    data: Prisma.housesUncheckedUpdateInput,
+  ) {
+    const house = await this.prisma.houses.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
     if (!house) throw new NotFoundException('House not found');
-    return this.prisma.houses.update({ where: { id }, data: { ...data, updated_at: new Date() } });
+    return this.prisma.houses.update({
+      where: { id },
+      data: { ...data, updated_at: new Date() },
+    });
   }
 
   async assignStudentToHouse(data: {
@@ -75,10 +84,13 @@ export class ActivitiesSportsService {
 
     const leaderboard = houses.map((house) => ({
       house,
-      totalPoints: points.find((p) => p.house_id === house.id)?._sum.points ?? 0,
+      totalPoints:
+        points.find((p) => p.house_id === house.id)?._sum.points ?? 0,
     }));
 
-    return leaderboard.sort((a, b) => (b.totalPoints ?? 0) - (a.totalPoints ?? 0));
+    return leaderboard.sort(
+      (a, b) => (b.totalPoints ?? 0) - (a.totalPoints ?? 0),
+    );
   }
 
   async getHousePointsHistory(houseId: string, tenantId: string) {
@@ -95,8 +107,12 @@ export class ActivitiesSportsService {
     const today = new Date();
     const [teams, athletes, upcomingEvents] = await Promise.all([
       this.prisma.sports_teams.count({ where: { tenant_id: tenantId } }),
-      this.prisma.sports_team_members.count({ where: { tenant_id: tenantId, status: 'active' } }),
-      this.prisma.sports_events.count({ where: { tenant_id: tenantId, event_date: { gte: today } } }),
+      this.prisma.sports_team_members.count({
+        where: { tenant_id: tenantId, status: 'active' },
+      }),
+      this.prisma.sports_events.count({
+        where: { tenant_id: tenantId, event_date: { gte: today } },
+      }),
     ]);
 
     return { teams, athletes, upcomingEvents, recentWins: 0 };

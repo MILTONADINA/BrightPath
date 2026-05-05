@@ -56,12 +56,18 @@ export class FinanceReportsController {
 
     const [invoices, payments] = await Promise.all([
       this.prisma.invoices.findMany({
-        where: { tenant_id: tenantId, created_at: startDate || endDate ? dateFilter : undefined },
+        where: {
+          tenant_id: tenantId,
+          created_at: startDate || endDate ? dateFilter : undefined,
+        },
         include: { students: { include: { profiles: true } } },
         take: 10000,
       }),
       this.prisma.payments.findMany({
-        where: { tenant_id: tenantId, created_at: startDate || endDate ? dateFilter : undefined },
+        where: {
+          tenant_id: tenantId,
+          created_at: startDate || endDate ? dateFilter : undefined,
+        },
         include: { students: { include: { profiles: true } } },
         take: 10000,
       }),
@@ -107,8 +113,14 @@ export class FinanceReportsController {
       });
     });
 
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.setHeader('Content-Disposition', `attachment; filename=finance_report_${Date.now()}.xlsx`);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename=finance_report_${Date.now()}.xlsx`,
+    );
     await workbook.xlsx.write(res);
     res.end();
   }
@@ -120,7 +132,10 @@ export class FinanceReportsController {
     @Request() req: AuthenticatedRequest,
     @Query('limit') limit?: number,
   ) {
-    return this.reconciliationService.getHistory(req.user.tenant_id ?? '', Number(limit) || 50);
+    return this.reconciliationService.getHistory(
+      req.user.tenant_id ?? '',
+      Number(limit) || 50,
+    );
   }
 
   @Post('reconciliation')

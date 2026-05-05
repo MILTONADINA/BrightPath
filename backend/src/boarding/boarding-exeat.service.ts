@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -13,7 +17,12 @@ export class BoardingExeatService {
 
   async findExeatRequests(
     tenantId: string,
-    filters?: { studentId?: string; status?: string; fromDate?: Date; toDate?: Date },
+    filters?: {
+      studentId?: string;
+      status?: string;
+      fromDate?: Date;
+      toDate?: Date;
+    },
   ) {
     const where: Prisma.exeat_requestsWhereInput = { tenant_id: tenantId };
     if (filters?.studentId) where.student_id = filters.studentId;
@@ -37,11 +46,16 @@ export class BoardingExeatService {
       where: { id, tenant_id: tenantId },
     });
     if (!request) throw new NotFoundException('Exeat request not found');
-    if (request.status !== 'pending') throw new BadRequestException('Request is not pending');
+    if (request.status !== 'pending')
+      throw new BadRequestException('Request is not pending');
 
     return this.prisma.exeat_requests.update({
       where: { id },
-      data: { status: 'approved', approved_by: approverId, approved_at: new Date() },
+      data: {
+        status: 'approved',
+        approved_by: approverId,
+        approved_at: new Date(),
+      },
     });
   }
 
@@ -61,7 +75,8 @@ export class BoardingExeatService {
       where: { id, tenant_id: tenantId },
     });
     if (!request) throw new NotFoundException('Exeat request not found');
-    if (request.status !== 'approved') throw new BadRequestException('Exeat was not approved');
+    if (request.status !== 'approved')
+      throw new BadRequestException('Exeat was not approved');
     return this.prisma.exeat_requests.update({
       where: { id },
       data: { status: 'returned', sign_in_time: new Date() },
@@ -73,9 +88,13 @@ export class BoardingExeatService {
     return this.prisma.mess_bills.create({ data });
   }
 
-  async findMessBills(tenantId: string, filters?: { hostelAllocationId?: string; status?: string }) {
+  async findMessBills(
+    tenantId: string,
+    filters?: { hostelAllocationId?: string; status?: string },
+  ) {
     const where: Prisma.mess_billsWhereInput = { tenant_id: tenantId };
-    if (filters?.hostelAllocationId) where.hostel_allocation_id = filters.hostelAllocationId;
+    if (filters?.hostelAllocationId)
+      where.hostel_allocation_id = filters.hostelAllocationId;
     if (filters?.status) where.payment_status = filters.status;
 
     return this.prisma.mess_bills.findMany({
@@ -86,32 +105,54 @@ export class BoardingExeatService {
     });
   }
 
-  async updateMessBill(id: string, data: Prisma.mess_billsUncheckedUpdateInput, tenantId: string) {
+  async updateMessBill(
+    id: string,
+    data: Prisma.mess_billsUncheckedUpdateInput,
+    tenantId: string,
+  ) {
     if (!tenantId) throw new NotFoundException('Tenant context required');
-    const existing = await this.prisma.mess_bills.findFirst({ where: { id, tenant_id: tenantId } });
+    const existing = await this.prisma.mess_bills.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
     if (!existing) throw new NotFoundException('Mess bill not found');
-    return this.prisma.mess_bills.update({ where: { id }, data: { ...data, updated_at: new Date() } });
+    return this.prisma.mess_bills.update({
+      where: { id },
+      data: { ...data, updated_at: new Date() },
+    });
   }
 
   // ========== STATS ==========
   async getBoardingStats(tenantId: string) {
-    const [totalDormitories, totalRooms, totalBeds, occupiedBeds, pendingExeats, onExeat] =
-      await Promise.all([
-        this.prisma.dormitories.count({ where: { tenant_id: tenantId } }),
-        this.prisma.dormitory_rooms.count({ where: { dormitories: { tenant_id: tenantId } } }),
-        this.prisma.dormitory_rooms.aggregate({
-          where: { dormitories: { tenant_id: tenantId } },
-          _sum: { capacity: true },
-        }),
-        this.prisma.bed_allocations.count({ where: { tenant_id: tenantId, status: 'active' } }),
-        this.prisma.exeat_requests.count({ where: { tenant_id: tenantId, status: 'pending' } }),
-        this.prisma.exeat_requests.count({
-          where: { tenant_id: tenantId, status: 'approved', sign_in_time: null },
-        }),
-      ]);
+    const [
+      totalDormitories,
+      totalRooms,
+      totalBeds,
+      occupiedBeds,
+      pendingExeats,
+      onExeat,
+    ] = await Promise.all([
+      this.prisma.dormitories.count({ where: { tenant_id: tenantId } }),
+      this.prisma.dormitory_rooms.count({
+        where: { dormitories: { tenant_id: tenantId } },
+      }),
+      this.prisma.dormitory_rooms.aggregate({
+        where: { dormitories: { tenant_id: tenantId } },
+        _sum: { capacity: true },
+      }),
+      this.prisma.bed_allocations.count({
+        where: { tenant_id: tenantId, status: 'active' },
+      }),
+      this.prisma.exeat_requests.count({
+        where: { tenant_id: tenantId, status: 'pending' },
+      }),
+      this.prisma.exeat_requests.count({
+        where: { tenant_id: tenantId, status: 'approved', sign_in_time: null },
+      }),
+    ]);
 
     const totalCapacity = totalBeds._sum?.capacity ?? 0;
-    const occupancyRate = totalCapacity > 0 ? (occupiedBeds / totalCapacity) * 100 : 0;
+    const occupancyRate =
+      totalCapacity > 0 ? (occupiedBeds / totalCapacity) * 100 : 0;
 
     return {
       totalDormitories,

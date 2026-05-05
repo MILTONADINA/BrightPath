@@ -40,7 +40,9 @@ describe('AcademicYearsService', () => {
   describe('findAll', () => {
     it('should return academic years scoped by tenant_id', async () => {
       const tenantId = 'tenant-1';
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: tenantId,
+      });
       mockPrismaService.academic_years.findMany.mockResolvedValue([
         { id: '1', name: '2025-2026', tenant_id: tenantId },
       ]);
@@ -58,7 +60,9 @@ describe('AcademicYearsService', () => {
     });
 
     it('should throw if user has no tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: null,
+      });
 
       await expect(service.findAll('user-1')).rejects.toThrow();
     });
@@ -66,9 +70,11 @@ describe('AcademicYearsService', () => {
 
   describe('remove', () => {
     it('should throw when year not found', async () => {
-      service['prisma'].academic_years = { findFirst: jest.fn().mockResolvedValue(null), deleteMany: jest.fn() };
+      service['prisma'].academic_years = {
+        findFirst: jest.fn().mockResolvedValue(null),
+        deleteMany: jest.fn(),
+      };
       await expect(service.remove('bad-id', 't1')).rejects.toThrow();
     });
   });
-
 });

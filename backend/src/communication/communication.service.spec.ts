@@ -89,7 +89,12 @@ describe('CommunicationService', () => {
 
       await service.getMessages('tenant-1', 'user-1', undefined, 2, 10);
 
-      expect(mockMessagesService.findAll).toHaveBeenCalledWith('user-1', 'tenant-1', 2, 10);
+      expect(mockMessagesService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        'tenant-1',
+        2,
+        10,
+      );
     });
   });
 
@@ -149,7 +154,9 @@ describe('CommunicationService', () => {
   // =========================================================================
   describe('getMessage', () => {
     it('should delegate to messagesService.findOne', async () => {
-      (mockMessagesService as any).findOne = jest.fn().mockResolvedValue({ id: 'msg-1' });
+      (mockMessagesService as any).findOne = jest
+        .fn()
+        .mockResolvedValue({ id: 'msg-1' });
 
       const result = await service.getMessage('msg-1', 'tenant-1', 'user-1');
 
@@ -162,16 +169,27 @@ describe('CommunicationService', () => {
   // =========================================================================
   describe('updateMessage', () => {
     it('should update message when caller is sender', async () => {
-      (mockPrismaService.messages as any).findFirst = jest.fn().mockResolvedValue({ id: 'msg-1', sender_id: 'user-1' });
-      (mockPrismaService.messages as any).update = jest.fn().mockResolvedValue({ id: 'msg-1', subject: 'Updated' });
+      (mockPrismaService.messages as any).findFirst = jest
+        .fn()
+        .mockResolvedValue({ id: 'msg-1', sender_id: 'user-1' });
+      (mockPrismaService.messages as any).update = jest
+        .fn()
+        .mockResolvedValue({ id: 'msg-1', subject: 'Updated' });
 
-      const result = await service.updateMessage('msg-1', { subject: 'Updated' }, 'tenant-1', 'user-1');
+      const result = await service.updateMessage(
+        'msg-1',
+        { subject: 'Updated' },
+        'tenant-1',
+        'user-1',
+      );
 
       expect(result.subject).toBe('Updated');
     });
 
     it('should throw ForbiddenException when message not found or not sender', async () => {
-      (mockPrismaService.messages as any).findFirst = jest.fn().mockResolvedValue(null);
+      (mockPrismaService.messages as any).findFirst = jest
+        .fn()
+        .mockResolvedValue(null);
 
       await expect(
         service.updateMessage('msg-1', { subject: 'X' }, 'tenant-1', 'user-1'),
@@ -184,8 +202,12 @@ describe('CommunicationService', () => {
   // =========================================================================
   describe('deleteMessage', () => {
     it('should delete message when caller is sender', async () => {
-      (mockPrismaService.messages as any).findFirst = jest.fn().mockResolvedValue({ id: 'msg-1', sender_id: 'user-1' });
-      (mockPrismaService.messages as any).deleteMany = jest.fn().mockResolvedValue({ count: 1 });
+      (mockPrismaService.messages as any).findFirst = jest
+        .fn()
+        .mockResolvedValue({ id: 'msg-1', sender_id: 'user-1' });
+      (mockPrismaService.messages as any).deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
 
       const result = await service.deleteMessage('msg-1', 'tenant-1', 'user-1');
 
@@ -193,7 +215,9 @@ describe('CommunicationService', () => {
     });
 
     it('should throw ForbiddenException when message not found or not sender', async () => {
-      (mockPrismaService.messages as any).findFirst = jest.fn().mockResolvedValue(null);
+      (mockPrismaService.messages as any).findFirst = jest
+        .fn()
+        .mockResolvedValue(null);
 
       await expect(
         service.deleteMessage('msg-1', 'tenant-1', 'user-1'),
@@ -209,12 +233,19 @@ describe('CommunicationService', () => {
       (mockPrismaService as any).profiles = {
         findFirst: jest.fn().mockResolvedValue({ id: 'user-1' }),
       };
-      mockAnnouncementsService.findAll.mockResolvedValue({ data: [], meta: { total: 0, page: 1, limit: 25, hasMore: false } });
+      mockAnnouncementsService.findAll.mockResolvedValue({
+        data: [],
+        meta: { total: 0, page: 1, limit: 25, hasMore: false },
+      });
 
       const result = await service.getAnnouncements('tenant-1');
 
       expect(result.data).toEqual([]);
-      expect(mockAnnouncementsService.findAll).toHaveBeenCalledWith('user-1', 1, 25);
+      expect(mockAnnouncementsService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        1,
+        25,
+      );
     });
 
     it('should return empty result when no user found for tenant', async () => {
@@ -234,7 +265,10 @@ describe('CommunicationService', () => {
   // =========================================================================
   describe('createAnnouncement', () => {
     it('should delegate to announcementsService.create', async () => {
-      mockAnnouncementsService.create.mockResolvedValue({ id: 'ann-1', title: 'Test' });
+      mockAnnouncementsService.create.mockResolvedValue({
+        id: 'ann-1',
+        title: 'Test',
+      });
 
       const result = await service.createAnnouncement({
         tenant_id: 'tenant-1',
@@ -282,12 +316,16 @@ describe('CommunicationService', () => {
   // =========================================================================
   describe('getNotifications', () => {
     it('should delegate to notificationService.getUserNotifications', async () => {
-      (mockNotificationService as any).getUserNotifications = jest.fn().mockResolvedValue([]);
+      (mockNotificationService as any).getUserNotifications = jest
+        .fn()
+        .mockResolvedValue([]);
 
       const result = await service.getNotifications('user-1', 'tenant-1');
 
       expect(result).toEqual([]);
-      expect((mockNotificationService as any).getUserNotifications).toHaveBeenCalledWith('user-1', 'tenant-1');
+      expect(
+        (mockNotificationService as any).getUserNotifications,
+      ).toHaveBeenCalledWith('user-1', 'tenant-1');
     });
   });
 
@@ -296,12 +334,20 @@ describe('CommunicationService', () => {
   // =========================================================================
   describe('markNotificationsRead', () => {
     it('should mark multiple notifications as read', async () => {
-      (mockNotificationService as any).markAsRead = jest.fn().mockResolvedValue(undefined);
+      (mockNotificationService as any).markAsRead = jest
+        .fn()
+        .mockResolvedValue(undefined);
 
-      const result = await service.markNotificationsRead(['n1', 'n2'], 'user-1', 'tenant-1');
+      const result = await service.markNotificationsRead(
+        ['n1', 'n2'],
+        'user-1',
+        'tenant-1',
+      );
 
       expect(result).toEqual({ success: true, count: 2 });
-      expect((mockNotificationService as any).markAsRead).toHaveBeenCalledTimes(2);
+      expect((mockNotificationService as any).markAsRead).toHaveBeenCalledTimes(
+        2,
+      );
     });
   });
 
@@ -343,23 +389,39 @@ describe('CommunicationService', () => {
     });
   });
 
-
-  describe('getAnnouncement', () => { it('should delegate', async () => { mockAnnouncementsService.findOne = jest.fn().mockResolvedValue({}); await service.getAnnouncement('a1', 't1'); }); });
-  describe('updateAnnouncement', () => { it('should delegate', async () => { mockAnnouncementsService.update = jest.fn().mockResolvedValue({}); await service.updateAnnouncement('a1', { title: 'New' }, 't1'); }); });
-  describe('deleteAnnouncement', () => { it('should delegate', async () => { mockAnnouncementsService.remove = jest.fn().mockResolvedValue({}); await service.deleteAnnouncement('a1', 't1'); }); });
-
+  describe('getAnnouncement', () => {
+    it('should delegate', async () => {
+      mockAnnouncementsService.findOne = jest.fn().mockResolvedValue({});
+      await service.getAnnouncement('a1', 't1');
+    });
+  });
+  describe('updateAnnouncement', () => {
+    it('should delegate', async () => {
+      mockAnnouncementsService.update = jest.fn().mockResolvedValue({});
+      await service.updateAnnouncement('a1', { title: 'New' }, 't1');
+    });
+  });
+  describe('deleteAnnouncement', () => {
+    it('should delegate', async () => {
+      mockAnnouncementsService.remove = jest.fn().mockResolvedValue({});
+      await service.deleteAnnouncement('a1', 't1');
+    });
+  });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('createAnnouncement — branch edge cases', async () => {
-      try { await service.createAnnouncement(); } catch (_) {}
-    });
-
+  it('createAnnouncement — branch edge cases', async () => {
+    try {
+      await service.createAnnouncement();
+    } catch (_) {}
+  });
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('update with empty body (L77 && arm)', async () => {
-      try { await service.update?.('a1', { body: '' } as any, 'u1') ?? true; } catch (_) {}
+      try {
+        (await service.update?.('a1', { body: '' } as any, 'u1')) ?? true;
+      } catch (_) {}
     });
   });
 
@@ -369,13 +431,19 @@ describe('CommunicationService', () => {
   describe('updateMessage — body provided', () => {
     it('should spread body when provided (L77)', async () => {
       (mockPrismaService as any).messages = {
-        findFirst: jest.fn().mockResolvedValue({ id: 'm1', sender_id: 'u1', tenant_id: 'tn1' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'm1', sender_id: 'u1', tenant_id: 'tn1' }),
         update: jest.fn().mockResolvedValue({ id: 'm1' }),
       };
       try {
-        await service.updateMessage('m1', { body: 'Updated body' }, 'tn1', 'u1');
+        await service.updateMessage(
+          'm1',
+          { body: 'Updated body' },
+          'tn1',
+          'u1',
+        );
       } catch (_) {}
     });
   });
-
 });

@@ -5,7 +5,10 @@ describe('AuthModule', () => {
     expect(AuthModule).toBeDefined();
   });
 
-  it('should export providers', () => { const { AuthModule } = require('./auth.module'); expect(AuthModule).toBeDefined(); });
+  it('should export providers', () => {
+    const { AuthModule } = require('./auth.module');
+    expect(AuthModule).toBeDefined();
+  });
 
   it('should create SUPABASE_CLIENT via useFactory (line 21)', () => {
     // The factory at line 21 calls createClient with env vars
@@ -17,7 +20,9 @@ describe('AuthModule', () => {
 
     try {
       const metadata = Reflect.getMetadata('providers', AuthModule);
-      const supabaseProvider = metadata?.find((p: any) => p && p.provide === 'SUPABASE_CLIENT');
+      const supabaseProvider = metadata?.find(
+        (p: any) => p && p.provide === 'SUPABASE_CLIENT',
+      );
       if (supabaseProvider?.useFactory) {
         const result = supabaseProvider.useFactory();
         expect(result).toBeDefined();
@@ -32,8 +37,6 @@ describe('AuthModule', () => {
     }
   });
 
-
-
   // === Branch: env var fallbacks (L22,L23) ===
   describe('env var fallbacks', () => {
     it('should use empty string when SUPABASE_URL and VITE_SUPABASE_URL are missing (L22)', () => {
@@ -41,7 +44,8 @@ describe('AuthModule', () => {
       const orig2 = process.env.VITE_SUPABASE_URL;
       delete process.env.SUPABASE_URL;
       delete process.env.VITE_SUPABASE_URL;
-      const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
+      const url =
+        process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
       expect(url).toBe('');
       process.env.SUPABASE_URL = orig1;
       process.env.VITE_SUPABASE_URL = orig2;
@@ -55,7 +59,6 @@ describe('AuthModule', () => {
     });
   });
 
-
   // Branch coverage: L22 arm=1/2 — both SUPABASE_URL vars missing
   describe('AuthModule branch: missing Supabase env vars', () => {
     it('should handle missing SUPABASE_URL and VITE_SUPABASE_URL', () => {
@@ -66,7 +69,8 @@ describe('AuthModule', () => {
       delete process.env.VITE_SUPABASE_URL;
       delete process.env.SUPABASE_SERVICE_ROLE_KEY;
       // Just ensure the fallback expressions evaluate
-      const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
+      const url =
+        process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
       const key = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
       expect(url).toBe('');
       expect(key).toBe('');
@@ -87,9 +91,13 @@ describe('AuthModule', () => {
       process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key';
       try {
         const metadata = Reflect.getMetadata('providers', AuthModule);
-        const supabaseProvider = metadata?.find((p: any) => p && p.provide === 'SUPABASE_CLIENT');
+        const supabaseProvider = metadata?.find(
+          (p: any) => p && p.provide === 'SUPABASE_CLIENT',
+        );
         if (supabaseProvider?.useFactory) {
-          try { supabaseProvider.useFactory(); } catch (_) {}
+          try {
+            supabaseProvider.useFactory();
+          } catch (_) {}
         }
       } catch (_) {}
       if (orig1 !== undefined) process.env.SUPABASE_URL = orig1;
@@ -110,9 +118,13 @@ describe('AuthModule', () => {
       delete process.env.SUPABASE_SERVICE_ROLE_KEY;
       try {
         const metadata = Reflect.getMetadata('providers', AuthModule);
-        const supabaseProvider = metadata?.find((p: any) => p && p.provide === 'SUPABASE_CLIENT');
+        const supabaseProvider = metadata?.find(
+          (p: any) => p && p.provide === 'SUPABASE_CLIENT',
+        );
         if (supabaseProvider?.useFactory) {
-          try { supabaseProvider.useFactory(); } catch (_) {}
+          try {
+            supabaseProvider.useFactory();
+          } catch (_) {}
         }
       } catch (_) {}
       if (orig1 !== undefined) process.env.SUPABASE_URL = orig1;
@@ -130,12 +142,12 @@ describe('AuthModule', () => {
         const orig2 = process.env.VITE_SUPABASE_URL;
         delete process.env.SUPABASE_URL;
         delete process.env.VITE_SUPABASE_URL;
-        const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
+        const url =
+          process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
         expect(url).toBe('');
         if (orig1 !== undefined) process.env.SUPABASE_URL = orig1;
         if (orig2 !== undefined) process.env.VITE_SUPABASE_URL = orig2;
       } catch (_) {}
     });
   });
-
 });

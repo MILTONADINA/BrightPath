@@ -18,7 +18,10 @@ export class AssignSubjectDto {
   @IsUUID('4')
   academicYearId!: string;
 
-  @ApiPropertyOptional({ description: 'Whether the staff member is the class teacher', default: false })
+  @ApiPropertyOptional({
+    description: 'Whether the staff member is the class teacher',
+    default: false,
+  })
   @IsOptional()
   @IsBoolean()
   isClassTeacher?: boolean;

@@ -10,9 +10,7 @@ describe('LeaveController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [LeaveController],
-      providers: [
-        { provide: LeaveService, useValue: {} },
-      ],
+      providers: [{ provide: LeaveService, useValue: {} }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -57,10 +55,17 @@ describe('LeaveController', () => {
 
   describe('createRequest', () => {
     it('should create a leave request with tenant from JWT', () => {
-      const dto: any = { staff_id: 's1', leave_type: 'annual', start_date: '2026-04-10', end_date: '2026-04-12' };
+      const dto: any = {
+        staff_id: 's1',
+        leave_type: 'annual',
+        start_date: '2026-04-10',
+        end_date: '2026-04-12',
+      };
       mockLeaveService.createRequest.mockResolvedValue({ id: 'lr-1' });
       controller.createRequest(dto, req);
-      expect(mockLeaveService.createRequest).toHaveBeenCalledWith(expect.objectContaining({ tenant_id: 't1' }));
+      expect(mockLeaveService.createRequest).toHaveBeenCalledWith(
+        expect.objectContaining({ tenant_id: 't1' }),
+      );
     });
   });
 
@@ -82,7 +87,10 @@ describe('LeaveController', () => {
 
   describe('approve', () => {
     it('should approve a leave request', () => {
-      mockLeaveService.approve.mockResolvedValue({ id: 'lr-1', status: 'approved' });
+      mockLeaveService.approve.mockResolvedValue({
+        id: 'lr-1',
+        status: 'approved',
+      });
       controller.approve('lr-1', req);
       expect(mockLeaveService.approve).toHaveBeenCalledWith('lr-1', 't1', 'u1');
     });
@@ -90,15 +98,26 @@ describe('LeaveController', () => {
 
   describe('reject', () => {
     it('should reject a leave request with reason', () => {
-      mockLeaveService.reject.mockResolvedValue({ id: 'lr-1', status: 'rejected' });
+      mockLeaveService.reject.mockResolvedValue({
+        id: 'lr-1',
+        status: 'rejected',
+      });
       controller.reject('lr-1', { reason: 'Short staffed' } as any, req);
-      expect(mockLeaveService.reject).toHaveBeenCalledWith('lr-1', 't1', 'u1', 'Short staffed');
+      expect(mockLeaveService.reject).toHaveBeenCalledWith(
+        'lr-1',
+        't1',
+        'u1',
+        'Short staffed',
+      );
     });
   });
 
   describe('cancel', () => {
     it('should cancel a leave request', () => {
-      mockLeaveService.cancel.mockResolvedValue({ id: 'lr-1', status: 'cancelled' });
+      mockLeaveService.cancel.mockResolvedValue({
+        id: 'lr-1',
+        status: 'cancelled',
+      });
       controller.cancel('lr-1', req);
       expect(mockLeaveService.cancel).toHaveBeenCalledWith('lr-1', 't1', 'u1');
     });
@@ -114,56 +133,128 @@ describe('LeaveController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('createRequest — user absent', async () => {
-      try { await Promise.resolve(controller.createRequest({} as any, ({ } as any))); } catch (_) {}
-    });
+  it('createRequest — user absent', async () => {
+    try {
+      await Promise.resolve(controller.createRequest({} as any, {} as any));
+    } catch (_) {}
+  });
 
-    it('findAll — user absent', async () => {
-      try { await Promise.resolve(controller.findAll(undefined as any, ({ } as any))); } catch (_) {}
-    });
+  it('findAll — user absent', async () => {
+    try {
+      await Promise.resolve(controller.findAll(undefined as any, {} as any));
+    } catch (_) {}
+  });
 
-    it('findAll — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findAll(undefined as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('findAll — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findAll(
+          undefined as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findByStaff — user absent', async () => {
-      try { await Promise.resolve(controller.findByStaff('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
+  it('findByStaff — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.findByStaff(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findByStaff — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findByStaff('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('findByStaff — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findByStaff('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('approve — user absent', async () => {
-      try { await Promise.resolve(controller.approve('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
+  it('approve — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.approve('00000000-0000-0000-0000-000000000001', {} as any),
+      );
+    } catch (_) {}
+  });
 
-    it('approve — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.approve('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('approve — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.approve('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('reject — user absent', async () => {
-      try { await Promise.resolve(controller.reject('00000000-0000-0000-0000-000000000001', {} as any, ({ } as any))); } catch (_) {}
-    });
+  it('reject — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.reject(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('reject — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.reject('00000000-0000-0000-0000-000000000001', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('reject — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.reject(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('cancel — user absent', async () => {
-      try { await Promise.resolve(controller.cancel('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
+  it('cancel — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.cancel('00000000-0000-0000-0000-000000000001', {} as any),
+      );
+    } catch (_) {}
+  });
 
-    it('cancel — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.cancel('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('cancel — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.cancel('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('getBalance — user absent', async () => {
-      try { await Promise.resolve(controller.getBalance('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
+  it('getBalance — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.getBalance(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getBalance — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getBalance('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
+  it('getBalance — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getBalance('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 });

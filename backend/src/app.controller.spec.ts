@@ -39,7 +39,11 @@ describe('AppController', () => {
   describe('submitContactForm', () => {
     it('should return success without RESEND_API_KEY', async () => {
       delete process.env.RESEND_API_KEY;
-      const dto = { name: 'John', email: 'john@test.com', message: 'Hi' } as any;
+      const dto = {
+        name: 'John',
+        email: 'john@test.com',
+        message: 'Hi',
+      } as any;
       const result = await appController.submitContactForm(dto);
       expect(result).toEqual({ success: true });
       expect(mockSend).not.toHaveBeenCalled();
@@ -48,8 +52,11 @@ describe('AppController', () => {
     it('should call resend when API key is set and return success', async () => {
       process.env.RESEND_API_KEY = 'test-key';
       const dto = {
-        name: 'Jane', email: 'jane@test.com', schoolName: 'School',
-        country: 'KE', message: 'Hello',
+        name: 'Jane',
+        email: 'jane@test.com',
+        schoolName: 'School',
+        country: 'KE',
+        message: 'Hello',
       } as any;
       const result = await appController.submitContactForm(dto);
       expect(result).toEqual({ success: true });
@@ -58,7 +65,11 @@ describe('AppController', () => {
 
     it('should handle missing optional fields', async () => {
       delete process.env.RESEND_API_KEY;
-      const dto = { name: 'Test', email: 'test@test.com', message: 'msg' } as any;
+      const dto = {
+        name: 'Test',
+        email: 'test@test.com',
+        message: 'msg',
+      } as any;
       const result = await appController.submitContactForm(dto);
       expect(result).toEqual({ success: true });
     });
@@ -68,8 +79,11 @@ describe('AppController', () => {
       mockSend.mockRejectedValue(new Error('Resend failed'));
       const warnSpy = jest.spyOn((appController as any).logger, 'warn');
       const dto = {
-        name: 'Error', email: 'err@test.com', schoolName: 'Fail School',
-        country: 'KE', message: 'trigger error',
+        name: 'Error',
+        email: 'err@test.com',
+        schoolName: 'Fail School',
+        country: 'KE',
+        message: 'trigger error',
       } as any;
       const result = await appController.submitContactForm(dto);
       expect(result).toEqual({ success: true });
@@ -99,7 +113,9 @@ describe('AppController', () => {
       process.env.MAIL_FROM = 'custom@example.com';
       const dto = { name: 'X', email: 'x@test.com', message: 'hi' } as any;
       await appController.submitContactForm(dto);
-      expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({ from: 'custom@example.com' }));
+      expect(mockSend).toHaveBeenCalledWith(
+        expect.objectContaining({ from: 'custom@example.com' }),
+      );
     });
 
     it('should use EMAIL_FROM fallback when MAIL_FROM not set', async () => {
@@ -108,7 +124,9 @@ describe('AppController', () => {
       process.env.EMAIL_FROM = 'fallback@example.com';
       const dto = { name: 'X', email: 'x@test.com', message: 'hi' } as any;
       await appController.submitContactForm(dto);
-      expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({ from: 'fallback@example.com' }));
+      expect(mockSend).toHaveBeenCalledWith(
+        expect.objectContaining({ from: 'fallback@example.com' }),
+      );
     });
 
     it('should default from address when neither env is set', async () => {
@@ -117,7 +135,9 @@ describe('AppController', () => {
       delete process.env.EMAIL_FROM;
       const dto = { name: 'X', email: 'x@test.com', message: 'hi' } as any;
       await appController.submitContactForm(dto);
-      expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({ from: 'BrightPath <onboarding@resend.dev>' }));
+      expect(mockSend).toHaveBeenCalledWith(
+        expect.objectContaining({ from: 'BrightPath <onboarding@resend.dev>' }),
+      );
     });
   });
 
@@ -130,18 +150,24 @@ describe('AppController', () => {
   it('submitContactForm — all fields present', async () => {
     process.env.RESEND_API_KEY = 'test-key';
     await appController.submitContactForm({
-      name: 'A', email: 'a@b.com', schoolName: 'S', country: 'GH',
-      role: 'admin', phone: '+233', message: 'Hello world',
+      name: 'A',
+      email: 'a@b.com',
+      schoolName: 'S',
+      country: 'GH',
+      role: 'admin',
+      phone: '+233',
+      message: 'Hello world',
     } as any);
   });
 
   it('submitContactForm — empty dto', async () => {
-    try { await appController.submitContactForm({} as any); } catch (_) {}
+    try {
+      await appController.submitContactForm({} as any);
+    } catch (_) {}
   });
 
   it('submitContactForm — missing email', async () => {
     delete process.env.RESEND_API_KEY;
     await appController.submitContactForm({ name: 'N', message: 'M' } as any);
   });
-
 });

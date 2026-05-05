@@ -1,7 +1,19 @@
 import {
-  Controller, Get, Post, Body, Query, UseGuards, Request, Logger,
+  Controller,
+  Get,
+  Post,
+  Body,
+  Query,
+  UseGuards,
+  Request,
+  Logger,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -37,7 +49,9 @@ export class BillingController {
     if (!effectiveTenantId || !featureKey) return { current_value: 0 };
 
     try {
-      const result = await this.prisma.$queryRaw<Array<{ current_value: number }>>`
+      const result = await this.prisma.$queryRaw<
+        Array<{ current_value: number }>
+      >`
         SELECT current_value FROM usage_counters
         WHERE tenant_id = ${effectiveTenantId}
         AND counter_key = ${featureKey}
@@ -46,7 +60,10 @@ export class BillingController {
       `;
       return { current_value: result?.[0]?.current_value ?? 0 };
     } catch (error) {
-      this.logger.error('getCurrentUsage failed', (error as Error)?.message || error);
+      this.logger.error(
+        'getCurrentUsage failed',
+        (error as Error)?.message || error,
+      );
       return { current_value: 0 };
     }
   }
@@ -73,7 +90,10 @@ export class BillingController {
       `;
       return { success: true };
     } catch (error) {
-      this.logger.error('incrementUsage failed', (error as Error)?.message || error);
+      this.logger.error(
+        'incrementUsage failed',
+        (error as Error)?.message || error,
+      );
       return { success: true, note: 'Usage tracking not configured' };
     }
   }
@@ -97,7 +117,10 @@ export class BillingController {
       `;
       return counters;
     } catch (error) {
-      this.logger.error('getUsageSummary failed', (error as Error)?.message || error);
+      this.logger.error(
+        'getUsageSummary failed',
+        (error as Error)?.message || error,
+      );
       return [];
     }
   }

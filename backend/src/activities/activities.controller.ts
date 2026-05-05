@@ -48,17 +48,35 @@ export class ActivitiesController {
   createActivity(@Body() dto: CreateActivityDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.activitiesService.createActivity({ ...dto, tenant_id: tenantId } as unknown as Prisma.extra_curricular_activitiesUncheckedCreateInput);
+    return this.activitiesService.createActivity({
+      ...dto,
+      tenant_id: tenantId,
+    } as unknown as Prisma.extra_curricular_activitiesUncheckedCreateInput);
   }
 
   @Get()
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.STUDENT,
+    UserRole.PARENT,
+  )
   @ApiOperation({ summary: 'List activities with optional filters' })
   @ApiResponse({ status: 200, description: 'Activity list' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  findAllActivities(@Req() req: Request, @Query() query: ActivitiesQueryDto, @Query() pagination: PaginationQueryDto) {
+  findAllActivities(
+    @Req() req: Request,
+    @Query() query: ActivitiesQueryDto,
+    @Query() pagination: PaginationQueryDto,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.findAllActivities(tenantId, query, pagination.page ?? 1, pagination.limit ?? 25);
+    return this.activitiesService.findAllActivities(
+      tenantId,
+      query,
+      pagination.page ?? 1,
+      pagination.limit ?? 25,
+    );
   }
 
   @Get(':id')
@@ -81,9 +99,17 @@ export class ActivitiesController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Activity not found' })
-  updateActivity(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateActivityDto, @Req() req: Request) {
+  updateActivity(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateActivityDto,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.updateActivity(id, tenantId, dto as unknown as Prisma.extra_curricular_activitiesUncheckedUpdateInput);
+    return this.activitiesService.updateActivity(
+      id,
+      tenantId,
+      dto as unknown as Prisma.extra_curricular_activitiesUncheckedUpdateInput,
+    );
   }
 
   @Delete(':id')

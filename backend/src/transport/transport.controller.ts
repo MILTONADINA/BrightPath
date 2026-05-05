@@ -12,13 +12,24 @@ import {
   ParseUUIDPipe,
   BadRequestException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { TransportService } from './transport.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { CreateVehicleDto, UpdateVehicleDto, CreateDriverDto, UpdateDriverDto } from './dto/transport.dto';
+import {
+  CreateVehicleDto,
+  UpdateVehicleDto,
+  CreateDriverDto,
+  UpdateDriverDto,
+} from './dto/transport.dto';
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
@@ -35,7 +46,10 @@ export class TransportController {
   createVehicle(@Body() data: CreateVehicleDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.transportService.createVehicle({ ...data, tenant_id: tenantId });
+    return this.transportService.createVehicle({
+      ...data,
+      tenant_id: tenantId,
+    });
   }
 
   @Get('vehicles')
@@ -142,5 +156,4 @@ export class TransportController {
     const tenantId = req.user?.tenant_id ?? '';
     return this.transportService.deleteDriver(id, tenantId);
   }
-
 }

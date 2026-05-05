@@ -18,5 +18,4 @@ import { SetMetadata } from '@nestjs/common';
  * async subscribe(@CurrentUser() user: AuthenticatedUser) { ... }
  */
 export const SKIP_SUBSCRIPTION_KEY = 'skipSubscription';
-export const SkipSubscription = () =>
-  SetMetadata(SKIP_SUBSCRIPTION_KEY, true);
+export const SkipSubscription = () => SetMetadata(SKIP_SUBSCRIPTION_KEY, true);

@@ -39,7 +39,10 @@ describe('SearchIndexingService', () => {
 
   describe('indexDocuments', () => {
     it('resolves index by name and forwards documents', async () => {
-      const docs = [{ id: '1', name: 'Ada' }, { id: '2', name: 'Grace' }];
+      const docs = [
+        { id: '1', name: 'Ada' },
+        { id: '2', name: 'Grace' },
+      ];
       await service.indexDocuments('students', docs);
 
       expect(mockSearch.getIndex).toHaveBeenCalledWith('students');
@@ -101,9 +104,7 @@ describe('SearchIndexingService', () => {
     });
 
     it('propagates clear errors', async () => {
-      mockIndex.deleteAllDocuments.mockRejectedValueOnce(
-        new Error('locked'),
-      );
+      mockIndex.deleteAllDocuments.mockRejectedValueOnce(new Error('locked'));
       await expect(service.clearIndex('students')).rejects.toThrow('locked');
     });
   });

@@ -114,11 +114,7 @@ describe('ExportStudentsController', () => {
 
   it('falls back to empty tenant_id when missing', async () => {
     chain.is.mockResolvedValue({ data: [], error: null });
-    await controller.exportStudents(
-      'csv',
-      { user: { sub: 'u1' } } as any,
-      res,
-    );
+    await controller.exportStudents('csv', { user: { sub: 'u1' } } as any, res);
     expect(chain.eq).toHaveBeenCalledWith('tenant_id', '');
   });
 

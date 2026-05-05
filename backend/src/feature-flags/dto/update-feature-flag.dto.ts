@@ -8,7 +8,9 @@ export class UpdateFeatureFlagDto {
   @MaxLength(100)
   name?: string;
 
-  @ApiPropertyOptional({ description: 'Description of what this flag controls' })
+  @ApiPropertyOptional({
+    description: 'Description of what this flag controls',
+  })
   @IsOptional()
   @IsString()
   description?: string;

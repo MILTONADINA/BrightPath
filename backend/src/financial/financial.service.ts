@@ -21,7 +21,11 @@ export class FinancialService {
     return this.feesSvc.findAllFeeStructures(tenantId);
   }
 
-  updateFeeStructure(tenantId: string, id: string, data: Record<string, unknown>) {
+  updateFeeStructure(
+    tenantId: string,
+    id: string,
+    data: Record<string, unknown>,
+  ) {
     return this.feesSvc.updateFeeStructure(tenantId, id, data);
   }
 
@@ -33,7 +37,11 @@ export class FinancialService {
   // INVOICES
   // ============================================================================
 
-  createInvoice(tenantId: string, userId: string, data: Record<string, unknown>) {
+  createInvoice(
+    tenantId: string,
+    userId: string,
+    data: Record<string, unknown>,
+  ) {
     return this.feesSvc.createInvoice(tenantId, userId, data);
   }
 
@@ -53,7 +61,11 @@ export class FinancialService {
   // PAYMENTS
   // ============================================================================
 
-  recordPayment(tenantId: string, userId: string, data: Record<string, unknown>) {
+  recordPayment(
+    tenantId: string,
+    userId: string,
+    data: Record<string, unknown>,
+  ) {
     return this.feesSvc.recordPayment(tenantId, userId, data);
   }
 
@@ -77,7 +89,11 @@ export class FinancialService {
   // M-PESA
   // ============================================================================
 
-  initiateMpesaPayment(tenantId: string, userId: string, data: Record<string, unknown>) {
+  initiateMpesaPayment(
+    tenantId: string,
+    userId: string,
+    data: Record<string, unknown>,
+  ) {
     return this.mpesaSvc.initiateMpesaPayment(tenantId, userId, data);
   }
 

@@ -52,20 +52,31 @@ describe('StudentsService', () => {
     it('should create a student with minimal data', async () => {
       const mockUser = { id: 'user-1', tenant_id: 'tenant-1' };
       const mockOrg = { id: 'org-1' };
-      const mockStudent = { id: 'student-1', first_name: 'John', last_name: 'Doe', admission_number: 'ADM-001' };
+      const mockStudent = {
+        id: 'student-1',
+        first_name: 'John',
+        last_name: 'Doe',
+        admission_number: 'ADM-001',
+      };
 
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(mockUser) };
-      mockPrismaService.organizations = { findFirst: jest.fn().mockResolvedValue(mockOrg) };
-      mockPrismaService.$transaction = jest.fn().mockImplementation(async (fn) => {
-        return fn({
-          students: { create: jest.fn().mockResolvedValue(mockStudent) },
-          guardians: { findFirst: jest.fn(), create: jest.fn() },
-          student_guardians: { create: jest.fn() },
-          student_medical_records: { create: jest.fn() },
-          student_enrollments: { create: jest.fn() },
-          classes: { findUnique: jest.fn() },
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
+      mockPrismaService.organizations = {
+        findFirst: jest.fn().mockResolvedValue(mockOrg),
+      };
+      mockPrismaService.$transaction = jest
+        .fn()
+        .mockImplementation(async (fn) => {
+          return fn({
+            students: { create: jest.fn().mockResolvedValue(mockStudent) },
+            guardians: { findFirst: jest.fn(), create: jest.fn() },
+            student_guardians: { create: jest.fn() },
+            student_medical_records: { create: jest.fn() },
+            student_enrollments: { create: jest.fn() },
+            classes: { findUnique: jest.fn() },
+          });
         });
-      });
 
       const dto = {
         first_name: 'John',
@@ -83,7 +94,9 @@ describe('StudentsService', () => {
     });
 
     it('should throw DomainException when tenant cannot be resolved', async () => {
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(null) };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(null),
+      };
 
       const dto = {
         first_name: 'John',
@@ -94,13 +107,19 @@ describe('StudentsService', () => {
         enrollment_date: '2025-01-01',
       } as any;
 
-      await expect(service.create(dto, 'user-1')).rejects.toThrow('Tenant ID is required to create student');
+      await expect(service.create(dto, 'user-1')).rejects.toThrow(
+        'Tenant ID is required to create student',
+      );
     });
 
     it('throws DomainException when organization cannot be resolved (L37)', async () => {
       const mockUser = { id: 'user-1', tenant_id: 'tenant-1' };
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(mockUser) };
-      mockPrismaService.organizations = { findFirst: jest.fn().mockResolvedValue(null) };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
+      mockPrismaService.organizations = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
 
       const dto = {
         first_name: 'John',
@@ -111,27 +130,46 @@ describe('StudentsService', () => {
         enrollment_date: '2025-01-01',
       } as any;
 
-      await expect(service.create(dto, 'user-1')).rejects.toThrow('Organization ID is required and could not be resolved');
+      await expect(service.create(dto, 'user-1')).rejects.toThrow(
+        'Organization ID is required and could not be resolved',
+      );
     });
 
     it('should create student with guardian data', async () => {
       const mockUser = { id: 'user-1', tenant_id: 'tenant-1' };
       const mockOrg = { id: 'org-1' };
-      const mockStudent = { id: 'student-1', first_name: 'Jane', last_name: 'Doe' };
-      const mockGuardian = { id: 'guardian-1', first_name: 'Mary', last_name: 'Doe' };
+      const mockStudent = {
+        id: 'student-1',
+        first_name: 'Jane',
+        last_name: 'Doe',
+      };
+      const mockGuardian = {
+        id: 'guardian-1',
+        first_name: 'Mary',
+        last_name: 'Doe',
+      };
 
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(mockUser) };
-      mockPrismaService.organizations = { findFirst: jest.fn().mockResolvedValue(mockOrg) };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
+      mockPrismaService.organizations = {
+        findFirst: jest.fn().mockResolvedValue(mockOrg),
+      };
 
       const txMocks = {
         students: { create: jest.fn().mockResolvedValue(mockStudent) },
-        guardians: { findFirst: jest.fn().mockResolvedValue(null), create: jest.fn().mockResolvedValue(mockGuardian) },
+        guardians: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          create: jest.fn().mockResolvedValue(mockGuardian),
+        },
         student_guardians: { create: jest.fn().mockResolvedValue({}) },
         student_medical_records: { create: jest.fn() },
         student_enrollments: { create: jest.fn() },
         classes: { findUnique: jest.fn() },
       };
-      mockPrismaService.$transaction = jest.fn().mockImplementation(async (fn) => fn(txMocks));
+      mockPrismaService.$transaction = jest
+        .fn()
+        .mockImplementation(async (fn) => fn(txMocks));
 
       const dto = {
         first_name: 'Jane',
@@ -156,11 +194,19 @@ describe('StudentsService', () => {
     it('should create enrollment when class_section_id and academic_year_id provided', async () => {
       const mockUser = { id: 'user-1', tenant_id: 'tenant-1' };
       const mockOrg = { id: 'org-1' };
-      const mockStudent = { id: 'student-1', first_name: 'Bob', last_name: 'Doe' };
+      const mockStudent = {
+        id: 'student-1',
+        first_name: 'Bob',
+        last_name: 'Doe',
+      };
       const mockClass = { id: 'class-1', grade_level_id: 'grade-1' };
 
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(mockUser) };
-      mockPrismaService.organizations = { findFirst: jest.fn().mockResolvedValue(mockOrg) };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
+      mockPrismaService.organizations = {
+        findFirst: jest.fn().mockResolvedValue(mockOrg),
+      };
 
       const txMocks = {
         students: { create: jest.fn().mockResolvedValue(mockStudent) },
@@ -170,7 +216,9 @@ describe('StudentsService', () => {
         student_enrollments: { create: jest.fn().mockResolvedValue({}) },
         classes: { findUnique: jest.fn().mockResolvedValue(mockClass) },
       };
-      mockPrismaService.$transaction = jest.fn().mockImplementation(async (fn) => fn(txMocks));
+      mockPrismaService.$transaction = jest
+        .fn()
+        .mockImplementation(async (fn) => fn(txMocks));
 
       const dto = {
         first_name: 'Bob',
@@ -200,12 +248,18 @@ describe('StudentsService', () => {
   describe('findAll', () => {
     it('should return paginated students for the user tenant', async () => {
       const mockUser = { tenant_id: 'tenant-1' };
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(mockUser) };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
       const mockStudents = [{ id: 's-1' }, { id: 's-2' }];
       mockPrismaService.students.findMany.mockResolvedValue(mockStudents);
       mockPrismaService.students.count.mockResolvedValue(2);
 
-      const result = await service.findAll({ userId: 'user-1', page: 1, limit: 20 });
+      const result = await service.findAll({
+        userId: 'user-1',
+        page: 1,
+        limit: 20,
+      });
 
       expect(result.data).toHaveLength(2);
       expect(result.meta.total).toBe(2);
@@ -214,14 +268,20 @@ describe('StudentsService', () => {
     });
 
     it('should throw DomainException when user tenant not found', async () => {
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(null) };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(null),
+      };
 
-      await expect(service.findAll({ userId: 'bad-user' })).rejects.toThrow('User tenant not found');
+      await expect(service.findAll({ userId: 'bad-user' })).rejects.toThrow(
+        'User tenant not found',
+      );
     });
 
     it('should apply search filter across first_name, last_name, admission_number', async () => {
       const mockUser = { tenant_id: 'tenant-1' };
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(mockUser) };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
       mockPrismaService.students.findMany.mockResolvedValue([]);
       mockPrismaService.students.count.mockResolvedValue(0);
 
@@ -231,7 +291,9 @@ describe('StudentsService', () => {
         expect.objectContaining({
           where: expect.objectContaining({
             OR: expect.arrayContaining([
-              expect.objectContaining({ first_name: { contains: 'John', mode: 'insensitive' } }),
+              expect.objectContaining({
+                first_name: { contains: 'John', mode: 'insensitive' },
+              }),
             ]),
           }),
         }),
@@ -240,7 +302,9 @@ describe('StudentsService', () => {
 
     it('should apply status filter', async () => {
       const mockUser = { tenant_id: 'tenant-1' };
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(mockUser) };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
       mockPrismaService.students.findMany.mockResolvedValue([]);
       mockPrismaService.students.count.mockResolvedValue(0);
 
@@ -255,7 +319,9 @@ describe('StudentsService', () => {
 
     it('should apply classId filter via student_enrollments', async () => {
       const mockUser = { tenant_id: 'tenant-1' };
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(mockUser) };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
       mockPrismaService.students.findMany.mockResolvedValue([]);
       mockPrismaService.students.count.mockResolvedValue(0);
 
@@ -277,11 +343,17 @@ describe('StudentsService', () => {
 
     it('should correctly calculate hasMore for pagination', async () => {
       const mockUser = { tenant_id: 'tenant-1' };
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(mockUser) };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
       mockPrismaService.students.findMany.mockResolvedValue([{ id: 's-1' }]);
       mockPrismaService.students.count.mockResolvedValue(25);
 
-      const result = await service.findAll({ userId: 'user-1', page: 1, limit: 10 });
+      const result = await service.findAll({
+        userId: 'user-1',
+        page: 1,
+        limit: 10,
+      });
 
       expect(result.meta.hasMore).toBe(true);
     });
@@ -290,8 +362,14 @@ describe('StudentsService', () => {
   describe('findOne', () => {
     it('should return a student with full includes', async () => {
       const mockUser = { tenant_id: 'tenant-1' };
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(mockUser) };
-      const mockStudent = { id: 's-1', first_name: 'John', tenant_id: 'tenant-1' };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
+      const mockStudent = {
+        id: 's-1',
+        first_name: 'John',
+        tenant_id: 'tenant-1',
+      };
       mockPrismaService.students.findFirst.mockResolvedValue(mockStudent);
 
       const result = await service.findOne('s-1', 'user-1');
@@ -306,52 +384,85 @@ describe('StudentsService', () => {
 
     it('should throw DomainException when student not found', async () => {
       const mockUser = { tenant_id: 'tenant-1' };
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(mockUser) };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
       mockPrismaService.students.findFirst.mockResolvedValue(null);
 
-      await expect(service.findOne('nonexistent', 'user-1')).rejects.toThrow('Student not found');
+      await expect(service.findOne('nonexistent', 'user-1')).rejects.toThrow(
+        'Student not found',
+      );
     });
 
     it('should throw DomainException when user tenant not found', async () => {
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(null) };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(null),
+      };
 
-      await expect(service.findOne('s-1', 'bad-user')).rejects.toThrow('User tenant not found');
+      await expect(service.findOne('s-1', 'bad-user')).rejects.toThrow(
+        'User tenant not found',
+      );
     });
   });
 
   describe('update', () => {
     it('should update a student after verifying ownership', async () => {
       const mockUser = { tenant_id: 'tenant-1' };
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(mockUser) };
-      const mockStudent = { id: 's-1', first_name: 'John', tenant_id: 'tenant-1' };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
+      const mockStudent = {
+        id: 's-1',
+        first_name: 'John',
+        tenant_id: 'tenant-1',
+      };
       mockPrismaService.students.findFirst.mockResolvedValue(mockStudent);
-      mockPrismaService.students.update.mockResolvedValue({ ...mockStudent, first_name: 'Updated' });
+      mockPrismaService.students.update.mockResolvedValue({
+        ...mockStudent,
+        first_name: 'Updated',
+      });
 
-      const result = await service.update('s-1', { first_name: 'Updated' }, 'user-1');
+      const result = await service.update(
+        's-1',
+        { first_name: 'Updated' },
+        'user-1',
+      );
 
       expect(result.first_name).toBe('Updated');
       expect(mockPrismaService.students.update).toHaveBeenCalledWith({
         where: { id: 's-1' },
-        data: expect.objectContaining({ first_name: 'Updated', updated_at: expect.any(Date) }),
+        data: expect.objectContaining({
+          first_name: 'Updated',
+          updated_at: expect.any(Date),
+        }),
       });
     });
 
     it('should throw when student not found during update', async () => {
       const mockUser = { tenant_id: 'tenant-1' };
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(mockUser) };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
       mockPrismaService.students.findFirst.mockResolvedValue(null);
 
-      await expect(service.update('nonexistent', { first_name: 'X' }, 'user-1')).rejects.toThrow('Student not found');
+      await expect(
+        service.update('nonexistent', { first_name: 'X' }, 'user-1'),
+      ).rejects.toThrow('Student not found');
     });
   });
 
   describe('remove', () => {
     it('should soft delete by setting deleted_at', async () => {
       const mockUser = { tenant_id: 'tenant-1' };
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(mockUser) };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
       const mockStudent = { id: 's-1', tenant_id: 'tenant-1' };
       mockPrismaService.students.findFirst.mockResolvedValue(mockStudent);
-      mockPrismaService.students.update.mockResolvedValue({ ...mockStudent, deleted_at: new Date() });
+      mockPrismaService.students.update.mockResolvedValue({
+        ...mockStudent,
+        deleted_at: new Date(),
+      });
 
       const result = await service.remove('s-1', 'user-1');
 
@@ -364,21 +475,27 @@ describe('StudentsService', () => {
 
     it('should throw when student not found during remove', async () => {
       const mockUser = { tenant_id: 'tenant-1' };
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(mockUser) };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
       mockPrismaService.students.findFirst.mockResolvedValue(null);
 
-      await expect(service.remove('nonexistent', 'user-1')).rejects.toThrow('Student not found');
+      await expect(service.remove('nonexistent', 'user-1')).rejects.toThrow(
+        'Student not found',
+      );
     });
   });
 
   describe('getStats', () => {
     it('should return student statistics for the tenant', async () => {
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }) };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      };
       mockPrismaService.students.count
-        .mockResolvedValueOnce(100)  // total
-        .mockResolvedValueOnce(80)   // active
-        .mockResolvedValueOnce(5)    // suspended
-        .mockResolvedValueOnce(10);  // newThisMonth
+        .mockResolvedValueOnce(100) // total
+        .mockResolvedValueOnce(80) // active
+        .mockResolvedValueOnce(5) // suspended
+        .mockResolvedValueOnce(10); // newThisMonth
 
       const result = await service.getStats('user-1');
 
@@ -390,19 +507,28 @@ describe('StudentsService', () => {
     });
 
     it('should throw DomainException when user has no tenant', async () => {
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(null) };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(null),
+      };
 
-      await expect(service.getStats('bad-user')).rejects.toThrow('User tenant not found');
+      await expect(service.getStats('bad-user')).rejects.toThrow(
+        'User tenant not found',
+      );
     });
   });
 
   describe('updateStatus', () => {
     it('should update student status', async () => {
       const mockUser = { tenant_id: 'tenant-1' };
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(mockUser) };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
       const mockStudent = { id: 's-1', tenant_id: 'tenant-1' };
       mockPrismaService.students.findFirst.mockResolvedValue(mockStudent);
-      mockPrismaService.students.update.mockResolvedValue({ ...mockStudent, current_status: 'suspended' });
+      mockPrismaService.students.update.mockResolvedValue({
+        ...mockStudent,
+        current_status: 'suspended',
+      });
 
       const result = await service.updateStatus('s-1', 'suspended', 'user-1');
 
@@ -416,7 +542,11 @@ describe('StudentsService', () => {
 
   describe('getByProfile', () => {
     it('should return student by profile ID with active enrollments', async () => {
-      const mockStudent = { id: 's-1', profile_id: 'profile-1', student_enrollments: [] };
+      const mockStudent = {
+        id: 's-1',
+        profile_id: 'profile-1',
+        student_enrollments: [],
+      };
       mockPrismaService.students.findFirst.mockResolvedValue(mockStudent);
 
       const result = await service.getByProfile('profile-1', 'tenant-1');
@@ -424,7 +554,11 @@ describe('StudentsService', () => {
       expect(result).toEqual(mockStudent);
       expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { profile_id: 'profile-1', deleted_at: null, tenant_id: 'tenant-1' },
+          where: {
+            profile_id: 'profile-1',
+            deleted_at: null,
+            tenant_id: 'tenant-1',
+          },
         }),
       );
     });
@@ -442,14 +576,19 @@ describe('StudentsService', () => {
     it('delegates to the profile sub-service', async () => {
       const expected = { id: 's-1', student_enrollments: [{ id: 'e-1' }] };
       mockPrismaService.students.findFirst.mockResolvedValue(expected);
-      const result = await service.getByProfileWithEnrollments('profile-1', 'tenant-1');
+      const result = await service.getByProfileWithEnrollments(
+        'profile-1',
+        'tenant-1',
+      );
       expect(result).toEqual(expected);
     });
   });
 
   describe('getCertificates', () => {
     it('should return certificates for a student', async () => {
-      mockPrismaService.student_certificates = { findMany: jest.fn().mockResolvedValue([{ id: 'cert-1' }]) };
+      mockPrismaService.student_certificates = {
+        findMany: jest.fn().mockResolvedValue([{ id: 'cert-1' }]),
+      };
       const result = await service.getCertificates('s-1', 'tenant-1');
       expect(result).toHaveLength(1);
     });
@@ -457,7 +596,9 @@ describe('StudentsService', () => {
 
   describe('getAchievements', () => {
     it('should return achievements for a student', async () => {
-      mockPrismaService.student_achievements = { findMany: jest.fn().mockResolvedValue([{ id: 'ach-1' }]) };
+      mockPrismaService.student_achievements = {
+        findMany: jest.fn().mockResolvedValue([{ id: 'ach-1' }]),
+      };
       const result = await service.getAchievements('s-1', 'tenant-1');
       expect(result).toHaveLength(1);
     });
@@ -465,46 +606,78 @@ describe('StudentsService', () => {
 
   describe('getCounselingSessions', () => {
     it('should return sessions filtered by studentId', async () => {
-      mockPrismaService.counseling_sessions = { findMany: jest.fn().mockResolvedValue([]) };
+      mockPrismaService.counseling_sessions = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
       await service.getCounselingSessions('tenant-1', 's-1');
-      expect(mockPrismaService.counseling_sessions.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: expect.objectContaining({ student_id: 's-1' }) }),
+      expect(
+        mockPrismaService.counseling_sessions.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ student_id: 's-1' }),
+        }),
       );
     });
 
     it('should return sessions filtered by counselorId', async () => {
-      mockPrismaService.counseling_sessions = { findMany: jest.fn().mockResolvedValue([]) };
+      mockPrismaService.counseling_sessions = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
       await service.getCounselingSessions('tenant-1', undefined, 'counselor-1');
-      expect(mockPrismaService.counseling_sessions.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: expect.objectContaining({ counselor_id: 'counselor-1' }) }),
+      expect(
+        mockPrismaService.counseling_sessions.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ counselor_id: 'counselor-1' }),
+        }),
       );
     });
   });
 
   describe('createCounselingSession', () => {
     it('should create a counseling session', async () => {
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }) };
-      mockPrismaService.counseling_sessions = { create: jest.fn().mockResolvedValue({ id: 'cs-1' }) };
-      const result = await service.createCounselingSession({ student_id: 's-1' } as any, 'user-1');
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      };
+      mockPrismaService.counseling_sessions = {
+        create: jest.fn().mockResolvedValue({ id: 'cs-1' }),
+      };
+      const result = await service.createCounselingSession(
+        { student_id: 's-1' } as any,
+        'user-1',
+      );
       expect(result.id).toBe('cs-1');
     });
 
     it('should throw when user has no tenant', async () => {
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(null) };
-      await expect(service.createCounselingSession({} as any, 'bad-user')).rejects.toThrow('User tenant not found');
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(null),
+      };
+      await expect(
+        service.createCounselingSession({} as any, 'bad-user'),
+      ).rejects.toThrow('User tenant not found');
     });
   });
 
   describe('getCoursesCount', () => {
     it('should return count of class subjects for enrolled student', async () => {
-      mockPrismaService.student_enrollments = { findFirst: jest.fn().mockResolvedValue({ class_sections: { id: 'cs-1' }, class_section_id: 'cs-1' }) };
-      mockPrismaService.class_subjects = { count: jest.fn().mockResolvedValue(5) };
+      mockPrismaService.student_enrollments = {
+        findFirst: jest.fn().mockResolvedValue({
+          class_sections: { id: 'cs-1' },
+          class_section_id: 'cs-1',
+        }),
+      };
+      mockPrismaService.class_subjects = {
+        count: jest.fn().mockResolvedValue(5),
+      };
       const result = await service.getCoursesCount('s-1', 'tenant-1');
       expect(result).toEqual({ count: 5 });
     });
 
     it('should return 0 when student has no enrollment', async () => {
-      mockPrismaService.student_enrollments = { findFirst: jest.fn().mockResolvedValue(null) };
+      mockPrismaService.student_enrollments = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
       const result = await service.getCoursesCount('s-1', 'tenant-1');
       expect(result).toEqual({ count: 0 });
     });
@@ -513,13 +686,19 @@ describe('StudentsService', () => {
   describe('getStudentIdByProfile', () => {
     it('should return student id when found', async () => {
       mockPrismaService.students.findFirst.mockResolvedValue({ id: 's-1' });
-      const result = await service.getStudentIdByProfile('profile-1', 'tenant-1');
+      const result = await service.getStudentIdByProfile(
+        'profile-1',
+        'tenant-1',
+      );
       expect(result).toEqual({ id: 's-1' });
     });
 
     it('should return null when not found', async () => {
       mockPrismaService.students.findFirst.mockResolvedValue(null);
-      const result = await service.getStudentIdByProfile('bad-profile', 'tenant-1');
+      const result = await service.getStudentIdByProfile(
+        'bad-profile',
+        'tenant-1',
+      );
       expect(result).toBeNull();
     });
   });
@@ -527,20 +706,40 @@ describe('StudentsService', () => {
   describe('bulkImport', () => {
     it('should report successful and failed imports', async () => {
       const mockUser = { tenant_id: 'tenant-1' };
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(mockUser) };
-      mockPrismaService.organizations = { findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }) };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
+      mockPrismaService.organizations = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+      };
 
       // First call succeeds, second fails
       let callCount = 0;
-      mockPrismaService.$transaction = jest.fn().mockImplementation(async () => {
-        callCount++;
-        if (callCount === 2) throw new Error('Duplicate admission number');
-        return { id: `student-${callCount}` };
-      });
+      mockPrismaService.$transaction = jest
+        .fn()
+        .mockImplementation(async () => {
+          callCount++;
+          if (callCount === 2) throw new Error('Duplicate admission number');
+          return { id: `student-${callCount}` };
+        });
 
       const students = [
-        { first_name: 'A', last_name: 'B', admission_number: 'A1', date_of_birth: '2010-01-01', gender: 'male', enrollment_date: '2025-01-01' },
-        { first_name: 'C', last_name: 'D', admission_number: 'A1', date_of_birth: '2010-02-01', gender: 'female', enrollment_date: '2025-01-01' },
+        {
+          first_name: 'A',
+          last_name: 'B',
+          admission_number: 'A1',
+          date_of_birth: '2010-01-01',
+          gender: 'male',
+          enrollment_date: '2025-01-01',
+        },
+        {
+          first_name: 'C',
+          last_name: 'D',
+          admission_number: 'A1',
+          date_of_birth: '2010-02-01',
+          gender: 'female',
+          enrollment_date: '2025-01-01',
+        },
       ];
 
       const result = await service.bulkImport(students, 'tenant-1', 'user-1');
@@ -552,66 +751,103 @@ describe('StudentsService', () => {
 
   describe('findAll edge case', () => {
     it('should throw for invalid user', async () => {
-      (mockPrismaService as any).profiles = { findUnique: jest.fn().mockResolvedValue(null) };
+      (mockPrismaService as any).profiles = {
+        findUnique: jest.fn().mockResolvedValue(null),
+      };
       await expect(service.findAll({ userId: 'bad-user' })).rejects.toThrow();
     });
   });
 
-
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('findAll — branch edge cases', async () => {
-      try { await service.findAll(); } catch (_) {}
-    });
+  it('findAll — branch edge cases', async () => {
+    try {
+      await service.findAll();
+    } catch (_) {}
+  });
 
-    it('getStudentIdByProfile — branch edge cases', async () => {
-      try { await service.getStudentIdByProfile(); } catch (_) {}
-    });
+  it('getStudentIdByProfile — branch edge cases', async () => {
+    try {
+      await service.getStudentIdByProfile();
+    } catch (_) {}
+  });
 
   // ===== BRANCH: create — no organization_id, no guardian, null phone/email, null blood/genotype =====
   describe('create — null field || fallbacks and if branches', () => {
     it('resolves organization_id when not provided', async () => {
-      (mockPrismaService as any).$transaction = jest.fn().mockImplementation(async (cb) => {
-        const tx = {
-          organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'org1' }) },
-          students: { create: jest.fn().mockResolvedValue({ id: 's1' }) },
-          student_enrollments: { create: jest.fn().mockResolvedValue({}) },
-          guardians: { findFirst: jest.fn(), create: jest.fn() },
-          student_guardians: { create: jest.fn() },
-          medical_records: { create: jest.fn() },
-          profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }) },
-        };
-        return cb(tx);
-      });
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (cb) => {
+          const tx = {
+            organizations: {
+              findFirst: jest.fn().mockResolvedValue({ id: 'org1' }),
+            },
+            students: { create: jest.fn().mockResolvedValue({ id: 's1' }) },
+            student_enrollments: { create: jest.fn().mockResolvedValue({}) },
+            guardians: { findFirst: jest.fn(), create: jest.fn() },
+            student_guardians: { create: jest.fn() },
+            medical_records: { create: jest.fn() },
+            profiles: {
+              findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
+            },
+          };
+          return cb(tx);
+        });
       try {
-        await service.create({
-          first_name: 'John', last_name: 'Doe', tenant_id: 'tn1',
-          guardian_phone: null, guardian_email: null, guardian_relationship: null,
-          blood_group: null, genotype: null,
-        } as any, 'u1');
+        await service.create(
+          {
+            first_name: 'John',
+            last_name: 'Doe',
+            tenant_id: 'tn1',
+            guardian_phone: null,
+            guardian_email: null,
+            guardian_relationship: null,
+            blood_group: null,
+            genotype: null,
+          } as any,
+          'u1',
+        );
       } catch (_) {}
     });
 
     it('creates guardian when not found (guardian not exists branch)', async () => {
-      (mockPrismaService as any).$transaction = jest.fn().mockImplementation(async (cb) => {
-        const tx = {
-          organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'org1' }) },
-          students: { create: jest.fn().mockResolvedValue({ id: 's1' }) },
-          student_enrollments: { create: jest.fn().mockResolvedValue({}) },
-          guardians: { findFirst: jest.fn().mockResolvedValue(null), create: jest.fn().mockResolvedValue({ id: 'g1' }) },
-          student_guardians: { create: jest.fn() },
-          medical_records: { create: jest.fn() },
-          profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }) },
-        };
-        return cb(tx);
-      });
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (cb) => {
+          const tx = {
+            organizations: {
+              findFirst: jest.fn().mockResolvedValue({ id: 'org1' }),
+            },
+            students: { create: jest.fn().mockResolvedValue({ id: 's1' }) },
+            student_enrollments: { create: jest.fn().mockResolvedValue({}) },
+            guardians: {
+              findFirst: jest.fn().mockResolvedValue(null),
+              create: jest.fn().mockResolvedValue({ id: 'g1' }),
+            },
+            student_guardians: { create: jest.fn() },
+            medical_records: { create: jest.fn() },
+            profiles: {
+              findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
+            },
+          };
+          return cb(tx);
+        });
       try {
-        await service.create({
-          first_name: 'John', last_name: 'Doe', tenant_id: 'tn1',
-          guardian_first_name: 'Parent', guardian_last_name: 'Doe',
-          guardian_phone: null, guardian_email: 'g@test.com',
-          guardian_relationship: null, blood_group: null, genotype: null,
-        } as any, 'u1');
+        await service.create(
+          {
+            first_name: 'John',
+            last_name: 'Doe',
+            tenant_id: 'tn1',
+            guardian_first_name: 'Parent',
+            guardian_last_name: 'Doe',
+            guardian_phone: null,
+            guardian_email: 'g@test.com',
+            guardian_relationship: null,
+            blood_group: null,
+            genotype: null,
+          } as any,
+          'u1',
+        );
       } catch (_) {}
     });
   });
@@ -628,47 +864,92 @@ describe('StudentsService', () => {
     });
   });
 
-
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('create with null organization_id resolves from DB (L44 if arm1)', async () => {
-      (mockPrismaService as any).profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }) };
-      (mockPrismaService as any).organizations = { findFirst: jest.fn().mockResolvedValue({ id: 'org1' }) };
-      (mockPrismaService as any).$transaction = jest.fn().mockImplementation(async (fn: any) => fn(mockPrismaService));
-      (mockPrismaService as any).students = { create: jest.fn().mockResolvedValue({ id: 's1' }) };
-      (mockPrismaService as any).student_enrollments = { create: jest.fn().mockResolvedValue({}) };
+      (mockPrismaService as any).profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
+      };
+      (mockPrismaService as any).organizations = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'org1' }),
+      };
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (fn: any) => fn(mockPrismaService));
+      (mockPrismaService as any).students = {
+        create: jest.fn().mockResolvedValue({ id: 's1' }),
+      };
+      (mockPrismaService as any).student_enrollments = {
+        create: jest.fn().mockResolvedValue({}),
+      };
       try {
-        await service.create({
-          first_name: 'Test', last_name: 'User', tenant_id: 'tn1',
-          organization_id: null, blood_group: '', genotype: '',
-        } as any, 'u1');
+        await service.create(
+          {
+            first_name: 'Test',
+            last_name: 'User',
+            tenant_id: 'tn1',
+            organization_id: null,
+            blood_group: '',
+            genotype: '',
+          } as any,
+          'u1',
+        );
       } catch (_) {}
     });
 
     it('create with guardian not found creates new guardian (L134 if arm1)', async () => {
-      (mockPrismaService as any).profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }) };
-      (mockPrismaService as any).organizations = { findFirst: jest.fn().mockResolvedValue({ id: 'org1' }) };
-      (mockPrismaService as any).$transaction = jest.fn().mockImplementation(async (fn: any) => fn(mockPrismaService));
-      (mockPrismaService as any).students = { create: jest.fn().mockResolvedValue({ id: 's1' }) };
-      (mockPrismaService as any).student_enrollments = { create: jest.fn().mockResolvedValue({}) };
+      (mockPrismaService as any).profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
+      };
+      (mockPrismaService as any).organizations = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'org1' }),
+      };
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (fn: any) => fn(mockPrismaService));
+      (mockPrismaService as any).students = {
+        create: jest.fn().mockResolvedValue({ id: 's1' }),
+      };
+      (mockPrismaService as any).student_enrollments = {
+        create: jest.fn().mockResolvedValue({}),
+      };
       (mockPrismaService as any).guardians = {
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({ id: 'g1' }),
       };
-      (mockPrismaService as any).student_guardians = { create: jest.fn().mockResolvedValue({}) };
-      (mockPrismaService as any).student_medical_records = { create: jest.fn().mockResolvedValue({}) };
+      (mockPrismaService as any).student_guardians = {
+        create: jest.fn().mockResolvedValue({}),
+      };
+      (mockPrismaService as any).student_medical_records = {
+        create: jest.fn().mockResolvedValue({}),
+      };
       try {
-        await service.create({
-          first_name: 'Test', last_name: 'User', tenant_id: 'tn1', organization_id: 'org1',
-          guardian_first_name: 'G', guardian_last_name: 'U', guardian_phone: '123',
-        } as any, 'u1');
+        await service.create(
+          {
+            first_name: 'Test',
+            last_name: 'User',
+            tenant_id: 'tn1',
+            organization_id: 'org1',
+            guardian_first_name: 'G',
+            guardian_last_name: 'U',
+            guardian_phone: '123',
+          } as any,
+          'u1',
+        );
       } catch (_) {}
     });
 
     it('findAll with undefined options (L241 || arm)', async () => {
-      (mockPrismaService as any).profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }) };
-      (mockPrismaService as any).students = { findMany: jest.fn().mockResolvedValue([]), count: jest.fn().mockResolvedValue(0) };
-      try { await service.findAll(undefined as any); } catch (_) {}
+      (mockPrismaService as any).profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
+      };
+      (mockPrismaService as any).students = {
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
+      };
+      try {
+        await service.findAll(undefined as any);
+      } catch (_) {}
     });
   });
 
@@ -689,7 +970,9 @@ describe('StudentsService', () => {
           student_guardians: { create: jest.fn().mockResolvedValue({}) },
           student_medical_records: { create: jest.fn().mockResolvedValue({}) },
           student_enrollments: { create: jest.fn().mockResolvedValue({}) },
-          classes: { findUnique: jest.fn().mockResolvedValue({ grade_level_id: null }) },
+          classes: {
+            findUnique: jest.fn().mockResolvedValue({ grade_level_id: null }),
+          },
         };
         return fn(tx);
       });
@@ -711,34 +994,54 @@ describe('StudentsService', () => {
     });
   });
 
-
   // Branch coverage: L134 arm=1 — guardian IS found (not null), skip create
   describe('create branch: guardian found (L134 arm=1)', () => {
     it('should skip guardian creation when existing guardian found', async () => {
       const mockUser = { id: 'user-1', tenant_id: 'tenant-1' };
       const mockOrg = { id: 'org-1' };
       const mockStudent = { id: 'student-1' };
-      const existingGuardian = { id: 'guardian-existing', first_name: 'Existing' };
+      const existingGuardian = {
+        id: 'guardian-existing',
+        first_name: 'Existing',
+      };
 
-      (mockPrismaService as any).profiles = { findUnique: jest.fn().mockResolvedValue(mockUser) };
-      (mockPrismaService as any).organizations = { findFirst: jest.fn().mockResolvedValue(mockOrg) };
-      (mockPrismaService as any).$transaction = jest.fn().mockImplementation(async (fn: any) => fn({
-        students: { create: jest.fn().mockResolvedValue(mockStudent) },
-        guardians: { findFirst: jest.fn().mockResolvedValue(existingGuardian), create: jest.fn() },
-        student_guardians: { create: jest.fn().mockResolvedValue({}) },
-        student_medical_records: { create: jest.fn() },
-        student_enrollments: { create: jest.fn() },
-        classes: { findUnique: jest.fn() },
-      }));
+      (mockPrismaService as any).profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
+      (mockPrismaService as any).organizations = {
+        findFirst: jest.fn().mockResolvedValue(mockOrg),
+      };
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (fn: any) =>
+          fn({
+            students: { create: jest.fn().mockResolvedValue(mockStudent) },
+            guardians: {
+              findFirst: jest.fn().mockResolvedValue(existingGuardian),
+              create: jest.fn(),
+            },
+            student_guardians: { create: jest.fn().mockResolvedValue({}) },
+            student_medical_records: { create: jest.fn() },
+            student_enrollments: { create: jest.fn() },
+            classes: { findUnique: jest.fn() },
+          }),
+        );
 
       try {
-        await service.create({
-          first_name: 'Test', last_name: 'Student',
-          admission_number: 'ADM-100', date_of_birth: '2010-01-01',
-          gender: 'male', enrollment_date: '2025-01-01',
-          guardian_first_name: 'Existing', guardian_last_name: 'Guardian',
-          guardian_phone: '+254700000000',
-        } as any, 'user-1');
+        await service.create(
+          {
+            first_name: 'Test',
+            last_name: 'Student',
+            admission_number: 'ADM-100',
+            date_of_birth: '2010-01-01',
+            gender: 'male',
+            enrollment_date: '2025-01-01',
+            guardian_first_name: 'Existing',
+            guardian_last_name: 'Guardian',
+            guardian_phone: '+254700000000',
+          } as any,
+          'user-1',
+        );
       } catch (_) {}
     });
   });
@@ -750,25 +1053,42 @@ describe('StudentsService', () => {
       const mockOrg = { id: 'org-1' };
       const mockStudent = { id: 'student-2' };
 
-      (mockPrismaService as any).profiles = { findUnique: jest.fn().mockResolvedValue(mockUser) };
-      (mockPrismaService as any).organizations = { findFirst: jest.fn().mockResolvedValue(mockOrg) };
-      (mockPrismaService as any).$transaction = jest.fn().mockImplementation(async (fn: any) => fn({
-        students: { create: jest.fn().mockResolvedValue(mockStudent) },
-        guardians: { findFirst: jest.fn(), create: jest.fn() },
-        student_guardians: { create: jest.fn() },
-        student_medical_records: { create: jest.fn().mockResolvedValue({}) },
-        student_enrollments: { create: jest.fn() },
-        classes: { findUnique: jest.fn() },
-      }));
+      (mockPrismaService as any).profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
+      (mockPrismaService as any).organizations = {
+        findFirst: jest.fn().mockResolvedValue(mockOrg),
+      };
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (fn: any) =>
+          fn({
+            students: { create: jest.fn().mockResolvedValue(mockStudent) },
+            guardians: { findFirst: jest.fn(), create: jest.fn() },
+            student_guardians: { create: jest.fn() },
+            student_medical_records: {
+              create: jest.fn().mockResolvedValue({}),
+            },
+            student_enrollments: { create: jest.fn() },
+            classes: { findUnique: jest.fn() },
+          }),
+        );
 
       try {
-        await service.create({
-          first_name: 'Test', last_name: 'Student',
-          admission_number: 'ADM-101', date_of_birth: '2010-01-01',
-          gender: 'male', enrollment_date: '2025-01-01',
-          blood_group: '', genotype: '',
-          known_allergies: 'none',
-        } as any, 'user-1');
+        await service.create(
+          {
+            first_name: 'Test',
+            last_name: 'Student',
+            admission_number: 'ADM-101',
+            date_of_birth: '2010-01-01',
+            gender: 'male',
+            enrollment_date: '2025-01-01',
+            blood_group: '',
+            genotype: '',
+            known_allergies: 'none',
+          } as any,
+          'user-1',
+        );
       } catch (_) {}
     });
   });
@@ -780,26 +1100,44 @@ describe('StudentsService', () => {
       const mockOrg = { id: 'org-1' };
       const mockStudent = { id: 'student-3' };
 
-      (mockPrismaService as any).profiles = { findUnique: jest.fn().mockResolvedValue(mockUser) };
-      (mockPrismaService as any).organizations = { findFirst: jest.fn().mockResolvedValue(mockOrg) };
-      (mockPrismaService as any).$transaction = jest.fn().mockImplementation(async (fn: any) => fn({
-        students: { create: jest.fn().mockResolvedValue(mockStudent) },
-        guardians: { findFirst: jest.fn(), create: jest.fn() },
-        student_guardians: { create: jest.fn() },
-        student_medical_records: { create: jest.fn() },
-        student_enrollments: { create: jest.fn().mockResolvedValue({}) },
-        classes: { findUnique: jest.fn().mockResolvedValue({ id: 'cs1', grade_level_id: null }) },
-      }));
+      (mockPrismaService as any).profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
+      (mockPrismaService as any).organizations = {
+        findFirst: jest.fn().mockResolvedValue(mockOrg),
+      };
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (fn: any) =>
+          fn({
+            students: { create: jest.fn().mockResolvedValue(mockStudent) },
+            guardians: { findFirst: jest.fn(), create: jest.fn() },
+            student_guardians: { create: jest.fn() },
+            student_medical_records: { create: jest.fn() },
+            student_enrollments: { create: jest.fn().mockResolvedValue({}) },
+            classes: {
+              findUnique: jest
+                .fn()
+                .mockResolvedValue({ id: 'cs1', grade_level_id: null }),
+            },
+          }),
+        );
 
       try {
-        await service.create({
-          first_name: 'Test', last_name: 'Student',
-          admission_number: 'ADM-102', date_of_birth: '2010-01-01',
-          gender: 'male', enrollment_date: '2025-01-01',
-          class_section_id: 'cs1', academic_year_id: 'ay1',
-        } as any, 'user-1');
+        await service.create(
+          {
+            first_name: 'Test',
+            last_name: 'Student',
+            admission_number: 'ADM-102',
+            date_of_birth: '2010-01-01',
+            gender: 'male',
+            enrollment_date: '2025-01-01',
+            class_section_id: 'cs1',
+            academic_year_id: 'ay1',
+          } as any,
+          'user-1',
+        );
       } catch (_) {}
     });
   });
-
 });

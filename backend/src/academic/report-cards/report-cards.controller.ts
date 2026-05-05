@@ -7,7 +7,14 @@ import {
   UseGuards,
   Req,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiQuery,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { Response } from 'express';
 import { ReportCardsService } from './report-cards.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
@@ -30,7 +37,11 @@ export class ReportCardsController {
   @Get('student/:studentId')
   @ApiOperation({ summary: 'Generate report card for a student' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
-  @ApiQuery({ name: 'termId', required: true, description: 'Term ID for the report card' })
+  @ApiQuery({
+    name: 'termId',
+    required: true,
+    description: 'Term ID for the report card',
+  })
   @ApiResponse({ status: 200, description: 'PDF report card file' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Student or term not found' })
@@ -69,7 +80,11 @@ export class ReportCardsController {
   @Get('class/:classId/bulk')
   @ApiOperation({ summary: 'Generate bulk report cards for a class' })
   @ApiParam({ name: 'classId', format: 'uuid' })
-  @ApiQuery({ name: 'termId', required: true, description: 'Term ID for report cards' })
+  @ApiQuery({
+    name: 'termId',
+    required: true,
+    description: 'Term ID for report cards',
+  })
   @ApiResponse({ status: 200, description: 'Bulk generation job started' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Class not found' })

@@ -1,9 +1,4 @@
-import {
-  Controller,
-  Get,
-  UseGuards,
-  Req,
-} from '@nestjs/common';
+import { Controller, Get, UseGuards, Req } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -27,7 +22,10 @@ export class UniversityRegistrarController {
   @Get('registrar/stats')
   @Roles(UserRole.ADMIN, UserRole.VICE_CHANCELLOR, UserRole.REGISTRAR)
   @ApiOperation({ summary: 'Get registrar dashboard statistics' })
-  @ApiResponse({ status: 200, description: 'Registrar stats returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Registrar stats returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getRegistrarStats(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -37,7 +35,10 @@ export class UniversityRegistrarController {
   @Get('registrar/students')
   @Roles(UserRole.ADMIN, UserRole.VICE_CHANCELLOR, UserRole.REGISTRAR)
   @ApiOperation({ summary: 'Get recently enrolled students' })
-  @ApiResponse({ status: 200, description: 'Recent students returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Recent students returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getRecentStudents(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -47,7 +48,10 @@ export class UniversityRegistrarController {
   @Get('registrar/transcripts')
   @Roles(UserRole.ADMIN, UserRole.VICE_CHANCELLOR, UserRole.REGISTRAR)
   @ApiOperation({ summary: 'Get transcript requests' })
-  @ApiResponse({ status: 200, description: 'Transcript requests returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Transcript requests returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getTranscriptRequests(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -58,20 +62,32 @@ export class UniversityRegistrarController {
   @Get('lecturer/stats')
   @Roles(UserRole.TEACHER)
   @ApiOperation({ summary: 'Get lecturer dashboard statistics' })
-  @ApiResponse({ status: 200, description: 'Lecturer stats returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Lecturer stats returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getLecturerStats(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.universityService.getLecturerStats(tenantId, req.user?.sub || '');
+    return this.universityService.getLecturerStats(
+      tenantId,
+      req.user?.sub || '',
+    );
   }
 
   @Get('lecturer/courses')
   @Roles(UserRole.TEACHER)
   @ApiOperation({ summary: 'Get courses assigned to the lecturer' })
-  @ApiResponse({ status: 200, description: 'Lecturer courses returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Lecturer courses returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getLecturerCourses(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.universityService.getLecturerCourses(tenantId, req.user?.sub || '');
+    return this.universityService.getLecturerCourses(
+      tenantId,
+      req.user?.sub || '',
+    );
   }
 }

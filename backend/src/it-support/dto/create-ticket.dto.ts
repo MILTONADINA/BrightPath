@@ -23,7 +23,9 @@ export class CreateTicketDto {
   @IsIn(['low', 'normal', 'high', 'critical'])
   priority!: 'low' | 'normal' | 'high' | 'critical';
 
-  @ApiPropertyOptional({ description: 'User ID of the requester (defaults to authenticated user)' })
+  @ApiPropertyOptional({
+    description: 'User ID of the requester (defaults to authenticated user)',
+  })
   @IsOptional()
   @IsString()
   requested_by?: string;

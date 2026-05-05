@@ -1,7 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateAssessmentDto } from './dto/create-assessment.dto';
 import { UpdateAssessmentDto } from './dto/update-assessment.dto';
@@ -40,7 +37,12 @@ export class AssessmentsService {
 
   async findAll(
     tenantId: string,
-    filters?: { classId?: string; termId?: string; subjectId?: string; status?: string },
+    filters?: {
+      classId?: string;
+      termId?: string;
+      subjectId?: string;
+      status?: string;
+    },
   ) {
     const where: Prisma.assessmentsWhereInput = { tenant_id: tenantId };
 

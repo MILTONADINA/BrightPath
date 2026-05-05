@@ -10,7 +10,11 @@ import { EncryptionService } from './encryption.service';
 
 @Global()
 @Module({
-  controllers: [HealthController, HealthAdminController, HealthAdminChecksController],
+  controllers: [
+    HealthController,
+    HealthAdminController,
+    HealthAdminChecksController,
+  ],
   providers: [
     SentryService,
     EncryptionService,

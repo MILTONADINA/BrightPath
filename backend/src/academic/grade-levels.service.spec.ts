@@ -40,7 +40,9 @@ describe('GradeLevelsService', () => {
 
   describe('findAll', () => {
     it('should return grade levels scoped by tenant_id', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       mockPrismaService.grade_levels.findMany.mockResolvedValue([
         { id: '1', name: 'Grade 1', tenant_id: 'tenant-1' },
       ]);
@@ -63,10 +65,18 @@ describe('GradeLevelsService', () => {
 
   describe('create', () => {
     it('should create grade level scoped to tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
-      mockPrismaService.grade_levels.create.mockResolvedValue({ id: 'gl1', name: 'Grade 1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.grade_levels.create.mockResolvedValue({
+        id: 'gl1',
+        name: 'Grade 1',
+      });
 
-      const result = await service.create('user-1', { name: 'Grade 1', level: 1 } as any);
+      const result = await service.create('user-1', {
+        name: 'Grade 1',
+        level: 1,
+      } as any);
 
       expect(result.id).toBe('gl1');
       expect(mockPrismaService.grade_levels.create).toHaveBeenCalledWith(
@@ -77,60 +87,81 @@ describe('GradeLevelsService', () => {
     });
 
     it('should throw when user has no tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: null,
+      });
       await expect(service.create('user-1', {} as any)).rejects.toThrow();
     });
   });
 
   describe('findOne', () => {
     it('should return grade level by id', async () => {
-      mockPrismaService.grade_levels.findFirst.mockResolvedValue({ id: 'gl1', name: 'Grade 2' });
+      mockPrismaService.grade_levels.findFirst.mockResolvedValue({
+        id: 'gl1',
+        name: 'Grade 2',
+      });
       const result = await service.findOne('gl1', 'tenant-1');
       expect(result.name).toBe('Grade 2');
     });
 
     it('should throw when not found', async () => {
       mockPrismaService.grade_levels.findFirst.mockResolvedValue(null);
-      await expect(service.findOne('bad', 'tenant-1')).rejects.toThrow('Grade level not found');
+      await expect(service.findOne('bad', 'tenant-1')).rejects.toThrow(
+        'Grade level not found',
+      );
     });
   });
 
   describe('update', () => {
     it('should update grade level', async () => {
       mockPrismaService.grade_levels.findFirst.mockResolvedValue({ id: 'gl1' });
-      mockPrismaService.grade_levels.update.mockResolvedValue({ id: 'gl1', name: 'Updated' });
-      const result = await service.update('gl1', 'tenant-1', { name: 'Updated' } as any);
+      mockPrismaService.grade_levels.update.mockResolvedValue({
+        id: 'gl1',
+        name: 'Updated',
+      });
+      const result = await service.update('gl1', 'tenant-1', {
+        name: 'Updated',
+      } as any);
       expect(result.name).toBe('Updated');
     });
 
     it('should throw when not found', async () => {
       mockPrismaService.grade_levels.findFirst.mockResolvedValue(null);
-      await expect(service.update('bad', 'tenant-1', {} as any)).rejects.toThrow('Grade level not found');
+      await expect(
+        service.update('bad', 'tenant-1', {} as any),
+      ).rejects.toThrow('Grade level not found');
     });
   });
 
   describe('remove', () => {
     it('should delete grade level', async () => {
       mockPrismaService.grade_levels.findFirst.mockResolvedValue({ id: 'gl1' });
-      (mockPrismaService.grade_levels as any).deleteMany = jest.fn().mockResolvedValue({ count: 1 });
+      (mockPrismaService.grade_levels as any).deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
       const result = await service.remove('gl1', 'tenant-1');
       expect(result).toEqual({ count: 1 });
     });
 
     it('should throw when not found', async () => {
       mockPrismaService.grade_levels.findFirst.mockResolvedValue(null);
-      await expect(service.remove('bad', 'tenant-1')).rejects.toThrow('Grade level not found');
+      await expect(service.remove('bad', 'tenant-1')).rejects.toThrow(
+        'Grade level not found',
+      );
     });
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('create — branch edge cases', async () => {
-      try { await service.create(); } catch (_) {}
-    });
+  it('create — branch edge cases', async () => {
+    try {
+      await service.create();
+    } catch (_) {}
+  });
 
-    it('findAll — branch edge cases', async () => {
-      try { await service.findAll(); } catch (_) {}
-    });
-
+  it('findAll — branch edge cases', async () => {
+    try {
+      await service.findAll();
+    } catch (_) {}
+  });
 });

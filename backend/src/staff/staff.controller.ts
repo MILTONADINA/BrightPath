@@ -38,7 +38,10 @@ export class StaffController {
   @Post()
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Create a new staff member' })
-  @ApiResponse({ status: 201, description: 'Staff member created successfully' })
+  @ApiResponse({
+    status: 201,
+    description: 'Staff member created successfully',
+  })
   @ApiResponse({ status: 400, description: 'Invalid input data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden – insufficient role' })
@@ -107,7 +110,10 @@ export class StaffController {
   @Patch(':id')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Update a staff member' })
-  @ApiResponse({ status: 200, description: 'Staff member updated successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Staff member updated successfully',
+  })
   @ApiResponse({ status: 400, description: 'Invalid input data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Staff member not found' })
@@ -116,13 +122,20 @@ export class StaffController {
     @Body() data: UpdateStaffDto,
     @Req() req: Request & { user?: { sub: string; tenant_id?: string } },
   ) {
-    return this.staffService.update(id, req.user?.tenant_id ?? '', data as unknown as Prisma.staffUpdateInput);
+    return this.staffService.update(
+      id,
+      req.user?.tenant_id ?? '',
+      data as unknown as Prisma.staffUpdateInput,
+    );
   }
 
   @Delete(':id')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Delete a staff member' })
-  @ApiResponse({ status: 200, description: 'Staff member deleted successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Staff member deleted successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Staff member not found' })
   remove(
@@ -131,5 +144,4 @@ export class StaffController {
   ) {
     return this.staffService.remove(id, req.user?.tenant_id ?? '');
   }
-
 }

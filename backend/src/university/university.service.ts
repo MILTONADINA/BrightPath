@@ -17,43 +17,121 @@ export class UniversityService {
   ) {}
 
   // ---- VC / DVC Dashboard ----
-  getVCStats(tenantId: string) { return this.dashboard.getVCStats(tenantId); }
-  getVCAnnouncements(tenantId: string) { return this.dashboard.getVCAnnouncements(tenantId); }
-  getDVCStats(tenantId: string) { return this.dashboard.getDVCStats(tenantId); }
-  getDVCFaculties(tenantId: string) { return this.faculty.getDVCFaculties(tenantId); }
-  getResearchProjects(tenantId: string) { return this.dashboard.getResearchProjects(tenantId); }
-  getThesisSubmissions(tenantId: string) { return this.dashboard.getThesisSubmissions(tenantId); }
+  getVCStats(tenantId: string) {
+    return this.dashboard.getVCStats(tenantId);
+  }
+  getVCAnnouncements(tenantId: string) {
+    return this.dashboard.getVCAnnouncements(tenantId);
+  }
+  getDVCStats(tenantId: string) {
+    return this.dashboard.getDVCStats(tenantId);
+  }
+  getDVCFaculties(tenantId: string) {
+    return this.faculty.getDVCFaculties(tenantId);
+  }
+  getResearchProjects(tenantId: string) {
+    return this.dashboard.getResearchProjects(tenantId);
+  }
+  getThesisSubmissions(tenantId: string) {
+    return this.dashboard.getThesisSubmissions(tenantId);
+  }
 
   // ---- Dean ----
-  getDeanStats(tenantId: string) { return this.dashboard.getDeanStats(tenantId); }
-  getDeanDepartments(tenantId: string) { return this.dashboard.getDeanDepartments(tenantId); }
-  getDeanCourseSections(tenantId: string) { return this.dashboard.getDeanCourseSections(tenantId); }
+  getDeanStats(tenantId: string) {
+    return this.dashboard.getDeanStats(tenantId);
+  }
+  getDeanDepartments(tenantId: string) {
+    return this.dashboard.getDeanDepartments(tenantId);
+  }
+  getDeanCourseSections(tenantId: string) {
+    return this.dashboard.getDeanCourseSections(tenantId);
+  }
 
   // ---- Lecturer ----
-  getLecturerStats(tenantId: string, userId: string) { return this.dashboard.getLecturerStats(tenantId, userId); }
-  getLecturerCourses(tenantId: string, userId: string) { return this.dashboard.getLecturerCourses(tenantId, userId); }
+  getLecturerStats(tenantId: string, userId: string) {
+    return this.dashboard.getLecturerStats(tenantId, userId);
+  }
+  getLecturerCourses(tenantId: string, userId: string) {
+    return this.dashboard.getLecturerCourses(tenantId, userId);
+  }
 
   // ---- Registrar ----
-  getRegistrarStats(tenantId: string) { return this.dashboard.getRegistrarStats(tenantId); }
-  getRecentStudents(tenantId: string) { return this.dashboard.getRecentStudents(tenantId); }
-  getTranscriptRequests(tenantId: string) { return this.dashboard.getTranscriptRequests(tenantId); }
+  getRegistrarStats(tenantId: string) {
+    return this.dashboard.getRegistrarStats(tenantId);
+  }
+  getRecentStudents(tenantId: string) {
+    return this.dashboard.getRecentStudents(tenantId);
+  }
+  getTranscriptRequests(tenantId: string) {
+    return this.dashboard.getTranscriptRequests(tenantId);
+  }
 
   // ---- Faculty CRUD ----
-  getFaculties(tenantId: string) { return this.faculty.getFaculties(tenantId); }
-  getFacultyById(tenantId: string, id: string) { return this.faculty.getFacultyById(tenantId, id); }
-  createFaculty(tenantId: string, data: CreateFacultyDto) { return this.faculty.createFaculty(tenantId, data); }
-  updateFaculty(tenantId: string, id: string, data: UpdateFacultyDto) { return this.faculty.updateFaculty(tenantId, id, data); }
-  deleteFaculty(tenantId: string, id: string) { return this.faculty.deleteFaculty(tenantId, id); }
-  getPotentialDeans(tenantId: string) { return this.faculty.getPotentialDeans(tenantId); }
-  getFacultiesSimple(tenantId: string) { return this.faculty.getFacultiesSimple(tenantId); }
+  getFaculties(tenantId: string) {
+    return this.faculty.getFaculties(tenantId);
+  }
+  getFacultyById(tenantId: string, id: string) {
+    return this.faculty.getFacultyById(tenantId, id);
+  }
+  createFaculty(tenantId: string, data: CreateFacultyDto) {
+    return this.faculty.createFaculty(tenantId, data);
+  }
+  updateFaculty(tenantId: string, id: string, data: UpdateFacultyDto) {
+    return this.faculty.updateFaculty(tenantId, id, data);
+  }
+  deleteFaculty(tenantId: string, id: string) {
+    return this.faculty.deleteFaculty(tenantId, id);
+  }
+  getPotentialDeans(tenantId: string) {
+    return this.faculty.getPotentialDeans(tenantId);
+  }
+  getFacultiesSimple(tenantId: string) {
+    return this.faculty.getFacultiesSimple(tenantId);
+  }
 
   // ---- Departments CRUD ----
-  getDepartments(tenantId: string) { return this.departments.getDepartments(tenantId); }
-  getDepartmentById(tenantId: string, id: string) { return this.departments.getDepartmentById(tenantId, id); }
-  createDepartment(tenantId: string, data: { name: string; code: string; faculty_id: string; description?: string; chair_id?: string }) { return this.departments.createDepartment(tenantId, data); }
-  updateDepartment(tenantId: string, id: string, data: { name?: string; code?: string; faculty_id?: string; description?: string; chair_id?: string | null; is_active?: boolean }) { return this.departments.updateDepartment(tenantId, id, data); }
-  deleteDepartment(tenantId: string, id: string) { return this.departments.deleteDepartment(tenantId, id); }
-  getDeptChairStats(tenantId: string) { return this.departments.getDeptChairStats(tenantId); }
-  getDeptCourses(tenantId: string) { return this.departments.getDeptCourses(tenantId); }
-  getDeptStaff(tenantId: string) { return this.departments.getDeptStaff(tenantId); }
+  getDepartments(tenantId: string) {
+    return this.departments.getDepartments(tenantId);
+  }
+  getDepartmentById(tenantId: string, id: string) {
+    return this.departments.getDepartmentById(tenantId, id);
+  }
+  createDepartment(
+    tenantId: string,
+    data: {
+      name: string;
+      code: string;
+      faculty_id: string;
+      description?: string;
+      chair_id?: string;
+    },
+  ) {
+    return this.departments.createDepartment(tenantId, data);
+  }
+  updateDepartment(
+    tenantId: string,
+    id: string,
+    data: {
+      name?: string;
+      code?: string;
+      faculty_id?: string;
+      description?: string;
+      chair_id?: string | null;
+      is_active?: boolean;
+    },
+  ) {
+    return this.departments.updateDepartment(tenantId, id, data);
+  }
+  deleteDepartment(tenantId: string, id: string) {
+    return this.departments.deleteDepartment(tenantId, id);
+  }
+  getDeptChairStats(tenantId: string) {
+    return this.departments.getDeptChairStats(tenantId);
+  }
+  getDeptCourses(tenantId: string) {
+    return this.departments.getDeptCourses(tenantId);
+  }
+  getDeptStaff(tenantId: string) {
+    return this.departments.getDeptStaff(tenantId);
+  }
 }

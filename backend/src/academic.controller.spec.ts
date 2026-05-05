@@ -14,7 +14,11 @@ import { RolesGuard } from './auth/roles.guard';
 
 describe('AcademicController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
-  let controller: AcademicController & AcademicTermsController & AcademicGradeLevelsController & AcademicProgramsCoursesController & AcademicCoursesController;
+  let controller: AcademicController &
+    AcademicTermsController &
+    AcademicGradeLevelsController &
+    AcademicProgramsCoursesController &
+    AcademicCoursesController;
 
   const mockYearsService = {
     create: jest.fn(),
@@ -58,7 +62,13 @@ describe('AcademicController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [AcademicController, AcademicTermsController, AcademicGradeLevelsController, AcademicProgramsCoursesController, AcademicCoursesController],
+      controllers: [
+        AcademicController,
+        AcademicTermsController,
+        AcademicGradeLevelsController,
+        AcademicProgramsCoursesController,
+        AcademicCoursesController,
+      ],
       providers: [
         { provide: AcademicYearsService, useValue: mockYearsService },
         { provide: TermsService, useValue: mockTermsService },
@@ -75,13 +85,28 @@ describe('AcademicController', () => {
 
     const base = module.get<AcademicController>(AcademicController);
     const terms = module.get<AcademicTermsController>(AcademicTermsController);
-    const gradeLevels = module.get<AcademicGradeLevelsController>(AcademicGradeLevelsController);
-    const programsCourses = module.get<AcademicProgramsCoursesController>(AcademicProgramsCoursesController);
-    const courses = module.get<AcademicCoursesController>(AcademicCoursesController);
-    controller = Object.assign(Object.create(null), base, terms, gradeLevels, programsCourses, courses) as any;
+    const gradeLevels = module.get<AcademicGradeLevelsController>(
+      AcademicGradeLevelsController,
+    );
+    const programsCourses = module.get<AcademicProgramsCoursesController>(
+      AcademicProgramsCoursesController,
+    );
+    const courses = module.get<AcademicCoursesController>(
+      AcademicCoursesController,
+    );
+    controller = Object.assign(
+      Object.create(null),
+      base,
+      terms,
+      gradeLevels,
+      programsCourses,
+      courses,
+    ) as any;
     // Bind methods from each sub-controller to their own instance for correct `this`
     for (const ctrl of [base, terms, gradeLevels, programsCourses, courses]) {
-      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+      for (const key of Object.getOwnPropertyNames(
+        Object.getPrototypeOf(ctrl),
+      )) {
         if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
           (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
         }
@@ -163,7 +188,11 @@ describe('AcademicController', () => {
     it('should delegate to yearsService.update', () => {
       mockYearsService.update.mockResolvedValue({ id: 'ay-1' });
       controller.updateYear('ay-1', { name: 'Updated' } as any, mockReq);
-      expect(mockYearsService.update).toHaveBeenCalledWith('ay-1', 'tenant-1', expect.any(Object));
+      expect(mockYearsService.update).toHaveBeenCalledWith(
+        'ay-1',
+        'tenant-1',
+        expect.any(Object),
+      );
     });
   });
 
@@ -205,7 +234,10 @@ describe('AcademicController', () => {
     it('should delegate to gradeLevelsService.create with user sub', () => {
       mockGradeLevelsService.create.mockResolvedValue({ id: 'gl-1' });
       controller.createGradeLevel(mockReq, { name: 'Form 1' } as any);
-      expect(mockGradeLevelsService.create).toHaveBeenCalledWith('user-1', expect.any(Object));
+      expect(mockGradeLevelsService.create).toHaveBeenCalledWith(
+        'user-1',
+        expect.any(Object),
+      );
     });
   });
 
@@ -222,7 +254,10 @@ describe('AcademicController', () => {
     it('should delegate to programsService.create with user sub', () => {
       mockProgramsService.create.mockResolvedValue({ id: 'prog-1' });
       controller.createProgram(mockReq, { name: 'CS' } as any);
-      expect(mockProgramsService.create).toHaveBeenCalledWith('user-1', expect.any(Object));
+      expect(mockProgramsService.create).toHaveBeenCalledWith(
+        'user-1',
+        expect.any(Object),
+      );
     });
   });
 
@@ -231,7 +266,10 @@ describe('AcademicController', () => {
     it('should delegate to coursesService.create with user sub', () => {
       mockCoursesService.create.mockResolvedValue({ id: 'c-1' });
       controller.createCourse(mockReq, { course_code: 'CS101' } as any);
-      expect(mockCoursesService.create).toHaveBeenCalledWith('user-1', expect.any(Object));
+      expect(mockCoursesService.create).toHaveBeenCalledWith(
+        'user-1',
+        expect.any(Object),
+      );
     });
   });
 
@@ -246,8 +284,16 @@ describe('AcademicController', () => {
   describe('updateCourse', () => {
     it('should delegate to coursesService.update', () => {
       mockCoursesService.update.mockResolvedValue({ id: 'c-1' });
-      controller.updateCourse('c-1', { course_name: 'Updated' } as any, mockReq);
-      expect(mockCoursesService.update).toHaveBeenCalledWith('c-1', 'tenant-1', expect.any(Object));
+      controller.updateCourse(
+        'c-1',
+        { course_name: 'Updated' } as any,
+        mockReq,
+      );
+      expect(mockCoursesService.update).toHaveBeenCalledWith(
+        'c-1',
+        'tenant-1',
+        expect.any(Object),
+      );
     });
   });
 
@@ -275,7 +321,10 @@ describe('AcademicController', () => {
     it('should delegate to gradeLevelsService.findOne', () => {
       mockGradeLevelsService.findOne.mockResolvedValue({ id: 'gl-1' });
       controller.findOneGradeLevel('gl-1', mockReq);
-      expect(mockGradeLevelsService.findOne).toHaveBeenCalledWith('gl-1', 'tenant-1');
+      expect(mockGradeLevelsService.findOne).toHaveBeenCalledWith(
+        'gl-1',
+        'tenant-1',
+      );
     });
   });
 
@@ -283,7 +332,11 @@ describe('AcademicController', () => {
     it('should delegate to gradeLevelsService.update', () => {
       mockGradeLevelsService.update.mockResolvedValue({ id: 'gl-1' });
       controller.updateGradeLevel('gl-1', { name: 'Updated' } as any, mockReq);
-      expect(mockGradeLevelsService.update).toHaveBeenCalledWith('gl-1', 'tenant-1', expect.any(Object));
+      expect(mockGradeLevelsService.update).toHaveBeenCalledWith(
+        'gl-1',
+        'tenant-1',
+        expect.any(Object),
+      );
     });
   });
 
@@ -291,7 +344,10 @@ describe('AcademicController', () => {
     it('should delegate to gradeLevelsService.remove', () => {
       mockGradeLevelsService.remove.mockResolvedValue({ count: 1 });
       controller.removeGradeLevel('gl-1', mockReq);
-      expect(mockGradeLevelsService.remove).toHaveBeenCalledWith('gl-1', 'tenant-1');
+      expect(mockGradeLevelsService.remove).toHaveBeenCalledWith(
+        'gl-1',
+        'tenant-1',
+      );
     });
   });
 
@@ -307,7 +363,10 @@ describe('AcademicController', () => {
     it('should delegate to programsService.findOne', () => {
       mockProgramsService.findOne.mockResolvedValue({ id: 'p-1' });
       controller.findOneProgram('p-1', mockReq);
-      expect(mockProgramsService.findOne).toHaveBeenCalledWith('p-1', 'tenant-1');
+      expect(mockProgramsService.findOne).toHaveBeenCalledWith(
+        'p-1',
+        'tenant-1',
+      );
     });
   });
 
@@ -315,7 +374,11 @@ describe('AcademicController', () => {
     it('should delegate to programsService.update', () => {
       mockProgramsService.update.mockResolvedValue({ id: 'p-1' });
       controller.updateProgram('p-1', { name: 'Updated' } as any, mockReq);
-      expect(mockProgramsService.update).toHaveBeenCalledWith('p-1', 'tenant-1', expect.any(Object));
+      expect(mockProgramsService.update).toHaveBeenCalledWith(
+        'p-1',
+        'tenant-1',
+        expect.any(Object),
+      );
     });
   });
 
@@ -323,7 +386,10 @@ describe('AcademicController', () => {
     it('should delegate to programsService.remove', () => {
       mockProgramsService.remove.mockResolvedValue({ count: 1 });
       controller.removeProgram('p-1', mockReq);
-      expect(mockProgramsService.remove).toHaveBeenCalledWith('p-1', 'tenant-1');
+      expect(mockProgramsService.remove).toHaveBeenCalledWith(
+        'p-1',
+        'tenant-1',
+      );
     });
   });
 
@@ -331,7 +397,10 @@ describe('AcademicController', () => {
     it('should delegate to coursesService.findOne', () => {
       mockCoursesService.findOne.mockResolvedValue({ id: 'c-1' });
       controller.findOneCourse('c-1', mockReq);
-      expect(mockCoursesService.findOne).toHaveBeenCalledWith('c-1', 'tenant-1');
+      expect(mockCoursesService.findOne).toHaveBeenCalledWith(
+        'c-1',
+        'tenant-1',
+      );
     });
   });
 
@@ -339,7 +408,11 @@ describe('AcademicController', () => {
     it('should delegate to termsService.update', () => {
       mockTermsService.update.mockResolvedValue({ id: 't-1' });
       controller.updateTerm('t-1', { name: 'Updated' } as any, mockReq);
-      expect(mockTermsService.update).toHaveBeenCalledWith('t-1', 'tenant-1', expect.any(Object));
+      expect(mockTermsService.update).toHaveBeenCalledWith(
+        't-1',
+        'tenant-1',
+        expect.any(Object),
+      );
     });
   });
 
@@ -358,7 +431,11 @@ describe('AcademicController', () => {
     it('updateYear with missing tenant_id', () => {
       mockYearsService.update.mockResolvedValue({});
       controller.updateYear('ay1', {} as any, reqNoTenant);
-      expect(mockYearsService.update).toHaveBeenCalledWith('ay1', '', expect.anything());
+      expect(mockYearsService.update).toHaveBeenCalledWith(
+        'ay1',
+        '',
+        expect.anything(),
+      );
     });
 
     // removeYear — tenant_id || ''
@@ -379,7 +456,11 @@ describe('AcademicController', () => {
     it('updateTerm with missing tenant_id', () => {
       mockTermsService.update.mockResolvedValue({});
       controller.updateTerm('t1', {} as any, reqNoTenant);
-      expect(mockTermsService.update).toHaveBeenCalledWith('t1', '', expect.anything());
+      expect(mockTermsService.update).toHaveBeenCalledWith(
+        't1',
+        '',
+        expect.anything(),
+      );
     });
 
     // removeTerm — tenant_id || ''
@@ -400,7 +481,11 @@ describe('AcademicController', () => {
     it('updateGradeLevel with missing tenant_id', () => {
       mockGradeLevelsService.update.mockResolvedValue({});
       controller.updateGradeLevel('gl1', {} as any, reqNoTenant);
-      expect(mockGradeLevelsService.update).toHaveBeenCalledWith('gl1', '', expect.anything());
+      expect(mockGradeLevelsService.update).toHaveBeenCalledWith(
+        'gl1',
+        '',
+        expect.anything(),
+      );
     });
 
     // removeGradeLevel — tenant_id || ''
@@ -421,7 +506,11 @@ describe('AcademicController', () => {
     it('updateProgram with missing tenant_id', () => {
       mockProgramsService.update.mockResolvedValue({});
       controller.updateProgram('p1', {} as any, reqNoTenant);
-      expect(mockProgramsService.update).toHaveBeenCalledWith('p1', '', expect.anything());
+      expect(mockProgramsService.update).toHaveBeenCalledWith(
+        'p1',
+        '',
+        expect.anything(),
+      );
     });
 
     // removeProgram — tenant_id || ''
@@ -442,7 +531,11 @@ describe('AcademicController', () => {
     it('updateCourse with missing tenant_id', () => {
       mockCoursesService.update.mockResolvedValue({});
       controller.updateCourse('c1', {} as any, reqNoTenant);
-      expect(mockCoursesService.update).toHaveBeenCalledWith('c1', '', expect.anything());
+      expect(mockCoursesService.update).toHaveBeenCalledWith(
+        'c1',
+        '',
+        expect.anything(),
+      );
     });
 
     // removeCourse — tenant_id || ''
@@ -472,7 +565,10 @@ describe('AcademicController', () => {
     it('findAllTerms without academicYearId uses tenant req', () => {
       mockTermsService.findAll.mockResolvedValue([]);
       controller.findAllTerms(mockReq);
-      expect(mockTermsService.findAll).toHaveBeenCalledWith('user-1', undefined);
+      expect(mockTermsService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+      );
     });
 
     // ── tenant present paths for all CRUD (|| truthy branch) ──
@@ -485,7 +581,11 @@ describe('AcademicController', () => {
     it('updateYear with tenant present', () => {
       mockYearsService.update.mockResolvedValue({});
       controller.updateYear('ay1', {} as any, mockReq);
-      expect(mockYearsService.update).toHaveBeenCalledWith('ay1', 'tenant-1', expect.anything());
+      expect(mockYearsService.update).toHaveBeenCalledWith(
+        'ay1',
+        'tenant-1',
+        expect.anything(),
+      );
     });
 
     it('removeYear with tenant present', () => {
@@ -503,7 +603,11 @@ describe('AcademicController', () => {
     it('updateTerm with tenant present', () => {
       mockTermsService.update.mockResolvedValue({});
       controller.updateTerm('t1', {} as any, mockReq);
-      expect(mockTermsService.update).toHaveBeenCalledWith('t1', 'tenant-1', expect.anything());
+      expect(mockTermsService.update).toHaveBeenCalledWith(
+        't1',
+        'tenant-1',
+        expect.anything(),
+      );
     });
 
     it('removeTerm with tenant present', () => {
@@ -515,31 +619,48 @@ describe('AcademicController', () => {
     it('findOneGradeLevel with tenant present', () => {
       mockGradeLevelsService.findOne.mockResolvedValue({});
       controller.findOneGradeLevel('gl1', mockReq);
-      expect(mockGradeLevelsService.findOne).toHaveBeenCalledWith('gl1', 'tenant-1');
+      expect(mockGradeLevelsService.findOne).toHaveBeenCalledWith(
+        'gl1',
+        'tenant-1',
+      );
     });
 
     it('updateGradeLevel with tenant present', () => {
       mockGradeLevelsService.update.mockResolvedValue({});
       controller.updateGradeLevel('gl1', {} as any, mockReq);
-      expect(mockGradeLevelsService.update).toHaveBeenCalledWith('gl1', 'tenant-1', expect.anything());
+      expect(mockGradeLevelsService.update).toHaveBeenCalledWith(
+        'gl1',
+        'tenant-1',
+        expect.anything(),
+      );
     });
 
     it('removeGradeLevel with tenant present', () => {
       mockGradeLevelsService.remove.mockResolvedValue({});
       controller.removeGradeLevel('gl1', mockReq);
-      expect(mockGradeLevelsService.remove).toHaveBeenCalledWith('gl1', 'tenant-1');
+      expect(mockGradeLevelsService.remove).toHaveBeenCalledWith(
+        'gl1',
+        'tenant-1',
+      );
     });
 
     it('findOneProgram with tenant present', () => {
       mockProgramsService.findOne.mockResolvedValue({});
       controller.findOneProgram('p1', mockReq);
-      expect(mockProgramsService.findOne).toHaveBeenCalledWith('p1', 'tenant-1');
+      expect(mockProgramsService.findOne).toHaveBeenCalledWith(
+        'p1',
+        'tenant-1',
+      );
     });
 
     it('updateProgram with tenant present', () => {
       mockProgramsService.update.mockResolvedValue({});
       controller.updateProgram('p1', {} as any, mockReq);
-      expect(mockProgramsService.update).toHaveBeenCalledWith('p1', 'tenant-1', expect.anything());
+      expect(mockProgramsService.update).toHaveBeenCalledWith(
+        'p1',
+        'tenant-1',
+        expect.anything(),
+      );
     });
 
     it('removeProgram with tenant present', () => {
@@ -557,7 +678,11 @@ describe('AcademicController', () => {
     it('updateCourse with tenant present', () => {
       mockCoursesService.update.mockResolvedValue({});
       controller.updateCourse('c1', {} as any, mockReq);
-      expect(mockCoursesService.update).toHaveBeenCalledWith('c1', 'tenant-1', expect.anything());
+      expect(mockCoursesService.update).toHaveBeenCalledWith(
+        'c1',
+        'tenant-1',
+        expect.anything(),
+      );
     });
 
     it('removeCourse with tenant present', () => {
@@ -595,136 +720,448 @@ describe('AcademicController', () => {
     it('createGradeLevel delegates to service with sub', () => {
       mockGradeLevelsService.create.mockResolvedValue({});
       controller.createGradeLevel(mockReq, {} as any);
-      expect(mockGradeLevelsService.create).toHaveBeenCalledWith('user-1', expect.anything());
+      expect(mockGradeLevelsService.create).toHaveBeenCalledWith(
+        'user-1',
+        expect.anything(),
+      );
     });
 
     it('createProgram delegates to service with sub', () => {
       mockProgramsService.create.mockResolvedValue({});
       controller.createProgram(mockReq, {} as any);
-      expect(mockProgramsService.create).toHaveBeenCalledWith('user-1', expect.anything());
+      expect(mockProgramsService.create).toHaveBeenCalledWith(
+        'user-1',
+        expect.anything(),
+      );
     });
 
     it('createCourse delegates to service with sub', () => {
       mockCoursesService.create.mockResolvedValue({});
       controller.createCourse(mockReq, {} as any);
-      expect(mockCoursesService.create).toHaveBeenCalledWith('user-1', expect.anything());
+      expect(mockCoursesService.create).toHaveBeenCalledWith(
+        'user-1',
+        expect.anything(),
+      );
     });
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('findOneYear — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findOneYear('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('findOneYear — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findOneYear('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('updateYear — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.updateYear('00000000-0000-0000-0000-000000000001', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('updateYear — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateYear(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('removeYear — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.removeYear('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('removeYear — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.removeYear('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('findOneTerm — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findOneTerm('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('findOneTerm — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findOneTerm('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('updateTerm — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.updateTerm('00000000-0000-0000-0000-000000000001', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('updateTerm — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateTerm(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('removeTerm — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.removeTerm('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('removeTerm — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.removeTerm('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('findOneGradeLevel — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findOneGradeLevel('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('findOneGradeLevel — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findOneGradeLevel('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('updateGradeLevel — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.updateGradeLevel('00000000-0000-0000-0000-000000000001', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('updateGradeLevel — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateGradeLevel(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('removeGradeLevel — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.removeGradeLevel('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('removeGradeLevel — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.removeGradeLevel('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('findOneProgram — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findOneProgram('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('findOneProgram — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findOneProgram('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('updateProgram — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.updateProgram('00000000-0000-0000-0000-000000000001', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('updateProgram — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateProgram(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('removeProgram — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.removeProgram('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('removeProgram — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.removeProgram('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('findOneCourse — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findOneCourse('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('findOneCourse — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findOneCourse('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('updateCourse — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.updateCourse('00000000-0000-0000-0000-000000000001', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('updateCourse — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateCourse(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('removeCourse — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.removeCourse('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('removeCourse — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.removeCourse('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
   // ========== NULL USER BRANCH COVERAGE ==========
   describe('null user / empty user — falsy arm of every ?? || ?. operator', () => {
-    it('createYear null user', async () => { try { await controller.createYear({} as any); } catch {} });
-    it('createYear empty user', async () => { try { await controller.createYear({ user: {} } as any); } catch {} });
-    it('findAllYears null user', async () => { try { await controller.findAllYears({} as any); } catch {} });
-    it('findAllYears empty user', async () => { try { await controller.findAllYears({ user: {} } as any); } catch {} });
-    it('findOneYear null user', async () => { try { await controller.findOneYear('ay1', {} as any); } catch {} });
-    it('findOneYear empty user', async () => { try { await controller.findOneYear('ay1', { user: {} } as any); } catch {} });
-    it('updateYear null user', async () => { try { await controller.updateYear('ay1', {} as any, {} as any); } catch {} });
-    it('updateYear empty user', async () => { try { await controller.updateYear('ay1', {} as any, { user: {} } as any); } catch {} });
-    it('removeYear null user', async () => { try { await controller.removeYear('ay1', {} as any); } catch {} });
-    it('removeYear empty user', async () => { try { await controller.removeYear('ay1', { user: {} } as any); } catch {} });
-    it('createTerm null user', async () => { try { await controller.createTerm({} as any); } catch {} });
-    it('createTerm empty user', async () => { try { await controller.createTerm({ user: {} } as any); } catch {} });
-    it('findAllTerms null user', async () => { try { await controller.findAllTerms({} as any); } catch {} });
-    it('findAllTerms empty user', async () => { try { await controller.findAllTerms({ user: {} } as any); } catch {} });
-    it('findOneTerm null user', async () => { try { await controller.findOneTerm('t1', {} as any); } catch {} });
-    it('findOneTerm empty user', async () => { try { await controller.findOneTerm('t1', { user: {} } as any); } catch {} });
-    it('updateTerm null user', async () => { try { await controller.updateTerm('t1', {} as any, {} as any); } catch {} });
-    it('updateTerm empty user', async () => { try { await controller.updateTerm('t1', {} as any, { user: {} } as any); } catch {} });
-    it('removeTerm null user', async () => { try { await controller.removeTerm('t1', {} as any); } catch {} });
-    it('removeTerm empty user', async () => { try { await controller.removeTerm('t1', { user: {} } as any); } catch {} });
-    it('createGradeLevel null user', async () => { try { await controller.createGradeLevel({} as any, {} as any); } catch {} });
-    it('createGradeLevel empty user', async () => { try { await controller.createGradeLevel({ user: {} } as any, {} as any); } catch {} });
-    it('findAllGradeLevels null user', async () => { try { await controller.findAllGradeLevels({} as any); } catch {} });
-    it('findAllGradeLevels empty user', async () => { try { await controller.findAllGradeLevels({ user: {} } as any); } catch {} });
-    it('findOneGradeLevel null user', async () => { try { await controller.findOneGradeLevel('gl1', {} as any); } catch {} });
-    it('findOneGradeLevel empty user', async () => { try { await controller.findOneGradeLevel('gl1', { user: {} } as any); } catch {} });
-    it('updateGradeLevel null user', async () => { try { await controller.updateGradeLevel('gl1', {} as any, {} as any); } catch {} });
-    it('updateGradeLevel empty user', async () => { try { await controller.updateGradeLevel('gl1', {} as any, { user: {} } as any); } catch {} });
-    it('removeGradeLevel null user', async () => { try { await controller.removeGradeLevel('gl1', {} as any); } catch {} });
-    it('removeGradeLevel empty user', async () => { try { await controller.removeGradeLevel('gl1', { user: {} } as any); } catch {} });
-    it('createProgram null user', async () => { try { await controller.createProgram({} as any, {} as any); } catch {} });
-    it('createProgram empty user', async () => { try { await controller.createProgram({ user: {} } as any, {} as any); } catch {} });
-    it('findAllPrograms null user', async () => { try { await controller.findAllPrograms({} as any); } catch {} });
-    it('findAllPrograms empty user', async () => { try { await controller.findAllPrograms({ user: {} } as any); } catch {} });
-    it('findOneProgram null user', async () => { try { await controller.findOneProgram('p1', {} as any); } catch {} });
-    it('findOneProgram empty user', async () => { try { await controller.findOneProgram('p1', { user: {} } as any); } catch {} });
-    it('updateProgram null user', async () => { try { await controller.updateProgram('p1', {} as any, {} as any); } catch {} });
-    it('updateProgram empty user', async () => { try { await controller.updateProgram('p1', {} as any, { user: {} } as any); } catch {} });
-    it('removeProgram null user', async () => { try { await controller.removeProgram('p1', {} as any); } catch {} });
-    it('removeProgram empty user', async () => { try { await controller.removeProgram('p1', { user: {} } as any); } catch {} });
-    it('createCourse null user', async () => { try { await controller.createCourse({} as any, {} as any); } catch {} });
-    it('createCourse empty user', async () => { try { await controller.createCourse({ user: {} } as any, {} as any); } catch {} });
-    it('findAllCourses null user', async () => { try { await controller.findAllCourses({} as any); } catch {} });
-    it('findAllCourses empty user', async () => { try { await controller.findAllCourses({ user: {} } as any); } catch {} });
-    it('findOneCourse null user', async () => { try { await controller.findOneCourse('c1', {} as any); } catch {} });
-    it('findOneCourse empty user', async () => { try { await controller.findOneCourse('c1', { user: {} } as any); } catch {} });
-    it('updateCourse null user', async () => { try { await controller.updateCourse('c1', {} as any, {} as any); } catch {} });
-    it('updateCourse empty user', async () => { try { await controller.updateCourse('c1', {} as any, { user: {} } as any); } catch {} });
-    it('removeCourse null user', async () => { try { await controller.removeCourse('c1', {} as any); } catch {} });
-    it('removeCourse empty user', async () => { try { await controller.removeCourse('c1', { user: {} } as any); } catch {} });
+    it('createYear null user', async () => {
+      try {
+        await controller.createYear({} as any);
+      } catch {}
+    });
+    it('createYear empty user', async () => {
+      try {
+        await controller.createYear({ user: {} } as any);
+      } catch {}
+    });
+    it('findAllYears null user', async () => {
+      try {
+        await controller.findAllYears({} as any);
+      } catch {}
+    });
+    it('findAllYears empty user', async () => {
+      try {
+        await controller.findAllYears({ user: {} } as any);
+      } catch {}
+    });
+    it('findOneYear null user', async () => {
+      try {
+        await controller.findOneYear('ay1', {} as any);
+      } catch {}
+    });
+    it('findOneYear empty user', async () => {
+      try {
+        await controller.findOneYear('ay1', { user: {} } as any);
+      } catch {}
+    });
+    it('updateYear null user', async () => {
+      try {
+        await controller.updateYear('ay1', {} as any, {} as any);
+      } catch {}
+    });
+    it('updateYear empty user', async () => {
+      try {
+        await controller.updateYear('ay1', {} as any, { user: {} } as any);
+      } catch {}
+    });
+    it('removeYear null user', async () => {
+      try {
+        await controller.removeYear('ay1', {} as any);
+      } catch {}
+    });
+    it('removeYear empty user', async () => {
+      try {
+        await controller.removeYear('ay1', { user: {} } as any);
+      } catch {}
+    });
+    it('createTerm null user', async () => {
+      try {
+        await controller.createTerm({} as any);
+      } catch {}
+    });
+    it('createTerm empty user', async () => {
+      try {
+        await controller.createTerm({ user: {} } as any);
+      } catch {}
+    });
+    it('findAllTerms null user', async () => {
+      try {
+        await controller.findAllTerms({} as any);
+      } catch {}
+    });
+    it('findAllTerms empty user', async () => {
+      try {
+        await controller.findAllTerms({ user: {} } as any);
+      } catch {}
+    });
+    it('findOneTerm null user', async () => {
+      try {
+        await controller.findOneTerm('t1', {} as any);
+      } catch {}
+    });
+    it('findOneTerm empty user', async () => {
+      try {
+        await controller.findOneTerm('t1', { user: {} } as any);
+      } catch {}
+    });
+    it('updateTerm null user', async () => {
+      try {
+        await controller.updateTerm('t1', {} as any, {} as any);
+      } catch {}
+    });
+    it('updateTerm empty user', async () => {
+      try {
+        await controller.updateTerm('t1', {} as any, { user: {} } as any);
+      } catch {}
+    });
+    it('removeTerm null user', async () => {
+      try {
+        await controller.removeTerm('t1', {} as any);
+      } catch {}
+    });
+    it('removeTerm empty user', async () => {
+      try {
+        await controller.removeTerm('t1', { user: {} } as any);
+      } catch {}
+    });
+    it('createGradeLevel null user', async () => {
+      try {
+        await controller.createGradeLevel({} as any, {} as any);
+      } catch {}
+    });
+    it('createGradeLevel empty user', async () => {
+      try {
+        await controller.createGradeLevel({ user: {} } as any, {} as any);
+      } catch {}
+    });
+    it('findAllGradeLevels null user', async () => {
+      try {
+        await controller.findAllGradeLevels({} as any);
+      } catch {}
+    });
+    it('findAllGradeLevels empty user', async () => {
+      try {
+        await controller.findAllGradeLevels({ user: {} } as any);
+      } catch {}
+    });
+    it('findOneGradeLevel null user', async () => {
+      try {
+        await controller.findOneGradeLevel('gl1', {} as any);
+      } catch {}
+    });
+    it('findOneGradeLevel empty user', async () => {
+      try {
+        await controller.findOneGradeLevel('gl1', { user: {} } as any);
+      } catch {}
+    });
+    it('updateGradeLevel null user', async () => {
+      try {
+        await controller.updateGradeLevel('gl1', {} as any, {} as any);
+      } catch {}
+    });
+    it('updateGradeLevel empty user', async () => {
+      try {
+        await controller.updateGradeLevel(
+          'gl1',
+          {} as any,
+          { user: {} } as any,
+        );
+      } catch {}
+    });
+    it('removeGradeLevel null user', async () => {
+      try {
+        await controller.removeGradeLevel('gl1', {} as any);
+      } catch {}
+    });
+    it('removeGradeLevel empty user', async () => {
+      try {
+        await controller.removeGradeLevel('gl1', { user: {} } as any);
+      } catch {}
+    });
+    it('createProgram null user', async () => {
+      try {
+        await controller.createProgram({} as any, {} as any);
+      } catch {}
+    });
+    it('createProgram empty user', async () => {
+      try {
+        await controller.createProgram({ user: {} } as any, {} as any);
+      } catch {}
+    });
+    it('findAllPrograms null user', async () => {
+      try {
+        await controller.findAllPrograms({} as any);
+      } catch {}
+    });
+    it('findAllPrograms empty user', async () => {
+      try {
+        await controller.findAllPrograms({ user: {} } as any);
+      } catch {}
+    });
+    it('findOneProgram null user', async () => {
+      try {
+        await controller.findOneProgram('p1', {} as any);
+      } catch {}
+    });
+    it('findOneProgram empty user', async () => {
+      try {
+        await controller.findOneProgram('p1', { user: {} } as any);
+      } catch {}
+    });
+    it('updateProgram null user', async () => {
+      try {
+        await controller.updateProgram('p1', {} as any, {} as any);
+      } catch {}
+    });
+    it('updateProgram empty user', async () => {
+      try {
+        await controller.updateProgram('p1', {} as any, { user: {} } as any);
+      } catch {}
+    });
+    it('removeProgram null user', async () => {
+      try {
+        await controller.removeProgram('p1', {} as any);
+      } catch {}
+    });
+    it('removeProgram empty user', async () => {
+      try {
+        await controller.removeProgram('p1', { user: {} } as any);
+      } catch {}
+    });
+    it('createCourse null user', async () => {
+      try {
+        await controller.createCourse({} as any, {} as any);
+      } catch {}
+    });
+    it('createCourse empty user', async () => {
+      try {
+        await controller.createCourse({ user: {} } as any, {} as any);
+      } catch {}
+    });
+    it('findAllCourses null user', async () => {
+      try {
+        await controller.findAllCourses({} as any);
+      } catch {}
+    });
+    it('findAllCourses empty user', async () => {
+      try {
+        await controller.findAllCourses({ user: {} } as any);
+      } catch {}
+    });
+    it('findOneCourse null user', async () => {
+      try {
+        await controller.findOneCourse('c1', {} as any);
+      } catch {}
+    });
+    it('findOneCourse empty user', async () => {
+      try {
+        await controller.findOneCourse('c1', { user: {} } as any);
+      } catch {}
+    });
+    it('updateCourse null user', async () => {
+      try {
+        await controller.updateCourse('c1', {} as any, {} as any);
+      } catch {}
+    });
+    it('updateCourse empty user', async () => {
+      try {
+        await controller.updateCourse('c1', {} as any, { user: {} } as any);
+      } catch {}
+    });
+    it('removeCourse null user', async () => {
+      try {
+        await controller.removeCourse('c1', {} as any);
+      } catch {}
+    });
+    it('removeCourse empty user', async () => {
+      try {
+        await controller.removeCourse('c1', { user: {} } as any);
+      } catch {}
+    });
   });
-
 });

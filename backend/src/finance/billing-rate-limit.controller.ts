@@ -1,7 +1,19 @@
 import {
-  Controller, Get, Post, Body, Query, UseGuards, Request, Logger,
+  Controller,
+  Get,
+  Post,
+  Body,
+  Query,
+  UseGuards,
+  Request,
+  Logger,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -37,12 +49,17 @@ export class BillingRateLimitController {
     if (!tenantId) return { allowed: true };
 
     const limits: Record<string, number> = {
-      bulk_import: 1000, invite_send: 100, export: 50, message_send: 500,
+      bulk_import: 1000,
+      invite_send: 100,
+      export: 50,
+      message_send: 500,
     };
     const limit = limits[data.operation] || 100;
 
     try {
-      const result = await this.prisma.$queryRaw<Array<{ current_value: number }>>`
+      const result = await this.prisma.$queryRaw<
+        Array<{ current_value: number }>
+      >`
         SELECT current_value FROM usage_counters
         WHERE tenant_id = ${tenantId}
         AND counter_key = ${data.operation}
@@ -52,7 +69,8 @@ export class BillingRateLimitController {
       const currentUsage = result?.[0]?.current_value ?? 0;
       const available = limit - currentUsage;
 
-      if (currentUsage + data.count <= limit) return { allowed: true, available, limit };
+      if (currentUsage + data.count <= limit)
+        return { allowed: true, available, limit };
 
       return {
         allowed: false,
@@ -61,7 +79,10 @@ export class BillingRateLimitController {
         reason: `Quota exceeded for ${data.operation}. Limit: ${limit} per month.`,
       };
     } catch (error) {
-      this.logger.error('checkRateLimit failed', (error as Error)?.message || error);
+      this.logger.error(
+        'checkRateLimit failed',
+        (error as Error)?.message || error,
+      );
       return { allowed: true, limit };
     }
   }
@@ -71,7 +92,10 @@ export class BillingRateLimitController {
   @ApiOperation({ summary: 'Record usage after completing an operation' })
   @ApiResponse({ status: 201, description: 'Usage recorded' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async recordUsage(@Request() req: AuthenticatedRequest, @Body() data: RecordUsageDto) {
+  async recordUsage(
+    @Request() req: AuthenticatedRequest,
+    @Body() data: RecordUsageDto,
+  ) {
     const effectiveTenantId = req.user.tenant_id;
     if (!effectiveTenantId) return { success: false, error: 'No tenant ID' };
 
@@ -85,7 +109,10 @@ export class BillingRateLimitController {
       `;
       return { success: true };
     } catch (error) {
-      this.logger.error('recordUsage failed', (error as Error)?.message || error);
+      this.logger.error(
+        'recordUsage failed',
+        (error as Error)?.message || error,
+      );
       return { success: true, note: 'Usage tracking not configured' };
     }
   }
@@ -95,17 +122,26 @@ export class BillingRateLimitController {
   @ApiOperation({ summary: 'Get usage statistics for an operation' })
   @ApiResponse({ status: 200, description: 'Usage stats returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getUsageStats(@Request() req: AuthenticatedRequest, @Query('operation') operation?: string) {
+  async getUsageStats(
+    @Request() req: AuthenticatedRequest,
+    @Query('operation') operation?: string,
+  ) {
     const tenantId = req.user.tenant_id;
-    if (!tenantId) return { current: 0, limit: null, percent_used: 0, unlimited: true };
+    if (!tenantId)
+      return { current: 0, limit: null, percent_used: 0, unlimited: true };
 
     const limits: Record<string, number> = {
-      bulk_import: 1000, invite_send: 100, export: 50, message_send: 500,
+      bulk_import: 1000,
+      invite_send: 100,
+      export: 50,
+      message_send: 500,
     };
-    const limit = operation ? (limits[operation] || null) : null;
+    const limit = operation ? limits[operation] || null : null;
 
     try {
-      const result = await this.prisma.$queryRaw<Array<{ current_value: number }>>`
+      const result = await this.prisma.$queryRaw<
+        Array<{ current_value: number }>
+      >`
         SELECT current_value FROM usage_counters
         WHERE tenant_id = ${tenantId}
         AND counter_key = ${operation}
@@ -116,7 +152,10 @@ export class BillingRateLimitController {
       const percentUsed = limit ? Math.round((current / limit) * 100) : 0;
       return { current, limit, percent_used: percentUsed, unlimited: !limit };
     } catch (error) {
-      this.logger.error('getUsageStats failed', (error as Error)?.message || error);
+      this.logger.error(
+        'getUsageStats failed',
+        (error as Error)?.message || error,
+      );
       return { current: 0, limit, percent_used: 0, unlimited: !limit };
     }
   }

@@ -37,9 +37,16 @@ export class AttendanceStatsController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get attendance statistics for a specific student' })
-  @ApiResponse({ status: 403, description: 'Parent not linked to this student' })
+  @ApiResponse({
+    status: 403,
+    description: 'Parent not linked to this student',
+  })
   @ApiParam({ name: 'studentId', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Student attendance stats (present, absent, late counts and rates)' })
+  @ApiResponse({
+    status: 200,
+    description:
+      'Student attendance stats (present, absent, late counts and rates)',
+  })
   getStudentStats(
     @Req() req: Request,
     @Param('studentId', ParseUUIDPipe) studentId: string,
@@ -57,7 +64,10 @@ export class AttendanceStatsController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get attendance statistics for a class' })
   @ApiParam({ name: 'classId', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Class attendance stats (per-student breakdown)' })
+  @ApiResponse({
+    status: 200,
+    description: 'Class attendance stats (per-student breakdown)',
+  })
   getClassStats(
     @Req() req: Request,
     @Param('classId', ParseUUIDPipe) classId: string,
@@ -83,9 +93,14 @@ export class AttendanceStatsController {
 
   @Get('stats/teacher/:teacherId')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Get attendance statistics for classes taught by a teacher' })
+  @ApiOperation({
+    summary: 'Get attendance statistics for classes taught by a teacher',
+  })
   @ApiParam({ name: 'teacherId', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Teacher attendance stats across their classes' })
+  @ApiResponse({
+    status: 200,
+    description: 'Teacher attendance stats across their classes',
+  })
   getTeacherStats(
     @Req() req: Request,
     @Param('teacherId', ParseUUIDPipe) teacherId: string,
@@ -96,7 +111,10 @@ export class AttendanceStatsController {
   @Get('trends')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get attendance trends over a period' })
-  @ApiResponse({ status: 200, description: 'Daily attendance rates over the specified period' })
+  @ApiResponse({
+    status: 200,
+    description: 'Daily attendance rates over the specified period',
+  })
   getTrends(@Req() req: Request, @Query() query: AttendanceTrendsQueryDto) {
     return this.attendanceService.getTrends(
       req.user!.sub,

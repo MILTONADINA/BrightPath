@@ -11,6 +11,12 @@ import { PrismaModule } from '../prisma/prisma.module';
 @Module({
   imports: [PrismaModule],
   controllers: [ExamsController, ExamsCompletenessController],
-  providers: [ExamsService, ExamsSessionsService, ExamsSeatingService, ExamsReportsService, ExamsPdfService],
+  providers: [
+    ExamsService,
+    ExamsSessionsService,
+    ExamsSeatingService,
+    ExamsReportsService,
+    ExamsPdfService,
+  ],
 })
 export class ExamsModule {}

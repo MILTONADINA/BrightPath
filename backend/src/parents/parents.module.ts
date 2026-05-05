@@ -9,7 +9,13 @@ import { PrismaService } from '../prisma/prisma.service';
 
 @Module({
   controllers: [ParentsController, ParentsConsentsController],
-  providers: [ParentsService, ParentsChildrenService, ParentsConsentsService, ParentsProfileService, PrismaService],
+  providers: [
+    ParentsService,
+    ParentsChildrenService,
+    ParentsConsentsService,
+    ParentsProfileService,
+    PrismaService,
+  ],
   exports: [ParentsService],
 })
 export class ParentsModule {}

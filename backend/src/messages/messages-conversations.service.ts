@@ -43,15 +43,19 @@ export class MessagesConversationsService {
         if (
           meta &&
           typeof meta === 'object' &&
-          (meta as Record<string, unknown>)['clientMessageId'] === dto.clientMessageId
+          meta['clientMessageId'] === dto.clientMessageId
         ) {
-          this.logger.debug(`Idempotent message hit: clientMessageId=${dto.clientMessageId}`);
+          this.logger.debug(
+            `Idempotent message hit: clientMessageId=${dto.clientMessageId}`,
+          );
           return this.toMessageResponse(existing);
         }
       }
     }
 
-    const attachments: Record<string, unknown> = { clientMessageId: dto.clientMessageId };
+    const attachments: Record<string, unknown> = {
+      clientMessageId: dto.clientMessageId,
+    };
     if (dto.attachmentUrl) {
       attachments['url'] = dto.attachmentUrl;
     }
@@ -78,10 +82,18 @@ export class MessagesConversationsService {
       return msg;
     });
 
-    this.logger.log(`Message sent: ${message.id} in conversation ${dto.conversationId} by ${senderId}`);
+    this.logger.log(
+      `Message sent: ${message.id} in conversation ${dto.conversationId} by ${senderId}`,
+    );
 
-    this.notifyConversationParticipants(dto.conversationId, senderId, tenantId, dto.content)
-      .catch((e) => this.logger.warn(`Message notification failed (non-fatal): ${e}`));
+    this.notifyConversationParticipants(
+      dto.conversationId,
+      senderId,
+      tenantId,
+      dto.content,
+    ).catch((e) =>
+      this.logger.warn(`Message notification failed (non-fatal): ${e}`),
+    );
 
     return this.toMessageResponse(message);
   }
@@ -99,7 +111,12 @@ export class MessagesConversationsService {
       : {};
 
     const messages = await this.prisma.conversation_messages.findMany({
-      where: { conversation_id: query.conversationId, tenant_id: tenantId, is_deleted: false, ...cursorCondition },
+      where: {
+        conversation_id: query.conversationId,
+        tenant_id: tenantId,
+        is_deleted: false,
+        ...cursorCondition,
+      },
       include: { users: true },
       orderBy: { created_at: 'desc' },
       take: limit + 1,
@@ -110,13 +127,19 @@ export class MessagesConversationsService {
 
     return {
       data: pageMessages.map((m) => this.toMessageResponse(m)),
-      nextCursor: hasMore && pageMessages.length > 0 ? pageMessages[pageMessages.length - 1].id : null,
+      nextCursor:
+        hasMore && pageMessages.length > 0
+          ? pageMessages[pageMessages.length - 1].id
+          : null,
       hasMore,
     };
   }
 
   toMessageResponse(message: Record<string, unknown>): MessageResponseDto {
-    const attachments = message['attachments'] as Record<string, unknown> | null;
+    const attachments = message['attachments'] as Record<
+      string,
+      unknown
+    > | null;
     return {
       id: message['id'] as string,
       conversationId: message['conversation_id'] as string,
@@ -132,9 +155,18 @@ export class MessagesConversationsService {
     };
   }
 
-  async verifyParticipant(conversationId: string, userId: string, tenantId: string): Promise<void> {
+  async verifyParticipant(
+    conversationId: string,
+    userId: string,
+    tenantId: string,
+  ): Promise<void> {
     const participant = await this.prisma.conversation_participants.findFirst({
-      where: { conversation_id: conversationId, user_id: userId, tenant_id: tenantId, left_at: null },
+      where: {
+        conversation_id: conversationId,
+        user_id: userId,
+        tenant_id: tenantId,
+        left_at: null,
+      },
     });
 
     if (!participant) {
@@ -153,7 +185,11 @@ export class MessagesConversationsService {
     });
 
     if (!msg?.created_at) {
-      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Cursor message not found', { messageId });
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'Cursor message not found',
+        { messageId },
+      );
     }
 
     return msg.created_at;
@@ -171,19 +207,25 @@ export class MessagesConversationsService {
       take: 100,
     });
 
-    const recipientIds = participants.map((p) => p.user_id).filter((id) => id !== senderId);
+    const recipientIds = participants
+      .map((p) => p.user_id)
+      .filter((id) => id !== senderId);
     const sender = await this.prisma.profiles.findUnique({
       where: { id: senderId },
       select: { full_name: true },
     });
-    const preview = content.length > 50 ? content.slice(0, 50) + '...' : content;
+    const preview =
+      content.length > 50 ? content.slice(0, 50) + '...' : content;
 
     await Promise.allSettled(
       recipientIds.map((userId) =>
         this.notificationService.sendNotification({
-          tenantId, userId,
+          tenantId,
+          userId,
           title: `New message from ${sender?.full_name || 'someone'}`,
-          message: preview, type: 'info', channels: ['push'],
+          message: preview,
+          type: 'info',
+          channels: ['push'],
           data: { type: 'message', conversationId },
         }),
       ),

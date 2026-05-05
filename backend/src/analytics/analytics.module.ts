@@ -16,7 +16,12 @@ import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [AnalyticsController, AnalyticsMetricsController, AnalyticsEngagementController, AdvancedAnalyticsController],
+  controllers: [
+    AnalyticsController,
+    AnalyticsMetricsController,
+    AnalyticsEngagementController,
+    AdvancedAnalyticsController,
+  ],
   providers: [
     StatsService,
     StatsDashboardService,

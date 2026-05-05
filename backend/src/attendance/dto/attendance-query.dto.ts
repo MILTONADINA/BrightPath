@@ -7,42 +7,63 @@ export class AttendanceRecordsQueryDto {
   @IsUUID()
   class_id?: string;
 
-  @ApiPropertyOptional({ description: 'Filter by exact date', example: '2026-03-20' })
+  @ApiPropertyOptional({
+    description: 'Filter by exact date',
+    example: '2026-03-20',
+  })
   @IsOptional()
   @IsDateString()
   date?: string;
 
-  @ApiPropertyOptional({ description: 'Filter from date (inclusive)', example: '2026-03-01' })
+  @ApiPropertyOptional({
+    description: 'Filter from date (inclusive)',
+    example: '2026-03-01',
+  })
   @IsOptional()
   @IsDateString()
   startDate?: string;
 
-  @ApiPropertyOptional({ description: 'Filter to date (inclusive)', example: '2026-03-31' })
+  @ApiPropertyOptional({
+    description: 'Filter to date (inclusive)',
+    example: '2026-03-31',
+  })
   @IsOptional()
   @IsDateString()
   endDate?: string;
 }
 
 export class AttendanceStatsQueryDto {
-  @ApiPropertyOptional({ description: 'Start date for stats range', example: '2026-01-01' })
+  @ApiPropertyOptional({
+    description: 'Start date for stats range',
+    example: '2026-01-01',
+  })
   @IsOptional()
   @IsDateString()
   startDate?: string;
 
-  @ApiPropertyOptional({ description: 'End date for stats range', example: '2026-03-31' })
+  @ApiPropertyOptional({
+    description: 'End date for stats range',
+    example: '2026-03-31',
+  })
   @IsOptional()
   @IsDateString()
   endDate?: string;
 }
 
 export class AttendanceTrendsQueryDto {
-  @ApiPropertyOptional({ description: 'Number of days to analyze (default: 7)', example: '30' })
+  @ApiPropertyOptional({
+    description: 'Number of days to analyze (default: 7)',
+    example: '30',
+  })
   @IsOptional()
   days?: string;
 }
 
 export class ClassStatsQueryDto {
-  @ApiPropertyOptional({ description: 'Date for class stats', example: '2026-03-20' })
+  @ApiPropertyOptional({
+    description: 'Date for class stats',
+    example: '2026-03-20',
+  })
   @IsOptional()
   @IsDateString()
   date?: string;

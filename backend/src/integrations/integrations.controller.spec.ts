@@ -44,7 +44,12 @@ describe('IntegrationsController', () => {
 
       const result = await controller.saveCredentials(req, dto);
 
-      expect(service.saveCredentials).toHaveBeenCalledWith('t1', 'sms', 'twilio', {});
+      expect(service.saveCredentials).toHaveBeenCalledWith(
+        't1',
+        'sms',
+        'twilio',
+        {},
+      );
       expect(result).toEqual({ success: true });
     });
   });
@@ -57,19 +62,38 @@ describe('IntegrationsController', () => {
 
       const result = await controller.testConnection(req, 'sms', dto);
 
-      expect(service.testConnection).toHaveBeenCalledWith('t1', 'sms', 'twilio', {});
+      expect(service.testConnection).toHaveBeenCalledWith(
+        't1',
+        'sms',
+        'twilio',
+        {},
+      );
       expect(result).toEqual({ connected: true });
     });
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('saveCredentials — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.saveCredentials(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('saveCredentials — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.saveCredentials(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('testConnection — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.testConnection(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), 'param1', {} as any)); } catch (_) {}
-    });
-
+  it('testConnection — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.testConnection(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          'param1',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 });

@@ -36,7 +36,9 @@ describe('AppModule', () => {
     const providers = Reflect.getMetadata('providers', AppModule);
     // Providers can be classes or provider objects
     const providerNames = providers.map((p: any) =>
-      typeof p === 'function' ? p.name : p.provide?.name || p.provide || p.useClass?.name,
+      typeof p === 'function'
+        ? p.name
+        : p.provide?.name || p.provide || p.useClass?.name,
     );
     expect(providerNames).toContain('AppService');
   });
@@ -50,7 +52,8 @@ describe('AppModule', () => {
   it('should include ThrottlerGuard as APP_GUARD', () => {
     const providers = Reflect.getMetadata('providers', AppModule);
     const guards = providers.filter(
-      (p: any) => p.provide?.toString() === 'APP_GUARD' || p.provide === 'APP_GUARD',
+      (p: any) =>
+        p.provide?.toString() === 'APP_GUARD' || p.provide === 'APP_GUARD',
     );
     expect(guards.length).toBeGreaterThanOrEqual(1);
   });
@@ -58,7 +61,9 @@ describe('AppModule', () => {
   it('should include ResponseInterceptor as APP_INTERCEPTOR', () => {
     const providers = Reflect.getMetadata('providers', AppModule);
     const interceptors = providers.filter(
-      (p: any) => p.provide?.toString() === 'APP_INTERCEPTOR' || p.provide === 'APP_INTERCEPTOR',
+      (p: any) =>
+        p.provide?.toString() === 'APP_INTERCEPTOR' ||
+        p.provide === 'APP_INTERCEPTOR',
     );
     expect(interceptors.length).toBeGreaterThanOrEqual(1);
   });

@@ -46,15 +46,26 @@ describe('CoursesService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(null);
 
       await expect(
-        service.create('user-1', { course_code: 'CS101', course_name: 'Intro' } as any),
+        service.create('user-1', {
+          course_code: 'CS101',
+          course_name: 'Intro',
+        } as any),
       ).rejects.toThrow();
     });
 
     it('should create course without program_id', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
-      mockPrismaService.courses.create.mockResolvedValue({ id: 'c-1', course_code: 'CS101' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.courses.create.mockResolvedValue({
+        id: 'c-1',
+        course_code: 'CS101',
+      });
 
-      const result = await service.create('user-1', { course_code: 'CS101', course_name: 'Intro' } as any);
+      const result = await service.create('user-1', {
+        course_code: 'CS101',
+        course_name: 'Intro',
+      } as any);
 
       expect(result.id).toBe('c-1');
       expect(mockPrismaService.courses.create).toHaveBeenCalledWith(
@@ -68,10 +79,16 @@ describe('CoursesService', () => {
     });
 
     it('should create course with program_id link', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       mockPrismaService.courses.create.mockResolvedValue({ id: 'c-1' });
 
-      await service.create('user-1', { course_code: 'CS101', course_name: 'Intro', program_id: 'prog-1' } as any);
+      await service.create('user-1', {
+        course_code: 'CS101',
+        course_name: 'Intro',
+        program_id: 'prog-1',
+      } as any);
 
       expect(mockPrismaService.courses.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -93,7 +110,9 @@ describe('CoursesService', () => {
     });
 
     it('should return flattened courses with programs', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       mockPrismaService.courses.findMany.mockResolvedValue([
         {
           id: 'c-1',
@@ -108,7 +127,9 @@ describe('CoursesService', () => {
     });
 
     it('should return null programs when course has no program_courses', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       mockPrismaService.courses.findMany.mockResolvedValue([
         { id: 'c-1', course_code: 'CS101', program_courses: [] },
       ]);
@@ -119,7 +140,9 @@ describe('CoursesService', () => {
     });
 
     it('should filter by programId when provided', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       mockPrismaService.courses.findMany.mockResolvedValue([]);
 
       await service.findAll('user-1', 'prog-1');
@@ -136,7 +159,10 @@ describe('CoursesService', () => {
 
   describe('findOne', () => {
     it('should return course with program_courses', async () => {
-      mockPrismaService.courses.findFirst.mockResolvedValue({ id: 'c-1', course_code: 'CS101' });
+      mockPrismaService.courses.findFirst.mockResolvedValue({
+        id: 'c-1',
+        course_code: 'CS101',
+      });
 
       const result = await service.findOne('c-1', 'tenant-1');
 
@@ -146,28 +172,46 @@ describe('CoursesService', () => {
     it('should throw NotFoundException when course not found', async () => {
       mockPrismaService.courses.findFirst.mockResolvedValue(null);
 
-      await expect(service.findOne('bad-id', 'tenant-1')).rejects.toThrow('Course not found');
+      await expect(service.findOne('bad-id', 'tenant-1')).rejects.toThrow(
+        'Course not found',
+      );
     });
   });
 
   describe('update', () => {
     it('should update course with new program_id', async () => {
       mockPrismaService.courses.findFirst.mockResolvedValue({ id: 'c-1' });
-      mockPrismaService.program_courses = { deleteMany: jest.fn().mockResolvedValue({}), create: jest.fn().mockResolvedValue({}) };
-      mockPrismaService.courses.update.mockResolvedValue({ id: 'c-1', course_name: 'Updated' });
+      mockPrismaService.program_courses = {
+        deleteMany: jest.fn().mockResolvedValue({}),
+        create: jest.fn().mockResolvedValue({}),
+      };
+      mockPrismaService.courses.update.mockResolvedValue({
+        id: 'c-1',
+        course_name: 'Updated',
+      });
 
-      const result = await service.update('c-1', 'tenant-1', { course_name: 'Updated', program_id: 'prog-2' } as any);
+      const result = await service.update('c-1', 'tenant-1', {
+        course_name: 'Updated',
+        program_id: 'prog-2',
+      } as any);
 
       expect(result.course_name).toBe('Updated');
-      expect(mockPrismaService.program_courses.deleteMany).toHaveBeenCalledWith({ where: { course_id: 'c-1' } });
+      expect(mockPrismaService.program_courses.deleteMany).toHaveBeenCalledWith(
+        { where: { course_id: 'c-1' } },
+      );
       expect(mockPrismaService.program_courses.create).toHaveBeenCalled();
     });
 
     it('should update course without program_id change', async () => {
       mockPrismaService.courses.findFirst.mockResolvedValue({ id: 'c-1' });
-      mockPrismaService.courses.update.mockResolvedValue({ id: 'c-1', course_name: 'Updated' });
+      mockPrismaService.courses.update.mockResolvedValue({
+        id: 'c-1',
+        course_name: 'Updated',
+      });
 
-      const result = await service.update('c-1', 'tenant-1', { course_name: 'Updated' } as any);
+      const result = await service.update('c-1', 'tenant-1', {
+        course_name: 'Updated',
+      } as any);
 
       expect(result.course_name).toBe('Updated');
     });
@@ -176,7 +220,9 @@ describe('CoursesService', () => {
   describe('remove', () => {
     it('should delete course after verifying it exists', async () => {
       mockPrismaService.courses.findFirst.mockResolvedValue({ id: 'c-1' });
-      mockPrismaService.courses.deleteMany = jest.fn().mockResolvedValue({ count: 1 });
+      mockPrismaService.courses.deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
 
       const result = await service.remove('c-1', 'tenant-1');
 
@@ -186,14 +232,17 @@ describe('CoursesService', () => {
     it('should throw NotFoundException if course does not exist', async () => {
       mockPrismaService.courses.findFirst.mockResolvedValue(null);
 
-      await expect(service.remove('bad-id', 'tenant-1')).rejects.toThrow('Course not found');
+      await expect(service.remove('bad-id', 'tenant-1')).rejects.toThrow(
+        'Course not found',
+      );
     });
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('findAll — branch edge cases', async () => {
-      try { await service.findAll(); } catch (_) {}
-    });
-
+  it('findAll — branch edge cases', async () => {
+    try {
+      await service.findAll();
+    } catch (_) {}
+  });
 });

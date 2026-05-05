@@ -9,11 +9,20 @@ import {
   Delete,
   BadRequestException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiResponse,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
-import { SyncHelperService, ALLOWED_SYNC_TABLES, SyncableTable } from './sync-helper.service';
+import {
+  SyncHelperService,
+  ALLOWED_SYNC_TABLES,
+  SyncableTable,
+} from './sync-helper.service';
 import { SyncPushDto } from './dto/sync-push.dto';
 
 interface AuthenticatedRequest extends Request {
@@ -91,7 +100,10 @@ export class SyncController {
       await this.helper.softDeleteSafe(table as SyncableTable, id, tenantId);
       return { success: true };
     } catch (error) {
-      return { success: false, error: error instanceof Error ? error.message : 'Sync delete failed' };
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Sync delete failed',
+      };
     }
   }
 
@@ -124,11 +136,18 @@ export class SyncController {
     try {
       const id = data.id;
       if (id) {
-        await this.helper.touchUpdatedAtSafe(table as SyncableTable, id, tenantId);
+        await this.helper.touchUpdatedAtSafe(
+          table as SyncableTable,
+          id,
+          tenantId,
+        );
       }
       return { success: true };
     } catch (error) {
-      return { success: false, error: error instanceof Error ? error.message : 'Sync failed' };
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Sync failed',
+      };
     }
   }
 }

@@ -1,4 +1,8 @@
-import { Injectable, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -45,7 +49,8 @@ export class GdprConsentsService {
       granted_at: granted ? new Date().toISOString() : null,
       legal_basis: 'consent',
       version: existing
-        ? Number((existing.settings as Record<string, unknown>)?.version ?? 0) + 1
+        ? Number((existing.settings as Record<string, unknown>)?.version ?? 0) +
+          1
         : 1,
     };
 

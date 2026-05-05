@@ -9,7 +9,14 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiQuery,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -48,7 +55,11 @@ export class BoardingAllocationsController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.endBedAllocation(id, tenantId, new Date(data.endDate));
+    return this.boardingService.endBedAllocation(
+      id,
+      tenantId,
+      new Date(data.endDate),
+    );
   }
 
   @Get('allocations')
@@ -65,6 +76,10 @@ export class BoardingAllocationsController {
     @Query('status') status?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.findBedAllocations(tenantId, { roomId, studentId, status });
+    return this.boardingService.findBedAllocations(tenantId, {
+      roomId,
+      studentId,
+      status,
+    });
   }
 }

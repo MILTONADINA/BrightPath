@@ -36,7 +36,10 @@ export class GuardiansLinksController {
   @Post('link')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Link a guardian to a student' })
-  @ApiResponse({ status: 201, description: 'Guardian linked to student successfully' })
+  @ApiResponse({
+    status: 201,
+    description: 'Guardian linked to student successfully',
+  })
   @ApiResponse({ status: 400, description: 'Invalid input data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   linkToStudent(

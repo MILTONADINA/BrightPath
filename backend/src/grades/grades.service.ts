@@ -23,37 +23,162 @@ export class GradesService {
   ) {}
 
   // ---- CRUD ----
-  create(dto: CreateGradeDto, userId: string) { return this.crud.create(dto, userId); }
-  createBulk(grades: CreateGradeDto[], userId: string) { return this.grading.createBulk(grades, userId); }
-  setupGradingSystems(dto: SetupGradingSystemsDto, tenantId: string, userId: string) { return this.grading.setupGradingSystems(dto, tenantId, userId); }
-  findAll(tenantId: string, filters?: { studentId?: string; subjectId?: string; classId?: string; termId?: string; assessmentId?: string; page?: number; limit?: number }) { return this.crud.findAll(tenantId, filters); }
-  findByStudent(studentId: string, tenantId: string, termId?: string) { return this.crud.findByStudent(studentId, tenantId, termId); }
-  calculateStudentAverage(studentId: string, subjectId: string, termId: string, tenantId: string) { return this.grading.calculateStudentAverage(studentId, subjectId, termId, tenantId); }
-  update(id: string, tenantId: string, dto: UpdateGradeDto) { return this.crud.update(id, tenantId, dto); }
-  publish(id: string, tenantId: string, userId: string) { return this.crud.publish(id, tenantId, userId); }
-  publishBulk(ids: string[], tenantId: string, userId: string) { return this.crud.publishBulk(ids, tenantId, userId); }
-  remove(id: string, tenantId: string) { return this.crud.remove(id, tenantId); }
-  upsert(dto: CreateGradeDto, userId: string) { return this.crud.upsert(dto, userId); }
-  bulkUpsert(dtos: CreateGradeDto[], userId: string) { return this.crud.bulkUpsert(dtos, userId); }
-  getGradeStatistics(tenantId: string, classId: string, subjectId: string, assessmentId: string) { return this.crud.getGradeStatistics(tenantId, classId, subjectId, assessmentId); }
+  create(dto: CreateGradeDto, userId: string) {
+    return this.crud.create(dto, userId);
+  }
+  createBulk(grades: CreateGradeDto[], userId: string) {
+    return this.grading.createBulk(grades, userId);
+  }
+  setupGradingSystems(
+    dto: SetupGradingSystemsDto,
+    tenantId: string,
+    userId: string,
+  ) {
+    return this.grading.setupGradingSystems(dto, tenantId, userId);
+  }
+  findAll(
+    tenantId: string,
+    filters?: {
+      studentId?: string;
+      subjectId?: string;
+      classId?: string;
+      termId?: string;
+      assessmentId?: string;
+      page?: number;
+      limit?: number;
+    },
+  ) {
+    return this.crud.findAll(tenantId, filters);
+  }
+  findByStudent(studentId: string, tenantId: string, termId?: string) {
+    return this.crud.findByStudent(studentId, tenantId, termId);
+  }
+  calculateStudentAverage(
+    studentId: string,
+    subjectId: string,
+    termId: string,
+    tenantId: string,
+  ) {
+    return this.grading.calculateStudentAverage(
+      studentId,
+      subjectId,
+      termId,
+      tenantId,
+    );
+  }
+  update(id: string, tenantId: string, dto: UpdateGradeDto) {
+    return this.crud.update(id, tenantId, dto);
+  }
+  publish(id: string, tenantId: string, userId: string) {
+    return this.crud.publish(id, tenantId, userId);
+  }
+  publishBulk(ids: string[], tenantId: string, userId: string) {
+    return this.crud.publishBulk(ids, tenantId, userId);
+  }
+  remove(id: string, tenantId: string) {
+    return this.crud.remove(id, tenantId);
+  }
+  upsert(dto: CreateGradeDto, userId: string) {
+    return this.crud.upsert(dto, userId);
+  }
+  bulkUpsert(dtos: CreateGradeDto[], userId: string) {
+    return this.crud.bulkUpsert(dtos, userId);
+  }
+  getGradeStatistics(
+    tenantId: string,
+    classId: string,
+    subjectId: string,
+    assessmentId: string,
+  ) {
+    return this.crud.getGradeStatistics(
+      tenantId,
+      classId,
+      subjectId,
+      assessmentId,
+    );
+  }
 
   // ---- ASSESSMENTS ----
-  createAssessment(data: CreateAssessmentDto, userId: string) { return this.assessments.createAssessment(data, userId); }
-  findAllAssessments(tenantId: string, filters?: { termId?: string; classId?: string; subjectId?: string }) { return this.assessments.findAllAssessments(tenantId, filters); }
-  findAssessmentById(id: string, tenantId: string) { return this.assessments.findAssessmentById(id, tenantId); }
-  updateAssessment(id: string, tenantId: string, data: UpdateAssessmentDto) { return this.assessments.updateAssessment(id, tenantId, data); }
-  deleteAssessment(id: string, tenantId: string) { return this.assessments.deleteAssessment(id, tenantId); }
-  getAssessmentStatistics(id: string, tenantId: string) { return this.assessments.getAssessmentStatistics(id, tenantId); }
-  updateAssessmentStatus(id: string, tenantId: string, status: string) { return this.assessments.updateAssessmentStatus(id, tenantId, status); }
-  getAssessmentGrades(id: string, tenantId: string) { return this.assessments.getAssessmentGrades(id, tenantId); }
-  getAssessmentDetailWithStats(id: string, tenantId: string) { return this.assessments.getAssessmentDetailWithStats(id, tenantId); }
-  verifyAssessmentAsHOD(id: string, approved: boolean, notes: string, userId: string, tenantId: string) { return this.assessments.verifyAssessmentAsHOD(id, approved, notes, userId, tenantId); }
-  verifyAssessmentAsExamOfficer(id: string, approved: boolean, notes: string, userId: string, tenantId: string) { return this.assessments.verifyAssessmentAsExamOfficer(id, approved, notes, userId, tenantId); }
-  releaseGrades(id: string, tenantId: string) { return this.assessments.releaseGrades(id, tenantId); }
-  rejectAssessment(id: string, reason: string, tenantId: string) { return this.assessments.rejectAssessment(id, reason, tenantId); }
-  importGrades(id: string, grades: { student_id: string; score: number }[], tenantId: string, userId: string) { return this.assessments.importGrades(id, grades, tenantId, userId); }
+  createAssessment(data: CreateAssessmentDto, userId: string) {
+    return this.assessments.createAssessment(data, userId);
+  }
+  findAllAssessments(
+    tenantId: string,
+    filters?: { termId?: string; classId?: string; subjectId?: string },
+  ) {
+    return this.assessments.findAllAssessments(tenantId, filters);
+  }
+  findAssessmentById(id: string, tenantId: string) {
+    return this.assessments.findAssessmentById(id, tenantId);
+  }
+  updateAssessment(id: string, tenantId: string, data: UpdateAssessmentDto) {
+    return this.assessments.updateAssessment(id, tenantId, data);
+  }
+  deleteAssessment(id: string, tenantId: string) {
+    return this.assessments.deleteAssessment(id, tenantId);
+  }
+  getAssessmentStatistics(id: string, tenantId: string) {
+    return this.assessments.getAssessmentStatistics(id, tenantId);
+  }
+  updateAssessmentStatus(id: string, tenantId: string, status: string) {
+    return this.assessments.updateAssessmentStatus(id, tenantId, status);
+  }
+  getAssessmentGrades(id: string, tenantId: string) {
+    return this.assessments.getAssessmentGrades(id, tenantId);
+  }
+  getAssessmentDetailWithStats(id: string, tenantId: string) {
+    return this.assessments.getAssessmentDetailWithStats(id, tenantId);
+  }
+  verifyAssessmentAsHOD(
+    id: string,
+    approved: boolean,
+    notes: string,
+    userId: string,
+    tenantId: string,
+  ) {
+    return this.assessments.verifyAssessmentAsHOD(
+      id,
+      approved,
+      notes,
+      userId,
+      tenantId,
+    );
+  }
+  verifyAssessmentAsExamOfficer(
+    id: string,
+    approved: boolean,
+    notes: string,
+    userId: string,
+    tenantId: string,
+  ) {
+    return this.assessments.verifyAssessmentAsExamOfficer(
+      id,
+      approved,
+      notes,
+      userId,
+      tenantId,
+    );
+  }
+  releaseGrades(id: string, tenantId: string) {
+    return this.assessments.releaseGrades(id, tenantId);
+  }
+  rejectAssessment(id: string, reason: string, tenantId: string) {
+    return this.assessments.rejectAssessment(id, reason, tenantId);
+  }
+  importGrades(
+    id: string,
+    grades: { student_id: string; score: number }[],
+    tenantId: string,
+    userId: string,
+  ) {
+    return this.assessments.importGrades(id, grades, tenantId, userId);
+  }
 
   // ---- REPORTS ----
-  generateReportCard(studentId: string, termId: string, tenantId: string) { return this.reports.generateReportCard(studentId, termId, tenantId); }
-  generateTranscript(studentId: string, tenantId: string) { return this.reports.generateTranscript(studentId, tenantId); }
+  generateReportCard(studentId: string, termId: string, tenantId: string) {
+    return this.reports.generateReportCard(studentId, termId, tenantId);
+  }
+  generateTranscript(studentId: string, tenantId: string) {
+    return this.reports.generateTranscript(studentId, tenantId);
+  }
 }

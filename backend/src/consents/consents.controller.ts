@@ -8,13 +8,22 @@ import {
   Request,
   Logger,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
-import { GrantConsentDto, RevokeConsentDto, BatchCheckConsentsDto } from './dto/consents.dto';
+import {
+  GrantConsentDto,
+  RevokeConsentDto,
+  BatchCheckConsentsDto,
+} from './dto/consents.dto';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -55,7 +64,10 @@ export class ConsentsController {
       `;
       return { opted_in: (result?.length || 0) > 0 };
     } catch (error) {
-      this.logger.error('checkConsent failed', (error as Error)?.message || error);
+      this.logger.error(
+        'checkConsent failed',
+        (error as Error)?.message || error,
+      );
       return { opted_in: false };
     }
   }
@@ -79,7 +91,10 @@ export class ConsentsController {
       `;
       return { success: true };
     } catch (error) {
-      this.logger.error('grantConsent failed', (error as Error)?.message || error);
+      this.logger.error(
+        'grantConsent failed',
+        (error as Error)?.message || error,
+      );
       return { success: false };
     }
   }
@@ -105,7 +120,10 @@ export class ConsentsController {
       `;
       return { success: true };
     } catch (error) {
-      this.logger.error('revokeConsent failed', (error as Error)?.message || error);
+      this.logger.error(
+        'revokeConsent failed',
+        (error as Error)?.message || error,
+      );
       return { success: false };
     }
   }
@@ -135,7 +153,10 @@ export class ConsentsController {
         opted_in: consentedUserIds.has(userId),
       }));
     } catch (error) {
-      this.logger.error('batchCheckConsents failed', (error as Error)?.message || error);
+      this.logger.error(
+        'batchCheckConsents failed',
+        (error as Error)?.message || error,
+      );
       return data.userIds.map((userId) => ({
         user_id: userId,
         opted_in: false,

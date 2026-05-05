@@ -10,9 +10,7 @@ describe('TimetableController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [TimetableController],
-      providers: [
-        { provide: TimetableService, useValue: {} },
-      ],
+      providers: [{ provide: TimetableService, useValue: {} }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -51,32 +49,51 @@ describe('TimetableController', () => {
   describe('findAll', () => {
     it('should pass filters with isActive true', async () => {
       getSvc().findAll = jest.fn().mockResolvedValue([]);
-      await controller.findAll(mockReq(), { academicYearId: 'ay1', termId: 't1', isActive: 'true' } as any);
-      expect(getSvc().findAll).toHaveBeenCalledWith('tenant-1', { academicYearId: 'ay1', termId: 't1', isActive: true });
+      await controller.findAll(mockReq(), {
+        academicYearId: 'ay1',
+        termId: 't1',
+        isActive: 'true',
+      } as any);
+      expect(getSvc().findAll).toHaveBeenCalledWith('tenant-1', {
+        academicYearId: 'ay1',
+        termId: 't1',
+        isActive: true,
+      });
     });
 
     it('should pass isActive false', async () => {
       getSvc().findAll = jest.fn().mockResolvedValue([]);
       await controller.findAll(mockReq(), { isActive: 'false' } as any);
-      expect(getSvc().findAll).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ isActive: false }));
+      expect(getSvc().findAll).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({ isActive: false }),
+      );
     });
 
     it('should pass isActive undefined for non-boolean string', async () => {
       getSvc().findAll = jest.fn().mockResolvedValue([]);
       await controller.findAll(mockReq(), { isActive: undefined } as any);
-      expect(getSvc().findAll).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ isActive: undefined }));
+      expect(getSvc().findAll).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({ isActive: undefined }),
+      );
     });
 
     it('isActive=other resolves to undefined', () => {
       getSvc().findAll = jest.fn().mockResolvedValue([]);
       controller.findAll(mockReq(), { isActive: 'yes' } as any);
-      expect(getSvc().findAll).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ isActive: undefined }));
+      expect(getSvc().findAll).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({ isActive: undefined }),
+      );
     });
   });
 
   describe('findActive', () => {
     it('should return active timetable', async () => {
-      getSvc().findActive = jest.fn().mockResolvedValue({ id: 'tt1', is_active: true });
+      getSvc().findActive = jest
+        .fn()
+        .mockResolvedValue({ id: 'tt1', is_active: true });
       const result = await controller.findActive(mockReq());
       expect(getSvc().findActive).toHaveBeenCalledWith('tenant-1');
       expect(result.is_active).toBe(true);
@@ -85,7 +102,9 @@ describe('TimetableController', () => {
 
   describe('getStats', () => {
     it('should return timetable stats', async () => {
-      getSvc().getStats = jest.fn().mockResolvedValue({ coverage: 85, conflicts: 2 });
+      getSvc().getStats = jest
+        .fn()
+        .mockResolvedValue({ coverage: 85, conflicts: 2 });
       const result = await controller.getStats(mockReq());
       expect(getSvc().getStats).toHaveBeenCalledWith('tenant-1');
       expect(result.coverage).toBe(85);
@@ -105,7 +124,9 @@ describe('TimetableController', () => {
     it('should update timetable', async () => {
       getSvc().update = jest.fn().mockResolvedValue({ id: 'tt1' });
       await controller.update('tt1', { name: 'Updated' } as any, mockReq());
-      expect(getSvc().update).toHaveBeenCalledWith('tt1', 'tenant-1', { name: 'Updated' });
+      expect(getSvc().update).toHaveBeenCalledWith('tt1', 'tenant-1', {
+        name: 'Updated',
+      });
     });
   });
 
@@ -220,7 +241,10 @@ describe('TimetableController', () => {
   it('findAll with undefined req.user', () => {
     getSvc().findAll = jest.fn().mockResolvedValue([]);
     controller.findAll(reqNoUser(), { isActive: 'maybe' } as any);
-    expect(getSvc().findAll).toHaveBeenCalledWith('', expect.objectContaining({ isActive: undefined }));
+    expect(getSvc().findAll).toHaveBeenCalledWith(
+      '',
+      expect.objectContaining({ isActive: undefined }),
+    );
   });
 
   it('findActive with undefined req.user', () => {
@@ -267,38 +291,92 @@ describe('TimetableController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
   it('create — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.create({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.create(
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
   });
 
   it('findAll — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.findAll(({ user: { sub: '', tenant_id: '' } } as any), {} as any)); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.findAll(
+          { user: { sub: '', tenant_id: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
   });
 
   it('findActive — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.findActive(({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.findActive({ user: { sub: '', tenant_id: '' } } as any),
+      );
+    } catch (_) {}
   });
 
   it('getStats — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.getStats(({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.getStats({ user: { sub: '', tenant_id: '' } } as any),
+      );
+    } catch (_) {}
   });
 
   it('findOne — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.findOne('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.findOne('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '' },
+        } as any),
+      );
+    } catch (_) {}
   });
 
   it('update — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.update('00000000-0000-0000-0000-000000000001', {} as any, ({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.update(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '' } } as any,
+        ),
+      );
+    } catch (_) {}
   });
 
   it('remove — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.remove('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.remove('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '' },
+        } as any),
+      );
+    } catch (_) {}
   });
 
   it('setActive — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.setActive('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.setActive('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '' },
+        } as any),
+      );
+    } catch (_) {}
   });
 
   it('clearTimetable — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.clearTimetable('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.clearTimetable('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '' },
+        } as any),
+      );
+    } catch (_) {}
   });
 });

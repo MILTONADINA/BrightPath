@@ -18,7 +18,12 @@ export class LabService {
 
   async findAllEquipment(
     tenantId: string,
-    filters?: { search?: string; status?: string; category?: string; limit?: number },
+    filters?: {
+      search?: string;
+      status?: string;
+      category?: string;
+      limit?: number;
+    },
   ) {
     const where: Prisma.lab_equipmentWhereInput = { tenant_id: tenantId };
 
@@ -65,13 +70,18 @@ export class LabService {
 
   async deleteEquipment(id: string, tenantId: string) {
     await this.findEquipmentById(id, tenantId);
-    return this.prisma.lab_equipment.deleteMany({ where: { id, tenant_id: tenantId } });
+    return this.prisma.lab_equipment.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
   }
 
   // ========== LAB MAINTENANCE ==========
 
   async createMaintenance(data: Prisma.lab_maintenanceUncheckedCreateInput) {
-    return this.prisma.lab_maintenance.create({ data, include: { lab_equipment: true } });
+    return this.prisma.lab_maintenance.create({
+      data,
+      include: { lab_equipment: true },
+    });
   }
 
   async findAllMaintenance(
@@ -94,11 +104,16 @@ export class LabService {
     const maintenance = await this.prisma.lab_maintenance.findFirst({
       where: { id, tenant_id: tenantId },
     });
-    if (!maintenance) throw new NotFoundException('Maintenance record not found');
+    if (!maintenance)
+      throw new NotFoundException('Maintenance record not found');
 
     const completed = await this.prisma.lab_maintenance.update({
       where: { id },
-      data: { status: 'completed', completed_at: new Date(), updated_at: new Date() },
+      data: {
+        status: 'completed',
+        completed_at: new Date(),
+        updated_at: new Date(),
+      },
     });
 
     await this.prisma.lab_equipment.update({
@@ -115,11 +130,18 @@ export class LabService {
     return this.chemicalsService.createChemical(data);
   }
 
-  findAllChemicals(tenantId: string, filters?: { category?: string; lowStock?: boolean }) {
+  findAllChemicals(
+    tenantId: string,
+    filters?: { category?: string; lowStock?: boolean },
+  ) {
     return this.chemicalsService.findAllChemicals(tenantId, filters);
   }
 
-  updateChemical(id: string, tenantId: string, data: Prisma.lab_chemicalsUncheckedUpdateInput) {
+  updateChemical(
+    id: string,
+    tenantId: string,
+    data: Prisma.lab_chemicalsUncheckedUpdateInput,
+  ) {
     return this.chemicalsService.updateChemical(id, tenantId, data);
   }
 

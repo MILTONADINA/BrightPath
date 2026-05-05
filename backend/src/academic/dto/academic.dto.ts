@@ -19,7 +19,11 @@ export class CreateAcademicYearDto {
   @IsUUID()
   tenant_id!: string;
 
-  @ApiProperty({ description: 'Academic year name', example: '2026-2027', maxLength: 100 })
+  @ApiProperty({
+    description: 'Academic year name',
+    example: '2026-2027',
+    maxLength: 100,
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
@@ -33,12 +37,19 @@ export class CreateAcademicYearDto {
   @IsDateString()
   end_date!: string;
 
-  @ApiPropertyOptional({ description: 'Whether this is the current academic year', default: false })
+  @ApiPropertyOptional({
+    description: 'Whether this is the current academic year',
+    default: false,
+  })
   @IsOptional()
   @IsBoolean()
   is_current?: boolean;
 
-  @ApiProperty({ description: 'Status of the academic year', example: 'active', maxLength: 50 })
+  @ApiProperty({
+    description: 'Status of the academic year',
+    example: 'active',
+    maxLength: 50,
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(50)
@@ -62,12 +73,17 @@ export class UpdateAcademicYearDto {
   @IsDateString()
   end_date?: string;
 
-  @ApiPropertyOptional({ description: 'Whether this is the current academic year' })
+  @ApiPropertyOptional({
+    description: 'Whether this is the current academic year',
+  })
   @IsOptional()
   @IsBoolean()
   is_current?: boolean;
 
-  @ApiPropertyOptional({ description: 'Status of the academic year', maxLength: 50 })
+  @ApiPropertyOptional({
+    description: 'Status of the academic year',
+    maxLength: 50,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(50)
@@ -104,7 +120,10 @@ export class CreateTermDto {
   @IsDateString()
   end_date!: string;
 
-  @ApiPropertyOptional({ description: 'Whether this is the current term', default: false })
+  @ApiPropertyOptional({
+    description: 'Whether this is the current term',
+    default: false,
+  })
   @IsOptional()
   @IsBoolean()
   is_current?: boolean;
@@ -147,13 +166,21 @@ export class CreateGradeLevelDto {
   @IsUUID()
   organization_id?: string;
 
-  @ApiProperty({ description: 'Grade level name', example: 'Grade 1', maxLength: 100 })
+  @ApiProperty({
+    description: 'Grade level name',
+    example: 'Grade 1',
+    maxLength: 100,
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
   name!: string;
 
-  @ApiProperty({ description: 'Grade level code', example: 'G1', maxLength: 20 })
+  @ApiProperty({
+    description: 'Grade level code',
+    example: 'G1',
+    maxLength: 20,
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(20)
@@ -163,13 +190,20 @@ export class CreateGradeLevelDto {
   @IsInt()
   level!: number;
 
-  @ApiProperty({ description: 'Education level', example: 'primary', maxLength: 50 })
+  @ApiProperty({
+    description: 'Education level',
+    example: 'primary',
+    maxLength: 50,
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(50)
   education_level!: string;
 
-  @ApiPropertyOptional({ description: 'Whether the grade level is active', default: true })
+  @ApiPropertyOptional({
+    description: 'Whether the grade level is active',
+    default: true,
+  })
   @IsOptional()
   @IsBoolean()
   is_active?: boolean;
@@ -218,19 +252,31 @@ export class CreateProgramDto {
   @IsUUID()
   organization_id?: string;
 
-  @ApiProperty({ description: 'Program code', example: 'BSC-CS', maxLength: 50 })
+  @ApiProperty({
+    description: 'Program code',
+    example: 'BSC-CS',
+    maxLength: 50,
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(50)
   program_code!: string;
 
-  @ApiProperty({ description: 'Program name', example: 'BSc Computer Science', maxLength: 255 })
+  @ApiProperty({
+    description: 'Program name',
+    example: 'BSc Computer Science',
+    maxLength: 255,
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
   program_name!: string;
 
-  @ApiProperty({ description: 'Program type', example: 'undergraduate', maxLength: 50 })
+  @ApiProperty({
+    description: 'Program type',
+    example: 'undergraduate',
+    maxLength: 50,
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(50)
@@ -267,7 +313,10 @@ export class CreateProgramDto {
   @IsString()
   admission_requirements?: string;
 
-  @ApiPropertyOptional({ description: 'Whether the program is active', default: true })
+  @ApiPropertyOptional({
+    description: 'Whether the program is active',
+    default: true,
+  })
   @IsOptional()
   @IsBoolean()
   is_active?: boolean;
@@ -344,7 +393,11 @@ export class CreateCourseDto {
   @MaxLength(50)
   course_code!: string;
 
-  @ApiProperty({ description: 'Course name', example: 'Introduction to Computer Science', maxLength: 255 })
+  @ApiProperty({
+    description: 'Course name',
+    example: 'Introduction to Computer Science',
+    maxLength: 255,
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
@@ -376,17 +429,26 @@ export class CreateCourseDto {
   @IsInt()
   level!: number;
 
-  @ApiPropertyOptional({ description: 'Whether the course is an elective', default: false })
+  @ApiPropertyOptional({
+    description: 'Whether the course is an elective',
+    default: false,
+  })
   @IsOptional()
   @IsBoolean()
   is_elective?: boolean;
 
-  @ApiPropertyOptional({ description: 'Whether the course is active', default: true })
+  @ApiPropertyOptional({
+    description: 'Whether the course is active',
+    default: true,
+  })
   @IsOptional()
   @IsBoolean()
   is_active?: boolean;
 
-  @ApiPropertyOptional({ description: 'Program ID to link course to', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Program ID to link course to',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
   program_id?: string;
@@ -443,7 +505,10 @@ export class UpdateCourseDto {
   @IsBoolean()
   is_active?: boolean;
 
-  @ApiPropertyOptional({ description: 'Program ID to link course to', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Program ID to link course to',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
   program_id?: string;

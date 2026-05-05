@@ -60,13 +60,26 @@ export class HodGradesService {
     if (!department) throw new NotFoundException('Department not found');
 
     const [staffCount, activeDelegations, pendingGrades] = await Promise.all([
-      this.prisma.staff.count({ where: { tenant_id: tenantId, department: department.name } }),
-      this.prisma.department_delegations.count({
-        where: { department_id: departmentId, tenant_id: tenantId, is_active: true },
+      this.prisma.staff.count({
+        where: { tenant_id: tenantId, department: department.name },
       }),
-      this.prisma.grades.count({ where: { tenant_id: tenantId, verified_at: null } }),
+      this.prisma.department_delegations.count({
+        where: {
+          department_id: departmentId,
+          tenant_id: tenantId,
+          is_active: true,
+        },
+      }),
+      this.prisma.grades.count({
+        where: { tenant_id: tenantId, verified_at: null },
+      }),
     ]);
 
-    return { departmentName: department.name, staffCount, activeDelegations, pendingGrades };
+    return {
+      departmentName: department.name,
+      staffCount,
+      activeDelegations,
+      pendingGrades,
+    };
   }
 }

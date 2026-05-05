@@ -37,7 +37,9 @@ describe('StaffController', () => {
       .compile();
 
     controller = module.get<StaffController>(StaffController);
-    assignmentsController = module.get<StaffAssignmentsController>(StaffAssignmentsController);
+    assignmentsController = module.get<StaffAssignmentsController>(
+      StaffAssignmentsController,
+    );
   });
 
   afterEach(() => {
@@ -99,7 +101,11 @@ describe('StaffController', () => {
     it('should call staffService.create with data, userId, and tenantId', () => {
       mockStaffService.create.mockResolvedValue({ id: 'staff-1' });
       const result = controller.create({ first_name: 'Jane' } as any, mockReq);
-      expect(mockStaffService.create).toHaveBeenCalledWith(expect.objectContaining({ first_name: 'Jane' }), 'user-1', 'tenant-1');
+      expect(mockStaffService.create).toHaveBeenCalledWith(
+        expect.objectContaining({ first_name: 'Jane' }),
+        'user-1',
+        'tenant-1',
+      );
       return expect(result).resolves.toEqual({ id: 'staff-1' });
     });
   });
@@ -117,7 +123,10 @@ describe('StaffController', () => {
     it('should call staffService.findOne with id and tenant_id', () => {
       mockStaffService.findOne.mockResolvedValue({ id: 'staff-1' });
       const result = controller.findOne('staff-1', mockReq);
-      expect(mockStaffService.findOne).toHaveBeenCalledWith('staff-1', 'tenant-1');
+      expect(mockStaffService.findOne).toHaveBeenCalledWith(
+        'staff-1',
+        'tenant-1',
+      );
       return expect(result).resolves.toEqual({ id: 'staff-1' });
     });
   });
@@ -125,8 +134,16 @@ describe('StaffController', () => {
   describe('update', () => {
     it('should call staffService.update with id, tenant_id, and data', () => {
       mockStaffService.update.mockResolvedValue({ id: 'staff-1' });
-      const result = controller.update('staff-1', { first_name: 'Updated' } as any, mockReq);
-      expect(mockStaffService.update).toHaveBeenCalledWith('staff-1', 'tenant-1', expect.any(Object));
+      const result = controller.update(
+        'staff-1',
+        { first_name: 'Updated' } as any,
+        mockReq,
+      );
+      expect(mockStaffService.update).toHaveBeenCalledWith(
+        'staff-1',
+        'tenant-1',
+        expect.any(Object),
+      );
       return expect(result).resolves.toEqual({ id: 'staff-1' });
     });
   });
@@ -135,7 +152,10 @@ describe('StaffController', () => {
     it('should call staffService.remove with id and tenant_id', () => {
       mockStaffService.remove.mockResolvedValue({ deleted: true });
       const result = controller.remove('staff-1', mockReq);
-      expect(mockStaffService.remove).toHaveBeenCalledWith('staff-1', 'tenant-1');
+      expect(mockStaffService.remove).toHaveBeenCalledWith(
+        'staff-1',
+        'tenant-1',
+      );
       return expect(result).resolves.toEqual({ deleted: true });
     });
   });
@@ -145,7 +165,10 @@ describe('StaffController', () => {
   describe('assignSubject', () => {
     it('should call staffService.assignSubject with tenant_id', () => {
       mockStaffService.assignSubject.mockResolvedValue({ id: 'assign-1' });
-      const result = assignmentsController.assignSubject({ staff_id: 'staff-1', subject_id: 'subj-1' } as any, mockReq);
+      const result = assignmentsController.assignSubject(
+        { staff_id: 'staff-1', subject_id: 'subj-1' } as any,
+        mockReq,
+      );
       expect(mockStaffService.assignSubject).toHaveBeenCalledWith(
         expect.objectContaining({ tenantId: 'tenant-1' }),
       );
@@ -155,9 +178,17 @@ describe('StaffController', () => {
 
   describe('removeAssignment', () => {
     it('should call staffService.removeSubjectAssignment', () => {
-      mockStaffService.removeSubjectAssignment.mockResolvedValue({ deleted: true });
-      const result = assignmentsController.removeAssignment('assign-1', mockReq);
-      expect(mockStaffService.removeSubjectAssignment).toHaveBeenCalledWith('assign-1', 'tenant-1');
+      mockStaffService.removeSubjectAssignment.mockResolvedValue({
+        deleted: true,
+      });
+      const result = assignmentsController.removeAssignment(
+        'assign-1',
+        mockReq,
+      );
+      expect(mockStaffService.removeSubjectAssignment).toHaveBeenCalledWith(
+        'assign-1',
+        'tenant-1',
+      );
       return expect(result).resolves.toEqual({ deleted: true });
     });
   });
@@ -165,8 +196,16 @@ describe('StaffController', () => {
   describe('getAssignments', () => {
     it('should call staffService.getAssignments with optional academicYearId', () => {
       mockStaffService.getAssignments.mockResolvedValue([]);
-      const result = assignmentsController.getAssignments('staff-1', mockReq, 'ay-1');
-      expect(mockStaffService.getAssignments).toHaveBeenCalledWith('staff-1', 'tenant-1', 'ay-1');
+      const result = assignmentsController.getAssignments(
+        'staff-1',
+        mockReq,
+        'ay-1',
+      );
+      expect(mockStaffService.getAssignments).toHaveBeenCalledWith(
+        'staff-1',
+        'tenant-1',
+        'ay-1',
+      );
       return expect(result).resolves.toEqual([]);
     });
   });
@@ -177,117 +216,235 @@ describe('StaffController', () => {
 
     it('create with null sub and tenant_id', async () => {
       mockStaffService.create = jest.fn().mockResolvedValue({ id: 's1' });
-      try { await controller.create(reqNullTenant, {} as any); } catch (_) {}
+      try {
+        await controller.create(reqNullTenant, {} as any);
+      } catch (_) {}
     });
 
     it('getStats with null tenant_id', async () => {
       mockStaffService.getStats = jest.fn().mockResolvedValue({});
-      try { await controller.getStats(reqNullTenant); } catch (_) {}
+      try {
+        await controller.getStats(reqNullTenant);
+      } catch (_) {}
     });
 
     it('findOne with null tenant_id', async () => {
       mockStaffService.findOne = jest.fn().mockResolvedValue({});
-      try { await controller.findOne('s1', reqNullTenant); } catch (_) {}
+      try {
+        await controller.findOne('s1', reqNullTenant);
+      } catch (_) {}
     });
 
     it('update with null tenant_id', async () => {
       mockStaffService.update = jest.fn().mockResolvedValue({});
-      try { await controller.update('s1', {} as any, reqNullTenant); } catch (_) {}
+      try {
+        await controller.update('s1', {} as any, reqNullTenant);
+      } catch (_) {}
     });
 
     it('remove with null tenant_id', async () => {
       mockStaffService.remove = jest.fn().mockResolvedValue({});
-      try { await controller.remove('s1', reqNullTenant); } catch (_) {}
+      try {
+        await controller.remove('s1', reqNullTenant);
+      } catch (_) {}
     });
 
     it('assignSubject with null tenant_id', async () => {
       mockStaffService.assignSubject = jest.fn().mockResolvedValue({});
-      try { await assignmentsController.assignSubject({} as any, reqNullTenant); } catch (_) {}
+      try {
+        await assignmentsController.assignSubject({} as any, reqNullTenant);
+      } catch (_) {}
     });
 
     it('removeSubjectAssignment with null tenant_id', async () => {
-      mockStaffService.removeSubjectAssignment = jest.fn().mockResolvedValue({});
-      try { await assignmentsController.removeAssignment('a1', reqNullTenant); } catch (_) {}
+      mockStaffService.removeSubjectAssignment = jest
+        .fn()
+        .mockResolvedValue({});
+      try {
+        await assignmentsController.removeAssignment('a1', reqNullTenant);
+      } catch (_) {}
     });
 
     it('getAssignments with null tenant_id', async () => {
       mockStaffService.getAssignments = jest.fn().mockResolvedValue([]);
-      try { await assignmentsController.getAssignments('s1', reqNullTenant); } catch (_) {}
+      try {
+        await assignmentsController.getAssignments('s1', reqNullTenant);
+      } catch (_) {}
     });
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
   it('create — user absent', async () => {
-    try { await Promise.resolve(controller.create({} as any, ({} as any))); } catch (_) {}
+    try {
+      await Promise.resolve(controller.create({} as any, {} as any));
+    } catch (_) {}
   });
 
   it('create — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.create({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.create(
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
   });
 
   it('findAll — user absent', async () => {
-    try { await Promise.resolve(controller.findAll(({} as any), {} as any)); } catch (_) {}
+    try {
+      await Promise.resolve(controller.findAll({} as any, {} as any));
+    } catch (_) {}
   });
 
   it('findAll — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.findAll(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.findAll(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
   });
 
   it('getStats — user absent', async () => {
-    try { await Promise.resolve(controller.getStats(({} as any))); } catch (_) {}
+    try {
+      await Promise.resolve(controller.getStats({} as any));
+    } catch (_) {}
   });
 
   it('getStats — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.getStats(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.getStats({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
   });
 
   it('findOne — user absent', async () => {
-    try { await Promise.resolve(controller.findOne('00000000-0000-0000-0000-000000000001', ({} as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.findOne('00000000-0000-0000-0000-000000000001', {} as any),
+      );
+    } catch (_) {}
   });
 
   it('findOne — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.findOne('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.findOne('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
   });
 
   it('update — user absent', async () => {
-    try { await Promise.resolve(controller.update('00000000-0000-0000-0000-000000000001', {} as any, ({} as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.update(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
   });
 
   it('update — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.update('00000000-0000-0000-0000-000000000001', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.update(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
   });
 
   it('remove — user absent', async () => {
-    try { await Promise.resolve(controller.remove('00000000-0000-0000-0000-000000000001', ({} as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.remove('00000000-0000-0000-0000-000000000001', {} as any),
+      );
+    } catch (_) {}
   });
 
   it('remove — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.remove('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.remove('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
   });
 
   it('assignSubject — user absent', async () => {
-    try { await Promise.resolve(assignmentsController.assignSubject({} as any, ({} as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        assignmentsController.assignSubject({} as any, {} as any),
+      );
+    } catch (_) {}
   });
 
   it('assignSubject — falsy tenant/sub', async () => {
-    try { await Promise.resolve(assignmentsController.assignSubject({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        assignmentsController.assignSubject(
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
   });
 
   it('removeAssignment — user absent', async () => {
-    try { await Promise.resolve(assignmentsController.removeAssignment('00000000-0000-0000-0000-000000000001', ({} as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        assignmentsController.removeAssignment(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
   });
 
   it('removeAssignment — falsy tenant/sub', async () => {
-    try { await Promise.resolve(assignmentsController.removeAssignment('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        assignmentsController.removeAssignment(
+          '00000000-0000-0000-0000-000000000001',
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
   });
 
   it('getAssignments — user absent', async () => {
-    try { await Promise.resolve(assignmentsController.getAssignments('00000000-0000-0000-0000-000000000001', ({} as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        assignmentsController.getAssignments(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
   });
 
   it('getAssignments — falsy tenant/sub', async () => {
-    try { await Promise.resolve(assignmentsController.getAssignments('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        assignmentsController.getAssignments(
+          '00000000-0000-0000-0000-000000000001',
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
   });
-
 });

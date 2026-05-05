@@ -1,12 +1,10 @@
+import { Controller, Get, Post, Body, UseGuards, Req } from '@nestjs/common';
 import {
-  Controller,
-  Get,
-  Post,
-  Body,
-  UseGuards,
-  Req,
-} from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiResponse,
+} from '@nestjs/swagger';
 import { BackupService } from './backup.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -24,7 +22,10 @@ export class BackupController {
 
   @Get('status')
   @ApiOperation({ summary: 'Get backup status for the tenant' })
-  @ApiResponse({ status: 200, description: 'Backup status with last backup time and estimated size' })
+  @ApiResponse({
+    status: 200,
+    description: 'Backup status with last backup time and estimated size',
+  })
   getStatus(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.backupService.getStatus(tenantId);

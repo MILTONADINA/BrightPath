@@ -1,4 +1,8 @@
-import { Injectable, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { CreateMessageDto } from './dto/create-message.dto';
@@ -24,7 +28,8 @@ export class MessagesService {
     const sender = await this.prisma.profiles.findUnique({
       where: { id: senderId },
     });
-    if (!sender?.tenant_id) throw new ForbiddenException('Sender has no tenant assigned');
+    if (!sender?.tenant_id)
+      throw new ForbiddenException('Sender has no tenant assigned');
 
     return this.prisma.$transaction(async (tx) => {
       const message = await tx.messages.create({
@@ -73,7 +78,9 @@ export class MessagesService {
           users: { select: { first_name: true, last_name: true, email: true } },
           message_recipients: {
             include: {
-              users: { select: { first_name: true, last_name: true, email: true } },
+              users: {
+                select: { first_name: true, last_name: true, email: true },
+              },
             },
           },
         },
@@ -96,7 +103,9 @@ export class MessagesService {
         users: { select: { first_name: true, last_name: true, email: true } },
         message_recipients: {
           include: {
-            users: { select: { first_name: true, last_name: true, email: true } },
+            users: {
+              select: { first_name: true, last_name: true, email: true },
+            },
           },
         },
       },

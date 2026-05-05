@@ -173,7 +173,10 @@ describe('EmailSenderService', () => {
     });
 
     it('reports the error message when Resend returns an error', async () => {
-      resendSendMock.mockResolvedValue({ data: null, error: { message: 'rate-limited' } });
+      resendSendMock.mockResolvedValue({
+        data: null,
+        error: { message: 'rate-limited' },
+      });
       const result = await svc.sendEmail({
         to: 'p@x.com',
         subject: 's',
@@ -242,7 +245,13 @@ describe('EmailSenderService', () => {
       await svc.sendEmail({
         to: 'p@x.com',
         subject: 's',
-        attachments: [{ filename: 'x.pdf', path: '/tmp/x.pdf', contentType: 'application/pdf' }],
+        attachments: [
+          {
+            filename: 'x.pdf',
+            path: '/tmp/x.pdf',
+            contentType: 'application/pdf',
+          },
+        ],
       });
       const call = resendSendMock.mock.calls[0][0];
       expect(call.attachments[0].content).toBeUndefined();
@@ -284,11 +293,7 @@ describe('EmailSenderService', () => {
         .mockResolvedValueOnce({ success: false, error: 'down' })
         .mockResolvedValueOnce({ success: true });
       const result = await svc.sendBulkEmail(
-        [
-          { email: 'a@x.com' },
-          { email: 'b@x.com' },
-          { email: 'c@x.com' },
-        ],
+        [{ email: 'a@x.com' }, { email: 'b@x.com' }, { email: 'c@x.com' }],
         'S',
         '<p>X</p>',
       );
@@ -339,7 +344,10 @@ describe('EmailSenderService', () => {
     });
 
     it('uses the batch endpoint when Resend is initialised', async () => {
-      batchSend.mockResolvedValue({ data: { data: [{ id: '1' }, { id: '2' }] }, error: null });
+      batchSend.mockResolvedValue({
+        data: { data: [{ id: '1' }, { id: '2' }] },
+        error: null,
+      });
       const result = await svc.sendBulkEmail(
         [{ email: 'a@x.com' }, { email: 'b@x.com' }],
         'S',
@@ -351,7 +359,10 @@ describe('EmailSenderService', () => {
     });
 
     it('marks all as failed on batch error', async () => {
-      batchSend.mockResolvedValue({ data: null, error: { message: 'batch down' } });
+      batchSend.mockResolvedValue({
+        data: null,
+        error: { message: 'batch down' },
+      });
       const result = await svc.sendBulkEmail(
         [{ email: 'a@x.com' }, { email: 'b@x.com' }],
         'S',
@@ -420,9 +431,7 @@ describe('EmailSenderService', () => {
     });
 
     it('swallows DB errors so a logging failure cannot crash a send', async () => {
-      prisma.broadcast_logs.create.mockRejectedValue(
-        new Error('table locked'),
-      );
+      prisma.broadcast_logs.create.mockRejectedValue(new Error('table locked'));
       await expect(svc.logEmail('t', 's', 1, 1, 0)).resolves.toBeUndefined();
     });
   });

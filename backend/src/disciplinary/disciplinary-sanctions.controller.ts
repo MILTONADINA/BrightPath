@@ -43,10 +43,7 @@ export class DisciplinarySanctionsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create a sanction' })
   @ApiResponse({ status: 201, description: 'Sanction created' })
-  createSanction(
-    @Body() data: CreateSanctionDto,
-    @Req() req: Request,
-  ) {
+  createSanction(@Body() data: CreateSanctionDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     const imposedBy = req.user?.sub ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');

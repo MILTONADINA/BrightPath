@@ -108,7 +108,9 @@ describe('SubscriptionStatusService', () => {
 
     it('swallows redis del errors', async () => {
       redis.del.mockRejectedValue(new Error('redis down'));
-      await expect(service.invalidateTenantCache('t1')).resolves.toBeUndefined();
+      await expect(
+        service.invalidateTenantCache('t1'),
+      ).resolves.toBeUndefined();
     });
   });
 
@@ -126,7 +128,9 @@ describe('SubscriptionStatusService', () => {
 
     it('swallows redis delPattern errors', async () => {
       redis.delPattern.mockRejectedValue(new Error('redis down'));
-      await expect(service.invalidateSubscriptionCaches()).resolves.toBeUndefined();
+      await expect(
+        service.invalidateSubscriptionCaches(),
+      ).resolves.toBeUndefined();
     });
   });
 });

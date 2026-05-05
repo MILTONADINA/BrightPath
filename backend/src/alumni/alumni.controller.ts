@@ -12,13 +12,24 @@ import {
   ParseUUIDPipe,
   BadRequestException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { AlumniService } from './alumni.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { CreateAlumniDto, UpdateAlumniDto, ConvertToAlumniDto, CreateContributionDto } from './dto/alumni.dto';
+import {
+  CreateAlumniDto,
+  UpdateAlumniDto,
+  ConvertToAlumniDto,
+  CreateContributionDto,
+} from './dto/alumni.dto';
 
 @ApiTags('Alumni')
 @ApiBearerAuth('supabase-jwt')
@@ -97,7 +108,11 @@ export class AlumniController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.alumniService.convertToAlumni(studentId, tenantId, data.graduationYear);
+    return this.alumniService.convertToAlumni(
+      studentId,
+      tenantId,
+      data.graduationYear,
+    );
   }
 
   @Post(':alumniId/contributions')

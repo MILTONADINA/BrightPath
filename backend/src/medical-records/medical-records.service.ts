@@ -1,7 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
 import { CreateMedicalRecordDto } from './dto/create-medical-record.dto';
@@ -39,7 +36,12 @@ export class MedicalRecordsService {
       where: { tenant_id: tenantId },
       include: {
         students: {
-          select: { id: true, admission_number: true, first_name: true, last_name: true },
+          select: {
+            id: true,
+            admission_number: true,
+            first_name: true,
+            last_name: true,
+          },
         },
       },
       orderBy: { created_at: 'desc' },
@@ -55,34 +57,56 @@ export class MedicalRecordsService {
     });
 
     if (!record) {
-      throw new NotFoundException(`Medical record for student ${studentId} not found`);
+      throw new NotFoundException(
+        `Medical record for student ${studentId} not found`,
+      );
     }
 
     return this.encryptionService.decryptRecord(record);
   }
 
-  async update(studentId: string, tenantId: string, updateDto: UpdateMedicalRecordDto) {
+  async update(
+    studentId: string,
+    tenantId: string,
+    updateDto: UpdateMedicalRecordDto,
+  ) {
     await this.findByStudent(studentId, tenantId);
 
-    const updateData: Prisma.student_medical_recordsUpdateInput = { updated_at: new Date() };
+    const updateData: Prisma.student_medical_recordsUpdateInput = {
+      updated_at: new Date(),
+    };
 
-    if (updateDto.blood_group !== undefined) updateData.blood_group = updateDto.blood_group;
-    if (updateDto.genotype !== undefined) updateData.genotype = updateDto.genotype;
-    if (updateDto.known_allergies !== undefined) updateData.known_allergies = updateDto.known_allergies;
-    if (updateDto.current_medications !== undefined) updateData.current_medications = updateDto.current_medications;
-    if (updateDto.medical_conditions !== undefined) updateData.medical_conditions = updateDto.medical_conditions;
-    if (updateDto.disabilities !== undefined) updateData.disabilities = updateDto.disabilities;
+    if (updateDto.blood_group !== undefined)
+      updateData.blood_group = updateDto.blood_group;
+    if (updateDto.genotype !== undefined)
+      updateData.genotype = updateDto.genotype;
+    if (updateDto.known_allergies !== undefined)
+      updateData.known_allergies = updateDto.known_allergies;
+    if (updateDto.current_medications !== undefined)
+      updateData.current_medications = updateDto.current_medications;
+    if (updateDto.medical_conditions !== undefined)
+      updateData.medical_conditions = updateDto.medical_conditions;
+    if (updateDto.disabilities !== undefined)
+      updateData.disabilities = updateDto.disabilities;
     if (updateDto.immunization_status !== undefined) {
       updateData.immunization_status = JSON.parse(
         JSON.stringify(updateDto.immunization_status),
       ) as Prisma.InputJsonValue;
     }
-    if (updateDto.insurance_provider !== undefined) updateData.insurance_provider = updateDto.insurance_provider;
-    if (updateDto.insurance_policy_number !== undefined) updateData.insurance_policy_number = updateDto.insurance_policy_number;
-    if (updateDto.emergency_medical_contact !== undefined) updateData.emergency_medical_contact = updateDto.emergency_medical_contact;
-    if (updateDto.special_dietary_requirements !== undefined) updateData.special_dietary_requirements = updateDto.special_dietary_requirements;
+    if (updateDto.insurance_provider !== undefined)
+      updateData.insurance_provider = updateDto.insurance_provider;
+    if (updateDto.insurance_policy_number !== undefined)
+      updateData.insurance_policy_number = updateDto.insurance_policy_number;
+    if (updateDto.emergency_medical_contact !== undefined)
+      updateData.emergency_medical_contact =
+        updateDto.emergency_medical_contact;
+    if (updateDto.special_dietary_requirements !== undefined)
+      updateData.special_dietary_requirements =
+        updateDto.special_dietary_requirements;
 
-    const encryptedData = this.encryptionService.encryptRecord(updateData as Record<string, any>);
+    const encryptedData = this.encryptionService.encryptRecord(
+      updateData as Record<string, any>,
+    );
 
     return this.prisma.student_medical_records.update({
       where: { student_id: studentId },

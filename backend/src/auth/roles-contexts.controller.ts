@@ -16,7 +16,10 @@ import { RolesGuard } from './roles.guard';
 import { Roles, UserRole } from './roles.decorator';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateRoleContextDto, UpdateRoleContextDto } from './dto/role-context.dto';
+import {
+  CreateRoleContextDto,
+  UpdateRoleContextDto,
+} from './dto/role-context.dto';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };

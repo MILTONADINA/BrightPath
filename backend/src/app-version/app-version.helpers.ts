@@ -22,10 +22,8 @@ export function getVersionConfig(
 } {
   const prefix = `APP_VERSION_${platform.toUpperCase()}`;
 
-  const currentVersion =
-    config.get<string>(`${prefix}_CURRENT`) ?? '1.0.0';
-  const minimumVersion =
-    config.get<string>(`${prefix}_MINIMUM`) ?? '1.0.0';
+  const currentVersion = config.get<string>(`${prefix}_CURRENT`) ?? '1.0.0';
+  const minimumVersion = config.get<string>(`${prefix}_MINIMUM`) ?? '1.0.0';
 
   const storeUrlKey = `APP_STORE_URL_${platform.toUpperCase()}`;
   const updateUrl =

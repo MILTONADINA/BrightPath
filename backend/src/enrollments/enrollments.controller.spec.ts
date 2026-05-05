@@ -9,14 +9,20 @@ import { RolesGuard } from '../auth/roles.guard';
 
 describe('EnrollmentsController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
-  let controller: EnrollmentsController & EnrollmentsClassQueriesController & EnrollmentsBulkController & EnrollmentsMutationsController;
+  let controller: EnrollmentsController &
+    EnrollmentsClassQueriesController &
+    EnrollmentsBulkController &
+    EnrollmentsMutationsController;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [EnrollmentsController, EnrollmentsClassQueriesController, EnrollmentsBulkController, EnrollmentsMutationsController],
-      providers: [
-        { provide: EnrollmentsService, useValue: {} },
+      controllers: [
+        EnrollmentsController,
+        EnrollmentsClassQueriesController,
+        EnrollmentsBulkController,
+        EnrollmentsMutationsController,
       ],
+      providers: [{ provide: EnrollmentsService, useValue: {} }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -25,13 +31,27 @@ describe('EnrollmentsController', () => {
       .compile();
 
     _baseCtrl = module.get<EnrollmentsController>(EnrollmentsController);
-    const _classCtrl = module.get<EnrollmentsClassQueriesController>(EnrollmentsClassQueriesController);
-    _bulkCtrl = module.get<EnrollmentsBulkController>(EnrollmentsBulkController);
-    _mutationsCtrl = module.get<EnrollmentsMutationsController>(EnrollmentsMutationsController);
-    controller = Object.assign(Object.create(null), _baseCtrl, _classCtrl, _bulkCtrl, _mutationsCtrl) as any;
+    const _classCtrl = module.get<EnrollmentsClassQueriesController>(
+      EnrollmentsClassQueriesController,
+    );
+    _bulkCtrl = module.get<EnrollmentsBulkController>(
+      EnrollmentsBulkController,
+    );
+    _mutationsCtrl = module.get<EnrollmentsMutationsController>(
+      EnrollmentsMutationsController,
+    );
+    controller = Object.assign(
+      Object.create(null),
+      _baseCtrl,
+      _classCtrl,
+      _bulkCtrl,
+      _mutationsCtrl,
+    ) as any;
     // Bind methods from each sub-controller to their own instance for correct `this`
     for (const ctrl of [_baseCtrl, _classCtrl, _bulkCtrl, _mutationsCtrl]) {
-      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+      for (const key of Object.getOwnPropertyNames(
+        Object.getPrototypeOf(ctrl),
+      )) {
         if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
           (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
         }
@@ -62,7 +82,13 @@ describe('EnrollmentsController', () => {
     it('should pass filters and pagination to service', async () => {
       getSvc().findAll = jest.fn().mockResolvedValue({ data: [], meta: {} });
 
-      await controller.findAll(mockReq(), { page: 2, limit: 10 } as any, 'cs-1', 'ay-1', 'enrolled');
+      await controller.findAll(
+        mockReq(),
+        { page: 2, limit: 10 } as any,
+        'cs-1',
+        'ay-1',
+        'enrolled',
+      );
 
       expect(getSvc().findAll).toHaveBeenCalledWith('tenant-1', {
         classSectionId: 'cs-1',
@@ -78,7 +104,10 @@ describe('EnrollmentsController', () => {
 
       await controller.findAll(mockReq(), {} as any);
 
-      expect(getSvc().findAll).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ page: 1, limit: 25 }));
+      expect(getSvc().findAll).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({ page: 1, limit: 25 }),
+      );
     });
   });
 
@@ -105,7 +134,13 @@ describe('EnrollmentsController', () => {
 
       await controller.checkExisting(mockReq(), 's1', 'cs1', 'ay1', 'enrolled');
 
-      expect(getSvc().checkExisting).toHaveBeenCalledWith('tenant-1', 's1', 'cs1', 'ay1', 'enrolled');
+      expect(getSvc().checkExisting).toHaveBeenCalledWith(
+        'tenant-1',
+        's1',
+        'cs1',
+        'ay1',
+        'enrolled',
+      );
     });
   });
 
@@ -129,7 +164,10 @@ describe('EnrollmentsController', () => {
 
       await controller.findByStudentDetailed(mockReq(), 's1');
 
-      expect(getSvc().findByStudentDetailed).toHaveBeenCalledWith('tenant-1', 's1');
+      expect(getSvc().findByStudentDetailed).toHaveBeenCalledWith(
+        'tenant-1',
+        's1',
+      );
     });
   });
 
@@ -142,7 +180,11 @@ describe('EnrollmentsController', () => {
 
       await controller.findByClass(mockReq(), 'cs1');
 
-      expect(getSvc().findByClass).toHaveBeenCalledWith('tenant-1', 'cs1', 'enrolled');
+      expect(getSvc().findByClass).toHaveBeenCalledWith(
+        'tenant-1',
+        'cs1',
+        'enrolled',
+      );
     });
 
     it('should use provided status', async () => {
@@ -150,7 +192,11 @@ describe('EnrollmentsController', () => {
 
       await controller.findByClass(mockReq(), 'cs1', 'withdrawn');
 
-      expect(getSvc().findByClass).toHaveBeenCalledWith('tenant-1', 'cs1', 'withdrawn');
+      expect(getSvc().findByClass).toHaveBeenCalledWith(
+        'tenant-1',
+        'cs1',
+        'withdrawn',
+      );
     });
   });
 
@@ -160,7 +206,11 @@ describe('EnrollmentsController', () => {
 
       await controller.findByClassDetailed(mockReq(), 'cs1');
 
-      expect(getSvc().findByClassDetailed).toHaveBeenCalledWith('tenant-1', 'cs1', 'enrolled');
+      expect(getSvc().findByClassDetailed).toHaveBeenCalledWith(
+        'tenant-1',
+        'cs1',
+        'enrolled',
+      );
     });
   });
 
@@ -209,7 +259,10 @@ describe('EnrollmentsController', () => {
     it('should create enrollment with tenant_id', async () => {
       getSvc().create = jest.fn().mockResolvedValue({ id: 'e1' });
 
-      await controller.create({ student_id: 's1', class_section_id: 'cs1' } as any, mockReq());
+      await controller.create(
+        { student_id: 's1', class_section_id: 'cs1' } as any,
+        mockReq(),
+      );
 
       expect(getSvc().create).toHaveBeenCalledWith(
         expect.objectContaining({ tenant_id: 'tenant-1', student_id: 's1' }),
@@ -249,7 +302,13 @@ describe('EnrollmentsController', () => {
       };
       await controller.bulkEnrollStudents(dto as any, mockReq());
 
-      expect(getSvc().bulkEnrollStudents).toHaveBeenCalledWith(['s1', 's2'], 'cs1', 'gl1', 'ay1', 'tenant-1');
+      expect(getSvc().bulkEnrollStudents).toHaveBeenCalledWith(
+        ['s1', 's2'],
+        'cs1',
+        'gl1',
+        'ay1',
+        'tenant-1',
+      );
     });
   });
 
@@ -268,7 +327,13 @@ describe('EnrollmentsController', () => {
       };
       await controller.promote(mockReq(), dto as any);
 
-      expect(getSvc().promote).toHaveBeenCalledWith('tenant-1', 'from', 'to', 'gl', 'ay');
+      expect(getSvc().promote).toHaveBeenCalledWith(
+        'tenant-1',
+        'from',
+        'to',
+        'gl',
+        'ay',
+      );
     });
   });
 
@@ -284,7 +349,13 @@ describe('EnrollmentsController', () => {
       };
       await controller.batchPromote(mockReq(), dto as any);
 
-      expect(getSvc().batchPromote).toHaveBeenCalledWith('tenant-1', ['e1', 'e2'], 'to', 'gl', 'ay');
+      expect(getSvc().batchPromote).toHaveBeenCalledWith(
+        'tenant-1',
+        ['e1', 'e2'],
+        'to',
+        'gl',
+        'ay',
+      );
     });
   });
 
@@ -298,7 +369,11 @@ describe('EnrollmentsController', () => {
       const dto = { enrollmentIds: ['e1', 'e2'], reason: 'Left school' };
       await controller.batchWithdraw(mockReq(), dto as any);
 
-      expect(getSvc().batchWithdraw).toHaveBeenCalledWith('tenant-1', ['e1', 'e2'], 'Left school');
+      expect(getSvc().batchWithdraw).toHaveBeenCalledWith(
+        'tenant-1',
+        ['e1', 'e2'],
+        'Left school',
+      );
     });
   });
 
@@ -311,7 +386,9 @@ describe('EnrollmentsController', () => {
 
       await controller.update(mockReq(), 'e1', { status: 'active' } as any);
 
-      expect(getSvc().update).toHaveBeenCalledWith('tenant-1', 'e1', { status: 'active' });
+      expect(getSvc().update).toHaveBeenCalledWith('tenant-1', 'e1', {
+        status: 'active',
+      });
     });
   });
 
@@ -337,7 +414,12 @@ describe('EnrollmentsController', () => {
         newGradeLevelId: 'gl2',
       } as any);
 
-      expect(getSvc().transfer).toHaveBeenCalledWith('tenant-1', 'e1', 'cs2', 'gl2');
+      expect(getSvc().transfer).toHaveBeenCalledWith(
+        'tenant-1',
+        'e1',
+        'cs2',
+        'gl2',
+      );
     });
   });
 
@@ -368,13 +450,28 @@ describe('EnrollmentsController', () => {
     it('findAll with missing tenant_id and default pagination', async () => {
       getSvc().findAll = jest.fn().mockResolvedValue({ data: [] });
       await controller.findAll(reqNoTenant(), {} as any);
-      expect(getSvc().findAll).toHaveBeenCalledWith('', expect.objectContaining({ page: 1, limit: 25 }));
+      expect(getSvc().findAll).toHaveBeenCalledWith(
+        '',
+        expect.objectContaining({ page: 1, limit: 25 }),
+      );
     });
 
     it('findAll with explicit pagination values', async () => {
       getSvc().findAll = jest.fn().mockResolvedValue({ data: [] });
-      await controller.findAll(reqNoTenant(), { page: 3, limit: 50 } as any, 'cs1', 'ay1', 'active');
-      expect(getSvc().findAll).toHaveBeenCalledWith('', { classSectionId: 'cs1', academicYearId: 'ay1', status: 'active', page: 3, limit: 50 });
+      await controller.findAll(
+        reqNoTenant(),
+        { page: 3, limit: 50 } as any,
+        'cs1',
+        'ay1',
+        'active',
+      );
+      expect(getSvc().findAll).toHaveBeenCalledWith('', {
+        classSectionId: 'cs1',
+        academicYearId: 'ay1',
+        status: 'active',
+        page: 3,
+        limit: 50,
+      });
     });
 
     it('getStats with missing tenant_id and no academicYearId', async () => {
@@ -392,13 +489,31 @@ describe('EnrollmentsController', () => {
     it('checkExisting with missing tenant_id', async () => {
       getSvc().checkExisting = jest.fn().mockResolvedValue(null);
       await controller.checkExisting(reqNoTenant(), 's1', 'cs1', 'ay1');
-      expect(getSvc().checkExisting).toHaveBeenCalledWith('', 's1', 'cs1', 'ay1', undefined);
+      expect(getSvc().checkExisting).toHaveBeenCalledWith(
+        '',
+        's1',
+        'cs1',
+        'ay1',
+        undefined,
+      );
     });
 
     it('checkExisting with optional status', async () => {
       getSvc().checkExisting = jest.fn().mockResolvedValue(null);
-      await controller.checkExisting(reqNoTenant(), 's1', 'cs1', 'ay1', 'enrolled');
-      expect(getSvc().checkExisting).toHaveBeenCalledWith('', 's1', 'cs1', 'ay1', 'enrolled');
+      await controller.checkExisting(
+        reqNoTenant(),
+        's1',
+        'cs1',
+        'ay1',
+        'enrolled',
+      );
+      expect(getSvc().checkExisting).toHaveBeenCalledWith(
+        '',
+        's1',
+        'cs1',
+        'ay1',
+        'enrolled',
+      );
     });
 
     it('findByStudent with missing tenant_id', async () => {
@@ -428,13 +543,21 @@ describe('EnrollmentsController', () => {
     it('findByClassDetailed with missing tenant_id and no status', async () => {
       getSvc().findByClassDetailed = jest.fn().mockResolvedValue([]);
       await controller.findByClassDetailed(reqNoTenant(), 'cs1');
-      expect(getSvc().findByClassDetailed).toHaveBeenCalledWith('', 'cs1', 'enrolled');
+      expect(getSvc().findByClassDetailed).toHaveBeenCalledWith(
+        '',
+        'cs1',
+        'enrolled',
+      );
     });
 
     it('findByClassDetailed with explicit status', async () => {
       getSvc().findByClassDetailed = jest.fn().mockResolvedValue([]);
       await controller.findByClassDetailed(reqNoTenant(), 'cs1', 'active');
-      expect(getSvc().findByClassDetailed).toHaveBeenCalledWith('', 'cs1', 'active');
+      expect(getSvc().findByClassDetailed).toHaveBeenCalledWith(
+        '',
+        'cs1',
+        'active',
+      );
     });
 
     it('getClassStats with missing tenant_id', async () => {
@@ -459,43 +582,91 @@ describe('EnrollmentsController', () => {
     it('create with missing tenant_id', async () => {
       getSvc().create = jest.fn().mockResolvedValue({});
       await controller.create({ student_id: 's1' } as any, reqNoTenant());
-      expect(getSvc().create).toHaveBeenCalledWith(expect.objectContaining({ tenant_id: '' }));
+      expect(getSvc().create).toHaveBeenCalledWith(
+        expect.objectContaining({ tenant_id: '' }),
+      );
     });
 
     it('bulkEnroll with missing tenant_id', async () => {
       getSvc().bulkEnroll = jest.fn().mockResolvedValue([]);
-      await controller.bulkEnroll({ enrollments: [{ student_id: 's1' }] } as any, reqNoTenant());
-      expect(getSvc().bulkEnroll).toHaveBeenCalledWith([expect.objectContaining({ tenant_id: '' })]);
+      await controller.bulkEnroll(
+        { enrollments: [{ student_id: 's1' }] } as any,
+        reqNoTenant(),
+      );
+      expect(getSvc().bulkEnroll).toHaveBeenCalledWith([
+        expect.objectContaining({ tenant_id: '' }),
+      ]);
     });
 
     it('bulkEnrollStudents with missing tenant_id', async () => {
       getSvc().bulkEnrollStudents = jest.fn().mockResolvedValue([]);
-      await controller.bulkEnrollStudents({ studentIds: ['s1'], classSectionId: 'cs1', gradeLevelId: 'gl1', academicYearId: 'ay1' } as any, reqNoTenant());
-      expect(getSvc().bulkEnrollStudents).toHaveBeenCalledWith(['s1'], 'cs1', 'gl1', 'ay1', '');
+      await controller.bulkEnrollStudents(
+        {
+          studentIds: ['s1'],
+          classSectionId: 'cs1',
+          gradeLevelId: 'gl1',
+          academicYearId: 'ay1',
+        } as any,
+        reqNoTenant(),
+      );
+      expect(getSvc().bulkEnrollStudents).toHaveBeenCalledWith(
+        ['s1'],
+        'cs1',
+        'gl1',
+        'ay1',
+        '',
+      );
     });
 
     it('promote with missing tenant_id', async () => {
       getSvc().promote = jest.fn().mockResolvedValue([]);
-      await controller.promote(reqNoTenant(), { fromClassSectionId: 'cs1', toClassSectionId: 'cs2', toGradeLevelId: 'gl2', academicYearId: 'ay1' } as any);
-      expect(getSvc().promote).toHaveBeenCalledWith('', 'cs1', 'cs2', 'gl2', 'ay1');
+      await controller.promote(reqNoTenant(), {
+        fromClassSectionId: 'cs1',
+        toClassSectionId: 'cs2',
+        toGradeLevelId: 'gl2',
+        academicYearId: 'ay1',
+      } as any);
+      expect(getSvc().promote).toHaveBeenCalledWith(
+        '',
+        'cs1',
+        'cs2',
+        'gl2',
+        'ay1',
+      );
     });
 
     it('batchPromote with missing tenant_id', async () => {
       getSvc().batchPromote = jest.fn().mockResolvedValue([]);
-      await controller.batchPromote(reqNoTenant(), { enrollmentIds: ['e1'], toClassSectionId: 'cs2', toGradeLevelId: 'gl2', academicYearId: 'ay1' } as any);
-      expect(getSvc().batchPromote).toHaveBeenCalledWith('', ['e1'], 'cs2', 'gl2', 'ay1');
+      await controller.batchPromote(reqNoTenant(), {
+        enrollmentIds: ['e1'],
+        toClassSectionId: 'cs2',
+        toGradeLevelId: 'gl2',
+        academicYearId: 'ay1',
+      } as any);
+      expect(getSvc().batchPromote).toHaveBeenCalledWith(
+        '',
+        ['e1'],
+        'cs2',
+        'gl2',
+        'ay1',
+      );
     });
 
     it('batchWithdraw with missing tenant_id', async () => {
       getSvc().batchWithdraw = jest.fn().mockResolvedValue([]);
-      await controller.batchWithdraw(reqNoTenant(), { enrollmentIds: ['e1'], reason: 'left' } as any);
+      await controller.batchWithdraw(reqNoTenant(), {
+        enrollmentIds: ['e1'],
+        reason: 'left',
+      } as any);
       expect(getSvc().batchWithdraw).toHaveBeenCalledWith('', ['e1'], 'left');
     });
 
     it('update with missing tenant_id', async () => {
       getSvc().update = jest.fn().mockResolvedValue({});
       await controller.update(reqNoTenant(), 'e1', { status: 'active' } as any);
-      expect(getSvc().update).toHaveBeenCalledWith('', 'e1', { status: 'active' });
+      expect(getSvc().update).toHaveBeenCalledWith('', 'e1', {
+        status: 'active',
+      });
     });
 
     it('withdraw with missing tenant_id', async () => {
@@ -506,7 +677,10 @@ describe('EnrollmentsController', () => {
 
     it('transfer with missing tenant_id', async () => {
       getSvc().transfer = jest.fn().mockResolvedValue({});
-      await controller.transfer(reqNoTenant(), 'e1', { newClassSectionId: 'cs2', newGradeLevelId: 'gl2' } as any);
+      await controller.transfer(reqNoTenant(), 'e1', {
+        newClassSectionId: 'cs2',
+        newGradeLevelId: 'gl2',
+      } as any);
       expect(getSvc().transfer).toHaveBeenCalledWith('', 'e1', 'cs2', 'gl2');
     });
 
@@ -532,7 +706,10 @@ describe('EnrollmentsController', () => {
     it('findAll with undefined req.user', async () => {
       getSvc().findAll = jest.fn().mockResolvedValue({ data: [] });
       await controller.findAll(reqNoUser(), {} as any);
-      expect(getSvc().findAll).toHaveBeenCalledWith('', expect.objectContaining({ page: 1, limit: 25 }));
+      expect(getSvc().findAll).toHaveBeenCalledWith(
+        '',
+        expect.objectContaining({ page: 1, limit: 25 }),
+      );
     });
 
     it('getStats with undefined req.user', async () => {
@@ -544,7 +721,13 @@ describe('EnrollmentsController', () => {
     it('checkExisting with undefined req.user', async () => {
       getSvc().checkExisting = jest.fn().mockResolvedValue(null);
       await controller.checkExisting(reqNoUser(), 's1', 'cs1', 'ay1');
-      expect(getSvc().checkExisting).toHaveBeenCalledWith('', 's1', 'cs1', 'ay1', undefined);
+      expect(getSvc().checkExisting).toHaveBeenCalledWith(
+        '',
+        's1',
+        'cs1',
+        'ay1',
+        undefined,
+      );
     });
 
     it('findByStudent with undefined req.user', async () => {
@@ -568,7 +751,11 @@ describe('EnrollmentsController', () => {
     it('findByClassDetailed with undefined req.user defaults status to enrolled', async () => {
       getSvc().findByClassDetailed = jest.fn().mockResolvedValue([]);
       await controller.findByClassDetailed(reqNoUser(), 'cs1');
-      expect(getSvc().findByClassDetailed).toHaveBeenCalledWith('', 'cs1', 'enrolled');
+      expect(getSvc().findByClassDetailed).toHaveBeenCalledWith(
+        '',
+        'cs1',
+        'enrolled',
+      );
     });
 
     it('getClassStats with undefined req.user', async () => {
@@ -592,43 +779,91 @@ describe('EnrollmentsController', () => {
     it('create with undefined req.user', async () => {
       getSvc().create = jest.fn().mockResolvedValue({});
       await controller.create({ student_id: 's1' } as any, reqNoUser());
-      expect(getSvc().create).toHaveBeenCalledWith(expect.objectContaining({ tenant_id: '' }));
+      expect(getSvc().create).toHaveBeenCalledWith(
+        expect.objectContaining({ tenant_id: '' }),
+      );
     });
 
     it('bulkEnroll with undefined req.user', async () => {
       getSvc().bulkEnroll = jest.fn().mockResolvedValue([]);
-      await controller.bulkEnroll({ enrollments: [{ student_id: 's1' }] } as any, reqNoUser());
-      expect(getSvc().bulkEnroll).toHaveBeenCalledWith([expect.objectContaining({ tenant_id: '' })]);
+      await controller.bulkEnroll(
+        { enrollments: [{ student_id: 's1' }] } as any,
+        reqNoUser(),
+      );
+      expect(getSvc().bulkEnroll).toHaveBeenCalledWith([
+        expect.objectContaining({ tenant_id: '' }),
+      ]);
     });
 
     it('bulkEnrollStudents with undefined req.user', async () => {
       getSvc().bulkEnrollStudents = jest.fn().mockResolvedValue([]);
-      await controller.bulkEnrollStudents({ studentIds: ['s1'], classSectionId: 'cs1', gradeLevelId: 'gl1', academicYearId: 'ay1' } as any, reqNoUser());
-      expect(getSvc().bulkEnrollStudents).toHaveBeenCalledWith(['s1'], 'cs1', 'gl1', 'ay1', '');
+      await controller.bulkEnrollStudents(
+        {
+          studentIds: ['s1'],
+          classSectionId: 'cs1',
+          gradeLevelId: 'gl1',
+          academicYearId: 'ay1',
+        } as any,
+        reqNoUser(),
+      );
+      expect(getSvc().bulkEnrollStudents).toHaveBeenCalledWith(
+        ['s1'],
+        'cs1',
+        'gl1',
+        'ay1',
+        '',
+      );
     });
 
     it('promote with undefined req.user', async () => {
       getSvc().promote = jest.fn().mockResolvedValue([]);
-      await controller.promote(reqNoUser(), { fromClassSectionId: 'cs1', toClassSectionId: 'cs2', toGradeLevelId: 'gl2', academicYearId: 'ay1' } as any);
-      expect(getSvc().promote).toHaveBeenCalledWith('', 'cs1', 'cs2', 'gl2', 'ay1');
+      await controller.promote(reqNoUser(), {
+        fromClassSectionId: 'cs1',
+        toClassSectionId: 'cs2',
+        toGradeLevelId: 'gl2',
+        academicYearId: 'ay1',
+      } as any);
+      expect(getSvc().promote).toHaveBeenCalledWith(
+        '',
+        'cs1',
+        'cs2',
+        'gl2',
+        'ay1',
+      );
     });
 
     it('batchPromote with undefined req.user', async () => {
       getSvc().batchPromote = jest.fn().mockResolvedValue([]);
-      await controller.batchPromote(reqNoUser(), { enrollmentIds: ['e1'], toClassSectionId: 'cs2', toGradeLevelId: 'gl2', academicYearId: 'ay1' } as any);
-      expect(getSvc().batchPromote).toHaveBeenCalledWith('', ['e1'], 'cs2', 'gl2', 'ay1');
+      await controller.batchPromote(reqNoUser(), {
+        enrollmentIds: ['e1'],
+        toClassSectionId: 'cs2',
+        toGradeLevelId: 'gl2',
+        academicYearId: 'ay1',
+      } as any);
+      expect(getSvc().batchPromote).toHaveBeenCalledWith(
+        '',
+        ['e1'],
+        'cs2',
+        'gl2',
+        'ay1',
+      );
     });
 
     it('batchWithdraw with undefined req.user', async () => {
       getSvc().batchWithdraw = jest.fn().mockResolvedValue([]);
-      await controller.batchWithdraw(reqNoUser(), { enrollmentIds: ['e1'], reason: 'left' } as any);
+      await controller.batchWithdraw(reqNoUser(), {
+        enrollmentIds: ['e1'],
+        reason: 'left',
+      } as any);
       expect(getSvc().batchWithdraw).toHaveBeenCalledWith('', ['e1'], 'left');
     });
 
     it('update with undefined req.user', async () => {
       getSvc().update = jest.fn().mockResolvedValue({});
       await controller.update(reqNoUser(), 'e1', { status: 'active' } as any);
-      expect(getSvc().update).toHaveBeenCalledWith('', 'e1', { status: 'active' });
+      expect(getSvc().update).toHaveBeenCalledWith('', 'e1', {
+        status: 'active',
+      });
     });
 
     it('withdraw with undefined req.user', async () => {
@@ -639,7 +874,10 @@ describe('EnrollmentsController', () => {
 
     it('transfer with undefined req.user', async () => {
       getSvc().transfer = jest.fn().mockResolvedValue({});
-      await controller.transfer(reqNoUser(), 'e1', { newClassSectionId: 'cs2', newGradeLevelId: 'gl2' } as any);
+      await controller.transfer(reqNoUser(), 'e1', {
+        newClassSectionId: 'cs2',
+        newGradeLevelId: 'gl2',
+      } as any);
       expect(getSvc().transfer).toHaveBeenCalledWith('', 'e1', 'cs2', 'gl2');
     });
 
@@ -663,25 +901,41 @@ describe('EnrollmentsController', () => {
     it('findByClass with truthy status should pass the provided status', async () => {
       getSvc().findByClass = jest.fn().mockResolvedValue([]);
       await controller.findByClass(mockReq(), 'cs1', 'active');
-      expect(getSvc().findByClass).toHaveBeenCalledWith('tenant-1', 'cs1', 'active');
+      expect(getSvc().findByClass).toHaveBeenCalledWith(
+        'tenant-1',
+        'cs1',
+        'active',
+      );
     });
 
     it('findByClassDetailed with truthy status should pass the provided status', async () => {
       getSvc().findByClassDetailed = jest.fn().mockResolvedValue([]);
       await controller.findByClassDetailed(mockReq(), 'cs1', 'withdrawn');
-      expect(getSvc().findByClassDetailed).toHaveBeenCalledWith('tenant-1', 'cs1', 'withdrawn');
+      expect(getSvc().findByClassDetailed).toHaveBeenCalledWith(
+        'tenant-1',
+        'cs1',
+        'withdrawn',
+      );
     });
 
     it('findByClass with empty string status should default to enrolled', async () => {
       getSvc().findByClass = jest.fn().mockResolvedValue([]);
       await controller.findByClass(mockReq(), 'cs1', '');
-      expect(getSvc().findByClass).toHaveBeenCalledWith('tenant-1', 'cs1', 'enrolled');
+      expect(getSvc().findByClass).toHaveBeenCalledWith(
+        'tenant-1',
+        'cs1',
+        'enrolled',
+      );
     });
 
     it('findByClassDetailed with empty string status should default to enrolled', async () => {
       getSvc().findByClassDetailed = jest.fn().mockResolvedValue([]);
       await controller.findByClassDetailed(mockReq(), 'cs1', '');
-      expect(getSvc().findByClassDetailed).toHaveBeenCalledWith('tenant-1', 'cs1', 'enrolled');
+      expect(getSvc().findByClassDetailed).toHaveBeenCalledWith(
+        'tenant-1',
+        'cs1',
+        'enrolled',
+      );
     });
   });
 
@@ -692,286 +946,734 @@ describe('EnrollmentsController', () => {
     it('findAll with page=0 should use 0 (not default) since ?? only handles null/undefined', async () => {
       getSvc().findAll = jest.fn().mockResolvedValue({ data: [] });
       await controller.findAll(mockReq(), { page: 0, limit: 0 } as any);
-      expect(getSvc().findAll).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ page: 0, limit: 0 }));
+      expect(getSvc().findAll).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({ page: 0, limit: 0 }),
+      );
     });
 
     it('findAll with null pagination values should default', async () => {
       getSvc().findAll = jest.fn().mockResolvedValue({ data: [] });
       await controller.findAll(mockReq(), { page: null, limit: null } as any);
-      expect(getSvc().findAll).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ page: 1, limit: 25 }));
+      expect(getSvc().findAll).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({ page: 1, limit: 25 }),
+      );
     });
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('findAll — user absent', async () => {
-      try { await Promise.resolve(controller.findAll(({ } as any), {} as any, undefined as any, undefined as any, undefined as any)); } catch (_) {}
-    });
+  it('findAll — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.findAll(
+          {} as any,
+          {} as any,
+          undefined as any,
+          undefined as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findAll — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findAll(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any, undefined as any, undefined as any, undefined as any)); } catch (_) {}
-    });
+  it('findAll — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findAll(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+          undefined as any,
+          undefined as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getStats — user absent', async () => {
-      try { await Promise.resolve(controller.getStats(({ } as any), undefined as any)); } catch (_) {}
-    });
+  it('getStats — user absent', async () => {
+    try {
+      await Promise.resolve(controller.getStats({} as any, undefined as any));
+    } catch (_) {}
+  });
 
-    it('getStats — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getStats(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any)); } catch (_) {}
-    });
+  it('getStats — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getStats(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('checkExisting — user absent', async () => {
-      try { await Promise.resolve(controller.checkExisting(({ } as any), undefined as any, undefined as any, undefined as any, undefined as any)); } catch (_) {}
-    });
+  it('checkExisting — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.checkExisting(
+          {} as any,
+          undefined as any,
+          undefined as any,
+          undefined as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('checkExisting — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.checkExisting(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any, undefined as any, undefined as any, undefined as any)); } catch (_) {}
-    });
+  it('checkExisting — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.checkExisting(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined as any,
+          undefined as any,
+          undefined as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findByStudent — user absent', async () => {
-      try { await Promise.resolve(controller.findByStudent(({ } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('findByStudent — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.findByStudent(
+          {} as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findByStudent — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findByStudent(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('findByStudent — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findByStudent(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findByStudentDetailed — user absent', async () => {
-      try { await Promise.resolve(controller.findByStudentDetailed(({ } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('findByStudentDetailed — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.findByStudentDetailed(
+          {} as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findByStudentDetailed — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findByStudentDetailed(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('findByStudentDetailed — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findByStudentDetailed(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findByClass — user absent', async () => {
-      try { await Promise.resolve(controller.findByClass(({ } as any), '00000000-0000-0000-0000-000000000001', undefined as any)); } catch (_) {}
-    });
+  it('findByClass — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.findByClass(
+          {} as any,
+          '00000000-0000-0000-0000-000000000001',
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findByClass — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findByClass(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001', undefined as any)); } catch (_) {}
-    });
+  it('findByClass — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findByClass(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findByClassDetailed — user absent', async () => {
-      try { await Promise.resolve(controller.findByClassDetailed(({ } as any), '00000000-0000-0000-0000-000000000001', undefined as any)); } catch (_) {}
-    });
+  it('findByClassDetailed — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.findByClassDetailed(
+          {} as any,
+          '00000000-0000-0000-0000-000000000001',
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findByClassDetailed — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findByClassDetailed(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001', undefined as any)); } catch (_) {}
-    });
+  it('findByClassDetailed — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findByClassDetailed(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getClassStats — user absent', async () => {
-      try { await Promise.resolve(controller.getClassStats(({ } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('getClassStats — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.getClassStats(
+          {} as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getClassStats — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getClassStats(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('getClassStats — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getClassStats(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getActiveCount — user absent', async () => {
-      try { await Promise.resolve(controller.getActiveCount(({ } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('getActiveCount — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.getActiveCount(
+          {} as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getActiveCount — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getActiveCount(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('getActiveCount — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getActiveCount(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findOne — user absent', async () => {
-      try { await Promise.resolve(controller.findOne(({ } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('findOne — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.findOne({} as any, '00000000-0000-0000-0000-000000000001'),
+      );
+    } catch (_) {}
+  });
 
-    it('findOne — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findOne(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('findOne — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findOne(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('create — user absent', async () => {
-      try { await Promise.resolve(controller.create({} as any, ({ } as any))); } catch (_) {}
-    });
+  it('create — user absent', async () => {
+    try {
+      await Promise.resolve(controller.create({} as any, {} as any));
+    } catch (_) {}
+  });
 
-    it('create — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.create({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('create — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.create(
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('bulkEnroll — user absent', async () => {
-      try { await Promise.resolve(controller.bulkEnroll({} as any, ({ } as any))); } catch (_) {}
-    });
+  it('bulkEnroll — user absent', async () => {
+    try {
+      await Promise.resolve(controller.bulkEnroll({} as any, {} as any));
+    } catch (_) {}
+  });
 
-    it('bulkEnroll — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.bulkEnroll({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('bulkEnroll — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.bulkEnroll(
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('bulkEnrollStudents — user absent', async () => {
-      try { await Promise.resolve(controller.bulkEnrollStudents({} as any, ({ } as any))); } catch (_) {}
-    });
+  it('bulkEnrollStudents — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.bulkEnrollStudents({} as any, {} as any),
+      );
+    } catch (_) {}
+  });
 
-    it('bulkEnrollStudents — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.bulkEnrollStudents({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('bulkEnrollStudents — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.bulkEnrollStudents(
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('promote — user absent', async () => {
-      try { await Promise.resolve(controller.promote(({ } as any), {} as any)); } catch (_) {}
-    });
+  it('promote — user absent', async () => {
+    try {
+      await Promise.resolve(controller.promote({} as any, {} as any));
+    } catch (_) {}
+  });
 
-    it('promote — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.promote(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('promote — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.promote(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('batchPromote — user absent', async () => {
-      try { await Promise.resolve(controller.batchPromote(({ } as any), {} as any)); } catch (_) {}
-    });
+  it('batchPromote — user absent', async () => {
+    try {
+      await Promise.resolve(controller.batchPromote({} as any, {} as any));
+    } catch (_) {}
+  });
 
-    it('batchPromote — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.batchPromote(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('batchPromote — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.batchPromote(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('batchWithdraw — user absent', async () => {
-      try { await Promise.resolve(controller.batchWithdraw(({ } as any), {} as any)); } catch (_) {}
-    });
+  it('batchWithdraw — user absent', async () => {
+    try {
+      await Promise.resolve(controller.batchWithdraw({} as any, {} as any));
+    } catch (_) {}
+  });
 
-    it('batchWithdraw — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.batchWithdraw(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('batchWithdraw — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.batchWithdraw(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('update — user absent', async () => {
-      try { await Promise.resolve(controller.update(({ } as any), '00000000-0000-0000-0000-000000000001', {} as any)); } catch (_) {}
-    });
+  it('update — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.update(
+          {} as any,
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('update — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.update(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001', {} as any)); } catch (_) {}
-    });
+  it('update — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.update(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('withdraw — user absent', async () => {
-      try { await Promise.resolve(controller.withdraw(({ } as any), '00000000-0000-0000-0000-000000000001', {} as any)); } catch (_) {}
-    });
+  it('withdraw — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.withdraw(
+          {} as any,
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('withdraw — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.withdraw(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001', {} as any)); } catch (_) {}
-    });
+  it('withdraw — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.withdraw(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('transfer — user absent', async () => {
-      try { await Promise.resolve(controller.transfer(({ } as any), '00000000-0000-0000-0000-000000000001', {} as any)); } catch (_) {}
-    });
+  it('transfer — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.transfer(
+          {} as any,
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('transfer — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.transfer(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001', {} as any)); } catch (_) {}
-    });
+  it('transfer — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.transfer(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('complete — user absent', async () => {
-      try { await Promise.resolve(controller.complete(({ } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('complete — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.complete({} as any, '00000000-0000-0000-0000-000000000001'),
+      );
+    } catch (_) {}
+  });
 
-    it('complete — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.complete(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('complete — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.complete(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('delete — user absent', async () => {
-      try { await Promise.resolve(controller.delete(({ } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('delete — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.delete({} as any, '00000000-0000-0000-0000-000000000001'),
+      );
+    } catch (_) {}
+  });
 
-    it('delete — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.delete(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('delete — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.delete(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
   // ========== BRANCH COVERAGE — empty-user object ==========
 
-    it('findAll — empty user object', async () => {
-      try { await Promise.resolve(controller.findAll(({ user: {} } as any), {} as any, undefined as any, undefined as any, undefined as any)); } catch (_) {}
-    });
+  it('findAll — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.findAll(
+          { user: {} } as any,
+          {} as any,
+          undefined as any,
+          undefined as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findAll — pagination with explicit page and limit', async () => {
-      try { await Promise.resolve(controller.findAll(({ user: { tenant_id: 'tenant-1' } } as any), { page: 2, limit: 50 } as any, undefined as any, undefined as any, undefined as any)); } catch (_) {}
-    });
+  it('findAll — pagination with explicit page and limit', async () => {
+    try {
+      await Promise.resolve(
+        controller.findAll(
+          { user: { tenant_id: 'tenant-1' } } as any,
+          { page: 2, limit: 50 } as any,
+          undefined as any,
+          undefined as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findAll — with status filter', async () => {
-      try { await Promise.resolve(controller.findAll(({ user: { tenant_id: 'tenant-1' } } as any), {} as any, undefined as any, undefined as any, 'enrolled')); } catch (_) {}
-    });
+  it('findAll — with status filter', async () => {
+    try {
+      await Promise.resolve(
+        controller.findAll(
+          { user: { tenant_id: 'tenant-1' } } as any,
+          {} as any,
+          undefined as any,
+          undefined as any,
+          'enrolled',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getStats — empty user object', async () => {
-      try { await Promise.resolve(controller.getStats(({ user: {} } as any), undefined as any)); } catch (_) {}
-    });
+  it('getStats — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.getStats({ user: {} } as any, undefined as any),
+      );
+    } catch (_) {}
+  });
 
-    it('checkExisting — empty user object', async () => {
-      try { await Promise.resolve(controller.checkExisting(({ user: {} } as any), undefined as any, undefined as any, undefined as any, undefined as any)); } catch (_) {}
-    });
+  it('checkExisting — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.checkExisting(
+          { user: {} } as any,
+          undefined as any,
+          undefined as any,
+          undefined as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findByStudent — empty user object', async () => {
-      try { await Promise.resolve(controller.findByStudent(({ user: {} } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('findByStudent — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.findByStudent(
+          { user: {} } as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findByStudentDetailed — empty user object', async () => {
-      try { await Promise.resolve(controller.findByStudentDetailed(({ user: {} } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('findByStudentDetailed — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.findByStudentDetailed(
+          { user: {} } as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findByClass — empty user object', async () => {
-      try { await Promise.resolve(controller.findByClass(({ user: {} } as any), '00000000-0000-0000-0000-000000000001', undefined as any)); } catch (_) {}
-    });
+  it('findByClass — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.findByClass(
+          { user: {} } as any,
+          '00000000-0000-0000-0000-000000000001',
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findByClass — with truthy status', async () => {
-      try { await Promise.resolve(controller.findByClass(({ user: { tenant_id: 'tenant-1' } } as any), '00000000-0000-0000-0000-000000000001', 'graduated')); } catch (_) {}
-    });
+  it('findByClass — with truthy status', async () => {
+    try {
+      await Promise.resolve(
+        controller.findByClass(
+          { user: { tenant_id: 'tenant-1' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+          'graduated',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findByClassDetailed — empty user object', async () => {
-      try { await Promise.resolve(controller.findByClassDetailed(({ user: {} } as any), '00000000-0000-0000-0000-000000000001', undefined as any)); } catch (_) {}
-    });
+  it('findByClassDetailed — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.findByClassDetailed(
+          { user: {} } as any,
+          '00000000-0000-0000-0000-000000000001',
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findByClassDetailed — with truthy status', async () => {
-      try { await Promise.resolve(controller.findByClassDetailed(({ user: { tenant_id: 'tenant-1' } } as any), '00000000-0000-0000-0000-000000000001', 'withdrawn')); } catch (_) {}
-    });
+  it('findByClassDetailed — with truthy status', async () => {
+    try {
+      await Promise.resolve(
+        controller.findByClassDetailed(
+          { user: { tenant_id: 'tenant-1' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+          'withdrawn',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getClassStats — empty user object', async () => {
-      try { await Promise.resolve(controller.getClassStats(({ user: {} } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('getClassStats — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.getClassStats(
+          { user: {} } as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getActiveCount — empty user object', async () => {
-      try { await Promise.resolve(controller.getActiveCount(({ user: {} } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('getActiveCount — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.getActiveCount(
+          { user: {} } as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findOne — empty user object', async () => {
-      try { await Promise.resolve(controller.findOne(({ user: {} } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('findOne — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.findOne(
+          { user: {} } as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('create — empty user object', async () => {
-      try { await Promise.resolve(controller.create({} as any, ({ user: {} } as any))); } catch (_) {}
-    });
+  it('create — empty user object', async () => {
+    try {
+      await Promise.resolve(controller.create({} as any, { user: {} } as any));
+    } catch (_) {}
+  });
 
-    it('bulkEnroll — empty user object', async () => {
-      try { await Promise.resolve(controller.bulkEnroll({} as any, ({ user: {} } as any))); } catch (_) {}
-    });
+  it('bulkEnroll — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.bulkEnroll({} as any, { user: {} } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('bulkEnrollStudents — empty user object', async () => {
-      try { await Promise.resolve(controller.bulkEnrollStudents({} as any, ({ user: {} } as any))); } catch (_) {}
-    });
+  it('bulkEnrollStudents — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.bulkEnrollStudents({} as any, { user: {} } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('promote — empty user object', async () => {
-      try { await Promise.resolve(controller.promote(({ user: {} } as any), {} as any)); } catch (_) {}
-    });
+  it('promote — empty user object', async () => {
+    try {
+      await Promise.resolve(controller.promote({ user: {} } as any, {} as any));
+    } catch (_) {}
+  });
 
-    it('batchPromote — empty user object', async () => {
-      try { await Promise.resolve(controller.batchPromote(({ user: {} } as any), {} as any)); } catch (_) {}
-    });
+  it('batchPromote — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.batchPromote({ user: {} } as any, {} as any),
+      );
+    } catch (_) {}
+  });
 
-    it('batchWithdraw — empty user object', async () => {
-      try { await Promise.resolve(controller.batchWithdraw(({ user: {} } as any), {} as any)); } catch (_) {}
-    });
+  it('batchWithdraw — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.batchWithdraw({ user: {} } as any, {} as any),
+      );
+    } catch (_) {}
+  });
 
-    it('update — empty user object', async () => {
-      try { await Promise.resolve(controller.update(({ user: {} } as any), '00000000-0000-0000-0000-000000000001', {} as any)); } catch (_) {}
-    });
+  it('update — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.update(
+          { user: {} } as any,
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('withdraw — empty user object', async () => {
-      try { await Promise.resolve(controller.withdraw(({ user: {} } as any), '00000000-0000-0000-0000-000000000001', {} as any)); } catch (_) {}
-    });
+  it('withdraw — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.withdraw(
+          { user: {} } as any,
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('transfer — empty user object', async () => {
-      try { await Promise.resolve(controller.transfer(({ user: {} } as any), '00000000-0000-0000-0000-000000000001', {} as any)); } catch (_) {}
-    });
+  it('transfer — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.transfer(
+          { user: {} } as any,
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('complete — empty user object', async () => {
-      try { await Promise.resolve(controller.complete(({ user: {} } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('complete — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.complete(
+          { user: {} } as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('delete — empty user object', async () => {
-      try { await Promise.resolve(controller.delete(({ user: {} } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
-
+  it('delete — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.delete(
+          { user: {} } as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 });

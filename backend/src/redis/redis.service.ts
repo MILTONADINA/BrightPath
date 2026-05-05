@@ -16,40 +16,92 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     private readonly session: RedisSessionService,
   ) {}
 
-  onModuleInit() { if (this.cache?.onModuleInit) this.cache.onModuleInit(); }
-  async onModuleDestroy() { if (this.cache?.onModuleDestroy) await this.cache.onModuleDestroy(); }
+  onModuleInit() {
+    if (this.cache?.onModuleInit) this.cache.onModuleInit();
+  }
+  async onModuleDestroy() {
+    if (this.cache?.onModuleDestroy) await this.cache.onModuleDestroy();
+  }
 
   // ── Connection helpers ──
-  isAvailable(): boolean { return this.cache.isAvailable(); }
-  getClient() { return this.cache.getClient(); }
-  getSubscriber() { return this.cache.getSubscriber(); }
-  getPublisher() { return this.cache.getPublisher(); }
+  isAvailable(): boolean {
+    return this.cache.isAvailable();
+  }
+  getClient() {
+    return this.cache.getClient();
+  }
+  getSubscriber() {
+    return this.cache.getSubscriber();
+  }
+  getPublisher() {
+    return this.cache.getPublisher();
+  }
 
   // ── Caching ──
-  set(key: string, value: unknown, ttlSeconds?: number) { return this.cache.set(key, value, ttlSeconds); }
-  get<T>(key: string) { return this.cache.get<T>(key); }
-  del(key: string) { return this.cache.del(key); }
-  delPattern(pattern: string) { return this.cache.delPattern(pattern); }
-  exists(key: string) { return this.cache.exists(key); }
-  expire(key: string, seconds: number) { return this.cache.expire(key, seconds); }
-  ttl(key: string) { return this.cache.ttl(key); }
+  set(key: string, value: unknown, ttlSeconds?: number) {
+    return this.cache.set(key, value, ttlSeconds);
+  }
+  get<T>(key: string) {
+    return this.cache.get<T>(key);
+  }
+  del(key: string) {
+    return this.cache.del(key);
+  }
+  delPattern(pattern: string) {
+    return this.cache.delPattern(pattern);
+  }
+  exists(key: string) {
+    return this.cache.exists(key);
+  }
+  expire(key: string, seconds: number) {
+    return this.cache.expire(key, seconds);
+  }
+  ttl(key: string) {
+    return this.cache.ttl(key);
+  }
 
   // ── Rate limiting ──
-  incrementRateLimit(key: string, windowSeconds: number) { return this.cache.incrementRateLimit(key, windowSeconds); }
-  checkRateLimit(identifier: string, maxRequests: number, windowSeconds: number) { return this.cache.checkRateLimit(identifier, maxRequests, windowSeconds); }
+  incrementRateLimit(key: string, windowSeconds: number) {
+    return this.cache.incrementRateLimit(key, windowSeconds);
+  }
+  checkRateLimit(
+    identifier: string,
+    maxRequests: number,
+    windowSeconds: number,
+  ) {
+    return this.cache.checkRateLimit(identifier, maxRequests, windowSeconds);
+  }
 
   // ── Session ──
-  setSession(sessionId: string, data: unknown, ttlSeconds?: number) { return this.session.setSession(sessionId, data, ttlSeconds); }
-  getSession<T>(sessionId: string) { return this.session.getSession<T>(sessionId); }
-  deleteSession(sessionId: string) { return this.session.deleteSession(sessionId); }
-  touchSession(sessionId: string, ttlSeconds?: number) { return this.session.touchSession(sessionId, ttlSeconds); }
+  setSession(sessionId: string, data: unknown, ttlSeconds?: number) {
+    return this.session.setSession(sessionId, data, ttlSeconds);
+  }
+  getSession<T>(sessionId: string) {
+    return this.session.getSession<T>(sessionId);
+  }
+  deleteSession(sessionId: string) {
+    return this.session.deleteSession(sessionId);
+  }
+  touchSession(sessionId: string, ttlSeconds?: number) {
+    return this.session.touchSession(sessionId, ttlSeconds);
+  }
 
   // ── Pub/Sub ──
-  publish(channel: string, message: unknown) { return this.session.publish(channel, message); }
-  subscribe(channel: string, callback: (message: unknown) => void) { return this.session.subscribe(channel, callback); }
-  unsubscribe(channel: string) { return this.session.unsubscribe(channel); }
+  publish(channel: string, message: unknown) {
+    return this.session.publish(channel, message);
+  }
+  subscribe(channel: string, callback: (message: unknown) => void) {
+    return this.session.subscribe(channel, callback);
+  }
+  unsubscribe(channel: string) {
+    return this.session.unsubscribe(channel);
+  }
 
   // ── Health ──
-  healthCheck() { return this.cache.healthCheck(); }
-  getInfo() { return this.cache.getInfo(); }
+  healthCheck() {
+    return this.cache.healthCheck();
+  }
+  getInfo() {
+    return this.cache.getInfo();
+  }
 }

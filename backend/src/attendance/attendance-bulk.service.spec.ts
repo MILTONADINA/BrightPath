@@ -113,8 +113,18 @@ describe('AttendanceBulkService', () => {
       prisma.attendance_entries.createMany.mockResolvedValue({ count: 2 });
 
       const data = [
-        { attendance_record_id: 'r1', student_id: 's1', status: 'present', tenant_id: 'tenant-1' },
-        { attendance_record_id: 'r1', student_id: 's2', status: 'present', tenant_id: 'tenant-1' },
+        {
+          attendance_record_id: 'r1',
+          student_id: 's1',
+          status: 'present',
+          tenant_id: 'tenant-1',
+        },
+        {
+          attendance_record_id: 'r1',
+          student_id: 's2',
+          status: 'present',
+          tenant_id: 'tenant-1',
+        },
       ] as any;
       const result = await service.bulkUpsertEntries(data, 'tenant-1');
 
@@ -133,7 +143,12 @@ describe('AttendanceBulkService', () => {
       prisma.attendance_entries.update.mockResolvedValue(existing[0]);
 
       const data = [
-        { attendance_record_id: 'r1', student_id: 's1', status: 'present', tenant_id: 'tenant-1' },
+        {
+          attendance_record_id: 'r1',
+          student_id: 's1',
+          status: 'present',
+          tenant_id: 'tenant-1',
+        },
       ] as any;
       await service.bulkUpsertEntries(data, 'tenant-1');
 
@@ -144,7 +159,9 @@ describe('AttendanceBulkService', () => {
     });
 
     it('partitions data into update and create batches', async () => {
-      const existing = [{ id: 'e1', attendance_record_id: 'r1', student_id: 's1' }];
+      const existing = [
+        { id: 'e1', attendance_record_id: 'r1', student_id: 's1' },
+      ];
       prisma.attendance_entries.findMany
         .mockResolvedValueOnce(existing)
         .mockResolvedValueOnce([]);
@@ -152,8 +169,18 @@ describe('AttendanceBulkService', () => {
       prisma.attendance_entries.createMany.mockResolvedValue({ count: 1 });
 
       const data = [
-        { attendance_record_id: 'r1', student_id: 's1', status: 'present', tenant_id: 'tenant-1' },
-        { attendance_record_id: 'r1', student_id: 's2', status: 'present', tenant_id: 'tenant-1' },
+        {
+          attendance_record_id: 'r1',
+          student_id: 's1',
+          status: 'present',
+          tenant_id: 'tenant-1',
+        },
+        {
+          attendance_record_id: 'r1',
+          student_id: 's2',
+          status: 'present',
+          tenant_id: 'tenant-1',
+        },
       ] as any;
       await service.bulkUpsertEntries(data, 'tenant-1');
 
@@ -329,7 +356,9 @@ describe('AttendanceBulkService', () => {
       prisma.students.findMany.mockResolvedValue([
         { id: 's1', first_name: 'Ada', last_name: 'Lovelace' },
       ]);
-      notify.notifyAbsence.mockRejectedValueOnce(new Error('SMS provider down'));
+      notify.notifyAbsence.mockRejectedValueOnce(
+        new Error('SMS provider down'),
+      );
 
       // Should not throw — Promise.allSettled handles the rejection.
       await expect(

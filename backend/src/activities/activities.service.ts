@@ -89,7 +89,12 @@ export class ActivitiesService {
 
   findSessions(
     tenantId: string,
-    filters?: { activityId?: string; fromDate?: Date; toDate?: Date; upcoming?: boolean },
+    filters?: {
+      activityId?: string;
+      fromDate?: Date;
+      toDate?: Date;
+      upcoming?: boolean;
+    },
   ) {
     return this.sessionsService.findSessions(tenantId, filters);
   }
@@ -111,7 +116,11 @@ export class ActivitiesService {
     tenantId: string,
     attendees: { studentId: string; present: boolean }[],
   ) {
-    return this.sessionsService.recordSessionAttendance(sessionId, tenantId, attendees);
+    return this.sessionsService.recordSessionAttendance(
+      sessionId,
+      tenantId,
+      attendees,
+    );
   }
 
   // ── Houses ───────────────────────────────────────────────────────────
@@ -123,7 +132,11 @@ export class ActivitiesService {
     return this.sportsService.createHouse(data);
   }
 
-  updateHouse(id: string, tenantId: string, data: Prisma.housesUncheckedUpdateInput) {
+  updateHouse(
+    id: string,
+    tenantId: string,
+    data: Prisma.housesUncheckedUpdateInput,
+  ) {
     return this.sportsService.updateHouse(id, tenantId, data);
   }
 
@@ -145,7 +158,10 @@ export class ActivitiesService {
   }
 
   getHousePointsLeaderboard(tenantId: string, academicYearId?: string) {
-    return this.sportsService.getHousePointsLeaderboard(tenantId, academicYearId);
+    return this.sportsService.getHousePointsLeaderboard(
+      tenantId,
+      academicYearId,
+    );
   }
 
   getHousePointsHistory(houseId: string, tenantId: string) {
@@ -168,7 +184,10 @@ export class ActivitiesService {
     return this.sportsService.createSportsTeam(tenantId, data);
   }
 
-  getSportsEvents(tenantId: string, options?: { upcoming?: boolean; limit?: number }) {
+  getSportsEvents(
+    tenantId: string,
+    options?: { upcoming?: boolean; limit?: number },
+  ) {
     return this.sportsService.getSportsEvents(tenantId, options);
   }
 
@@ -186,7 +205,11 @@ export class ActivitiesService {
     return this.sportsService.createSportsEvent(tenantId, data);
   }
 
-  updateSportsEvent(id: string, tenantId: string, data: { result?: string; score?: string }) {
+  updateSportsEvent(
+    id: string,
+    tenantId: string,
+    data: { result?: string; score?: string },
+  ) {
     return this.sportsService.updateSportsEvent(id, tenantId, data);
   }
 }

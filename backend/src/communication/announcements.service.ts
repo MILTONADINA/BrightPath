@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -77,6 +81,8 @@ export class AnnouncementsService {
 
   async remove(id: string, tenantId: string) {
     await this.findOne(id, tenantId);
-    return this.prisma.announcements.deleteMany({ where: { id, tenant_id: tenantId } });
+    return this.prisma.announcements.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
   }
 }

@@ -10,7 +10,13 @@ import {
   Request,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth, ApiParam, ApiResponse } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiParam,
+  ApiResponse,
+} from '@nestjs/swagger';
 import { CreateMessageDto } from './dto/create-message.dto';
 import { MessagesService } from './messages.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -51,34 +57,56 @@ export class MessagesController {
   @Get(':id')
   @ApiOperation({ summary: 'Get a message by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  findOne(@Param('id', ParseUUIDPipe) id: string, @Request() req: AuthenticatedRequest) {
+  findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: AuthenticatedRequest,
+  ) {
     const tenantId = req.user.tenant_id ?? '';
     return this.messagesService.findOne(id, tenantId);
   }
 
   @Patch(':id/read')
-  @ApiOperation({ summary: 'Mark a message as read for the authenticated user' })
+  @ApiOperation({
+    summary: 'Mark a message as read for the authenticated user',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Message marked as read' })
-  markAsRead(@Param('id', ParseUUIDPipe) id: string, @Request() req: AuthenticatedRequest) {
+  markAsRead(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: AuthenticatedRequest,
+  ) {
     const tenantId = req.user.tenant_id ?? '';
     return this.messagesService.markAsRead(id, req.user.sub, tenantId);
   }
 
   @Delete(':id')
-  @ApiOperation({ summary: 'Soft delete a message (sender deletes for all, recipient for self)' })
+  @ApiOperation({
+    summary:
+      'Soft delete a message (sender deletes for all, recipient for self)',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Message deleted' })
-  delete(@Param('id', ParseUUIDPipe) id: string, @Request() req: AuthenticatedRequest) {
+  delete(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: AuthenticatedRequest,
+  ) {
     const tenantId = req.user.tenant_id ?? '';
     return this.messagesService.delete(id, req.user.sub, tenantId);
   }
 
   @Get(':id/thread')
-  @ApiOperation({ summary: 'Get a message thread (original message + all replies)' })
+  @ApiOperation({
+    summary: 'Get a message thread (original message + all replies)',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Message thread with root and replies' })
-  getThread(@Param('id', ParseUUIDPipe) id: string, @Request() req: AuthenticatedRequest) {
+  @ApiResponse({
+    status: 200,
+    description: 'Message thread with root and replies',
+  })
+  getThread(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: AuthenticatedRequest,
+  ) {
     const tenantId = req.user.tenant_id ?? '';
     return this.messagesService.getThread(id, tenantId);
   }

@@ -9,7 +9,12 @@ import {
   Request,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -30,7 +35,10 @@ export class InstitutionPrePrimaryController {
   @Get('pre-primary/activity-assessments')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'List pre-primary activity assessments' })
-  @ApiResponse({ status: 200, description: 'Activity assessments returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Activity assessments returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   getPrePrimaryAssessments(
     @Request() req: AuthenticatedRequest,
@@ -42,7 +50,10 @@ export class InstitutionPrePrimaryController {
   @Post('pre-primary/activity-assessments')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Create a pre-primary activity assessment' })
-  @ApiResponse({ status: 201, description: 'Activity assessment created successfully' })
+  @ApiResponse({
+    status: 201,
+    description: 'Activity assessment created successfully',
+  })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   createPrePrimaryAssessment(
@@ -64,7 +75,10 @@ export class InstitutionPrePrimaryController {
   @Get('pre-primary/active-students')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get active pre-primary students' })
-  @ApiResponse({ status: 200, description: 'Active students returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Active students returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   getActivePrePrimaryStudents(@Request() req: AuthenticatedRequest) {
     return this.prePrimaryService.getActiveStudents(req.user.sub);
@@ -85,7 +99,10 @@ export class InstitutionPrePrimaryController {
   @Get('pre-primary/students/:studentId/milestones')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
   @ApiOperation({ summary: 'Get milestone progress for a student' })
-  @ApiResponse({ status: 200, description: 'Milestone progress returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Milestone progress returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   getChildMilestoneProgress(
     @Request() req: AuthenticatedRequest,
@@ -97,7 +114,10 @@ export class InstitutionPrePrimaryController {
   @Post('pre-primary/milestones/progress')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Record milestone progress' })
-  @ApiResponse({ status: 201, description: 'Milestone progress recorded successfully' })
+  @ApiResponse({
+    status: 201,
+    description: 'Milestone progress recorded successfully',
+  })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   recordMilestoneProgress(

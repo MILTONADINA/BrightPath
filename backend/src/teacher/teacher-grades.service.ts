@@ -9,7 +9,12 @@ import { Prisma } from '@prisma/client';
 export class TeacherGradesService {
   constructor(private prisma: PrismaService) {}
 
-  async getClassGrades(classId: string, subjectId: string, tenantId: string, termId?: string) {
+  async getClassGrades(
+    classId: string,
+    subjectId: string,
+    tenantId: string,
+    termId?: string,
+  ) {
     const where: Prisma.gradesWhereInput = {
       class_section_id: classId,
       subject_id: subjectId,
@@ -31,8 +36,14 @@ export class TeacherGradesService {
     if (!assessment?.class_section_id) return { students: [] };
 
     const enrollments = await this.prisma.student_enrollments.findMany({
-      where: { class_section_id: assessment.class_section_id, tenant_id: tenantId, status: 'enrolled' },
-      include: { students: { include: { profiles: { select: { full_name: true } } } } },
+      where: {
+        class_section_id: assessment.class_section_id,
+        tenant_id: tenantId,
+        status: 'enrolled',
+      },
+      include: {
+        students: { include: { profiles: { select: { full_name: true } } } },
+      },
       take: 100,
     });
 
@@ -64,13 +75,17 @@ export class TeacherGradesService {
       where: { id: assessmentId, tenant_id: tenantId },
     });
     if (!assessment) throw new NotFoundException('Assessment not found');
-    if (!assessment.term_id || !assessment.subject_id || !assessment.class_section_id) {
+    if (
+      !assessment.term_id ||
+      !assessment.subject_id ||
+      !assessment.class_section_id
+    ) {
       throw new NotFoundException('Assessment missing required fields');
     }
 
-    const subjectId = assessment.subject_id!;
-    const termId = assessment.term_id!;
-    const classSectionId = assessment.class_section_id!;
+    const subjectId = assessment.subject_id;
+    const termId = assessment.term_id;
+    const classSectionId = assessment.class_section_id;
 
     await this.prisma.$transaction(
       grades.map((g) =>
@@ -104,17 +119,30 @@ export class TeacherGradesService {
 
   async getGradeStatus(classId: string, subjectId: string, tenantId: string) {
     const total = await this.prisma.student_enrollments.count({
-      where: { class_section_id: classId, tenant_id: tenantId, status: 'enrolled' },
+      where: {
+        class_section_id: classId,
+        tenant_id: tenantId,
+        status: 'enrolled',
+      },
     });
     const graded = await this.prisma.grades.count({
-      where: { class_section_id: classId, subject_id: subjectId, tenant_id: tenantId },
+      where: {
+        class_section_id: classId,
+        subject_id: subjectId,
+        tenant_id: tenantId,
+      },
     });
     return { graded, total };
   }
 
   async getCATs(classId: string, termId: string, tenantId: string) {
     return this.prisma.assessments.findMany({
-      where: { class_section_id: classId, term_id: termId, tenant_id: tenantId, type: 'CAT' },
+      where: {
+        class_section_id: classId,
+        term_id: termId,
+        tenant_id: tenantId,
+        type: 'CAT',
+      },
       take: 100,
     });
   }
@@ -124,10 +152,16 @@ export class TeacherGradesService {
       where: { created_by: userId, tenant_id: tenantId },
     });
     const graded = await this.prisma.assignment_submissions.count({
-      where: { lms_assignments: { created_by: userId, tenant_id: tenantId }, status: 'graded' },
+      where: {
+        lms_assignments: { created_by: userId, tenant_id: tenantId },
+        status: 'graded',
+      },
     });
     const pending = await this.prisma.assignment_submissions.count({
-      where: { lms_assignments: { created_by: userId, tenant_id: tenantId }, status: 'pending' },
+      where: {
+        lms_assignments: { created_by: userId, tenant_id: tenantId },
+        status: 'pending',
+      },
     });
     return { total, graded, pending };
   }

@@ -1,5 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { createHash, pbkdf2Sync, randomBytes, createCipheriv, createDecipheriv } from 'crypto';
+import {
+  createHash,
+  pbkdf2Sync,
+  randomBytes,
+  createCipheriv,
+  createDecipheriv,
+} from 'crypto';
 
 /**
  * AES-256-GCM Encryption Service for sensitive data at rest.
@@ -26,7 +32,13 @@ export class EncryptionService {
       throw new Error('ENCRYPTION_KEY must be at least 32 characters');
     }
     // New: PBKDF2 with 100,000 iterations (OWASP A02)
-    this.key = pbkdf2Sync(envKey, 'brightpath-aes256-salt', 100000, 32, 'sha256');
+    this.key = pbkdf2Sync(
+      envKey,
+      'brightpath-aes256-salt',
+      100000,
+      32,
+      'sha256',
+    );
     // Legacy: SHA-256 hash (for decrypting data encrypted before the upgrade)
     this.legacyKey = createHash('sha256').update(envKey).digest();
   }
@@ -37,7 +49,9 @@ export class EncryptionService {
    */
   encrypt(plaintext: string): string {
     const iv = randomBytes(16);
-    const cipher = createCipheriv(this.algorithm, this.key, iv, { authTagLength: 16 });
+    const cipher = createCipheriv(this.algorithm, this.key, iv, {
+      authTagLength: 16,
+    });
     const encrypted = Buffer.concat([
       cipher.update(plaintext, 'utf8'),
       cipher.final(),
@@ -61,7 +75,9 @@ export class EncryptionService {
 
     // Try new key first
     try {
-      const decipher = createDecipheriv(this.algorithm, this.key, iv, { authTagLength: 16 });
+      const decipher = createDecipheriv(this.algorithm, this.key, iv, {
+        authTagLength: 16,
+      });
       decipher.setAuthTag(authTag);
       const decrypted = Buffer.concat([
         decipher.update(encrypted),
@@ -70,7 +86,9 @@ export class EncryptionService {
       return decrypted.toString('utf8');
     } catch {
       // Fall back to legacy key for data encrypted before the PBKDF2 upgrade
-      const decipher = createDecipheriv(this.algorithm, this.legacyKey, iv, { authTagLength: 16 });
+      const decipher = createDecipheriv(this.algorithm, this.legacyKey, iv, {
+        authTagLength: 16,
+      });
       decipher.setAuthTag(authTag);
       const decrypted = Buffer.concat([
         decipher.update(encrypted),

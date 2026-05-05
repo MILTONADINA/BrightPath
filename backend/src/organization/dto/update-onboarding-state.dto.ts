@@ -19,26 +19,38 @@ export class UpdateOnboardingStateDto {
   @IsString()
   persona?: string;
 
-  @ApiPropertyOptional({ description: 'Current onboarding step number', minimum: 1, maximum: 20 })
+  @ApiPropertyOptional({
+    description: 'Current onboarding step number',
+    minimum: 1,
+    maximum: 20,
+  })
   @IsOptional()
   @IsNumber()
   @Min(1)
   @Max(20)
   current_step?: number;
 
-  @ApiPropertyOptional({ description: 'List of completed step identifiers', type: [String] })
+  @ApiPropertyOptional({
+    description: 'List of completed step identifiers',
+    type: [String],
+  })
   @IsOptional()
   @IsArray()
   @IsString({ each: true })
   completed_steps?: string[];
 
-  @ApiPropertyOptional({ description: 'List of skipped step identifiers', type: [String] })
+  @ApiPropertyOptional({
+    description: 'List of skipped step identifiers',
+    type: [String],
+  })
   @IsOptional()
   @IsArray()
   @IsString({ each: true })
   skipped_steps?: string[];
 
-  @ApiPropertyOptional({ description: 'Arbitrary metadata for the onboarding state' })
+  @ApiPropertyOptional({
+    description: 'Arbitrary metadata for the onboarding state',
+  })
   @IsOptional()
   @IsObject()
   metadata?: Record<string, unknown>;

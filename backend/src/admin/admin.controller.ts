@@ -1,5 +1,17 @@
-import { Controller, Get, Delete, Query, UseGuards, Logger } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  Controller,
+  Get,
+  Delete,
+  Query,
+  UseGuards,
+  Logger,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -48,7 +60,10 @@ export class AdminController {
       });
       return logs;
     } catch (error) {
-      this.logger.error('getImportHistory failed', error instanceof Error ? error.message : error);
+      this.logger.error(
+        'getImportHistory failed',
+        error instanceof Error ? error.message : error,
+      );
       return [];
     }
   }
@@ -70,7 +85,8 @@ export class AdminController {
     if (env !== 'development' && env !== 'test') {
       return {
         success: false,
-        error: 'Test data cleanup is only available in development and test environments',
+        error:
+          'Test data cleanup is only available in development and test environments',
       };
     }
 

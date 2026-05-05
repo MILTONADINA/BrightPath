@@ -30,7 +30,10 @@ export class SearchService implements OnModuleInit {
   constructor(private configService: ConfigService) {}
 
   async onModuleInit() {
-    const host = this.configService.get<string>('MEILISEARCH_HOST', 'http://localhost:7700');
+    const host = this.configService.get<string>(
+      'MEILISEARCH_HOST',
+      'http://localhost:7700',
+    );
     const apiKey = this.configService.get<string>('MEILISEARCH_API_KEY');
 
     this.client = new MeiliSearch({ host, apiKey });
@@ -41,13 +44,24 @@ export class SearchService implements OnModuleInit {
 
   private async initializeIndexes() {
     try {
-      await this.client.createIndex(this.INDEXES.STUDENTS, { primaryKey: 'id' });
-      await this.client.index(this.INDEXES.STUDENTS).updateSearchableAttributes([
-        'first_name', 'last_name', 'admission_number', 'email',
-      ]);
-      await this.client.index(this.INDEXES.STUDENTS).updateFilterableAttributes([
-        'tenant_id', 'current_status', 'grade_level',
-      ]);
+      await this.client.createIndex(this.INDEXES.STUDENTS, {
+        primaryKey: 'id',
+      });
+      await this.client
+        .index(this.INDEXES.STUDENTS)
+        .updateSearchableAttributes([
+          'first_name',
+          'last_name',
+          'admission_number',
+          'email',
+        ]);
+      await this.client
+        .index(this.INDEXES.STUDENTS)
+        .updateFilterableAttributes([
+          'tenant_id',
+          'current_status',
+          'grade_level',
+        ]);
       this.logger.log('Search indexes initialized');
     } catch {
       this.logger.log('Search indexes already exist or setup complete');
@@ -83,7 +97,12 @@ export class SearchService implements OnModuleInit {
   }
 
   async multiSearch(
-    queries: Array<{ indexName: string; query: string; filter?: string; limit?: number }>,
+    queries: Array<{
+      indexName: string;
+      query: string;
+      filter?: string;
+      limit?: number;
+    }>,
   ): Promise<SearchResult[]> {
     const searches = queries.map((q) => ({
       indexUid: q.indexName,
@@ -126,7 +145,10 @@ export class SearchService implements OnModuleInit {
 
   // ── Indexing delegate helpers (consumed by SearchIndexingService) ──
 
-  async indexDocuments(indexName: string, documents: Record<string, unknown>[]): Promise<void> {
+  async indexDocuments(
+    indexName: string,
+    documents: Record<string, unknown>[],
+  ): Promise<void> {
     const index = this.getIndex(indexName);
     await index.addDocuments(documents);
     this.logger.log(`Indexed ${documents.length} documents to ${indexName}`);

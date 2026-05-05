@@ -95,13 +95,19 @@ describe('AnalyticsController', () => {
     it('should return attendance trends with default 30 days', async () => {
       mockStatsService.getAttendanceTrends.mockResolvedValue([]);
       await controller.getAttendanceTrends(mockUser);
-      expect(mockStatsService.getAttendanceTrends).toHaveBeenCalledWith('user-1', 30);
+      expect(mockStatsService.getAttendanceTrends).toHaveBeenCalledWith(
+        'user-1',
+        30,
+      );
     });
 
     it('should pass custom days parameter', async () => {
       mockStatsService.getAttendanceTrends.mockResolvedValue([]);
       await controller.getAttendanceTrends(mockUser, 7);
-      expect(mockStatsService.getAttendanceTrends).toHaveBeenCalledWith('user-1', 7);
+      expect(mockStatsService.getAttendanceTrends).toHaveBeenCalledWith(
+        'user-1',
+        7,
+      );
     });
   });
 
@@ -110,13 +116,19 @@ describe('AnalyticsController', () => {
     it('should return financial trends with default 12 months', async () => {
       mockStatsService.getFinancialTrends.mockResolvedValue([]);
       await controller.getFinancialTrends(mockUser);
-      expect(mockStatsService.getFinancialTrends).toHaveBeenCalledWith('user-1', 12);
+      expect(mockStatsService.getFinancialTrends).toHaveBeenCalledWith(
+        'user-1',
+        12,
+      );
     });
 
     it('should pass custom months parameter', async () => {
       mockStatsService.getFinancialTrends.mockResolvedValue([]);
       await controller.getFinancialTrends(mockUser, 6);
-      expect(mockStatsService.getFinancialTrends).toHaveBeenCalledWith('user-1', 6);
+      expect(mockStatsService.getFinancialTrends).toHaveBeenCalledWith(
+        'user-1',
+        6,
+      );
     });
   });
 
@@ -125,13 +137,19 @@ describe('AnalyticsController', () => {
     it('should return academic performance without term filter', async () => {
       mockStatsService.getAcademicPerformance.mockResolvedValue({});
       await controller.getAcademicPerformance(mockUser);
-      expect(mockStatsService.getAcademicPerformance).toHaveBeenCalledWith('user-1', undefined);
+      expect(mockStatsService.getAcademicPerformance).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+      );
     });
 
     it('should pass termId when provided', async () => {
       mockStatsService.getAcademicPerformance.mockResolvedValue({});
       await controller.getAcademicPerformance(mockUser, 'term-1');
-      expect(mockStatsService.getAcademicPerformance).toHaveBeenCalledWith('user-1', 'term-1');
+      expect(mockStatsService.getAcademicPerformance).toHaveBeenCalledWith(
+        'user-1',
+        'term-1',
+      );
     });
   });
 
@@ -140,7 +158,9 @@ describe('AnalyticsController', () => {
     it('should return onboarding stats', async () => {
       mockStatsService.getOnboardingStats.mockResolvedValue({});
       await controller.getOnboardingStats(mockUser);
-      expect(mockStatsService.getOnboardingStats).toHaveBeenCalledWith('user-1');
+      expect(mockStatsService.getOnboardingStats).toHaveBeenCalledWith(
+        'user-1',
+      );
     });
   });
 
@@ -153,7 +173,10 @@ describe('AnalyticsController', () => {
 
   describe('createOnboardingState', () => {
     it('should return generated onboarding state', () => {
-      const data = { current_step: 'school_info', completed_steps: ['welcome'] };
+      const data = {
+        current_step: 'school_info',
+        completed_steps: ['welcome'],
+      };
       const result = controller.createOnboardingState(mockUser, data as any);
       expect(result).toHaveProperty('id');
       expect(result).toHaveProperty('user_id', 'user-1');
@@ -164,30 +187,44 @@ describe('AnalyticsController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
   it('getDashboardStats — falsy userId', async () => {
-    try { await controller.getDashboardStats({ userId: '', tenant_id: '' }); } catch (_) {}
+    try {
+      await controller.getDashboardStats({ userId: '', tenant_id: '' });
+    } catch (_) {}
   });
 
   it('getInsights — falsy tenant_id', async () => {
-    try { await controller.getInsights({ userId: '', tenant_id: '' }); } catch (_) {}
+    try {
+      await controller.getInsights({ userId: '', tenant_id: '' });
+    } catch (_) {}
   });
 
   it('refreshInsights — falsy tenant_id', async () => {
-    try { await controller.refreshInsights({ userId: '', tenant_id: '' }); } catch (_) {}
+    try {
+      await controller.refreshInsights({ userId: '', tenant_id: '' });
+    } catch (_) {}
   });
 
   it('getAttendanceTrends — falsy userId', async () => {
-    try { await controller.getAttendanceTrends({ userId: '' }); } catch (_) {}
+    try {
+      await controller.getAttendanceTrends({ userId: '' });
+    } catch (_) {}
   });
 
   it('getFinancialTrends — falsy userId', async () => {
-    try { await controller.getFinancialTrends({ userId: '' }); } catch (_) {}
+    try {
+      await controller.getFinancialTrends({ userId: '' });
+    } catch (_) {}
   });
 
   it('getAcademicPerformance — falsy userId', async () => {
-    try { await controller.getAcademicPerformance({ userId: '' }); } catch (_) {}
+    try {
+      await controller.getAcademicPerformance({ userId: '' });
+    } catch (_) {}
   });
 
   it('getOnboardingStats — falsy userId', async () => {
-    try { await controller.getOnboardingStats({ userId: '' }); } catch (_) {}
+    try {
+      await controller.getOnboardingStats({ userId: '' });
+    } catch (_) {}
   });
 });

@@ -83,9 +83,17 @@ export class ActivitiesSessionsController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Session not found' })
-  updateSession(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateSessionDto, @Req() req: Request) {
+  updateSession(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateSessionDto,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.updateSession(id, tenantId, dto as unknown as Prisma.activity_sessionsUncheckedUpdateInput);
+    return this.activitiesService.updateSession(
+      id,
+      tenantId,
+      dto as unknown as Prisma.activity_sessionsUncheckedUpdateInput,
+    );
   }
 
   @Post('sessions/:id/cancel')
@@ -96,7 +104,11 @@ export class ActivitiesSessionsController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Session not found' })
-  cancelSession(@Param('id', ParseUUIDPipe) id: string, @Body() dto: CancelSessionDto, @Req() req: Request) {
+  cancelSession(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CancelSessionDto,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.activitiesService.cancelSession(id, tenantId, dto.reason);
   }
@@ -109,8 +121,16 @@ export class ActivitiesSessionsController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Session not found' })
-  recordSessionAttendance(@Param('id', ParseUUIDPipe) id: string, @Body() dto: RecordSessionAttendanceDto, @Req() req: Request) {
+  recordSessionAttendance(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RecordSessionAttendanceDto,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.recordSessionAttendance(id, tenantId, dto.attendees);
+    return this.activitiesService.recordSessionAttendance(
+      id,
+      tenantId,
+      dto.attendees,
+    );
   }
 }

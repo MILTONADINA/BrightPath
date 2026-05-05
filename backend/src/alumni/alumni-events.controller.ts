@@ -54,7 +54,9 @@ export class AlumniEventsController {
   @ApiResponse({ status: 200, description: 'List of events' })
   findAllEvents(@Req() req: Request, @Query('upcoming') upcoming?: string) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.alumniService.findAllEvents(tenantId, { upcoming: upcoming === 'true' });
+    return this.alumniService.findAllEvents(tenantId, {
+      upcoming: upcoming === 'true',
+    });
   }
 
   @Get('events/:id')
@@ -103,7 +105,11 @@ export class AlumniEventsController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.alumniService.registerForEvent(data.alumniId, eventId, tenantId);
+    return this.alumniService.registerForEvent(
+      data.alumniId,
+      eventId,
+      tenantId,
+    );
   }
 
   @Post('registrations/:id/cancel')
@@ -111,7 +117,10 @@ export class AlumniEventsController {
   @ApiOperation({ summary: 'Cancel event registration' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Registration cancelled' })
-  cancelRegistration(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+  cancelRegistration(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.alumniService.cancelEventRegistration(id, tenantId);
   }

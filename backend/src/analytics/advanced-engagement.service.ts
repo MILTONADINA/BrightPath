@@ -67,11 +67,19 @@ export class AdvancedEngagementService {
       const grades = (gradesByStudent.get(student.id) || []).slice(0, 10);
       const avgScore =
         grades.length > 0
-          ? grades.reduce((sum, g) => sum + (Number(g.marks_obtained) || 0), 0) / grades.length
+          ? grades.reduce(
+              (sum, g) => sum + (Number(g.marks_obtained) || 0),
+              0,
+            ) / grades.length
           : 0;
 
-      const attendance = (attendanceByStudent.get(student.id) || []).slice(0, 30);
-      const presentCount = attendance.filter((a) => a.status === 'present').length;
+      const attendance = (attendanceByStudent.get(student.id) || []).slice(
+        0,
+        30,
+      );
+      const presentCount = attendance.filter(
+        (a) => a.status === 'present',
+      ).length;
       const attendanceRate =
         attendance.length > 0 ? (presentCount / attendance.length) * 100 : 100;
 
@@ -102,7 +110,8 @@ export class AdvancedEngagementService {
         admissionNumber: student.admission_number || 'N/A',
         class: 'Unknown',
         riskScore: Math.min(100, riskScore),
-        riskLevel: riskScore >= 70 ? 'high' : riskScore >= 50 ? 'medium' : 'low',
+        riskLevel:
+          riskScore >= 70 ? 'high' : riskScore >= 50 ? 'medium' : 'low',
         reasons,
         averageGrade: Math.round(avgScore),
         attendanceRate: Math.round(attendanceRate),
@@ -141,7 +150,9 @@ export class AdvancedEngagementService {
       take: 500,
     });
 
-    const presentCount = attendance.filter((a) => a.status === 'present').length;
+    const presentCount = attendance.filter(
+      (a) => a.status === 'present',
+    ).length;
     const attendanceScore =
       attendance.length > 0 ? (presentCount / attendance.length) * 100 : 0;
 

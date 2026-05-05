@@ -1,10 +1,5 @@
 import { Controller, Get, Query, HttpCode, HttpStatus } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiQuery,
-} from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import {
   normalizePlatform,
@@ -98,10 +93,14 @@ export class AppVersionController {
     @Query('currentVersion') currentVersion: string,
   ): VersionCheckResponseDto {
     const p = normalizePlatform(platform);
-    const { currentVersion: serverCurrent, minimumVersion: serverMinimum, updateUrl } =
-      getVersionConfig(this.config, p);
+    const {
+      currentVersion: serverCurrent,
+      minimumVersion: serverMinimum,
+      updateUrl,
+    } = getVersionConfig(this.config, p);
 
-    const isForceUpdate = compareSemver(currentVersion ?? '0.0.0', serverMinimum) < 0;
+    const isForceUpdate =
+      compareSemver(currentVersion ?? '0.0.0', serverMinimum) < 0;
 
     return {
       currentVersion: serverCurrent,

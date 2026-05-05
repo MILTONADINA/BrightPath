@@ -11,7 +11,12 @@ import {
   Request,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -46,7 +51,10 @@ export class InstitutionJssClubsController {
   @Get('junior-secondary/club-memberships')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT)
   @ApiOperation({ summary: 'Get club memberships' })
-  @ApiResponse({ status: 200, description: 'Club memberships returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Club memberships returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   getClubMemberships(
     @Request() req: AuthenticatedRequest,
@@ -72,7 +80,10 @@ export class InstitutionJssClubsController {
   @ApiResponse({ status: 201, description: 'Club created successfully' })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  createClub(@Request() req: AuthenticatedRequest, @Body() data: CreateClubDto) {
+  createClub(
+    @Request() req: AuthenticatedRequest,
+    @Body() data: CreateClubDto,
+  ) {
     return this.jssService.createClub(req.user.sub, data);
   }
 
@@ -97,7 +108,10 @@ export class InstitutionJssClubsController {
   @ApiResponse({ status: 200, description: 'Club deleted successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Club not found' })
-  deleteClub(@Request() req: AuthenticatedRequest, @Param('id', ParseUUIDPipe) id: string) {
+  deleteClub(
+    @Request() req: AuthenticatedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     return this.jssService.deleteClub(req.user.sub, id);
   }
 

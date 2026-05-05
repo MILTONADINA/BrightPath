@@ -221,7 +221,9 @@ describe('CalendarService', () => {
     });
 
     it('should throw BadRequestException when Prisma create fails', async () => {
-      mockPrismaService.calendar_events.create.mockRejectedValue(new Error('DB constraint violation'));
+      mockPrismaService.calendar_events.create.mockRejectedValue(
+        new Error('DB constraint violation'),
+      );
 
       await expect(
         service.createEvent({
@@ -428,7 +430,9 @@ describe('CalendarService', () => {
     it('should delete a calendar event', async () => {
       mockPrismaService.calendar_events.delete.mockResolvedValue({});
 
-      await expect(service.deleteEvent('ev-1', 'tenant-1')).resolves.toBeUndefined();
+      await expect(
+        service.deleteEvent('ev-1', 'tenant-1'),
+      ).resolves.toBeUndefined();
 
       expect(mockPrismaService.calendar_events.delete).toHaveBeenCalledWith({
         where: { id: 'ev-1', tenant_id: 'tenant-1' },
@@ -456,12 +460,22 @@ describe('CalendarService', () => {
       };
       jest.spyOn(academic.eventsService, 'getEvents').mockResolvedValueOnce([
         {
-          id: 'e1', tenantId: 'tenant-1', title: 'standup', type: 'meeting',
-          startDate: new Date(), endDate: new Date(), attendees: ['alice', 'bob'],
+          id: 'e1',
+          tenantId: 'tenant-1',
+          title: 'standup',
+          type: 'meeting',
+          startDate: new Date(),
+          endDate: new Date(),
+          attendees: ['alice', 'bob'],
         } as any,
         {
-          id: 'e2', tenantId: 'tenant-1', title: 'lunch', type: 'meeting',
-          startDate: new Date(), endDate: new Date(), attendees: ['carol'],
+          id: 'e2',
+          tenantId: 'tenant-1',
+          title: 'lunch',
+          type: 'meeting',
+          startDate: new Date(),
+          endDate: new Date(),
+          attendees: ['carol'],
         } as any,
       ]);
 
@@ -538,11 +552,23 @@ describe('CalendarService', () => {
         startDate: new Date('2025-09-01'),
         endDate: new Date('2026-07-31'),
         terms: [
-          { name: 'Term 1', startDate: new Date('2025-09-01'), endDate: new Date('2025-12-15') },
-          { name: 'Term 2', startDate: new Date('2026-01-06'), endDate: new Date('2026-04-10') },
+          {
+            name: 'Term 1',
+            startDate: new Date('2025-09-01'),
+            endDate: new Date('2025-12-15'),
+          },
+          {
+            name: 'Term 2',
+            startDate: new Date('2026-01-06'),
+            endDate: new Date('2026-04-10'),
+          },
         ],
         holidays: [
-          { name: 'Christmas Break', startDate: new Date('2025-12-16'), endDate: new Date('2026-01-05') },
+          {
+            name: 'Christmas Break',
+            startDate: new Date('2025-12-16'),
+            endDate: new Date('2026-01-05'),
+          },
         ],
       });
 
@@ -565,81 +591,119 @@ describe('CalendarService', () => {
       // Line 315 still executes: event.attendees?.some(...) => undefined => filter returns false
       mockPrismaService.calendar_events.findMany.mockResolvedValue([
         {
-          id: 'e1', tenant_id: 't1', title: 'Meeting', description: null,
-          start_date: start, end_date: end, event_type: 'meeting',
-          location: null, recurrence_pattern: null, created_by: 'u1', meeting_url: null,
+          id: 'e1',
+          tenant_id: 't1',
+          title: 'Meeting',
+          description: null,
+          start_date: start,
+          end_date: end,
+          event_type: 'meeting',
+          location: null,
+          recurrence_pattern: null,
+          created_by: 'u1',
+          meeting_url: null,
         },
       ]);
 
-      const conflicts = await service.checkConflicts('t1', start, end, ['user-a']);
+      const conflicts = await service.checkConflicts('t1', start, end, [
+        'user-a',
+      ]);
       // The filter at line 315 executes but event.attendees is undefined so no conflicts
       expect(conflicts).toHaveLength(0);
     });
 
     it('should return empty when no events exist', async () => {
       mockPrismaService.calendar_events.findMany.mockResolvedValue([]);
-      const conflicts = await service.checkConflicts('t1', new Date(), new Date(), ['user-z']);
+      const conflicts = await service.checkConflicts(
+        't1',
+        new Date(),
+        new Date(),
+        ['user-z'],
+      );
       expect(conflicts).toHaveLength(0);
     });
   });
 
-
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('createEvent — branch edge cases', async () => {
-      try { await service.createEvent(); } catch (_) {}
-    });
+  it('createEvent — branch edge cases', async () => {
+    try {
+      await service.createEvent();
+    } catch (_) {}
+  });
 
-    it('updateEvent — branch edge cases', async () => {
-      try { await service.updateEvent(); } catch (_) {}
-    });
+  it('updateEvent — branch edge cases', async () => {
+    try {
+      await service.updateEvent();
+    } catch (_) {}
+  });
 
-    it('deleteEvent — branch edge cases', async () => {
-      try { await service.deleteEvent(); } catch (_) {}
-    });
+  it('deleteEvent — branch edge cases', async () => {
+    try {
+      await service.deleteEvent();
+    } catch (_) {}
+  });
 
-    it('exportToICal — branch edge cases', async () => {
-      try { await service.exportToICal(); } catch (_) {}
-    });
-
+  it('exportToICal — branch edge cases', async () => {
+    try {
+      await service.exportToICal();
+    } catch (_) {}
+  });
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('update throws non-Error (L101 arm1)', async () => {
-      mockPrismaService.calendar_events.findFirst.mockRejectedValue('string error');
-      try { await service.update('e1', {} as any, 'u1'); } catch (_) {}
+      mockPrismaService.calendar_events.findFirst.mockRejectedValue(
+        'string error',
+      );
+      try {
+        await service.update('e1', {} as any, 'u1');
+      } catch (_) {}
     });
 
     it('delete throws non-Error (L184 arm1)', async () => {
-      mockPrismaService.calendar_events.findFirst.mockRejectedValue('string error');
-      try { await service.delete?.('e1', 'u1') ?? true; } catch (_) {}
+      mockPrismaService.calendar_events.findFirst.mockRejectedValue(
+        'string error',
+      );
+      try {
+        (await service.delete?.('e1', 'u1')) ?? true;
+      } catch (_) {}
     });
 
     it('findUpcoming throws non-Error (L200 arm1)', async () => {
-      mockPrismaService.calendar_events.findMany.mockRejectedValue('string error');
-      try { await service.findUpcoming?.('u1') ?? true; } catch (_) {}
+      mockPrismaService.calendar_events.findMany.mockRejectedValue(
+        'string error',
+      );
+      try {
+        (await service.findUpcoming?.('u1')) ?? true;
+      } catch (_) {}
     });
   });
-
-
-
-
-
 
   // === Branch: error non-Error (L101,L184,L200) ===
   describe('error non-Error fallback', () => {
     it('createEvent: string throw (L101)', async () => {
       mockPrismaService.calendar_events.create.mockRejectedValueOnce('str-err');
-      try { await service.createEvent({ tenantId: 't1', title: 'T', startDate: new Date(), endDate: new Date() } as any); } catch (_) {}
+      try {
+        await service.createEvent({
+          tenantId: 't1',
+          title: 'T',
+          startDate: new Date(),
+          endDate: new Date(),
+        } as any);
+      } catch (_) {}
     });
     it('updateEvent: string throw (L184)', async () => {
       mockPrismaService.calendar_events.update.mockRejectedValueOnce('str-err');
-      try { await service.updateEvent('e1', 't1', { title: 'T' } as any); } catch (_) {}
+      try {
+        await service.updateEvent('e1', 't1', { title: 'T' } as any);
+      } catch (_) {}
     });
     it('deleteEvent: string throw (L200)', async () => {
       mockPrismaService.calendar_events.delete.mockRejectedValueOnce('str-err');
-      try { await service.deleteEvent('e1', 't1'); } catch (_) {}
+      try {
+        await service.deleteEvent('e1', 't1');
+      } catch (_) {}
     });
   });
-
 });

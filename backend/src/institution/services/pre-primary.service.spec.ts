@@ -65,13 +65,17 @@ describe('PrePrimaryService', () => {
 
   describe('findAll', () => {
     it('should throw if user has no tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: null,
+      });
 
       await expect(service.findAll('user-1')).rejects.toThrow();
     });
 
     it('should return activity assessments scoped by tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       mockPrismaService.activity_assessments.findMany.mockResolvedValue([
         { id: '1', student_id: 's-1' },
       ]);
@@ -82,12 +86,16 @@ describe('PrePrimaryService', () => {
     });
 
     it('should filter by studentId when provided', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       mockPrismaService.activity_assessments.findMany.mockResolvedValue([]);
 
       await service.findAll('user-1', 's-1');
 
-      expect(mockPrismaService.activity_assessments.findMany).toHaveBeenCalledWith(
+      expect(
+        mockPrismaService.activity_assessments.findMany,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({ student_id: 's-1' }),
         }),
@@ -100,14 +108,22 @@ describe('PrePrimaryService', () => {
   // =========================================================================
   describe('create', () => {
     it('should throw when user has no tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: null,
+      });
 
-      await expect(service.create('user-1', {} as any)).rejects.toThrow('Tenant not found');
+      await expect(service.create('user-1', {} as any)).rejects.toThrow(
+        'Tenant not found',
+      );
     });
 
     it('should create activity assessment', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
-      mockPrismaService.activity_assessments.create.mockResolvedValue({ id: 'aa1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.activity_assessments.create.mockResolvedValue({
+        id: 'aa1',
+      });
 
       const result = await service.create('user-1', {
         student_id: 's-1',
@@ -118,7 +134,9 @@ describe('PrePrimaryService', () => {
       } as any);
 
       expect(result.id).toBe('aa1');
-      expect(mockPrismaService.activity_assessments.create).toHaveBeenCalledWith({
+      expect(
+        mockPrismaService.activity_assessments.create,
+      ).toHaveBeenCalledWith({
         data: expect.objectContaining({
           tenant_id: 'tenant-1',
           assessed_by: 'user-1',
@@ -132,15 +150,21 @@ describe('PrePrimaryService', () => {
     });
 
     it('should default assessment_date to now when not provided', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
-      mockPrismaService.activity_assessments.create.mockResolvedValue({ id: 'aa1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.activity_assessments.create.mockResolvedValue({
+        id: 'aa1',
+      });
 
       await service.create('user-1', {
         student_id: 's-1',
         activity_type: 'art',
       } as any);
 
-      expect(mockPrismaService.activity_assessments.create).toHaveBeenCalledWith({
+      expect(
+        mockPrismaService.activity_assessments.create,
+      ).toHaveBeenCalledWith({
         data: expect.objectContaining({
           assessment_date: expect.any(Date),
         }),
@@ -153,14 +177,21 @@ describe('PrePrimaryService', () => {
   // =========================================================================
   describe('getStats', () => {
     it('should throw when user has no tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: null,
+      });
 
-      await expect(service.getStats('user-1')).rejects.toThrow('Tenant not found');
+      await expect(service.getStats('user-1')).rejects.toThrow(
+        'Tenant not found',
+      );
     });
 
     it('should return stats', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
-      (mockPrismaService.activity_assessments as any).count = jest.fn()
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      (mockPrismaService.activity_assessments as any).count = jest
+        .fn()
         .mockResolvedValueOnce(50) // total
         .mockResolvedValueOnce(20); // recent
 
@@ -177,13 +208,19 @@ describe('PrePrimaryService', () => {
   // =========================================================================
   describe('getActiveStudents', () => {
     it('should throw when user has no tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: null,
+      });
 
-      await expect(service.getActiveStudents('user-1')).rejects.toThrow('Tenant not found');
+      await expect(service.getActiveStudents('user-1')).rejects.toThrow(
+        'Tenant not found',
+      );
     });
 
     it('should return students for tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       (mockPrismaService as any).students = {
         findMany: jest.fn().mockResolvedValue([{ id: 's1' }]),
       };
@@ -199,13 +236,19 @@ describe('PrePrimaryService', () => {
   // =========================================================================
   describe('getMilestones', () => {
     it('should throw when user has no tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: null,
+      });
 
-      await expect(service.getMilestones('user-1')).rejects.toThrow('Tenant not found');
+      await expect(service.getMilestones('user-1')).rejects.toThrow(
+        'Tenant not found',
+      );
     });
 
     it('should return milestones for tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       mockPrismaService.developmental_milestones.findMany.mockResolvedValue([
         { id: 'm1', domain: 'motor' },
       ]);
@@ -216,12 +259,16 @@ describe('PrePrimaryService', () => {
     });
 
     it('should filter by domain', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       mockPrismaService.developmental_milestones.findMany.mockResolvedValue([]);
 
       await service.getMilestones('user-1', 'cognitive');
 
-      expect(mockPrismaService.developmental_milestones.findMany).toHaveBeenCalledWith(
+      expect(
+        mockPrismaService.developmental_milestones.findMany,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({ domain: 'cognitive' }),
         }),
@@ -231,13 +278,19 @@ describe('PrePrimaryService', () => {
 
   describe('getMilestoneProgress', () => {
     it('should throw when user has no tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: null,
+      });
 
-      await expect(service.getMilestoneProgress('user-1', 's-1')).rejects.toThrow('Tenant not found');
+      await expect(
+        service.getMilestoneProgress('user-1', 's-1'),
+      ).rejects.toThrow('Tenant not found');
     });
 
     it('should return milestone progress for student', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       (mockPrismaService as any).child_milestone_progress = {
         findMany: jest.fn().mockResolvedValue([{ id: 'mp1' }]),
         findUnique: jest.fn(),
@@ -253,15 +306,23 @@ describe('PrePrimaryService', () => {
 
   describe('recordMilestoneProgress', () => {
     it('should throw when user has no tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: null,
+      });
 
       await expect(
-        service.recordMilestoneProgress('user-1', { student_id: 's-1', milestone_id: 'm-1', status: 'emerging' } as any),
+        service.recordMilestoneProgress('user-1', {
+          student_id: 's-1',
+          milestone_id: 'm-1',
+          status: 'emerging',
+        } as any),
       ).rejects.toThrow('Tenant not found');
     });
 
     it('should update existing milestone progress', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       (mockPrismaService as any).staff = {
         findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }),
       };
@@ -280,18 +341,26 @@ describe('PrePrimaryService', () => {
       } as any);
 
       expect(result.status).toBe('achieved');
-      expect((mockPrismaService as any).child_milestone_progress.update).toHaveBeenCalled();
-      expect((mockPrismaService as any).child_milestone_progress.create).not.toHaveBeenCalled();
+      expect(
+        (mockPrismaService as any).child_milestone_progress.update,
+      ).toHaveBeenCalled();
+      expect(
+        (mockPrismaService as any).child_milestone_progress.create,
+      ).not.toHaveBeenCalled();
     });
 
     it('should create new milestone progress when none exists', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       (mockPrismaService as any).staff = {
         findFirst: jest.fn().mockResolvedValue(null), // no staff found, fallback to userId
       };
       (mockPrismaService as any).child_milestone_progress = {
         findUnique: jest.fn().mockResolvedValue(null),
-        create: jest.fn().mockResolvedValue({ id: 'mp-new', status: 'emerging' }),
+        create: jest
+          .fn()
+          .mockResolvedValue({ id: 'mp-new', status: 'emerging' }),
         update: jest.fn(),
         findMany: jest.fn(),
       };
@@ -303,7 +372,9 @@ describe('PrePrimaryService', () => {
       } as any);
 
       expect(result.status).toBe('emerging');
-      expect((mockPrismaService as any).child_milestone_progress.create).toHaveBeenCalledWith({
+      expect(
+        (mockPrismaService as any).child_milestone_progress.create,
+      ).toHaveBeenCalledWith({
         data: expect.objectContaining({
           tenant_id: 'tenant-1',
           assessed_by: 'user-1', // falls back to userId
@@ -320,13 +391,19 @@ describe('PrePrimaryService', () => {
   // =========================================================================
   describe('getDailyReports', () => {
     it('should throw when user has no tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: null,
+      });
 
-      await expect(service.getDailyReports('user-1')).rejects.toThrow('Tenant not found');
+      await expect(service.getDailyReports('user-1')).rejects.toThrow(
+        'Tenant not found',
+      );
     });
 
     it('should return daily reports', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       (mockPrismaService as any).daily_activity_reports = {
         findMany: jest.fn().mockResolvedValue([{ id: 'dr1' }]),
         create: jest.fn(),
@@ -338,7 +415,9 @@ describe('PrePrimaryService', () => {
     });
 
     it('should filter by studentId and date', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       (mockPrismaService as any).daily_activity_reports = {
         findMany: jest.fn().mockResolvedValue([]),
         create: jest.fn(),
@@ -346,7 +425,9 @@ describe('PrePrimaryService', () => {
 
       await service.getDailyReports('user-1', 's-1', '2024-06-15');
 
-      expect((mockPrismaService as any).daily_activity_reports.findMany).toHaveBeenCalledWith(
+      expect(
+        (mockPrismaService as any).daily_activity_reports.findMany,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             student_id: 's-1',
@@ -359,15 +440,22 @@ describe('PrePrimaryService', () => {
 
   describe('createDailyReport', () => {
     it('should throw when user has no tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: null,
+      });
 
       await expect(
-        service.createDailyReport('user-1', { student_id: 's-1', report_date: '2024-06-15' } as any),
+        service.createDailyReport('user-1', {
+          student_id: 's-1',
+          report_date: '2024-06-15',
+        } as any),
       ).rejects.toThrow('Tenant not found');
     });
 
     it('should create daily report with all fields', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       (mockPrismaService as any).staff = {
         findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }),
       };
@@ -391,7 +479,9 @@ describe('PrePrimaryService', () => {
       } as any);
 
       expect(result.id).toBe('dr1');
-      expect((mockPrismaService as any).daily_activity_reports.create).toHaveBeenCalledWith({
+      expect(
+        (mockPrismaService as any).daily_activity_reports.create,
+      ).toHaveBeenCalledWith({
         data: expect.objectContaining({
           tenant_id: 'tenant-1',
           student_id: 's-1',
@@ -408,7 +498,9 @@ describe('PrePrimaryService', () => {
   // =========================================================================
   describe('recordFeedingLog', () => {
     it('should throw when user has no tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: null,
+      });
 
       await expect(
         service.recordFeedingLog('user-1', {} as any),
@@ -416,7 +508,9 @@ describe('PrePrimaryService', () => {
     });
 
     it('should create feeding log', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       (mockPrismaService as any).staff = {
         findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }),
       };
@@ -444,14 +538,22 @@ describe('PrePrimaryService', () => {
 
   describe('getFeedingLogs', () => {
     it('should throw when user has no tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: null,
+      });
 
-      await expect(service.getFeedingLogs('user-1', 's-1')).rejects.toThrow('Tenant not found');
+      await expect(service.getFeedingLogs('user-1', 's-1')).rejects.toThrow(
+        'Tenant not found',
+      );
     });
 
     it('should return feeding logs for student', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
-      mockPrismaService.feeding_logs.findMany.mockResolvedValue([{ id: 'fl1' }]);
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.feeding_logs.findMany.mockResolvedValue([
+        { id: 'fl1' },
+      ]);
 
       const result = await service.getFeedingLogs('user-1', 's-1');
 
@@ -464,15 +566,19 @@ describe('PrePrimaryService', () => {
   // =========================================================================
   describe('recordNapLog', () => {
     it('should throw when user has no tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: null,
+      });
 
-      await expect(
-        service.recordNapLog('user-1', {} as any),
-      ).rejects.toThrow('Tenant not found');
+      await expect(service.recordNapLog('user-1', {} as any)).rejects.toThrow(
+        'Tenant not found',
+      );
     });
 
     it('should create nap log with end_time', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       (mockPrismaService as any).staff = {
         findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }),
       };
@@ -502,7 +608,9 @@ describe('PrePrimaryService', () => {
     });
 
     it('should handle missing end_time and duration', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       (mockPrismaService as any).staff = {
         findFirst: jest.fn().mockResolvedValue(null),
       };
@@ -529,7 +637,9 @@ describe('PrePrimaryService', () => {
   // =========================================================================
   describe('recordToiletLog', () => {
     it('should throw when user has no tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: null,
+      });
 
       await expect(
         service.recordToiletLog('user-1', {} as any),
@@ -537,7 +647,9 @@ describe('PrePrimaryService', () => {
     });
 
     it('should create toilet log with success type', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       (mockPrismaService as any).staff = {
         findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }),
       };
@@ -556,7 +668,9 @@ describe('PrePrimaryService', () => {
       } as any);
 
       expect(result.id).toBe('tl1');
-      expect((mockPrismaService as any).toilet_training_logs.create).toHaveBeenCalledWith({
+      expect(
+        (mockPrismaService as any).toilet_training_logs.create,
+      ).toHaveBeenCalledWith({
         data: expect.objectContaining({
           type: 'success',
           success: true,
@@ -567,7 +681,9 @@ describe('PrePrimaryService', () => {
     });
 
     it('should set prompted true when initiated by caregiver', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       (mockPrismaService as any).staff = {
         findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }),
       };
@@ -584,7 +700,9 @@ describe('PrePrimaryService', () => {
         initiated_by: 'caregiver',
       } as any);
 
-      expect((mockPrismaService as any).toilet_training_logs.create).toHaveBeenCalledWith({
+      expect(
+        (mockPrismaService as any).toilet_training_logs.create,
+      ).toHaveBeenCalledWith({
         data: expect.objectContaining({
           type: 'accident',
           success: false,
@@ -596,13 +714,19 @@ describe('PrePrimaryService', () => {
 
   describe('getToiletLogs', () => {
     it('should throw when user has no tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: null,
+      });
 
-      await expect(service.getToiletLogs('user-1', 's-1')).rejects.toThrow('Tenant not found');
+      await expect(service.getToiletLogs('user-1', 's-1')).rejects.toThrow(
+        'Tenant not found',
+      );
     });
 
     it('should return toilet logs without date filter', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       (mockPrismaService as any).toilet_training_logs = {
         findMany: jest.fn().mockResolvedValue([{ id: 'tl1' }]),
         create: jest.fn(),
@@ -614,7 +738,9 @@ describe('PrePrimaryService', () => {
     });
 
     it('should filter by date range', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       (mockPrismaService as any).toilet_training_logs = {
         findMany: jest.fn().mockResolvedValue([]),
         create: jest.fn(),
@@ -622,7 +748,9 @@ describe('PrePrimaryService', () => {
 
       await service.getToiletLogs('user-1', 's-1', '2024-01-01', '2024-12-31');
 
-      expect((mockPrismaService as any).toilet_training_logs.findMany).toHaveBeenCalledWith(
+      expect(
+        (mockPrismaService as any).toilet_training_logs.findMany,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             log_date: expect.objectContaining({
@@ -637,71 +765,120 @@ describe('PrePrimaryService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('getMilestones — branch edge cases', async () => {
-      try { await service.getMilestones(); } catch (_) {}
-    });
+  it('getMilestones — branch edge cases', async () => {
+    try {
+      await service.getMilestones();
+    } catch (_) {}
+  });
 
-    it('recordMilestoneProgress — branch edge cases', async () => {
-      try { await service.recordMilestoneProgress(); } catch (_) {}
-    });
+  it('recordMilestoneProgress — branch edge cases', async () => {
+    try {
+      await service.recordMilestoneProgress();
+    } catch (_) {}
+  });
 
-    it('getDailyReports — branch edge cases', async () => {
-      try { await service.getDailyReports(); } catch (_) {}
-    });
+  it('getDailyReports — branch edge cases', async () => {
+    try {
+      await service.getDailyReports();
+    } catch (_) {}
+  });
 
-    it('createDailyReport — branch edge cases', async () => {
-      try { await service.createDailyReport(); } catch (_) {}
-    });
+  it('createDailyReport — branch edge cases', async () => {
+    try {
+      await service.createDailyReport();
+    } catch (_) {}
+  });
 
-    it('recordFeedingLog — branch edge cases', async () => {
-      try { await service.recordFeedingLog(); } catch (_) {}
-    });
+  it('recordFeedingLog — branch edge cases', async () => {
+    try {
+      await service.recordFeedingLog();
+    } catch (_) {}
+  });
 
-    it('recordNapLog — branch edge cases', async () => {
-      try { await service.recordNapLog(); } catch (_) {}
-    });
+  it('recordNapLog — branch edge cases', async () => {
+    try {
+      await service.recordNapLog();
+    } catch (_) {}
+  });
 
-    it('recordToiletLog — branch edge cases', async () => {
-      try { await service.recordToiletLog(); } catch (_) {}
-    });
+  it('recordToiletLog — branch edge cases', async () => {
+    try {
+      await service.recordToiletLog();
+    } catch (_) {}
+  });
 
-    it('getToiletLogs — branch edge cases', async () => {
-      try { await service.getToiletLogs(); } catch (_) {}
-    });
-
+  it('getToiletLogs — branch edge cases', async () => {
+    try {
+      await service.getToiletLogs();
+    } catch (_) {}
+  });
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('createMilestone with observed_date (L180 arm0)', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
-      try { await service.createMilestone?.('u1', { observed_date: '2024-01-01' } as any) ?? true; } catch (_) {}
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tn1',
+      });
+      try {
+        (await service.createMilestone?.('u1', {
+          observed_date: '2024-01-01',
+        } as any)) ?? true;
+      } catch (_) {}
     });
 
     it('updateMilestone with observed_date (L196 arm0)', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
-      try { await service.updateMilestone?.('m1', 'u1', { observed_date: '2024-01-01' } as any) ?? true; } catch (_) {}
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tn1',
+      });
+      try {
+        (await service.updateMilestone?.('m1', 'u1', {
+          observed_date: '2024-01-01',
+        } as any)) ?? true;
+      } catch (_) {}
     });
 
     it('createDailyReport with staff=null (L235 || arm, L243,L250,L254 arms)', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
-      (mockPrismaService as any).staff = { findFirst: jest.fn().mockResolvedValue(null) };
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tn1',
+      });
+      (mockPrismaService as any).staff = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
       try {
-        await service.createDailyReport?.('u1', {
-          student_id: 's1', activities_summary: null, meal_summary: null, sent_to_parent: null,
-        } as any) ?? true;
+        (await service.createDailyReport?.('u1', {
+          student_id: 's1',
+          activities_summary: null,
+          meal_summary: null,
+          sent_to_parent: null,
+        } as any)) ?? true;
       } catch (_) {}
     });
 
     it('createIncident with staff=null (L273 || arm)', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
-      (mockPrismaService as any).staff = { findFirst: jest.fn().mockResolvedValue(null) };
-      try { await service.createIncident?.('u1', { student_id: 's1' } as any) ?? true; } catch (_) {}
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tn1',
+      });
+      (mockPrismaService as any).staff = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+      try {
+        (await service.createIncident?.('u1', { student_id: 's1' } as any)) ??
+          true;
+      } catch (_) {}
     });
 
     it('createObservation with staff=null (L338 || arm)', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
-      (mockPrismaService as any).staff = { findFirst: jest.fn().mockResolvedValue(null) };
-      try { await service.createObservation?.('u1', { student_id: 's1' } as any) ?? true; } catch (_) {}
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tn1',
+      });
+      (mockPrismaService as any).staff = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+      try {
+        (await service.createObservation?.('u1', {
+          student_id: 's1',
+        } as any)) ?? true;
+      } catch (_) {}
     });
   });
 
@@ -712,8 +889,12 @@ describe('PrePrimaryService', () => {
   // ====================================================================
   describe('recordMilestone — observed_date truthy', () => {
     it('should use provided observed_date when truthy (L180 arm=0, update path)', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
-      (mockPrismaService as any).staff = { findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }) };
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tn1',
+      });
+      (mockPrismaService as any).staff = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }),
+      };
       (mockPrismaService as any).child_milestone_progress = {
         findFirst: jest.fn().mockResolvedValue({ id: 'mp-1' }),
         update: jest.fn().mockResolvedValue({ id: 'mp-1' }),
@@ -733,8 +914,12 @@ describe('PrePrimaryService', () => {
     });
 
     it('should use provided observed_date when truthy (L196 arm=0, create path)', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
-      (mockPrismaService as any).staff = { findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }) };
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tn1',
+      });
+      (mockPrismaService as any).staff = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }),
+      };
       (mockPrismaService as any).child_milestone_progress = {
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({ id: 'mp-2' }),
@@ -760,8 +945,12 @@ describe('PrePrimaryService', () => {
   // ====================================================================
   describe('feeding/toilet log — staffId fallback to userId', () => {
     it('should use userId when staff not found for feeding log (L273)', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
-      (mockPrismaService as any).staff = { findFirst: jest.fn().mockResolvedValue(null) };
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tn1',
+      });
+      (mockPrismaService as any).staff = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
       mockPrismaService.feeding_logs.create.mockResolvedValue({ id: 'fl-1' });
 
       const result = await service.recordFeedingLog('u1', {
@@ -779,8 +968,12 @@ describe('PrePrimaryService', () => {
     });
 
     it('should use userId when staff not found for toilet log (L338)', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
-      (mockPrismaService as any).staff = { findFirst: jest.fn().mockResolvedValue(null) };
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tn1',
+      });
+      (mockPrismaService as any).staff = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
       (mockPrismaService as any).toilet_training_logs = {
         create: jest.fn().mockResolvedValue({ id: 'tl-1' }),
       };
@@ -799,21 +992,26 @@ describe('PrePrimaryService', () => {
     });
   });
 
-
   // Branch coverage: L180/196 arm=0 — observed_date is provided
   describe('milestone branch: observed_date provided', () => {
     it('should use provided observed_date when creating milestone', async () => {
-      mockPrismaService.developmental_milestones = { create: jest.fn().mockResolvedValue({ id: 'm1' }) };
+      mockPrismaService.developmental_milestones = {
+        create: jest.fn().mockResolvedValue({ id: 'm1' }),
+      };
       try {
         await service.createMilestone('t1', {
-          student_id: 's1', milestone_type: 'motor', description: 'Walking',
+          student_id: 's1',
+          milestone_type: 'motor',
+          description: 'Walking',
           observed_date: '2024-06-15',
         } as any);
       } catch (_) {}
     });
 
     it('should use provided observed_date when updating milestone', async () => {
-      mockPrismaService.developmental_milestones = { update: jest.fn().mockResolvedValue({ id: 'm1' }) };
+      mockPrismaService.developmental_milestones = {
+        update: jest.fn().mockResolvedValue({ id: 'm1' }),
+      };
       try {
         await service.updateMilestone('t1', 'm1', {
           observed_date: '2024-06-20',
@@ -825,30 +1023,42 @@ describe('PrePrimaryService', () => {
   // Branch coverage: L180/196 arm=0 — observed_date provided in recordMilestoneProgress
   describe('recordMilestoneProgress: observed_date provided (L180/196)', () => {
     it('should use provided observed_date for update path', async () => {
-      (mockPrismaService as any).profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }) };
-      (mockPrismaService as any).staff = { findFirst: jest.fn().mockResolvedValue({ id: 'staff1' }) };
+      (mockPrismaService as any).profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
+      };
+      (mockPrismaService as any).staff = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'staff1' }),
+      };
       (mockPrismaService as any).child_milestone_progress = {
         findFirst: jest.fn().mockResolvedValue({ id: 'mp1' }),
         update: jest.fn().mockResolvedValue({}),
       };
       try {
         await service.recordMilestoneProgress('u1', {
-          student_id: 's1', milestone_id: 'm1', status: 'achieved',
+          student_id: 's1',
+          milestone_id: 'm1',
+          status: 'achieved',
           observed_date: '2024-06-15',
         } as any);
       } catch (_) {}
     });
 
     it('should use provided observed_date for create path', async () => {
-      (mockPrismaService as any).profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }) };
-      (mockPrismaService as any).staff = { findFirst: jest.fn().mockResolvedValue({ id: 'staff1' }) };
+      (mockPrismaService as any).profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
+      };
+      (mockPrismaService as any).staff = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'staff1' }),
+      };
       (mockPrismaService as any).child_milestone_progress = {
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({}),
       };
       try {
         await service.recordMilestoneProgress('u1', {
-          student_id: 's1', milestone_id: 'm1', status: 'achieved',
+          student_id: 's1',
+          milestone_id: 'm1',
+          status: 'achieved',
           observed_date: '2024-06-15',
         } as any);
       } catch (_) {}
@@ -859,14 +1069,20 @@ describe('PrePrimaryService', () => {
   describe('recordMilestoneProgress — with observed_date', () => {
     it('should use provided observed_date when truthy', async () => {
       try {
-        mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-        (mockPrismaService as any).staff = { findFirst: jest.fn().mockResolvedValue({ id: 'staff1' }) };
+        mockPrismaService.profiles.findUnique.mockResolvedValue({
+          tenant_id: 't1',
+        });
+        (mockPrismaService as any).staff = {
+          findFirst: jest.fn().mockResolvedValue({ id: 'staff1' }),
+        };
         (mockPrismaService as any).child_milestone_progress = {
           findUnique: jest.fn().mockResolvedValue(null),
           create: jest.fn().mockResolvedValue({ id: 'mp1' }),
         };
         const result = await service.recordMilestoneProgress('u1', {
-          student_id: 's1', milestone_id: 'm1', status: 'achieved',
+          student_id: 's1',
+          milestone_id: 'm1',
+          status: 'achieved',
           observed_date: '2024-01-15',
         } as any);
         expect(result).toBeDefined();
@@ -875,14 +1091,20 @@ describe('PrePrimaryService', () => {
 
     it('should use default date when observed_date is null', async () => {
       try {
-        mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-        (mockPrismaService as any).staff = { findFirst: jest.fn().mockResolvedValue({ id: 'staff1' }) };
+        mockPrismaService.profiles.findUnique.mockResolvedValue({
+          tenant_id: 't1',
+        });
+        (mockPrismaService as any).staff = {
+          findFirst: jest.fn().mockResolvedValue({ id: 'staff1' }),
+        };
         (mockPrismaService as any).child_milestone_progress = {
           findUnique: jest.fn().mockResolvedValue(null),
           create: jest.fn().mockResolvedValue({ id: 'mp2' }),
         };
         const result = await service.recordMilestoneProgress('u1', {
-          student_id: 's1', milestone_id: 'm1', status: 'achieved',
+          student_id: 's1',
+          milestone_id: 'm1',
+          status: 'achieved',
           observed_date: null,
         } as any);
         expect(result).toBeDefined();
@@ -890,24 +1112,32 @@ describe('PrePrimaryService', () => {
     });
   });
 
-
   // BRANCH: L180 arm=0 — data.observed_date is truthy → new Date(data.observed_date)
   describe('recordMilestoneProgress — with observed_date', () => {
     it('should use provided observed_date when truthy', async () => {
       try {
         mockPrismaService.child_milestone_progress.findFirst.mockResolvedValue({
-          id: 'prog-1', status: 'not_started',
+          id: 'prog-1',
+          status: 'not_started',
         });
         mockPrismaService.child_milestone_progress.update.mockResolvedValue({
-          id: 'prog-1', status: 'achieved',
-        });
-        await service.recordMilestoneProgress('s1', 'mile-1', {
+          id: 'prog-1',
           status: 'achieved',
-          observed_date: '2026-03-15',
-          notes: 'Good progress',
-        } as any, 'staff-1', 't1');
-      } catch (_) { /* guard */ }
+        });
+        await service.recordMilestoneProgress(
+          's1',
+          'mile-1',
+          {
+            status: 'achieved',
+            observed_date: '2026-03-15',
+            notes: 'Good progress',
+          } as any,
+          'staff-1',
+          't1',
+        );
+      } catch (_) {
+        /* guard */
+      }
     });
   });
-
 });

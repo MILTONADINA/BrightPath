@@ -30,7 +30,14 @@ export class CommunicationBroadcastsController {
   // ============ NOTIFICATIONS ============
 
   @Get('notifications')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT, UserRole.HOD)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+    UserRole.HOD,
+  )
   @ApiOperation({ summary: 'Get notifications for the current user' })
   @ApiResponse({ status: 200, description: 'Notification list' })
   async getNotifications(@Request() req: AuthenticatedRequest) {
@@ -40,7 +47,14 @@ export class CommunicationBroadcastsController {
   }
 
   @Post('notifications/mark-read')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT, UserRole.HOD)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+    UserRole.HOD,
+  )
   @ApiOperation({ summary: 'Mark notifications as read' })
   @ApiResponse({ status: 200, description: 'Notifications marked as read' })
   async markNotificationsRead(
@@ -49,14 +63,21 @@ export class CommunicationBroadcastsController {
   ) {
     const userId = req.user?.sub || req.user?.userId || '';
     const tenantId = req.user?.tenant_id || '';
-    return this.communicationService.markNotificationsRead(dto.ids, userId, tenantId);
+    return this.communicationService.markNotificationsRead(
+      dto.ids,
+      userId,
+      tenantId,
+    );
   }
 
   // ============ BROADCASTS ============
 
   @Post('broadcasts')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Send a broadcast message to a group (all parents, all teachers, etc.)' })
+  @ApiOperation({
+    summary:
+      'Send a broadcast message to a group (all parents, all teachers, etc.)',
+  })
   @ApiResponse({ status: 201, description: 'Broadcast sent' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   sendBroadcast(

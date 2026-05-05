@@ -98,13 +98,20 @@ export class ClassesController {
     @Body() data: UpdateClassDto,
     @Req() req: Request & { user?: { sub: string; tenant_id?: string } },
   ) {
-    return this.classesService.update(id, req.user?.tenant_id ?? '', data as unknown as Prisma.classesUncheckedUpdateInput); // DTO→Prisma type bridge
+    return this.classesService.update(
+      id,
+      req.user?.tenant_id ?? '',
+      data as unknown as Prisma.classesUncheckedUpdateInput,
+    ); // DTO→Prisma type bridge
   }
 
   @Get(':id/student-count')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get student count for a class' })
-  @ApiResponse({ status: 200, description: 'Student count returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Student count returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Class not found' })
   getStudentCount(

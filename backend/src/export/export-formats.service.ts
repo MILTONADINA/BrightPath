@@ -50,7 +50,10 @@ export class ExportFormatsService {
     data: Record<string, unknown>[],
     columns: { header: string; dataKey: string }[],
     title: string,
-    options?: { orientation?: 'portrait' | 'landscape'; pageSize?: 'a4' | 'letter' },
+    options?: {
+      orientation?: 'portrait' | 'landscape';
+      pageSize?: 'a4' | 'letter';
+    },
   ): Buffer {
     const doc = new jsPDF({
       orientation: options?.orientation || 'portrait',
@@ -61,12 +64,18 @@ export class ExportFormatsService {
     doc.setFontSize(16);
     doc.text(title, 14, 15);
 
-    (doc as unknown as { autoTable: (opts: Record<string, unknown>) => void }).autoTable({
+    (
+      doc as unknown as { autoTable: (opts: Record<string, unknown>) => void }
+    ).autoTable({
       startY: 25,
       head: [columns.map((c) => c.header)],
       body: data.map((row) => columns.map((c) => row[c.dataKey] || '')),
       theme: 'grid',
-      headStyles: { fillColor: [30, 64, 175], textColor: 255, fontStyle: 'bold' },
+      headStyles: {
+        fillColor: [30, 64, 175],
+        textColor: 255,
+        fontStyle: 'bold',
+      },
       styles: { fontSize: 9, cellPadding: 3 },
     });
 

@@ -6,7 +6,10 @@ export class SubscribeToPlanDto {
   @IsUUID()
   planId!: string;
 
-  @ApiPropertyOptional({ description: 'Whether to start a trial period', default: true })
+  @ApiPropertyOptional({
+    description: 'Whether to start a trial period',
+    default: true,
+  })
   @IsOptional()
   @IsBoolean()
   startTrial?: boolean;

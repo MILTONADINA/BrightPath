@@ -17,7 +17,10 @@ import { Type } from 'class-transformer';
 // ============ VEHICLES ============
 
 export class CreateVehicleDto {
-  @ApiProperty({ description: 'Vehicle registration number', example: 'KAA 123B' })
+  @ApiProperty({
+    description: 'Vehicle registration number',
+    example: 'KAA 123B',
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(50)
@@ -260,7 +263,10 @@ export class CreateRouteDto {
   @IsString()
   vehicle_registration?: string;
 
-  @ApiPropertyOptional({ description: 'Whether route is active', example: true })
+  @ApiPropertyOptional({
+    description: 'Whether route is active',
+    example: true,
+  })
   @IsOptional()
   @IsBoolean()
   is_active?: boolean;
@@ -410,7 +416,10 @@ export class StopOrderItemDto {
 }
 
 export class ReorderStopsDto {
-  @ApiProperty({ description: 'Array of stop order updates', type: [StopOrderItemDto] })
+  @ApiProperty({
+    description: 'Array of stop order updates',
+    type: [StopOrderItemDto],
+  })
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => StopOrderItemDto)

@@ -1,12 +1,10 @@
+import { Controller, Get, Post, Body, UseGuards, Req } from '@nestjs/common';
 import {
-  Controller,
-  Get,
-  Post,
-  Body,
-  UseGuards,
-  Req,
-} from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { SettingsService } from './settings.service';
 import {
@@ -44,10 +42,7 @@ export class SettingsIntegrationsController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  upsertSmsSettings(
-    @Body() data: UpsertSmsSettingsDto,
-    @Req() req: Request,
-  ) {
+  upsertSmsSettings(@Body() data: UpsertSmsSettingsDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.settingsService.upsertSmsSettings(tenantId, data);
   }

@@ -22,7 +22,9 @@ export class UpdateAiSettingsDto {
   @MaxLength(100)
   model?: string;
 
-  @ApiPropertyOptional({ description: 'Additional settings as key-value pairs' })
+  @ApiPropertyOptional({
+    description: 'Additional settings as key-value pairs',
+  })
   @IsOptional()
   @IsObject()
   settings?: Record<string, unknown>;
@@ -79,7 +81,11 @@ export class GenerateHomeworkDto {
   @IsIn(['easy', 'medium', 'hard'])
   difficulty!: 'easy' | 'medium' | 'hard';
 
-  @ApiPropertyOptional({ description: 'Number of questions', minimum: 1, maximum: 50 })
+  @ApiPropertyOptional({
+    description: 'Number of questions',
+    minimum: 1,
+    maximum: 50,
+  })
   @IsOptional()
   @IsInt()
   @Min(1)

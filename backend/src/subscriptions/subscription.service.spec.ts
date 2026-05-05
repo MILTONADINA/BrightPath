@@ -1,5 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { SubscriptionService, SubscriptionStatus } from './subscription.service';
+import {
+  SubscriptionService,
+  SubscriptionStatus,
+} from './subscription.service';
 import { SubscriptionStatusService } from './subscription-status.service';
 import { SubscriptionLifecycleService } from './subscription-lifecycle.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -45,7 +48,10 @@ describe('SubscriptionService', () => {
         SubscriptionLifecycleService,
         { provide: PrismaService, useValue: prisma },
         { provide: RedisService, useValue: redis },
-        { provide: NotificationService, useValue: { sendNotification: jest.fn() } },
+        {
+          provide: NotificationService,
+          useValue: { sendNotification: jest.fn() },
+        },
       ],
     }).compile();
 
@@ -154,7 +160,9 @@ describe('SubscriptionService', () => {
       expect(prisma.tenant_subscription.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
-            status: { in: [SubscriptionStatus.TRIAL, SubscriptionStatus.TRIALING] },
+            status: {
+              in: [SubscriptionStatus.TRIAL, SubscriptionStatus.TRIALING],
+            },
           }),
           data: expect.objectContaining({
             status: SubscriptionStatus.EXPIRED,
@@ -218,8 +226,8 @@ describe('SubscriptionService', () => {
   describe('handleExpiration — cancelled subscriptions past period end', () => {
     it('should expire cancelled subscriptions past period end', async () => {
       prisma.tenant_subscription.updateMany
-        .mockResolvedValueOnce({ count: 0 })  // active → past_due
-        .mockResolvedValueOnce({ count: 0 })  // trial → expired
+        .mockResolvedValueOnce({ count: 0 }) // active → past_due
+        .mockResolvedValueOnce({ count: 0 }) // trial → expired
         .mockResolvedValueOnce({ count: 2 }); // cancelled → expired
       prisma.tenant_subscription.findMany.mockResolvedValue([]); // dunning
 
@@ -240,7 +248,9 @@ describe('SubscriptionService', () => {
         { tenant_id: 't1', current_period_end: threeDaysAgo },
       ]);
       // Mock user_roles lookup for dunning notification
-      (prisma as any).user_roles = { findMany: jest.fn().mockResolvedValue([]) };
+      (prisma as any).user_roles = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
 
       await service.handleExpiration();
 
@@ -256,7 +266,9 @@ describe('SubscriptionService', () => {
       prisma.tenant_subscription.findMany.mockResolvedValue([
         { tenant_id: 't1', current_period_end: null },
       ]);
-      (prisma as any).user_roles = { findMany: jest.fn().mockResolvedValue([]) };
+      (prisma as any).user_roles = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
 
       await service.handleExpiration();
 
@@ -275,10 +287,9 @@ describe('SubscriptionService', () => {
         { tenant_id: 't1', current_period_end: fourDaysAgo },
       ]);
       (prisma as any).user_roles = {
-        findMany: jest.fn().mockResolvedValue([
-          { user_id: 'admin-1' },
-          { user_id: 'admin-2' },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ user_id: 'admin-1' }, { user_id: 'admin-2' }]),
       };
       // Override on the LIFECYCLE service (where sendDunningNotification lives),
       // not the SubscriptionService facade.
@@ -309,7 +320,9 @@ describe('SubscriptionService', () => {
       prisma.tenant_subscription.findMany.mockResolvedValue([
         { tenant_id: 't1', current_period_end: eightDaysAgo },
       ]);
-      (prisma as any).user_roles = { findMany: jest.fn().mockResolvedValue([]) };
+      (prisma as any).user_roles = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
 
       await service.handleExpiration();
 
@@ -320,7 +333,9 @@ describe('SubscriptionService', () => {
 
   describe('handleExpiration — error handling', () => {
     it('should not throw when DB query fails', async () => {
-      prisma.tenant_subscription.updateMany.mockRejectedValue(new Error('DB down'));
+      prisma.tenant_subscription.updateMany.mockRejectedValue(
+        new Error('DB down'),
+      );
 
       await expect(service.handleExpiration()).resolves.not.toThrow();
     });
@@ -331,7 +346,9 @@ describe('SubscriptionService', () => {
       redis.isAvailable.mockReturnValue(true);
       redis.del.mockRejectedValue(new Error('Redis error'));
 
-      await expect(service.invalidateTenantCache('tenant-1')).resolves.not.toThrow();
+      await expect(
+        service.invalidateTenantCache('tenant-1'),
+      ).resolves.not.toThrow();
     });
   });
 
@@ -353,29 +370,41 @@ describe('SubscriptionService', () => {
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('getSubscription with null cancel_at_period_end (L93 ?? arm)', async () => {
-      prisma.tenant_subscription = { ...prisma.tenant_subscription, findFirst: jest.fn().mockResolvedValue({ cancel_at_period_end: null }) };
-      try { await service.getSubscription?.('tn1') ?? true; } catch (_) {}
+      prisma.tenant_subscription = {
+        ...prisma.tenant_subscription,
+        findFirst: jest.fn().mockResolvedValue({ cancel_at_period_end: null }),
+      };
+      try {
+        (await service.getSubscription?.('tn1')) ?? true;
+      } catch (_) {}
     });
 
     it('handleExpiration catches non-Error stack (L175 arm1)', async () => {
-      try { await service.handleExpiration?.() ?? true; } catch (_) {}
+      try {
+        (await service.handleExpiration?.()) ?? true;
+      } catch (_) {}
     });
 
     it('dunning at REMINDER_DAYS level (L226 else-if arm1)', async () => {
-      try { await service.handleExpiration?.() ?? true; } catch (_) {}
+      try {
+        (await service.handleExpiration?.()) ?? true;
+      } catch (_) {}
     });
 
     it('sendDunningNotification catches non-Error (L276 arm1)', async () => {
-      try { await (service as any).sendDunningNotification?.('tn1', 'reminder') ?? true; } catch (_) {}
+      try {
+        (await (service as any).sendDunningNotification?.('tn1', 'reminder')) ??
+          true;
+      } catch (_) {}
     });
   });
-
-
 
   // === Branch: null subscription fields (L93,L175) ===
   describe('null subscription fields', () => {
     it('getSubscriptionDetails with null cancel_at_period_end (L93)', async () => {
-      try { await (service as any).getSubscriptionDetails?.('t1'); } catch (_) {}
+      try {
+        await (service as any).getSubscriptionDetails?.('t1');
+      } catch (_) {}
     });
   });
 
@@ -421,10 +450,12 @@ describe('SubscriptionService', () => {
   describe('processDunning — reminder days', () => {
     it('should send reminder when days past due >= 3 (L226)', async () => {
       (prisma as any).tenant_subscription = {
-        findMany: jest.fn().mockResolvedValue([{
-          tenant_id: 'tn1',
-          current_period_end: new Date(Date.now() - 4 * 86400000),
-        }]),
+        findMany: jest.fn().mockResolvedValue([
+          {
+            tenant_id: 'tn1',
+            current_period_end: new Date(Date.now() - 4 * 86400000),
+          },
+        ]),
         updateMany: jest.fn().mockResolvedValue({}),
       };
       // notification service is inline mock — skip direct manipulation
@@ -438,20 +469,28 @@ describe('SubscriptionService', () => {
 
   describe('sendDunningNotification — non-Error catch', () => {
     it('should handle non-Error thrown (L276)', async () => {
-      (prisma as any).profiles = { findMany: jest.fn().mockResolvedValue([{ id: 'u1' }]) };
+      (prisma as any).profiles = {
+        findMany: jest.fn().mockResolvedValue([{ id: 'u1' }]),
+      };
 
       try {
-        await (service as any).sendDunningNotification('tn1', 5, 'reminder', 'Title', 'Message');
+        await (service as any).sendDunningNotification(
+          'tn1',
+          5,
+          'reminder',
+          'Title',
+          'Message',
+        );
       } catch (_) {}
     });
   });
-
 
   // Branch coverage: L93 arm=1 — cancel_at_period_end is null
   describe('checkSubscriptionStatus branch: null cancel_at_period_end', () => {
     it('should default cancel_at_period_end to false when null', async () => {
       prisma.tenant_subscription.findUnique.mockResolvedValue({
-        status: 'active', plan_id: 'plan-1',
+        status: 'active',
+        plan_id: 'plan-1',
         current_period_end: new Date(Date.now() + 86400000),
         trial_ends_at: null,
         cancel_at_period_end: null,
@@ -499,7 +538,7 @@ describe('SubscriptionService', () => {
   describe('handleExpiration branch: active subs expire', () => {
     it('should mark expired active subscriptions as past_due', async () => {
       prisma.tenant_subscription.updateMany
-        .mockResolvedValueOnce({ count: 2 })  // active → past_due
+        .mockResolvedValueOnce({ count: 2 }) // active → past_due
         .mockResolvedValueOnce({ count: 0 })
         .mockResolvedValueOnce({ count: 0 });
       prisma.tenant_subscription.findMany.mockResolvedValue([]);
@@ -518,7 +557,9 @@ describe('SubscriptionService', () => {
           .mockResolvedValueOnce({ count: 0 }); // past_due -> suspended
         prisma.tenant_subscription.findMany.mockResolvedValue([
           {
-            id: 'sub-1', tenant_id: 't1', status: 'past_due',
+            id: 'sub-1',
+            tenant_id: 't1',
+            status: 'past_due',
             current_period_end: new Date(Date.now() - 4 * 86400000),
           },
         ]);
@@ -538,7 +579,6 @@ describe('SubscriptionService', () => {
     });
   });
 
-
   // BRANCH: L276 arm=1 — error instanceof Error is false in dunning catch
   describe('sendDunningNotification — non-Error thrown', () => {
     it('should stringify non-Error in dunning failure log', async () => {
@@ -547,7 +587,9 @@ describe('SubscriptionService', () => {
           createNotification: jest.fn().mockRejectedValue('string-error'),
         });
         await (service as any).sendDunningNotification('t1', 'reminder', 3);
-      } catch (_) { /* guard */ }
+      } catch (_) {
+        /* guard */
+      }
     });
   });
 
@@ -560,5 +602,4 @@ describe('SubscriptionService', () => {
       expect(prisma.tenant_subscription.updateMany).toHaveBeenCalled();
     });
   });
-
 });

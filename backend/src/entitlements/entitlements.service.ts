@@ -31,7 +31,11 @@ export class EntitlementsService {
   getTenantEntitlements(tenantId: string) {
     return this.plans.getTenantEntitlements(tenantId);
   }
-  checkQuotaAvailable(tenantId: string, counterKey: string, increment?: number) {
+  checkQuotaAvailable(
+    tenantId: string,
+    counterKey: string,
+    increment?: number,
+  ) {
     return this.quota.checkQuotaAvailable(tenantId, counterKey, increment);
   }
   incrementUsage(tenantId: string, counterKey: string, incrementBy?: number) {
@@ -48,15 +52,30 @@ export class EntitlementsService {
     requestedAction?: string,
     metadata?: Record<string, unknown>,
   ) {
-    return this.quota.logEntitlementDenial(tenantId, userId, featureKey, denialReason, requestedAction, metadata);
+    return this.quota.logEntitlementDenial(
+      tenantId,
+      userId,
+      featureKey,
+      denialReason,
+      requestedAction,
+      metadata,
+    );
   }
 
   // --- Plans / subscriptions ---
-  getActivePlans() { return this.plans.getActivePlans(); }
-  getPlanFeatures(planId: string) { return this.plans.getPlanFeatures(planId); }
-  getTenantSubscription(tenantId: string) { return this.plans.getTenantSubscription(tenantId); }
+  getActivePlans() {
+    return this.plans.getActivePlans();
+  }
+  getPlanFeatures(planId: string) {
+    return this.plans.getPlanFeatures(planId);
+  }
+  getTenantSubscription(tenantId: string) {
+    return this.plans.getTenantSubscription(tenantId);
+  }
   subscribeToPlan(tenantId: string, planId: string, startTrial?: boolean) {
     return this.plans.subscribeToPlan(tenantId, planId, startTrial);
   }
-  cancelSubscription(tenantId: string) { return this.plans.cancelSubscription(tenantId); }
+  cancelSubscription(tenantId: string) {
+    return this.plans.cancelSubscription(tenantId);
+  }
 }

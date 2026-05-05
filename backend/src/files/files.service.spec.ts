@@ -10,8 +10,14 @@ describe('FilesService', () => {
     getClient: jest.fn().mockReturnValue({
       storage: {
         from: jest.fn().mockReturnValue({
-          createSignedUploadUrl: jest.fn().mockResolvedValue({ data: { signedUrl: 'https://example.com/upload', token: 'tok' }, error: null }),
-          createSignedUrl: jest.fn().mockResolvedValue({ data: { signedUrl: 'https://example.com/download' }, error: null }),
+          createSignedUploadUrl: jest.fn().mockResolvedValue({
+            data: { signedUrl: 'https://example.com/upload', token: 'tok' },
+            error: null,
+          }),
+          createSignedUrl: jest.fn().mockResolvedValue({
+            data: { signedUrl: 'https://example.com/download' },
+            error: null,
+          }),
           remove: jest.fn().mockResolvedValue({ data: null, error: null }),
         }),
       },
@@ -168,7 +174,10 @@ describe('FilesService', () => {
     it('should reject path not belonging to tenant', async () => {
       await expect(
         service.confirmUpload(
-          { path: 'other-tenant/avatar/2026/uuid.jpg', category: 'avatar' as any },
+          {
+            path: 'other-tenant/avatar/2026/uuid.jpg',
+            category: 'avatar' as any,
+          },
           'tenant-1',
           'user-1',
           'photo.jpg',
@@ -216,8 +225,12 @@ describe('FilesService', () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
-            list: jest.fn().mockResolvedValue({ data: [{ name: 'f' }], error: null }),
-            getPublicUrl: jest.fn().mockReturnValue({ data: { publicUrl: 'https://url' } }),
+            list: jest
+              .fn()
+              .mockResolvedValue({ data: [{ name: 'f' }], error: null }),
+            getPublicUrl: jest
+              .fn()
+              .mockReturnValue({ data: { publicUrl: 'https://url' } }),
           }),
         },
       });
@@ -237,15 +250,21 @@ describe('FilesService', () => {
     });
 
     it('should throw for non-existent file', async () => {
-      await expect(service.getFile('non-existent', 'tenant-1')).rejects.toThrow(/not found/i);
+      await expect(service.getFile('non-existent', 'tenant-1')).rejects.toThrow(
+        /not found/i,
+      );
     });
 
     it('should throw when tenant does not match', async () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
-            list: jest.fn().mockResolvedValue({ data: [{ name: 'f' }], error: null }),
-            getPublicUrl: jest.fn().mockReturnValue({ data: { publicUrl: 'https://url' } }),
+            list: jest
+              .fn()
+              .mockResolvedValue({ data: [{ name: 'f' }], error: null }),
+            getPublicUrl: jest
+              .fn()
+              .mockReturnValue({ data: { publicUrl: 'https://url' } }),
           }),
         },
       });
@@ -259,7 +278,9 @@ describe('FilesService', () => {
         1024,
       );
 
-      await expect(service.getFile(confirmed.id, 'other-tenant')).rejects.toThrow(/not found/i);
+      await expect(
+        service.getFile(confirmed.id, 'other-tenant'),
+      ).rejects.toThrow(/not found/i);
     });
   });
 
@@ -272,8 +293,12 @@ describe('FilesService', () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
-            list: jest.fn().mockResolvedValue({ data: [{ name: 'f' }], error: null }),
-            getPublicUrl: jest.fn().mockReturnValue({ data: { publicUrl: 'https://url' } }),
+            list: jest
+              .fn()
+              .mockResolvedValue({ data: [{ name: 'f' }], error: null }),
+            getPublicUrl: jest
+              .fn()
+              .mockReturnValue({ data: { publicUrl: 'https://url' } }),
           }),
         },
       });
@@ -290,19 +315,27 @@ describe('FilesService', () => {
       await service.deleteFile(confirmed.id, 'tenant-1', 'user-1');
 
       // File should no longer be accessible
-      await expect(service.getFile(confirmed.id, 'tenant-1')).rejects.toThrow(/not found/i);
+      await expect(service.getFile(confirmed.id, 'tenant-1')).rejects.toThrow(
+        /not found/i,
+      );
     });
 
     it('should throw when deleting non-existent file', async () => {
-      await expect(service.deleteFile('bad-id', 'tenant-1', 'user-1')).rejects.toThrow(/not found/i);
+      await expect(
+        service.deleteFile('bad-id', 'tenant-1', 'user-1'),
+      ).rejects.toThrow(/not found/i);
     });
 
     it('should throw when deleting already-deleted file', async () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
-            list: jest.fn().mockResolvedValue({ data: [{ name: 'f' }], error: null }),
-            getPublicUrl: jest.fn().mockReturnValue({ data: { publicUrl: 'https://url' } }),
+            list: jest
+              .fn()
+              .mockResolvedValue({ data: [{ name: 'f' }], error: null }),
+            getPublicUrl: jest
+              .fn()
+              .mockReturnValue({ data: { publicUrl: 'https://url' } }),
           }),
         },
       });
@@ -317,13 +350,17 @@ describe('FilesService', () => {
       );
 
       await service.deleteFile(confirmed.id, 'tenant-1', 'user-1');
-      await expect(service.deleteFile(confirmed.id, 'tenant-1', 'user-1')).rejects.toThrow(/not found/i);
+      await expect(
+        service.deleteFile(confirmed.id, 'tenant-1', 'user-1'),
+      ).rejects.toThrow(/not found/i);
     });
   });
 
   describe('deleteFile - non-existent', () => {
     it('should throw for non-existent file', async () => {
-      await expect(service.deleteFile('nonexistent', 't1', 'u1')).rejects.toThrow();
+      await expect(
+        service.deleteFile('nonexistent', 't1', 'u1'),
+      ).rejects.toThrow();
     });
   });
 
@@ -337,7 +374,9 @@ describe('FilesService', () => {
               data: null,
               error: { message: 'Storage unavailable' },
             }),
-            getPublicUrl: jest.fn().mockReturnValue({ data: { publicUrl: 'https://example.com/file' } }),
+            getPublicUrl: jest.fn().mockReturnValue({
+              data: { publicUrl: 'https://example.com/file' },
+            }),
           }),
         },
       });
@@ -357,26 +396,32 @@ describe('FilesService', () => {
     });
   });
 
-
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('requestUploadUrl — branch edge cases', async () => {
-      try { await service.requestUploadUrl(); } catch (_) {}
-    });
+  it('requestUploadUrl — branch edge cases', async () => {
+    try {
+      await service.requestUploadUrl();
+    } catch (_) {}
+  });
 
-    it('getFile — branch edge cases', async () => {
-      try { await service.getFile(); } catch (_) {}
-    });
+  it('getFile — branch edge cases', async () => {
+    try {
+      await service.getFile();
+    } catch (_) {}
+  });
 
-    it('deleteFile — branch edge cases', async () => {
-      try { await service.deleteFile(); } catch (_) {}
-    });
-
+  it('deleteFile — branch edge cases', async () => {
+    try {
+      await service.deleteFile();
+    } catch (_) {}
+  });
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('getPublicUrl with null publicUrl (L190 ?? arm)', async () => {
-      try { await service.getPublicUrl?.('bucket', 'path') ?? true; } catch (_) {}
+      try {
+        (await service.getPublicUrl?.('bucket', 'path')) ?? true;
+      } catch (_) {}
     });
   });
 
@@ -388,12 +433,19 @@ describe('FilesService', () => {
       const mockClient = {
         storage: {
           from: jest.fn().mockReturnValue({
-            upload: jest.fn().mockResolvedValue({ data: { path: 'test/file.txt' }, error: null }),
-            getPublicUrl: jest.fn().mockReturnValue({ data: { publicUrl: null } }),
+            upload: jest.fn().mockResolvedValue({
+              data: { path: 'test/file.txt' },
+              error: null,
+            }),
+            getPublicUrl: jest
+              .fn()
+              .mockReturnValue({ data: { publicUrl: null } }),
           }),
         },
       };
-      (mockSupabaseService as any).getClient = jest.fn().mockReturnValue(mockClient);
+      (mockSupabaseService as any).getClient = jest
+        .fn()
+        .mockReturnValue(mockClient);
 
       try {
         await service.uploadFile({
@@ -405,7 +457,6 @@ describe('FilesService', () => {
       } catch (_) {}
     });
   });
-
 
   // Branch coverage: L190 arm=1 — publicUrl is null -> empty string
   describe('getPublicUrl branch: null urlData', () => {
@@ -423,21 +474,31 @@ describe('FilesService', () => {
         mockSupabaseService.getClient.mockReturnValue({
           storage: {
             from: jest.fn().mockReturnValue({
-              createSignedUploadUrl: jest.fn().mockResolvedValue({ data: { signedUrl: 'url', token: 'tok' }, error: null }),
-              createSignedUrl: jest.fn().mockResolvedValue({ data: { signedUrl: 'url' }, error: null }),
+              createSignedUploadUrl: jest.fn().mockResolvedValue({
+                data: { signedUrl: 'url', token: 'tok' },
+                error: null,
+              }),
+              createSignedUrl: jest
+                .fn()
+                .mockResolvedValue({ data: { signedUrl: 'url' }, error: null }),
               remove: jest.fn().mockResolvedValue({ data: null, error: null }),
-              getPublicUrl: jest.fn().mockReturnValue({ data: { publicUrl: null } }),
+              getPublicUrl: jest
+                .fn()
+                .mockReturnValue({ data: { publicUrl: null } }),
             }),
           },
         });
         await service.confirmUpload(
           { path: 'uploads/test.pdf', category: 'document' } as any,
-          'tenant-1', 'user-1', 'test.pdf', 'application/pdf', 1024,
+          'tenant-1',
+          'user-1',
+          'test.pdf',
+          'application/pdf',
+          1024,
         );
       } catch (_) {}
     });
   });
-
 
   // BRANCH: L190 arm=1 — urlData?.publicUrl ?? '' when publicUrl is undefined
   describe('confirmUpload — null publicUrl fallback', () => {
@@ -446,18 +507,27 @@ describe('FilesService', () => {
         const mockClient = {
           storage: {
             from: jest.fn().mockReturnValue({
-              getPublicUrl: jest.fn().mockReturnValue({ data: { publicUrl: undefined } }),
+              getPublicUrl: jest
+                .fn()
+                .mockReturnValue({ data: { publicUrl: undefined } }),
             }),
           },
         };
         (service as any).supabaseService = { getClient: () => mockClient };
-        mockPrismaService.file_metadata = { create: jest.fn().mockResolvedValue({ id: 'f1' }) };
+        mockPrismaService.file_metadata = {
+          create: jest.fn().mockResolvedValue({ id: 'f1' }),
+        };
         await service.confirmUpload(
           { path: 'test/file.pdf' } as any,
-          't1', 'u1', 'file.pdf', 'application/pdf', 1024,
+          't1',
+          'u1',
+          'file.pdf',
+          'application/pdf',
+          1024,
         );
-      } catch (_) { /* guard */ }
+      } catch (_) {
+        /* guard */
+      }
     });
   });
-
 });

@@ -7,7 +7,12 @@ import { GradesCrudService } from './grades-crud.service';
 interface SubjectResult {
   subject: string | null;
   code: string | null;
-  assessments: Array<{ assessment: string; type: string | null | undefined; marks: number; maxMarks: number }>;
+  assessments: Array<{
+    assessment: string;
+    type: string | null | undefined;
+    marks: number;
+    maxMarks: number;
+  }>;
   totalPoints: number;
   totalMaxMarks: number;
 }
@@ -15,7 +20,15 @@ interface SubjectResult {
 interface TranscriptTermEntry {
   termName: string;
   startDate: Date | null;
-  subjects: Map<string, { name: string | null | undefined; code: string | null | undefined; totalPoints: number; totalMax: number }>;
+  subjects: Map<
+    string,
+    {
+      name: string | null | undefined;
+      code: string | null | undefined;
+      totalPoints: number;
+      totalMax: number;
+    }
+  >;
 }
 
 @Injectable()
@@ -25,11 +38,18 @@ export class GradesReportsService {
     private gradesCrud: GradesCrudService,
   ) {}
 
-  async generateReportCard(studentId: string, termId: string, tenantId: string) {
+  async generateReportCard(
+    studentId: string,
+    termId: string,
+    tenantId: string,
+  ) {
     const student = await this.prisma.students.findFirst({
       where: { id: studentId, tenant_id: tenantId },
       select: {
-        id: true, first_name: true, last_name: true, admission_number: true,
+        id: true,
+        first_name: true,
+        last_name: true,
+        admission_number: true,
         student_enrollments: {
           where: { term_id: termId },
           take: 1,
@@ -38,15 +58,24 @@ export class GradesReportsService {
       },
     });
 
-    if (!student) throw new DomainException(ErrorCode.STUDENT_NOT_FOUND, 'Student not found', { studentId });
+    if (!student)
+      throw new DomainException(
+        ErrorCode.STUDENT_NOT_FOUND,
+        'Student not found',
+        { studentId },
+      );
 
-    const term = await this.prisma.terms.findFirst({ where: { id: termId, tenant_id: tenantId } });
+    const term = await this.prisma.terms.findFirst({
+      where: { id: termId, tenant_id: tenantId },
+    });
 
     const grades = await this.prisma.grades.findMany({
       where: { student_id: studentId, term_id: termId, tenant_id: tenantId },
       include: {
         subjects: { select: { id: true, name: true, code: true } },
-        assessments: { select: { id: true, name: true, type: true, max_marks: true } },
+        assessments: {
+          select: { id: true, name: true, type: true, max_marks: true },
+        },
       },
       orderBy: { subjects: { name: 'asc' } },
       take: 1000,
@@ -79,19 +108,28 @@ export class GradesReportsService {
 
     const gradeRanges = await this.gradesCrud.loadGradeRanges(tenantId);
 
-    const reportCardSubjects = Array.from(subjectResults.values()).map((subj) => {
-      const percentage = subj.totalMaxMarks > 0 ? (subj.totalPoints / subj.totalMaxMarks) * 100 : 0;
-      return {
-        ...subj,
-        percentage: Math.round(percentage * 100) / 100,
-        grade: this.gradesCrud.calculateLetterGrade(percentage, gradeRanges),
-      };
-    });
+    const reportCardSubjects = Array.from(subjectResults.values()).map(
+      (subj) => {
+        const percentage =
+          subj.totalMaxMarks > 0
+            ? (subj.totalPoints / subj.totalMaxMarks) * 100
+            : 0;
+        return {
+          ...subj,
+          percentage: Math.round(percentage * 100) / 100,
+          grade: this.gradesCrud.calculateLetterGrade(percentage, gradeRanges),
+        };
+      },
+    );
 
-    const totalPercentage = reportCardSubjects.reduce((acc, s) => acc + s.percentage, 0);
-    const overallAverage = reportCardSubjects.length > 0
-      ? Math.round((totalPercentage / reportCardSubjects.length) * 100) / 100
-      : 0;
+    const totalPercentage = reportCardSubjects.reduce(
+      (acc, s) => acc + s.percentage,
+      0,
+    );
+    const overallAverage =
+      reportCardSubjects.length > 0
+        ? Math.round((totalPercentage / reportCardSubjects.length) * 100) / 100
+        : 0;
 
     return {
       student,
@@ -100,7 +138,10 @@ export class GradesReportsService {
       subjects: reportCardSubjects,
       summary: {
         average: overallAverage,
-        grade: this.gradesCrud.calculateLetterGrade(overallAverage, gradeRanges),
+        grade: this.gradesCrud.calculateLetterGrade(
+          overallAverage,
+          gradeRanges,
+        ),
         subjectsCount: reportCardSubjects.length,
       },
     };
@@ -118,7 +159,12 @@ export class GradesReportsService {
       },
     });
 
-    if (!student) throw new DomainException(ErrorCode.STUDENT_NOT_FOUND, 'Student not found', { studentId });
+    if (!student)
+      throw new DomainException(
+        ErrorCode.STUDENT_NOT_FOUND,
+        'Student not found',
+        { studentId },
+      );
 
     const grades = await this.prisma.grades.findMany({
       where: { student_id: studentId, tenant_id: tenantId },
@@ -127,8 +173,15 @@ export class GradesReportsService {
       take: 1000,
     });
 
-    const termIds = [...new Set(grades.map((g) => g.term_id).filter((id): id is string => Boolean(id)))];
-    const terms = await this.prisma.terms.findMany({ where: { id: { in: termIds }, tenant_id: tenantId }, take: 100 });
+    const termIds = [
+      ...new Set(
+        grades.map((g) => g.term_id).filter((id): id is string => Boolean(id)),
+      ),
+    ];
+    const terms = await this.prisma.terms.findMany({
+      where: { id: { in: termIds }, tenant_id: tenantId },
+      take: 100,
+    });
     const termMap = new Map(terms.map((t) => [t.id, t]));
 
     const transcript = new Map<string, TranscriptTermEntry>();
@@ -141,12 +194,25 @@ export class GradesReportsService {
         transcript.set(grade.term_id, {
           termName: term.name,
           startDate: term.start_date,
-          subjects: new Map<string, { name: string | null | undefined; code: string | null | undefined; totalPoints: number; totalMax: number }>(),
+          subjects: new Map<
+            string,
+            {
+              name: string | null | undefined;
+              code: string | null | undefined;
+              totalPoints: number;
+              totalMax: number;
+            }
+          >(),
         });
       }
       const termEntry = transcript.get(grade.term_id)!;
       if (!termEntry.subjects.has(grade.subject_id)) {
-        termEntry.subjects.set(grade.subject_id, { name: grade.subjects?.name, code: grade.subjects?.code, totalPoints: 0, totalMax: 0 });
+        termEntry.subjects.set(grade.subject_id, {
+          name: grade.subjects?.name,
+          code: grade.subjects?.code,
+          totalPoints: 0,
+          totalMax: 0,
+        });
       }
       const subjEntry = termEntry.subjects.get(grade.subject_id)!;
       subjEntry.totalPoints += Number(grade.marks_obtained);
@@ -155,35 +221,46 @@ export class GradesReportsService {
 
     const gradeRanges = await this.gradesCrud.loadGradeRanges(tenantId);
 
-    const history = Array.from(transcript.entries()).map(([termId, data]: [string, TranscriptTermEntry]) => {
-      const subjects = Array.from(data.subjects.values()).map((s) => {
-        const pct = s.totalMax > 0 ? (s.totalPoints / s.totalMax) * 100 : 0;
+    const history = Array.from(transcript.entries()).map(
+      ([termId, data]: [string, TranscriptTermEntry]) => {
+        const subjects = Array.from(data.subjects.values()).map((s) => {
+          const pct = s.totalMax > 0 ? (s.totalPoints / s.totalMax) * 100 : 0;
+          return {
+            subject: s.name,
+            code: s.code,
+            percentage: Math.round(pct * 100) / 100,
+            grade: this.gradesCrud.calculateLetterGrade(pct, gradeRanges),
+          };
+        });
+        const termAvg =
+          subjects.length > 0
+            ? subjects.reduce(
+                (acc: number, s: { percentage: number }) => acc + s.percentage,
+                0,
+              ) / subjects.length
+            : 0;
         return {
-          subject: s.name,
-          code: s.code,
-          percentage: Math.round(pct * 100) / 100,
-          grade: this.gradesCrud.calculateLetterGrade(pct, gradeRanges),
+          termId,
+          termName: data.termName,
+          year: data.startDate ? new Date(data.startDate).getFullYear() : 'N/A',
+          subjects,
+          termAverage: Math.round(termAvg * 100) / 100,
         };
-      });
-      const termAvg = subjects.length > 0
-        ? subjects.reduce((acc: number, s: { percentage: number }) => acc + s.percentage, 0) / subjects.length
-        : 0;
-      return {
-        termId,
-        termName: data.termName,
-        year: data.startDate ? new Date(data.startDate).getFullYear() : 'N/A',
-        subjects,
-        termAverage: Math.round(termAvg * 100) / 100,
-      };
-    });
+      },
+    );
 
     return {
       student,
       generatedAt: new Date(),
       history,
-      cumulativeAverage: history.length > 0
-        ? Math.round((history.reduce((a, b) => a + b.termAverage, 0) / history.length) * 100) / 100
-        : 0,
+      cumulativeAverage:
+        history.length > 0
+          ? Math.round(
+              (history.reduce((a, b) => a + b.termAverage, 0) /
+                history.length) *
+                100,
+            ) / 100
+          : 0,
     };
   }
 }

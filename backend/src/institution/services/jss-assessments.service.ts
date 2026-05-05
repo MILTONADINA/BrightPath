@@ -13,10 +13,14 @@ export class JssAssessmentsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findAllAssessments(userId: string, subject?: string) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    const where: Prisma.jss_practical_assessmentsWhereInput = { tenant_id: profile.tenant_id };
+    const where: Prisma.jss_practical_assessmentsWhereInput = {
+      tenant_id: profile.tenant_id,
+    };
     if (subject && subject !== 'All Subjects') where.subject = subject;
 
     return this.prisma.jss_practical_assessments.findMany({
@@ -28,7 +32,9 @@ export class JssAssessmentsService {
   }
 
   async createAssessment(userId: string, data: CreatePracticalAssessmentDto) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.jss_practical_assessments.create({
@@ -45,10 +51,14 @@ export class JssAssessmentsService {
   }
 
   async getScores(userId: string, assessmentId?: string, studentId?: string) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    const where: Prisma.jss_practical_scoresWhereInput = { tenant_id: profile.tenant_id };
+    const where: Prisma.jss_practical_scoresWhereInput = {
+      tenant_id: profile.tenant_id,
+    };
     if (assessmentId) where.assessment_id = assessmentId;
     if (studentId) where.student_id = studentId;
 
@@ -64,7 +74,9 @@ export class JssAssessmentsService {
   }
 
   async recordScore(userId: string, data: RecordPracticalScoreDto) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.jss_practical_scores.upsert({
@@ -74,7 +86,12 @@ export class JssAssessmentsService {
           student_id: data.student_id,
         },
       },
-      update: { score: data.score, teacher_comments: data.feedback ?? null, graded_by: userId, graded_at: new Date() },
+      update: {
+        score: data.score,
+        teacher_comments: data.feedback ?? null,
+        graded_by: userId,
+        graded_at: new Date(),
+      },
       create: {
         tenant_id: profile.tenant_id,
         assessment_id: data.assessment_id,
@@ -88,7 +105,9 @@ export class JssAssessmentsService {
   }
 
   async findAllCareerActivities(userId: string, _category?: string) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.career_exploration_activities.findMany({
@@ -98,7 +117,9 @@ export class JssAssessmentsService {
   }
 
   async createCareerActivity(userId: string, data: CreateCareerActivityDto) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.career_exploration_activities.create({
@@ -118,7 +139,9 @@ export class JssAssessmentsService {
   }
 
   async recordCareerInterest(userId: string, data: RecordCareerInterestDto) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     const studentId = data.student_id || userId;
@@ -131,7 +154,10 @@ export class JssAssessmentsService {
       `;
       return { success: true };
     } catch {
-      return { success: false, message: 'Career interests table not available' };
+      return {
+        success: false,
+        message: 'Career interests table not available',
+      };
     }
   }
 }

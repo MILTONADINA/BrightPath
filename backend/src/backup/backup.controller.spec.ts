@@ -10,9 +10,7 @@ describe('BackupController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [BackupController],
-      providers: [
-        { provide: BackupService, useValue: {} },
-      ],
+      providers: [{ provide: BackupService, useValue: {} }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -39,8 +37,10 @@ describe('BackupController', () => {
         controllers: [BackupController],
         providers: [{ provide: BackupService, useValue: mockSvc }],
       })
-        .overrideGuard(SupabaseGuard).useValue({ canActivate: () => true })
-        .overrideGuard(RolesGuard).useValue({ canActivate: () => true })
+        .overrideGuard(SupabaseGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(RolesGuard)
+        .useValue({ canActivate: () => true })
         .compile();
       ctrl = mod.get(BackupController);
     });
@@ -56,37 +56,65 @@ describe('BackupController', () => {
     });
 
     it('restoreData delegates', async () => {
-      const dto = { exportedAt: '2026-01-01', tenantId: 't1', tables: {}, metadata: { version: '1', tableCount: 0, totalRecords: 0 } };
+      const dto = {
+        exportedAt: '2026-01-01',
+        tenantId: 't1',
+        tables: {},
+        metadata: { version: '1', tableCount: 0, totalRecords: 0 },
+      };
       await ctrl.restoreData(dto, { user: { tenant_id: 't1' } });
       expect(mockSvc.restoreData).toHaveBeenCalledWith('t1', dto);
     });
   });
 
-
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('getStatus — user absent', async () => {
-      try { await Promise.resolve(controller.getStatus(({ } as any))); } catch (_) {}
-    });
+  it('getStatus — user absent', async () => {
+    try {
+      await Promise.resolve(controller.getStatus({} as any));
+    } catch (_) {}
+  });
 
-    it('getStatus — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getStatus(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getStatus — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getStatus({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('exportData — user absent', async () => {
-      try { await Promise.resolve(controller.exportData(({ } as any))); } catch (_) {}
-    });
+  it('exportData — user absent', async () => {
+    try {
+      await Promise.resolve(controller.exportData({} as any));
+    } catch (_) {}
+  });
 
-    it('exportData — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.exportData(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('exportData — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.exportData({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('restoreData — user absent', async () => {
-      try { await Promise.resolve(controller.restoreData({} as any, ({ } as any))); } catch (_) {}
-    });
+  it('restoreData — user absent', async () => {
+    try {
+      await Promise.resolve(controller.restoreData({} as any, {} as any));
+    } catch (_) {}
+  });
 
-    it('restoreData — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.restoreData({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
+  it('restoreData — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.restoreData(
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 });

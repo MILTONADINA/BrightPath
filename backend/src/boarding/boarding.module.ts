@@ -9,7 +9,11 @@ import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [BoardingController, BoardingExeatMessController, BoardingAllocationsController],
+  controllers: [
+    BoardingController,
+    BoardingExeatMessController,
+    BoardingAllocationsController,
+  ],
   providers: [BoardingService, BoardingRoomsService, BoardingExeatService],
   exports: [BoardingService],
 })

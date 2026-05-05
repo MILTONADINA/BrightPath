@@ -9,7 +9,13 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { Prisma } from '@prisma/client';
 import { AlumniService } from './alumni.service';
@@ -61,7 +67,10 @@ export class AlumniEmploymentController {
   @ApiOperation({ summary: 'Delete an employment record' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Employment record deleted' })
-  deleteEmployment(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+  deleteEmployment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.alumniService.deleteEmployment(id, tenantId);
   }

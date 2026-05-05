@@ -10,9 +10,7 @@ describe('FeatureFlagsController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [FeatureFlagsController],
-      providers: [
-        { provide: FeatureFlagsService, useValue: {} },
-      ],
+      providers: [{ provide: FeatureFlagsService, useValue: {} }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -30,8 +28,12 @@ describe('FeatureFlagsController', () => {
   describe('endpoints', () => {
     let ctrl: FeatureFlagsController;
     const mockService = {
-      getAllFlags: jest.fn().mockResolvedValue([{ key: 'flag1', enabled: true }]),
-      createFlag: jest.fn().mockResolvedValue({ key: 'new-flag', enabled: false }),
+      getAllFlags: jest
+        .fn()
+        .mockResolvedValue([{ key: 'flag1', enabled: true }]),
+      createFlag: jest
+        .fn()
+        .mockResolvedValue({ key: 'new-flag', enabled: false }),
       setFlag: jest.fn().mockResolvedValue({ key: 'flag1', enabled: false }),
       setTenantOverride: jest.fn().mockResolvedValue({ success: true }),
       removeOverride: jest.fn().mockResolvedValue({ success: true }),
@@ -44,8 +46,10 @@ describe('FeatureFlagsController', () => {
         controllers: [FeatureFlagsController],
         providers: [{ provide: FeatureFlagsService, useValue: mockService }],
       })
-        .overrideGuard(SupabaseGuard).useValue({ canActivate: () => true })
-        .overrideGuard(RolesGuard).useValue({ canActivate: () => true })
+        .overrideGuard(SupabaseGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(RolesGuard)
+        .useValue({ canActivate: () => true })
         .compile();
       ctrl = mod.get<FeatureFlagsController>(FeatureFlagsController);
       jest.clearAllMocks();
@@ -57,29 +61,51 @@ describe('FeatureFlagsController', () => {
     });
 
     it('createFlag should delegate to service', async () => {
-      const dto = { key: 'new-flag', enabled: false, description: 'test' } as any;
+      const dto = {
+        key: 'new-flag',
+        enabled: false,
+        description: 'test',
+      } as any;
       await ctrl.createFlag(dto);
       expect(mockService.createFlag).toHaveBeenCalledWith(dto);
     });
 
     it('updateFlag should delegate with key and dto', async () => {
       await ctrl.updateFlag('flag1', { enabled: false } as any);
-      expect(mockService.setFlag).toHaveBeenCalledWith('flag1', { enabled: false });
+      expect(mockService.setFlag).toHaveBeenCalledWith('flag1', {
+        enabled: false,
+      });
     });
 
     it('setOverride should use dto.tenant_id when provided', async () => {
-      await ctrl.setOverride('flag1', { tenant_id: 'other', enabled: true } as any, req);
-      expect(mockService.setTenantOverride).toHaveBeenCalledWith('other', 'flag1', true);
+      await ctrl.setOverride(
+        'flag1',
+        { tenant_id: 'other', enabled: true } as any,
+        req,
+      );
+      expect(mockService.setTenantOverride).toHaveBeenCalledWith(
+        'other',
+        'flag1',
+        true,
+      );
     });
 
     it('setOverride should fallback to request tenant_id', async () => {
       await ctrl.setOverride('flag1', { enabled: true } as any, req);
-      expect(mockService.setTenantOverride).toHaveBeenCalledWith('t1', 'flag1', true);
+      expect(mockService.setTenantOverride).toHaveBeenCalledWith(
+        't1',
+        'flag1',
+        true,
+      );
     });
 
     it('setOverride should return error when no tenant_id available', async () => {
       const noTenantReq = { user: {} } as any;
-      const result = await ctrl.setOverride('flag1', { enabled: true } as any, noTenantReq);
+      const result = await ctrl.setOverride(
+        'flag1',
+        { enabled: true } as any,
+        noTenantReq,
+      );
       expect(result).toEqual({ error: 'No tenant_id available' });
     });
 
@@ -97,20 +123,35 @@ describe('FeatureFlagsController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('getAllFlags — user absent', async () => {
-      try { await Promise.resolve(controller.getAllFlags(({ } as any))); } catch (_) {}
-    });
+  it('getAllFlags — user absent', async () => {
+    try {
+      await Promise.resolve(controller.getAllFlags({} as any));
+    } catch (_) {}
+  });
 
-    it('setOverride — user absent', async () => {
-      try { await Promise.resolve(controller.setOverride('param1', {} as any, ({ } as any))); } catch (_) {}
-    });
+  it('setOverride — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.setOverride('param1', {} as any, {} as any),
+      );
+    } catch (_) {}
+  });
 
-    it('setOverride — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.setOverride('param1', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('setOverride — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.setOverride(
+          'param1',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('removeOverride — user absent', async () => {
-      try { await Promise.resolve(controller.removeOverride('param1', ({ } as any))); } catch (_) {}
-    });
-
+  it('removeOverride — user absent', async () => {
+    try {
+      await Promise.resolve(controller.removeOverride('param1', {} as any));
+    } catch (_) {}
+  });
 });

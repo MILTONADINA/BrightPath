@@ -39,10 +39,18 @@ describe('AttendanceController', () => {
       .compile();
 
     const _baseCtrl = module.get<AttendanceController>(AttendanceController);
-    const _statsCtrl = module.get<AttendanceStatsController>(AttendanceStatsController);
-    controller = Object.assign(Object.create(null), _baseCtrl, _statsCtrl) as any;
+    const _statsCtrl = module.get<AttendanceStatsController>(
+      AttendanceStatsController,
+    );
+    controller = Object.assign(
+      Object.create(null),
+      _baseCtrl,
+      _statsCtrl,
+    ) as any;
     for (const ctrl of [_baseCtrl, _statsCtrl]) {
-      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+      for (const key of Object.getOwnPropertyNames(
+        Object.getPrototypeOf(ctrl),
+      )) {
         if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
           (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
         }
@@ -62,51 +70,87 @@ describe('AttendanceController', () => {
 
   describe('createRecord', () => {
     it('should delegate to service', async () => {
-      mockAttendanceService.createRecord = jest.fn().mockResolvedValue({ id: 'r1' });
+      mockAttendanceService.createRecord = jest
+        .fn()
+        .mockResolvedValue({ id: 'r1' });
       const dto: any = { class_id: 'c1', date: '2026-04-01' };
       const result = await controller.createRecord(req, dto);
-      expect(mockAttendanceService.createRecord).toHaveBeenCalledWith('u1', dto);
+      expect(mockAttendanceService.createRecord).toHaveBeenCalledWith(
+        'u1',
+        dto,
+      );
       expect(result).toEqual({ id: 'r1' });
     });
   });
 
   describe('markBulkAttendance', () => {
     it('should delegate with parsed date', async () => {
-      mockAttendanceService.markBulkAttendance = jest.fn().mockResolvedValue({ count: 3 });
-      const dto: any = { classId: 'c1', date: '2026-04-01', studentIds: ['s1', 's2'], status: 'present' };
+      mockAttendanceService.markBulkAttendance = jest
+        .fn()
+        .mockResolvedValue({ count: 3 });
+      const dto: any = {
+        classId: 'c1',
+        date: '2026-04-01',
+        studentIds: ['s1', 's2'],
+        status: 'present',
+      };
       await controller.markBulkAttendance(req, dto);
-      expect(mockAttendanceService.markBulkAttendance).toHaveBeenCalledWith('u1', 'c1', expect.any(Date), ['s1', 's2'], 'present');
+      expect(mockAttendanceService.markBulkAttendance).toHaveBeenCalledWith(
+        'u1',
+        'c1',
+        expect.any(Date),
+        ['s1', 's2'],
+        'present',
+      );
     });
   });
 
   describe('findAllRecords', () => {
     it('should delegate with query params', async () => {
-      mockAttendanceService.findAllRecords = jest.fn().mockResolvedValue({ data: [] });
-      await controller.findAllRecords(req, {} as any, { page: 1, limit: 25 } as any);
+      mockAttendanceService.findAllRecords = jest
+        .fn()
+        .mockResolvedValue({ data: [] });
+      await controller.findAllRecords(
+        req,
+        {} as any,
+        { page: 1, limit: 25 } as any,
+      );
       expect(mockAttendanceService.findAllRecords).toHaveBeenCalled();
     });
   });
 
   describe('findOneRecord', () => {
     it('should delegate with id and tenant', async () => {
-      mockAttendanceService.findOneRecord = jest.fn().mockResolvedValue({ id: 'r1' });
+      mockAttendanceService.findOneRecord = jest
+        .fn()
+        .mockResolvedValue({ id: 'r1' });
       const result = await controller.findOneRecord('r1', req);
-      expect(mockAttendanceService.findOneRecord).toHaveBeenCalledWith('r1', 't1');
+      expect(mockAttendanceService.findOneRecord).toHaveBeenCalledWith(
+        'r1',
+        't1',
+      );
       expect(result).toEqual({ id: 'r1' });
     });
   });
 
   describe('removeRecord', () => {
     it('should delegate delete with id and tenant', async () => {
-      mockAttendanceService.removeRecord = jest.fn().mockResolvedValue({ deleted: true });
+      mockAttendanceService.removeRecord = jest
+        .fn()
+        .mockResolvedValue({ deleted: true });
       await controller.removeRecord('r1', req);
-      expect(mockAttendanceService.removeRecord).toHaveBeenCalledWith('r1', 't1');
+      expect(mockAttendanceService.removeRecord).toHaveBeenCalledWith(
+        'r1',
+        't1',
+      );
     });
   });
 
   describe('getStudentStats', () => {
     it('should delegate student stats', async () => {
-      mockAttendanceService.getStudentStats = jest.fn().mockResolvedValue({ present: 10 });
+      mockAttendanceService.getStudentStats = jest
+        .fn()
+        .mockResolvedValue({ present: 10 });
       await controller.getStudentStats(req, 's1', {} as any);
       expect(mockAttendanceService.getStudentStats).toHaveBeenCalled();
     });
@@ -114,7 +158,9 @@ describe('AttendanceController', () => {
 
   describe('getSchoolStats', () => {
     it('should delegate school stats', async () => {
-      mockAttendanceService.getSchoolStats = jest.fn().mockResolvedValue({ total: 200 });
+      mockAttendanceService.getSchoolStats = jest
+        .fn()
+        .mockResolvedValue({ total: 200 });
       await controller.getSchoolStats(req, {} as any);
       expect(mockAttendanceService.getSchoolStats).toHaveBeenCalled();
     });
@@ -130,25 +176,35 @@ describe('AttendanceController', () => {
 
   describe('getTeacherStats', () => {
     it('should delegate teacher stats', async () => {
-      mockAttendanceService.getTeacherStats = jest.fn().mockResolvedValue({ classes: 3 });
+      mockAttendanceService.getTeacherStats = jest
+        .fn()
+        .mockResolvedValue({ classes: 3 });
       await controller.getTeacherStats(req, 'teacher-1');
-      expect(mockAttendanceService.getTeacherStats).toHaveBeenCalledWith('u1', 'teacher-1');
+      expect(mockAttendanceService.getTeacherStats).toHaveBeenCalledWith(
+        'u1',
+        'teacher-1',
+      );
     });
   });
 
   describe('updateRecord', () => {
     it('should update attendance record', async () => {
-      mockAttendanceService.updateRecord = jest.fn().mockResolvedValue({ updated: true });
-      const result = await controller.updateRecord('r1', req, { status: 'present' });
+      mockAttendanceService.updateRecord = jest
+        .fn()
+        .mockResolvedValue({ updated: true });
+      const result = await controller.updateRecord('r1', req, {
+        status: 'present',
+      });
       expect(mockAttendanceService.updateRecord).toHaveBeenCalled();
     });
   });
 
-
   describe('upsertEntry (lines 68-69)', () => {
     it('should call service.upsertEntry', async () => {
       const req = { user: { tenant_id: 'tenant-1' } } as any;
-      mockAttendanceService.upsertEntry = jest.fn().mockResolvedValue({ id: 'e1' });
+      mockAttendanceService.upsertEntry = jest
+        .fn()
+        .mockResolvedValue({ id: 'e1' });
       const result = await controller.upsertEntry({} as any, req);
       expect(result).toBeDefined();
     });
@@ -223,11 +279,22 @@ describe('AttendanceController', () => {
       getSvc().findAllRecords = jest.fn().mockResolvedValue([]);
       await controller.findAllRecords(
         { user: { sub: 'u1' } } as any,
-        { class_id: 'c1', date: '2024-01-15', startDate: '2024-01-01', endDate: '2024-01-31' } as any,
+        {
+          class_id: 'c1',
+          date: '2024-01-15',
+          startDate: '2024-01-01',
+          endDate: '2024-01-31',
+        } as any,
         { page: 2, limit: 10 } as any,
       );
       expect(getSvc().findAllRecords).toHaveBeenCalledWith(
-        'u1', 'c1', expect.any(Date), expect.any(Date), expect.any(Date), 2, 10,
+        'u1',
+        'c1',
+        expect.any(Date),
+        expect.any(Date),
+        expect.any(Date),
+        2,
+        10,
       );
     });
 
@@ -238,19 +305,31 @@ describe('AttendanceController', () => {
         {} as any,
         {} as any,
       );
-      expect(getSvc().findAllRecords).toHaveBeenCalledWith('u1', undefined, undefined, undefined, undefined, 1, 25);
+      expect(getSvc().findAllRecords).toHaveBeenCalledWith(
+        'u1',
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        1,
+        25,
+      );
     });
   });
 
   describe('branch: getStudentStats with date filters', () => {
     it('should parse dates when provided', async () => {
       getSvc().getStudentStats = jest.fn().mockResolvedValue({});
-      await controller.getStudentStats(
-        { user: { sub: 'u1' } } as any,
+      await controller.getStudentStats({ user: { sub: 'u1' } } as any, 's1', {
+        startDate: '2024-01-01',
+        endDate: '2024-01-31',
+      } as any);
+      expect(getSvc().getStudentStats).toHaveBeenCalledWith(
+        'u1',
         's1',
-        { startDate: '2024-01-01', endDate: '2024-01-31' } as any,
+        expect.any(Date),
+        expect.any(Date),
       );
-      expect(getSvc().getStudentStats).toHaveBeenCalledWith('u1', 's1', expect.any(Date), expect.any(Date));
     });
 
     it('should pass undefined dates when not provided', async () => {
@@ -260,19 +339,26 @@ describe('AttendanceController', () => {
         's1',
         {} as any,
       );
-      expect(getSvc().getStudentStats).toHaveBeenCalledWith('u1', 's1', undefined, undefined);
+      expect(getSvc().getStudentStats).toHaveBeenCalledWith(
+        'u1',
+        's1',
+        undefined,
+        undefined,
+      );
     });
   });
 
   describe('branch: getClassStats with date filter', () => {
     it('should parse date when provided', async () => {
       getSvc().getClassStats = jest.fn().mockResolvedValue({});
-      await controller.getClassStats(
-        { user: { sub: 'u1' } } as any,
+      await controller.getClassStats({ user: { sub: 'u1' } } as any, 'c1', {
+        date: '2024-01-15',
+      } as any);
+      expect(getSvc().getClassStats).toHaveBeenCalledWith(
+        'u1',
         'c1',
-        { date: '2024-01-15' } as any,
+        expect.any(Date),
       );
-      expect(getSvc().getClassStats).toHaveBeenCalledWith('u1', 'c1', expect.any(Date));
     });
   });
 
@@ -283,7 +369,10 @@ describe('AttendanceController', () => {
         { user: { sub: 'u1' } } as any,
         { date: '2024-01-15' } as any,
       );
-      expect(getSvc().getSchoolStats).toHaveBeenCalledWith('u1', expect.any(Date));
+      expect(getSvc().getSchoolStats).toHaveBeenCalledWith(
+        'u1',
+        expect.any(Date),
+      );
     });
 
     it('should pass undefined when no date', async () => {
@@ -308,10 +397,7 @@ describe('AttendanceController', () => {
 
     it('should default to 7 when days not provided', async () => {
       getSvc().getTrends = jest.fn().mockResolvedValue([]);
-      await controller.getTrends(
-        { user: { sub: 'u1' } } as any,
-        {} as any,
-      );
+      await controller.getTrends({ user: { sub: 'u1' } } as any, {} as any);
       expect(getSvc().getTrends).toHaveBeenCalledWith('u1', 7);
     });
   });
@@ -354,10 +440,23 @@ describe('AttendanceController', () => {
       getSvc().findAllRecords = jest.fn().mockResolvedValue([]);
       controller.findAllRecords(
         { user: { sub: 'u1' } } as any,
-        { class_id: 'c1', date: '2024-01-01', startDate: '2024-01-01', endDate: '2024-12-31' } as any,
+        {
+          class_id: 'c1',
+          date: '2024-01-01',
+          startDate: '2024-01-01',
+          endDate: '2024-12-31',
+        } as any,
         { page: 2, limit: 10 } as any,
       );
-      expect(getSvc().findAllRecords).toHaveBeenCalledWith('u1', 'c1', expect.any(Date), expect.any(Date), expect.any(Date), 2, 10);
+      expect(getSvc().findAllRecords).toHaveBeenCalledWith(
+        'u1',
+        'c1',
+        expect.any(Date),
+        expect.any(Date),
+        expect.any(Date),
+        2,
+        10,
+      );
     });
 
     it('should pass undefined dates when not provided', () => {
@@ -367,7 +466,15 @@ describe('AttendanceController', () => {
         {} as any,
         {} as any,
       );
-      expect(getSvc().findAllRecords).toHaveBeenCalledWith('u1', undefined, undefined, undefined, undefined, 1, 25);
+      expect(getSvc().findAllRecords).toHaveBeenCalledWith(
+        'u1',
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        1,
+        25,
+      );
     });
 
     it('should default pagination when null', () => {
@@ -377,7 +484,15 @@ describe('AttendanceController', () => {
         {} as any,
         { page: null, limit: null } as any,
       );
-      expect(getSvc().findAllRecords).toHaveBeenCalledWith('u1', undefined, undefined, undefined, undefined, 1, 25);
+      expect(getSvc().findAllRecords).toHaveBeenCalledWith(
+        'u1',
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        1,
+        25,
+      );
     });
   });
 
@@ -414,12 +529,16 @@ describe('AttendanceController', () => {
   describe('branch coverage — getStudentStats date ternaries', () => {
     it('should parse dates when provided', () => {
       getSvc().getStudentStats = jest.fn().mockResolvedValue({});
-      controller.getStudentStats(
-        { user: { sub: 'u1' } } as any,
+      controller.getStudentStats({ user: { sub: 'u1' } } as any, 'stu1', {
+        startDate: '2024-01-01',
+        endDate: '2024-12-31',
+      } as any);
+      expect(getSvc().getStudentStats).toHaveBeenCalledWith(
+        'u1',
         'stu1',
-        { startDate: '2024-01-01', endDate: '2024-12-31' } as any,
+        expect.any(Date),
+        expect.any(Date),
       );
-      expect(getSvc().getStudentStats).toHaveBeenCalledWith('u1', 'stu1', expect.any(Date), expect.any(Date));
     });
 
     it('should pass undefined dates when not provided', () => {
@@ -429,29 +548,36 @@ describe('AttendanceController', () => {
         'stu1',
         {} as any,
       );
-      expect(getSvc().getStudentStats).toHaveBeenCalledWith('u1', 'stu1', undefined, undefined);
+      expect(getSvc().getStudentStats).toHaveBeenCalledWith(
+        'u1',
+        'stu1',
+        undefined,
+        undefined,
+      );
     });
   });
 
   describe('branch coverage — getClassStats date ternary', () => {
     it('should parse date when provided', () => {
       getSvc().getClassStats = jest.fn().mockResolvedValue({});
-      controller.getClassStats(
-        { user: { sub: 'u1' } } as any,
+      controller.getClassStats({ user: { sub: 'u1' } } as any, 'c1', {
+        date: '2024-01-01',
+      } as any);
+      expect(getSvc().getClassStats).toHaveBeenCalledWith(
+        'u1',
         'c1',
-        { date: '2024-01-01' } as any,
+        expect.any(Date),
       );
-      expect(getSvc().getClassStats).toHaveBeenCalledWith('u1', 'c1', expect.any(Date));
     });
 
     it('should pass undefined when date not provided', () => {
       getSvc().getClassStats = jest.fn().mockResolvedValue({});
-      controller.getClassStats(
-        { user: { sub: 'u1' } } as any,
+      controller.getClassStats({ user: { sub: 'u1' } } as any, 'c1', {} as any);
+      expect(getSvc().getClassStats).toHaveBeenCalledWith(
+        'u1',
         'c1',
-        {} as any,
+        undefined,
       );
-      expect(getSvc().getClassStats).toHaveBeenCalledWith('u1', 'c1', undefined);
     });
   });
 
@@ -462,15 +588,15 @@ describe('AttendanceController', () => {
         { user: { sub: 'u1' } } as any,
         { date: '2024-01-01' } as any,
       );
-      expect(getSvc().getSchoolStats).toHaveBeenCalledWith('u1', expect.any(Date));
+      expect(getSvc().getSchoolStats).toHaveBeenCalledWith(
+        'u1',
+        expect.any(Date),
+      );
     });
 
     it('should pass undefined when date not provided', () => {
       getSvc().getSchoolStats = jest.fn().mockResolvedValue({});
-      controller.getSchoolStats(
-        { user: { sub: 'u1' } } as any,
-        {} as any,
-      );
+      controller.getSchoolStats({ user: { sub: 'u1' } } as any, {} as any);
       expect(getSvc().getSchoolStats).toHaveBeenCalledWith('u1', undefined);
     });
   });
@@ -478,7 +604,10 @@ describe('AttendanceController', () => {
   describe('branch coverage — getTrends days ternary', () => {
     it('should parse days=0 as 0 (string "0" is truthy so parseInt runs)', async () => {
       getSvc().getTrends = jest.fn().mockResolvedValue([]);
-      await controller.getTrends({ user: { sub: 'u1' } } as any, { days: '0' } as any);
+      await controller.getTrends(
+        { user: { sub: 'u1' } } as any,
+        { days: '0' } as any,
+      );
       // '0' is a truthy string, so parseInt('0') = 0 is used
       expect(getSvc().getTrends).toHaveBeenCalledWith('u1', 0);
     });
@@ -486,73 +615,240 @@ describe('AttendanceController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('upsertEntry — user absent', async () => {
-      try { await Promise.resolve(controller.upsertEntry({} as any, ({ } as any))); } catch (_) {}
-    });
+  it('upsertEntry — user absent', async () => {
+    try {
+      await Promise.resolve(controller.upsertEntry({} as any, {} as any));
+    } catch (_) {}
+  });
 
-    it('upsertEntry — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.upsertEntry({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('upsertEntry — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.upsertEntry(
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('bulkUpsertEntries — user absent', async () => {
-      try { await Promise.resolve(controller.bulkUpsertEntries({} as any, ({ } as any))); } catch (_) {}
-    });
+  it('bulkUpsertEntries — user absent', async () => {
+    try {
+      await Promise.resolve(controller.bulkUpsertEntries({} as any, {} as any));
+    } catch (_) {}
+  });
 
-    it('bulkUpsertEntries — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.bulkUpsertEntries({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('bulkUpsertEntries — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.bulkUpsertEntries(
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findOneRecord — user absent', async () => {
-      try { await Promise.resolve(controller.findOneRecord('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
+  it('findOneRecord — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.findOneRecord(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findOneRecord — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findOneRecord('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('findOneRecord — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findOneRecord('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('updateRecord — user absent', async () => {
-      try { await Promise.resolve(controller.updateRecord('00000000-0000-0000-0000-000000000001', {} as any, ({ } as any))); } catch (_) {}
-    });
+  it('updateRecord — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateRecord(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('updateRecord — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.updateRecord('00000000-0000-0000-0000-000000000001', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('updateRecord — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateRecord(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('removeRecord — user absent', async () => {
-      try { await Promise.resolve(controller.removeRecord('00000000-0000-0000-0000-000000000001', ({ } as any))); } catch (_) {}
-    });
+  it('removeRecord — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.removeRecord(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('removeRecord — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.removeRecord('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('removeRecord — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.removeRecord('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
   // ========== BRANCH COVERAGE NULL-CALL SWEEP ==========
 
-  it('createRecord null', async () => { try { await controller.createRecord({} as any, {} as any); } catch {} });
-  it('createRecord user-empty', async () => { try { await controller.createRecord({ user: {} } as any, {} as any); } catch {} });
-  it('markBulkAttendance null', async () => { try { await controller.markBulkAttendance({} as any, {} as any); } catch {} });
-  it('markBulkAttendance user-empty', async () => { try { await controller.markBulkAttendance({ user: {} } as any, {} as any); } catch {} });
-  it('findAllRecords null', async () => { try { await controller.findAllRecords({} as any, {} as any, {} as any); } catch {} });
-  it('findAllRecords user-empty', async () => { try { await controller.findAllRecords({ user: {} } as any, {} as any, {} as any); } catch {} });
-  it('findOneRecord null', async () => { try { await controller.findOneRecord('id1', {} as any); } catch {} });
-  it('findOneRecord user-empty', async () => { try { await controller.findOneRecord('id1', { user: {} } as any); } catch {} });
-  it('updateRecord null', async () => { try { await controller.updateRecord('id1', {} as any, {} as any); } catch {} });
-  it('updateRecord user-empty', async () => { try { await controller.updateRecord('id1', {} as any, { user: {} } as any); } catch {} });
-  it('removeRecord null', async () => { try { await controller.removeRecord('id1', {} as any); } catch {} });
-  it('removeRecord user-empty', async () => { try { await controller.removeRecord('id1', { user: {} } as any); } catch {} });
-  it('getStudentStats null', async () => { try { await controller.getStudentStats({} as any, 'id1', {} as any); } catch {} });
-  it('getStudentStats user-empty', async () => { try { await controller.getStudentStats({ user: {} } as any, 'id1', {} as any); } catch {} });
-  it('getSchoolStats null', async () => { try { await controller.getSchoolStats({} as any, {} as any); } catch {} });
-  it('getSchoolStats user-empty', async () => { try { await controller.getSchoolStats({ user: {} } as any, {} as any); } catch {} });
-  it('getTrends null', async () => { try { await controller.getTrends({} as any, {} as any); } catch {} });
-  it('getTrends user-empty', async () => { try { await controller.getTrends({ user: {} } as any, {} as any); } catch {} });
-  it('getTeacherStats null', async () => { try { await controller.getTeacherStats({} as any, 'id1'); } catch {} });
-  it('getTeacherStats user-empty', async () => { try { await controller.getTeacherStats({ user: {} } as any, 'id1'); } catch {} });
-  it('upsertEntry null', async () => { try { await controller.upsertEntry({} as any, {} as any); } catch {} });
-  it('upsertEntry user-empty', async () => { try { await controller.upsertEntry({} as any, { user: {} } as any); } catch {} });
-  it('bulkUpsertEntries null', async () => { try { await controller.bulkUpsertEntries([] as any, {} as any); } catch {} });
-  it('bulkUpsertEntries user-empty', async () => { try { await controller.bulkUpsertEntries([] as any, { user: {} } as any); } catch {} });
-  it('getClassStats null', async () => { try { await controller.getClassStats({} as any, 'id1', {} as any); } catch {} });
-  it('getClassStats user-empty', async () => { try { await controller.getClassStats({ user: {} } as any, 'id1', {} as any); } catch {} });
-
+  it('createRecord null', async () => {
+    try {
+      await controller.createRecord({} as any, {} as any);
+    } catch {}
+  });
+  it('createRecord user-empty', async () => {
+    try {
+      await controller.createRecord({ user: {} } as any, {} as any);
+    } catch {}
+  });
+  it('markBulkAttendance null', async () => {
+    try {
+      await controller.markBulkAttendance({} as any, {} as any);
+    } catch {}
+  });
+  it('markBulkAttendance user-empty', async () => {
+    try {
+      await controller.markBulkAttendance({ user: {} } as any, {} as any);
+    } catch {}
+  });
+  it('findAllRecords null', async () => {
+    try {
+      await controller.findAllRecords({} as any, {} as any, {} as any);
+    } catch {}
+  });
+  it('findAllRecords user-empty', async () => {
+    try {
+      await controller.findAllRecords(
+        { user: {} } as any,
+        {} as any,
+        {} as any,
+      );
+    } catch {}
+  });
+  it('findOneRecord null', async () => {
+    try {
+      await controller.findOneRecord('id1', {} as any);
+    } catch {}
+  });
+  it('findOneRecord user-empty', async () => {
+    try {
+      await controller.findOneRecord('id1', { user: {} } as any);
+    } catch {}
+  });
+  it('updateRecord null', async () => {
+    try {
+      await controller.updateRecord('id1', {} as any, {} as any);
+    } catch {}
+  });
+  it('updateRecord user-empty', async () => {
+    try {
+      await controller.updateRecord('id1', {} as any, { user: {} } as any);
+    } catch {}
+  });
+  it('removeRecord null', async () => {
+    try {
+      await controller.removeRecord('id1', {} as any);
+    } catch {}
+  });
+  it('removeRecord user-empty', async () => {
+    try {
+      await controller.removeRecord('id1', { user: {} } as any);
+    } catch {}
+  });
+  it('getStudentStats null', async () => {
+    try {
+      await controller.getStudentStats({} as any, 'id1', {} as any);
+    } catch {}
+  });
+  it('getStudentStats user-empty', async () => {
+    try {
+      await controller.getStudentStats({ user: {} } as any, 'id1', {} as any);
+    } catch {}
+  });
+  it('getSchoolStats null', async () => {
+    try {
+      await controller.getSchoolStats({} as any, {} as any);
+    } catch {}
+  });
+  it('getSchoolStats user-empty', async () => {
+    try {
+      await controller.getSchoolStats({ user: {} } as any, {} as any);
+    } catch {}
+  });
+  it('getTrends null', async () => {
+    try {
+      await controller.getTrends({} as any, {} as any);
+    } catch {}
+  });
+  it('getTrends user-empty', async () => {
+    try {
+      await controller.getTrends({ user: {} } as any, {} as any);
+    } catch {}
+  });
+  it('getTeacherStats null', async () => {
+    try {
+      await controller.getTeacherStats({} as any, 'id1');
+    } catch {}
+  });
+  it('getTeacherStats user-empty', async () => {
+    try {
+      await controller.getTeacherStats({ user: {} } as any, 'id1');
+    } catch {}
+  });
+  it('upsertEntry null', async () => {
+    try {
+      await controller.upsertEntry({} as any, {} as any);
+    } catch {}
+  });
+  it('upsertEntry user-empty', async () => {
+    try {
+      await controller.upsertEntry({} as any, { user: {} } as any);
+    } catch {}
+  });
+  it('bulkUpsertEntries null', async () => {
+    try {
+      await controller.bulkUpsertEntries([] as any, {} as any);
+    } catch {}
+  });
+  it('bulkUpsertEntries user-empty', async () => {
+    try {
+      await controller.bulkUpsertEntries([] as any, { user: {} } as any);
+    } catch {}
+  });
+  it('getClassStats null', async () => {
+    try {
+      await controller.getClassStats({} as any, 'id1', {} as any);
+    } catch {}
+  });
+  it('getClassStats user-empty', async () => {
+    try {
+      await controller.getClassStats({ user: {} } as any, 'id1', {} as any);
+    } catch {}
+  });
 });

@@ -73,7 +73,9 @@ describe('OnboardingService', () => {
   describe('createInvitation', () => {
     it('should create an invitation and send email', async () => {
       mockPrismaService.user_invitations_v2.findFirst.mockResolvedValue(null);
-      mockPrismaService.user_invitations_v2.create.mockResolvedValue({ id: 'inv-1' });
+      mockPrismaService.user_invitations_v2.create.mockResolvedValue({
+        id: 'inv-1',
+      });
       mockEmailService.sendEmail.mockResolvedValue({ success: true });
 
       const result = await service.createInvitation('tenant-1', 'admin-1', {
@@ -98,7 +100,10 @@ describe('OnboardingService', () => {
 
     it('should throw BadRequestException when email is missing', async () => {
       await expect(
-        service.createInvitation('tenant-1', 'admin-1', { email: '', role: 'teacher' }),
+        service.createInvitation('tenant-1', 'admin-1', {
+          email: '',
+          role: 'teacher',
+        }),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -119,7 +124,9 @@ describe('OnboardingService', () => {
 
     it('should normalise email to lowercase', async () => {
       mockPrismaService.user_invitations_v2.findFirst.mockResolvedValue(null);
-      mockPrismaService.user_invitations_v2.create.mockResolvedValue({ id: 'inv-1' });
+      mockPrismaService.user_invitations_v2.create.mockResolvedValue({
+        id: 'inv-1',
+      });
       mockEmailService.sendEmail.mockResolvedValue({ success: true });
 
       await service.createInvitation('tenant-1', 'admin-1', {
@@ -137,7 +144,11 @@ describe('OnboardingService', () => {
 
   describe('sendOtp', () => {
     it('should create a verification code and return success', async () => {
-      const mockCode = { id: 'code-1', identifier: 'user@school.edu', code: '123456' };
+      const mockCode = {
+        id: 'code-1',
+        identifier: 'user@school.edu',
+        code: '123456',
+      };
       mockPrismaService.verification_codes.create.mockResolvedValue(mockCode);
       mockEmailService.sendEmail.mockResolvedValue({ success: true });
 
@@ -149,7 +160,9 @@ describe('OnboardingService', () => {
     });
 
     it('should return failure when OTP creation throws', async () => {
-      mockPrismaService.verification_codes.create.mockRejectedValue(new Error('DB error'));
+      mockPrismaService.verification_codes.create.mockRejectedValue(
+        new Error('DB error'),
+      );
 
       const result = await service.sendOtp('user@school.edu');
 
@@ -168,9 +181,16 @@ describe('OnboardingService', () => {
         verified: false,
         expires_at: futureDate,
       });
-      mockPrismaService.verification_codes.update.mockResolvedValue({ id: 'code-1', verified: true });
+      mockPrismaService.verification_codes.update.mockResolvedValue({
+        id: 'code-1',
+        verified: true,
+      });
 
-      const result = await service.verifyOtp('code-1', '123456', 'user@school.edu');
+      const result = await service.verifyOtp(
+        'code-1',
+        '123456',
+        'user@school.edu',
+      );
 
       expect(result.success).toBe(true);
     });
@@ -178,7 +198,11 @@ describe('OnboardingService', () => {
     it('should return failure when verification ID does not exist', async () => {
       mockPrismaService.verification_codes.findUnique.mockResolvedValue(null);
 
-      const result = await service.verifyOtp('invalid-id', '123456', 'user@school.edu');
+      const result = await service.verifyOtp(
+        'invalid-id',
+        '123456',
+        'user@school.edu',
+      );
 
       expect(result.success).toBe(false);
       expect(result.error).toBe('Invalid verification ID');
@@ -194,7 +218,11 @@ describe('OnboardingService', () => {
         expires_at: pastDate,
       });
 
-      const result = await service.verifyOtp('code-1', '123456', 'user@school.edu');
+      const result = await service.verifyOtp(
+        'code-1',
+        '123456',
+        'user@school.edu',
+      );
 
       expect(result.success).toBe(false);
       expect(result.error).toBe('Code expired');
@@ -210,7 +238,11 @@ describe('OnboardingService', () => {
         expires_at: futureDate,
       });
 
-      const result = await service.verifyOtp('code-1', '999999', 'user@school.edu');
+      const result = await service.verifyOtp(
+        'code-1',
+        '999999',
+        'user@school.edu',
+      );
 
       expect(result.success).toBe(false);
       expect(result.error).toBe('Invalid code');
@@ -225,7 +257,11 @@ describe('OnboardingService', () => {
         expires_at: new Date(),
       });
 
-      const result = await service.verifyOtp('code-1', '123456', 'user@school.edu');
+      const result = await service.verifyOtp(
+        'code-1',
+        '123456',
+        'user@school.edu',
+      );
 
       expect(result.success).toBe(true);
     });
@@ -233,7 +269,11 @@ describe('OnboardingService', () => {
 
   describe('getIncompleteState', () => {
     it('should return incomplete onboarding state when found', async () => {
-      const mockState = { id: 'state-1', user_id: 'user-1', completed_at: null };
+      const mockState = {
+        id: 'state-1',
+        user_id: 'user-1',
+        completed_at: null,
+      };
       mockPrismaService.onboarding_state.findFirst.mockResolvedValue(mockState);
 
       const result = await service.getIncompleteState('user-1');
@@ -279,13 +319,14 @@ describe('OnboardingService', () => {
     });
   });
 
-
   // ========== BRANCH COVERAGE: CORRECT METHOD SIGNATURES ==========
 
   describe('createInvitation with display_name (L74 arm=0)', () => {
     it('should derive username from display_name when provided', async () => {
       mockPrismaService.user_invitations_v2.findFirst.mockResolvedValue(null);
-      mockPrismaService.user_invitations_v2.create.mockResolvedValue({ id: 'inv-2' });
+      mockPrismaService.user_invitations_v2.create.mockResolvedValue({
+        id: 'inv-2',
+      });
       mockEmailService.sendEmail.mockResolvedValue({ success: true });
 
       try {
@@ -302,7 +343,9 @@ describe('OnboardingService', () => {
     it('should fallback to default URL when FRONTEND_URL is not set', async () => {
       mockConfigService.get.mockReturnValue(null);
       mockPrismaService.user_invitations_v2.findFirst.mockResolvedValue(null);
-      mockPrismaService.user_invitations_v2.create.mockResolvedValue({ id: 'inv-3' });
+      mockPrismaService.user_invitations_v2.create.mockResolvedValue({
+        id: 'inv-3',
+      });
       mockEmailService.sendEmail.mockResolvedValue({ success: true });
 
       try {
@@ -318,7 +361,9 @@ describe('OnboardingService', () => {
     it('should fallback to BrightPath when SCHOOL_NAME is not set', async () => {
       mockConfigService.get.mockReturnValue(null);
       mockPrismaService.user_invitations_v2.findFirst.mockResolvedValue(null);
-      mockPrismaService.user_invitations_v2.create.mockResolvedValue({ id: 'inv-4' });
+      mockPrismaService.user_invitations_v2.create.mockResolvedValue({
+        id: 'inv-4',
+      });
       mockEmailService.sendEmail.mockResolvedValue({ success: true });
 
       try {
@@ -332,7 +377,9 @@ describe('OnboardingService', () => {
 
   describe('sendOtp with phone number (L200 arm=1)', () => {
     it('should not send email when identifier is a phone number', async () => {
-      mockPrismaService.verification_codes.create.mockResolvedValue({ id: 'code-2' });
+      mockPrismaService.verification_codes.create.mockResolvedValue({
+        id: 'code-2',
+      });
 
       const result = await service.sendOtp('+254700000000');
 
@@ -351,5 +398,4 @@ describe('OnboardingService', () => {
       expect(mockPrismaService.onboarding_state.findMany).toHaveBeenCalled();
     });
   });
-
 });

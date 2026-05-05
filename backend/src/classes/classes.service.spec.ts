@@ -120,7 +120,9 @@ describe('ClassesService', () => {
     });
 
     it('should return paginated classes for a user', async () => {
-      (mockPrismaService as any).profiles.findUnique.mockResolvedValue(mockProfile);
+      (mockPrismaService as any).profiles.findUnique.mockResolvedValue(
+        mockProfile,
+      );
       mockPrismaService.classes.findMany.mockResolvedValue([
         { id: 'c1', name: 'Grade 1' },
       ]);
@@ -137,17 +139,25 @@ describe('ClassesService', () => {
     it('should throw ForbiddenException when user has no tenant', async () => {
       (mockPrismaService as any).profiles.findUnique.mockResolvedValue(null);
 
-      await expect(service.findAll('bad-user')).rejects.toThrow('Tenant not found');
+      await expect(service.findAll('bad-user')).rejects.toThrow(
+        'Tenant not found',
+      );
     });
 
     it('should throw ForbiddenException when profile has null tenant_id', async () => {
-      (mockPrismaService as any).profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      (mockPrismaService as any).profiles.findUnique.mockResolvedValue({
+        tenant_id: null,
+      });
 
-      await expect(service.findAll('user-1')).rejects.toThrow('Tenant not found');
+      await expect(service.findAll('user-1')).rejects.toThrow(
+        'Tenant not found',
+      );
     });
 
     it('should apply academicYearId filter', async () => {
-      (mockPrismaService as any).profiles.findUnique.mockResolvedValue(mockProfile);
+      (mockPrismaService as any).profiles.findUnique.mockResolvedValue(
+        mockProfile,
+      );
       mockPrismaService.classes.findMany.mockResolvedValue([]);
       mockPrismaService.classes.count.mockResolvedValue(0);
 
@@ -161,7 +171,9 @@ describe('ClassesService', () => {
     });
 
     it('should apply teacherId filter', async () => {
-      (mockPrismaService as any).profiles.findUnique.mockResolvedValue(mockProfile);
+      (mockPrismaService as any).profiles.findUnique.mockResolvedValue(
+        mockProfile,
+      );
       mockPrismaService.classes.findMany.mockResolvedValue([]);
       mockPrismaService.classes.count.mockResolvedValue(0);
 
@@ -175,7 +187,9 @@ describe('ClassesService', () => {
     });
 
     it('should paginate correctly', async () => {
-      (mockPrismaService as any).profiles.findUnique.mockResolvedValue(mockProfile);
+      (mockPrismaService as any).profiles.findUnique.mockResolvedValue(
+        mockProfile,
+      );
       mockPrismaService.classes.findMany.mockResolvedValue([]);
       mockPrismaService.classes.count.mockResolvedValue(100);
 
@@ -188,7 +202,9 @@ describe('ClassesService', () => {
     });
 
     it('should report hasMore false on last page', async () => {
-      (mockPrismaService as any).profiles.findUnique.mockResolvedValue(mockProfile);
+      (mockPrismaService as any).profiles.findUnique.mockResolvedValue(
+        mockProfile,
+      );
       mockPrismaService.classes.findMany.mockResolvedValue([]);
       mockPrismaService.classes.count.mockResolvedValue(5);
 
@@ -203,11 +219,16 @@ describe('ClassesService', () => {
   // =========================================================================
   describe('update', () => {
     it('should update a class after verifying existence', async () => {
-      mockPrismaService.classes.findFirst.mockResolvedValue({ id: 'c1', tenant_id: 'tenant-1' });
+      mockPrismaService.classes.findFirst.mockResolvedValue({
+        id: 'c1',
+        tenant_id: 'tenant-1',
+      });
       const updated = { id: 'c1', name: 'Grade 1 Updated' };
       mockPrismaService.classes.update.mockResolvedValue(updated);
 
-      const result = await service.update('c1', 'tenant-1', { name: 'Grade 1 Updated' });
+      const result = await service.update('c1', 'tenant-1', {
+        name: 'Grade 1 Updated',
+      });
 
       expect(result.name).toBe('Grade 1 Updated');
     });
@@ -226,8 +247,14 @@ describe('ClassesService', () => {
   // =========================================================================
   describe('remove', () => {
     it('should soft-delete a class by setting is_active to false', async () => {
-      mockPrismaService.classes.findFirst.mockResolvedValue({ id: 'c1', tenant_id: 'tenant-1' });
-      mockPrismaService.classes.update.mockResolvedValue({ id: 'c1', is_active: false });
+      mockPrismaService.classes.findFirst.mockResolvedValue({
+        id: 'c1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.classes.update.mockResolvedValue({
+        id: 'c1',
+        is_active: false,
+      });
 
       const result = await service.remove('c1', 'tenant-1');
 
@@ -263,7 +290,9 @@ describe('ClassesService', () => {
     });
 
     it('should create a grade level for the user tenant', async () => {
-      (mockPrismaService as any).profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      (mockPrismaService as any).profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       const input = { name: 'Grade 1', level_order: 1 };
       const created = { id: 'gl1', ...input, tenant_id: 'tenant-1' };
       (mockPrismaService as any).grade_levels.create.mockResolvedValue(created);
@@ -271,7 +300,9 @@ describe('ClassesService', () => {
       const result = await service.createGradeLevel('user-1', input as any);
 
       expect(result).toEqual(created);
-      expect((mockPrismaService as any).grade_levels.create).toHaveBeenCalledWith(
+      expect(
+        (mockPrismaService as any).grade_levels.create,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ tenant_id: 'tenant-1' }),
         }),
@@ -297,9 +328,13 @@ describe('ClassesService', () => {
     });
 
     it('should return grade levels for the user tenant', async () => {
-      (mockPrismaService as any).profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      (mockPrismaService as any).profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       const levels = [{ id: 'gl1', name: 'Grade 1' }];
-      (mockPrismaService as any).grade_levels.findMany.mockResolvedValue(levels);
+      (mockPrismaService as any).grade_levels.findMany.mockResolvedValue(
+        levels,
+      );
 
       const result = await service.findAllGradeLevels('user-1');
 
@@ -327,11 +362,15 @@ describe('ClassesService', () => {
     });
 
     it('should update a grade level after verifying existence', async () => {
-      (mockPrismaService as any).grade_levels.findFirst.mockResolvedValue({ id: 'gl1' });
+      (mockPrismaService as any).grade_levels.findFirst.mockResolvedValue({
+        id: 'gl1',
+      });
       const updated = { id: 'gl1', name: 'Grade 1 Updated' };
       (mockPrismaService as any).grade_levels.update.mockResolvedValue(updated);
 
-      const result = await service.updateGradeLevel('gl1', 'tenant-1', { name: 'Grade 1 Updated' });
+      const result = await service.updateGradeLevel('gl1', 'tenant-1', {
+        name: 'Grade 1 Updated',
+      });
 
       expect(result.name).toBe('Grade 1 Updated');
     });
@@ -357,13 +396,19 @@ describe('ClassesService', () => {
     });
 
     it('should delete a grade level after verifying existence', async () => {
-      (mockPrismaService as any).grade_levels.findFirst.mockResolvedValue({ id: 'gl1' });
-      (mockPrismaService as any).grade_levels.deleteMany.mockResolvedValue({ count: 1 });
+      (mockPrismaService as any).grade_levels.findFirst.mockResolvedValue({
+        id: 'gl1',
+      });
+      (mockPrismaService as any).grade_levels.deleteMany.mockResolvedValue({
+        count: 1,
+      });
 
       const result = await service.removeGradeLevel('gl1', 'tenant-1');
 
       expect(result).toEqual({ count: 1 });
-      expect((mockPrismaService as any).grade_levels.deleteMany).toHaveBeenCalledWith({
+      expect(
+        (mockPrismaService as any).grade_levels.deleteMany,
+      ).toHaveBeenCalledWith({
         where: { id: 'gl1', tenant_id: 'tenant-1' },
       });
     });
@@ -371,9 +416,9 @@ describe('ClassesService', () => {
     it('should throw NotFoundException for non-existent grade level', async () => {
       (mockPrismaService as any).grade_levels.findFirst.mockResolvedValue(null);
 
-      await expect(
-        service.removeGradeLevel('bad', 'tenant-1'),
-      ).rejects.toThrow('Grade level not found');
+      await expect(service.removeGradeLevel('bad', 'tenant-1')).rejects.toThrow(
+        'Grade level not found',
+      );
     });
   });
 
@@ -382,7 +427,13 @@ describe('ClassesService', () => {
   // =========================================================================
   describe('findOne', () => {
     it('should return a class by id and tenant', async () => {
-      const cls = { id: 'c1', name: 'Grade 1', grade_levels: {}, academic_years: {}, staff: {} };
+      const cls = {
+        id: 'c1',
+        name: 'Grade 1',
+        grade_levels: {},
+        academic_years: {},
+        staff: {},
+      };
       mockPrismaService.classes.findFirst.mockResolvedValue(cls);
 
       const result = await service.findOne('c1', 'tenant-1');
@@ -406,13 +457,17 @@ describe('ClassesService', () => {
 
   describe('getStudentCount', () => {
     it('should return count from raw query', async () => {
-      service['prisma'].$queryRaw = jest.fn().mockResolvedValue([{ count: 15 }]);
+      service['prisma'].$queryRaw = jest
+        .fn()
+        .mockResolvedValue([{ count: 15 }]);
       const result = await service.getStudentCount('c1', 't1');
       expect(result).toBe(15);
     });
 
     it('should return 0 on error', async () => {
-      service['prisma'].$queryRaw = jest.fn().mockRejectedValue(new Error('fail'));
+      service['prisma'].$queryRaw = jest
+        .fn()
+        .mockRejectedValue(new Error('fail'));
       const result = await service.getStudentCount('c1', 't1');
       expect(result).toBe(0);
     });
@@ -422,11 +477,18 @@ describe('ClassesService', () => {
     it('should query timetable_entries for classId and tenantId', async () => {
       (mockPrismaService as any).timetable_entries = {
         findMany: jest.fn().mockResolvedValue([
-          { id: 'tt1', day_of_week: 1, start_time: '08:00', subjects: { name: 'Math' } },
+          {
+            id: 'tt1',
+            day_of_week: 1,
+            start_time: '08:00',
+            subjects: { name: 'Math' },
+          },
         ]),
       };
       const result = await service.getTimetable('class-1', 'tenant-1');
-      expect((mockPrismaService as any).timetable_entries.findMany).toHaveBeenCalledWith(
+      expect(
+        (mockPrismaService as any).timetable_entries.findMany,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { class_section_id: 'class-1', tenant_id: 'tenant-1' },
         }),
@@ -435,20 +497,23 @@ describe('ClassesService', () => {
     });
   });
 
-
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('getStudentCount — branch edge cases', async () => {
-      try { await service.getStudentCount(); } catch (_) {}
-    });
-
+  it('getStudentCount — branch edge cases', async () => {
+    try {
+      await service.getStudentCount();
+    } catch (_) {}
+  });
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('getStudentCount with empty result (L202 || arm)', async () => {
-      (mockPrismaService as any).$queryRaw = jest.fn().mockResolvedValue([{ count: 0 }]);
-      try { await service.getStudentCount?.('cs1', 'tn1') ?? true; } catch (_) {}
+      (mockPrismaService as any).$queryRaw = jest
+        .fn()
+        .mockResolvedValue([{ count: 0 }]);
+      try {
+        (await service.getStudentCount?.('cs1', 'tn1')) ?? true;
+      } catch (_) {}
     });
   });
-
 });

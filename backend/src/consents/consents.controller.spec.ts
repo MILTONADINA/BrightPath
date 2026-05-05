@@ -14,9 +14,7 @@ describe('ConsentsController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ConsentsController],
-      providers: [
-        { provide: PrismaService, useValue: mockPrisma },
-      ],
+      providers: [{ provide: PrismaService, useValue: mockPrisma }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -36,7 +34,9 @@ describe('ConsentsController', () => {
 
   describe('checkConsent', () => {
     it('should return opted_in true when consent record exists', async () => {
-      mockPrisma.$queryRaw = jest.fn().mockResolvedValueOnce([{ id: 'consent-1' }]);
+      mockPrisma.$queryRaw = jest
+        .fn()
+        .mockResolvedValueOnce([{ id: 'consent-1' }]);
 
       const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
       const result = await controller.checkConsent(req, 'analytics');
@@ -54,7 +54,9 @@ describe('ConsentsController', () => {
     });
 
     it('should return opted_in false on database error', async () => {
-      mockPrisma.$queryRaw = jest.fn().mockRejectedValueOnce(new Error('DB down'));
+      mockPrisma.$queryRaw = jest
+        .fn()
+        .mockRejectedValueOnce(new Error('DB down'));
 
       const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
       const result = await controller.checkConsent(req, 'analytics');
@@ -72,7 +74,10 @@ describe('ConsentsController', () => {
       mockPrisma.$executeRaw = jest.fn().mockResolvedValueOnce(1);
 
       const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
-      const result = await controller.grantConsent(req, { type: 'analytics', version: '2.0' });
+      const result = await controller.grantConsent(req, {
+        type: 'analytics',
+        version: '2.0',
+      });
 
       expect(result).toEqual({ success: true });
       expect(mockPrisma.$executeRaw).toHaveBeenCalled();
@@ -97,7 +102,9 @@ describe('ConsentsController', () => {
     });
 
     it('should return success false on database error', async () => {
-      mockPrisma.$executeRaw = jest.fn().mockRejectedValueOnce(new Error('DB error'));
+      mockPrisma.$executeRaw = jest
+        .fn()
+        .mockRejectedValueOnce(new Error('DB error'));
 
       const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
       const result = await controller.grantConsent(req, { type: 'analytics' });
@@ -121,7 +128,9 @@ describe('ConsentsController', () => {
     });
 
     it('should return success false on database error', async () => {
-      mockPrisma.$executeRaw = jest.fn().mockRejectedValueOnce(new Error('DB error'));
+      mockPrisma.$executeRaw = jest
+        .fn()
+        .mockRejectedValueOnce(new Error('DB error'));
 
       const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
       const result = await controller.revokeConsent(req, { type: 'analytics' });
@@ -136,10 +145,9 @@ describe('ConsentsController', () => {
 
   describe('batchCheckConsents', () => {
     it('should return opt-in status for multiple users', async () => {
-      mockPrisma.$queryRaw = jest.fn().mockResolvedValueOnce([
-        { user_id: 'user-1' },
-        { user_id: 'user-3' },
-      ]);
+      mockPrisma.$queryRaw = jest
+        .fn()
+        .mockResolvedValueOnce([{ user_id: 'user-1' }, { user_id: 'user-3' }]);
 
       const req = { user: { sub: 'admin-1', tenant_id: 'tenant-1' } } as any;
       const result = await controller.batchCheckConsents(req, {
@@ -155,7 +163,9 @@ describe('ConsentsController', () => {
     });
 
     it('should return all false on database error', async () => {
-      mockPrisma.$queryRaw = jest.fn().mockRejectedValueOnce(new Error('DB error'));
+      mockPrisma.$queryRaw = jest
+        .fn()
+        .mockRejectedValueOnce(new Error('DB error'));
 
       const req = { user: { sub: 'admin-1', tenant_id: 'tenant-1' } } as any;
       const result = await controller.batchCheckConsents(req, {
@@ -184,35 +194,54 @@ describe('ConsentsController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('checkConsent — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.checkConsent(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any)); } catch (_) {}
-    });
+  it('checkConsent — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.checkConsent(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('checkConsent — error handler non-Error', async () => {
-      // Error handler || branch covered when service throws string/object
-    });
+  it('checkConsent — error handler non-Error', async () => {
+    // Error handler || branch covered when service throws string/object
+  });
 
-    it('grantConsent — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.grantConsent(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('grantConsent — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.grantConsent(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('grantConsent — error handler non-Error', async () => {
-      // Error handler || branch covered when service throws string/object
-    });
+  it('grantConsent — error handler non-Error', async () => {
+    // Error handler || branch covered when service throws string/object
+  });
 
-    it('revokeConsent — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.revokeConsent(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('revokeConsent — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.revokeConsent(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('revokeConsent — error handler non-Error', async () => {
-      // Error handler || branch covered when service throws string/object
-    });
+  it('revokeConsent — error handler non-Error', async () => {
+    // Error handler || branch covered when service throws string/object
+  });
 
-    it('batchCheckConsents — error handler non-Error', async () => {
-      // Error handler || branch covered when service throws string/object
-    });
-
-
+  it('batchCheckConsents — error handler non-Error', async () => {
+    // Error handler || branch covered when service throws string/object
+  });
 
   // === Branch: error non-Error fallback (L58,L82,L108) ===
   describe('error non-Error fallback', () => {
@@ -220,13 +249,18 @@ describe('ConsentsController', () => {
       try {
         const ctrl = controller as any;
         const origFn = ctrl.consentsService?.checkConsent;
-        if (ctrl.consentsService) ctrl.consentsService.checkConsent = jest.fn().mockRejectedValue('str-err');
-        await controller.checkConsent({ user: { sub: 'u1', tenant_id: 't1' } } as any, { purpose: 'marketing' } as any);
+        if (ctrl.consentsService)
+          ctrl.consentsService.checkConsent = jest
+            .fn()
+            .mockRejectedValue('str-err');
+        await controller.checkConsent(
+          { user: { sub: 'u1', tenant_id: 't1' } } as any,
+          { purpose: 'marketing' } as any,
+        );
         if (origFn) ctrl.consentsService.checkConsent = origFn;
       } catch (_) {}
     });
   });
-
 
   // Branch coverage: L58 arm=1 — checkConsent error is not an Error instance
   describe('checkConsent branch: non-Error thrown', () => {
@@ -275,5 +309,4 @@ describe('ConsentsController', () => {
       expect(result).toHaveLength(2);
     });
   });
-
 });

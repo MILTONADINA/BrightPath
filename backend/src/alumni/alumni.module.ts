@@ -9,7 +9,11 @@ import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [AlumniController, AlumniEventsController, AlumniEmploymentController],
+  controllers: [
+    AlumniController,
+    AlumniEventsController,
+    AlumniEmploymentController,
+  ],
   providers: [AlumniService, AlumniRecordsService, AlumniEventsService],
   exports: [AlumniService],
 })

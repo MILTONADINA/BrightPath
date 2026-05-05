@@ -28,20 +28,28 @@ export class SyncHelperService {
     switch (table) {
       case 'students':
         return since
-          ? this.prisma.$queryRaw`SELECT * FROM students WHERE tenant_id = ${tenantId}::uuid AND updated_at > ${since} LIMIT 100`
-          : this.prisma.$queryRaw`SELECT * FROM students WHERE tenant_id = ${tenantId}::uuid LIMIT 100`;
+          ? this.prisma
+              .$queryRaw`SELECT * FROM students WHERE tenant_id = ${tenantId}::uuid AND updated_at > ${since} LIMIT 100`
+          : this.prisma
+              .$queryRaw`SELECT * FROM students WHERE tenant_id = ${tenantId}::uuid LIMIT 100`;
       case 'classes':
         return since
-          ? this.prisma.$queryRaw`SELECT * FROM classes WHERE tenant_id = ${tenantId}::uuid AND updated_at > ${since} LIMIT 100`
-          : this.prisma.$queryRaw`SELECT * FROM classes WHERE tenant_id = ${tenantId}::uuid LIMIT 100`;
+          ? this.prisma
+              .$queryRaw`SELECT * FROM classes WHERE tenant_id = ${tenantId}::uuid AND updated_at > ${since} LIMIT 100`
+          : this.prisma
+              .$queryRaw`SELECT * FROM classes WHERE tenant_id = ${tenantId}::uuid LIMIT 100`;
       case 'subjects':
         return since
-          ? this.prisma.$queryRaw`SELECT * FROM subjects WHERE tenant_id = ${tenantId}::uuid AND updated_at > ${since} LIMIT 100`
-          : this.prisma.$queryRaw`SELECT * FROM subjects WHERE tenant_id = ${tenantId}::uuid LIMIT 100`;
+          ? this.prisma
+              .$queryRaw`SELECT * FROM subjects WHERE tenant_id = ${tenantId}::uuid AND updated_at > ${since} LIMIT 100`
+          : this.prisma
+              .$queryRaw`SELECT * FROM subjects WHERE tenant_id = ${tenantId}::uuid LIMIT 100`;
       case 'staff':
         return since
-          ? this.prisma.$queryRaw`SELECT * FROM staff WHERE tenant_id = ${tenantId}::uuid AND updated_at > ${since} LIMIT 100`
-          : this.prisma.$queryRaw`SELECT * FROM staff WHERE tenant_id = ${tenantId}::uuid LIMIT 100`;
+          ? this.prisma
+              .$queryRaw`SELECT * FROM staff WHERE tenant_id = ${tenantId}::uuid AND updated_at > ${since} LIMIT 100`
+          : this.prisma
+              .$queryRaw`SELECT * FROM staff WHERE tenant_id = ${tenantId}::uuid LIMIT 100`;
       default:
         return [];
     }
@@ -50,19 +58,27 @@ export class SyncHelperService {
   /**
    * Safe soft-delete using Prisma tagged template literals.
    */
-  async softDeleteSafe(table: SyncableTable, id: string, tenantId: string): Promise<void> {
+  async softDeleteSafe(
+    table: SyncableTable,
+    id: string,
+    tenantId: string,
+  ): Promise<void> {
     switch (table) {
       case 'attendance_records':
-        await this.prisma.$executeRaw`UPDATE attendance_records SET deleted_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
+        await this.prisma
+          .$executeRaw`UPDATE attendance_records SET deleted_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
         break;
       case 'grades':
-        await this.prisma.$executeRaw`UPDATE grades SET deleted_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
+        await this.prisma
+          .$executeRaw`UPDATE grades SET deleted_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
         break;
       case 'students':
-        await this.prisma.$executeRaw`UPDATE students SET deleted_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
+        await this.prisma
+          .$executeRaw`UPDATE students SET deleted_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
         break;
       case 'classes':
-        await this.prisma.$executeRaw`UPDATE classes SET deleted_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
+        await this.prisma
+          .$executeRaw`UPDATE classes SET deleted_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
         break;
     }
   }
@@ -70,19 +86,27 @@ export class SyncHelperService {
   /**
    * Safe updated_at touch using Prisma tagged template literals.
    */
-  async touchUpdatedAtSafe(table: SyncableTable, id: string, tenantId: string): Promise<void> {
+  async touchUpdatedAtSafe(
+    table: SyncableTable,
+    id: string,
+    tenantId: string,
+  ): Promise<void> {
     switch (table) {
       case 'attendance_records':
-        await this.prisma.$executeRaw`UPDATE attendance_records SET updated_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
+        await this.prisma
+          .$executeRaw`UPDATE attendance_records SET updated_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
         break;
       case 'grades':
-        await this.prisma.$executeRaw`UPDATE grades SET updated_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
+        await this.prisma
+          .$executeRaw`UPDATE grades SET updated_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
         break;
       case 'students':
-        await this.prisma.$executeRaw`UPDATE students SET updated_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
+        await this.prisma
+          .$executeRaw`UPDATE students SET updated_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
         break;
       case 'classes':
-        await this.prisma.$executeRaw`UPDATE classes SET updated_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
+        await this.prisma
+          .$executeRaw`UPDATE classes SET updated_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
         break;
     }
   }

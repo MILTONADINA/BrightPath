@@ -6,12 +6,19 @@ import { staff_leave_balances } from '@prisma/client';
 export class LeaveBalanceService {
   constructor(private prisma: PrismaService) {}
 
-  async getBalance(staffId: string, tenantId: string): Promise<staff_leave_balances[]> {
+  async getBalance(
+    staffId: string,
+    tenantId: string,
+  ): Promise<staff_leave_balances[]> {
     const leaveTypes = ['annual', 'sick', 'maternity', 'paternity', 'unpaid'];
     const balances: staff_leave_balances[] = [];
 
     for (const leaveType of leaveTypes) {
-      const balance = await this.getOrCreateBalance(staffId, leaveType, tenantId);
+      const balance = await this.getOrCreateBalance(
+        staffId,
+        leaveType,
+        tenantId,
+      );
       balances.push(balance);
     }
 

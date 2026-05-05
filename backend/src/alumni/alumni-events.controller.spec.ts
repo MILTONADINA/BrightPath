@@ -62,19 +62,25 @@ describe('AlumniEventsController', () => {
     it('should list events with upcoming=true filter', async () => {
       mockAlumniService.findAllEvents.mockResolvedValue([]);
       await controller.findAllEvents(mockReq(), 'true');
-      expect(mockAlumniService.findAllEvents).toHaveBeenCalledWith('tenant-1', { upcoming: true });
+      expect(mockAlumniService.findAllEvents).toHaveBeenCalledWith('tenant-1', {
+        upcoming: true,
+      });
     });
 
     it('should pass upcoming false for non-true value', async () => {
       mockAlumniService.findAllEvents.mockResolvedValue([]);
       await controller.findAllEvents(mockReq(), 'false');
-      expect(mockAlumniService.findAllEvents).toHaveBeenCalledWith('tenant-1', { upcoming: false });
+      expect(mockAlumniService.findAllEvents).toHaveBeenCalledWith('tenant-1', {
+        upcoming: false,
+      });
     });
 
     it('should pass upcoming false when undefined', async () => {
       mockAlumniService.findAllEvents.mockResolvedValue([]);
       await controller.findAllEvents(mockReq());
-      expect(mockAlumniService.findAllEvents).toHaveBeenCalledWith('tenant-1', { upcoming: false });
+      expect(mockAlumniService.findAllEvents).toHaveBeenCalledWith('tenant-1', {
+        upcoming: false,
+      });
     });
   });
 
@@ -89,8 +95,16 @@ describe('AlumniEventsController', () => {
   describe('updateEvent', () => {
     it('should update event', async () => {
       mockAlumniService.updateEvent.mockResolvedValue({ id: 'ev1' });
-      await controller.updateEvent('ev1', { name: 'Updated' } as any, mockReq());
-      expect(mockAlumniService.updateEvent).toHaveBeenCalledWith('ev1', 'tenant-1', { name: 'Updated' });
+      await controller.updateEvent(
+        'ev1',
+        { name: 'Updated' } as any,
+        mockReq(),
+      );
+      expect(mockAlumniService.updateEvent).toHaveBeenCalledWith(
+        'ev1',
+        'tenant-1',
+        { name: 'Updated' },
+      );
     });
   });
 
@@ -98,23 +112,39 @@ describe('AlumniEventsController', () => {
     it('should delete event', async () => {
       mockAlumniService.deleteEvent.mockResolvedValue({ id: 'ev1' });
       await controller.deleteEvent('ev1', mockReq());
-      expect(mockAlumniService.deleteEvent).toHaveBeenCalledWith('ev1', 'tenant-1');
+      expect(mockAlumniService.deleteEvent).toHaveBeenCalledWith(
+        'ev1',
+        'tenant-1',
+      );
     });
   });
 
   describe('registerForEvent', () => {
     it('should register alumni for event', async () => {
       mockAlumniService.registerForEvent.mockResolvedValue({ id: 'reg1' });
-      await controller.registerForEvent('ev1', { alumniId: 'alumni-1' } as any, mockReq());
-      expect(mockAlumniService.registerForEvent).toHaveBeenCalledWith('alumni-1', 'ev1', 'tenant-1');
+      await controller.registerForEvent(
+        'ev1',
+        { alumniId: 'alumni-1' } as any,
+        mockReq(),
+      );
+      expect(mockAlumniService.registerForEvent).toHaveBeenCalledWith(
+        'alumni-1',
+        'ev1',
+        'tenant-1',
+      );
     });
   });
 
   describe('cancelRegistration', () => {
     it('should cancel event registration', async () => {
-      mockAlumniService.cancelEventRegistration.mockResolvedValue({ success: true });
+      mockAlumniService.cancelEventRegistration.mockResolvedValue({
+        success: true,
+      });
       await controller.cancelRegistration('reg1', mockReq());
-      expect(mockAlumniService.cancelEventRegistration).toHaveBeenCalledWith('reg1', 'tenant-1');
+      expect(mockAlumniService.cancelEventRegistration).toHaveBeenCalledWith(
+        'reg1',
+        'tenant-1',
+      );
     });
   });
 
@@ -122,7 +152,10 @@ describe('AlumniEventsController', () => {
     it('should mark attendance', async () => {
       mockAlumniService.markAttendance.mockResolvedValue({ success: true });
       await controller.markAttendance('reg1', mockReq());
-      expect(mockAlumniService.markAttendance).toHaveBeenCalledWith('reg1', 'tenant-1');
+      expect(mockAlumniService.markAttendance).toHaveBeenCalledWith(
+        'reg1',
+        'tenant-1',
+      );
     });
   });
 
@@ -130,12 +163,16 @@ describe('AlumniEventsController', () => {
   const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
 
   it('createEvent with no tenant_id should throw', () => {
-    expect(() => controller.createEvent({} as any, noTenantReq())).toThrow('Tenant ID is required');
+    expect(() => controller.createEvent({} as any, noTenantReq())).toThrow(
+      'Tenant ID is required',
+    );
   });
   it('findAllEvents with no tenant_id falls back to empty string', async () => {
     mockAlumniService.findAllEvents.mockResolvedValue([]);
     await controller.findAllEvents(noTenantReq());
-    expect(mockAlumniService.findAllEvents).toHaveBeenCalledWith('', { upcoming: false });
+    expect(mockAlumniService.findAllEvents).toHaveBeenCalledWith('', {
+      upcoming: false,
+    });
   });
   it('findEvent with no tenant_id', async () => {
     mockAlumniService.findEventById.mockResolvedValue(null);
@@ -154,13 +191,24 @@ describe('AlumniEventsController', () => {
   });
   it('registerForEvent with no tenant_id', async () => {
     mockAlumniService.registerForEvent.mockResolvedValue({});
-    await controller.registerForEvent('ev1', { alumniId: 'a1' } as any, noTenantReq());
-    expect(mockAlumniService.registerForEvent).toHaveBeenCalledWith('a1', 'ev1', '');
+    await controller.registerForEvent(
+      'ev1',
+      { alumniId: 'a1' } as any,
+      noTenantReq(),
+    );
+    expect(mockAlumniService.registerForEvent).toHaveBeenCalledWith(
+      'a1',
+      'ev1',
+      '',
+    );
   });
   it('cancelRegistration with no tenant_id', async () => {
     mockAlumniService.cancelEventRegistration.mockResolvedValue({});
     await controller.cancelRegistration('r1', noTenantReq());
-    expect(mockAlumniService.cancelEventRegistration).toHaveBeenCalledWith('r1', '');
+    expect(mockAlumniService.cancelEventRegistration).toHaveBeenCalledWith(
+      'r1',
+      '',
+    );
   });
   it('markAttendance with no tenant_id', async () => {
     mockAlumniService.markAttendance.mockResolvedValue({});
@@ -168,12 +216,44 @@ describe('AlumniEventsController', () => {
     expect(mockAlumniService.markAttendance).toHaveBeenCalledWith('r1', '');
   });
 
-  it('createEvent null user', async () => { try { await controller.createEvent({} as any, {} as any); } catch {} });
-  it('findAllEvents null user', async () => { try { await controller.findAllEvents({} as any); } catch {} });
-  it('findEvent null user', async () => { try { await controller.findEvent('id1', {} as any); } catch {} });
-  it('updateEvent null user', async () => { try { await controller.updateEvent('id1', {} as any, {} as any); } catch {} });
-  it('deleteEvent null user', async () => { try { await controller.deleteEvent('id1', {} as any); } catch {} });
-  it('registerForEvent null user', async () => { try { await controller.registerForEvent('id1', {} as any, {} as any); } catch {} });
-  it('cancelRegistration null user', async () => { try { await controller.cancelRegistration('id1', {} as any); } catch {} });
-  it('markAttendance null user', async () => { try { await controller.markAttendance('id1', {} as any); } catch {} });
+  it('createEvent null user', async () => {
+    try {
+      await controller.createEvent({} as any, {} as any);
+    } catch {}
+  });
+  it('findAllEvents null user', async () => {
+    try {
+      await controller.findAllEvents({} as any);
+    } catch {}
+  });
+  it('findEvent null user', async () => {
+    try {
+      await controller.findEvent('id1', {} as any);
+    } catch {}
+  });
+  it('updateEvent null user', async () => {
+    try {
+      await controller.updateEvent('id1', {} as any, {} as any);
+    } catch {}
+  });
+  it('deleteEvent null user', async () => {
+    try {
+      await controller.deleteEvent('id1', {} as any);
+    } catch {}
+  });
+  it('registerForEvent null user', async () => {
+    try {
+      await controller.registerForEvent('id1', {} as any, {} as any);
+    } catch {}
+  });
+  it('cancelRegistration null user', async () => {
+    try {
+      await controller.cancelRegistration('id1', {} as any);
+    } catch {}
+  });
+  it('markAttendance null user', async () => {
+    try {
+      await controller.markAttendance('id1', {} as any);
+    } catch {}
+  });
 });

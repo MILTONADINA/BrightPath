@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -6,12 +11,25 @@ import { Prisma } from '@prisma/client';
 export class TvetAttachmentsService {
   constructor(private prisma: PrismaService) {}
 
-  async createAttachment(data: Prisma.industry_attachmentsUncheckedCreateInput) {
+  async createAttachment(
+    data: Prisma.industry_attachmentsUncheckedCreateInput,
+  ) {
     return this.prisma.industry_attachments.create({ data });
   }
 
-  async findAttachments(tenantId: string, filters?: { studentId?: string; status?: string; supervisorId?: string; upcoming?: boolean; ongoing?: boolean }) {
-    const where: Prisma.industry_attachmentsWhereInput = { tenant_id: tenantId };
+  async findAttachments(
+    tenantId: string,
+    filters?: {
+      studentId?: string;
+      status?: string;
+      supervisorId?: string;
+      upcoming?: boolean;
+      ongoing?: boolean;
+    },
+  ) {
+    const where: Prisma.industry_attachmentsWhereInput = {
+      tenant_id: tenantId,
+    };
     if (filters?.studentId) where.student_id = filters.studentId;
     if (filters?.status) where.status = filters.status;
     if (filters?.upcoming) {
@@ -34,42 +52,79 @@ export class TvetAttachmentsService {
   async findAttachmentById(id: string, tenantId: string) {
     const attachment = await this.prisma.industry_attachments.findFirst({
       where: { id, tenant_id: tenantId },
-      include: { students: true, attachment_logbooks: { orderBy: { entry_date: 'desc' } } },
+      include: {
+        students: true,
+        attachment_logbooks: { orderBy: { entry_date: 'desc' } },
+      },
     });
     if (!attachment) throw new NotFoundException('Attachment not found');
     return attachment;
   }
 
-  async updateAttachment(id: string, tenantId: string, data: Prisma.industry_attachmentsUncheckedUpdateInput) {
+  async updateAttachment(
+    id: string,
+    tenantId: string,
+    data: Prisma.industry_attachmentsUncheckedUpdateInput,
+  ) {
     await this.findAttachmentById(id, tenantId);
-    return this.prisma.industry_attachments.update({ where: { id }, data: { ...data, updated_at: new Date() } });
+    return this.prisma.industry_attachments.update({
+      where: { id },
+      data: { ...data, updated_at: new Date() },
+    });
   }
 
   async approveAttachment(id: string, tenantId: string, approverId: string) {
     const attachment = await this.findAttachmentById(id, tenantId);
-    if (attachment.status !== 'pending') throw new BadRequestException('Attachment is not pending approval');
+    if (attachment.status !== 'pending')
+      throw new BadRequestException('Attachment is not pending approval');
     return this.prisma.industry_attachments.update({
       where: { id },
-      data: { status: 'approved', approved_by: approverId, approval_date: new Date() },
+      data: {
+        status: 'approved',
+        approved_by: approverId,
+        approval_date: new Date(),
+      },
     });
   }
 
   async startAttachment(id: string, tenantId: string) {
     const attachment = await this.findAttachmentById(id, tenantId);
-    if (attachment.status !== 'approved') throw new BadRequestException('Attachment must be approved first');
-    return this.prisma.industry_attachments.update({ where: { id }, data: { status: 'ongoing' } });
+    if (attachment.status !== 'approved')
+      throw new BadRequestException('Attachment must be approved first');
+    return this.prisma.industry_attachments.update({
+      where: { id },
+      data: { status: 'ongoing' },
+    });
   }
 
-  async completeAttachment(id: string, tenantId: string, evaluationScore: number) {
+  async completeAttachment(
+    id: string,
+    tenantId: string,
+    evaluationScore: number,
+  ) {
     const attachment = await this.findAttachmentById(id, tenantId);
-    if (attachment.status !== 'ongoing') throw new BadRequestException('Attachment is not ongoing');
-    return this.prisma.industry_attachments.update({ where: { id }, data: { status: 'completed', final_score: evaluationScore } });
+    if (attachment.status !== 'ongoing')
+      throw new BadRequestException('Attachment is not ongoing');
+    return this.prisma.industry_attachments.update({
+      where: { id },
+      data: { status: 'completed', final_score: evaluationScore },
+    });
   }
 
-  async gradeAttachment(id: string, tenantId: string, scores: { industry_supervisor_score: number; institution_assessor_score: number }) {
+  async gradeAttachment(
+    id: string,
+    tenantId: string,
+    scores: {
+      industry_supervisor_score: number;
+      institution_assessor_score: number;
+    },
+  ) {
     const attachment = await this.findAttachmentById(id, tenantId);
-    if (attachment.status !== 'ongoing') throw new BadRequestException('Attachment must be ongoing to grade');
-    const finalScore = (scores.industry_supervisor_score + scores.institution_assessor_score) / 2;
+    if (attachment.status !== 'ongoing')
+      throw new BadRequestException('Attachment must be ongoing to grade');
+    const finalScore =
+      (scores.industry_supervisor_score + scores.institution_assessor_score) /
+      2;
     return this.prisma.industry_attachments.update({
       where: { id },
       data: {
@@ -94,17 +149,31 @@ export class TvetAttachmentsService {
     });
   }
 
-  async updateLogbookEntry(id: string, data: Prisma.attachment_logbooksUncheckedUpdateInput, tenantId: string) {
+  async updateLogbookEntry(
+    id: string,
+    data: Prisma.attachment_logbooksUncheckedUpdateInput,
+    tenantId: string,
+  ) {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
-    const existing = await this.prisma.attachment_logbooks.findFirst({ where: { id, tenant_id: tenantId } });
+    const existing = await this.prisma.attachment_logbooks.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
     if (!existing) throw new NotFoundException('Logbook entry not found');
-    return this.prisma.attachment_logbooks.update({ where: { id }, data: { ...data, updated_at: new Date() } });
+    return this.prisma.attachment_logbooks.update({
+      where: { id },
+      data: { ...data, updated_at: new Date() },
+    });
   }
 
   async approveLogbookEntry(id: string, approverId: string, tenantId: string) {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
-    const existing = await this.prisma.attachment_logbooks.findFirst({ where: { id, tenant_id: tenantId } });
+    const existing = await this.prisma.attachment_logbooks.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
     if (!existing) throw new NotFoundException('Logbook entry not found');
-    return this.prisma.attachment_logbooks.update({ where: { id }, data: { supervisor_comments: `Approved by ${approverId}` } });
+    return this.prisma.attachment_logbooks.update({
+      where: { id },
+      data: { supervisor_comments: `Approved by ${approverId}` },
+    });
   }
 }

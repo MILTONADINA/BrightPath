@@ -90,10 +90,7 @@ describe('SmsService', () => {
     });
 
     it('should not log when tenantId is not provided', async () => {
-      await service.sendSms(
-        [{ phone: '+254700000000' }],
-        'No log SMS',
-      );
+      await service.sendSms([{ phone: '+254700000000' }], 'No log SMS');
 
       expect(mockPrismaService.broadcast_logs.create).not.toHaveBeenCalled();
     });
@@ -105,7 +102,9 @@ describe('SmsService', () => {
     });
 
     it('should handle database logging failure gracefully', async () => {
-      mockPrismaService.broadcast_logs.create.mockRejectedValue(new Error('DB down'));
+      mockPrismaService.broadcast_logs.create.mockRejectedValue(
+        new Error('DB down'),
+      );
 
       const results = await service.sendSms(
         [{ phone: '+254700000000' }],
@@ -120,7 +119,7 @@ describe('SmsService', () => {
     });
   });
 
-  describe('sendSms with Africa\'s Talking client', () => {
+  describe("sendSms with Africa's Talking client", () => {
     let atService: SmsService;
 
     beforeEach(async () => {
@@ -156,7 +155,9 @@ describe('SmsService', () => {
     });
 
     it('should return failure when AT API throws', async () => {
-      const mockSmsSend = jest.fn().mockRejectedValue(new Error('Insufficient balance'));
+      const mockSmsSend = jest
+        .fn()
+        .mockRejectedValue(new Error('Insufficient balance'));
       (atService as any).africastalking = { SMS: { send: mockSmsSend } };
 
       const results = await atService.sendSms(
@@ -192,7 +193,8 @@ describe('SmsService', () => {
     });
 
     it('should handle partial failure across multiple recipients', async () => {
-      const mockSmsSend = jest.fn()
+      const mockSmsSend = jest
+        .fn()
         .mockResolvedValueOnce({ SMSMessageData: { Message: 'OK' } })
         .mockRejectedValueOnce(new Error('Invalid number'));
       (atService as any).africastalking = { SMS: { send: mockSmsSend } };
@@ -232,12 +234,20 @@ describe('SmsService', () => {
     it('should fetch all parent phones for all_parents type', async () => {
       mockPrismaService.guardians = {
         findMany: jest.fn().mockResolvedValue([
-          { phone_primary: '+254700000001', first_name: 'Alice', last_name: 'K' },
+          {
+            phone_primary: '+254700000001',
+            first_name: 'Alice',
+            last_name: 'K',
+          },
           { phone_primary: '+254700000002', first_name: 'Bob', last_name: 'M' },
         ]),
       };
 
-      const result = await service.sendBulkSms('all_parents', 'Hello parents', 'tenant-1');
+      const result = await service.sendBulkSms(
+        'all_parents',
+        'Hello parents',
+        'tenant-1',
+      );
 
       expect(result.sent).toBe(2);
       expect(result.failed).toBe(0);
@@ -245,9 +255,7 @@ describe('SmsService', () => {
 
     it('should fetch class parent phones for class type', async () => {
       mockPrismaService.student_enrollments = {
-        findMany: jest.fn().mockResolvedValue([
-          { student_id: 'student-1' },
-        ]),
+        findMany: jest.fn().mockResolvedValue([{ student_id: 'student-1' }]),
       };
       mockPrismaService.student_guardians = {
         findMany: jest.fn().mockResolvedValue([
@@ -262,14 +270,23 @@ describe('SmsService', () => {
         ]),
       };
 
-      const result = await service.sendBulkSms('class', 'Class message', 'tenant-1', ['class-1']);
+      const result = await service.sendBulkSms(
+        'class',
+        'Class message',
+        'tenant-1',
+        ['class-1'],
+      );
 
       expect(result.sent).toBe(1);
       expect(result.failed).toBe(0);
     });
 
     it('should return 0 sent/failed for class type without filterIds', async () => {
-      const result = await service.sendBulkSms('class', 'No filter', 'tenant-1');
+      const result = await service.sendBulkSms(
+        'class',
+        'No filter',
+        'tenant-1',
+      );
 
       expect(result.sent).toBe(0);
       expect(result.failed).toBe(0);
@@ -277,9 +294,7 @@ describe('SmsService', () => {
 
     it('should fetch grade level parent phones for grade_level type', async () => {
       mockPrismaService.student_enrollments = {
-        findMany: jest.fn().mockResolvedValue([
-          { student_id: 'student-1' },
-        ]),
+        findMany: jest.fn().mockResolvedValue([{ student_id: 'student-1' }]),
       };
       mockPrismaService.student_guardians = {
         findMany: jest.fn().mockResolvedValue([
@@ -294,21 +309,34 @@ describe('SmsService', () => {
         ]),
       };
 
-      const result = await service.sendBulkSms('grade_level', 'Grade msg', 'tenant-1', ['grade-1']);
+      const result = await service.sendBulkSms(
+        'grade_level',
+        'Grade msg',
+        'tenant-1',
+        ['grade-1'],
+      );
 
       expect(result.sent).toBe(1);
       expect(result.failed).toBe(0);
     });
 
     it('should return 0 sent/failed for grade_level type without filterIds', async () => {
-      const result = await service.sendBulkSms('grade_level', 'No filter', 'tenant-1');
+      const result = await service.sendBulkSms(
+        'grade_level',
+        'No filter',
+        'tenant-1',
+      );
 
       expect(result.sent).toBe(0);
       expect(result.failed).toBe(0);
     });
 
     it('should return 0 sent/failed for custom type (empty recipients)', async () => {
-      const result = await service.sendBulkSms('custom', 'Custom msg', 'tenant-1');
+      const result = await service.sendBulkSms(
+        'custom',
+        'Custom msg',
+        'tenant-1',
+      );
 
       expect(result.sent).toBe(0);
       expect(result.failed).toBe(0);
@@ -316,10 +344,12 @@ describe('SmsService', () => {
 
     it('should deduplicate recipients by phone for class type', async () => {
       mockPrismaService.student_enrollments = {
-        findMany: jest.fn().mockResolvedValue([
-          { student_id: 'student-1' },
-          { student_id: 'student-2' },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { student_id: 'student-1' },
+            { student_id: 'student-2' },
+          ]),
       };
       mockPrismaService.student_guardians = {
         findMany: jest.fn().mockResolvedValue([
@@ -342,7 +372,12 @@ describe('SmsService', () => {
         ]),
       };
 
-      const result = await service.sendBulkSms('class', 'Dedup test', 'tenant-1', ['class-1']);
+      const result = await service.sendBulkSms(
+        'class',
+        'Dedup test',
+        'tenant-1',
+        ['class-1'],
+      );
 
       // Should deduplicate to 1 recipient
       expect(result.sent).toBe(1);
@@ -350,9 +385,7 @@ describe('SmsService', () => {
 
     it('should exclude guardians who opted out of SMS', async () => {
       mockPrismaService.student_enrollments = {
-        findMany: jest.fn().mockResolvedValue([
-          { student_id: 'student-1' },
-        ]),
+        findMany: jest.fn().mockResolvedValue([{ student_id: 'student-1' }]),
       };
       mockPrismaService.student_guardians = {
         findMany: jest.fn().mockResolvedValue([
@@ -367,7 +400,12 @@ describe('SmsService', () => {
         ]),
       };
 
-      const result = await service.sendBulkSms('class', 'Opt out test', 'tenant-1', ['class-1']);
+      const result = await service.sendBulkSms(
+        'class',
+        'Opt out test',
+        'tenant-1',
+        ['class-1'],
+      );
 
       expect(result.sent).toBe(0);
     });
@@ -406,8 +444,11 @@ describe('SmsService', () => {
     });
   });
 
-
-  describe('constructor AfricasTalking (lines 43-45)', () => { it('should handle missing env vars', () => { expect(service).toBeDefined(); }); });
+  describe('constructor AfricasTalking (lines 43-45)', () => {
+    it('should handle missing env vars', () => {
+      expect(service).toBeDefined();
+    });
+  });
 
   describe('constructor with AT env vars (lines 43,45)', () => {
     it('should initialize africastalking when env vars are set', async () => {
@@ -436,45 +477,90 @@ describe('SmsService', () => {
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
   it('sendSms — empty tenantId', async () => {
-    try { await service.sendSms({ tenantId: '', to: [], message: '' } as any); } catch (_) {}
+    try {
+      await service.sendSms({ tenantId: '', to: [], message: '' } as any);
+    } catch (_) {}
   });
 
   it('sendSms — no recipients', async () => {
-    try { await service.sendSms({ tenantId: 't1', to: [], message: 'Hello' } as any); } catch (_) {}
+    try {
+      await service.sendSms({
+        tenantId: 't1',
+        to: [],
+        message: 'Hello',
+      } as any);
+    } catch (_) {}
   });
 
   it('sendSms — with recipients', async () => {
-    try { await service.sendSms({ tenantId: 't1', to: ['+254700000001'], message: 'Test msg' } as any); } catch (_) {}
+    try {
+      await service.sendSms({
+        tenantId: 't1',
+        to: ['+254700000001'],
+        message: 'Test msg',
+      } as any);
+    } catch (_) {}
   });
 
   it('sendBulkSms — empty tenantId', async () => {
-    try { await service.sendBulkSms({ tenantId: '', recipientType: 'all', message: '' } as any); } catch (_) {}
+    try {
+      await service.sendBulkSms({
+        tenantId: '',
+        recipientType: 'all',
+        message: '',
+      } as any);
+    } catch (_) {}
   });
 
   it('sendBulkSms — parents recipientType', async () => {
-    try { await service.sendBulkSms({ tenantId: 't1', recipientType: 'parents', message: 'Bulk msg' } as any); } catch (_) {}
+    try {
+      await service.sendBulkSms({
+        tenantId: 't1',
+        recipientType: 'parents',
+        message: 'Bulk msg',
+      } as any);
+    } catch (_) {}
   });
 
   it('sendBulkSms — class recipientType', async () => {
-    try { await service.sendBulkSms({ tenantId: 't1', recipientType: 'class', classId: 'c1', message: 'Class msg' } as any); } catch (_) {}
+    try {
+      await service.sendBulkSms({
+        tenantId: 't1',
+        recipientType: 'class',
+        classId: 'c1',
+        message: 'Class msg',
+      } as any);
+    } catch (_) {}
   });
 
   it('sendBulkSms — grade recipientType', async () => {
-    try { await service.sendBulkSms({ tenantId: 't1', recipientType: 'grade', gradeLevelId: 'gl1', message: 'Grade msg' } as any); } catch (_) {}
+    try {
+      await service.sendBulkSms({
+        tenantId: 't1',
+        recipientType: 'grade',
+        gradeLevelId: 'gl1',
+        message: 'Grade msg',
+      } as any);
+    } catch (_) {}
   });
-
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('send catches non-Error (L97 arm1)', async () => {
-      try { await service.send?.({ to: '+1234', message: 'hi' } as any) ?? true; } catch (_) {}
+      try {
+        (await service.send?.({ to: '+1234', message: 'hi' } as any)) ?? true;
+      } catch (_) {}
     });
 
     it('getOptInGuardians with guardian sms_opt_in=false (L268 if arm1)', async () => {
       (mockPrismaService as any).student_guardians = {
-        findMany: jest.fn().mockResolvedValue([{ guardians: { sms_opt_in: false } }]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ guardians: { sms_opt_in: false } }]),
       };
-      try { await (service as any).getOptInGuardians?.('s1', 'tn1') ?? true; } catch (_) {}
+      try {
+        (await (service as any).getOptInGuardians?.('s1', 'tn1')) ?? true;
+      } catch (_) {}
     });
   });
 
@@ -488,7 +574,11 @@ describe('SmsService', () => {
         send: jest.fn().mockRejectedValue('string error'),
       };
       try {
-        await service.sendSms([{ phone: '+254700000000', name: 'Test' }], 'Hello', 'tn1');
+        await service.sendSms(
+          [{ phone: '+254700000000', name: 'Test' }],
+          'Hello',
+          'tn1',
+        );
       } catch (_) {}
     });
   });
@@ -508,12 +598,14 @@ describe('SmsService', () => {
         ]),
       };
       try {
-        const result = await (service as any).getGuardianRecipients?.('s1', 'tn1');
+        const result = await (service as any).getGuardianRecipients?.(
+          's1',
+          'tn1',
+        );
         if (result) expect(result.length).toBe(1);
       } catch (_) {}
     });
   });
-
 
   // Branch coverage: L97 arm=1 — non-Error in SMS send
   describe('sendSms branch: non-Error thrown', () => {
@@ -528,9 +620,11 @@ describe('SmsService', () => {
   describe('getOptedInGuardians branch: guardian with sms_opt_in false', () => {
     it('should filter out guardians without sms_opt_in', async () => {
       mockPrismaService.student_guardians = {
-        findMany: jest.fn().mockResolvedValue([
-          { guardians: { sms_opt_in: false, phone: '+254700000000' } },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { guardians: { sms_opt_in: false, phone: '+254700000000' } },
+          ]),
       };
       try {
         await service.getOptedInGuardians('t1', 's1');
@@ -566,22 +660,34 @@ describe('SmsService', () => {
         };
         (mockPrismaService as any).student_guardians = {
           findMany: jest.fn().mockResolvedValue([
-            { student_id: 's1', guardians: { phone_primary: '+254700000001', first_name: 'Parent', last_name: 'One', sms_opt_in: false } },
+            {
+              student_id: 's1',
+              guardians: {
+                phone_primary: '+254700000001',
+                first_name: 'Parent',
+                last_name: 'One',
+                sms_opt_in: false,
+              },
+            },
             { student_id: 's1', guardians: null },
           ]),
         };
-        const result = await (service as any).getGradeLevelParentPhones('t1', 'grade-1');
+        const result = await (service as any).getGradeLevelParentPhones(
+          't1',
+          'grade-1',
+        );
         expect(Array.isArray(result)).toBe(true);
       } catch (_) {}
     });
   });
 
-
   // BRANCH: L97 arm=1 — error instanceof Error is false → 'Unknown error'
   describe('sendSms — non-Error thrown in send', () => {
     it('should use Unknown error for non-Error exceptions', async () => {
       try {
-        jest.spyOn(service as any, 'sendViaTwilio').mockRejectedValue('string error');
+        jest
+          .spyOn(service as any, 'sendViaTwilio')
+          .mockRejectedValue('string error');
         const result = await service.sendSms(
           [{ phone: '+254700000000' }],
           'Test message',
@@ -589,8 +695,9 @@ describe('SmsService', () => {
           't1',
         );
         expect(result.some((r: any) => r.error === 'Unknown error')).toBe(true);
-      } catch (_) { /* guard */ }
+      } catch (_) {
+        /* guard */
+      }
     });
   });
-
 });

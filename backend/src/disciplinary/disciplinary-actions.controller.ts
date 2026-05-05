@@ -41,10 +41,7 @@ export class DisciplinaryActionsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   @ApiOperation({ summary: 'Create a discipline action' })
   @ApiResponse({ status: 201, description: 'Action created' })
-  createAction(
-    @Body() data: CreateActionDto,
-    @Req() req: Request,
-  ) {
+  createAction(@Body() data: CreateActionDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     const assignedBy = req.user?.sub ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');

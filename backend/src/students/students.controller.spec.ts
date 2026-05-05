@@ -24,9 +24,7 @@ describe('StudentsController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [StudentsController],
-      providers: [
-        { provide: StudentsService, useValue: mockStudentsService },
-      ],
+      providers: [{ provide: StudentsService, useValue: mockStudentsService }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -59,8 +57,17 @@ describe('StudentsController', () => {
   // ========== FIND ALL ==========
   describe('findAll', () => {
     it('should call service with userId, search, status, classId, and pagination defaults', async () => {
-      mockStudentsService.findAll.mockResolvedValue({ data: [], meta: { total: 0 } });
-      const result = await controller.findAll(mockReqSub(), {}, 'John', 'active', 'c1');
+      mockStudentsService.findAll.mockResolvedValue({
+        data: [],
+        meta: { total: 0 },
+      });
+      const result = await controller.findAll(
+        mockReqSub(),
+        {},
+        'John',
+        'active',
+        'c1',
+      );
       expect(mockStudentsService.findAll).toHaveBeenCalledWith({
         userId: 'user-1',
         search: 'John',
@@ -117,7 +124,11 @@ describe('StudentsController', () => {
     it('should call service with id, data, and user sub', () => {
       const data = { first_name: 'Jane' } as any;
       controller.update('s1', data, mockReqSub());
-      expect(mockStudentsService.update).toHaveBeenCalledWith('s1', data, 'user-1');
+      expect(mockStudentsService.update).toHaveBeenCalledWith(
+        's1',
+        data,
+        'user-1',
+      );
     });
   });
 
@@ -126,7 +137,11 @@ describe('StudentsController', () => {
     it('should call service with id, status value, and user sub', () => {
       const dto = { status: 'graduated' } as any;
       controller.updateStatus('s1', dto, mockReqSub());
-      expect(mockStudentsService.updateStatus).toHaveBeenCalledWith('s1', 'graduated', 'user-1');
+      expect(mockStudentsService.updateStatus).toHaveBeenCalledWith(
+        's1',
+        'graduated',
+        'user-1',
+      );
     });
   });
 
@@ -142,17 +157,23 @@ describe('StudentsController', () => {
   describe('error propagation', () => {
     it('should propagate errors from findOne', async () => {
       mockStudentsService.findOne.mockRejectedValue(new Error('Not found'));
-      await expect(controller.findOne('bad-id', mockReqSub())).rejects.toThrow('Not found');
+      await expect(controller.findOne('bad-id', mockReqSub())).rejects.toThrow(
+        'Not found',
+      );
     });
 
     it('should propagate errors from create', async () => {
       mockStudentsService.create.mockRejectedValue(new Error('Duplicate'));
-      await expect(controller.create({} as any, mockReqSub())).rejects.toThrow('Duplicate');
+      await expect(controller.create({} as any, mockReqSub())).rejects.toThrow(
+        'Duplicate',
+      );
     });
 
     it('should propagate errors from remove', async () => {
       mockStudentsService.remove.mockRejectedValue(new Error('Forbidden'));
-      await expect(controller.remove('s1', mockReqSub())).rejects.toThrow('Forbidden');
+      await expect(controller.remove('s1', mockReqSub())).rejects.toThrow(
+        'Forbidden',
+      );
     });
   });
 
@@ -161,19 +182,39 @@ describe('StudentsController', () => {
     it('should use default page=1 limit=25', async () => {
       mockStudentsService.findAll.mockResolvedValue({ data: [], total: 0 });
       await controller.findAll({ user: { sub: 'u1' } } as any, {} as any);
-      expect(mockStudentsService.findAll).toHaveBeenCalledWith(expect.objectContaining({ page: 1, limit: 25 }));
+      expect(mockStudentsService.findAll).toHaveBeenCalledWith(
+        expect.objectContaining({ page: 1, limit: 25 }),
+      );
     });
   });
 
   it('getStats — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.getStats(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.getStats({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
   });
 
   it('findOne — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.findOne('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.findOne('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
   });
 
   it('remove — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.remove('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.remove('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
   });
 });

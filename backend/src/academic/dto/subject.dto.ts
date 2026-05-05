@@ -9,13 +9,21 @@ import {
 } from 'class-validator';
 
 export class CreateSubjectDto {
-  @ApiProperty({ description: 'Subject name', example: 'Mathematics', maxLength: 255 })
+  @ApiProperty({
+    description: 'Subject name',
+    example: 'Mathematics',
+    maxLength: 255,
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
   name!: string;
 
-  @ApiPropertyOptional({ description: 'Subject code', example: 'MATH101', maxLength: 50 })
+  @ApiPropertyOptional({
+    description: 'Subject code',
+    example: 'MATH101',
+    maxLength: 50,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(50)
@@ -26,7 +34,10 @@ export class CreateSubjectDto {
   @IsString()
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Whether the subject is active', default: true })
+  @ApiPropertyOptional({
+    description: 'Whether the subject is active',
+    default: true,
+  })
   @IsOptional()
   @IsBoolean()
   is_active?: boolean;

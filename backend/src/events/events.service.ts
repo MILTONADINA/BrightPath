@@ -118,10 +118,7 @@ export class EventsService {
     this.emit({ type: 'new_message', tenantId, userId, data });
   }
 
-  emitAttendanceUpdate(
-    tenantId: string,
-    data: Record<string, unknown>,
-  ): void {
+  emitAttendanceUpdate(tenantId: string, data: Record<string, unknown>): void {
     this.emit({ type: 'attendance_update', tenantId, data });
   }
 

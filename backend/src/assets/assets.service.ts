@@ -1,7 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { AssetCategoriesService } from './asset-categories.service';
@@ -24,15 +21,34 @@ export class AssetsService {
   ) {}
 
   // ========== DELEGATE: CATEGORIES ==========
-  getCategories(userId: string) { return this.categories.getCategories(userId); }
-  createCategory(data: Prisma.asset_categoriesCreateInput, userId: string) { return this.categories.createCategory(data, userId); }
-  updateCategory(id: string, data: Prisma.asset_categoriesUpdateInput, userId: string) { return this.categories.updateCategory(id, data, userId); }
-  deleteCategory(id: string, userId: string) { return this.categories.deleteCategory(id, userId); }
+  getCategories(userId: string) {
+    return this.categories.getCategories(userId);
+  }
+  createCategory(data: Prisma.asset_categoriesCreateInput, userId: string) {
+    return this.categories.createCategory(data, userId);
+  }
+  updateCategory(
+    id: string,
+    data: Prisma.asset_categoriesUpdateInput,
+    userId: string,
+  ) {
+    return this.categories.updateCategory(id, data, userId);
+  }
+  deleteCategory(id: string, userId: string) {
+    return this.categories.deleteCategory(id, userId);
+  }
 
   // ========== ASSETS ==========
   async findAll(options: FindAllOptions) {
     const tenantId = await this.categories.getUserTenant(options.userId);
-    const { categoryId, status, assignedTo, search, page = 1, limit = 20 } = options;
+    const {
+      categoryId,
+      status,
+      assignedTo,
+      search,
+      page = 1,
+      limit = 20,
+    } = options;
 
     const where: Prisma.assetsWhereInput = { tenant_id: tenantId };
     if (categoryId) where.asset_category_id = categoryId;
@@ -60,7 +76,9 @@ export class AssetsService {
     return {
       data: assets,
       meta: {
-        total, page, limit,
+        total,
+        page,
+        limit,
         totalPages: Math.ceil(total / limit),
         hasNextPage: page * limit < total,
         hasPreviousPage: page > 1,
@@ -114,21 +132,34 @@ export class AssetsService {
 
   async update(id: string, data: Prisma.assetsUpdateInput, userId: string) {
     await this.findOne(id, userId);
-    return this.prisma.assets.update({ where: { id }, data: { ...data, updated_at: new Date() } });
+    return this.prisma.assets.update({
+      where: { id },
+      data: { ...data, updated_at: new Date() },
+    });
   }
 
   async remove(id: string, userId: string) {
     const tenantId = await this.categories.getUserTenant(userId);
     await this.findOne(id, userId);
-    return this.prisma.assets.deleteMany({ where: { id, tenant_id: tenantId } });
+    return this.prisma.assets.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
   }
 
   // ========== ASSET ASSIGNMENTS ==========
-  async assignAsset(assetId: string, data: { assigned_to: string; notes?: string }, userId: string) {
+  async assignAsset(
+    assetId: string,
+    data: { assigned_to: string; notes?: string },
+    userId: string,
+  ) {
     await this.findOne(assetId, userId);
     return this.prisma.assets.update({
       where: { id: assetId },
-      data: { assigned_to: data.assigned_to, status: 'assigned', updated_at: new Date() },
+      data: {
+        assigned_to: data.assigned_to,
+        status: 'assigned',
+        updated_at: new Date(),
+      },
     });
   }
 
@@ -141,18 +172,30 @@ export class AssetsService {
   }
 
   async transferAssets(
-    transfers: Array<{ asset_id: string; to_user: string; to_location?: string }>,
+    transfers: Array<{
+      asset_id: string;
+      to_user: string;
+      to_location?: string;
+    }>,
     userId: string,
   ) {
     const tenantId = await this.categories.getUserTenant(userId);
     return this.prisma.$transaction(async (tx) => {
       const results: Awaited<ReturnType<typeof tx.assets.update>>[] = [];
       for (const transfer of transfers) {
-        const asset = await tx.assets.findFirst({ where: { id: transfer.asset_id, tenant_id: tenantId } });
-        if (!asset) throw new NotFoundException(`Asset ${transfer.asset_id} not found`);
+        const asset = await tx.assets.findFirst({
+          where: { id: transfer.asset_id, tenant_id: tenantId },
+        });
+        if (!asset)
+          throw new NotFoundException(`Asset ${transfer.asset_id} not found`);
         const updated = await tx.assets.update({
           where: { id: transfer.asset_id },
-          data: { assigned_to: transfer.to_user, location: transfer.to_location || asset.location, status: 'assigned', updated_at: new Date() },
+          data: {
+            assigned_to: transfer.to_user,
+            location: transfer.to_location || asset.location,
+            status: 'assigned',
+            updated_at: new Date(),
+          },
         });
         results.push(updated);
       }
@@ -163,13 +206,22 @@ export class AssetsService {
   // ========== STATISTICS ==========
   async getStats(userId: string) {
     const tenantId = await this.categories.getUserTenant(userId);
-    const [total, available, assigned, maintenance, retired] = await Promise.all([
-      this.prisma.assets.count({ where: { tenant_id: tenantId } }),
-      this.prisma.assets.count({ where: { tenant_id: tenantId, status: 'available' } }),
-      this.prisma.assets.count({ where: { tenant_id: tenantId, status: 'assigned' } }),
-      this.prisma.assets.count({ where: { tenant_id: tenantId, status: 'maintenance' } }),
-      this.prisma.assets.count({ where: { tenant_id: tenantId, status: 'retired' } }),
-    ]);
+    const [total, available, assigned, maintenance, retired] =
+      await Promise.all([
+        this.prisma.assets.count({ where: { tenant_id: tenantId } }),
+        this.prisma.assets.count({
+          where: { tenant_id: tenantId, status: 'available' },
+        }),
+        this.prisma.assets.count({
+          where: { tenant_id: tenantId, status: 'assigned' },
+        }),
+        this.prisma.assets.count({
+          where: { tenant_id: tenantId, status: 'maintenance' },
+        }),
+        this.prisma.assets.count({
+          where: { tenant_id: tenantId, status: 'retired' },
+        }),
+      ]);
 
     const byCategory = await this.prisma.assets.groupBy({
       by: ['asset_category_id'],
@@ -184,10 +236,23 @@ export class AssetsService {
     });
 
     const categoriesWithCounts = byCategory.map((item) => {
-      const category = categoryNames.find((cat) => cat.id === item.asset_category_id);
-      return { categoryId: item.asset_category_id, categoryName: category?.category_name || 'Unknown', count: item._count };
+      const category = categoryNames.find(
+        (cat) => cat.id === item.asset_category_id,
+      );
+      return {
+        categoryId: item.asset_category_id,
+        categoryName: category?.category_name || 'Unknown',
+        count: item._count,
+      };
     });
 
-    return { total, available, assigned, maintenance, retired, byCategory: categoriesWithCounts };
+    return {
+      total,
+      available,
+      assigned,
+      maintenance,
+      retired,
+      byCategory: categoriesWithCounts,
+    };
   }
 }

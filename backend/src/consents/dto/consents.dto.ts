@@ -8,7 +8,9 @@ import {
 } from 'class-validator';
 
 export class GrantConsentDto {
-  @ApiProperty({ description: 'Consent type (e.g. analytics, marketing, data_processing)' })
+  @ApiProperty({
+    description: 'Consent type (e.g. analytics, marketing, data_processing)',
+  })
   @IsString()
   @MaxLength(255)
   type!: string;

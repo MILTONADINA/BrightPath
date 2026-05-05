@@ -1,10 +1,4 @@
-import {
-  Controller,
-  Post,
-  Body,
-  Delete,
-  UseGuards,
-} from '@nestjs/common';
+import { Controller, Post, Body, Delete, UseGuards } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -21,7 +15,10 @@ import {
   CreateBulkNotificationsDto,
   NotifyGradeReleaseDto,
 } from './dto/notifications.dto';
-import { RegisterDeviceTokenDto, UnregisterDeviceTokenDto } from './dto/device-token.dto';
+import {
+  RegisterDeviceTokenDto,
+  UnregisterDeviceTokenDto,
+} from './dto/device-token.dto';
 
 interface AuthenticatedUser {
   sub: string;
@@ -40,7 +37,10 @@ export class NotificationBroadcastController {
   @Post('bulk')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Send a batch of notifications to multiple users' })
-  @ApiResponse({ status: 201, description: 'Notifications created and queued for delivery' })
+  @ApiResponse({
+    status: 201,
+    description: 'Notifications created and queued for delivery',
+  })
   async createBulk(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateBulkNotificationsDto,
@@ -52,10 +52,16 @@ export class NotificationBroadcastController {
   @Post('grade-release')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
   @ApiOperation({
-    summary: 'Fan-out grade release notifications to all students/parents in a class',
-    description: 'Creates individual notifications for each student and parent in the class when grades are released for an assessment.',
+    summary:
+      'Fan-out grade release notifications to all students/parents in a class',
+    description:
+      'Creates individual notifications for each student and parent in the class when grades are released for an assessment.',
   })
-  @ApiResponse({ status: 200, description: 'Notifications sent', schema: { properties: { notifiedCount: { type: 'number' } } } })
+  @ApiResponse({
+    status: 200,
+    description: 'Notifications sent',
+    schema: { properties: { notifiedCount: { type: 'number' } } },
+  })
   async notifyGradeRelease(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: NotifyGradeReleaseDto,

@@ -11,7 +11,11 @@ describe('ReconciliationMatchingService', () => {
   beforeEach(async () => {
     prisma = {
       invoices: { findFirst: jest.fn(), update: jest.fn() },
-      payments: { findMany: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
+      payments: {
+        findMany: jest.fn(),
+        findFirst: jest.fn(),
+        update: jest.fn(),
+      },
       $transaction: jest.fn().mockImplementation(async (cb: any) =>
         cb({
           payments: prisma.payments,
@@ -41,7 +45,9 @@ describe('ReconciliationMatchingService', () => {
     });
 
     it('queries pending and partially_paid invoices for the student', async () => {
-      const tx = { invoices: { findMany: jest.fn().mockResolvedValue([]) } } as any;
+      const tx = {
+        invoices: { findMany: jest.fn().mockResolvedValue([]) },
+      } as any;
       await service.findCandidateInvoicesTx(tx, {
         student_id: 's1',
         status: 'completed',
@@ -102,9 +108,7 @@ describe('ReconciliationMatchingService', () => {
 
     it('returns null when payment cannot fully consume any invoice combo', async () => {
       const payment = { id: 'p1', amount: dec(200), currency: 'KES' };
-      const candidates = [
-        { id: 'i1', total_amount: dec(50), currency: 'KES' },
-      ];
+      const candidates = [{ id: 'i1', total_amount: dec(50), currency: 'KES' }];
       const apply = jest.fn();
       const result = await service.tryMultipleInvoiceMatch(
         payment,
@@ -120,7 +124,12 @@ describe('ReconciliationMatchingService', () => {
     it('handles empty candidates', async () => {
       const payment = { id: 'p1', amount: dec(100), currency: 'KES' };
       const apply = jest.fn();
-      const result = await service.tryMultipleInvoiceMatch(payment, [], 't1', apply);
+      const result = await service.tryMultipleInvoiceMatch(
+        payment,
+        [],
+        't1',
+        apply,
+      );
       expect(result).toBeNull();
     });
   });
@@ -134,7 +143,12 @@ describe('ReconciliationMatchingService', () => {
         { id: 'i1', total_amount: dec(100), currency: 'KES' },
       ];
       const apply = jest.fn().mockResolvedValue(undefined);
-      const result = await service.tryPartialMatch(payment, candidates, 't1', apply);
+      const result = await service.tryPartialMatch(
+        payment,
+        candidates,
+        't1',
+        apply,
+      );
       expect(result?.status).toBe('partial');
       expect(result?.matched_invoices).toEqual(['i1']);
       expect(apply).toHaveBeenCalledWith('p1', 'i1', 50, 't1');
@@ -145,7 +159,12 @@ describe('ReconciliationMatchingService', () => {
       const payment = { id: 'p1', amount: dec(50), currency: null };
       const candidates = [{ id: 'i1', total_amount: dec(100), currency: null }];
       const apply = jest.fn().mockResolvedValue(undefined);
-      const result = await service.tryPartialMatch(payment, candidates, 't1', apply);
+      const result = await service.tryPartialMatch(
+        payment,
+        candidates,
+        't1',
+        apply,
+      );
       expect(result?.notes).toContain('USD');
     });
 
@@ -155,7 +174,12 @@ describe('ReconciliationMatchingService', () => {
         { id: 'i1', total_amount: dec(100), currency: 'KES' },
       ];
       const apply = jest.fn();
-      const result = await service.tryPartialMatch(payment, candidates, 't1', apply);
+      const result = await service.tryPartialMatch(
+        payment,
+        candidates,
+        't1',
+        apply,
+      );
       expect(result).toBeNull();
       expect(apply).not.toHaveBeenCalled();
     });

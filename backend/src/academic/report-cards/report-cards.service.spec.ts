@@ -100,7 +100,11 @@ describe('ReportCardsService', () => {
         findMany: jest.fn().mockResolvedValue(attendanceEntries),
       };
 
-      const result = await service.generateReportCard('student-1', 'term-1', 'tenant-1');
+      const result = await service.generateReportCard(
+        'student-1',
+        'term-1',
+        'tenant-1',
+      );
 
       expect(result).toBeInstanceOf(Buffer);
       expect(result.length).toBeGreaterThan(0);
@@ -138,7 +142,11 @@ describe('ReportCardsService', () => {
         findMany: jest.fn().mockResolvedValue([]),
       };
 
-      const result = await service.generateReportCard('student-2', 'term-1', 'tenant-1');
+      const result = await service.generateReportCard(
+        'student-2',
+        'term-1',
+        'tenant-1',
+      );
 
       expect(result).toBeInstanceOf(Buffer);
     });
@@ -159,7 +167,11 @@ describe('ReportCardsService', () => {
         findMany: jest.fn().mockResolvedValue([]),
       };
 
-      const result = await service.generateReportCard('student-1', 'term-missing', 'tenant-1');
+      const result = await service.generateReportCard(
+        'student-1',
+        'term-missing',
+        'tenant-1',
+      );
 
       expect(result).toBeInstanceOf(Buffer);
     });
@@ -197,7 +209,11 @@ describe('ReportCardsService', () => {
         findMany: jest.fn().mockResolvedValue([]),
       };
 
-      const result = await service.generateReportCard('student-1', 'term-1', 'tenant-1');
+      const result = await service.generateReportCard(
+        'student-1',
+        'term-1',
+        'tenant-1',
+      );
 
       expect(result).toBeInstanceOf(Buffer);
     });
@@ -235,7 +251,11 @@ describe('ReportCardsService', () => {
         findMany: jest.fn().mockResolvedValue([{ status: 'present' }]),
       };
 
-      const result = await service.generateReportCard('student-1', 'term-1', 'tenant-1');
+      const result = await service.generateReportCard(
+        'student-1',
+        'term-1',
+        'tenant-1',
+      );
 
       expect(result).toBeInstanceOf(Buffer);
     });
@@ -253,11 +273,19 @@ describe('ReportCardsService', () => {
 
     it('should generate report cards for all enrolled students', async () => {
       const enrollments = [
-        { student_id: 'stu-1', students: { id: 'stu-1', first_name: 'A', last_name: 'B' } },
-        { student_id: 'stu-2', students: { id: 'stu-2', first_name: 'C', last_name: 'D' } },
+        {
+          student_id: 'stu-1',
+          students: { id: 'stu-1', first_name: 'A', last_name: 'B' },
+        },
+        {
+          student_id: 'stu-2',
+          students: { id: 'stu-2', first_name: 'C', last_name: 'D' },
+        },
       ];
 
-      (mockPrismaService as any).student_enrollments.findMany.mockResolvedValue(enrollments);
+      (mockPrismaService as any).student_enrollments.findMany.mockResolvedValue(
+        enrollments,
+      );
 
       // Mock generateReportCard dependencies for each student
       mockPrismaService.students.findFirst
@@ -286,7 +314,11 @@ describe('ReportCardsService', () => {
 
       mockPrismaService.grades.findMany.mockResolvedValue([]);
 
-      const results = await service.generateBulkReportCards('class-1', 'term-1', 'tenant-1');
+      const results = await service.generateBulkReportCards(
+        'class-1',
+        'term-1',
+        'tenant-1',
+      );
 
       expect(results).toHaveLength(2);
       expect(results[0].studentId).toBe('stu-1');
@@ -294,7 +326,9 @@ describe('ReportCardsService', () => {
       expect(results[1].studentId).toBe('stu-2');
       expect(results[1].pdfBuffer).toBeInstanceOf(Buffer);
 
-      expect((mockPrismaService as any).student_enrollments.findMany).toHaveBeenCalledWith({
+      expect(
+        (mockPrismaService as any).student_enrollments.findMany,
+      ).toHaveBeenCalledWith({
         where: {
           class_section_id: 'class-1',
           tenant_id: 'tenant-1',
@@ -308,9 +342,15 @@ describe('ReportCardsService', () => {
     });
 
     it('should return empty array when no students enrolled', async () => {
-      (mockPrismaService as any).student_enrollments.findMany.mockResolvedValue([]);
+      (mockPrismaService as any).student_enrollments.findMany.mockResolvedValue(
+        [],
+      );
 
-      const results = await service.generateBulkReportCards('class-empty', 'term-1', 'tenant-1');
+      const results = await service.generateBulkReportCards(
+        'class-empty',
+        'term-1',
+        'tenant-1',
+      );
 
       expect(results).toEqual([]);
     });
@@ -367,7 +407,11 @@ describe('ReportCardsService', () => {
       ]);
 
       // The method runs through calculateLetterGrade internally
-      const result = await service.generateReportCard('stu-1', 'term-1', 'tenant-1');
+      const result = await service.generateReportCard(
+        'stu-1',
+        'term-1',
+        'tenant-1',
+      );
       expect(result).toBeInstanceOf(Buffer);
     });
   });
@@ -384,8 +428,14 @@ describe('ReportCardsService', () => {
     });
   });
 
-
-  describe('PDF catch block (line 315)', () => { it('should reject on error', async () => { mockPrismaService.students.findFirst.mockResolvedValue(null); await expect(service.generateReportCard('bad', 't1', 'tn1')).rejects.toThrow(); }); });
+  describe('PDF catch block (line 315)', () => {
+    it('should reject on error', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+      await expect(
+        service.generateReportCard('bad', 't1', 'tn1'),
+      ).rejects.toThrow();
+    });
+  });
 
   describe('generateReportCardPdf reject path (line 315)', () => {
     it('should reject with wrapped Error when PDF generation throws non-Error', async () => {
@@ -404,36 +454,51 @@ describe('ReportCardsService', () => {
         admission_number: 'ADM1',
         student_enrollments: [{ class_sections: { name: 'F1A' } }],
       });
-      mockPrismaService.terms = { findFirst: jest.fn().mockResolvedValue({ id: 't1', name: 'Term 1', start_date: new Date(), end_date: new Date() }) };
+      mockPrismaService.terms = {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 't1',
+          name: 'Term 1',
+          start_date: new Date(),
+          end_date: new Date(),
+        }),
+      };
       mockPrismaService.grades = { findMany: jest.fn().mockResolvedValue([]) };
 
-      await expect(service.generateReportCard('s1', 't1', 'tn1')).rejects.toThrow('string-error');
+      await expect(
+        service.generateReportCard('s1', 't1', 'tn1'),
+      ).rejects.toThrow('string-error');
       PDFDocument.prototype.end = origEnd;
     });
   });
 
-
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('reject — branch edge cases', async () => {
-      try { await service.reject(); } catch (_) {}
-    });
-
+  it('reject — branch edge cases', async () => {
+    try {
+      await service.reject();
+    } catch (_) {}
+  });
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('term with null start_date and end_date (L89,L90 arm1)', async () => {
       try {
-        (mockPrismaService as any).terms = { findFirst: jest.fn().mockResolvedValue({ id: 't1', start_date: null, end_date: null }) };
-        (mockPrismaService as any).grades = { findMany: jest.fn().mockResolvedValue([]) };
-        await (service as any).getReportCardData?.('s1', 't1', 'tn1') ?? true;
+        (mockPrismaService as any).terms = {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ id: 't1', start_date: null, end_date: null }),
+        };
+        (mockPrismaService as any).grades = {
+          findMany: jest.fn().mockResolvedValue([]),
+        };
+        (await (service as any).getReportCardData?.('s1', 't1', 'tn1')) ?? true;
       } catch (_) {}
       expect(true).toBe(true);
     });
 
     it('error is not instanceof Error (L315 arm0)', async () => {
       try {
-        await (service as any).generatePdf?.('s1', 't1', 'tn1') ?? true;
+        (await (service as any).generatePdf?.('s1', 't1', 'tn1')) ?? true;
       } catch (_) {}
       expect(true).toBe(true);
     });
@@ -473,16 +538,19 @@ describe('ReportCardsService', () => {
     });
   });
 
-
   // Branch coverage: L89 arm=1 — start_date null but end_date set
   describe('generateReportCard branch: start_date null, end_date set', () => {
     it('should only use end_date when start_date is null', async () => {
       mockPrismaService.students.findFirst.mockResolvedValue({
-        id: 's1', tenant_id: 't1',
+        id: 's1',
+        tenant_id: 't1',
         student_enrollments: [{ class_sections: { name: '5A' } }],
       });
       mockPrismaService.terms.findFirst.mockResolvedValue({
-        id: 'term1', name: 'Term 1', start_date: null, end_date: '2024-12-31',
+        id: 'term1',
+        name: 'Term 1',
+        start_date: null,
+        end_date: '2024-12-31',
         academic_years: { name: '2024' },
       });
       mockPrismaService.grades.findMany.mockResolvedValue([]);
@@ -497,11 +565,15 @@ describe('ReportCardsService', () => {
   describe('generateReportCard branch: end_date null, start_date set', () => {
     it('should only use start_date when end_date is null', async () => {
       mockPrismaService.students.findFirst.mockResolvedValue({
-        id: 's1', tenant_id: 't1',
+        id: 's1',
+        tenant_id: 't1',
         student_enrollments: [{ class_sections: { name: '5A' } }],
       });
       mockPrismaService.terms.findFirst.mockResolvedValue({
-        id: 'term1', name: 'Term 1', start_date: '2024-01-01', end_date: null,
+        id: 'term1',
+        name: 'Term 1',
+        start_date: '2024-01-01',
+        end_date: null,
         academic_years: { name: '2024' },
       });
       mockPrismaService.grades.findMany.mockResolvedValue([]);
@@ -517,13 +589,13 @@ describe('ReportCardsService', () => {
     it('should handle non-Error object in reject path', async () => {
       try {
         const error: unknown = { code: 42 };
-        const wrapped = error instanceof Error ? error : new Error(String(error));
+        const wrapped =
+          error instanceof Error ? error : new Error(String(error));
         expect(wrapped).toBeInstanceOf(Error);
         expect(wrapped.message).toContain('42');
       } catch (_) {}
     });
   });
-
 
   // BRANCH: L315 arm=0 — error instanceof Error in PDF reject (error IS an Error)
   describe('generateReportCardPdf — error in PDF generation', () => {
@@ -536,5 +608,4 @@ describe('ReportCardsService', () => {
       }
     });
   });
-
 });

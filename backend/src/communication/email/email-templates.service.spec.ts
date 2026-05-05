@@ -11,7 +11,9 @@ describe('EmailTemplatesService', () => {
 
   beforeEach(async () => {
     sender = {
-      sendEmail: jest.fn().mockResolvedValue({ success: true, messageId: 'm1' }),
+      sendEmail: jest
+        .fn()
+        .mockResolvedValue({ success: true, messageId: 'm1' }),
       logEmail: jest.fn().mockResolvedValue(undefined),
     };
     const module: TestingModule = await Test.createTestingModule({

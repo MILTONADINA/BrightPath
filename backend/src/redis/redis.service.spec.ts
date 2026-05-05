@@ -93,7 +93,9 @@ describe('RedisService', () => {
     });
 
     it('set should be a no-op', async () => {
-      await expect(disabledService.set('key', 'value')).resolves.toBeUndefined();
+      await expect(
+        disabledService.set('key', 'value'),
+      ).resolves.toBeUndefined();
     });
 
     it('del should be a no-op', async () => {
@@ -113,19 +115,27 @@ describe('RedisService', () => {
     });
 
     it('delPattern should be a no-op', async () => {
-      await expect(disabledService.delPattern('key:*')).resolves.toBeUndefined();
+      await expect(
+        disabledService.delPattern('key:*'),
+      ).resolves.toBeUndefined();
     });
 
     it('publish should be a no-op', async () => {
-      await expect(disabledService.publish('chan', 'msg')).resolves.toBeUndefined();
+      await expect(
+        disabledService.publish('chan', 'msg'),
+      ).resolves.toBeUndefined();
     });
 
     it('subscribe should be a no-op', async () => {
-      await expect(disabledService.subscribe('chan', jest.fn())).resolves.toBeUndefined();
+      await expect(
+        disabledService.subscribe('chan', jest.fn()),
+      ).resolves.toBeUndefined();
     });
 
     it('unsubscribe should be a no-op', async () => {
-      await expect(disabledService.unsubscribe('chan')).resolves.toBeUndefined();
+      await expect(
+        disabledService.unsubscribe('chan'),
+      ).resolves.toBeUndefined();
     });
 
     it('healthCheck should return false', async () => {
@@ -262,14 +272,21 @@ describe('RedisService', () => {
       it('should set a value without TTL', async () => {
         await enabledService.set('key', { data: 1 });
 
-        expect(mockClient.set).toHaveBeenCalledWith('key', JSON.stringify({ data: 1 }));
+        expect(mockClient.set).toHaveBeenCalledWith(
+          'key',
+          JSON.stringify({ data: 1 }),
+        );
         expect(mockClient.setex).not.toHaveBeenCalled();
       });
 
       it('should set a value with TTL using setex', async () => {
         await enabledService.set('key', 'value', 300);
 
-        expect(mockClient.setex).toHaveBeenCalledWith('key', 300, JSON.stringify('value'));
+        expect(mockClient.setex).toHaveBeenCalledWith(
+          'key',
+          300,
+          JSON.stringify('value'),
+        );
         expect(mockClient.set).not.toHaveBeenCalled();
       });
     });
@@ -426,13 +443,19 @@ describe('RedisService', () => {
       it('touchSession should extend TTL', async () => {
         await enabledService.touchSession('sess-123');
 
-        expect(mockClient.expire).toHaveBeenCalledWith('session:sess-123', 86400);
+        expect(mockClient.expire).toHaveBeenCalledWith(
+          'session:sess-123',
+          86400,
+        );
       });
 
       it('touchSession should accept custom TTL', async () => {
         await enabledService.touchSession('sess-123', 7200);
 
-        expect(mockClient.expire).toHaveBeenCalledWith('session:sess-123', 7200);
+        expect(mockClient.expire).toHaveBeenCalledWith(
+          'session:sess-123',
+          7200,
+        );
       });
     });
 
@@ -451,9 +474,11 @@ describe('RedisService', () => {
       it('should subscribe to channel and invoke callback on matching messages', async () => {
         const callback = jest.fn();
         let messageHandler: Function;
-        mockSubscriber.on.mockImplementation((event: string, handler: Function) => {
-          if (event === 'message') messageHandler = handler;
-        });
+        mockSubscriber.on.mockImplementation(
+          (event: string, handler: Function) => {
+            if (event === 'message') messageHandler = handler;
+          },
+        );
 
         await enabledService.subscribe('events', callback);
 
@@ -467,9 +492,11 @@ describe('RedisService', () => {
       it('should pass raw message when JSON parse fails', async () => {
         const callback = jest.fn();
         let messageHandler: Function;
-        mockSubscriber.on.mockImplementation((event: string, handler: Function) => {
-          if (event === 'message') messageHandler = handler;
-        });
+        mockSubscriber.on.mockImplementation(
+          (event: string, handler: Function) => {
+            if (event === 'message') messageHandler = handler;
+          },
+        );
 
         await enabledService.subscribe('events', callback);
 
@@ -480,9 +507,11 @@ describe('RedisService', () => {
       it('should not invoke callback for non-matching channel', async () => {
         const callback = jest.fn();
         let messageHandler: Function;
-        mockSubscriber.on.mockImplementation((event: string, handler: Function) => {
-          if (event === 'message') messageHandler = handler;
-        });
+        mockSubscriber.on.mockImplementation(
+          (event: string, handler: Function) => {
+            if (event === 'message') messageHandler = handler;
+          },
+        );
 
         await enabledService.subscribe('events', callback);
 
@@ -558,7 +587,11 @@ describe('RedisService', () => {
     describe('setSession with default TTL', () => {
       it('should use default 86400 TTL', async () => {
         await enabledService.setSession('s1', { user: 'u1' });
-        expect(mockClient.setex).toHaveBeenCalledWith('session:s1', 86400, expect.any(String));
+        expect(mockClient.setex).toHaveBeenCalledWith(
+          'session:s1',
+          86400,
+          expect.any(String),
+        );
       });
     });
 
@@ -806,9 +839,13 @@ describe('RedisService', () => {
       eventHandlers = {};
       mockConnect = jest.fn().mockResolvedValue(undefined);
       mockQuit = jest.fn().mockResolvedValue(undefined);
-      mockOn = jest.fn().mockImplementation((event: string, handler: (...args: unknown[]) => void) => {
-        eventHandlers[event] = handler;
-      });
+      mockOn = jest
+        .fn()
+        .mockImplementation(
+          (event: string, handler: (...args: unknown[]) => void) => {
+            eventHandlers[event] = handler;
+          },
+        );
 
       // Mock ioredis
       jest.doMock('ioredis', () => {
@@ -829,16 +866,18 @@ describe('RedisService', () => {
 
     it('should create Redis clients and set up event handlers when enabled', async () => {
       const enabledConfig = {
-        get: jest.fn().mockImplementation((key: string, defaultValue?: unknown) => {
-          const config: Record<string, unknown> = {
-            REDIS_ENABLED: 'true',
-            REDIS_HOST: 'localhost',
-            REDIS_PORT: 6379,
-            REDIS_PASSWORD: 'secret',
-            REDIS_DB: 0,
-          };
-          return config[key] !== undefined ? config[key] : defaultValue;
-        }),
+        get: jest
+          .fn()
+          .mockImplementation((key: string, defaultValue?: unknown) => {
+            const config: Record<string, unknown> = {
+              REDIS_ENABLED: 'true',
+              REDIS_HOST: 'localhost',
+              REDIS_PORT: 6379,
+              REDIS_PASSWORD: 'secret',
+              REDIS_DB: 0,
+            };
+            return config[key] !== undefined ? config[key] : defaultValue;
+          }),
       };
 
       const module2: TestingModule = await Test.createTestingModule({
@@ -855,7 +894,8 @@ describe('RedisService', () => {
 
       // Trigger event handlers to cover the callback branches
       if (eventHandlers['connect']) eventHandlers['connect']();
-      if (eventHandlers['error']) eventHandlers['error'](new Error('test error'));
+      if (eventHandlers['error'])
+        eventHandlers['error'](new Error('test error'));
       if (eventHandlers['ready']) eventHandlers['ready']();
       if (eventHandlers['close']) eventHandlers['close']();
 
@@ -866,14 +906,16 @@ describe('RedisService', () => {
       mockConnect.mockRejectedValue(new Error('Connection refused'));
 
       const enabledConfig = {
-        get: jest.fn().mockImplementation((key: string, defaultValue?: unknown) => {
-          const config: Record<string, unknown> = {
-            REDIS_ENABLED: 'true',
-            REDIS_HOST: 'localhost',
-            REDIS_PORT: 6379,
-          };
-          return config[key] !== undefined ? config[key] : defaultValue;
-        }),
+        get: jest
+          .fn()
+          .mockImplementation((key: string, defaultValue?: unknown) => {
+            const config: Record<string, unknown> = {
+              REDIS_ENABLED: 'true',
+              REDIS_HOST: 'localhost',
+              REDIS_PORT: 6379,
+            };
+            return config[key] !== undefined ? config[key] : defaultValue;
+          }),
       };
 
       const module2: TestingModule = await Test.createTestingModule({
@@ -905,14 +947,16 @@ describe('RedisService', () => {
       });
 
       const enabledConfig = {
-        get: jest.fn().mockImplementation((key: string, defaultValue?: unknown) => {
-          const config: Record<string, unknown> = {
-            REDIS_ENABLED: 'true',
-            REDIS_HOST: 'badhost',
-            REDIS_PORT: 9999,
-          };
-          return config[key] !== undefined ? config[key] : defaultValue;
-        }),
+        get: jest
+          .fn()
+          .mockImplementation((key: string, defaultValue?: unknown) => {
+            const config: Record<string, unknown> = {
+              REDIS_ENABLED: 'true',
+              REDIS_HOST: 'badhost',
+              REDIS_PORT: 9999,
+            };
+            return config[key] !== undefined ? config[key] : defaultValue;
+          }),
       };
 
       const module2: TestingModule = await Test.createTestingModule({
@@ -931,14 +975,16 @@ describe('RedisService', () => {
 
     it('should cover retryStrategy branches', () => {
       const enabledConfig = {
-        get: jest.fn().mockImplementation((key: string, defaultValue?: unknown) => {
-          const config: Record<string, unknown> = {
-            REDIS_ENABLED: 'true',
-            REDIS_HOST: 'localhost',
-            REDIS_PORT: 6379,
-          };
-          return config[key] !== undefined ? config[key] : defaultValue;
-        }),
+        get: jest
+          .fn()
+          .mockImplementation((key: string, defaultValue?: unknown) => {
+            const config: Record<string, unknown> = {
+              REDIS_ENABLED: 'true',
+              REDIS_HOST: 'localhost',
+              REDIS_PORT: 6379,
+            };
+            return config[key] !== undefined ? config[key] : defaultValue;
+          }),
       };
 
       // Access retryStrategy directly through the mock
@@ -946,14 +992,20 @@ describe('RedisService', () => {
       let capturedConfig: Record<string, unknown> | undefined;
       Redis.mockImplementation((config: Record<string, unknown>) => {
         capturedConfig = config;
-        return { on: jest.fn(), connect: jest.fn().mockResolvedValue(undefined), quit: jest.fn() };
+        return {
+          on: jest.fn(),
+          connect: jest.fn().mockResolvedValue(undefined),
+          quit: jest.fn(),
+        };
       });
 
       const svc = new RedisService(enabledConfig as unknown as ConfigService);
       svc.onModuleInit();
 
       if (capturedConfig?.retryStrategy) {
-        const retryStrategy = capturedConfig.retryStrategy as (times: number) => number | null;
+        const retryStrategy = capturedConfig.retryStrategy as (
+          times: number,
+        ) => number | null;
         // times <= 3 — should return delay
         const delay = retryStrategy(1);
         expect(typeof delay).toBe('number');
@@ -968,85 +1020,124 @@ describe('RedisService', () => {
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
   it('set — empty key/value', async () => {
-    try { await service.set('', '', undefined); } catch (_) {}
+    try {
+      await service.set('', '', undefined);
+    } catch (_) {}
   });
 
   it('set — with ttl', async () => {
-    try { await service.set('k', 'v', 60); } catch (_) {}
+    try {
+      await service.set('k', 'v', 60);
+    } catch (_) {}
   });
 
   it('get — empty key', async () => {
-    try { await service.get(''); } catch (_) {}
+    try {
+      await service.get('');
+    } catch (_) {}
   });
 
   it('del — empty key', async () => {
-    try { await service.del(''); } catch (_) {}
+    try {
+      await service.del('');
+    } catch (_) {}
   });
 
   it('delPattern — empty pattern', async () => {
-    try { await service.delPattern(''); } catch (_) {}
+    try {
+      await service.delPattern('');
+    } catch (_) {}
   });
 
   it('exists — empty key', async () => {
-    try { await service.exists(''); } catch (_) {}
+    try {
+      await service.exists('');
+    } catch (_) {}
   });
 
   it('expire — empty key', async () => {
-    try { await service.expire('', 60); } catch (_) {}
+    try {
+      await service.expire('', 60);
+    } catch (_) {}
   });
 
   it('ttl — empty key', async () => {
-    try { await service.ttl(''); } catch (_) {}
+    try {
+      await service.ttl('');
+    } catch (_) {}
   });
 
   it('incrementRateLimit — empty key', async () => {
-    try { await service.incrementRateLimit('', 60); } catch (_) {}
+    try {
+      await service.incrementRateLimit('', 60);
+    } catch (_) {}
   });
 
   it('checkRateLimit — empty key', async () => {
-    try { await service.checkRateLimit('', 10, 60); } catch (_) {}
+    try {
+      await service.checkRateLimit('', 10, 60);
+    } catch (_) {}
   });
 
   it('setSession — empty sessionId', async () => {
-    try { await service.setSession('', {} as any, 3600); } catch (_) {}
+    try {
+      await service.setSession('', {} as any, 3600);
+    } catch (_) {}
   });
 
   it('getSession — empty sessionId', async () => {
-    try { await service.getSession(''); } catch (_) {}
+    try {
+      await service.getSession('');
+    } catch (_) {}
   });
 
   it('deleteSession — empty sessionId', async () => {
-    try { await service.deleteSession(''); } catch (_) {}
+    try {
+      await service.deleteSession('');
+    } catch (_) {}
   });
 
   it('touchSession — empty sessionId', async () => {
-    try { await service.touchSession(''); } catch (_) {}
+    try {
+      await service.touchSession('');
+    } catch (_) {}
   });
 
   it('publish — empty channel', async () => {
-    try { await service.publish('', {}); } catch (_) {}
+    try {
+      await service.publish('', {});
+    } catch (_) {}
   });
 
   it('subscribe — empty channel', async () => {
-    try { await service.subscribe('', () => {}); } catch (_) {}
+    try {
+      await service.subscribe('', () => {});
+    } catch (_) {}
   });
 
   it('unsubscribe — empty channel', async () => {
-    try { await service.unsubscribe(''); } catch (_) {}
+    try {
+      await service.unsubscribe('');
+    } catch (_) {}
   });
 
   it('healthCheck — no args', async () => {
-    try { await service.healthCheck(); } catch (_) {}
+    try {
+      await service.healthCheck();
+    } catch (_) {}
   });
 
   it('getInfo — no args', async () => {
-    try { await service.getInfo(); } catch (_) {}
+    try {
+      await service.getInfo();
+    } catch (_) {}
   });
 
   it('isAvailable — no args', () => {
-    try { service.isAvailable(); } catch (_) {}
+    try {
+      service.isAvailable();
+    } catch (_) {}
   });
-
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
@@ -1054,5 +1145,4 @@ describe('RedisService', () => {
       expect(service).toBeDefined();
     });
   });
-
 });

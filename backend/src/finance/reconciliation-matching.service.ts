@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -43,7 +48,12 @@ export class ReconciliationMatchingService {
     payment: { id: string; amount: Prisma.Decimal; currency: string | null },
     candidates: InvoiceCandidate[],
     tenantId: string,
-    applyFn: (paymentId: string, invoiceId: string, amount: number, tenantId: string) => Promise<void>,
+    applyFn: (
+      paymentId: string,
+      invoiceId: string,
+      amount: number,
+      tenantId: string,
+    ) => Promise<void>,
   ): Promise<ReconciliationResult | null> {
     const remainingAmount = Number(payment.amount);
     const matchedInvoices: string[] = [];
@@ -81,7 +91,12 @@ export class ReconciliationMatchingService {
     payment: { id: string; amount: Prisma.Decimal; currency: string | null },
     candidates: InvoiceCandidate[],
     tenantId: string,
-    applyFn: (paymentId: string, invoiceId: string, amount: number, tenantId: string) => Promise<void>,
+    applyFn: (
+      paymentId: string,
+      invoiceId: string,
+      amount: number,
+      tenantId: string,
+    ) => Promise<void>,
   ): Promise<ReconciliationResult | null> {
     const paymentAmount = Number(payment.amount);
     const matchingInvoice = candidates.find(
@@ -114,12 +129,14 @@ export class ReconciliationMatchingService {
       const payment = await tx.payments.findFirst({
         where: { id: paymentId, tenant_id: tenantId },
       });
-      if (!payment) throw new NotFoundException(`Payment ${paymentId} not found`);
+      if (!payment)
+        throw new NotFoundException(`Payment ${paymentId} not found`);
 
       const invoiceRecord = await tx.invoices.findFirst({
         where: { id: invoiceId, tenant_id: tenantId },
       });
-      if (!invoiceRecord) throw new NotFoundException(`Invoice ${invoiceId} not found`);
+      if (!invoiceRecord)
+        throw new NotFoundException(`Invoice ${invoiceId} not found`);
 
       await tx.payments.update({
         where: { id: paymentId },
@@ -128,7 +145,8 @@ export class ReconciliationMatchingService {
 
       const totalPaid = (Number(invoiceRecord.amount_paid) || 0) + amount;
       const totalAmount = Number(invoiceRecord.total_amount);
-      const newStatus = Math.abs(totalPaid - totalAmount) < 0.01 ? 'paid' : 'partially_paid';
+      const newStatus =
+        Math.abs(totalPaid - totalAmount) < 0.01 ? 'paid' : 'partially_paid';
 
       await tx.invoices.update({
         where: { id: invoiceId },

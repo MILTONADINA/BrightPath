@@ -15,9 +15,7 @@ describe('BillingController', () => {
     prismaRef = {};
     const module: TestingModule = await Test.createTestingModule({
       controllers: [BillingController, BillingRateLimitController],
-      providers: [
-        { provide: PrismaService, useValue: prismaRef },
-      ],
+      providers: [{ provide: PrismaService, useValue: prismaRef }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -26,10 +24,14 @@ describe('BillingController', () => {
       .compile();
 
     const base = module.get<BillingController>(BillingController);
-    const rateLimit = module.get<BillingRateLimitController>(BillingRateLimitController);
+    const rateLimit = module.get<BillingRateLimitController>(
+      BillingRateLimitController,
+    );
     controller = Object.assign(Object.create(null), base, rateLimit) as any;
     for (const ctrl of [base, rateLimit]) {
-      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+      for (const key of Object.getOwnPropertyNames(
+        Object.getPrototypeOf(ctrl),
+      )) {
         if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
           (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
         }
@@ -65,7 +67,9 @@ describe('BillingController', () => {
     });
 
     it('should return current_value from raw query', async () => {
-      prismaRef.$queryRaw = jest.fn().mockResolvedValue([{ current_value: 42 }]);
+      prismaRef.$queryRaw = jest
+        .fn()
+        .mockResolvedValue([{ current_value: 42 }]);
       const result = await controller.getCurrentUsage(mockReq(), 'students');
       expect(result).toEqual({ current_value: 42 });
     });
@@ -115,7 +119,9 @@ describe('BillingController', () => {
     });
 
     it('should return success with note when executeRaw throws', async () => {
-      prismaRef.$executeRaw = jest.fn().mockRejectedValue(new Error('no table'));
+      prismaRef.$executeRaw = jest
+        .fn()
+        .mockRejectedValue(new Error('no table'));
       const result = await controller.incrementUsage(mockReq(), {
         featureKey: 'students',
         increment: 1,
@@ -168,7 +174,9 @@ describe('BillingController', () => {
     });
 
     it('should return allowed: true when under limit', async () => {
-      prismaRef.$queryRaw = jest.fn().mockResolvedValue([{ current_value: 10 }]);
+      prismaRef.$queryRaw = jest
+        .fn()
+        .mockResolvedValue([{ current_value: 10 }]);
       const result = await controller.checkRateLimit(mockReq(), {
         operation: 'bulk_import',
         count: 5,
@@ -179,7 +187,9 @@ describe('BillingController', () => {
     });
 
     it('should return allowed: false when over limit', async () => {
-      prismaRef.$queryRaw = jest.fn().mockResolvedValue([{ current_value: 98 }]);
+      prismaRef.$queryRaw = jest
+        .fn()
+        .mockResolvedValue([{ current_value: 98 }]);
       const result = await controller.checkRateLimit(mockReq(), {
         operation: 'invite_send',
         count: 5,
@@ -250,7 +260,9 @@ describe('BillingController', () => {
     });
 
     it('should return stats for a known operation', async () => {
-      prismaRef.$queryRaw = jest.fn().mockResolvedValue([{ current_value: 250 }]);
+      prismaRef.$queryRaw = jest
+        .fn()
+        .mockResolvedValue([{ current_value: 250 }]);
       const result = await controller.getUsageStats(mockReq(), 'message_send');
       expect(result.current).toBe(250);
       expect(result.limit).toBe(500);
@@ -277,25 +289,59 @@ describe('BillingController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('getCurrentUsage — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getCurrentUsage(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any)); } catch (_) {}
-    });
+  it('getCurrentUsage — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getCurrentUsage(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('incrementUsage — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.incrementUsage(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('incrementUsage — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.incrementUsage(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getUsageSummary — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getUsageSummary(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getUsageSummary — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getUsageSummary({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('checkRateLimit — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.checkRateLimit(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('checkRateLimit — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.checkRateLimit(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getUsageStats — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getUsageStats(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any)); } catch (_) {}
-    });
+  it('getUsageStats — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getUsageStats(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
   // ===== BRANCH: non-Error thrown in catch blocks =====
   describe('billing controller — non-Error catch fallbacks', () => {
@@ -307,7 +353,12 @@ describe('BillingController', () => {
 
     it('incrementUsage with prisma that throws string', async () => {
       prismaRef.$executeRaw = jest.fn().mockRejectedValue('raw string error');
-      try { await controller.incrementUsage(mockReq(), { featureKey: 'k', amount: 1 } as any); } catch (_) {}
+      try {
+        await controller.incrementUsage(mockReq(), {
+          featureKey: 'k',
+          amount: 1,
+        } as any);
+      } catch (_) {}
     });
 
     it('getUsageSummary with prisma that throws string', async () => {
@@ -318,13 +369,16 @@ describe('BillingController', () => {
 
     it('checkRateLimit with prisma that throws string', async () => {
       prismaRef.$queryRaw = jest.fn().mockRejectedValue('raw string error');
-      try { await controller.checkRateLimit(mockReq(), { featureKey: 'k' } as any); } catch (_) {}
+      try {
+        await controller.checkRateLimit(mockReq(), { featureKey: 'k' } as any);
+      } catch (_) {}
     });
 
     it('getUsageStats with prisma that throws string', async () => {
       prismaRef.$queryRaw = jest.fn().mockRejectedValue('raw string error');
-      try { await controller.getUsageStats(mockReq()); } catch (_) {}
+      try {
+        await controller.getUsageStats(mockReq());
+      } catch (_) {}
     });
   });
-
 });

@@ -58,7 +58,11 @@ export class CreateAssessmentDto {
   @IsUUID()
   term_id!: string;
 
-  @ApiProperty({ description: 'Total marks for the assessment', minimum: 1, maximum: 1000 })
+  @ApiProperty({
+    description: 'Total marks for the assessment',
+    minimum: 1,
+    maximum: 1000,
+  })
   @IsNumber()
   @Min(1)
   @Max(1000)
@@ -74,7 +78,10 @@ export class CreateAssessmentDto {
   @IsDateString()
   due_date?: string;
 
-  @ApiPropertyOptional({ enum: AssessmentStatus, description: 'Assessment status' })
+  @ApiPropertyOptional({
+    enum: AssessmentStatus,
+    description: 'Assessment status',
+  })
   @IsOptional()
   @IsEnum(AssessmentStatus)
   status?: AssessmentStatus;

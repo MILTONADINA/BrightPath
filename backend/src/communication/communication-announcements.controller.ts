@@ -40,7 +40,14 @@ export class CommunicationAnnouncementsController {
   // ============ ANNOUNCEMENTS ============
 
   @Get('announcements')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT, UserRole.HOD)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+    UserRole.HOD,
+  )
   @ApiOperation({ summary: 'List announcements with optional filters' })
   @ApiResponse({ status: 200, description: 'Announcement list' })
   async getAnnouncements(
@@ -49,7 +56,12 @@ export class CommunicationAnnouncementsController {
     @Query() pagination: PaginationQueryDto,
   ) {
     const tenantId = req.user?.tenant_id || '';
-    return this.communicationService.getAnnouncements(tenantId, query, pagination.page ?? 1, pagination.limit ?? 25);
+    return this.communicationService.getAnnouncements(
+      tenantId,
+      query,
+      pagination.page ?? 1,
+      pagination.limit ?? 25,
+    );
   }
 
   @Post('announcements')
@@ -71,7 +83,14 @@ export class CommunicationAnnouncementsController {
   }
 
   @Get('announcements/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT, UserRole.HOD)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+    UserRole.HOD,
+  )
   @ApiOperation({ summary: 'Get a single announcement by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Announcement details' })

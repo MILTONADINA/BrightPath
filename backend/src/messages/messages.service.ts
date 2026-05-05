@@ -53,6 +53,11 @@ export class MessagesService {
     userId: string,
     tenantId: string,
   ): Promise<{ success: boolean; readAt: string }> {
-    return this.readService.markAsRead(conversationId, lastReadMessageId, userId, tenantId);
+    return this.readService.markAsRead(
+      conversationId,
+      lastReadMessageId,
+      userId,
+      tenantId,
+    );
   }
 }

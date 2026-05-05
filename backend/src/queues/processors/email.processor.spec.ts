@@ -326,18 +326,21 @@ describe('EmailProcessor', () => {
     });
   });
 
-
   // Branch coverage: L90 arm=1/2 — html and text both empty
   describe('process branch: no html or text', () => {
     it('should default content to empty string when html and text are missing', async () => {
       try {
-        await processor.process({ data: { to: 'test@test.com', subject: 'Test' } } as any);
+        await processor.process({
+          data: { to: 'test@test.com', subject: 'Test' },
+        } as any);
       } catch (_) {}
     });
 
     it('should use text when html is missing', async () => {
       try {
-        await processor.process({ data: { to: 'test@test.com', subject: 'Test', text: 'hello' } } as any);
+        await processor.process({
+          data: { to: 'test@test.com', subject: 'Test', text: 'hello' },
+        } as any);
       } catch (_) {}
     });
 
@@ -347,10 +350,18 @@ describe('EmailProcessor', () => {
       try {
         mockEmailService.sendEmail.mockResolvedValue({ success: true });
         await processor.process({
-          data: { to: 'test@test.com', subject: 'Test', html: null, text: 'fallback text', tenantId: 't1' },
+          data: {
+            to: 'test@test.com',
+            subject: 'Test',
+            html: null,
+            text: 'fallback text',
+            tenantId: 't1',
+          },
         } as any);
         expect(mockPrisma.broadcast_logs.create).toHaveBeenCalledWith(
-          expect.objectContaining({ data: expect.objectContaining({ content: 'fallback text' }) }),
+          expect.objectContaining({
+            data: expect.objectContaining({ content: 'fallback text' }),
+          }),
         );
       } catch (_) {}
     });
@@ -359,12 +370,17 @@ describe('EmailProcessor', () => {
       try {
         mockEmailService.sendEmail.mockResolvedValue({ success: true });
         await processor.process({
-          data: { to: 'test@test.com', subject: 'Test', html: null, text: null, tenantId: 't1' },
+          data: {
+            to: 'test@test.com',
+            subject: 'Test',
+            html: null,
+            text: null,
+            tenantId: 't1',
+          },
         } as any);
       } catch (_) {}
     });
   });
-
 
   // BRANCH: L90 arm=1 — data.html is falsy → data.text fallback
   // BRANCH: L90 arm=2 — both data.html and data.text are falsy → ''
@@ -373,7 +389,9 @@ describe('EmailProcessor', () => {
       try {
         const job = {
           data: {
-            to: 'test@test.com', subject: 'Test', text: 'Plain text',
+            to: 'test@test.com',
+            subject: 'Test',
+            text: 'Plain text',
             tenantId: 't1',
           },
         };
@@ -385,7 +403,9 @@ describe('EmailProcessor', () => {
             data: expect.objectContaining({ content: 'Plain text' }),
           }),
         );
-      } catch (_) { /* guard */ }
+      } catch (_) {
+        /* guard */
+      }
     });
 
     it('should use empty string when both html and text are undefined', async () => {
@@ -396,8 +416,9 @@ describe('EmailProcessor', () => {
         // mockTransporter not available.mockResolvedValue({ messageId: 'msg-2' });
         mockPrisma.broadcast_logs.create.mockResolvedValue({});
         await processor.process(job as any);
-      } catch (_) { /* guard */ }
+      } catch (_) {
+        /* guard */
+      }
     });
   });
-
 });

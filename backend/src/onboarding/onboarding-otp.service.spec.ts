@@ -57,16 +57,13 @@ describe('OnboardingOtpService', () => {
       await service.sendOtp('+1234');
       const arg = prisma.verification_codes.create.mock.calls[0][0];
       expect(arg.data.code).toMatch(/^\d{6}$/);
-      const diff =
-        new Date(arg.data.expires_at).getTime() - Date.now();
+      const diff = new Date(arg.data.expires_at).getTime() - Date.now();
       expect(diff).toBeGreaterThan(14 * 60 * 1000);
       expect(diff).toBeLessThan(16 * 60 * 1000);
     });
 
     it('returns failure on prisma errors', async () => {
-      prisma.verification_codes.create.mockRejectedValue(
-        new Error('db down'),
-      );
+      prisma.verification_codes.create.mockRejectedValue(new Error('db down'));
       const result = await service.sendOtp('parent@example.com');
       expect(result.success).toBe(false);
       expect(result.error).toBeDefined();

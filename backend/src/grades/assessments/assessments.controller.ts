@@ -10,7 +10,12 @@ import {
   UseGuards,
   Req,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { GradesService } from '../grades.service';
 import { CreateAssessmentDto } from '../dto/create-assessment.dto';
 import { UpdateAssessmentDto } from '../dto/update-assessment.dto';
@@ -30,13 +35,22 @@ export class AssessmentsController {
   @Post()
   @ApiOperation({ summary: 'Create an assessment' })
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)
-  create(@Body() createDto: CreateAssessmentDto, @Req() req: AuthenticatedRequest) {
+  create(
+    @Body() createDto: CreateAssessmentDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
     const userId = req.user.sub;
     return this.gradesService.createAssessment(createDto, userId);
   }
 
   @Get()
-  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD, UserRole.PRINCIPAL, UserRole.EXAM_OFFICER)
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.HOD,
+    UserRole.PRINCIPAL,
+    UserRole.EXAM_OFFICER,
+  )
   @ApiOperation({ summary: 'List all assessments' })
   findAll(
     @Query('termId') termId: string,
@@ -53,7 +67,13 @@ export class AssessmentsController {
   }
 
   @Get(':id')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD, UserRole.PRINCIPAL, UserRole.EXAM_OFFICER)
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.HOD,
+    UserRole.PRINCIPAL,
+    UserRole.EXAM_OFFICER,
+  )
   @ApiOperation({ summary: 'Get an assessment by ID' })
   findOne(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
     const tenantId = req.user.tenant_id || '';
@@ -81,7 +101,13 @@ export class AssessmentsController {
   }
 
   @Get(':id/statistics')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD, UserRole.PRINCIPAL, UserRole.EXAM_OFFICER)
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.HOD,
+    UserRole.PRINCIPAL,
+    UserRole.EXAM_OFFICER,
+  )
   @ApiOperation({ summary: 'Get assessment statistics' })
   getStatistics(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
     const tenantId = req.user.tenant_id || '';

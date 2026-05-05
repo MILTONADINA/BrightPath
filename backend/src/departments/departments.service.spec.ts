@@ -119,7 +119,11 @@ describe('DepartmentsService', () => {
 
   describe('findOne', () => {
     it('should return a department when found', async () => {
-      const mockDept = { id: 'dept-1', name: 'Mathematics', tenant_id: 'tenant-1' };
+      const mockDept = {
+        id: 'dept-1',
+        name: 'Mathematics',
+        tenant_id: 'tenant-1',
+      };
       mockPrismaService.departments.findFirst.mockResolvedValue(mockDept);
 
       const result = await service.findOne('dept-1', 'tenant-1');
@@ -138,14 +142,22 @@ describe('DepartmentsService', () => {
 
   describe('update', () => {
     it('should update a department', async () => {
-      const mockDept = { id: 'dept-1', name: 'Mathematics', tenant_id: 'tenant-1' };
+      const mockDept = {
+        id: 'dept-1',
+        name: 'Mathematics',
+        tenant_id: 'tenant-1',
+      };
       mockPrismaService.departments.findFirst.mockResolvedValue(mockDept);
       mockPrismaService.departments.update.mockResolvedValue({
         ...mockDept,
         name: 'Advanced Mathematics',
       });
 
-      const result = await service.update('dept-1', { name: 'Advanced Mathematics' }, 'tenant-1');
+      const result = await service.update(
+        'dept-1',
+        { name: 'Advanced Mathematics' },
+        'tenant-1',
+      );
 
       expect(result.name).toBe('Advanced Mathematics');
     });
@@ -153,7 +165,11 @@ describe('DepartmentsService', () => {
 
   describe('remove', () => {
     it('should delete a department', async () => {
-      const mockDept = { id: 'dept-1', name: 'Mathematics', tenant_id: 'tenant-1' };
+      const mockDept = {
+        id: 'dept-1',
+        name: 'Mathematics',
+        tenant_id: 'tenant-1',
+      };
       mockPrismaService.departments.findFirst.mockResolvedValue(mockDept);
       mockPrismaService.departments.deleteMany.mockResolvedValue({ count: 1 });
 
@@ -198,19 +214,29 @@ describe('DepartmentsService', () => {
   // ===== BRANCH: update with no optional fields (all falsy && branches) =====
   describe('update — falsy spread fields', () => {
     it('update with no optional fields (all && left side falsy)', async () => {
-      mockPrismaService.departments.findFirst.mockResolvedValue({ id: 'd1', tenant_id: 'tn1' });
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        id: 'd1',
+        tenant_id: 'tn1',
+      });
       mockPrismaService.departments.update.mockResolvedValue({ id: 'd1' });
       const result = await service.update('d1', 'tn1', { name: 'Dept A' });
       expect(mockPrismaService.departments.update).toHaveBeenCalled();
     });
 
     it('update with all optional fields set', async () => {
-      mockPrismaService.departments.findFirst.mockResolvedValue({ id: 'd1', tenant_id: 'tn1' });
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        id: 'd1',
+        tenant_id: 'tn1',
+      });
       mockPrismaService.departments.update.mockResolvedValue({ id: 'd1' });
       const result = await service.update('d1', 'tn1', {
-        name: 'Dept A', code: 'DA', description: 'Desc',
-        head_of_department_id: 'h1', school_id: 'sch1',
-        budget_allocated: 1000, is_active: false,
+        name: 'Dept A',
+        code: 'DA',
+        description: 'Desc',
+        head_of_department_id: 'h1',
+        school_id: 'sch1',
+        budget_allocated: 1000,
+        is_active: false,
       });
       expect(mockPrismaService.departments.update).toHaveBeenCalled();
     });
@@ -219,17 +245,27 @@ describe('DepartmentsService', () => {
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('update with all optional fields (L65-L74 all && true arms)', async () => {
-      mockPrismaService.departments.findFirst.mockResolvedValue({ id: 'd1', tenant_id: 'tn1' });
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        id: 'd1',
+        tenant_id: 'tn1',
+      });
       mockPrismaService.departments.update.mockResolvedValue({ id: 'd1' });
-      await service.update('d1', {
-        name: 'Dept', code: 'D', description: 'Desc',
-        head_of_department_id: 'h1', school_id: 's1',
-        budget_allocated: 1000, is_active: true,
-      } as any, 'tn1');
+      await service.update(
+        'd1',
+        {
+          name: 'Dept',
+          code: 'D',
+          description: 'Desc',
+          head_of_department_id: 'h1',
+          school_id: 's1',
+          budget_allocated: 1000,
+          is_active: true,
+        } as any,
+        'tn1',
+      );
       const updateArg = mockPrismaService.departments.update.mock.calls[0][0];
       expect(updateArg.data.code).toBe('D');
       expect(updateArg.data.is_active).toBe(true);
     });
   });
-
 });

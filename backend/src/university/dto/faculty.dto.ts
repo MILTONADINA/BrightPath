@@ -19,7 +19,10 @@ export class CreateFacultyDto {
   @MaxLength(255)
   faculty_name!: string;
 
-  @ApiProperty({ description: 'Faculty code (uppercase letters and numbers only)', maxLength: 50 })
+  @ApiProperty({
+    description: 'Faculty code (uppercase letters and numbers only)',
+    maxLength: 50,
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(50)
@@ -38,7 +41,11 @@ export class CreateFacultyDto {
   @IsOptional()
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Year the faculty was established', minimum: 1900, maximum: 2100 })
+  @ApiPropertyOptional({
+    description: 'Year the faculty was established',
+    minimum: 1900,
+    maximum: 2100,
+  })
   @IsInt()
   @IsOptional()
   @Min(1900)
@@ -53,7 +60,10 @@ export class UpdateFacultyDto {
   @MaxLength(255)
   faculty_name?: string;
 
-  @ApiPropertyOptional({ description: 'Faculty code (uppercase letters and numbers only)', maxLength: 50 })
+  @ApiPropertyOptional({
+    description: 'Faculty code (uppercase letters and numbers only)',
+    maxLength: 50,
+  })
   @IsString()
   @IsOptional()
   @MaxLength(50)
@@ -62,7 +72,11 @@ export class UpdateFacultyDto {
   })
   faculty_code?: string;
 
-  @ApiPropertyOptional({ description: 'Dean identifier', format: 'uuid', nullable: true })
+  @ApiPropertyOptional({
+    description: 'Dean identifier',
+    format: 'uuid',
+    nullable: true,
+  })
   @IsUUID()
   @IsOptional()
   dean_id?: string | null;
@@ -72,7 +86,11 @@ export class UpdateFacultyDto {
   @IsOptional()
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Year the faculty was established', minimum: 1900, maximum: 2100 })
+  @ApiPropertyOptional({
+    description: 'Year the faculty was established',
+    minimum: 1900,
+    maximum: 2100,
+  })
   @IsInt()
   @IsOptional()
   @Min(1900)
@@ -107,7 +125,10 @@ export class FacultyResponseDto {
   @ApiPropertyOptional({ description: 'Faculty description', nullable: true })
   description?: string | null;
 
-  @ApiPropertyOptional({ description: 'Year the faculty was established', nullable: true })
+  @ApiPropertyOptional({
+    description: 'Year the faculty was established',
+    nullable: true,
+  })
   established_year?: number | null;
 
   @ApiProperty({ description: 'Whether the faculty is active' })

@@ -8,7 +8,13 @@ import {
   Body,
   Request,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { TeacherService } from './teacher.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -27,10 +33,16 @@ export class TeacherAssessmentsController {
   @Get('assessments')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'List teacher assessments' })
-  @ApiResponse({ status: 200, description: 'List of assessments created by the teacher' })
+  @ApiResponse({
+    status: 200,
+    description: 'List of assessments created by the teacher',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getAssessments(@Request() req: AuthenticatedRequest) {
-    return this.teacherService.getTeacherAssessments(req.user.sub, req.tenantId ?? '');
+    return this.teacherService.getTeacherAssessments(
+      req.user.sub,
+      req.tenantId ?? '',
+    );
   }
 
   @Post('assessments')
@@ -39,8 +51,14 @@ export class TeacherAssessmentsController {
   @ApiResponse({ status: 201, description: 'Assessment created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async createAssessment(@Request() req: AuthenticatedRequest, @Body() dto: CreateTeacherAssessmentDto) {
-    return this.teacherService.createAssessment({ ...dto, tenant_id: req.tenantId ?? '' });
+  async createAssessment(
+    @Request() req: AuthenticatedRequest,
+    @Body() dto: CreateTeacherAssessmentDto,
+  ) {
+    return this.teacherService.createAssessment({
+      ...dto,
+      tenant_id: req.tenantId ?? '',
+    });
   }
 
   @Delete('assessments/:assessmentId')
@@ -50,8 +68,14 @@ export class TeacherAssessmentsController {
   @ApiResponse({ status: 200, description: 'Assessment deleted' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Assessment not found' })
-  async deleteAssessment(@Request() req: AuthenticatedRequest, @Param('assessmentId') assessmentId: string) {
-    return this.teacherService.deleteAssessment(assessmentId, req.tenantId ?? '');
+  async deleteAssessment(
+    @Request() req: AuthenticatedRequest,
+    @Param('assessmentId') assessmentId: string,
+  ) {
+    return this.teacherService.deleteAssessment(
+      assessmentId,
+      req.tenantId ?? '',
+    );
   }
 
   @Get('assessments/:assessmentId')
@@ -61,19 +85,34 @@ export class TeacherAssessmentsController {
   @ApiResponse({ status: 200, description: 'Assessment details' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Assessment not found' })
-  async getAssessmentDetail(@Request() req: AuthenticatedRequest, @Param('assessmentId') assessmentId: string) {
-    return this.teacherService.getAssessmentDetail(assessmentId, req.tenantId ?? '');
+  async getAssessmentDetail(
+    @Request() req: AuthenticatedRequest,
+    @Param('assessmentId') assessmentId: string,
+  ) {
+    return this.teacherService.getAssessmentDetail(
+      assessmentId,
+      req.tenantId ?? '',
+    );
   }
 
   @Get('assessments/:assessmentId/roster')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Get student roster for an assessment' })
   @ApiParam({ name: 'assessmentId', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Student roster with grade entries' })
+  @ApiResponse({
+    status: 200,
+    description: 'Student roster with grade entries',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Assessment not found' })
-  async getAssessmentRoster(@Request() req: AuthenticatedRequest, @Param('assessmentId') assessmentId: string) {
-    return this.teacherService.getAssessmentRoster(assessmentId, req.tenantId ?? '');
+  async getAssessmentRoster(
+    @Request() req: AuthenticatedRequest,
+    @Param('assessmentId') assessmentId: string,
+  ) {
+    return this.teacherService.getAssessmentRoster(
+      assessmentId,
+      req.tenantId ?? '',
+    );
   }
 
   @Post('assessments/:assessmentId/grades')
@@ -89,7 +128,12 @@ export class TeacherAssessmentsController {
     @Param('assessmentId') assessmentId: string,
     @Body() dto: SaveGradesDto,
   ) {
-    return this.teacherService.saveGrades(assessmentId, dto.grades, req.user.sub, req.tenantId ?? '');
+    return this.teacherService.saveGrades(
+      assessmentId,
+      dto.grades,
+      req.user.sub,
+      req.tenantId ?? '',
+    );
   }
 
   @Get('term-assessments')

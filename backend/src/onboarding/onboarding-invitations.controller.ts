@@ -84,13 +84,21 @@ export class OnboardingInvitationsController {
       const invitation = await this.prisma.user_invitations_v2.findFirst({
         where: { invitation_token: dto.invitationToken, status: 'pending' },
       });
-      if (!invitation) return { success: false, error: 'Invitation not found or already accepted' };
-      if (invitation.expires_at < new Date()) return { success: false, error: 'Invitation has expired' };
+      if (!invitation)
+        return {
+          success: false,
+          error: 'Invitation not found or already accepted',
+        };
+      if (invitation.expires_at < new Date())
+        return { success: false, error: 'Invitation has expired' };
 
       const userEmail = user.email?.toLowerCase();
       const invitationEmail = invitation.email?.toLowerCase();
       if (invitationEmail && userEmail && invitationEmail !== userEmail) {
-        return { success: false, error: 'This invitation was sent to a different email address' };
+        return {
+          success: false,
+          error: 'This invitation was sent to a different email address',
+        };
       }
 
       await this.prisma.$transaction(async (tx) => {
@@ -122,22 +130,26 @@ export class OnboardingInvitationsController {
             role: invitation.role,
           },
         });
-        await tx.audit_logs.create({
-          data: {
-            user_id: user.sub,
-            action: 'invitation_accepted',
-            resource_type: 'invitation',
-            resource_id: invitation.id,
-            status: 'success',
-            changes: {
-              role: invitation.role,
-              invited_by: invitation.invited_by,
+        await tx.audit_logs
+          .create({
+            data: {
+              user_id: user.sub,
+              action: 'invitation_accepted',
+              resource_type: 'invitation',
+              resource_id: invitation.id,
+              status: 'success',
+              changes: {
+                role: invitation.role,
+                invited_by: invitation.invited_by,
+                tenant_id: invitation.tenant_id,
+                school_id: invitation.school_id,
+              },
               tenant_id: invitation.tenant_id,
-              school_id: invitation.school_id,
             },
-            tenant_id: invitation.tenant_id,
-          },
-        }).catch(() => { /* non-blocking */ });
+          })
+          .catch(() => {
+            /* non-blocking */
+          });
       });
 
       return { success: true };

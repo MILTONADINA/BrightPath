@@ -1,8 +1,24 @@
 import {
-  Controller, Get, Post, Body, Patch, Param, Delete, Query,
-  UseGuards, Req, ParseUUIDPipe,
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  Query,
+  UseGuards,
+  Req,
+  ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiQuery,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { GradesService } from './grades.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { CreateGradeDto } from './dto/create-grade.dto';
@@ -24,7 +40,13 @@ export class GradesController {
   // ============ GRADE CRUD ============
 
   @Post()
-  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+  )
   @ApiOperation({ summary: 'Create a single grade entry' })
   @ApiResponse({ status: 201, description: 'Grade created' })
   create(@Body() createDto: CreateGradeDto, @Req() req: AuthenticatedRequest) {
@@ -32,10 +54,19 @@ export class GradesController {
   }
 
   @Post('bulk')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+  )
   @ApiOperation({ summary: 'Create multiple grade entries at once' })
   @ApiResponse({ status: 201, description: 'Grades created' })
-  createBulk(@Body() createDtos: CreateGradeDto[], @Req() req: AuthenticatedRequest) {
+  createBulk(
+    @Body() createDtos: CreateGradeDto[],
+    @Req() req: AuthenticatedRequest,
+  ) {
     return this.gradesService.createBulk(createDtos, req.user.sub);
   }
 
@@ -51,15 +82,30 @@ export class GradesController {
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Bulk create or update grade entries' })
   @ApiResponse({ status: 201, description: 'Grades created/updated' })
-  bulkUpsert(@Body() createDtos: CreateGradeDto[], @Req() req: AuthenticatedRequest) {
+  bulkUpsert(
+    @Body() createDtos: CreateGradeDto[],
+    @Req() req: AuthenticatedRequest,
+  ) {
     return this.gradesService.bulkUpsert(createDtos, req.user.sub);
   }
 
   @Get()
-  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.PARENT, UserRole.STUDENT)
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+  )
   @ApiOperation({ summary: 'List grades with optional filters' })
   @ApiResponse({ status: 200, description: 'Filtered grade list' })
-  findAll(@Query() query: GradesQueryDto, @Query() pagination: PaginationQueryDto, @Req() req: AuthenticatedRequest) {
+  findAll(
+    @Query() query: GradesQueryDto,
+    @Query() pagination: PaginationQueryDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
     const tenantId = req.user.tenant_id || '';
     return this.gradesService.findAll(tenantId, {
       studentId: query.studentId,
@@ -73,7 +119,15 @@ export class GradesController {
   }
 
   @Get('student/:studentId')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.PARENT, UserRole.STUDENT)
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+  )
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get all grades for a specific student' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
@@ -87,9 +141,19 @@ export class GradesController {
   }
 
   @Get('average/:studentId/:subjectId/:termId')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.PARENT, UserRole.STUDENT)
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+  )
   @UseGuards(ParentChildGuard)
-  @ApiOperation({ summary: 'Calculate weighted average for a student in a subject for a term' })
+  @ApiOperation({
+    summary: 'Calculate weighted average for a student in a subject for a term',
+  })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   @ApiParam({ name: 'subjectId', format: 'uuid' })
   @ApiParam({ name: 'termId', format: 'uuid' })
@@ -100,11 +164,22 @@ export class GradesController {
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
-    return this.gradesService.calculateStudentAverage(studentId, subjectId, termId, tenantId);
+    return this.gradesService.calculateStudentAverage(
+      studentId,
+      subjectId,
+      termId,
+      tenantId,
+    );
   }
 
   @Patch(':id')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+  )
   @ApiOperation({ summary: 'Update a grade entry' })
   @ApiParam({ name: 'id', format: 'uuid' })
   update(
@@ -117,10 +192,19 @@ export class GradesController {
   }
 
   @Delete(':id')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+  )
   @ApiOperation({ summary: 'Delete a grade entry' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) {
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
     const tenantId = req.user.tenant_id || '';
     return this.gradesService.remove(id, tenantId);
   }

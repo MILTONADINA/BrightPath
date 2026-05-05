@@ -10,7 +10,14 @@ export class DisciplinaryIncidentsService {
     return this.prisma.behavior_incidents.create({
       data,
       include: {
-        students: { select: { id: true, first_name: true, last_name: true, admission_number: true } },
+        students: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            admission_number: true,
+          },
+        },
       },
     });
   }
@@ -41,7 +48,14 @@ export class DisciplinaryIncidentsService {
     return this.prisma.behavior_incidents.findMany({
       where,
       include: {
-        students: { select: { id: true, first_name: true, last_name: true, admission_number: true } },
+        students: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            admission_number: true,
+          },
+        },
         discipline_actions: true,
       },
       orderBy: { incident_date: 'desc' },
@@ -53,7 +67,14 @@ export class DisciplinaryIncidentsService {
     const incident = await this.prisma.behavior_incidents.findFirst({
       where: { id, tenant_id: tenantId },
       include: {
-        students: { select: { id: true, first_name: true, last_name: true, admission_number: true } },
+        students: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            admission_number: true,
+          },
+        },
         discipline_actions: true,
         disciplinary_hearings: true,
         disciplinary_sanctions: true,
@@ -77,7 +98,9 @@ export class DisciplinaryIncidentsService {
 
   async deleteIncident(id: string, tenantId: string) {
     await this.findIncidentById(id, tenantId);
-    return this.prisma.behavior_incidents.deleteMany({ where: { id, tenant_id: tenantId } });
+    return this.prisma.behavior_incidents.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
   }
 
   async createAction(data: Prisma.discipline_actionsUncheckedCreateInput) {

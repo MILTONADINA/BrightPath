@@ -24,7 +24,11 @@ describe('CurrentUser decorator', () => {
 
   it('should extract user from HTTP request (lines 9-10)', () => {
     const factory = getParamDecoratorFactory(CurrentUser);
-    const mockUser = { sub: 'user-1', email: 'test@test.com', tenant_id: 'tenant-1' };
+    const mockUser = {
+      sub: 'user-1',
+      email: 'test@test.com',
+      tenant_id: 'tenant-1',
+    };
     const mockCtx = {
       switchToHttp: () => ({
         getRequest: () => ({ user: mockUser }),

@@ -9,7 +9,12 @@ import { NotificationModule } from '../notifications/notification.module';
 
 @Module({
   imports: [NotificationModule],
-  providers: [AttendanceService, AttendanceRecordsService, AttendanceBulkService, AttendanceStatsService],
+  providers: [
+    AttendanceService,
+    AttendanceRecordsService,
+    AttendanceBulkService,
+    AttendanceStatsService,
+  ],
   controllers: [AttendanceController, AttendanceStatsController],
   exports: [AttendanceService],
 })

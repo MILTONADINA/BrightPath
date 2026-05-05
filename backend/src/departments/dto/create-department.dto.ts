@@ -1,4 +1,10 @@
-import { IsString, IsOptional, IsUUID, IsBoolean, IsNumber } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsUUID,
+  IsBoolean,
+  IsNumber,
+} from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateDepartmentDto {
@@ -31,7 +37,10 @@ export class CreateDepartmentDto {
   @IsNumber()
   budget_allocated?: number;
 
-  @ApiPropertyOptional({ description: 'Whether the department is active', default: true })
+  @ApiPropertyOptional({
+    description: 'Whether the department is active',
+    default: true,
+  })
   @IsOptional()
   @IsBoolean()
   is_active?: boolean;

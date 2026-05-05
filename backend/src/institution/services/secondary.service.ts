@@ -47,13 +47,24 @@ export class SecondaryService {
     return this.prefect.assignPrefectDuty(userId, data);
   }
 
-  getUniversityApplications(userId: string, studentId?: string, status?: string) {
+  getUniversityApplications(
+    userId: string,
+    studentId?: string,
+    status?: string,
+  ) {
     return this.university.getUniversityApplications(userId, studentId, status);
   }
-  createUniversityApplication(userId: string, data: CreateUniversityApplicationDto) {
+  createUniversityApplication(
+    userId: string,
+    data: CreateUniversityApplicationDto,
+  ) {
     return this.university.createUniversityApplication(userId, data);
   }
-  updateUniversityApplication(userId: string, id: string, data: UpdateUniversityApplicationDto) {
+  updateUniversityApplication(
+    userId: string,
+    id: string,
+    data: UpdateUniversityApplicationDto,
+  ) {
     return this.university.updateUniversityApplication(userId, id, data);
   }
   getCareerAssessments(userId: string, studentId: string) {
@@ -65,10 +76,16 @@ export class SecondaryService {
   getStudentSubjectRegistrations(userId: string, studentId?: string) {
     return this.university.getStudentSubjectRegistrations(userId, studentId);
   }
-  registerSubjectCombination(userId: string, data: RegisterSubjectCombinationDto) {
+  registerSubjectCombination(
+    userId: string,
+    data: RegisterSubjectCombinationDto,
+  ) {
     return this.university.registerSubjectCombination(userId, data);
   }
-  withdrawSubjectCombination(userId: string, data: WithdrawSubjectCombinationDto) {
+  withdrawSubjectCombination(
+    userId: string,
+    data: WithdrawSubjectCombinationDto,
+  ) {
     return this.university.withdrawSubjectCombination(userId, data);
   }
 }

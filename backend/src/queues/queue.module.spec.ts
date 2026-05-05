@@ -78,7 +78,12 @@ describe('QueueModule', () => {
     });
   });
 
-  describe('factory functions', () => { it('should export module', () => { const { QueueModule } = require('./queue.module'); expect(QueueModule).toBeDefined(); }); });
+  describe('factory functions', () => {
+    it('should export module', () => {
+      const { QueueModule } = require('./queue.module');
+      expect(QueueModule).toBeDefined();
+    });
+  });
 
   describe('forRoot(true) BullModule factories (lines 53, 56)', () => {
     it('should include forwardRef ReportCardsModule and useFactory in imports', () => {
@@ -91,14 +96,17 @@ describe('QueueModule', () => {
       expect(result.imports!.length).toBeGreaterThan(4);
 
       // Verify that one of the imports is a forwardRef (has forwardRef property)
-      const hasForwardRef = result.imports!.some((imp: any) =>
-        imp && typeof imp === 'object' && 'forwardRef' in imp,
+      const hasForwardRef = result.imports!.some(
+        (imp: any) => imp && typeof imp === 'object' && 'forwardRef' in imp,
       );
       // forwardRef wraps are evaluated lazily, so check the dynamic module imports
-      const hasDynamicModule = result.imports!.some((imp: any) =>
-        imp && typeof imp === 'object' && (imp.module || imp.imports),
+      const hasDynamicModule = result.imports!.some(
+        (imp: any) =>
+          imp && typeof imp === 'object' && (imp.module || imp.imports),
       );
-      expect(hasForwardRef || hasDynamicModule || result.imports!.length > 4).toBe(true);
+      expect(
+        hasForwardRef || hasDynamicModule || result.imports!.length > 4,
+      ).toBe(true);
     });
 
     it('should have the useFactory for BullModule.forRootAsync produce a connection config', () => {
@@ -106,8 +114,8 @@ describe('QueueModule', () => {
       const result = QueueModule.forRoot();
 
       // Find the BullModule.forRootAsync import (has useFactory)
-      const bullRootAsync = result.imports!.find((imp: any) =>
-        imp && typeof imp === 'object' && imp.providers,
+      const bullRootAsync = result.imports!.find(
+        (imp: any) => imp && typeof imp === 'object' && imp.providers,
       );
 
       if (bullRootAsync) {
@@ -139,9 +147,7 @@ describe('QueueModule', () => {
     it('reads REDIS_HOST/PORT/PASSWORD off ConfigService.get', () => {
       process.env.REDIS_ENABLED = 'true';
       const result = QueueModule.forRoot();
-      const factoryProvider = findBullFactoryProvider(
-        result.imports as any[],
-      );
+      const factoryProvider = findBullFactoryProvider(result.imports as any[]);
       expect(factoryProvider).toBeDefined();
 
       const cfg = {
@@ -165,9 +171,7 @@ describe('QueueModule', () => {
     it('falls back to localhost/6379 when env unset', () => {
       process.env.REDIS_ENABLED = 'true';
       const result = QueueModule.forRoot();
-      const factoryProvider = findBullFactoryProvider(
-        result.imports as any[],
-      );
+      const factoryProvider = findBullFactoryProvider(result.imports as any[]);
       const cfg = { get: jest.fn((_: string, def?: unknown) => def) };
       const config = factoryProvider.useFactory(cfg);
       expect(config.connection.host).toBe('localhost');
@@ -180,7 +184,10 @@ describe('QueueModule', () => {
       process.env.REDIS_ENABLED = 'true';
       const result = QueueModule.forRoot();
       const fwdRef = (result.imports as any[]).find(
-        (imp) => imp && typeof imp === 'object' && typeof imp.forwardRef === 'function',
+        (imp) =>
+          imp &&
+          typeof imp === 'object' &&
+          typeof imp.forwardRef === 'function',
       );
       expect(fwdRef).toBeDefined();
       const resolved = fwdRef.forwardRef();
@@ -188,5 +195,4 @@ describe('QueueModule', () => {
       expect(resolved.name).toBe('ReportCardsModule');
     });
   });
-
 });

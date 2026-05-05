@@ -56,7 +56,10 @@ describe('PlatformAdminController', () => {
     });
 
     it('updateSupportTicket forwards id and body', () => {
-      platform.updateSupportTicket.mockReturnValue({ id: '1', status: 'closed' });
+      platform.updateSupportTicket.mockReturnValue({
+        id: '1',
+        status: 'closed',
+      });
       const result = controller.updateSupportTicket('uuid-1', {
         status: 'closed',
       } as any);
@@ -165,7 +168,10 @@ describe('PlatformAdminController', () => {
     });
 
     it('saveMaintenanceConfig forwards dto', async () => {
-      await controller.saveMaintenanceConfig({ enabled: true, message: 'down' } as any);
+      await controller.saveMaintenanceConfig({
+        enabled: true,
+        message: 'down',
+      } as any);
       expect(platform.saveMaintenanceConfig).toHaveBeenCalledWith({
         enabled: true,
         message: 'down',

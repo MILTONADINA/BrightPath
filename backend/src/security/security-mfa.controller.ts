@@ -12,10 +12,7 @@ import { SecurityService } from './security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import {
-  EnableMfaDto,
-  VerifyMfaDto,
-} from './dto/security.dto';
+import { EnableMfaDto, VerifyMfaDto } from './dto/security.dto';
 
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
@@ -33,7 +30,9 @@ export class SecurityMfaController {
   }
 
   @Post('mfa/:userId/enable')
-  @ApiOperation({ summary: 'Enable MFA for a user — returns QR code and backup codes' })
+  @ApiOperation({
+    summary: 'Enable MFA for a user — returns QR code and backup codes',
+  })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async enableMfa(
     @Param('userId', ParseUUIDPipe) userId: string,
@@ -54,7 +53,9 @@ export class SecurityMfaController {
 
     // Generate 10 backup codes
     const { randomBytes } = await import('crypto');
-    const backupCodes = Array.from({ length: 10 }, () => randomBytes(4).toString('hex'));
+    const backupCodes = Array.from({ length: 10 }, () =>
+      randomBytes(4).toString('hex'),
+    );
 
     await this.securityService.enableMFA(userId, method || 'totp', secret);
 
@@ -62,13 +63,21 @@ export class SecurityMfaController {
       secret,
       qrCode,
       backupCodes,
-      message: 'Scan the QR code with your authenticator app. Save backup codes securely.',
+      message:
+        'Scan the QR code with your authenticator app. Save backup codes securely.',
     };
   }
 
   @Post('mfa/:userId/verify')
   @ApiOperation({ summary: 'Verify a TOTP code for MFA' })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.OWNER,
+    UserRole.TEACHER,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+  )
   async verifyMfa(
     @Param('userId', ParseUUIDPipe) userId: string,
     @Body() dto: VerifyMfaDto,

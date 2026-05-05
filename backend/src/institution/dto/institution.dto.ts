@@ -412,7 +412,10 @@ export class CreateClubDto {
   @IsOptional()
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Patron (staff) identifier', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Patron (staff) identifier',
+    format: 'uuid',
+  })
   @IsUUID()
   @IsOptional()
   patron_id?: string;
@@ -454,7 +457,10 @@ export class UpdateClubDto {
   @IsOptional()
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Patron (staff) identifier', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Patron (staff) identifier',
+    format: 'uuid',
+  })
   @IsUUID()
   @IsOptional()
   patron_id?: string;
@@ -635,7 +641,9 @@ export class CreateSubjectCombinationDto {
   @IsOptional()
   requirements?: string;
 
-  @ApiPropertyOptional({ description: 'Career paths associated with this combination' })
+  @ApiPropertyOptional({
+    description: 'Career paths associated with this combination',
+  })
   @IsString()
   @IsOptional()
   career_paths?: string;
@@ -675,7 +683,10 @@ export class RegisterSubjectCombinationDto {
   @IsOptional()
   student_id?: string;
 
-  @ApiPropertyOptional({ description: 'Academic year identifier', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Academic year identifier',
+    format: 'uuid',
+  })
   @IsUUID()
   @IsOptional()
   academic_year_id?: string;

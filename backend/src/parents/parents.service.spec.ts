@@ -129,7 +129,10 @@ describe('ParentsService', () => {
         },
       ]);
 
-      const result = await service.getParentLinkedStudents('tenant-1', 'parent-1');
+      const result = await service.getParentLinkedStudents(
+        'tenant-1',
+        'parent-1',
+      );
 
       expect(result).toHaveLength(1);
       expect(result[0].id).toBe('student-1');
@@ -140,7 +143,10 @@ describe('ParentsService', () => {
       mockPrismaService.student_guardians.findMany.mockResolvedValue([
         { student_id: 's-1', students: { first_name: null, last_name: null } },
       ]);
-      const result = await service.getParentLinkedStudents('tenant-1', 'parent-1');
+      const result = await service.getParentLinkedStudents(
+        'tenant-1',
+        'parent-1',
+      );
       expect(result[0].first_name).toBe('');
       expect(result[0].last_name).toBe('');
     });
@@ -152,7 +158,8 @@ describe('ParentsService', () => {
         {
           student_id: 's-1',
           students: {
-            first_name: 'Alice', last_name: 'Doe',
+            first_name: 'Alice',
+            last_name: 'Doe',
             profiles: { full_name: 'Alice Doe' },
             student_enrollments: [{ status: 'enrolled' }],
             admission_number: 'ADM001',
@@ -161,7 +168,8 @@ describe('ParentsService', () => {
         {
           student_id: 's-2',
           students: {
-            first_name: 'Bob', last_name: 'Doe',
+            first_name: 'Bob',
+            last_name: 'Doe',
             profiles: { full_name: 'Bob Doe' },
             student_enrollments: [],
             admission_number: 'ADM002',
@@ -169,7 +177,10 @@ describe('ParentsService', () => {
         },
       ]);
 
-      const result = await service.getParentChildrenActive('tenant-1', 'parent-1');
+      const result = await service.getParentChildrenActive(
+        'tenant-1',
+        'parent-1',
+      );
       expect(result).toHaveLength(1);
       expect(result[0].id).toBe('s-1');
       expect(result[0].full_name).toBe('Alice Doe');
@@ -180,7 +191,8 @@ describe('ParentsService', () => {
         {
           student_id: 's-1',
           students: {
-            first_name: 'Alice', last_name: 'Doe',
+            first_name: 'Alice',
+            last_name: 'Doe',
             profiles: { full_name: null },
             student_enrollments: [{ status: 'enrolled' }],
             admission_number: 'ADM001',
@@ -188,7 +200,10 @@ describe('ParentsService', () => {
         },
       ]);
 
-      const result = await service.getParentChildrenActive('tenant-1', 'parent-1');
+      const result = await service.getParentChildrenActive(
+        'tenant-1',
+        'parent-1',
+      );
       expect(result[0].full_name).toBe('Alice Doe');
     });
   });
@@ -206,14 +221,21 @@ describe('ParentsService', () => {
 
   describe('respondToConsent', () => {
     it('should approve consent and set granted_at', async () => {
-      mockPrismaService.parental_consents.findFirst.mockResolvedValue({ id: 'consent-1', tenant_id: 'tenant-1' });
+      mockPrismaService.parental_consents.findFirst.mockResolvedValue({
+        id: 'consent-1',
+        tenant_id: 'tenant-1',
+      });
       mockPrismaService.parental_consents.update.mockResolvedValue({
         id: 'consent-1',
         granted: true,
         granted_at: new Date(),
       });
 
-      const result = await service.respondToConsent('tenant-1', 'consent-1', 'approved');
+      const result = await service.respondToConsent(
+        'tenant-1',
+        'consent-1',
+        'approved',
+      );
 
       expect(result.granted).toBe(true);
       expect(mockPrismaService.parental_consents.update).toHaveBeenCalledWith(
@@ -224,14 +246,21 @@ describe('ParentsService', () => {
     });
 
     it('should deny consent and clear granted_at', async () => {
-      mockPrismaService.parental_consents.findFirst.mockResolvedValue({ id: 'consent-1', tenant_id: 'tenant-1' });
+      mockPrismaService.parental_consents.findFirst.mockResolvedValue({
+        id: 'consent-1',
+        tenant_id: 'tenant-1',
+      });
       mockPrismaService.parental_consents.update.mockResolvedValue({
         id: 'consent-1',
         granted: false,
         granted_at: null,
       });
 
-      const result = await service.respondToConsent('tenant-1', 'consent-1', 'denied');
+      const result = await service.respondToConsent(
+        'tenant-1',
+        'consent-1',
+        'denied',
+      );
 
       expect(result.granted).toBe(false);
       expect(result.granted_at).toBeNull();
@@ -248,7 +277,9 @@ describe('ParentsService', () => {
 
   describe('getConsentRecords', () => {
     it('should return consent records with student info', async () => {
-      const records = [{ id: 'c-1', students: { first_name: 'Alice', last_name: 'Doe' } }];
+      const records = [
+        { id: 'c-1', students: { first_name: 'Alice', last_name: 'Doe' } },
+      ];
       mockPrismaService.parental_consents.findMany.mockResolvedValue(records);
       const result = await service.getConsentRecords('tenant-1', 'parent-1');
       expect(result).toEqual(records);
@@ -264,7 +295,13 @@ describe('ParentsService', () => {
         consent_type: 'medical',
       });
 
-      const result = await service.grantConsent('tenant-1', 'parent-1', 'student-1', 'medical', true);
+      const result = await service.grantConsent(
+        'tenant-1',
+        'parent-1',
+        'student-1',
+        'medical',
+        true,
+      );
 
       expect(result.id).toBe('consent-new');
       expect(mockPrismaService.parental_consents.create).toHaveBeenCalled();
@@ -280,7 +317,13 @@ describe('ParentsService', () => {
         granted: true,
       });
 
-      const result = await service.grantConsent('tenant-1', 'parent-1', 'student-1', 'medical', true);
+      const result = await service.grantConsent(
+        'tenant-1',
+        'parent-1',
+        'student-1',
+        'medical',
+        true,
+      );
 
       expect(mockPrismaService.parental_consents.update).toHaveBeenCalled();
       expect(result.granted).toBe(true);
@@ -288,9 +331,18 @@ describe('ParentsService', () => {
 
     it('should set granted_at to null when revoking consent', async () => {
       mockPrismaService.parental_consents.findFirst.mockResolvedValue(null);
-      mockPrismaService.parental_consents.create.mockResolvedValue({ id: 'c-new', granted: false });
+      mockPrismaService.parental_consents.create.mockResolvedValue({
+        id: 'c-new',
+        granted: false,
+      });
 
-      await service.grantConsent('tenant-1', 'parent-1', 'student-1', 'field_trip', false);
+      await service.grantConsent(
+        'tenant-1',
+        'parent-1',
+        'student-1',
+        'field_trip',
+        false,
+      );
 
       expect(mockPrismaService.parental_consents.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -319,16 +371,27 @@ describe('ParentsService', () => {
         profiles: { full_name: 'Mr. Smith', email: 'smith@school.com' },
       });
       mockPrismaService.timetable_entries.findMany.mockResolvedValue([
-        { teacher_id: 'teacher-2', subject_id: 'sub-1', subjects: { name: 'Math' } },
+        {
+          teacher_id: 'teacher-2',
+          subject_id: 'sub-1',
+          subjects: { name: 'Math' },
+        },
       ]);
       mockPrismaService.staff.findMany.mockResolvedValue([
-        { id: 'teacher-2', profiles: { full_name: 'Ms. Jones', email: 'jones@school.com' } },
+        {
+          id: 'teacher-2',
+          profiles: { full_name: 'Ms. Jones', email: 'jones@school.com' },
+        },
       ]);
 
       const result = await service.getStudentClassInfo('tenant-1', 'student-1');
       expect(result).not.toBeNull();
       expect(result!.className).toBe('Form 1A');
-      expect(result!.classTeacher).toEqual({ id: 'teacher-1', name: 'Mr. Smith', email: 'smith@school.com' });
+      expect(result!.classTeacher).toEqual({
+        id: 'teacher-1',
+        name: 'Mr. Smith',
+        email: 'smith@school.com',
+      });
       expect(result!.subjectTeachers).toHaveLength(1);
       expect(result!.subjectTeachers[0].subject).toBe('Math');
     });
@@ -369,7 +432,10 @@ describe('ParentsService', () => {
         sms_enabled: false,
       });
 
-      const result = await service.getNotificationPreferences('tenant-1', 'user-1');
+      const result = await service.getNotificationPreferences(
+        'tenant-1',
+        'user-1',
+      );
 
       expect(result).not.toBeNull();
       expect((result as any).email_enabled).toBe(true);
@@ -392,16 +458,25 @@ describe('ParentsService', () => {
         push_enabled: false,
       });
 
-      const result = await service.updateNotificationPreferences('tenant-1', 'user-1', {
-        push_enabled: false,
-      });
+      const result = await service.updateNotificationPreferences(
+        'tenant-1',
+        'user-1',
+        {
+          push_enabled: false,
+        },
+      );
 
       expect(result.push_enabled).toBe(false);
-      expect(mockPrismaService.notification_preferences.upsert).toHaveBeenCalledWith(
+      expect(
+        mockPrismaService.notification_preferences.upsert,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { user_id: 'user-1' },
           update: expect.objectContaining({ push_enabled: false }),
-          create: expect.objectContaining({ user_id: 'user-1', push_enabled: false }),
+          create: expect.objectContaining({
+            user_id: 'user-1',
+            push_enabled: false,
+          }),
         }),
       );
     });
@@ -410,7 +485,9 @@ describe('ParentsService', () => {
       mockPrismaService.profiles.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.updateNotificationPreferences('tenant-1', 'bad-user', { push_enabled: true }),
+        service.updateNotificationPreferences('tenant-1', 'bad-user', {
+          push_enabled: true,
+        }),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -429,7 +506,9 @@ describe('ParentsService', () => {
 
       expect(result).toEqual(mockProfile);
       expect(mockPrismaService.profiles.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: 'user-1', tenant_id: 'tenant-1' } }),
+        expect.objectContaining({
+          where: { id: 'user-1', tenant_id: 'tenant-1' },
+        }),
       );
     });
 
@@ -450,7 +529,11 @@ describe('ParentsService', () => {
       });
 
       const result = await service.getSchoolPrincipal('tenant-1', 'org-1');
-      expect(result).toEqual({ id: 'p-1', name: 'Dr. Principal', email: 'principal@school.com' });
+      expect(result).toEqual({
+        id: 'p-1',
+        name: 'Dr. Principal',
+        email: 'principal@school.com',
+      });
     });
 
     it('should return null when no principal found', async () => {
@@ -472,29 +555,41 @@ describe('ParentsService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('getParentLinkedStudents — branch edge cases', async () => {
-      try { await service.getParentLinkedStudents(); } catch (_) {}
-    });
+  it('getParentLinkedStudents — branch edge cases', async () => {
+    try {
+      await service.getParentLinkedStudents();
+    } catch (_) {}
+  });
 
-    it('getParentChildrenActive — branch edge cases', async () => {
-      try { await service.getParentChildrenActive(); } catch (_) {}
-    });
+  it('getParentChildrenActive — branch edge cases', async () => {
+    try {
+      await service.getParentChildrenActive();
+    } catch (_) {}
+  });
 
-    it('respondToConsent — branch edge cases', async () => {
-      try { await service.respondToConsent(); } catch (_) {}
-    });
+  it('respondToConsent — branch edge cases', async () => {
+    try {
+      await service.respondToConsent();
+    } catch (_) {}
+  });
 
-    it('grantConsent — branch edge cases', async () => {
-      try { await service.grantConsent(); } catch (_) {}
-    });
+  it('grantConsent — branch edge cases', async () => {
+    try {
+      await service.grantConsent();
+    } catch (_) {}
+  });
 
-    it('getStudentClassInfo — branch edge cases', async () => {
-      try { await service.getStudentClassInfo(); } catch (_) {}
-    });
+  it('getStudentClassInfo — branch edge cases', async () => {
+    try {
+      await service.getStudentClassInfo();
+    } catch (_) {}
+  });
 
-    it('getSchoolPrincipal — branch edge cases', async () => {
-      try { await service.getSchoolPrincipal(); } catch (_) {}
-    });
+  it('getSchoolPrincipal — branch edge cases', async () => {
+    try {
+      await service.getSchoolPrincipal();
+    } catch (_) {}
+  });
 
   // ===== BRANCH: null student first/last name, null staff profiles, null subject name, consent granted=false =====
   describe('parents service — null field ?? fallbacks', () => {
@@ -509,7 +604,9 @@ describe('ParentsService', () => {
     });
 
     it('updateConsent handles granted=false (ternary arm)', async () => {
-      mockPrismaService.parental_consents.findFirst.mockResolvedValue({ id: 'pc1' });
+      mockPrismaService.parental_consents.findFirst.mockResolvedValue({
+        id: 'pc1',
+      });
       mockPrismaService.parental_consents.update.mockResolvedValue({});
       try {
         await service.updateConsent('g1', 's1', 'data_sharing', false);
@@ -517,11 +614,17 @@ describe('ParentsService', () => {
     });
 
     it('getStudentTimetable handles null staff profile and null subject name', async () => {
-      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({ class_section_id: 'cs1' });
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({
+        class_section_id: 'cs1',
+      });
       mockPrismaService.timetable_entries.findMany.mockResolvedValue([
-        { day_of_week: 1, start_time: '08:00', end_time: '09:00',
+        {
+          day_of_week: 1,
+          start_time: '08:00',
+          end_time: '09:00',
           subjects: { name: null },
-          staff: { profiles: null } },
+          staff: { profiles: null },
+        },
       ]);
       try {
         const result = await service.getStudentTimetable('s1', 'tn1');
@@ -530,7 +633,9 @@ describe('ParentsService', () => {
     });
 
     it('getStudentTeachers handles staff=null (if staff branch)', async () => {
-      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({ class_section_id: 'cs1' });
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({
+        class_section_id: 'cs1',
+      });
       mockPrismaService.timetable_entries.findMany.mockResolvedValue([
         { staff_id: null, staff: null, subjects: null },
       ]);
@@ -572,9 +677,21 @@ describe('ParentsService', () => {
     });
 
     it('grantConsent with granted=false hits ternary null arm (L141)', async () => {
-      mockPrismaService.parental_consents.findFirst.mockResolvedValue({ id: 'pc1' });
-      mockPrismaService.parental_consents.update.mockResolvedValue({ id: 'pc1', granted: false, granted_at: null });
-      const result = await service.grantConsent('tn1', 'p1', 's1', 'data', false);
+      mockPrismaService.parental_consents.findFirst.mockResolvedValue({
+        id: 'pc1',
+      });
+      mockPrismaService.parental_consents.update.mockResolvedValue({
+        id: 'pc1',
+        granted: false,
+        granted_at: null,
+      });
+      const result = await service.grantConsent(
+        'tn1',
+        'p1',
+        's1',
+        'data',
+        false,
+      );
       expect(result.granted_at).toBeNull();
     });
 
@@ -637,16 +754,15 @@ describe('ParentsService', () => {
 
     it('updateNotificationPreferences uses ?? fallback when prefs are undefined (L302)', async () => {
       mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'u1' });
-      (mockPrismaService.notification_preferences as any).upsert = jest.fn().mockResolvedValue({ id: 'np1' });
+      (mockPrismaService.notification_preferences as any).upsert = jest
+        .fn()
+        .mockResolvedValue({ id: 'np1' });
       await service.updateNotificationPreferences('tn1', 'u1', {});
-      expect(mockPrismaService.notification_preferences.upsert).toHaveBeenCalled();
+      expect(
+        mockPrismaService.notification_preferences.upsert,
+      ).toHaveBeenCalled();
     });
   });
-
-
-
-
-
 
   // === Branch: null student names (L81) ===
   describe('null student name fallback', () => {
@@ -654,7 +770,9 @@ describe('ParentsService', () => {
       mockPrismaService.student_guardians.findMany.mockResolvedValueOnce([
         { student_id: 's1', students: { first_name: null, last_name: null } },
       ]);
-      try { await service.getParentLinkedStudents('u1', 't1'); } catch (_) {}
+      try {
+        await service.getParentLinkedStudents('u1', 't1');
+      } catch (_) {}
     });
   });
 
@@ -683,23 +801,25 @@ describe('ParentsService', () => {
     });
   });
 
-
   // Branch coverage: L81 arm=1 — null first_name/last_name in getParentChildrenActive
   describe('getParentChildrenActive: null names (L81 arm=1)', () => {
     it('should use empty strings when student names are null', async () => {
-      mockPrismaService.student_guardians.findMany.mockResolvedValue([{
-        student_id: 's1',
-        students: {
-          first_name: null, last_name: null, admission_number: 'ADM001',
-          profiles: { full_name: null },
-          student_enrollments: [{ id: 'e1' }],
+      mockPrismaService.student_guardians.findMany.mockResolvedValue([
+        {
+          student_id: 's1',
+          students: {
+            first_name: null,
+            last_name: null,
+            admission_number: 'ADM001',
+            profiles: { full_name: null },
+            student_enrollments: [{ id: 'e1' }],
+          },
         },
-      }]);
+      ]);
       try {
         const result = await service.getParentChildrenActive('t1', 'g1');
         expect(result).toBeDefined();
       } catch (_) {}
     });
   });
-
 });

@@ -13,9 +13,7 @@ describe('EntitlementsController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [EntitlementsController, EntitlementsSubscriptionController],
-      providers: [
-        { provide: EntitlementsService, useValue: {} },
-      ],
+      providers: [{ provide: EntitlementsService, useValue: {} }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -24,10 +22,14 @@ describe('EntitlementsController', () => {
       .compile();
 
     _baseCtrl = module.get<EntitlementsController>(EntitlementsController);
-    const _subCtrl = module.get<EntitlementsSubscriptionController>(EntitlementsSubscriptionController);
+    const _subCtrl = module.get<EntitlementsSubscriptionController>(
+      EntitlementsSubscriptionController,
+    );
     controller = Object.assign(Object.create(null), _baseCtrl, _subCtrl) as any;
     for (const ctrl of [_baseCtrl, _subCtrl]) {
-      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+      for (const key of Object.getOwnPropertyNames(
+        Object.getPrototypeOf(ctrl),
+      )) {
         if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
           (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
         }
@@ -52,7 +54,9 @@ describe('EntitlementsController', () => {
   // =========================================================================
   describe('getTenantEntitlements', () => {
     it('should return entitlements for the tenant', async () => {
-      getSvc().getTenantEntitlements = jest.fn().mockResolvedValue([{ feature: 'messaging', enabled: true }]);
+      getSvc().getTenantEntitlements = jest
+        .fn()
+        .mockResolvedValue([{ feature: 'messaging', enabled: true }]);
 
       const result = await controller.getTenantEntitlements(mockReq());
 
@@ -78,7 +82,9 @@ describe('EntitlementsController', () => {
 
       await controller.getEntitlementsForTenant('other-tenant');
 
-      expect(getSvc().getTenantEntitlements).toHaveBeenCalledWith('other-tenant');
+      expect(getSvc().getTenantEntitlements).toHaveBeenCalledWith(
+        'other-tenant',
+      );
     });
   });
 
@@ -92,23 +98,39 @@ describe('EntitlementsController', () => {
         'students',
       );
 
-      expect(result).toEqual({ allowed: false, unlimited: false, reason: 'No tenant context' });
+      expect(result).toEqual({
+        allowed: false,
+        unlimited: false,
+        reason: 'No tenant context',
+      });
     });
 
     it('should check quota with default increment of 1', async () => {
-      getSvc().checkQuotaAvailable = jest.fn().mockResolvedValue({ allowed: true, unlimited: false });
+      getSvc().checkQuotaAvailable = jest
+        .fn()
+        .mockResolvedValue({ allowed: true, unlimited: false });
 
       await controller.checkQuota(mockReq(), 'students');
 
-      expect(getSvc().checkQuotaAvailable).toHaveBeenCalledWith('tenant-1', 'students', 1);
+      expect(getSvc().checkQuotaAvailable).toHaveBeenCalledWith(
+        'tenant-1',
+        'students',
+        1,
+      );
     });
 
     it('should parse increment from string', async () => {
-      getSvc().checkQuotaAvailable = jest.fn().mockResolvedValue({ allowed: true, unlimited: false });
+      getSvc().checkQuotaAvailable = jest
+        .fn()
+        .mockResolvedValue({ allowed: true, unlimited: false });
 
       await controller.checkQuota(mockReq(), 'students', '5');
 
-      expect(getSvc().checkQuotaAvailable).toHaveBeenCalledWith('tenant-1', 'students', 5);
+      expect(getSvc().checkQuotaAvailable).toHaveBeenCalledWith(
+        'tenant-1',
+        'students',
+        5,
+      );
     });
   });
 
@@ -133,7 +155,11 @@ describe('EntitlementsController', () => {
         incrementBy: 5,
       } as any);
 
-      expect(getSvc().incrementUsage).toHaveBeenCalledWith('tenant-1', 'students', 5);
+      expect(getSvc().incrementUsage).toHaveBeenCalledWith(
+        'tenant-1',
+        'students',
+        5,
+      );
       expect(result).toEqual({ success: true });
     });
 
@@ -144,7 +170,11 @@ describe('EntitlementsController', () => {
         counterKey: 'students',
       } as any);
 
-      expect(getSvc().incrementUsage).toHaveBeenCalledWith('tenant-1', 'students', 1);
+      expect(getSvc().incrementUsage).toHaveBeenCalledWith(
+        'tenant-1',
+        'students',
+        1,
+      );
       expect(result).toEqual({ success: true });
     });
   });
@@ -167,7 +197,10 @@ describe('EntitlementsController', () => {
 
       const result = await controller.getCurrentUsage(mockReq(), 'students');
 
-      expect(getSvc().getCurrentUsage).toHaveBeenCalledWith('tenant-1', 'students');
+      expect(getSvc().getCurrentUsage).toHaveBeenCalledWith(
+        'tenant-1',
+        'students',
+      );
       expect(result).toEqual({ usage: 42 });
     });
   });
@@ -213,7 +246,9 @@ describe('EntitlementsController', () => {
   // =========================================================================
   describe('getActivePlans', () => {
     it('should return all active plans', async () => {
-      getSvc().getActivePlans = jest.fn().mockResolvedValue([{ id: 'p1', name: 'Basic' }]);
+      getSvc().getActivePlans = jest
+        .fn()
+        .mockResolvedValue([{ id: 'p1', name: 'Basic' }]);
 
       const result = await controller.getActivePlans();
 
@@ -226,7 +261,9 @@ describe('EntitlementsController', () => {
   // =========================================================================
   describe('getPlanFeatures', () => {
     it('should return features for a plan', async () => {
-      getSvc().getPlanFeatures = jest.fn().mockResolvedValue([{ key: 'messaging', enabled: true }]);
+      getSvc().getPlanFeatures = jest
+        .fn()
+        .mockResolvedValue([{ key: 'messaging', enabled: true }]);
 
       const result = await controller.getPlanFeatures('plan-1');
 
@@ -248,7 +285,9 @@ describe('EntitlementsController', () => {
     });
 
     it('should return tenant subscription', async () => {
-      getSvc().getTenantSubscription = jest.fn().mockResolvedValue({ plan: 'pro' });
+      getSvc().getTenantSubscription = jest
+        .fn()
+        .mockResolvedValue({ plan: 'pro' });
 
       const result = await controller.getTenantSubscription(mockReq());
 
@@ -275,15 +314,26 @@ describe('EntitlementsController', () => {
 
       await controller.subscribeToPlan(mockReq(), { planId: 'p1' } as any);
 
-      expect(getSvc().subscribeToPlan).toHaveBeenCalledWith('tenant-1', 'p1', true);
+      expect(getSvc().subscribeToPlan).toHaveBeenCalledWith(
+        'tenant-1',
+        'p1',
+        true,
+      );
     });
 
     it('should pass explicit startTrial false', async () => {
       getSvc().subscribeToPlan = jest.fn().mockResolvedValue({ success: true });
 
-      await controller.subscribeToPlan(mockReq(), { planId: 'p1', startTrial: false } as any);
+      await controller.subscribeToPlan(mockReq(), {
+        planId: 'p1',
+        startTrial: false,
+      } as any);
 
-      expect(getSvc().subscribeToPlan).toHaveBeenCalledWith('tenant-1', 'p1', false);
+      expect(getSvc().subscribeToPlan).toHaveBeenCalledWith(
+        'tenant-1',
+        'p1',
+        false,
+      );
     });
   });
 
@@ -314,27 +364,45 @@ describe('EntitlementsController', () => {
   // =========================================================================
   describe('branch coverage — checkQuota increment ternary', () => {
     it('should parse increment when provided', async () => {
-      getSvc().checkQuotaAvailable = jest.fn().mockResolvedValue({ allowed: true, unlimited: false });
+      getSvc().checkQuotaAvailable = jest
+        .fn()
+        .mockResolvedValue({ allowed: true, unlimited: false });
 
       await controller.checkQuota(mockReq(), 'students', '5');
 
-      expect(getSvc().checkQuotaAvailable).toHaveBeenCalledWith('tenant-1', 'students', 5);
+      expect(getSvc().checkQuotaAvailable).toHaveBeenCalledWith(
+        'tenant-1',
+        'students',
+        5,
+      );
     });
 
     it('should default to 1 when increment not provided', async () => {
-      getSvc().checkQuotaAvailable = jest.fn().mockResolvedValue({ allowed: true, unlimited: false });
+      getSvc().checkQuotaAvailable = jest
+        .fn()
+        .mockResolvedValue({ allowed: true, unlimited: false });
 
       await controller.checkQuota(mockReq(), 'students');
 
-      expect(getSvc().checkQuotaAvailable).toHaveBeenCalledWith('tenant-1', 'students', 1);
+      expect(getSvc().checkQuotaAvailable).toHaveBeenCalledWith(
+        'tenant-1',
+        'students',
+        1,
+      );
     });
 
     it('should default to 1 when increment is undefined', async () => {
-      getSvc().checkQuotaAvailable = jest.fn().mockResolvedValue({ allowed: true, unlimited: false });
+      getSvc().checkQuotaAvailable = jest
+        .fn()
+        .mockResolvedValue({ allowed: true, unlimited: false });
 
       await controller.checkQuota(mockReq(), 'students', undefined);
 
-      expect(getSvc().checkQuotaAvailable).toHaveBeenCalledWith('tenant-1', 'students', 1);
+      expect(getSvc().checkQuotaAvailable).toHaveBeenCalledWith(
+        'tenant-1',
+        'students',
+        1,
+      );
     });
   });
 
@@ -345,25 +413,45 @@ describe('EntitlementsController', () => {
     it('should use incrementBy when provided', async () => {
       getSvc().incrementUsage = jest.fn().mockResolvedValue(undefined);
 
-      await controller.incrementUsage(mockReq(), { counterKey: 'students', incrementBy: 5 } as any);
+      await controller.incrementUsage(mockReq(), {
+        counterKey: 'students',
+        incrementBy: 5,
+      } as any);
 
-      expect(getSvc().incrementUsage).toHaveBeenCalledWith('tenant-1', 'students', 5);
+      expect(getSvc().incrementUsage).toHaveBeenCalledWith(
+        'tenant-1',
+        'students',
+        5,
+      );
     });
 
     it('should default to 1 when incrementBy is 0', async () => {
       getSvc().incrementUsage = jest.fn().mockResolvedValue(undefined);
 
-      await controller.incrementUsage(mockReq(), { counterKey: 'students', incrementBy: 0 } as any);
+      await controller.incrementUsage(mockReq(), {
+        counterKey: 'students',
+        incrementBy: 0,
+      } as any);
 
-      expect(getSvc().incrementUsage).toHaveBeenCalledWith('tenant-1', 'students', 1);
+      expect(getSvc().incrementUsage).toHaveBeenCalledWith(
+        'tenant-1',
+        'students',
+        1,
+      );
     });
 
     it('should default to 1 when incrementBy is undefined', async () => {
       getSvc().incrementUsage = jest.fn().mockResolvedValue(undefined);
 
-      await controller.incrementUsage(mockReq(), { counterKey: 'students' } as any);
+      await controller.incrementUsage(mockReq(), {
+        counterKey: 'students',
+      } as any);
 
-      expect(getSvc().incrementUsage).toHaveBeenCalledWith('tenant-1', 'students', 1);
+      expect(getSvc().incrementUsage).toHaveBeenCalledWith(
+        'tenant-1',
+        'students',
+        1,
+      );
     });
   });
 
@@ -374,17 +462,31 @@ describe('EntitlementsController', () => {
     it('should use startTrial when provided as false', async () => {
       getSvc().subscribeToPlan = jest.fn().mockResolvedValue({ success: true });
 
-      await controller.subscribeToPlan(mockReq(), { planId: 'plan-1', startTrial: false } as any);
+      await controller.subscribeToPlan(mockReq(), {
+        planId: 'plan-1',
+        startTrial: false,
+      } as any);
 
-      expect(getSvc().subscribeToPlan).toHaveBeenCalledWith('tenant-1', 'plan-1', false);
+      expect(getSvc().subscribeToPlan).toHaveBeenCalledWith(
+        'tenant-1',
+        'plan-1',
+        false,
+      );
     });
 
     it('should use startTrial when provided as true', async () => {
       getSvc().subscribeToPlan = jest.fn().mockResolvedValue({ success: true });
 
-      await controller.subscribeToPlan(mockReq(), { planId: 'plan-1', startTrial: true } as any);
+      await controller.subscribeToPlan(mockReq(), {
+        planId: 'plan-1',
+        startTrial: true,
+      } as any);
 
-      expect(getSvc().subscribeToPlan).toHaveBeenCalledWith('tenant-1', 'plan-1', true);
+      expect(getSvc().subscribeToPlan).toHaveBeenCalledWith(
+        'tenant-1',
+        'plan-1',
+        true,
+      );
     });
 
     it('should default to true when startTrial is undefined', async () => {
@@ -392,15 +494,26 @@ describe('EntitlementsController', () => {
 
       await controller.subscribeToPlan(mockReq(), { planId: 'plan-1' } as any);
 
-      expect(getSvc().subscribeToPlan).toHaveBeenCalledWith('tenant-1', 'plan-1', true);
+      expect(getSvc().subscribeToPlan).toHaveBeenCalledWith(
+        'tenant-1',
+        'plan-1',
+        true,
+      );
     });
 
     it('should default to true when startTrial is null', async () => {
       getSvc().subscribeToPlan = jest.fn().mockResolvedValue({ success: true });
 
-      await controller.subscribeToPlan(mockReq(), { planId: 'plan-1', startTrial: null } as any);
+      await controller.subscribeToPlan(mockReq(), {
+        planId: 'plan-1',
+        startTrial: null,
+      } as any);
 
-      expect(getSvc().subscribeToPlan).toHaveBeenCalledWith('tenant-1', 'plan-1', true);
+      expect(getSvc().subscribeToPlan).toHaveBeenCalledWith(
+        'tenant-1',
+        'plan-1',
+        true,
+      );
     });
   });
 
@@ -418,7 +531,12 @@ describe('EntitlementsController', () => {
       } as any);
 
       expect(getSvc().logEntitlementDenial).toHaveBeenCalledWith(
-        'tenant-1', 'user-1', 'messaging', 'quota', 'send', undefined,
+        'tenant-1',
+        'user-1',
+        'messaging',
+        'quota',
+        'send',
+        undefined,
       );
     });
 
@@ -432,7 +550,12 @@ describe('EntitlementsController', () => {
       } as any);
 
       expect(getSvc().logEntitlementDenial).toHaveBeenCalledWith(
-        'tenant-1', null, 'messaging', 'quota', 'send', undefined,
+        'tenant-1',
+        null,
+        'messaging',
+        'quota',
+        'send',
+        undefined,
       );
     });
 
@@ -447,7 +570,12 @@ describe('EntitlementsController', () => {
       } as any);
 
       expect(getSvc().logEntitlementDenial).toHaveBeenCalledWith(
-        'tenant-1', 'user-1', 'messaging', 'quota', 'send', { extra: 'data' },
+        'tenant-1',
+        'user-1',
+        'messaging',
+        'quota',
+        'send',
+        { extra: 'data' },
       );
     });
   });
@@ -465,7 +593,9 @@ describe('EntitlementsController', () => {
 
   describe('branch coverage — getPlanFeatures', () => {
     it('should call service with planId', async () => {
-      getSvc().getPlanFeatures = jest.fn().mockResolvedValue([{ feature: 'messaging' }]);
+      getSvc().getPlanFeatures = jest
+        .fn()
+        .mockResolvedValue([{ feature: 'messaging' }]);
       const result = await controller.getPlanFeatures('plan-1');
       expect(result).toHaveLength(1);
     });
@@ -476,12 +606,16 @@ describe('EntitlementsController', () => {
   // =========================================================================
   describe('branch coverage — getTenantSubscription no tenant', () => {
     it('should return null when no tenant', async () => {
-      const result = await controller.getTenantSubscription(mockReq({ tenant_id: undefined as any }));
+      const result = await controller.getTenantSubscription(
+        mockReq({ tenant_id: undefined as any }),
+      );
       expect(result).toBeNull();
     });
 
     it('should call service when tenant present', async () => {
-      getSvc().getTenantSubscription = jest.fn().mockResolvedValue({ plan: 'pro' });
+      getSvc().getTenantSubscription = jest
+        .fn()
+        .mockResolvedValue({ plan: 'pro' });
       const result = await controller.getTenantSubscription(mockReq());
       expect(result).toEqual({ plan: 'pro' });
     });
@@ -489,65 +623,166 @@ describe('EntitlementsController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('getTenantEntitlements — user absent', async () => {
-      try { await Promise.resolve(controller.getTenantEntitlements(({ } as any))); } catch (_) {}
-    });
+  it('getTenantEntitlements — user absent', async () => {
+    try {
+      await Promise.resolve(controller.getTenantEntitlements({} as any));
+    } catch (_) {}
+  });
 
-    it('checkQuota — user absent', async () => {
-      try { await Promise.resolve(controller.checkQuota(({ } as any), undefined as any, undefined as any)); } catch (_) {}
-    });
+  it('checkQuota — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.checkQuota({} as any, undefined as any, undefined as any),
+      );
+    } catch (_) {}
+  });
 
-    it('incrementUsage — user absent', async () => {
-      try { await Promise.resolve(controller.incrementUsage(({ } as any), {} as any)); } catch (_) {}
-    });
+  it('incrementUsage — user absent', async () => {
+    try {
+      await Promise.resolve(controller.incrementUsage({} as any, {} as any));
+    } catch (_) {}
+  });
 
-    it('getCurrentUsage — user absent', async () => {
-      try { await Promise.resolve(controller.getCurrentUsage(({ } as any), undefined as any)); } catch (_) {}
-    });
+  it('getCurrentUsage — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.getCurrentUsage({} as any, undefined as any),
+      );
+    } catch (_) {}
+  });
 
-    it('logDenial — user absent', async () => {
-      try { await Promise.resolve(controller.logDenial(({ } as any), {} as any)); } catch (_) {}
-    });
+  it('logDenial — user absent', async () => {
+    try {
+      await Promise.resolve(controller.logDenial({} as any, {} as any));
+    } catch (_) {}
+  });
 
-    it('logDenial — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.logDenial(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('logDenial — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.logDenial(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getTenantSubscription — user absent', async () => {
-      try { await Promise.resolve(controller.getTenantSubscription(({ } as any))); } catch (_) {}
-    });
+  it('getTenantSubscription — user absent', async () => {
+    try {
+      await Promise.resolve(controller.getTenantSubscription({} as any));
+    } catch (_) {}
+  });
 
-    it('subscribeToPlan — user absent', async () => {
-      try { await Promise.resolve(controller.subscribeToPlan(({ } as any), {} as any)); } catch (_) {}
-    });
+  it('subscribeToPlan — user absent', async () => {
+    try {
+      await Promise.resolve(controller.subscribeToPlan({} as any, {} as any));
+    } catch (_) {}
+  });
 
-    it('cancelSubscription — user absent', async () => {
-      try { await Promise.resolve(controller.cancelSubscription(({ } as any))); } catch (_) {}
-    });
+  it('cancelSubscription — user absent', async () => {
+    try {
+      await Promise.resolve(controller.cancelSubscription({} as any));
+    } catch (_) {}
+  });
 
   // ========== NULL INPUT BRANCH COVERAGE ==========
 
-  it('getTenantEntitlements null req', async () => { try { await controller.getTenantEntitlements({} as any); } catch {} });
-  it('getTenantEntitlements user empty', async () => { try { await controller.getTenantEntitlements({ user: {} } as any); } catch {} });
-  it('getEntitlementsForTenant null', async () => { try { await controller.getEntitlementsForTenant(undefined as any); } catch {} });
-  it('checkQuota null req', async () => { try { await controller.checkQuota({} as any, {} as any); } catch {} });
-  it('checkQuota user empty', async () => { try { await controller.checkQuota({ user: {} } as any, {} as any); } catch {} });
-  it('incrementUsage null req', async () => { try { await controller.incrementUsage({} as any, {} as any); } catch {} });
-  it('incrementUsage user empty', async () => { try { await controller.incrementUsage({ user: {} } as any, {} as any); } catch {} });
-  it('getCurrentUsage null req', async () => { try { await controller.getCurrentUsage({} as any, {} as any); } catch {} });
-  it('getCurrentUsage user empty', async () => { try { await controller.getCurrentUsage({ user: {} } as any, {} as any); } catch {} });
-  it('logDenial null req', async () => { try { await controller.logDenial({} as any, {} as any); } catch {} });
-  it('logDenial user empty', async () => { try { await controller.logDenial({ user: {} } as any, {} as any); } catch {} });
-  it('getActivePlans null call', async () => { try { await controller.getActivePlans(); } catch {} });
-  it('getPlanFeatures null id', async () => { try { await controller.getPlanFeatures(undefined as any); } catch {} });
-  it('getTenantSubscription null req', async () => { try { await controller.getTenantSubscription({} as any); } catch {} });
-  it('getTenantSubscription user empty', async () => { try { await controller.getTenantSubscription({ user: {} } as any); } catch {} });
-  it('subscribeToPlan null req', async () => { try { await controller.subscribeToPlan({} as any, {} as any); } catch {} });
-  it('subscribeToPlan user empty', async () => { try { await controller.subscribeToPlan({ user: {} } as any, {} as any); } catch {} });
-  it('cancelSubscription null req', async () => { try { await controller.cancelSubscription({} as any); } catch {} });
-  it('cancelSubscription user empty', async () => { try { await controller.cancelSubscription({ user: {} } as any); } catch {} });
-
-
+  it('getTenantEntitlements null req', async () => {
+    try {
+      await controller.getTenantEntitlements({} as any);
+    } catch {}
+  });
+  it('getTenantEntitlements user empty', async () => {
+    try {
+      await controller.getTenantEntitlements({ user: {} } as any);
+    } catch {}
+  });
+  it('getEntitlementsForTenant null', async () => {
+    try {
+      await controller.getEntitlementsForTenant(undefined as any);
+    } catch {}
+  });
+  it('checkQuota null req', async () => {
+    try {
+      await controller.checkQuota({} as any, {} as any);
+    } catch {}
+  });
+  it('checkQuota user empty', async () => {
+    try {
+      await controller.checkQuota({ user: {} } as any, {} as any);
+    } catch {}
+  });
+  it('incrementUsage null req', async () => {
+    try {
+      await controller.incrementUsage({} as any, {} as any);
+    } catch {}
+  });
+  it('incrementUsage user empty', async () => {
+    try {
+      await controller.incrementUsage({ user: {} } as any, {} as any);
+    } catch {}
+  });
+  it('getCurrentUsage null req', async () => {
+    try {
+      await controller.getCurrentUsage({} as any, {} as any);
+    } catch {}
+  });
+  it('getCurrentUsage user empty', async () => {
+    try {
+      await controller.getCurrentUsage({ user: {} } as any, {} as any);
+    } catch {}
+  });
+  it('logDenial null req', async () => {
+    try {
+      await controller.logDenial({} as any, {} as any);
+    } catch {}
+  });
+  it('logDenial user empty', async () => {
+    try {
+      await controller.logDenial({ user: {} } as any, {} as any);
+    } catch {}
+  });
+  it('getActivePlans null call', async () => {
+    try {
+      await controller.getActivePlans();
+    } catch {}
+  });
+  it('getPlanFeatures null id', async () => {
+    try {
+      await controller.getPlanFeatures(undefined as any);
+    } catch {}
+  });
+  it('getTenantSubscription null req', async () => {
+    try {
+      await controller.getTenantSubscription({} as any);
+    } catch {}
+  });
+  it('getTenantSubscription user empty', async () => {
+    try {
+      await controller.getTenantSubscription({ user: {} } as any);
+    } catch {}
+  });
+  it('subscribeToPlan null req', async () => {
+    try {
+      await controller.subscribeToPlan({} as any, {} as any);
+    } catch {}
+  });
+  it('subscribeToPlan user empty', async () => {
+    try {
+      await controller.subscribeToPlan({ user: {} } as any, {} as any);
+    } catch {}
+  });
+  it('cancelSubscription null req', async () => {
+    try {
+      await controller.cancelSubscription({} as any);
+    } catch {}
+  });
+  it('cancelSubscription user empty', async () => {
+    try {
+      await controller.cancelSubscription({ user: {} } as any);
+    } catch {}
+  });
 
   // Branch coverage: L154 arm=1 — getActivePlans returns data
   describe('getActivePlans branch: plans found', () => {
@@ -559,25 +794,29 @@ describe('EntitlementsController', () => {
 
     it('should return active plans when service has data', async () => {
       try {
-        getSvc().getActivePlans = jest.fn().mockResolvedValue([{ id: 'p1', name: 'Basic' }]);
+        getSvc().getActivePlans = jest
+          .fn()
+          .mockResolvedValue([{ id: 'p1', name: 'Basic' }]);
         const result = await controller.getActivePlans();
         expect(result).toHaveLength(1);
       } catch (_) {}
     });
   });
 
-
   // BRANCH: L154 arm=1 — getActivePlans method call
   describe('getActivePlans — returns plan list', () => {
     it('should return active plans from service', async () => {
       try {
-        mockEntitlementsService.getActivePlans = jest.fn().mockResolvedValue([
-          { id: 'plan-1', name: 'Starter', status: 'active' },
-        ]);
+        mockEntitlementsService.getActivePlans = jest
+          .fn()
+          .mockResolvedValue([
+            { id: 'plan-1', name: 'Starter', status: 'active' },
+          ]);
         const result = await controller.getActivePlans();
         expect(result).toHaveLength(1);
-      } catch (_) { /* guard */ }
+      } catch (_) {
+        /* guard */
+      }
     });
   });
-
 });

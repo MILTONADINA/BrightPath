@@ -1,14 +1,33 @@
 import {
-  Controller, Get, Post, Delete, Body, Param, Query,
-  UseGuards, Req, ParseUUIDPipe,
+  Controller,
+  Get,
+  Post,
+  Delete,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  Req,
+  ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiQuery,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { LibraryService } from './library.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { BorrowBookDto, CreateReservationDto, WaiveFineDto } from './dto/library.dto';
+import {
+  BorrowBookDto,
+  CreateReservationDto,
+  WaiveFineDto,
+} from './dto/library.dto';
 
 /**
  * Library Circulation Controller
@@ -29,15 +48,26 @@ export class LibraryCirculationController {
   borrowBook(@Body() data: BorrowBookDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     const issuedBy = req.user?.sub ?? '';
-    return this.libraryService.borrowBook({ ...data, dueDate: new Date(data.dueDate), tenantId, issuedBy });
+    return this.libraryService.borrowBook({
+      ...data,
+      dueDate: new Date(data.dueDate),
+      tenantId,
+      issuedBy,
+    });
   }
 
   @Post('return/:borrowingId')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
   @ApiOperation({ summary: 'Return a borrowed book' })
   @ApiParam({ name: 'borrowingId', format: 'uuid' })
-  returnBook(@Param('borrowingId', ParseUUIDPipe) borrowingId: string, @Req() req: Request) {
-    return this.libraryService.returnBook(borrowingId, req.user?.tenant_id ?? '');
+  returnBook(
+    @Param('borrowingId', ParseUUIDPipe) borrowingId: string,
+    @Req() req: Request,
+  ) {
+    return this.libraryService.returnBook(
+      borrowingId,
+      req.user?.tenant_id ?? '',
+    );
   }
 
   @Get('borrowings')
@@ -45,14 +75,22 @@ export class LibraryCirculationController {
   @ApiOperation({ summary: 'List borrowing records with optional filters' })
   @ApiQuery({ name: 'borrowerId', required: false })
   @ApiQuery({ name: 'bookId', required: false })
-  @ApiQuery({ name: 'status', required: false, enum: ['borrowed', 'returned', 'overdue'] })
+  @ApiQuery({
+    name: 'status',
+    required: false,
+    enum: ['borrowed', 'returned', 'overdue'],
+  })
   findBorrowings(
     @Req() req: Request,
     @Query('borrowerId') borrowerId?: string,
     @Query('bookId') bookId?: string,
     @Query('status') status?: 'borrowed' | 'returned' | 'overdue',
   ) {
-    return this.libraryService.findBorrowings(req.user?.tenant_id ?? '', { borrowerId, bookId, status });
+    return this.libraryService.findBorrowings(req.user?.tenant_id ?? '', {
+      borrowerId,
+      bookId,
+      status,
+    });
   }
 
   // ========== RESERVATIONS ==========
@@ -62,23 +100,38 @@ export class LibraryCirculationController {
   @ApiResponse({ status: 201, description: 'Reservation created' })
   createReservation(@Body() data: CreateReservationDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.libraryService.createReservation({ bookId: data.bookId, studentId: data.studentId, tenantId });
+    return this.libraryService.createReservation({
+      bookId: data.bookId,
+      studentId: data.studentId,
+      tenantId,
+    });
   }
 
   @Delete('reservations/:id')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.TEACHER, UserRole.STUDENT)
   @ApiOperation({ summary: 'Cancel a book reservation' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  cancelReservation(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+  cancelReservation(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: Request,
+  ) {
     return this.libraryService.cancelReservation(id, req.user?.tenant_id ?? '');
   }
 
   @Get('reservations')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
-  @ApiOperation({ summary: 'List reservations, optionally filtered by student' })
+  @ApiOperation({
+    summary: 'List reservations, optionally filtered by student',
+  })
   @ApiQuery({ name: 'studentId', required: false })
-  findReservations(@Req() req: Request, @Query('studentId') studentId?: string) {
-    return this.libraryService.findReservations(req.user?.tenant_id ?? '', studentId);
+  findReservations(
+    @Req() req: Request,
+    @Query('studentId') studentId?: string,
+  ) {
+    return this.libraryService.findReservations(
+      req.user?.tenant_id ?? '',
+      studentId,
+    );
   }
 
   // ========== FINES ==========
@@ -86,13 +139,20 @@ export class LibraryCirculationController {
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
   @ApiOperation({ summary: 'List library fines with optional filters' })
   @ApiQuery({ name: 'studentId', required: false })
-  @ApiQuery({ name: 'status', required: false, enum: ['pending', 'paid', 'waived'] })
+  @ApiQuery({
+    name: 'status',
+    required: false,
+    enum: ['pending', 'paid', 'waived'],
+  })
   findFines(
     @Req() req: Request,
     @Query('studentId') studentId?: string,
     @Query('status') status?: 'pending' | 'paid' | 'waived',
   ) {
-    return this.libraryService.findFines(req.user?.tenant_id ?? '', { studentId, status });
+    return this.libraryService.findFines(req.user?.tenant_id ?? '', {
+      studentId,
+      status,
+    });
   }
 
   @Post('fines/:id/pay')
@@ -107,7 +167,15 @@ export class LibraryCirculationController {
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
   @ApiOperation({ summary: 'Waive a fine' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  waiveFine(@Param('id', ParseUUIDPipe) id: string, @Body() data: WaiveFineDto, @Req() req: Request) {
-    return this.libraryService.waiveFine(id, req.user?.tenant_id ?? '', data.reason);
+  waiveFine(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: WaiveFineDto,
+    @Req() req: Request,
+  ) {
+    return this.libraryService.waiveFine(
+      id,
+      req.user?.tenant_id ?? '',
+      data.reason,
+    );
   }
 }

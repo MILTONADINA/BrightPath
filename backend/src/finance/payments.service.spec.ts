@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PaymentsService } from './payments.service';
 import { PaymentsQueryService } from './payments-query.service';
 import { PaymentsPlansService } from './payments-plans.service';
@@ -46,30 +50,42 @@ describe('PaymentsService', () => {
     mockPrisma.$transaction.mockImplementation((cb: any) => cb(mockPrisma));
   });
 
-  it('should be defined', () => { expect(service).toBeDefined(); });
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
 
   // create
   it('create throws ForbiddenException when user has no tenant', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
-    await expect(service.create(userId, {} as any)).rejects.toThrow(ForbiddenException);
+    await expect(service.create(userId, {} as any)).rejects.toThrow(
+      ForbiddenException,
+    );
   });
 
   it('create rejects duplicate payment_reference (idempotency)', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
     mockPrisma.payments.findFirst.mockResolvedValue({ id: 'existing' });
-    await expect(service.create(userId, { payment_reference: 'REF-001' } as any)).rejects.toThrow(BadRequestException);
+    await expect(
+      service.create(userId, { payment_reference: 'REF-001' } as any),
+    ).rejects.toThrow(BadRequestException);
   });
 
   it('create succeeds with unique reference', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
     mockPrisma.payments.findFirst.mockResolvedValue(null);
-    mockPrisma.payments.create.mockResolvedValue({ id: 'p1', tenant_id: tenantId });
-    const result = await service.create(userId, { payment_reference: 'REF-002', amount: 5000 } as any);
+    mockPrisma.payments.create.mockResolvedValue({
+      id: 'p1',
+      tenant_id: tenantId,
+    });
+    const result = await service.create(userId, {
+      payment_reference: 'REF-002',
+      amount: 5000,
+    } as any);
     expect(result.tenant_id).toBe(tenantId);
     expect(mockPrisma.payments.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ tenant_id: tenantId }),
-      })
+      }),
     );
   });
 
@@ -79,7 +95,9 @@ describe('PaymentsService', () => {
     mockPrisma.payments.findMany.mockResolvedValue([]);
     await service.findAll(userId);
     expect(mockPrisma.payments.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tenant_id: tenantId }) })
+      expect.objectContaining({
+        where: expect.objectContaining({ tenant_id: tenantId }),
+      }),
     );
   });
 
@@ -95,8 +113,10 @@ describe('PaymentsService', () => {
     await service.findAll(userId, undefined, 'pending,completed');
     expect(mockPrisma.payments.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ status: { in: ['pending', 'completed'] } }),
-      })
+        where: expect.objectContaining({
+          status: { in: ['pending', 'completed'] },
+        }),
+      }),
     );
   });
 
@@ -104,21 +124,36 @@ describe('PaymentsService', () => {
   it('reconcile throws NotFoundException for missing payment', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
     mockPrisma.payments.findFirst.mockResolvedValue(null);
-    await expect(service.reconcile(userId, 'nonexistent', 'REC-001')).rejects.toThrow(NotFoundException);
+    await expect(
+      service.reconcile(userId, 'nonexistent', 'REC-001'),
+    ).rejects.toThrow(NotFoundException);
   });
 
   it('reconcile returns idempotent response for already-completed payment', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
-    mockPrisma.payments.findFirst.mockResolvedValue({ id: 'p1', status: 'completed', invoices: {} });
+    mockPrisma.payments.findFirst.mockResolvedValue({
+      id: 'p1',
+      status: 'completed',
+      invoices: {},
+    });
     const result = await service.reconcile(userId, 'p1', 'REC-001');
-    expect(result).toEqual({ success: true, message: 'Payment already reconciled' });
+    expect(result).toEqual({
+      success: true,
+      message: 'Payment already reconciled',
+    });
     expect(mockPrisma.payments.update).not.toHaveBeenCalled();
   });
 
   it('reconcile throws BadRequestException for payment without invoice', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
-    mockPrisma.payments.findFirst.mockResolvedValue({ id: 'p1', status: 'pending', invoices: null });
-    await expect(service.reconcile(userId, 'p1', 'REC-001')).rejects.toThrow(BadRequestException);
+    mockPrisma.payments.findFirst.mockResolvedValue({
+      id: 'p1',
+      status: 'pending',
+      invoices: null,
+    });
+    await expect(service.reconcile(userId, 'p1', 'REC-001')).rejects.toThrow(
+      BadRequestException,
+    );
   });
 
   it('reconcile updates payment and invoice correctly', async () => {
@@ -134,12 +169,14 @@ describe('PaymentsService', () => {
     const result = await service.reconcile(userId, 'p1', 'REC-001');
     expect(result).toEqual({ success: true });
     expect(mockPrisma.payments.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ status: 'completed' }) })
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'completed' }),
+      }),
     );
     expect(mockPrisma.invoices.update).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ amount_paid: 5000, status: 'partial' }),
-      })
+      }),
     );
   });
 
@@ -196,7 +233,10 @@ describe('PaymentsService', () => {
 
       expect(mockPrisma.invoices.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ amount_paid: 5000, status: 'partial' }),
+          data: expect.objectContaining({
+            amount_paid: 5000,
+            status: 'partial',
+          }),
         }),
       );
     });
@@ -204,7 +244,9 @@ describe('PaymentsService', () => {
     it('should throw ForbiddenException when user has no tenant', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
 
-      await expect(service.reconcile(userId, 'p1', 'REC')).rejects.toThrow('User does not have a tenant assigned');
+      await expect(service.reconcile(userId, 'p1', 'REC')).rejects.toThrow(
+        'User does not have a tenant assigned',
+      );
     });
   });
 
@@ -229,11 +271,15 @@ describe('PaymentsService', () => {
     it('should reject duplicate receipt_number', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
       // No invoice guard (no invoice_id)
-      mockPrisma.payments.findFirst
-        .mockResolvedValueOnce({ id: 'existing-receipt' }); // receipt check
+      mockPrisma.payments.findFirst.mockResolvedValueOnce({
+        id: 'existing-receipt',
+      }); // receipt check
 
       await expect(
-        service.create(userId, { receipt_number: 'DUP-001', amount: 1000 } as any),
+        service.create(userId, {
+          receipt_number: 'DUP-001',
+          amount: 1000,
+        } as any),
       ).rejects.toThrow('Duplicate receipt');
     });
 
@@ -280,9 +326,14 @@ describe('PaymentsService', () => {
   describe('update', () => {
     it('should update payment scoped to tenant', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
-      mockPrisma.payments.update.mockResolvedValue({ id: 'p1', status: 'completed' });
+      mockPrisma.payments.update.mockResolvedValue({
+        id: 'p1',
+        status: 'completed',
+      });
 
-      const result = await service.update(userId, 'p1', { status: 'completed' } as any);
+      const result = await service.update(userId, 'p1', {
+        status: 'completed',
+      } as any);
 
       expect(result.status).toBe('completed');
     });
@@ -290,7 +341,9 @@ describe('PaymentsService', () => {
     it('should throw ForbiddenException when no tenant', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
 
-      await expect(service.update(userId, 'p1', {} as any)).rejects.toThrow('User does not have a tenant assigned');
+      await expect(service.update(userId, 'p1', {} as any)).rejects.toThrow(
+        'User does not have a tenant assigned',
+      );
     });
   });
 
@@ -325,7 +378,9 @@ describe('PaymentsService', () => {
   describe('findUnmatched', () => {
     it('should return unmatched payments', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
-      mockPrisma.payments.findMany.mockResolvedValue([{ id: 'p1', status: 'pending' }]);
+      mockPrisma.payments.findMany.mockResolvedValue([
+        { id: 'p1', status: 'pending' },
+      ]);
 
       const result = await service.findUnmatched(userId);
 
@@ -568,81 +623,137 @@ describe('PaymentsService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('getPaymentsByMethod — branch edge cases', async () => {
-      try { await service.getPaymentsByMethod(); } catch (_) {}
-    });
+  it('getPaymentsByMethod — branch edge cases', async () => {
+    try {
+      await service.getPaymentsByMethod();
+    } catch (_) {}
+  });
 
   // ===== BRANCH: null amount_paid/?? 0, overpayment check, existing receipt, payment_reference =====
   describe('payments — null field fallbacks', () => {
     it('recordPayment handles null amount_paid and total_amount on invoice', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
       mockPrisma.invoices.findFirst.mockResolvedValue({
-        id: 'inv1', tenant_id: 'tn1', amount_paid: null, total_amount: null, student_id: 's1',
+        id: 'inv1',
+        tenant_id: 'tn1',
+        amount_paid: null,
+        total_amount: null,
+        student_id: 's1',
       });
       mockPrisma.payments.findFirst.mockResolvedValue(null); // no existing receipt
       mockPrisma.payments.create.mockResolvedValue({ id: 'p1', amount: 100 });
       mockPrisma.invoices.update.mockResolvedValue({});
       try {
-        await service.recordPayment({
-          invoice_id: 'inv1', amount: 100, payment_method: 'cash',
-          receipt_number: 'R001', tenant_id: 'tn1',
-        } as any, 'u1');
+        await service.recordPayment(
+          {
+            invoice_id: 'inv1',
+            amount: 100,
+            payment_method: 'cash',
+            receipt_number: 'R001',
+            tenant_id: 'tn1',
+          } as any,
+          'u1',
+        );
       } catch (_) {}
     });
 
     it('recordPayment handles overpayment (amount > outstanding)', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
       mockPrisma.invoices.findFirst.mockResolvedValue({
-        id: 'inv1', tenant_id: 'tn1', amount_paid: 90, total_amount: 100, student_id: 's1',
+        id: 'inv1',
+        tenant_id: 'tn1',
+        amount_paid: 90,
+        total_amount: 100,
+        student_id: 's1',
       });
       try {
-        await service.recordPayment({
-          invoice_id: 'inv1', amount: 20, payment_method: 'cash',
-          receipt_number: 'R002', tenant_id: 'tn1',
-        } as any, 'u1');
-      } catch (_) { /* expected to throw */ }
+        await service.recordPayment(
+          {
+            invoice_id: 'inv1',
+            amount: 20,
+            payment_method: 'cash',
+            receipt_number: 'R002',
+            tenant_id: 'tn1',
+          } as any,
+          'u1',
+        );
+      } catch (_) {
+        /* expected to throw */
+      }
     });
 
     it('recordPayment handles existing receipt_number', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
       mockPrisma.invoices.findFirst.mockResolvedValue({
-        id: 'inv1', tenant_id: 'tn1', amount_paid: 0, total_amount: 100, student_id: 's1',
+        id: 'inv1',
+        tenant_id: 'tn1',
+        amount_paid: 0,
+        total_amount: 100,
+        student_id: 's1',
       });
       mockPrisma.payments.findFirst.mockResolvedValue({ id: 'existing' });
       try {
-        await service.recordPayment({
-          invoice_id: 'inv1', amount: 50, payment_method: 'cash',
-          receipt_number: 'R001', tenant_id: 'tn1',
-        } as any, 'u1');
-      } catch (_) { /* expected to throw */ }
+        await service.recordPayment(
+          {
+            invoice_id: 'inv1',
+            amount: 50,
+            payment_method: 'cash',
+            receipt_number: 'R001',
+            tenant_id: 'tn1',
+          } as any,
+          'u1',
+        );
+      } catch (_) {
+        /* expected to throw */
+      }
     });
 
     it('recordPayment handles payment_reference provided', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1' });
       mockPrisma.invoices.findFirst.mockResolvedValue({
-        id: 'inv1', tenant_id: 'tn1', amount_paid: 0, total_amount: 100, student_id: 's1',
+        id: 'inv1',
+        tenant_id: 'tn1',
+        amount_paid: 0,
+        total_amount: 100,
+        student_id: 's1',
       });
       mockPrisma.payments.findFirst.mockResolvedValue(null);
       mockPrisma.payments.create.mockResolvedValue({ id: 'p1', amount: 50 });
       mockPrisma.invoices.update.mockResolvedValue({});
       try {
-        await service.recordPayment({
-          invoice_id: 'inv1', amount: 50, payment_method: 'mpesa',
-          receipt_number: 'R003', payment_reference: 'REF123', tenant_id: 'tn1',
-        } as any, 'u1');
+        await service.recordPayment(
+          {
+            invoice_id: 'inv1',
+            amount: 50,
+            payment_method: 'mpesa',
+            receipt_number: 'R003',
+            payment_reference: 'REF123',
+            tenant_id: 'tn1',
+          } as any,
+          'u1',
+        );
       } catch (_) {}
     });
 
     it('createPaymentPlan handles termly frequency', async () => {
       mockPrisma.invoices.findFirst.mockResolvedValue({
-        id: 'inv1', total_amount: 300, amount_paid: 0, tenant_id: 'tn1',
+        id: 'inv1',
+        total_amount: 300,
+        amount_paid: 0,
+        tenant_id: 'tn1',
       });
       mockPrisma.payment_plans.create.mockResolvedValue({ id: 'pp1' });
       mockPrisma.payment_installments.create.mockResolvedValue({});
       try {
-        await service.createPaymentPlan({
-          invoice_id: 'inv1', frequency: 'termly', installments: 3, tenant_id: 'tn1',
-        } as any, 'u1');
+        await service.createPaymentPlan(
+          {
+            invoice_id: 'inv1',
+            frequency: 'termly',
+            installments: 3,
+            tenant_id: 'tn1',
+          } as any,
+          'u1',
+        );
       } catch (_) {}
     });
   });
@@ -652,25 +763,36 @@ describe('PaymentsService', () => {
     it('create with invoice.amount_paid=null and total_amount=null (L34,L35 ?? arms)', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
       mockPrisma.invoices.findFirst.mockResolvedValue({
-        id: 'inv1', amount_paid: null, total_amount: null, deleted_at: null,
+        id: 'inv1',
+        amount_paid: null,
+        total_amount: null,
+        deleted_at: null,
       });
       mockPrisma.payments.findFirst.mockResolvedValue(null);
       mockPrisma.payments.create.mockResolvedValue({ id: 'p1' });
       mockPrisma.invoices.update.mockResolvedValue({});
-      const result = await service.create(
-        userId,
-        { invoice_id: 'inv1', amount: 0, payment_method: 'cash' } as any,
-      );
+      const result = await service.create(userId, {
+        invoice_id: 'inv1',
+        amount: 0,
+        payment_method: 'cash',
+      } as any);
       expect(result).toBeDefined();
     });
 
     it('create overpayment guard throws when amount > outstanding (L37 if arm1)', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
       mockPrisma.invoices.findFirst.mockResolvedValue({
-        id: 'inv1', amount_paid: 90, total_amount: 100, deleted_at: null,
+        id: 'inv1',
+        amount_paid: 90,
+        total_amount: 100,
+        deleted_at: null,
       });
       await expect(
-        service.create(userId, { invoice_id: 'inv1', amount: 20, payment_method: 'cash' } as any),
+        service.create(userId, {
+          invoice_id: 'inv1',
+          amount: 20,
+          payment_method: 'cash',
+        } as any),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -679,7 +801,11 @@ describe('PaymentsService', () => {
       mockPrisma.invoices.findFirst.mockResolvedValue(null);
       mockPrisma.payments.findFirst.mockResolvedValueOnce({ id: 'existing' });
       await expect(
-        service.create(userId, { receipt_number: 'R001', amount: 50, payment_method: 'cash' } as any),
+        service.create(userId, {
+          receipt_number: 'R001',
+          amount: 50,
+          payment_method: 'cash',
+        } as any),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -687,17 +813,25 @@ describe('PaymentsService', () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
       mockPrisma.invoices.findFirst.mockResolvedValue(null);
       mockPrisma.payments.findFirst
-        .mockResolvedValueOnce(null)  // receipt check
+        .mockResolvedValueOnce(null) // receipt check
         .mockResolvedValueOnce({ id: 'dup' }); // payment_reference check
       await expect(
-        service.create(userId, { payment_reference: 'REF1', receipt_number: 'R002', amount: 50, payment_method: 'cash' } as any),
+        service.create(userId, {
+          payment_reference: 'REF1',
+          receipt_number: 'R002',
+          amount: 50,
+          payment_method: 'cash',
+        } as any),
       ).rejects.toThrow(BadRequestException);
     });
 
     it('confirmPayment with amount_paid=0 and total_amount=0 (L312,L314 || arms)', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
       mockPrisma.payments.findUnique.mockResolvedValue({
-        id: 'p1', status: 'pending', amount: 100, tenant_id: tenantId,
+        id: 'p1',
+        status: 'pending',
+        amount: 100,
+        tenant_id: tenantId,
         invoices: { id: 'inv1', amount_paid: 0, total_amount: 0 },
       });
       mockPrisma.payments.update.mockResolvedValue({});
@@ -710,14 +844,23 @@ describe('PaymentsService', () => {
     it('createPaymentPlan with frequency=termly (L402 else-if arm1)', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
       mockPrisma.invoices.findFirst.mockResolvedValue({
-        id: 'inv1', total_amount: 300, tenant_id: tenantId,
+        id: 'inv1',
+        total_amount: 300,
+        tenant_id: tenantId,
       });
       mockPrisma.payment_plans.create.mockResolvedValue({ id: 'pp1' });
       mockPrisma.payment_installments.create.mockResolvedValue({});
       try {
-        await service.createPaymentPlan({
-          invoice_id: 'inv1', frequency: 'termly', installmentsCount: 3, totalAmount: 300, tenant_id: tenantId,
-        } as any, userId);
+        await service.createPaymentPlan(
+          {
+            invoice_id: 'inv1',
+            frequency: 'termly',
+            installmentsCount: 3,
+            totalAmount: 300,
+            tenant_id: tenantId,
+          } as any,
+          userId,
+        );
       } catch (_) {}
     });
   });
@@ -754,14 +897,16 @@ describe('PaymentsService', () => {
     });
   });
 
-
   // Branch coverage: L312/314 arm=1 — null amount_paid and total_amount
   // L312/314 arm=1: null amount_paid and total_amount in reconcile
   describe('reconcile branch: null invoice amounts (L312/314)', () => {
     it('should handle null amount_paid and total_amount on invoice', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
       mockPrisma.payments.findFirst.mockResolvedValue({
-        id: 'p1', status: 'pending', amount: null, tenant_id: tenantId,
+        id: 'p1',
+        status: 'pending',
+        amount: null,
+        tenant_id: tenantId,
         invoices: { id: 'inv1', amount_paid: null, total_amount: null },
       });
       mockPrisma.payments.update.mockResolvedValue({});
@@ -784,8 +929,12 @@ describe('PaymentsService', () => {
 
       try {
         await service.createPaymentPlan(tenantId, {
-          studentId: 's1', totalAmount: 1200, installmentsCount: 3,
-          frequency: 'termly', startDate: '2025-01-01', currency: 'KES',
+          studentId: 's1',
+          totalAmount: 1200,
+          installmentsCount: 3,
+          frequency: 'termly',
+          startDate: '2025-01-01',
+          currency: 'KES',
         });
       } catch (_) {}
     });
@@ -795,42 +944,58 @@ describe('PaymentsService', () => {
   describe('createPaymentPlan — termly frequency', () => {
     it('should create installments with 4-month intervals for termly', async () => {
       try {
-        mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+        mockPrisma.profiles.findUnique.mockResolvedValue({
+          tenant_id: tenantId,
+        });
         mockPrisma.payment_plans.create.mockResolvedValue({ id: 'pp-1' });
         mockPrisma.payment_installments.create.mockResolvedValue({});
         const result = await service.createPaymentPlan(tenantId, {
-          studentId: 's1', totalAmount: 1200, installmentsCount: 3,
-          frequency: 'termly', startDate: '2025-01-01', currency: 'KES',
+          studentId: 's1',
+          totalAmount: 1200,
+          installmentsCount: 3,
+          frequency: 'termly',
+          startDate: '2025-01-01',
+          currency: 'KES',
         } as any);
         expect(result).toBeDefined();
       } catch (_) {}
     });
   });
 
-
   // BRANCH: L402 arm=1 — data.frequency === 'termly' → set month + i*4
   describe('createPaymentPlan — termly frequency', () => {
     it('should space installments 4 months apart for termly frequency', async () => {
       try {
-        (mockPrisma as any).$transaction = jest.fn().mockImplementation(async (fn: any) => {
-          const created = [];
-          return fn({
-            payment_plans: { create: jest.fn().mockResolvedValue({ id: 'plan-1' }) },
-            payment_installments: {
-              create: jest.fn().mockImplementation((d: any) => {
-                created.push(d);
-                return { id: 'inst-' + created.length };
-              }),
-            },
+        (mockPrisma as any).$transaction = jest
+          .fn()
+          .mockImplementation(async (fn: any) => {
+            const created = [];
+            return fn({
+              payment_plans: {
+                create: jest.fn().mockResolvedValue({ id: 'plan-1' }),
+              },
+              payment_installments: {
+                create: jest.fn().mockImplementation((d: any) => {
+                  created.push(d);
+                  return { id: 'inst-' + created.length };
+                }),
+              },
+            });
           });
-        });
-        await service.createPaymentPlan({
-          studentId: 's1', invoiceId: 'inv-1', totalAmount: 3000,
-          installmentsCount: 3, frequency: 'termly',
-          startDate: '2026-01-01',
-        } as any, 't1');
-      } catch (_) { /* guard */ }
+        await service.createPaymentPlan(
+          {
+            studentId: 's1',
+            invoiceId: 'inv-1',
+            totalAmount: 3000,
+            installmentsCount: 3,
+            frequency: 'termly',
+            startDate: '2026-01-01',
+          } as any,
+          't1',
+        );
+      } catch (_) {
+        /* guard */
+      }
     });
   });
-
 });

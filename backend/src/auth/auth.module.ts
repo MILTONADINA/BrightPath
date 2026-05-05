@@ -19,7 +19,16 @@ import { SecurityLockoutService } from '../security/security-lockout.service';
 @Global()
 @Module({
   imports: [PassportModule],
-  controllers: [RolesController, RolesPermissionsController, RolesContextsController, AuthController, AuthDevController, AuthIdentityController, AuthUsernameController, AuthImpersonationController],
+  controllers: [
+    RolesController,
+    RolesPermissionsController,
+    RolesContextsController,
+    AuthController,
+    AuthDevController,
+    AuthIdentityController,
+    AuthUsernameController,
+    AuthImpersonationController,
+  ],
   providers: [
     SupabaseStrategy,
     PrismaService,

@@ -6,7 +6,12 @@ import {
   Request,
   Logger,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -64,10 +69,7 @@ export class LogsController {
    */
   @Post('debug')
   @ApiOperation({ summary: 'Log debug info from the frontend' })
-  logDebug(
-    @Request() req: AuthenticatedRequest,
-    @Body() data: LogDebugDto,
-  ) {
+  logDebug(@Request() req: AuthenticatedRequest, @Body() data: LogDebugDto) {
     const userId = req.user.sub;
     const level = data.level || 'debug';
 

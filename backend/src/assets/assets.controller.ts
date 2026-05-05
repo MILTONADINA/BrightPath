@@ -49,8 +49,14 @@ export class AssetsController {
   @Post('categories')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Create an asset category' })
-  createCategory(@Body() data: CreateAssetCategoryDto, @Request() req: { user: { sub: string } }) {
-    return this.assetsService.createCategory(data as unknown as Prisma.asset_categoriesCreateInput, req.user.sub);
+  createCategory(
+    @Body() data: CreateAssetCategoryDto,
+    @Request() req: { user: { sub: string } },
+  ) {
+    return this.assetsService.createCategory(
+      data as unknown as Prisma.asset_categoriesCreateInput,
+      req.user.sub,
+    );
   }
 
   @Patch('categories/:id')
@@ -62,14 +68,21 @@ export class AssetsController {
     @Body() data: UpdateAssetCategoryDto,
     @Request() req: { user: { sub: string } },
   ) {
-    return this.assetsService.updateCategory(id, data as unknown as Prisma.asset_categoriesUpdateInput, req.user.sub);
+    return this.assetsService.updateCategory(
+      id,
+      data as unknown as Prisma.asset_categoriesUpdateInput,
+      req.user.sub,
+    );
   }
 
   @Delete('categories/:id')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Delete an asset category' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  deleteCategory(@Param('id', ParseUUIDPipe) id: string, @Request() req: { user: { sub: string } }) {
+  deleteCategory(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: { user: { sub: string } },
+  ) {
     return this.assetsService.deleteCategory(id, req.user.sub);
   }
 
@@ -77,8 +90,18 @@ export class AssetsController {
   @Get()
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'List assets with filters and pagination' })
-  findAll(@Request() req: { user: { sub: string } }, @Query() query: AssetsQueryDto) {
-    const { category_id, status, assigned_to, search, page = '1', limit = '20' } = query;
+  findAll(
+    @Request() req: { user: { sub: string } },
+    @Query() query: AssetsQueryDto,
+  ) {
+    const {
+      category_id,
+      status,
+      assigned_to,
+      search,
+      page = '1',
+      limit = '20',
+    } = query;
     return this.assetsService.findAll({
       userId: req.user.sub,
       categoryId: category_id,
@@ -94,15 +117,24 @@ export class AssetsController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get asset by ID' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  findOne(@Param('id', ParseUUIDPipe) id: string, @Request() req: { user: { sub: string } }) {
+  findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: { user: { sub: string } },
+  ) {
     return this.assetsService.findOne(id, req.user.sub);
   }
 
   @Post()
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Create an asset' })
-  create(@Body() data: CreateAssetDto, @Request() req: { user: { sub: string } }) {
-    return this.assetsService.create(data as unknown as Prisma.assetsCreateInput, req.user.sub);
+  create(
+    @Body() data: CreateAssetDto,
+    @Request() req: { user: { sub: string } },
+  ) {
+    return this.assetsService.create(
+      data as unknown as Prisma.assetsCreateInput,
+      req.user.sub,
+    );
   }
 
   @Patch(':id')
@@ -114,14 +146,21 @@ export class AssetsController {
     @Body() data: UpdateAssetDto,
     @Request() req: { user: { sub: string } },
   ) {
-    return this.assetsService.update(id, data as unknown as Prisma.assetsUpdateInput, req.user.sub);
+    return this.assetsService.update(
+      id,
+      data as unknown as Prisma.assetsUpdateInput,
+      req.user.sub,
+    );
   }
 
   @Delete(':id')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Delete an asset' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  remove(@Param('id', ParseUUIDPipe) id: string, @Request() req: { user: { sub: string } }) {
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: { user: { sub: string } },
+  ) {
     return this.assetsService.remove(id, req.user.sub);
   }
 }

@@ -34,7 +34,10 @@ export class AuthUsernameController {
       `;
       return { exists: (result?.length || 0) > 0 };
     } catch (error) {
-      this.logger.error('checkUsernameExists failed', (error as Error)?.message || error);
+      this.logger.error(
+        'checkUsernameExists failed',
+        (error as Error)?.message || error,
+      );
       return { exists: false };
     }
   }
@@ -46,7 +49,11 @@ export class AuthUsernameController {
     const username = data.username;
     const isValidFormat = /^[a-zA-Z0-9_]{3,20}$/.test(username);
     if (!isValidFormat) {
-      return { valid: false, available: false, error: 'Username must be 3-20 characters, alphanumeric or underscore' };
+      return {
+        valid: false,
+        available: false,
+        error: 'Username must be 3-20 characters, alphanumeric or underscore',
+      };
     }
     try {
       const result = await this.prisma.$queryRaw<Array<{ id: string }>>`
@@ -58,8 +65,15 @@ export class AuthUsernameController {
         error: (result?.length || 0) > 0 ? 'Username already taken' : null,
       };
     } catch (error) {
-      this.logger.error('validateUsername failed', (error as Error)?.message || error);
-      return { valid: false, available: false, error: 'Validation check failed' };
+      this.logger.error(
+        'validateUsername failed',
+        (error as Error)?.message || error,
+      );
+      return {
+        valid: false,
+        available: false,
+        error: 'Validation check failed',
+      };
     }
   }
 
@@ -76,8 +90,14 @@ export class AuthUsernameController {
         LIMIT 1
       `;
     } catch (error) {
-      this.logger.error('lookupEmailByUsername failed', (error as Error)?.message || error);
+      this.logger.error(
+        'lookupEmailByUsername failed',
+        (error as Error)?.message || error,
+      );
     }
-    return { message: 'If this username exists, the associated email has been sent a notification' };
+    return {
+      message:
+        'If this username exists, the associated email has been sent a notification',
+    };
   }
 }

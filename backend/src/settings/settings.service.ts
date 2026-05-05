@@ -14,7 +14,11 @@ export class SettingsService {
   findAISettings(tenantId: string, featureKey?: string) {
     return this.aiService.findAISettings(tenantId, featureKey);
   }
-  upsertAISettings(tenantId: string, featureKey: string, data: Parameters<SettingsAiService['upsertAISettings']>[2]) {
+  upsertAISettings(
+    tenantId: string,
+    featureKey: string,
+    data: Parameters<SettingsAiService['upsertAISettings']>[2],
+  ) {
     return this.aiService.upsertAISettings(tenantId, featureKey, data);
   }
 
@@ -22,7 +26,10 @@ export class SettingsService {
   findAdmissionNumberSettings(tenantId: string) {
     return this.aiService.findAdmissionNumberSettings(tenantId);
   }
-  upsertAdmissionNumberSettings(tenantId: string, data: Parameters<SettingsAiService['upsertAdmissionNumberSettings']>[1]) {
+  upsertAdmissionNumberSettings(
+    tenantId: string,
+    data: Parameters<SettingsAiService['upsertAdmissionNumberSettings']>[1],
+  ) {
     return this.aiService.upsertAdmissionNumberSettings(tenantId, data);
   }
   getNextAdmissionNumber(tenantId: string) {
@@ -30,7 +37,9 @@ export class SettingsService {
   }
 
   // Tenants / audit / academic
-  findAllTenants() { return this.aiService.findAllTenants(); }
+  findAllTenants() {
+    return this.aiService.findAllTenants();
+  }
   findSecurityAuditLogs(tenantId: string, limit?: number) {
     return this.aiService.findSecurityAuditLogs(tenantId, limit);
   }
@@ -42,23 +51,40 @@ export class SettingsService {
   }
 
   // SMS settings
-  findSmsSettings(tenantId: string) { return this.commsService.findSmsSettings(tenantId); }
-  upsertSmsSettings(tenantId: string, data: Parameters<SettingsCommsService['upsertSmsSettings']>[1]) {
+  findSmsSettings(tenantId: string) {
+    return this.commsService.findSmsSettings(tenantId);
+  }
+  upsertSmsSettings(
+    tenantId: string,
+    data: Parameters<SettingsCommsService['upsertSmsSettings']>[1],
+  ) {
     return this.commsService.upsertSmsSettings(tenantId, data);
   }
 
   // M-Pesa settings
-  findMpesaSettings(tenantId: string) { return this.commsService.findMpesaSettings(tenantId); }
-  upsertMpesaSettings(tenantId: string, data: Parameters<SettingsCommsService['upsertMpesaSettings']>[1]) {
+  findMpesaSettings(tenantId: string) {
+    return this.commsService.findMpesaSettings(tenantId);
+  }
+  upsertMpesaSettings(
+    tenantId: string,
+    data: Parameters<SettingsCommsService['upsertMpesaSettings']>[1],
+  ) {
     return this.commsService.upsertMpesaSettings(tenantId, data);
   }
 
   // WhatsApp settings
-  findWhatsappSettings(tenantId: string) { return this.commsService.findWhatsappSettings(tenantId); }
-  upsertWhatsappSettings(tenantId: string, data: Parameters<SettingsCommsService['upsertWhatsappSettings']>[1]) {
+  findWhatsappSettings(tenantId: string) {
+    return this.commsService.findWhatsappSettings(tenantId);
+  }
+  upsertWhatsappSettings(
+    tenantId: string,
+    data: Parameters<SettingsCommsService['upsertWhatsappSettings']>[1],
+  ) {
     return this.commsService.upsertWhatsappSettings(tenantId, data);
   }
 
   // Country presets
-  findAllCountries() { return this.commsService.findAllCountries(); }
+  findAllCountries() {
+    return this.commsService.findAllCountries();
+  }
 }

@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -54,7 +58,13 @@ export class OwnerSchoolsService {
   async createSchool(
     organizationId: string,
     tenantId: string,
-    data: { name: string; address?: string; phone?: string; email?: string; type?: string },
+    data: {
+      name: string;
+      address?: string;
+      phone?: string;
+      email?: string;
+      type?: string;
+    },
   ) {
     return this.prisma.schools.create({
       data: {
@@ -72,7 +82,14 @@ export class OwnerSchoolsService {
 
   async updateSchool(
     schoolId: string,
-    data: { name?: string; address?: string; phone?: string; email?: string; type?: string; is_active?: boolean },
+    data: {
+      name?: string;
+      address?: string;
+      phone?: string;
+      email?: string;
+      type?: string;
+      is_active?: boolean;
+    },
     tenantId: string,
   ) {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
@@ -89,7 +106,9 @@ export class OwnerSchoolsService {
       where: { id: schoolId, tenant_id: tenantId },
     });
     if (!school) throw new NotFoundException('School not found');
-    return this.prisma.schools.deleteMany({ where: { id: schoolId, tenant_id: tenantId } });
+    return this.prisma.schools.deleteMany({
+      where: { id: schoolId, tenant_id: tenantId },
+    });
   }
 
   async getAvailablePrincipals(organizationId: string) {
@@ -124,10 +143,18 @@ export class OwnerSchoolsService {
   async getNetworkStats(tenantId: string) {
     const [schools, students, staff] = await Promise.all([
       this.prisma.schools.count({ where: { tenant_id: tenantId } }),
-      this.prisma.students.count({ where: { tenant_id: tenantId, current_status: 'active' } }),
-      this.prisma.staff.count({ where: { tenant_id: tenantId, employment_status: 'permanent' } }),
+      this.prisma.students.count({
+        where: { tenant_id: tenantId, current_status: 'active' },
+      }),
+      this.prisma.staff.count({
+        where: { tenant_id: tenantId, employment_status: 'permanent' },
+      }),
     ]);
-    return { totalSchools: schools, totalStudents: students, totalStaff: staff };
+    return {
+      totalSchools: schools,
+      totalStudents: students,
+      totalStaff: staff,
+    };
   }
 
   async getNetworkSubscription(tenantId: string) {
@@ -156,7 +183,13 @@ export class OwnerSchoolsService {
   }
 
   async createInstitution(
-    data: { name: string; slug?: string; admin_email: string; admin_name: string; plan_id?: string },
+    data: {
+      name: string;
+      slug?: string;
+      admin_email: string;
+      admin_name: string;
+      plan_id?: string;
+    },
     _parentTenantId: string,
   ) {
     return this.prisma.tenants.create({
@@ -174,7 +207,8 @@ export class OwnerSchoolsService {
     const orgUser = await this.prisma.org_users.findFirst({
       where: { user_id: userId },
     });
-    if (!orgUser) throw new NotFoundException('No organization found for this user');
+    if (!orgUser)
+      throw new NotFoundException('No organization found for this user');
 
     const organization = await this.prisma.organizations.findUnique({
       where: { id: orgUser.organization_id },
@@ -194,5 +228,4 @@ export class OwnerSchoolsService {
       school_id: school?.id ?? null,
     };
   }
-
 }

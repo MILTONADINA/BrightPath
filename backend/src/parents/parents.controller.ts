@@ -52,9 +52,7 @@ export class ParentsController {
 
     // Non-admin: parentId must match the authenticated user's own ID
     if (parentId !== userId) {
-      throw new ForbiddenException(
-        'Parents can only access their own data',
-      );
+      throw new ForbiddenException('Parents can only access their own data');
     }
   }
 

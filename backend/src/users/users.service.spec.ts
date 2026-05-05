@@ -57,7 +57,11 @@ describe('UsersService', () => {
   // =========================================================================
   describe('findByEmail', () => {
     it('should return a profile by email', async () => {
-      const profile = { id: 'u1', email: 'test@example.com', tenant_id: 'tenant-1' };
+      const profile = {
+        id: 'u1',
+        email: 'test@example.com',
+        tenant_id: 'tenant-1',
+      };
       mockPrismaService.profiles.findFirst.mockResolvedValue(profile);
 
       const result = await service.findByEmail('tenant-1', 'test@example.com');
@@ -71,7 +75,10 @@ describe('UsersService', () => {
     it('should return null when no profile found', async () => {
       mockPrismaService.profiles.findFirst.mockResolvedValue(null);
 
-      const result = await service.findByEmail('tenant-1', 'nobody@example.com');
+      const result = await service.findByEmail(
+        'tenant-1',
+        'nobody@example.com',
+      );
 
       expect(result).toBeNull();
     });
@@ -100,7 +107,10 @@ describe('UsersService', () => {
   // =========================================================================
   describe('findAll', () => {
     it('should return all profiles for a tenant', async () => {
-      mockPrismaService.profiles.findMany.mockResolvedValue([{ id: 'u1' }, { id: 'u2' }]);
+      mockPrismaService.profiles.findMany.mockResolvedValue([
+        { id: 'u1' },
+        { id: 'u2' },
+      ]);
 
       const result = await service.findAll('tenant-1');
 
@@ -128,7 +138,9 @@ describe('UsersService', () => {
     it('should throw NotFoundException when not found', async () => {
       mockPrismaService.profiles.findFirst.mockResolvedValue(null);
 
-      await expect(service.findOne('tenant-1', 'bad')).rejects.toThrow('Profile not found');
+      await expect(service.findOne('tenant-1', 'bad')).rejects.toThrow(
+        'Profile not found',
+      );
     });
   });
 
@@ -138,9 +150,14 @@ describe('UsersService', () => {
   describe('update', () => {
     it('should update a profile after verifying ownership', async () => {
       mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'u1' });
-      mockPrismaService.profiles.update.mockResolvedValue({ id: 'u1', full_name: 'Updated' });
+      mockPrismaService.profiles.update.mockResolvedValue({
+        id: 'u1',
+        full_name: 'Updated',
+      });
 
-      const result = await service.update('tenant-1', 'u1', { full_name: 'Updated' });
+      const result = await service.update('tenant-1', 'u1', {
+        full_name: 'Updated',
+      });
 
       expect(result.full_name).toBe('Updated');
     });
@@ -148,7 +165,9 @@ describe('UsersService', () => {
     it('should throw NotFoundException for non-existent profile', async () => {
       mockPrismaService.profiles.findFirst.mockResolvedValue(null);
 
-      await expect(service.update('tenant-1', 'bad', {})).rejects.toThrow('Profile not found');
+      await expect(service.update('tenant-1', 'bad', {})).rejects.toThrow(
+        'Profile not found',
+      );
     });
   });
 
@@ -158,7 +177,9 @@ describe('UsersService', () => {
   describe('remove', () => {
     it('should delete a profile after verifying ownership', async () => {
       mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'u1' });
-      (mockPrismaService.profiles as any).delete = jest.fn().mockResolvedValue({ id: 'u1' });
+      (mockPrismaService.profiles as any).delete = jest
+        .fn()
+        .mockResolvedValue({ id: 'u1' });
 
       const result = await service.remove('tenant-1', 'u1');
 
@@ -168,7 +189,9 @@ describe('UsersService', () => {
     it('should throw NotFoundException for non-existent profile', async () => {
       mockPrismaService.profiles.findFirst.mockResolvedValue(null);
 
-      await expect(service.remove('tenant-1', 'bad')).rejects.toThrow('Profile not found');
+      await expect(service.remove('tenant-1', 'bad')).rejects.toThrow(
+        'Profile not found',
+      );
     });
   });
 
@@ -190,7 +213,10 @@ describe('UsersService', () => {
       expect(mockPrismaService.profiles.update).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: 'u1' },
-          data: expect.objectContaining({ full_name: 'New Name', phone: '+254700000' }),
+          data: expect.objectContaining({
+            full_name: 'New Name',
+            phone: '+254700000',
+          }),
         }),
       );
     });
@@ -198,7 +224,9 @@ describe('UsersService', () => {
     it('should throw NotFoundException when profile not found', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(null);
 
-      await expect(service.updateProfile('bad', {} as any)).rejects.toThrow('Profile not found');
+      await expect(service.updateProfile('bad', {} as any)).rejects.toThrow(
+        'Profile not found',
+      );
     });
   });
 
@@ -207,7 +235,11 @@ describe('UsersService', () => {
   // =========================================================================
   describe('getProfile', () => {
     it('should return existing profile', async () => {
-      const profile = { id: 'u1', full_name: 'Test', email: 'test@example.com' };
+      const profile = {
+        id: 'u1',
+        full_name: 'Test',
+        email: 'test@example.com',
+      };
       mockPrismaService.profiles.findUnique.mockResolvedValue(profile);
 
       const result = await service.getProfile('u1');
@@ -218,7 +250,11 @@ describe('UsersService', () => {
     it('should lazily create profile from auth user when not found', async () => {
       mockPrismaService.profiles.findUnique
         .mockResolvedValueOnce(null) // first call: not found
-        .mockResolvedValueOnce({ id: 'u1', full_name: 'Auth User', email: 'auth@example.com' }); // refetch
+        .mockResolvedValueOnce({
+          id: 'u1',
+          full_name: 'Auth User',
+          email: 'auth@example.com',
+        }); // refetch
 
       (mockPrismaService as any).auth_users = {
         findUnique: jest.fn().mockResolvedValue({
@@ -241,7 +277,9 @@ describe('UsersService', () => {
         findUnique: jest.fn().mockResolvedValue(null),
       };
 
-      await expect(service.getProfile('bad')).rejects.toThrow('Profile not found');
+      await expect(service.getProfile('bad')).rejects.toThrow(
+        'Profile not found',
+      );
     });
   });
 
@@ -251,7 +289,10 @@ describe('UsersService', () => {
   describe('updateProfileConsents', () => {
     it('should update consents for a profile', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({ id: 'u1' });
-      mockPrismaService.profiles.update.mockResolvedValue({ id: 'u1', consents: { terms: true } });
+      mockPrismaService.profiles.update.mockResolvedValue({
+        id: 'u1',
+        consents: { terms: true },
+      });
 
       const result = await service.updateProfileConsents('u1', { terms: true });
 
@@ -261,7 +302,9 @@ describe('UsersService', () => {
     it('should throw NotFoundException when profile not found', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(null);
 
-      await expect(service.updateProfileConsents('bad', {})).rejects.toThrow('Profile not found');
+      await expect(service.updateProfileConsents('bad', {})).rejects.toThrow(
+        'Profile not found',
+      );
     });
   });
 
@@ -270,7 +313,10 @@ describe('UsersService', () => {
   // =========================================================================
   describe('markOnboardingComplete', () => {
     it('should set onboarding_complete to true', async () => {
-      mockPrismaService.profiles.update.mockResolvedValue({ id: 'u1', onboarding_complete: true });
+      mockPrismaService.profiles.update.mockResolvedValue({
+        id: 'u1',
+        onboarding_complete: true,
+      });
 
       const result = await service.markOnboardingComplete('u1');
 
@@ -300,7 +346,10 @@ describe('UsersService', () => {
       const result = await service.getProfilesWithRoles('tenant-1');
 
       expect(result).toHaveLength(2);
-      expect(result[0].roles).toEqual([{ role: 'teacher' }, { role: 'school_admin' }]);
+      expect(result[0].roles).toEqual([
+        { role: 'teacher' },
+        { role: 'school_admin' },
+      ]);
       expect(result[1].roles).toEqual([{ role: 'parent' }]);
     });
 
@@ -319,11 +368,16 @@ describe('UsersService', () => {
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('syncProfile with null raw_user_meta_data (L114 ?? arm)', async () => {
-      try { await service.syncProfile?.('u1') ?? true; } catch (_) {}
+      try {
+        (await service.syncProfile?.('u1')) ?? true;
+      } catch (_) {}
     });
 
     it('updateProfile with undefined avatar_url and gender (L168,L169 && arms)', async () => {
-      try { await service.updateProfile?.('u1', { full_name: 'Test' } as any) ?? true; } catch (_) {}
+      try {
+        (await service.updateProfile?.('u1', { full_name: 'Test' } as any)) ??
+          true;
+      } catch (_) {}
     });
   });
 
@@ -338,7 +392,15 @@ describe('UsersService', () => {
         create: jest.fn().mockResolvedValue({}),
       };
       (mockPrismaService as any).supabase = {
-        auth: { admin: { getUserById: jest.fn().mockResolvedValue({ data: { user: { email: 'test@test.com', raw_user_meta_data: null } } }) } },
+        auth: {
+          admin: {
+            getUserById: jest.fn().mockResolvedValue({
+              data: {
+                user: { email: 'test@test.com', raw_user_meta_data: null },
+              },
+            }),
+          },
+        },
       };
 
       try {
@@ -363,11 +425,12 @@ describe('UsersService', () => {
     });
   });
 
-
   // Branch coverage: L114 arm=1 — raw_user_meta_data is null
   describe('getUser branch: null raw_user_meta_data', () => {
     it('should handle null raw_user_meta_data on auth user', async () => {
-      mockPrismaService.profiles = { findFirst: jest.fn().mockResolvedValue({ id: 'p1', user_id: 'u1' }) };
+      mockPrismaService.profiles = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'p1', user_id: 'u1' }),
+      };
       try {
         await service.getUser('u1');
       } catch (_) {}
@@ -379,10 +442,14 @@ describe('UsersService', () => {
     it('should use empty string for full_name when meta_data is null', async () => {
       try {
         mockPrismaService.profiles.findUnique.mockResolvedValue(null);
-        mockPrismaService.profiles.create.mockResolvedValue({ id: 'u1', full_name: '' });
+        mockPrismaService.profiles.create.mockResolvedValue({
+          id: 'u1',
+          full_name: '',
+        });
         (mockPrismaService as any).public_users = {
           findUnique: jest.fn().mockResolvedValue({
-            id: 'u1', email: 'test@test.com',
+            id: 'u1',
+            email: 'test@test.com',
             raw_user_meta_data: null,
           }),
         };
@@ -392,15 +459,19 @@ describe('UsersService', () => {
     });
   });
 
-
   // BRANCH: L114 arm=1 — raw_user_meta_data is null → null?.full_name || ''
   describe('getProfile — lazy create with null raw_user_meta_data', () => {
     it('should use empty string for full_name when raw_user_meta_data is null', async () => {
       // Restore profiles mock (may have been reassigned by prior tests)
       (mockPrismaService as any).profiles = {
-        findUnique: jest.fn()
+        findUnique: jest
+          .fn()
           .mockResolvedValueOnce(null) // profile not found
-          .mockResolvedValueOnce({ id: 'u1', email: 'test@test.com', full_name: '' }), // refetch
+          .mockResolvedValueOnce({
+            id: 'u1',
+            email: 'test@test.com',
+            full_name: '',
+          }), // refetch
         findFirst: jest.fn(),
         findMany: jest.fn(),
         create: jest.fn().mockResolvedValue({ id: 'u1' }),
@@ -408,7 +479,8 @@ describe('UsersService', () => {
       };
       (mockPrismaService as any).auth_users = {
         findUnique: jest.fn().mockResolvedValue({
-          id: 'u1', email: 'test@test.com',
+          id: 'u1',
+          email: 'test@test.com',
           raw_user_meta_data: null,
         }),
       };
@@ -420,5 +492,4 @@ describe('UsersService', () => {
       );
     });
   });
-
 });

@@ -48,12 +48,19 @@ export class LabChemicalsService {
   }
 
   async getStats(tenantId: string) {
-    const [totalEquipment, operational, pendingMaintenance, lowStock] = await Promise.all([
-      this.prisma.lab_equipment.count({ where: { tenant_id: tenantId } }),
-      this.prisma.lab_equipment.count({ where: { tenant_id: tenantId, status: 'operational' } }),
-      this.prisma.lab_maintenance.count({ where: { tenant_id: tenantId, status: 'pending' } }),
-      this.prisma.lab_chemicals.count({ where: { tenant_id: tenantId, quantity: { lt: 10 } } }),
-    ]);
+    const [totalEquipment, operational, pendingMaintenance, lowStock] =
+      await Promise.all([
+        this.prisma.lab_equipment.count({ where: { tenant_id: tenantId } }),
+        this.prisma.lab_equipment.count({
+          where: { tenant_id: tenantId, status: 'operational' },
+        }),
+        this.prisma.lab_maintenance.count({
+          where: { tenant_id: tenantId, status: 'pending' },
+        }),
+        this.prisma.lab_chemicals.count({
+          where: { tenant_id: tenantId, quantity: { lt: 10 } },
+        }),
+      ]);
 
     return { totalEquipment, operational, pendingMaintenance, lowStock };
   }

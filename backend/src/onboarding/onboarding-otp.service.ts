@@ -51,9 +51,11 @@ export class OnboardingOtpService {
     });
 
     if (!record) return { success: false, error: 'Invalid verification ID' };
-    if (record.identifier !== identifier) return { success: false, error: 'Identifier mismatch' };
+    if (record.identifier !== identifier)
+      return { success: false, error: 'Identifier mismatch' };
     if (record.verified) return { success: true };
-    if (record.expires_at < new Date()) return { success: false, error: 'Code expired' };
+    if (record.expires_at < new Date())
+      return { success: false, error: 'Code expired' };
     if (record.code !== code) return { success: false, error: 'Invalid code' };
 
     await this.prisma.verification_codes.update({

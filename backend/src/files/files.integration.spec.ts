@@ -42,12 +42,14 @@ const MOCK_SIGNED_URL = 'https://storage.supabase.co/object/upload/sign/mock';
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
-function buildUploadUrlPayload(overrides: Partial<{
-  filename: string;
-  mimeType: string;
-  fileSize: number;
-  category: string;
-}> = {}) {
+function buildUploadUrlPayload(
+  overrides: Partial<{
+    filename: string;
+    mimeType: string;
+    fileSize: number;
+    category: string;
+  }> = {},
+) {
   return {
     filename: 'test-file.jpg',
     mimeType: 'image/jpeg',
@@ -168,8 +170,8 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
           category === FileCategory.AVATAR
             ? 'image/jpeg'
             : category === FileCategory.CHAT_ATTACHMENT
-            ? 'image/jpeg'
-            : 'application/pdf';
+              ? 'image/jpeg'
+              : 'application/pdf';
 
         const res = await request(app.getHttpServer())
           .post('/api/v1/files/upload-url')
@@ -497,9 +499,7 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
         .expect(200);
 
       // Path must start with tenant ID so client can always verify ownership
-      expect(res.body.data.path).toMatch(
-        new RegExp(`^${TEST_TENANT_ID}/`),
-      );
+      expect(res.body.data.path).toMatch(new RegExp(`^${TEST_TENANT_ID}/`));
     });
   });
 });

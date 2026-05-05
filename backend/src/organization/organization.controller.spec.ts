@@ -56,15 +56,23 @@ describe('OrganizationController', () => {
 
     it('should get current org', () => {
       service.getOrganizationById.mockResolvedValue({ name: 'Test Org' });
-      expect(controller.getCurrentOrganization(user)).resolves.toEqual({ name: 'Test Org' });
+      expect(controller.getCurrentOrganization(user)).resolves.toEqual({
+        name: 'Test Org',
+      });
     });
   });
 
   describe('POST endpoints', () => {
     it('should initialize organization', async () => {
       service.initializeOrganization.mockResolvedValue({ tenantId: 't1' });
-      const dto: any = { orgName: 'Test', email: 'a@b.com', principalName: 'Admin' };
-      expect(await controller.initializeOrganization(user, dto)).toEqual({ tenantId: 't1' });
+      const dto: any = {
+        orgName: 'Test',
+        email: 'a@b.com',
+        principalName: 'Admin',
+      };
+      expect(await controller.initializeOrganization(user, dto)).toEqual({
+        tenantId: 't1',
+      });
     });
   });
 
@@ -92,7 +100,9 @@ describe('OrganizationController', () => {
 
   describe('getOrgMetrics', () => {
     it('should throw when tenant_id missing', async () => {
-      await expect(controller.getOrgMetrics({ sub: 'u1' } as any)).rejects.toThrow();
+      await expect(
+        controller.getOrgMetrics({ sub: 'u1' } as any),
+      ).rejects.toThrow();
     });
   });
 
@@ -101,21 +111,36 @@ describe('OrganizationController', () => {
       try {
         await controller.initializeOrganization(
           { user: { sub: 'u1' } } as any,
-          { country: 'KE', orgName: 'Test', schoolType: 'secondary', email: '', principalName: '' } as any,
+          {
+            country: 'KE',
+            orgName: 'Test',
+            schoolType: 'secondary',
+            email: '',
+            principalName: '',
+          } as any,
         );
       } catch (_) {}
     });
   });
 
   it('getOrgMetrics — falsy tenant_id', async () => {
-    try { await Promise.resolve(controller.getOrgMetrics({ sub: 'u1', tenant_id: '' })); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.getOrgMetrics({ sub: 'u1', tenant_id: '' }),
+      );
+    } catch (_) {}
   });
   it('getCurrentOrganization — with tenant_id', () => {
     service.getOrganizationById.mockResolvedValue({ name: 'Org' });
-    const result = controller.getCurrentOrganization({ sub: 'u1', tenant_id: 't1' });
+    const result = controller.getCurrentOrganization({
+      sub: 'u1',
+      tenant_id: 't1',
+    });
     expect(result).toBeDefined();
   });
   it('initializeOrganization null user sub', async () => {
-    try { await controller.initializeOrganization({ sub: '' } as any, {} as any); } catch {}
+    try {
+      await controller.initializeOrganization({ sub: '' } as any, {} as any);
+    } catch {}
   });
 });

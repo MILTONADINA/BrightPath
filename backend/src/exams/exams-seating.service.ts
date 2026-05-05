@@ -10,7 +10,14 @@ export class ExamsSeatingService {
       where: { exam_timetable_entry_id: entryId, tenant_id: tenantId },
       take: 100,
       include: {
-        students: { select: { id: true, first_name: true, last_name: true, admission_number: true } },
+        students: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            admission_number: true,
+          },
+        },
       },
       orderBy: [{ room: 'asc' }, { seat_number: 'asc' }],
     });
@@ -19,14 +26,26 @@ export class ExamsSeatingService {
   async generateSeating(input: {
     exam_timetable_entry_id: string;
     student_ids: string[];
-    rooms: Array<{ name: string; capacity: number; rows: number; columns: number }>;
+    rooms: Array<{
+      name: string;
+      capacity: number;
+      rows: number;
+      columns: number;
+    }>;
   }) {
-    const entry = await this.prisma.exam_timetable_entries.findUnique({ where: { id: input.exam_timetable_entry_id } });
+    const entry = await this.prisma.exam_timetable_entries.findUnique({
+      where: { id: input.exam_timetable_entry_id },
+    });
     if (!entry) throw new BadRequestException('Entry not found');
 
     const seatingPlan: Array<{
-      exam_timetable_entry_id: string; student_id: string; tenant_id: string;
-      room: string; seat_number: string; row_number: number; column_number: number;
+      exam_timetable_entry_id: string;
+      student_id: string;
+      tenant_id: string;
+      room: string;
+      seat_number: string;
+      row_number: number;
+      column_number: number;
     }> = [];
     let studentIndex = 0;
 
@@ -56,11 +75,23 @@ export class ExamsSeatingService {
     return this.getSeating(input.exam_timetable_entry_id, entry.tenant_id);
   }
 
-  async getStudentSeating(studentId: string, examSessionId: string, tenantId: string) {
+  async getStudentSeating(
+    studentId: string,
+    examSessionId: string,
+    tenantId: string,
+  ) {
     return this.prisma.exam_seating.findMany({
-      where: { student_id: studentId, tenant_id: tenantId, exam_timetable_entries: { exam_session_id: examSessionId } },
+      where: {
+        student_id: studentId,
+        tenant_id: tenantId,
+        exam_timetable_entries: { exam_session_id: examSessionId },
+      },
       take: 100,
-      include: { exam_timetable_entries: { include: { subjects: true, exam_sessions: true } } },
+      include: {
+        exam_timetable_entries: {
+          include: { subjects: true, exam_sessions: true },
+        },
+      },
     });
   }
 }

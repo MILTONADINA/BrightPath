@@ -50,7 +50,10 @@ export class UsersPreferencesController {
   @Get('accessibility')
   @Roles(...ALL_ROLES)
   @ApiOperation({ summary: 'Get accessibility preferences' })
-  @ApiResponse({ status: 200, description: 'Accessibility preferences returned' })
+  @ApiResponse({
+    status: 200,
+    description: 'Accessibility preferences returned',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   getAccessibilityPreferences(@CurrentUser() _user: AuthenticatedUser) {
     return {
@@ -64,7 +67,10 @@ export class UsersPreferencesController {
   @Post('accessibility')
   @Roles(...ALL_ROLES)
   @ApiOperation({ summary: 'Update accessibility preferences' })
-  @ApiResponse({ status: 201, description: 'Accessibility preferences updated' })
+  @ApiResponse({
+    status: 201,
+    description: 'Accessibility preferences updated',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   updateAccessibilityPreferences(
     @CurrentUser() user: AuthenticatedUser,

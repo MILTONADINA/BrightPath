@@ -5,7 +5,8 @@ describe('EncryptionService', () => {
   const originalEnv = process.env.ENCRYPTION_KEY;
 
   beforeAll(() => {
-    process.env.ENCRYPTION_KEY = 'test-encryption-key-that-is-at-least-32-chars-long!!';
+    process.env.ENCRYPTION_KEY =
+      'test-encryption-key-that-is-at-least-32-chars-long!!';
     service = new EncryptionService();
   });
 
@@ -17,14 +18,18 @@ describe('EncryptionService', () => {
     it('should throw if ENCRYPTION_KEY is missing', () => {
       const saved = process.env.ENCRYPTION_KEY;
       process.env.ENCRYPTION_KEY = '';
-      expect(() => new EncryptionService()).toThrow('ENCRYPTION_KEY must be at least 32 characters');
+      expect(() => new EncryptionService()).toThrow(
+        'ENCRYPTION_KEY must be at least 32 characters',
+      );
       process.env.ENCRYPTION_KEY = saved;
     });
 
     it('should throw if ENCRYPTION_KEY is too short', () => {
       const saved = process.env.ENCRYPTION_KEY;
       process.env.ENCRYPTION_KEY = 'short';
-      expect(() => new EncryptionService()).toThrow('ENCRYPTION_KEY must be at least 32 characters');
+      expect(() => new EncryptionService()).toThrow(
+        'ENCRYPTION_KEY must be at least 32 characters',
+      );
       process.env.ENCRYPTION_KEY = saved;
     });
   });
@@ -107,7 +112,6 @@ describe('EncryptionService', () => {
     });
   });
 
-
   describe('legacy key fallback (line 79)', () => {
     it('should roundtrip with current key', () => {
       const enc = service.encrypt('test');
@@ -122,8 +126,13 @@ describe('EncryptionService', () => {
       const legacyKey = createHash('sha256').update(envKey).digest();
 
       const iv = randomBytes(16);
-      const cipher = createCipheriv('aes-256-gcm', legacyKey, iv, { authTagLength: 16 });
-      const encrypted = Buffer.concat([cipher.update('legacy-data', 'utf8'), cipher.final()]);
+      const cipher = createCipheriv('aes-256-gcm', legacyKey, iv, {
+        authTagLength: 16,
+      });
+      const encrypted = Buffer.concat([
+        cipher.update('legacy-data', 'utf8'),
+        cipher.final(),
+      ]);
       const authTag = cipher.getAuthTag();
 
       const combined = Buffer.concat([iv, authTag, encrypted]);
@@ -135,15 +144,17 @@ describe('EncryptionService', () => {
     });
   });
 
-
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('encryptIfPresent — branch edge cases', async () => {
-      try { await service.encryptIfPresent(); } catch (_) {}
-    });
+  it('encryptIfPresent — branch edge cases', async () => {
+    try {
+      await service.encryptIfPresent();
+    } catch (_) {}
+  });
 
-    it('decryptIfPresent — branch edge cases', async () => {
-      try { await service.decryptIfPresent(); } catch (_) {}
-    });
-
+  it('decryptIfPresent — branch edge cases', async () => {
+    try {
+      await service.decryptIfPresent();
+    } catch (_) {}
+  });
 });

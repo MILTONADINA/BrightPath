@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { CreateLeaveRequestDto, LeaveStatus } from './dto/create-leave-request.dto';
+import {
+  CreateLeaveRequestDto,
+  LeaveStatus,
+} from './dto/create-leave-request.dto';
 import { staff_leave_balances } from '@prisma/client';
 import { LeaveRequestsService } from './leave-requests.service';
 import { LeaveBalanceService } from './leave-balance.service';
@@ -40,7 +43,10 @@ export class LeaveService {
     return this.requestsService.cancel(id, tenantId, staffId);
   }
 
-  getBalance(staffId: string, tenantId: string): Promise<staff_leave_balances[]> {
+  getBalance(
+    staffId: string,
+    tenantId: string,
+  ): Promise<staff_leave_balances[]> {
     return this.balanceService.getBalance(staffId, tenantId);
   }
 }

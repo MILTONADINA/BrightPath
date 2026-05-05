@@ -37,11 +37,21 @@ describe('NotificationController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    const _baseCtrl = module.get<NotificationController>(NotificationController);
-    const _bcastCtrl = module.get<NotificationBroadcastController>(NotificationBroadcastController);
-    controller = Object.assign(Object.create(null), _baseCtrl, _bcastCtrl) as any;
+    const _baseCtrl = module.get<NotificationController>(
+      NotificationController,
+    );
+    const _bcastCtrl = module.get<NotificationBroadcastController>(
+      NotificationBroadcastController,
+    );
+    controller = Object.assign(
+      Object.create(null),
+      _baseCtrl,
+      _bcastCtrl,
+    ) as any;
     for (const ctrl of [_baseCtrl, _bcastCtrl]) {
-      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+      for (const key of Object.getOwnPropertyNames(
+        Object.getPrototypeOf(ctrl),
+      )) {
         if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
           (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
         }
@@ -64,7 +74,9 @@ describe('NotificationController', () => {
 
     it('should update preferences', async () => {
       service.updatePreferences.mockResolvedValue({ updated: true });
-      expect(await controller.updateMyPreferences(user, {} as any)).toEqual({ updated: true });
+      expect(await controller.updateMyPreferences(user, {} as any)).toEqual({
+        updated: true,
+      });
     });
   });
 
@@ -76,7 +88,9 @@ describe('NotificationController', () => {
 
     it('should mark as read', async () => {
       service.markAsRead.mockResolvedValue(undefined);
-      expect(await controller.markAsRead('n1', user)).toEqual({ success: true });
+      expect(await controller.markAsRead('n1', user)).toEqual({
+        success: true,
+      });
     });
 
     it('should mark all as read', async () => {
@@ -88,7 +102,10 @@ describe('NotificationController', () => {
   describe('device tokens', () => {
     it('should register device token', async () => {
       service.registerDeviceToken.mockResolvedValue(undefined);
-      const result = await controller.registerDeviceToken(user, { token: 'tk', platform: 'android' } as any);
+      const result = await controller.registerDeviceToken(user, {
+        token: 'tk',
+        platform: 'android',
+      } as any);
       expect(result).toEqual({ success: true });
     });
   });
@@ -108,14 +125,22 @@ describe('NotificationController', () => {
       const query = { limit: 10, unreadOnly: 'true' };
       const pagination = { limit: 10 };
       await controller.getNotifications(user, query, pagination);
-      expect(service.getUserNotifications).toHaveBeenCalledWith('u1', 't1', expect.objectContaining({ unreadOnly: true }));
+      expect(service.getUserNotifications).toHaveBeenCalledWith(
+        'u1',
+        't1',
+        expect.objectContaining({ unreadOnly: true }),
+      );
     });
   });
 
   describe('createBulk', () => {
     it('should send bulk notifications', async () => {
       service.createBulkNotifications.mockResolvedValue(undefined);
-      const dto = { notifications: [{ tenant_id: 't1', user_id: 'u2', title: 'Hi', message: 'Test' }] };
+      const dto = {
+        notifications: [
+          { tenant_id: 't1', user_id: 'u2', title: 'Hi', message: 'Test' },
+        ],
+      };
       expect(await controller.createBulk(user, dto)).toEqual({ success: true });
     });
   });
@@ -123,59 +148,132 @@ describe('NotificationController', () => {
   describe('notifyGradeRelease', () => {
     it('should fan out grade release', async () => {
       service.fanOutGradeRelease.mockResolvedValue(25);
-      const dto = { assessmentId: 'a1', assessmentName: 'Mid-Term', courseName: 'Math', className: 'F3A' };
-      expect(await controller.notifyGradeRelease(user, dto)).toEqual({ notifiedCount: 25 });
+      const dto = {
+        assessmentId: 'a1',
+        assessmentName: 'Mid-Term',
+        courseName: 'Math',
+        className: 'F3A',
+      };
+      expect(await controller.notifyGradeRelease(user, dto)).toEqual({
+        notifiedCount: 25,
+      });
     });
   });
 
   describe('unregisterDeviceToken', () => {
     it('should unregister device token', async () => {
       service.unregisterDeviceToken.mockResolvedValue(undefined);
-      expect(await controller.unregisterDeviceToken(user, { token: 'tk' })).toEqual({ success: true });
+      expect(
+        await controller.unregisterDeviceToken(user, { token: 'tk' }),
+      ).toEqual({ success: true });
     });
   });
 
-
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('getMyPreferences — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getMyPreferences(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getMyPreferences — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getMyPreferences({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('updateMyPreferences — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.updateMyPreferences(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('updateMyPreferences — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateMyPreferences(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getUnreadCount — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getUnreadCount(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getUnreadCount — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getUnreadCount({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('getNotifications — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getNotifications(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any, {} as any)); } catch (_) {}
-    });
+  it('getNotifications — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getNotifications(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('markAsRead — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.markAsRead('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('markAsRead — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.markAsRead('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('markAllAsRead — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.markAllAsRead(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('markAllAsRead — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.markAllAsRead({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('deleteNotification — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.deleteNotification('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('deleteNotification — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.deleteNotification('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('notifyGradeRelease — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.notifyGradeRelease(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('notifyGradeRelease — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.notifyGradeRelease(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('registerDeviceToken — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.registerDeviceToken(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('registerDeviceToken — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.registerDeviceToken(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('unregisterDeviceToken — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.unregisterDeviceToken(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
-
+  it('unregisterDeviceToken — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.unregisterDeviceToken(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 });

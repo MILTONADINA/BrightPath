@@ -86,7 +86,10 @@ export class UsersController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() data: UpdateConsentsDto,
   ) {
-    return this.usersService.updateProfileConsents(user.sub, data.consents as Prisma.InputJsonValue);
+    return this.usersService.updateProfileConsents(
+      user.sub,
+      data.consents as Prisma.InputJsonValue,
+    );
   }
 
   @Post('me/onboarding-complete')
@@ -111,7 +114,10 @@ export class UsersController {
   @Roles(...ALL_ROLES)
   @ApiOperation({ summary: 'Acknowledge password change' })
   @ApiResponse({ status: 201, description: 'Password change acknowledged' })
-  @ApiResponse({ status: 400, description: 'Password does not meet policy requirements' })
+  @ApiResponse({
+    status: 400,
+    description: 'Password does not meet policy requirements',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async markPasswordChanged(
     @CurrentUser() user: AuthenticatedUser,

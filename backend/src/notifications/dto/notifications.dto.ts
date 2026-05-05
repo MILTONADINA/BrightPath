@@ -16,14 +16,20 @@ import { Transform, Type } from 'class-transformer';
 
 // Query DTO for listing notifications
 export class NotificationsQueryDto {
-  @ApiPropertyOptional({ description: 'Max notifications to return', default: 25 })
+  @ApiPropertyOptional({
+    description: 'Max notifications to return',
+    default: 25,
+  })
   @IsOptional()
   @IsInt()
   @Min(1)
   @Transform(({ value }) => parseInt(value, 10))
   limit?: number;
 
-  @ApiPropertyOptional({ description: 'Filter to unread only', example: 'true' })
+  @ApiPropertyOptional({
+    description: 'Filter to unread only',
+    example: 'true',
+  })
   @IsOptional()
   @IsString()
   unreadOnly?: string;
@@ -39,7 +45,10 @@ export class BulkNotificationItemDto {
   @IsUUID()
   user_id!: string;
 
-  @ApiProperty({ description: 'Notification title', example: 'New grade posted' })
+  @ApiProperty({
+    description: 'Notification title',
+    example: 'New grade posted',
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
@@ -51,12 +60,18 @@ export class BulkNotificationItemDto {
   @MaxLength(1000)
   message!: string;
 
-  @ApiPropertyOptional({ description: 'Notification type', enum: ['info', 'warning', 'error', 'success'], default: 'info' })
+  @ApiPropertyOptional({
+    description: 'Notification type',
+    enum: ['info', 'warning', 'error', 'success'],
+    default: 'info',
+  })
   @IsOptional()
   @IsEnum(['info', 'warning', 'error', 'success'])
   type?: 'info' | 'warning' | 'error' | 'success';
 
-  @ApiPropertyOptional({ description: 'Additional metadata (e.g., link, entity_id)' })
+  @ApiPropertyOptional({
+    description: 'Additional metadata (e.g., link, entity_id)',
+  })
   @IsOptional()
   @IsObject()
   metadata?: Record<string, unknown>;
@@ -64,7 +79,10 @@ export class BulkNotificationItemDto {
 
 // Wrapper for bulk notifications
 export class CreateBulkNotificationsDto {
-  @ApiProperty({ description: 'Array of notifications to send', type: [BulkNotificationItemDto] })
+  @ApiProperty({
+    description: 'Array of notifications to send',
+    type: [BulkNotificationItemDto],
+  })
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => BulkNotificationItemDto)

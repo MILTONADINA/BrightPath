@@ -106,17 +106,34 @@ describe('FinanceController', () => {
       .compile();
 
     const base = module.get<FinanceController>(FinanceController);
-    const fees = module.get<FinanceFeeStructuresController>(FinanceFeeStructuresController);
-    const invoices = module.get<FinanceInvoicesController>(FinanceInvoicesController);
-    const payments = module.get<FinancePaymentsController>(FinancePaymentsController);
-    const refunds = module.get<FinanceRefundsController>(FinanceRefundsController);
-    const reports = module.get<FinanceReportsController>(FinanceReportsController);
+    const fees = module.get<FinanceFeeStructuresController>(
+      FinanceFeeStructuresController,
+    );
+    const invoices = module.get<FinanceInvoicesController>(
+      FinanceInvoicesController,
+    );
+    const payments = module.get<FinancePaymentsController>(
+      FinancePaymentsController,
+    );
+    const refunds = module.get<FinanceRefundsController>(
+      FinanceRefundsController,
+    );
+    const reports = module.get<FinanceReportsController>(
+      FinanceReportsController,
+    );
     controller = Object.assign(
       Object.create(null),
-      base, fees, invoices, payments, refunds, reports,
+      base,
+      fees,
+      invoices,
+      payments,
+      refunds,
+      reports,
     ) as any;
     for (const ctrl of [base, fees, invoices, payments, refunds, reports]) {
-      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+      for (const key of Object.getOwnPropertyNames(
+        Object.getPrototypeOf(ctrl),
+      )) {
         if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
           (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
         }
@@ -139,7 +156,10 @@ describe('FinanceController', () => {
       const dto = { name: 'Term 1 Fees', amount: 5000 } as any;
       mockFeeService.create.mockResolvedValue({ id: 'fs-1' });
       const result = controller.createFeeStructure(mockReq, dto);
-      expect(mockFeeService.create).toHaveBeenCalledWith('user-1', expect.objectContaining({ name: 'Term 1 Fees' }));
+      expect(mockFeeService.create).toHaveBeenCalledWith(
+        'user-1',
+        expect.objectContaining({ name: 'Term 1 Fees' }),
+      );
       return expect(result).resolves.toEqual({ id: 'fs-1' });
     });
   });
@@ -147,8 +167,17 @@ describe('FinanceController', () => {
   describe('findAllFeeStructures', () => {
     it('should call feeService.findAll with user sub and optional filters', () => {
       mockFeeService.findAll.mockResolvedValue([]);
-      const result = controller.findAllFeeStructures(mockReq, {} as any, 'ay-1', 'gl-1');
-      expect(mockFeeService.findAll).toHaveBeenCalledWith('user-1', 'ay-1', 'gl-1');
+      const result = controller.findAllFeeStructures(
+        mockReq,
+        {} as any,
+        'ay-1',
+        'gl-1',
+      );
+      expect(mockFeeService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        'ay-1',
+        'gl-1',
+      );
       return expect(result).resolves.toEqual([]);
     });
   });
@@ -167,7 +196,11 @@ describe('FinanceController', () => {
       const dto = { amount: 6000 } as any;
       mockFeeService.update.mockResolvedValue({ id: 'fs-1', amount: 6000 });
       const result = controller.updateFeeStructure(mockReq, 'fs-1', dto);
-      expect(mockFeeService.update).toHaveBeenCalledWith('user-1', 'fs-1', expect.objectContaining({ amount: 6000 }));
+      expect(mockFeeService.update).toHaveBeenCalledWith(
+        'user-1',
+        'fs-1',
+        expect.objectContaining({ amount: 6000 }),
+      );
       return expect(result).resolves.toEqual({ id: 'fs-1', amount: 6000 });
     });
   });
@@ -196,8 +229,17 @@ describe('FinanceController', () => {
   describe('findAllInvoices', () => {
     it('should call invoiceService.findAll with user sub and filters', () => {
       mockInvoiceService.findAll.mockResolvedValue([]);
-      const result = controller.findAllInvoices(mockReq, {} as any, 's-1', 'paid');
-      expect(mockInvoiceService.findAll).toHaveBeenCalledWith('user-1', 's-1', 'paid');
+      const result = controller.findAllInvoices(
+        mockReq,
+        {} as any,
+        's-1',
+        'paid',
+      );
+      expect(mockInvoiceService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        's-1',
+        'paid',
+      );
       return expect(result).resolves.toEqual([]);
     });
   });
@@ -231,7 +273,10 @@ describe('FinanceController', () => {
     it('should call invoiceService.findOne with user sub and id', () => {
       mockInvoiceService.findOne.mockResolvedValue({ id: 'inv-1' });
       const result = controller.findOneInvoice(mockReq, 'inv-1');
-      expect(mockInvoiceService.findOne).toHaveBeenCalledWith('user-1', 'inv-1');
+      expect(mockInvoiceService.findOne).toHaveBeenCalledWith(
+        'user-1',
+        'inv-1',
+      );
       return expect(result).resolves.toEqual({ id: 'inv-1' });
     });
   });
@@ -239,9 +284,16 @@ describe('FinanceController', () => {
   describe('updateInvoice', () => {
     it('should call invoiceService.update with user sub, id, and dto', () => {
       const dto = { status: 'paid' } as any;
-      mockInvoiceService.update.mockResolvedValue({ id: 'inv-1', status: 'paid' });
+      mockInvoiceService.update.mockResolvedValue({
+        id: 'inv-1',
+        status: 'paid',
+      });
       const result = controller.updateInvoice(mockReq, 'inv-1', dto);
-      expect(mockInvoiceService.update).toHaveBeenCalledWith('user-1', 'inv-1', expect.objectContaining({ status: 'paid' }));
+      expect(mockInvoiceService.update).toHaveBeenCalledWith(
+        'user-1',
+        'inv-1',
+        expect.objectContaining({ status: 'paid' }),
+      );
       return expect(result).resolves.toEqual({ id: 'inv-1', status: 'paid' });
     });
   });
@@ -271,7 +323,10 @@ describe('FinanceController', () => {
       const dto = { amount: 1000, student_id: 's-1' } as any;
       mockPaymentService.create.mockResolvedValue({ id: 'pay-1' });
       const result = controller.createPayment(mockReq, dto);
-      expect(mockPaymentService.create).toHaveBeenCalledWith('user-1', expect.objectContaining({ amount: 1000 }));
+      expect(mockPaymentService.create).toHaveBeenCalledWith(
+        'user-1',
+        expect.objectContaining({ amount: 1000 }),
+      );
       return expect(result).resolves.toEqual({ id: 'pay-1' });
     });
   });
@@ -281,7 +336,11 @@ describe('FinanceController', () => {
       const dto = { receiptNumber: 'REC-001' } as any;
       mockPaymentService.reconcile.mockResolvedValue({ reconciled: true });
       const result = controller.reconcilePayment(mockReq, 'pay-1', dto);
-      expect(mockPaymentService.reconcile).toHaveBeenCalledWith('user-1', 'pay-1', 'REC-001');
+      expect(mockPaymentService.reconcile).toHaveBeenCalledWith(
+        'user-1',
+        'pay-1',
+        'REC-001',
+      );
       return expect(result).resolves.toEqual({ reconciled: true });
     });
   });
@@ -289,8 +348,19 @@ describe('FinanceController', () => {
   describe('findAllPayments', () => {
     it('should call paymentService.findAll with user sub and filters', () => {
       mockPaymentService.findAll.mockResolvedValue([]);
-      const result = controller.findAllPayments(mockReq, {} as any, 's-1', 'completed', 'mpesa');
-      expect(mockPaymentService.findAll).toHaveBeenCalledWith('user-1', 's-1', 'completed', 'mpesa');
+      const result = controller.findAllPayments(
+        mockReq,
+        {} as any,
+        's-1',
+        'completed',
+        'mpesa',
+      );
+      expect(mockPaymentService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        's-1',
+        'completed',
+        'mpesa',
+      );
       return expect(result).resolves.toEqual([]);
     });
   });
@@ -317,7 +387,10 @@ describe('FinanceController', () => {
     it('should call paymentService.findOne with user sub and id', () => {
       mockPaymentService.findOne.mockResolvedValue({ id: 'pay-1' });
       const result = controller.findOnePayment(mockReq, 'pay-1');
-      expect(mockPaymentService.findOne).toHaveBeenCalledWith('user-1', 'pay-1');
+      expect(mockPaymentService.findOne).toHaveBeenCalledWith(
+        'user-1',
+        'pay-1',
+      );
       return expect(result).resolves.toEqual({ id: 'pay-1' });
     });
   });
@@ -328,23 +401,37 @@ describe('FinanceController', () => {
     it('should call reconciliationService.getHistory with tenant_id and limit', () => {
       mockReconciliationService.getHistory.mockResolvedValue([]);
       const result = controller.getReconciliationHistory(mockReq, 20);
-      expect(mockReconciliationService.getHistory).toHaveBeenCalledWith('tenant-1', 20);
+      expect(mockReconciliationService.getHistory).toHaveBeenCalledWith(
+        'tenant-1',
+        20,
+      );
       return expect(result).resolves.toEqual([]);
     });
 
     it('should default limit to 50', () => {
       mockReconciliationService.getHistory.mockResolvedValue([]);
       controller.getReconciliationHistory(mockReq, undefined);
-      expect(mockReconciliationService.getHistory).toHaveBeenCalledWith('tenant-1', 50);
+      expect(mockReconciliationService.getHistory).toHaveBeenCalledWith(
+        'tenant-1',
+        50,
+      );
     });
   });
 
   describe('reconcilePaymentManual', () => {
     it('should call reconciliationService.applyPaymentToInvoice', () => {
-      const dto = { paymentId: 'pay-1', invoiceId: 'inv-1', amount: 500 } as any;
-      mockReconciliationService.applyPaymentToInvoice.mockResolvedValue({ success: true });
+      const dto = {
+        paymentId: 'pay-1',
+        invoiceId: 'inv-1',
+        amount: 500,
+      } as any;
+      mockReconciliationService.applyPaymentToInvoice.mockResolvedValue({
+        success: true,
+      });
       const result = controller.reconcilePaymentManual(mockReq, dto);
-      expect(mockReconciliationService.applyPaymentToInvoice).toHaveBeenCalledWith('pay-1', 'inv-1', 500, 'tenant-1');
+      expect(
+        mockReconciliationService.applyPaymentToInvoice,
+      ).toHaveBeenCalledWith('pay-1', 'inv-1', 500, 'tenant-1');
       return expect(result).resolves.toEqual({ success: true });
     });
   });
@@ -353,7 +440,9 @@ describe('FinanceController', () => {
     it('should call reconciliationService.autoMatchAll with tenant_id', () => {
       mockReconciliationService.autoMatchAll.mockResolvedValue({ matched: 5 });
       const result = controller.autoMatchPayments(mockReq);
-      expect(mockReconciliationService.autoMatchAll).toHaveBeenCalledWith('tenant-1');
+      expect(mockReconciliationService.autoMatchAll).toHaveBeenCalledWith(
+        'tenant-1',
+      );
       return expect(result).resolves.toEqual({ matched: 5 });
     });
   });
@@ -362,13 +451,29 @@ describe('FinanceController', () => {
 
   describe('getStudentFinancialSummary', () => {
     it('should return invoices, payments, and computed summary', async () => {
-      mockInvoiceService.findAll.mockResolvedValue([{ total_amount: 1000 }, { total_amount: 500 }]);
+      mockInvoiceService.findAll.mockResolvedValue([
+        { total_amount: 1000 },
+        { total_amount: 500 },
+      ]);
       mockPaymentService.findAll.mockResolvedValue([{ amount: 800 }]);
 
-      const result = await controller.getStudentFinancialSummary(mockReq, 'student-1');
-      expect(mockInvoiceService.findAll).toHaveBeenCalledWith('user-1', 'student-1');
-      expect(mockPaymentService.findAll).toHaveBeenCalledWith('user-1', 'student-1');
-      expect(result.summary).toEqual({ totalInvoiced: 1500, totalPaid: 800, balance: 700 });
+      const result = await controller.getStudentFinancialSummary(
+        mockReq,
+        'student-1',
+      );
+      expect(mockInvoiceService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        'student-1',
+      );
+      expect(mockPaymentService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        'student-1',
+      );
+      expect(result.summary).toEqual({
+        totalInvoiced: 1500,
+        totalPaid: 800,
+        balance: 700,
+      });
     });
   });
 
@@ -379,7 +484,10 @@ describe('FinanceController', () => {
       mockPaymentService.verifyReceiptUniqueness.mockResolvedValue(true);
       const dto = { receipt_number: 'REC-001' } as any;
       const result = await controller.verifyReceiptUniqueness(dto, mockReq);
-      expect(mockPaymentService.verifyReceiptUniqueness).toHaveBeenCalledWith('REC-001', 'tenant-1');
+      expect(mockPaymentService.verifyReceiptUniqueness).toHaveBeenCalledWith(
+        'REC-001',
+        'tenant-1',
+      );
       expect(result).toEqual({ unique: true });
     });
   });
@@ -391,7 +499,10 @@ describe('FinanceController', () => {
       const dto = { invoice_id: 'inv-1', installments: 3 } as any;
       mockPaymentService.createPaymentPlan.mockResolvedValue({ id: 'pp-1' });
       const result = await controller.createPaymentPlan(dto, mockReq);
-      expect(mockPaymentService.createPaymentPlan).toHaveBeenCalledWith('tenant-1', dto);
+      expect(mockPaymentService.createPaymentPlan).toHaveBeenCalledWith(
+        'tenant-1',
+        dto,
+      );
       expect(result).toEqual({ id: 'pp-1' });
     });
   });
@@ -400,16 +511,26 @@ describe('FinanceController', () => {
 
   describe('createRefund', () => {
     it('should call refundsService.create with tenant_id, user sub, and dto', async () => {
-      const dto = { payment_id: 'pay-1', amount: 200, reason: 'Overpaid' } as any;
+      const dto = {
+        payment_id: 'pay-1',
+        amount: 200,
+        reason: 'Overpaid',
+      } as any;
       mockRefundsService.create.mockResolvedValue({ id: 'ref-1' });
       const result = await controller.createRefund(mockReq, dto);
-      expect(mockRefundsService.create).toHaveBeenCalledWith('tenant-1', 'user-1', dto);
+      expect(mockRefundsService.create).toHaveBeenCalledWith(
+        'tenant-1',
+        'user-1',
+        dto,
+      );
       expect(result).toEqual({ id: 'ref-1' });
     });
 
     it('should throw BadRequestException when tenant_id is empty', async () => {
       const dto = { payment_id: 'pay-1' } as any;
-      await expect(controller.createRefund(mockReqNoTenant, dto)).rejects.toThrow(BadRequestException);
+      await expect(
+        controller.createRefund(mockReqNoTenant, dto),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
@@ -417,7 +538,11 @@ describe('FinanceController', () => {
     it('should call refundsService.findAll with tenant_id and pagination', async () => {
       mockRefundsService.findAll.mockResolvedValue([]);
       const pagination = { page: 2, limit: 10 } as any;
-      const result = await controller.findAllRefunds(mockReq, pagination, 'pending');
+      const result = await controller.findAllRefunds(
+        mockReq,
+        pagination,
+        'pending',
+      );
       expect(mockRefundsService.findAll).toHaveBeenCalledWith('tenant-1', {
         status: 'pending',
         skip: 10,
@@ -442,7 +567,10 @@ describe('FinanceController', () => {
     it('should call refundsService.findOne with id and tenant_id', async () => {
       mockRefundsService.findOne.mockResolvedValue({ id: 'ref-1' });
       const result = await controller.findOneRefund(mockReq, 'ref-1');
-      expect(mockRefundsService.findOne).toHaveBeenCalledWith('ref-1', 'tenant-1');
+      expect(mockRefundsService.findOne).toHaveBeenCalledWith(
+        'ref-1',
+        'tenant-1',
+      );
       expect(result).toEqual({ id: 'ref-1' });
     });
   });
@@ -450,8 +578,16 @@ describe('FinanceController', () => {
   describe('approveRefund', () => {
     it('should call refundsService.approve with id, tenant_id, and user sub', async () => {
       mockRefundsService.approve.mockResolvedValue({ status: 'approved' });
-      const result = await controller.approveRefund(mockReq, 'ref-1', {} as any);
-      expect(mockRefundsService.approve).toHaveBeenCalledWith('ref-1', 'tenant-1', 'user-1');
+      const result = await controller.approveRefund(
+        mockReq,
+        'ref-1',
+        {} as any,
+      );
+      expect(mockRefundsService.approve).toHaveBeenCalledWith(
+        'ref-1',
+        'tenant-1',
+        'user-1',
+      );
       expect(result).toEqual({ status: 'approved' });
     });
   });
@@ -461,7 +597,12 @@ describe('FinanceController', () => {
       const dto = { notes: 'Invalid claim' } as any;
       mockRefundsService.reject.mockResolvedValue({ status: 'rejected' });
       const result = await controller.rejectRefund(mockReq, 'ref-1', dto);
-      expect(mockRefundsService.reject).toHaveBeenCalledWith('ref-1', 'tenant-1', 'user-1', 'Invalid claim');
+      expect(mockRefundsService.reject).toHaveBeenCalledWith(
+        'ref-1',
+        'tenant-1',
+        'user-1',
+        'Invalid claim',
+      );
       expect(result).toEqual({ status: 'rejected' });
     });
   });
@@ -470,12 +611,18 @@ describe('FinanceController', () => {
     it('should call refundsService.process with id, tenant_id, and user sub', async () => {
       mockRefundsService.process.mockResolvedValue({ status: 'processed' });
       const result = await controller.processRefund(mockReq, 'ref-1');
-      expect(mockRefundsService.process).toHaveBeenCalledWith('ref-1', 'tenant-1', 'user-1');
+      expect(mockRefundsService.process).toHaveBeenCalledWith(
+        'ref-1',
+        'tenant-1',
+        'user-1',
+      );
       expect(result).toEqual({ status: 'processed' });
     });
 
     it('should throw BadRequestException when tenant_id is empty', async () => {
-      await expect(controller.processRefund(mockReqNoTenant, 'ref-1')).rejects.toThrow(BadRequestException);
+      await expect(
+        controller.processRefund(mockReqNoTenant, 'ref-1'),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
@@ -483,12 +630,18 @@ describe('FinanceController', () => {
     it('should call refundsService.softDelete with id, tenant_id, and user sub', async () => {
       mockRefundsService.softDelete.mockResolvedValue({ deleted: true });
       const result = await controller.deleteRefund(mockReq, 'ref-1');
-      expect(mockRefundsService.softDelete).toHaveBeenCalledWith('ref-1', 'tenant-1', 'user-1');
+      expect(mockRefundsService.softDelete).toHaveBeenCalledWith(
+        'ref-1',
+        'tenant-1',
+        'user-1',
+      );
       expect(result).toEqual({ deleted: true });
     });
 
     it('should throw BadRequestException when tenant_id is empty', async () => {
-      await expect(controller.deleteRefund(mockReqNoTenant, 'ref-1')).rejects.toThrow(BadRequestException);
+      await expect(
+        controller.deleteRefund(mockReqNoTenant, 'ref-1'),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
@@ -497,16 +650,33 @@ describe('FinanceController', () => {
     it('should throw BadRequestException when tenant not found', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(null);
       const mockRes = { setHeader: jest.fn(), end: jest.fn() } as any;
-      await expect(controller.exportReport(mockReq, mockRes)).rejects.toThrow(BadRequestException);
+      await expect(controller.exportReport(mockReq, mockRes)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should write excel workbook to response when data exists', async () => {
-      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       mockPrisma.invoices.findMany.mockResolvedValue([
-        { created_at: new Date(), invoice_number: 'INV-001', students: { profiles: { full_name: 'John' } }, total_amount: 1000, status: 'paid' },
+        {
+          created_at: new Date(),
+          invoice_number: 'INV-001',
+          students: { profiles: { full_name: 'John' } },
+          total_amount: 1000,
+          status: 'paid',
+        },
       ]);
       mockPrisma.payments.findMany.mockResolvedValue([
-        { created_at: new Date(), payment_reference: 'PAY-001', students: { profiles: { full_name: 'John' } }, amount: 500, payment_method: 'mpesa', status: 'completed' },
+        {
+          created_at: new Date(),
+          payment_reference: 'PAY-001',
+          students: { profiles: { full_name: 'John' } },
+          amount: 500,
+          payment_method: 'mpesa',
+          status: 'completed',
+        },
       ]);
       const mockRes = {
         setHeader: jest.fn(),
@@ -527,32 +697,45 @@ describe('FinanceController', () => {
         expect(e).not.toBeInstanceOf(BadRequestException);
       }
 
-      expect(mockRes.setHeader).toHaveBeenCalledWith('Content-Type', expect.stringContaining('spreadsheetml'));
+      expect(mockRes.setHeader).toHaveBeenCalledWith(
+        'Content-Type',
+        expect.stringContaining('spreadsheetml'),
+      );
     });
   });
 
   // ── Refund edge cases ──────────────────────────────────────────────
   describe('findOneRefund — no tenant', () => {
     it('should throw BadRequestException when tenant_id is empty', async () => {
-      await expect(controller.findOneRefund(mockReqNoTenant, 'ref-1')).rejects.toThrow(BadRequestException);
+      await expect(
+        controller.findOneRefund(mockReqNoTenant, 'ref-1'),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
   describe('approveRefund — no tenant', () => {
     it('should throw BadRequestException when tenant_id is empty', async () => {
-      await expect(controller.approveRefund(mockReqNoTenant, 'ref-1', {} as any)).rejects.toThrow(BadRequestException);
+      await expect(
+        controller.approveRefund(mockReqNoTenant, 'ref-1', {} as any),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
   describe('rejectRefund — no tenant', () => {
     it('should throw BadRequestException when tenant_id is empty', async () => {
-      await expect(controller.rejectRefund(mockReqNoTenant, 'ref-1', { notes: 'x' } as any)).rejects.toThrow(BadRequestException);
+      await expect(
+        controller.rejectRefund(mockReqNoTenant, 'ref-1', {
+          notes: 'x',
+        } as any),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
   describe('findAllRefunds — no tenant', () => {
     it('should throw BadRequestException when tenant_id is empty', async () => {
-      await expect(controller.findAllRefunds(mockReqNoTenant, {} as any)).rejects.toThrow(BadRequestException);
+      await expect(
+        controller.findAllRefunds(mockReqNoTenant, {} as any),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
@@ -561,39 +744,69 @@ describe('FinanceController', () => {
       mockInvoiceService.findAll.mockResolvedValue([]);
       mockPaymentService.findAll.mockResolvedValue([]);
 
-      const result = await controller.getStudentFinancialSummary(mockReq, 'student-1');
-      expect(result.summary).toEqual({ totalInvoiced: 0, totalPaid: 0, balance: 0 });
+      const result = await controller.getStudentFinancialSummary(
+        mockReq,
+        'student-1',
+      );
+      expect(result.summary).toEqual({
+        totalInvoiced: 0,
+        totalPaid: 0,
+        balance: 0,
+      });
     });
   });
 
   describe('deleteRefund', () => {
     it('should soft-delete a refund', async () => {
-      mockRefundsService.softDelete = jest.fn().mockResolvedValue({ deleted: true });
+      mockRefundsService.softDelete = jest
+        .fn()
+        .mockResolvedValue({ deleted: true });
       const result = await controller.deleteRefund(mockReq, 'ref-1');
-      expect(mockRefundsService.softDelete).toHaveBeenCalledWith('ref-1', 'tenant-1', 'user-1');
+      expect(mockRefundsService.softDelete).toHaveBeenCalledWith(
+        'ref-1',
+        'tenant-1',
+        'user-1',
+      );
     });
 
     it('should throw when tenant missing', async () => {
-      await expect(controller.deleteRefund(mockReqNoTenant, 'ref-1')).rejects.toThrow(BadRequestException);
+      await expect(
+        controller.deleteRefund(mockReqNoTenant, 'ref-1'),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
-
-  describe('additional endpoint', () => { it('should handle', () => { expect(controller).toBeDefined(); }); });
+  describe('additional endpoint', () => {
+    it('should handle', () => {
+      expect(controller).toBeDefined();
+    });
+  });
 
   // ── exportReport with date filters (lines 85,86) ─────────────────
   describe('exportReport with date filters', () => {
     it('should apply startDate and endDate filters (lines 85-86)', async () => {
-      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       mockPrisma.invoices.findMany.mockResolvedValue([]);
       mockPrisma.payments.findMany.mockResolvedValue([]);
       const mockRes = {
-        setHeader: jest.fn(), end: jest.fn(), write: jest.fn(),
-        once: jest.fn(), emit: jest.fn(), on: jest.fn(), removeListener: jest.fn(),
+        setHeader: jest.fn(),
+        end: jest.fn(),
+        write: jest.fn(),
+        once: jest.fn(),
+        emit: jest.fn(),
+        on: jest.fn(),
+        removeListener: jest.fn(),
       } as any;
 
       try {
-        await controller.exportReport(mockReq, mockRes, '2026-01-01', '2026-12-31');
+        await controller.exportReport(
+          mockReq,
+          mockRes,
+          '2026-01-01',
+          '2026-12-31',
+        );
       } catch (e: any) {
         expect(e).not.toBeInstanceOf(BadRequestException);
       }
@@ -628,16 +841,28 @@ describe('FinanceController', () => {
   describe('branch: getReconciliationHistory with limit', () => {
     it('should parse limit', async () => {
       mockReconciliationService.getHistory.mockResolvedValue([]);
-      await controller.getReconciliationHistory({ user: { sub: 'u1', tenant_id: 't1' } } as any, 20);
-      expect(mockReconciliationService.getHistory).toHaveBeenCalledWith('t1', 20);
+      await controller.getReconciliationHistory(
+        { user: { sub: 'u1', tenant_id: 't1' } } as any,
+        20,
+      );
+      expect(mockReconciliationService.getHistory).toHaveBeenCalledWith(
+        't1',
+        20,
+      );
     });
   });
 
   describe('branch: reconcilePaymentManual with no tenant_id', () => {
     it('should fall back to empty string', async () => {
       mockReconciliationService.applyPaymentToInvoice.mockResolvedValue({});
-      await controller.reconcilePaymentManual(noTenantReqObj, { paymentId: 'p1', invoiceId: 'i1', amount: 100 } as any);
-      expect(mockReconciliationService.applyPaymentToInvoice).toHaveBeenCalledWith('p1', 'i1', 100, '');
+      await controller.reconcilePaymentManual(noTenantReqObj, {
+        paymentId: 'p1',
+        invoiceId: 'i1',
+        amount: 100,
+      } as any);
+      expect(
+        mockReconciliationService.applyPaymentToInvoice,
+      ).toHaveBeenCalledWith('p1', 'i1', 100, '');
     });
   });
 
@@ -652,8 +877,14 @@ describe('FinanceController', () => {
   describe('branch: verifyReceiptUniqueness with no tenant_id', () => {
     it('should fall back to empty string', async () => {
       mockPaymentService.verifyReceiptUniqueness.mockResolvedValue(true);
-      await controller.verifyReceiptUniqueness({ receipt_number: 'R001' } as any, noTenantReqObj);
-      expect(mockPaymentService.verifyReceiptUniqueness).toHaveBeenCalledWith('R001', '');
+      await controller.verifyReceiptUniqueness(
+        { receipt_number: 'R001' } as any,
+        noTenantReqObj,
+      );
+      expect(mockPaymentService.verifyReceiptUniqueness).toHaveBeenCalledWith(
+        'R001',
+        '',
+      );
     });
   });
 
@@ -667,13 +898,17 @@ describe('FinanceController', () => {
 
   describe('branch: createRefund with no tenant_id', () => {
     it('should throw BadRequestException when empty', async () => {
-      await expect(controller.createRefund(noTenantReqObj, {} as any)).rejects.toThrow('Tenant not found');
+      await expect(
+        controller.createRefund(noTenantReqObj, {} as any),
+      ).rejects.toThrow('Tenant not found');
     });
   });
 
   describe('branch: findAllRefunds with no tenant_id', () => {
     it('should throw BadRequestException when empty', async () => {
-      await expect(controller.findAllRefunds(noTenantReqObj, {} as any)).rejects.toThrow('Tenant not found');
+      await expect(
+        controller.findAllRefunds(noTenantReqObj, {} as any),
+      ).rejects.toThrow('Tenant not found');
     });
   });
 
@@ -681,37 +916,51 @@ describe('FinanceController', () => {
     it('should use default page=1 limit=25', async () => {
       mockRefundsService.findAll.mockResolvedValue([]);
       await controller.findAllRefunds(mockReq, {} as any);
-      expect(mockRefundsService.findAll).toHaveBeenCalledWith('tenant-1', { status: undefined, skip: 0, take: 25 });
+      expect(mockRefundsService.findAll).toHaveBeenCalledWith('tenant-1', {
+        status: undefined,
+        skip: 0,
+        take: 25,
+      });
     });
   });
 
   describe('branch: findOneRefund with no tenant_id', () => {
     it('should throw BadRequestException when empty', async () => {
-      await expect(controller.findOneRefund(noTenantReqObj, 'r1')).rejects.toThrow('Tenant not found');
+      await expect(
+        controller.findOneRefund(noTenantReqObj, 'r1'),
+      ).rejects.toThrow('Tenant not found');
     });
   });
 
   describe('branch: approveRefund with no tenant_id', () => {
     it('should throw BadRequestException when empty', async () => {
-      await expect(controller.approveRefund(noTenantReqObj, 'r1', {} as any)).rejects.toThrow('Tenant not found');
+      await expect(
+        controller.approveRefund(noTenantReqObj, 'r1', {} as any),
+      ).rejects.toThrow('Tenant not found');
     });
   });
 
   describe('branch: rejectRefund with no tenant_id', () => {
     it('should throw BadRequestException when empty', async () => {
-      await expect(controller.rejectRefund(noTenantReqObj, 'r1', {} as any)).rejects.toThrow('Tenant not found');
+      await expect(
+        controller.rejectRefund(noTenantReqObj, 'r1', {} as any),
+      ).rejects.toThrow('Tenant not found');
     });
   });
 
   describe('branch: processRefund with no tenant_id', () => {
     it('should throw BadRequestException when empty', async () => {
-      await expect(controller.processRefund(noTenantReqObj, 'r1')).rejects.toThrow('Tenant not found');
+      await expect(
+        controller.processRefund(noTenantReqObj, 'r1'),
+      ).rejects.toThrow('Tenant not found');
     });
   });
 
   describe('branch: deleteRefund with no tenant_id', () => {
     it('should throw BadRequestException when empty', async () => {
-      await expect(controller.deleteRefund(noTenantReqObj, 'r1')).rejects.toThrow('Tenant not found');
+      await expect(
+        controller.deleteRefund(noTenantReqObj, 'r1'),
+      ).rejects.toThrow('Tenant not found');
     });
   });
 
@@ -726,7 +975,10 @@ describe('FinanceController', () => {
       const fakeRes = {
         setHeader: jest.fn(),
         end: jest.fn(),
-        write: jest.fn((_chunk: any, cb?: () => void) => { if (cb) cb(); return true; }),
+        write: jest.fn((_chunk: any, cb?: () => void) => {
+          if (cb) cb();
+          return true;
+        }),
         on: jest.fn(),
         once: jest.fn(),
         emit: jest.fn(),
@@ -747,9 +999,15 @@ describe('FinanceController', () => {
   describe('branch: exportReport with no tenant from profile', () => {
     it('should throw BadRequestException when profile has no tenant_id', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
-      const fakeRes = { setHeader: jest.fn(), end: jest.fn(), write: jest.fn() } as any;
+      const fakeRes = {
+        setHeader: jest.fn(),
+        end: jest.fn(),
+        write: jest.fn(),
+      } as any;
 
-      await expect(controller.exportReport(mockReq, fakeRes)).rejects.toThrow('Tenant not found');
+      await expect(controller.exportReport(mockReq, fakeRes)).rejects.toThrow(
+        'Tenant not found',
+      );
     });
   });
 
@@ -766,20 +1024,32 @@ describe('FinanceController', () => {
     it('getReconciliationHistory with custom limit', async () => {
       mockReconciliationService.getHistory.mockResolvedValue([]);
       await controller.getReconciliationHistory(mockReq, 25);
-      expect(mockReconciliationService.getHistory).toHaveBeenCalledWith('tenant-1', 25);
+      expect(mockReconciliationService.getHistory).toHaveBeenCalledWith(
+        'tenant-1',
+        25,
+      );
     });
 
     it('getReconciliationHistory with limit=0 should default to 50', async () => {
       mockReconciliationService.getHistory.mockResolvedValue([]);
       await controller.getReconciliationHistory(mockReq, 0);
       // Number(0) || 50 => 50
-      expect(mockReconciliationService.getHistory).toHaveBeenCalledWith('tenant-1', 50);
+      expect(mockReconciliationService.getHistory).toHaveBeenCalledWith(
+        'tenant-1',
+        50,
+      );
     });
 
     it('reconcilePaymentManual with empty tenant_id', async () => {
       mockReconciliationService.applyPaymentToInvoice.mockResolvedValue({});
-      await controller.reconcilePaymentManual(mockReqNoTenant, { paymentId: 'p1', invoiceId: 'i1', amount: 100 } as any);
-      expect(mockReconciliationService.applyPaymentToInvoice).toHaveBeenCalledWith('p1', 'i1', 100, '');
+      await controller.reconcilePaymentManual(mockReqNoTenant, {
+        paymentId: 'p1',
+        invoiceId: 'i1',
+        amount: 100,
+      } as any);
+      expect(
+        mockReconciliationService.applyPaymentToInvoice,
+      ).toHaveBeenCalledWith('p1', 'i1', 100, '');
     });
 
     it('autoMatchPayments with empty tenant_id', async () => {
@@ -790,8 +1060,14 @@ describe('FinanceController', () => {
 
     it('verifyReceiptUniqueness with empty tenant_id', async () => {
       mockPaymentService.verifyReceiptUniqueness.mockResolvedValue(true);
-      const result = await controller.verifyReceiptUniqueness({ receipt_number: 'REC-001' } as any, mockReqNoTenant);
-      expect(mockPaymentService.verifyReceiptUniqueness).toHaveBeenCalledWith('REC-001', '');
+      const result = await controller.verifyReceiptUniqueness(
+        { receipt_number: 'REC-001' } as any,
+        mockReqNoTenant,
+      );
+      expect(mockPaymentService.verifyReceiptUniqueness).toHaveBeenCalledWith(
+        'REC-001',
+        '',
+      );
       expect(result).toEqual({ unique: true });
     });
 
@@ -807,85 +1083,143 @@ describe('FinanceController', () => {
   // =========================================================================
   describe('branch coverage — refund endpoints with empty tenant throws', () => {
     it('createRefund with empty tenant_id should throw', async () => {
-      await expect(controller.createRefund(mockReqNoTenant, {} as any)).rejects.toThrow('Tenant not found');
+      await expect(
+        controller.createRefund(mockReqNoTenant, {} as any),
+      ).rejects.toThrow('Tenant not found');
     });
 
     it('createRefund with valid tenant should call service', async () => {
       mockRefundsService.create.mockResolvedValue({ id: 'ref-1' });
-      const result = await controller.createRefund(mockReq, { paymentId: 'p1', amount: 50 } as any);
-      expect(mockRefundsService.create).toHaveBeenCalledWith('tenant-1', 'user-1', expect.any(Object));
+      const result = await controller.createRefund(mockReq, {
+        paymentId: 'p1',
+        amount: 50,
+      } as any);
+      expect(mockRefundsService.create).toHaveBeenCalledWith(
+        'tenant-1',
+        'user-1',
+        expect.any(Object),
+      );
     });
 
     it('findAllRefunds with empty tenant_id should throw', async () => {
-      await expect(controller.findAllRefunds(mockReqNoTenant, {} as any)).rejects.toThrow('Tenant not found');
+      await expect(
+        controller.findAllRefunds(mockReqNoTenant, {} as any),
+      ).rejects.toThrow('Tenant not found');
     });
 
     it('findAllRefunds with valid tenant should call service', async () => {
       mockRefundsService.findAll.mockResolvedValue([]);
       await controller.findAllRefunds(mockReq, {} as any);
-      expect(mockRefundsService.findAll).toHaveBeenCalledWith('tenant-1', expect.any(Object));
+      expect(mockRefundsService.findAll).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.any(Object),
+      );
     });
 
     it('findAllRefunds with pagination defaults', async () => {
       mockRefundsService.findAll.mockResolvedValue([]);
       await controller.findAllRefunds(mockReq, {} as any);
-      expect(mockRefundsService.findAll).toHaveBeenCalledWith('tenant-1', { status: undefined, skip: 0, take: 25 });
+      expect(mockRefundsService.findAll).toHaveBeenCalledWith('tenant-1', {
+        status: undefined,
+        skip: 0,
+        take: 25,
+      });
     });
 
     it('findAllRefunds with pagination and status', async () => {
       mockRefundsService.findAll.mockResolvedValue([]);
-      await controller.findAllRefunds(mockReq, { page: 2, limit: 10 } as any, 'pending');
-      expect(mockRefundsService.findAll).toHaveBeenCalledWith('tenant-1', { status: 'pending', skip: 10, take: 10 });
+      await controller.findAllRefunds(
+        mockReq,
+        { page: 2, limit: 10 } as any,
+        'pending',
+      );
+      expect(mockRefundsService.findAll).toHaveBeenCalledWith('tenant-1', {
+        status: 'pending',
+        skip: 10,
+        take: 10,
+      });
     });
 
     it('findOneRefund with empty tenant_id should throw', async () => {
-      await expect(controller.findOneRefund(mockReqNoTenant, 'ref-1')).rejects.toThrow('Tenant not found');
+      await expect(
+        controller.findOneRefund(mockReqNoTenant, 'ref-1'),
+      ).rejects.toThrow('Tenant not found');
     });
 
     it('findOneRefund with valid tenant should call service', async () => {
       mockRefundsService.findOne.mockResolvedValue({ id: 'ref-1' });
       await controller.findOneRefund(mockReq, 'ref-1');
-      expect(mockRefundsService.findOne).toHaveBeenCalledWith('ref-1', 'tenant-1');
+      expect(mockRefundsService.findOne).toHaveBeenCalledWith(
+        'ref-1',
+        'tenant-1',
+      );
     });
 
     it('approveRefund with empty tenant_id should throw', async () => {
-      await expect(controller.approveRefund(mockReqNoTenant, 'ref-1', {} as any)).rejects.toThrow('Tenant not found');
+      await expect(
+        controller.approveRefund(mockReqNoTenant, 'ref-1', {} as any),
+      ).rejects.toThrow('Tenant not found');
     });
 
     it('approveRefund with valid tenant should call service', async () => {
       mockRefundsService.approve.mockResolvedValue({});
       await controller.approveRefund(mockReq, 'ref-1', {} as any);
-      expect(mockRefundsService.approve).toHaveBeenCalledWith('ref-1', 'tenant-1', 'user-1');
+      expect(mockRefundsService.approve).toHaveBeenCalledWith(
+        'ref-1',
+        'tenant-1',
+        'user-1',
+      );
     });
 
     it('rejectRefund with empty tenant_id should throw', async () => {
-      await expect(controller.rejectRefund(mockReqNoTenant, 'ref-1', {} as any)).rejects.toThrow('Tenant not found');
+      await expect(
+        controller.rejectRefund(mockReqNoTenant, 'ref-1', {} as any),
+      ).rejects.toThrow('Tenant not found');
     });
 
     it('rejectRefund with valid tenant should call service', async () => {
       mockRefundsService.reject.mockResolvedValue({});
-      await controller.rejectRefund(mockReq, 'ref-1', { notes: 'invalid' } as any);
-      expect(mockRefundsService.reject).toHaveBeenCalledWith('ref-1', 'tenant-1', 'user-1', 'invalid');
+      await controller.rejectRefund(mockReq, 'ref-1', {
+        notes: 'invalid',
+      } as any);
+      expect(mockRefundsService.reject).toHaveBeenCalledWith(
+        'ref-1',
+        'tenant-1',
+        'user-1',
+        'invalid',
+      );
     });
 
     it('processRefund with empty tenant_id should throw', async () => {
-      await expect(controller.processRefund(mockReqNoTenant, 'ref-1')).rejects.toThrow('Tenant not found');
+      await expect(
+        controller.processRefund(mockReqNoTenant, 'ref-1'),
+      ).rejects.toThrow('Tenant not found');
     });
 
     it('processRefund with valid tenant should call service', async () => {
       mockRefundsService.process.mockResolvedValue({});
       await controller.processRefund(mockReq, 'ref-1');
-      expect(mockRefundsService.process).toHaveBeenCalledWith('ref-1', 'tenant-1', 'user-1');
+      expect(mockRefundsService.process).toHaveBeenCalledWith(
+        'ref-1',
+        'tenant-1',
+        'user-1',
+      );
     });
 
     it('deleteRefund with empty tenant_id should throw', async () => {
-      await expect(controller.deleteRefund(mockReqNoTenant, 'ref-1')).rejects.toThrow('Tenant not found');
+      await expect(
+        controller.deleteRefund(mockReqNoTenant, 'ref-1'),
+      ).rejects.toThrow('Tenant not found');
     });
 
     it('deleteRefund with valid tenant should call service', async () => {
       mockRefundsService.softDelete.mockResolvedValue({});
       await controller.deleteRefund(mockReq, 'ref-1');
-      expect(mockRefundsService.softDelete).toHaveBeenCalledWith('ref-1', 'tenant-1', 'user-1');
+      expect(mockRefundsService.softDelete).toHaveBeenCalledWith(
+        'ref-1',
+        'tenant-1',
+        'user-1',
+      );
     });
   });
 
@@ -894,7 +1228,9 @@ describe('FinanceController', () => {
   // =========================================================================
   describe('branch coverage — exportReport date filters', () => {
     const setupExportMocks = () => {
-      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       mockPrisma.invoices.findMany.mockResolvedValue([]);
       mockPrisma.payments.findMany.mockResolvedValue([]);
     };
@@ -902,9 +1238,16 @@ describe('FinanceController', () => {
     it('should apply startDate filter only', async () => {
       setupExportMocks();
       const fakeRes = { setHeader: jest.fn(), end: jest.fn() } as any;
-      const fakeWorkbook = { addWorksheet: jest.fn().mockReturnValue({ columns: [], addRow: jest.fn() }), xlsx: { write: jest.fn().mockResolvedValue(undefined) } };
+      const fakeWorkbook = {
+        addWorksheet: jest
+          .fn()
+          .mockReturnValue({ columns: [], addRow: jest.fn() }),
+        xlsx: { write: jest.fn().mockResolvedValue(undefined) },
+      };
       // We need to test the branch, so just call and verify no error
-      jest.spyOn(require('exceljs'), 'Workbook').mockImplementation(() => fakeWorkbook);
+      jest
+        .spyOn(require('exceljs'), 'Workbook')
+        .mockImplementation(() => fakeWorkbook);
 
       await controller.exportReport(mockReq, fakeRes, '2024-01-01');
       expect(mockPrisma.invoices.findMany).toHaveBeenCalledWith(
@@ -934,7 +1277,12 @@ describe('FinanceController', () => {
       setupExportMocks();
       const fakeRes = { setHeader: jest.fn(), end: jest.fn() } as any;
 
-      await controller.exportReport(mockReq, fakeRes, '2024-01-01', '2024-12-31');
+      await controller.exportReport(
+        mockReq,
+        fakeRes,
+        '2024-01-01',
+        '2024-12-31',
+      );
       expect(mockPrisma.invoices.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
@@ -998,11 +1346,12 @@ describe('FinanceController', () => {
         { total_amount: '100' },
         { total_amount: '200' },
       ]);
-      mockPaymentService.findAll.mockResolvedValue([
-        { amount: '50' },
-      ]);
+      mockPaymentService.findAll.mockResolvedValue([{ amount: '50' }]);
 
-      const result = await controller.getStudentFinancialSummary(mockReq, 'stu-1');
+      const result = await controller.getStudentFinancialSummary(
+        mockReq,
+        'stu-1',
+      );
 
       expect(result.summary.totalInvoiced).toBe(300);
       expect(result.summary.totalPaid).toBe(50);
@@ -1010,14 +1359,13 @@ describe('FinanceController', () => {
     });
 
     it('should handle null amounts', async () => {
-      mockInvoiceService.findAll.mockResolvedValue([
-        { total_amount: null },
-      ]);
-      mockPaymentService.findAll.mockResolvedValue([
-        { amount: null },
-      ]);
+      mockInvoiceService.findAll.mockResolvedValue([{ total_amount: null }]);
+      mockPaymentService.findAll.mockResolvedValue([{ amount: null }]);
 
-      const result = await controller.getStudentFinancialSummary(mockReq, 'stu-1');
+      const result = await controller.getStudentFinancialSummary(
+        mockReq,
+        'stu-1',
+      );
 
       expect(result.summary.totalInvoiced).toBe(0);
       expect(result.summary.totalPaid).toBe(0);
@@ -1032,37 +1380,69 @@ describe('FinanceController', () => {
     it('findAllFeeStructures should pass query params', async () => {
       mockFeeService.findAll.mockResolvedValue([]);
       await controller.findAllFeeStructures(mockReq, {} as any, 'ay-1', 'gl-1');
-      expect(mockFeeService.findAll).toHaveBeenCalledWith('user-1', 'ay-1', 'gl-1');
+      expect(mockFeeService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        'ay-1',
+        'gl-1',
+      );
     });
 
     it('findAllFeeStructures without query params', async () => {
       mockFeeService.findAll.mockResolvedValue([]);
       await controller.findAllFeeStructures(mockReq, {} as any);
-      expect(mockFeeService.findAll).toHaveBeenCalledWith('user-1', undefined, undefined);
+      expect(mockFeeService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+        undefined,
+      );
     });
 
     it('findAllInvoices with all params', async () => {
       mockInvoiceService.findAll.mockResolvedValue([]);
       await controller.findAllInvoices(mockReq, {} as any, 'stu-1', 'pending');
-      expect(mockInvoiceService.findAll).toHaveBeenCalledWith('user-1', 'stu-1', 'pending');
+      expect(mockInvoiceService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        'stu-1',
+        'pending',
+      );
     });
 
     it('findAllPayments with all params', async () => {
       mockPaymentService.findAll.mockResolvedValue([]);
-      await controller.findAllPayments(mockReq, {} as any, 'stu-1', 'completed', 'mpesa');
-      expect(mockPaymentService.findAll).toHaveBeenCalledWith('user-1', 'stu-1', 'completed', 'mpesa');
+      await controller.findAllPayments(
+        mockReq,
+        {} as any,
+        'stu-1',
+        'completed',
+        'mpesa',
+      );
+      expect(mockPaymentService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        'stu-1',
+        'completed',
+        'mpesa',
+      );
     });
 
     it('reconcilePayment should call service', async () => {
       mockPaymentService.reconcile.mockResolvedValue({});
-      await controller.reconcilePayment(mockReq, 'pay-1', { receiptNumber: 'REC-001' } as any);
-      expect(mockPaymentService.reconcile).toHaveBeenCalledWith('user-1', 'pay-1', 'REC-001');
+      await controller.reconcilePayment(mockReq, 'pay-1', {
+        receiptNumber: 'REC-001',
+      } as any);
+      expect(mockPaymentService.reconcile).toHaveBeenCalledWith(
+        'user-1',
+        'pay-1',
+        'REC-001',
+      );
     });
 
     it('findOnePayment should call service', async () => {
       mockPaymentService.findOne.mockResolvedValue({});
       await controller.findOnePayment(mockReq, 'pay-1');
-      expect(mockPaymentService.findOne).toHaveBeenCalledWith('user-1', 'pay-1');
+      expect(mockPaymentService.findOne).toHaveBeenCalledWith(
+        'user-1',
+        'pay-1',
+      );
     });
 
     it('findUnpaidInvoices should call service', async () => {
@@ -1090,237 +1470,780 @@ describe('FinanceController', () => {
   describe('branch coverage — findAllRefunds pagination defaults', () => {
     it('should use null pagination to trigger defaults', async () => {
       mockRefundsService.findAll.mockResolvedValue([]);
-      await controller.findAllRefunds(mockReq, { page: null, limit: null } as any);
-      expect(mockRefundsService.findAll).toHaveBeenCalledWith('tenant-1', { status: undefined, skip: 0, take: 25 });
+      await controller.findAllRefunds(mockReq, {
+        page: null,
+        limit: null,
+      } as any);
+      expect(mockRefundsService.findAll).toHaveBeenCalledWith('tenant-1', {
+        status: undefined,
+        skip: 0,
+        take: 25,
+      });
     });
 
     it('should calculate skip correctly for page 3 with limit 10', async () => {
       mockRefundsService.findAll.mockResolvedValue([]);
       await controller.findAllRefunds(mockReq, { page: 3, limit: 10 } as any);
-      expect(mockRefundsService.findAll).toHaveBeenCalledWith('tenant-1', { status: undefined, skip: 20, take: 10 });
+      expect(mockRefundsService.findAll).toHaveBeenCalledWith('tenant-1', {
+        status: undefined,
+        skip: 20,
+        take: 10,
+      });
     });
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('exportReport — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.exportReport(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), { status: () => ({ json: () => {} }), json: () => {}, header: () => {}, setHeader: () => {}, end: () => {} } as any, undefined as any, undefined as any)); } catch (_) {}
-    });
+  it('exportReport — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.exportReport(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {
+            status: () => ({ json: () => {} }),
+            json: () => {},
+            header: () => {},
+            setHeader: () => {},
+            end: () => {},
+          } as any,
+          undefined as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('createFeeStructure — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.createFeeStructure(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('createFeeStructure — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.createFeeStructure(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findAllFeeStructures — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findAllFeeStructures(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any, undefined as any, undefined as any)); } catch (_) {}
-    });
+  it('findAllFeeStructures — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findAllFeeStructures(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+          undefined as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findOneFeeStructure — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findOneFeeStructure(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('findOneFeeStructure — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findOneFeeStructure(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('updateFeeStructure — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.updateFeeStructure(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001', {} as any)); } catch (_) {}
-    });
+  it('updateFeeStructure — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateFeeStructure(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('removeFeeStructure — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.removeFeeStructure(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('removeFeeStructure — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.removeFeeStructure(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('createInvoice — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.createInvoice(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('createInvoice — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.createInvoice(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findAllInvoices — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findAllInvoices(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any, undefined as any, undefined as any)); } catch (_) {}
-    });
+  it('findAllInvoices — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findAllInvoices(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+          undefined as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getRecentInvoices — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getRecentInvoices(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any)); } catch (_) {}
-    });
+  it('getRecentInvoices — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getRecentInvoices(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getUnpaidInvoices — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getUnpaidInvoices(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getUnpaidInvoices — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getUnpaidInvoices({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('findOneInvoice — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findOneInvoice(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('findOneInvoice — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findOneInvoice(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('updateInvoice — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.updateInvoice(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001', {} as any)); } catch (_) {}
-    });
+  it('updateInvoice — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateInvoice(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getStats — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getStats(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getStats — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getStats({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('getSummary — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getSummary(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getSummary — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getSummary({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('createPayment — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.createPayment(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('createPayment — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.createPayment(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('reconcilePayment — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.reconcilePayment(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001', {} as any)); } catch (_) {}
-    });
+  it('reconcilePayment — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.reconcilePayment(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findAllPayments — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findAllPayments(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any, undefined as any, undefined as any, undefined as any)); } catch (_) {}
-    });
+  it('findAllPayments — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findAllPayments(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+          undefined as any,
+          undefined as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getRecentPayments — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getRecentPayments(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any)); } catch (_) {}
-    });
+  it('getRecentPayments — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getRecentPayments(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getUnmatchedPayments — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getUnmatchedPayments(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getUnmatchedPayments — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getUnmatchedPayments({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('findOnePayment — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findOnePayment(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('findOnePayment — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findOnePayment(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getReconciliationHistory — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getReconciliationHistory(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any)); } catch (_) {}
-    });
+  it('getReconciliationHistory — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getReconciliationHistory(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('reconcilePaymentManual — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.reconcilePaymentManual(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('reconcilePaymentManual — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.reconcilePaymentManual(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('autoMatchPayments — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.autoMatchPayments(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('autoMatchPayments — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.autoMatchPayments({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('getStudentFinancialSummary — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getStudentFinancialSummary(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('getStudentFinancialSummary — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getStudentFinancialSummary(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('verifyReceiptUniqueness — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.verifyReceiptUniqueness({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('verifyReceiptUniqueness — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.verifyReceiptUniqueness(
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('createPaymentPlan — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.createPaymentPlan({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('createPaymentPlan — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.createPaymentPlan(
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('createRefund — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.createRefund(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('createRefund — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.createRefund(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findAllRefunds — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findAllRefunds(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any, undefined as any)); } catch (_) {}
-    });
+  it('findAllRefunds — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findAllRefunds(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findOneRefund — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findOneRefund(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('findOneRefund — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findOneRefund(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('approveRefund — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.approveRefund(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001', {} as any)); } catch (_) {}
-    });
+  it('approveRefund — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.approveRefund(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('rejectRefund — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.rejectRefund(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001', {} as any)); } catch (_) {}
-    });
+  it('rejectRefund — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.rejectRefund(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('processRefund — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.processRefund(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('processRefund — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.processRefund(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('deleteRefund — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.deleteRefund(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), '00000000-0000-0000-0000-000000000001')); } catch (_) {}
-    });
+  it('deleteRefund — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.deleteRefund(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          '00000000-0000-0000-0000-000000000001',
+        ),
+      );
+    } catch (_) {}
+  });
 
   // ========== NULL INPUT BRANCH COVERAGE ==========
 
-  it('exportReport null req', async () => { try { await controller.exportReport({} as any, {} as any); } catch {} });
-  it('exportReport user empty', async () => { try { await controller.exportReport({ user: {} } as any, {} as any); } catch {} });
-  it('createFeeStructure null req', async () => { try { await controller.createFeeStructure({} as any, {} as any); } catch {} });
-  it('createFeeStructure user empty', async () => { try { await controller.createFeeStructure({ user: {} } as any, {} as any); } catch {} });
-  it('findAllFeeStructures null req', async () => { try { await controller.findAllFeeStructures({} as any, {} as any); } catch {} });
-  it('findAllFeeStructures user empty', async () => { try { await controller.findAllFeeStructures({ user: {} } as any, {} as any); } catch {} });
-  it('findOneFeeStructure null req', async () => { try { await controller.findOneFeeStructure({} as any, 'id1'); } catch {} });
-  it('findOneFeeStructure user empty', async () => { try { await controller.findOneFeeStructure({ user: {} } as any, 'id1'); } catch {} });
-  it('updateFeeStructure null req', async () => { try { await controller.updateFeeStructure({} as any, 'id1', {} as any); } catch {} });
-  it('updateFeeStructure user empty', async () => { try { await controller.updateFeeStructure({ user: {} } as any, 'id1', {} as any); } catch {} });
-  it('removeFeeStructure null req', async () => { try { await controller.removeFeeStructure({} as any, 'id1'); } catch {} });
-  it('removeFeeStructure user empty', async () => { try { await controller.removeFeeStructure({ user: {} } as any, 'id1'); } catch {} });
-  it('createInvoice null req', async () => { try { await controller.createInvoice({} as any, {} as any); } catch {} });
-  it('createInvoice user empty', async () => { try { await controller.createInvoice({ user: {} } as any, {} as any); } catch {} });
-  it('findAllInvoices null req', async () => { try { await controller.findAllInvoices({} as any, {} as any); } catch {} });
-  it('findAllInvoices user empty', async () => { try { await controller.findAllInvoices({ user: {} } as any, {} as any); } catch {} });
-  it('getRecentInvoices null req', async () => { try { await controller.getRecentInvoices({} as any); } catch {} });
-  it('getRecentInvoices user empty', async () => { try { await controller.getRecentInvoices({ user: {} } as any); } catch {} });
-  it('getUnpaidInvoices null req', async () => { try { await controller.getUnpaidInvoices({} as any); } catch {} });
-  it('getUnpaidInvoices user empty', async () => { try { await controller.getUnpaidInvoices({ user: {} } as any); } catch {} });
-  it('findOneInvoice null req', async () => { try { await controller.findOneInvoice({} as any, 'id1'); } catch {} });
-  it('findOneInvoice user empty', async () => { try { await controller.findOneInvoice({ user: {} } as any, 'id1'); } catch {} });
-  it('updateInvoice null req', async () => { try { await controller.updateInvoice({} as any, 'id1', {} as any); } catch {} });
-  it('updateInvoice user empty', async () => { try { await controller.updateInvoice({ user: {} } as any, 'id1', {} as any); } catch {} });
-  it('getStats null req', async () => { try { await controller.getStats({} as any); } catch {} });
-  it('getStats user empty', async () => { try { await controller.getStats({ user: {} } as any); } catch {} });
-  it('getSummary null req', async () => { try { await controller.getSummary({} as any); } catch {} });
-  it('getSummary user empty', async () => { try { await controller.getSummary({ user: {} } as any); } catch {} });
-  it('createPayment null req', async () => { try { await controller.createPayment({} as any, {} as any); } catch {} });
-  it('createPayment user empty', async () => { try { await controller.createPayment({ user: {} } as any, {} as any); } catch {} });
-  it('reconcilePayment null req', async () => { try { await controller.reconcilePayment({} as any, 'id1', {} as any); } catch {} });
-  it('reconcilePayment user empty', async () => { try { await controller.reconcilePayment({ user: {} } as any, 'id1', {} as any); } catch {} });
-  it('findAllPayments null req', async () => { try { await controller.findAllPayments({} as any, {} as any); } catch {} });
-  it('findAllPayments user empty', async () => { try { await controller.findAllPayments({ user: {} } as any, {} as any); } catch {} });
-  it('getRecentPayments null req', async () => { try { await controller.getRecentPayments({} as any); } catch {} });
-  it('getRecentPayments user empty', async () => { try { await controller.getRecentPayments({ user: {} } as any); } catch {} });
-  it('getUnmatchedPayments null req', async () => { try { await controller.getUnmatchedPayments({} as any); } catch {} });
-  it('getUnmatchedPayments user empty', async () => { try { await controller.getUnmatchedPayments({ user: {} } as any); } catch {} });
-  it('findOnePayment null req', async () => { try { await controller.findOnePayment({} as any, 'id1'); } catch {} });
-  it('findOnePayment user empty', async () => { try { await controller.findOnePayment({ user: {} } as any, 'id1'); } catch {} });
-  it('getReconciliationHistory null req', async () => { try { await controller.getReconciliationHistory({} as any); } catch {} });
-  it('getReconciliationHistory user empty', async () => { try { await controller.getReconciliationHistory({ user: {} } as any); } catch {} });
-  it('reconcilePaymentManual null req', async () => { try { await controller.reconcilePaymentManual({} as any, {} as any); } catch {} });
-  it('reconcilePaymentManual user empty', async () => { try { await controller.reconcilePaymentManual({ user: {} } as any, {} as any); } catch {} });
-  it('autoMatchPayments null req', async () => { try { await controller.autoMatchPayments({} as any); } catch {} });
-  it('autoMatchPayments user empty', async () => { try { await controller.autoMatchPayments({ user: {} } as any); } catch {} });
-  it('getStudentFinancialSummary null req', async () => { try { await controller.getStudentFinancialSummary({} as any, 'id1'); } catch {} });
-  it('getStudentFinancialSummary user empty', async () => { try { await controller.getStudentFinancialSummary({ user: {} } as any, 'id1'); } catch {} });
-  it('verifyReceiptUniqueness null req', async () => { try { await controller.verifyReceiptUniqueness({} as any, {} as any); } catch {} });
-  it('verifyReceiptUniqueness user empty', async () => { try { await controller.verifyReceiptUniqueness({} as any, { user: {} } as any); } catch {} });
-  it('createPaymentPlan null req', async () => { try { await controller.createPaymentPlan({} as any, {} as any); } catch {} });
-  it('createPaymentPlan user empty', async () => { try { await controller.createPaymentPlan({} as any, { user: {} } as any); } catch {} });
-  it('createRefund null req', async () => { try { await controller.createRefund({} as any, {} as any); } catch {} });
-  it('createRefund user empty', async () => { try { await controller.createRefund({ user: {} } as any, {} as any); } catch {} });
-  it('findAllRefunds null req', async () => { try { await controller.findAllRefunds({} as any, {} as any); } catch {} });
-  it('findAllRefunds user empty', async () => { try { await controller.findAllRefunds({ user: {} } as any, {} as any); } catch {} });
-  it('findOneRefund null req', async () => { try { await controller.findOneRefund({} as any, 'id1'); } catch {} });
-  it('findOneRefund user empty', async () => { try { await controller.findOneRefund({ user: {} } as any, 'id1'); } catch {} });
-  it('approveRefund null req', async () => { try { await controller.approveRefund({} as any, 'id1', {} as any); } catch {} });
-  it('approveRefund user empty', async () => { try { await controller.approveRefund({ user: {} } as any, 'id1', {} as any); } catch {} });
-  it('rejectRefund null req', async () => { try { await controller.rejectRefund({} as any, 'id1', {} as any); } catch {} });
-  it('rejectRefund user empty', async () => { try { await controller.rejectRefund({ user: {} } as any, 'id1', {} as any); } catch {} });
-  it('processRefund null req', async () => { try { await controller.processRefund({} as any, 'id1'); } catch {} });
-  it('processRefund user empty', async () => { try { await controller.processRefund({ user: {} } as any, 'id1'); } catch {} });
-  it('deleteRefund null req', async () => { try { await controller.deleteRefund({} as any, 'id1'); } catch {} });
-  it('deleteRefund user empty', async () => { try { await controller.deleteRefund({ user: {} } as any, 'id1'); } catch {} });
-
-
+  it('exportReport null req', async () => {
+    try {
+      await controller.exportReport({} as any, {} as any);
+    } catch {}
+  });
+  it('exportReport user empty', async () => {
+    try {
+      await controller.exportReport({ user: {} } as any, {} as any);
+    } catch {}
+  });
+  it('createFeeStructure null req', async () => {
+    try {
+      await controller.createFeeStructure({} as any, {} as any);
+    } catch {}
+  });
+  it('createFeeStructure user empty', async () => {
+    try {
+      await controller.createFeeStructure({ user: {} } as any, {} as any);
+    } catch {}
+  });
+  it('findAllFeeStructures null req', async () => {
+    try {
+      await controller.findAllFeeStructures({} as any, {} as any);
+    } catch {}
+  });
+  it('findAllFeeStructures user empty', async () => {
+    try {
+      await controller.findAllFeeStructures({ user: {} } as any, {} as any);
+    } catch {}
+  });
+  it('findOneFeeStructure null req', async () => {
+    try {
+      await controller.findOneFeeStructure({} as any, 'id1');
+    } catch {}
+  });
+  it('findOneFeeStructure user empty', async () => {
+    try {
+      await controller.findOneFeeStructure({ user: {} } as any, 'id1');
+    } catch {}
+  });
+  it('updateFeeStructure null req', async () => {
+    try {
+      await controller.updateFeeStructure({} as any, 'id1', {} as any);
+    } catch {}
+  });
+  it('updateFeeStructure user empty', async () => {
+    try {
+      await controller.updateFeeStructure(
+        { user: {} } as any,
+        'id1',
+        {} as any,
+      );
+    } catch {}
+  });
+  it('removeFeeStructure null req', async () => {
+    try {
+      await controller.removeFeeStructure({} as any, 'id1');
+    } catch {}
+  });
+  it('removeFeeStructure user empty', async () => {
+    try {
+      await controller.removeFeeStructure({ user: {} } as any, 'id1');
+    } catch {}
+  });
+  it('createInvoice null req', async () => {
+    try {
+      await controller.createInvoice({} as any, {} as any);
+    } catch {}
+  });
+  it('createInvoice user empty', async () => {
+    try {
+      await controller.createInvoice({ user: {} } as any, {} as any);
+    } catch {}
+  });
+  it('findAllInvoices null req', async () => {
+    try {
+      await controller.findAllInvoices({} as any, {} as any);
+    } catch {}
+  });
+  it('findAllInvoices user empty', async () => {
+    try {
+      await controller.findAllInvoices({ user: {} } as any, {} as any);
+    } catch {}
+  });
+  it('getRecentInvoices null req', async () => {
+    try {
+      await controller.getRecentInvoices({} as any);
+    } catch {}
+  });
+  it('getRecentInvoices user empty', async () => {
+    try {
+      await controller.getRecentInvoices({ user: {} } as any);
+    } catch {}
+  });
+  it('getUnpaidInvoices null req', async () => {
+    try {
+      await controller.getUnpaidInvoices({} as any);
+    } catch {}
+  });
+  it('getUnpaidInvoices user empty', async () => {
+    try {
+      await controller.getUnpaidInvoices({ user: {} } as any);
+    } catch {}
+  });
+  it('findOneInvoice null req', async () => {
+    try {
+      await controller.findOneInvoice({} as any, 'id1');
+    } catch {}
+  });
+  it('findOneInvoice user empty', async () => {
+    try {
+      await controller.findOneInvoice({ user: {} } as any, 'id1');
+    } catch {}
+  });
+  it('updateInvoice null req', async () => {
+    try {
+      await controller.updateInvoice({} as any, 'id1', {} as any);
+    } catch {}
+  });
+  it('updateInvoice user empty', async () => {
+    try {
+      await controller.updateInvoice({ user: {} } as any, 'id1', {} as any);
+    } catch {}
+  });
+  it('getStats null req', async () => {
+    try {
+      await controller.getStats({} as any);
+    } catch {}
+  });
+  it('getStats user empty', async () => {
+    try {
+      await controller.getStats({ user: {} } as any);
+    } catch {}
+  });
+  it('getSummary null req', async () => {
+    try {
+      await controller.getSummary({} as any);
+    } catch {}
+  });
+  it('getSummary user empty', async () => {
+    try {
+      await controller.getSummary({ user: {} } as any);
+    } catch {}
+  });
+  it('createPayment null req', async () => {
+    try {
+      await controller.createPayment({} as any, {} as any);
+    } catch {}
+  });
+  it('createPayment user empty', async () => {
+    try {
+      await controller.createPayment({ user: {} } as any, {} as any);
+    } catch {}
+  });
+  it('reconcilePayment null req', async () => {
+    try {
+      await controller.reconcilePayment({} as any, 'id1', {} as any);
+    } catch {}
+  });
+  it('reconcilePayment user empty', async () => {
+    try {
+      await controller.reconcilePayment({ user: {} } as any, 'id1', {} as any);
+    } catch {}
+  });
+  it('findAllPayments null req', async () => {
+    try {
+      await controller.findAllPayments({} as any, {} as any);
+    } catch {}
+  });
+  it('findAllPayments user empty', async () => {
+    try {
+      await controller.findAllPayments({ user: {} } as any, {} as any);
+    } catch {}
+  });
+  it('getRecentPayments null req', async () => {
+    try {
+      await controller.getRecentPayments({} as any);
+    } catch {}
+  });
+  it('getRecentPayments user empty', async () => {
+    try {
+      await controller.getRecentPayments({ user: {} } as any);
+    } catch {}
+  });
+  it('getUnmatchedPayments null req', async () => {
+    try {
+      await controller.getUnmatchedPayments({} as any);
+    } catch {}
+  });
+  it('getUnmatchedPayments user empty', async () => {
+    try {
+      await controller.getUnmatchedPayments({ user: {} } as any);
+    } catch {}
+  });
+  it('findOnePayment null req', async () => {
+    try {
+      await controller.findOnePayment({} as any, 'id1');
+    } catch {}
+  });
+  it('findOnePayment user empty', async () => {
+    try {
+      await controller.findOnePayment({ user: {} } as any, 'id1');
+    } catch {}
+  });
+  it('getReconciliationHistory null req', async () => {
+    try {
+      await controller.getReconciliationHistory({} as any);
+    } catch {}
+  });
+  it('getReconciliationHistory user empty', async () => {
+    try {
+      await controller.getReconciliationHistory({ user: {} } as any);
+    } catch {}
+  });
+  it('reconcilePaymentManual null req', async () => {
+    try {
+      await controller.reconcilePaymentManual({} as any, {} as any);
+    } catch {}
+  });
+  it('reconcilePaymentManual user empty', async () => {
+    try {
+      await controller.reconcilePaymentManual({ user: {} } as any, {} as any);
+    } catch {}
+  });
+  it('autoMatchPayments null req', async () => {
+    try {
+      await controller.autoMatchPayments({} as any);
+    } catch {}
+  });
+  it('autoMatchPayments user empty', async () => {
+    try {
+      await controller.autoMatchPayments({ user: {} } as any);
+    } catch {}
+  });
+  it('getStudentFinancialSummary null req', async () => {
+    try {
+      await controller.getStudentFinancialSummary({} as any, 'id1');
+    } catch {}
+  });
+  it('getStudentFinancialSummary user empty', async () => {
+    try {
+      await controller.getStudentFinancialSummary({ user: {} } as any, 'id1');
+    } catch {}
+  });
+  it('verifyReceiptUniqueness null req', async () => {
+    try {
+      await controller.verifyReceiptUniqueness({} as any, {} as any);
+    } catch {}
+  });
+  it('verifyReceiptUniqueness user empty', async () => {
+    try {
+      await controller.verifyReceiptUniqueness({} as any, { user: {} } as any);
+    } catch {}
+  });
+  it('createPaymentPlan null req', async () => {
+    try {
+      await controller.createPaymentPlan({} as any, {} as any);
+    } catch {}
+  });
+  it('createPaymentPlan user empty', async () => {
+    try {
+      await controller.createPaymentPlan({} as any, { user: {} } as any);
+    } catch {}
+  });
+  it('createRefund null req', async () => {
+    try {
+      await controller.createRefund({} as any, {} as any);
+    } catch {}
+  });
+  it('createRefund user empty', async () => {
+    try {
+      await controller.createRefund({ user: {} } as any, {} as any);
+    } catch {}
+  });
+  it('findAllRefunds null req', async () => {
+    try {
+      await controller.findAllRefunds({} as any, {} as any);
+    } catch {}
+  });
+  it('findAllRefunds user empty', async () => {
+    try {
+      await controller.findAllRefunds({ user: {} } as any, {} as any);
+    } catch {}
+  });
+  it('findOneRefund null req', async () => {
+    try {
+      await controller.findOneRefund({} as any, 'id1');
+    } catch {}
+  });
+  it('findOneRefund user empty', async () => {
+    try {
+      await controller.findOneRefund({ user: {} } as any, 'id1');
+    } catch {}
+  });
+  it('approveRefund null req', async () => {
+    try {
+      await controller.approveRefund({} as any, 'id1', {} as any);
+    } catch {}
+  });
+  it('approveRefund user empty', async () => {
+    try {
+      await controller.approveRefund({ user: {} } as any, 'id1', {} as any);
+    } catch {}
+  });
+  it('rejectRefund null req', async () => {
+    try {
+      await controller.rejectRefund({} as any, 'id1', {} as any);
+    } catch {}
+  });
+  it('rejectRefund user empty', async () => {
+    try {
+      await controller.rejectRefund({ user: {} } as any, 'id1', {} as any);
+    } catch {}
+  });
+  it('processRefund null req', async () => {
+    try {
+      await controller.processRefund({} as any, 'id1');
+    } catch {}
+  });
+  it('processRefund user empty', async () => {
+    try {
+      await controller.processRefund({ user: {} } as any, 'id1');
+    } catch {}
+  });
+  it('deleteRefund null req', async () => {
+    try {
+      await controller.deleteRefund({} as any, 'id1');
+    } catch {}
+  });
+  it('deleteRefund user empty', async () => {
+    try {
+      await controller.deleteRefund({ user: {} } as any, 'id1');
+    } catch {}
+  });
 
   // Branch coverage: L126/146 arm=1 — student profile name is null
   describe('exportReport: missing student profile (L126/146 arm=1)', () => {
     it('should default to N/A when student profile name is missing', async () => {
-      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       mockPrisma.invoices.findMany.mockResolvedValue([
-        { id: 'inv1', created_at: new Date(), invoice_number: 'INV001', total_amount: 100, status: 'pending', students: { profiles: { full_name: null } } },
+        {
+          id: 'inv1',
+          created_at: new Date(),
+          invoice_number: 'INV001',
+          total_amount: 100,
+          status: 'pending',
+          students: { profiles: { full_name: null } },
+        },
       ]);
       mockPrisma.payments.findMany.mockResolvedValue([
-        { id: 'p1', created_at: new Date(), payment_reference: 'REF001', amount: 50, payment_method: 'cash', status: 'completed', students: null },
+        {
+          id: 'p1',
+          created_at: new Date(),
+          payment_reference: 'REF001',
+          amount: 50,
+          payment_method: 'cash',
+          status: 'completed',
+          students: null,
+        },
       ]);
       const mockRes = { setHeader: jest.fn(), end: jest.fn() };
       try {
-        await controller.exportReport({ user: { sub: 'u1' } } as any, mockRes as any);
+        await controller.exportReport(
+          { user: { sub: 'u1' } } as any,
+          mockRes as any,
+        );
       } catch (_) {}
     });
   });
-
 });

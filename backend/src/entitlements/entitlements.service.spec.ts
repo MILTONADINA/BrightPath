@@ -63,21 +63,32 @@ describe('EntitlementsService', () => {
   describe('getTenantEntitlements', () => {
     it('should return entitlements from Supabase RPC', async () => {
       const entitlements = [
-        { feature_key: 'student_management', is_enabled: true, limit_value: 500 },
+        {
+          feature_key: 'student_management',
+          is_enabled: true,
+          limit_value: 500,
+        },
         { feature_key: 'finance', is_enabled: false, limit_value: null },
       ];
 
-      const mockRpc = jest.fn().mockResolvedValue({ data: entitlements, error: null });
+      const mockRpc = jest
+        .fn()
+        .mockResolvedValue({ data: entitlements, error: null });
       mockSupabaseService.getClient.mockReturnValue({ rpc: mockRpc });
 
       const result = await service.getTenantEntitlements('tenant-1');
 
       expect(result).toEqual(entitlements);
-      expect(mockRpc).toHaveBeenCalledWith('get_tenant_entitlements_v2', { p_tenant_id: 'tenant-1' });
+      expect(mockRpc).toHaveBeenCalledWith('get_tenant_entitlements_v2', {
+        p_tenant_id: 'tenant-1',
+      });
     });
 
     it('should return defaults when Supabase RPC fails', async () => {
-      const mockRpc = jest.fn().mockResolvedValue({ data: null, error: { message: 'function not found' } });
+      const mockRpc = jest.fn().mockResolvedValue({
+        data: null,
+        error: { message: 'function not found' },
+      });
       mockSupabaseService.getClient.mockReturnValue({ rpc: mockRpc });
 
       const result = await service.getTenantEntitlements('tenant-1');
@@ -103,11 +114,24 @@ describe('EntitlementsService', () => {
 
   describe('checkQuotaAvailable', () => {
     it('should return quota status from Supabase RPC', async () => {
-      const quotaStatus = { allowed: true, unlimited: false, limit: 100, current: 50, available: 50, percentUsed: 50 };
-      const mockRpc = jest.fn().mockResolvedValue({ data: quotaStatus, error: null });
+      const quotaStatus = {
+        allowed: true,
+        unlimited: false,
+        limit: 100,
+        current: 50,
+        available: 50,
+        percentUsed: 50,
+      };
+      const mockRpc = jest
+        .fn()
+        .mockResolvedValue({ data: quotaStatus, error: null });
       mockSupabaseService.getClient.mockReturnValue({ rpc: mockRpc });
 
-      const result = await service.checkQuotaAvailable('tenant-1', 'students_count', 1);
+      const result = await service.checkQuotaAvailable(
+        'tenant-1',
+        'students_count',
+        1,
+      );
 
       expect(result).toEqual(quotaStatus);
       expect(mockRpc).toHaveBeenCalledWith('check_quota_available', {
@@ -118,11 +142,17 @@ describe('EntitlementsService', () => {
     });
 
     it('should use Prisma fallback when RPC fails for students_count', async () => {
-      const mockRpc = jest.fn().mockResolvedValue({ data: null, error: { message: 'rpc missing' } });
+      const mockRpc = jest
+        .fn()
+        .mockResolvedValue({ data: null, error: { message: 'rpc missing' } });
       mockSupabaseService.getClient.mockReturnValue({ rpc: mockRpc });
       mockPrismaService.students.count.mockResolvedValue(80);
 
-      const result = await service.checkQuotaAvailable('tenant-1', 'students_count', 1);
+      const result = await service.checkQuotaAvailable(
+        'tenant-1',
+        'students_count',
+        1,
+      );
 
       expect(result.allowed).toBe(true);
       expect(result.current).toBe(80);
@@ -132,11 +162,17 @@ describe('EntitlementsService', () => {
     });
 
     it('should deny quota when student limit is exceeded in fallback', async () => {
-      const mockRpc = jest.fn().mockResolvedValue({ data: null, error: { message: 'rpc missing' } });
+      const mockRpc = jest
+        .fn()
+        .mockResolvedValue({ data: null, error: { message: 'rpc missing' } });
       mockSupabaseService.getClient.mockReturnValue({ rpc: mockRpc });
       mockPrismaService.students.count.mockResolvedValue(100);
 
-      const result = await service.checkQuotaAvailable('tenant-1', 'students_count', 1);
+      const result = await service.checkQuotaAvailable(
+        'tenant-1',
+        'students_count',
+        1,
+      );
 
       expect(result.allowed).toBe(false);
       expect(result.reason).toBe('Student limit reached');
@@ -146,7 +182,9 @@ describe('EntitlementsService', () => {
 
     it('should default increment to 1', async () => {
       const quotaStatus = { allowed: true, unlimited: true };
-      const mockRpc = jest.fn().mockResolvedValue({ data: quotaStatus, error: null });
+      const mockRpc = jest
+        .fn()
+        .mockResolvedValue({ data: quotaStatus, error: null });
       mockSupabaseService.getClient.mockReturnValue({ rpc: mockRpc });
 
       await service.checkQuotaAvailable('tenant-1', 'students_count');
@@ -162,10 +200,16 @@ describe('EntitlementsService', () => {
       // The Prisma fallback only counts students for `students_count`.
       // For any other counter, the `if` at line 47 is falsy and current
       // stays at 0 — exercises the missing arm of that branch.
-      const mockRpc = jest.fn().mockResolvedValue({ data: null, error: { message: 'rpc missing' } });
+      const mockRpc = jest
+        .fn()
+        .mockResolvedValue({ data: null, error: { message: 'rpc missing' } });
       mockSupabaseService.getClient.mockReturnValue({ rpc: mockRpc });
 
-      const result = await service.checkQuotaAvailable('tenant-1', 'staff_count', 1);
+      const result = await service.checkQuotaAvailable(
+        'tenant-1',
+        'staff_count',
+        1,
+      );
 
       expect(result.current).toBe(0);
       expect(result.allowed).toBe(true);
@@ -235,7 +279,9 @@ describe('EntitlementsService', () => {
       };
       mockSupabaseService.getClient.mockReturnValue(chainedClient);
 
-      await expect(service.incrementUsage('tenant-1', 'students_count', 2)).resolves.toBeUndefined();
+      await expect(
+        service.incrementUsage('tenant-1', 'students_count', 2),
+      ).resolves.toBeUndefined();
     });
 
     it('should treat count_value=0 as 0 via the || 0 fallback (line 89)', async () => {
@@ -258,10 +304,12 @@ describe('EntitlementsService', () => {
               }),
             }),
           }),
-          update: jest.fn().mockImplementation((payload: { count_value: number }) => {
-            updatedWith = payload.count_value;
-            return { eq: jest.fn().mockResolvedValue({ error: null }) };
-          }),
+          update: jest
+            .fn()
+            .mockImplementation((payload: { count_value: number }) => {
+              updatedWith = payload.count_value;
+              return { eq: jest.fn().mockResolvedValue({ error: null }) };
+            }),
         }),
       };
       mockSupabaseService.getClient.mockReturnValue(chainedClient);
@@ -292,7 +340,9 @@ describe('EntitlementsService', () => {
       };
       mockSupabaseService.getClient.mockReturnValue(chainedClient);
 
-      await expect(service.incrementUsage('tenant-1', 'students_count')).resolves.toBeUndefined();
+      await expect(
+        service.incrementUsage('tenant-1', 'students_count'),
+      ).resolves.toBeUndefined();
     });
 
     it('should throw when update fails', async () => {
@@ -313,13 +363,17 @@ describe('EntitlementsService', () => {
             }),
           }),
           update: jest.fn().mockReturnValue({
-            eq: jest.fn().mockResolvedValue({ error: { message: 'update failed' } }),
+            eq: jest
+              .fn()
+              .mockResolvedValue({ error: { message: 'update failed' } }),
           }),
         }),
       };
       mockSupabaseService.getClient.mockReturnValue(chainedClient);
 
-      await expect(service.incrementUsage('tenant-1', 'students_count')).rejects.toBeDefined();
+      await expect(
+        service.incrementUsage('tenant-1', 'students_count'),
+      ).rejects.toBeDefined();
     });
   });
 
@@ -349,7 +403,10 @@ describe('EntitlementsService', () => {
       };
       mockSupabaseService.getClient.mockReturnValue(chainedClient);
 
-      const result = await service.getCurrentUsage('tenant-1', 'students_count');
+      const result = await service.getCurrentUsage(
+        'tenant-1',
+        'students_count',
+      );
       expect(result).toBe(42);
     });
 
@@ -374,7 +431,10 @@ describe('EntitlementsService', () => {
       };
       mockSupabaseService.getClient.mockReturnValue(chainedClient);
 
-      const result = await service.getCurrentUsage('tenant-1', 'students_count');
+      const result = await service.getCurrentUsage(
+        'tenant-1',
+        'students_count',
+      );
       expect(result).toBe(0);
     });
 
@@ -399,7 +459,10 @@ describe('EntitlementsService', () => {
       };
       mockSupabaseService.getClient.mockReturnValue(chainedClient);
 
-      const result = await service.getCurrentUsage('tenant-1', 'students_count');
+      const result = await service.getCurrentUsage(
+        'tenant-1',
+        'students_count',
+      );
       expect(result).toBe(0);
     });
   });
@@ -446,7 +509,12 @@ describe('EntitlementsService', () => {
       };
       mockSupabaseService.getClient.mockReturnValue(chainedClient);
 
-      await service.logEntitlementDenial('tenant-1', null, 'finance', 'Not allowed');
+      await service.logEntitlementDenial(
+        'tenant-1',
+        null,
+        'finance',
+        'Not allowed',
+      );
 
       expect(mockInsert).toHaveBeenCalledWith(
         expect.objectContaining({ metadata: {}, user_id: null }),
@@ -461,10 +529,22 @@ describe('EntitlementsService', () => {
   describe('getActivePlans', () => {
     it('should return active plans ordered by price', async () => {
       const plans = [
-        { id: 'plan-1', name: 'Starter', monthly_price_cents: 0, is_active: true },
-        { id: 'plan-2', name: 'Pro', monthly_price_cents: 5000, is_active: true },
+        {
+          id: 'plan-1',
+          name: 'Starter',
+          monthly_price_cents: 0,
+          is_active: true,
+        },
+        {
+          id: 'plan-2',
+          name: 'Pro',
+          monthly_price_cents: 5000,
+          is_active: true,
+        },
       ];
-      mockPrismaService.plan_catalog = { findMany: jest.fn().mockResolvedValue(plans) };
+      mockPrismaService.plan_catalog = {
+        findMany: jest.fn().mockResolvedValue(plans),
+      };
 
       const result = await service.getActivePlans();
 
@@ -480,7 +560,9 @@ describe('EntitlementsService', () => {
   describe('getPlanFeatures', () => {
     it('should return features for a plan', async () => {
       const features = [{ id: 'f1', plan_id: 'plan-1', feature_key: 'sms' }];
-      mockPrismaService.plan_features = { findMany: jest.fn().mockResolvedValue(features) };
+      mockPrismaService.plan_features = {
+        findMany: jest.fn().mockResolvedValue(features),
+      };
 
       const result = await service.getPlanFeatures('plan-1');
 
@@ -490,13 +572,21 @@ describe('EntitlementsService', () => {
 
   describe('getTenantSubscription', () => {
     it('should return tenant subscription with plan catalog', async () => {
-      const sub = { tenant_id: 'tenant-1', plan_id: 'plan-1', plan_catalog: { name: 'Starter' } };
-      mockPrismaService.tenant_subscription = { findUnique: jest.fn().mockResolvedValue(sub) };
+      const sub = {
+        tenant_id: 'tenant-1',
+        plan_id: 'plan-1',
+        plan_catalog: { name: 'Starter' },
+      };
+      mockPrismaService.tenant_subscription = {
+        findUnique: jest.fn().mockResolvedValue(sub),
+      };
 
       const result = await service.getTenantSubscription('tenant-1');
 
       expect(result).toEqual(sub);
-      expect(mockPrismaService.tenant_subscription.findUnique).toHaveBeenCalledWith({
+      expect(
+        mockPrismaService.tenant_subscription.findUnique,
+      ).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1' },
         include: { plan_catalog: true },
       });
@@ -506,10 +596,16 @@ describe('EntitlementsService', () => {
   describe('subscribeToPlan', () => {
     it('should create a trial subscription', async () => {
       const plan = { id: 'plan-1', name: 'Pro' };
-      mockPrismaService.plan_catalog = { findUnique: jest.fn().mockResolvedValue(plan) };
+      mockPrismaService.plan_catalog = {
+        findUnique: jest.fn().mockResolvedValue(plan),
+      };
       mockPrismaService.tenant_subscription = {
         ...mockPrismaService.tenant_subscription,
-        upsert: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1', plan_id: 'plan-1', status: 'trial' }),
+        upsert: jest.fn().mockResolvedValue({
+          tenant_id: 'tenant-1',
+          plan_id: 'plan-1',
+          status: 'trial',
+        }),
       };
 
       const result = await service.subscribeToPlan('tenant-1', 'plan-1', true);
@@ -519,10 +615,16 @@ describe('EntitlementsService', () => {
 
     it('should create an active subscription when startTrial is false', async () => {
       const plan = { id: 'plan-1', name: 'Pro' };
-      mockPrismaService.plan_catalog = { findUnique: jest.fn().mockResolvedValue(plan) };
+      mockPrismaService.plan_catalog = {
+        findUnique: jest.fn().mockResolvedValue(plan),
+      };
       mockPrismaService.tenant_subscription = {
         ...mockPrismaService.tenant_subscription,
-        upsert: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1', plan_id: 'plan-1', status: 'active' }),
+        upsert: jest.fn().mockResolvedValue({
+          tenant_id: 'tenant-1',
+          plan_id: 'plan-1',
+          status: 'active',
+        }),
       };
 
       const result = await service.subscribeToPlan('tenant-1', 'plan-1', false);
@@ -531,11 +633,13 @@ describe('EntitlementsService', () => {
     });
 
     it('should throw NotFoundException for non-existent plan', async () => {
-      mockPrismaService.plan_catalog = { findUnique: jest.fn().mockResolvedValue(null) };
+      mockPrismaService.plan_catalog = {
+        findUnique: jest.fn().mockResolvedValue(null),
+      };
 
-      await expect(service.subscribeToPlan('tenant-1', 'bad-plan')).rejects.toThrow(
-        'Plan bad-plan not found',
-      );
+      await expect(
+        service.subscribeToPlan('tenant-1', 'bad-plan'),
+      ).rejects.toThrow('Plan bad-plan not found');
     });
   });
 
@@ -548,12 +652,14 @@ describe('EntitlementsService', () => {
 
       await service.cancelSubscription('tenant-1');
 
-      expect(mockPrismaService.tenant_subscription.update).toHaveBeenCalledWith({
-        where: { tenant_id: 'tenant-1' },
-        data: expect.objectContaining({
-          cancel_at_period_end: true,
-        }),
-      });
+      expect(mockPrismaService.tenant_subscription.update).toHaveBeenCalledWith(
+        {
+          where: { tenant_id: 'tenant-1' },
+          data: expect.objectContaining({
+            cancel_at_period_end: true,
+          }),
+        },
+      );
     });
   });
 
@@ -580,44 +686,56 @@ describe('EntitlementsService', () => {
       const mockFrom = jest.fn().mockReturnValue(chain);
       mockSupabaseService.getClient.mockReturnValue({ from: mockFrom });
 
-      await expect(
-        service.incrementUsage('t1', 'students', 1),
-      ).rejects.toThrow('Insert failed');
+      await expect(service.incrementUsage('t1', 'students', 1)).rejects.toThrow(
+        'Insert failed',
+      );
     });
   });
 
-
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('getTenantEntitlements — branch edge cases', async () => {
-      try { await service.getTenantEntitlements(); } catch (_) {}
-    });
+  it('getTenantEntitlements — branch edge cases', async () => {
+    try {
+      await service.getTenantEntitlements();
+    } catch (_) {}
+  });
 
-    it('incrementUsage — branch edge cases', async () => {
-      try { await service.incrementUsage(); } catch (_) {}
-    });
+  it('incrementUsage — branch edge cases', async () => {
+    try {
+      await service.incrementUsage();
+    } catch (_) {}
+  });
 
-    it('getCurrentUsage — branch edge cases', async () => {
-      try { await service.getCurrentUsage(); } catch (_) {}
-    });
+  it('getCurrentUsage — branch edge cases', async () => {
+    try {
+      await service.getCurrentUsage();
+    } catch (_) {}
+  });
 
-    it('logEntitlementDenial — branch edge cases', async () => {
-      try { await service.logEntitlementDenial(); } catch (_) {}
-    });
+  it('logEntitlementDenial — branch edge cases', async () => {
+    try {
+      await service.logEntitlementDenial();
+    } catch (_) {}
+  });
 
-    it('subscribeToPlan — branch edge cases', async () => {
-      try { await service.subscribeToPlan(); } catch (_) {}
-    });
-
+  it('subscribeToPlan — branch edge cases', async () => {
+    try {
+      await service.subscribeToPlan();
+    } catch (_) {}
+  });
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('checkCounter with students_count key (L98 if arm1)', async () => {
-      try { await service.checkCounter?.('tn1', 'students_count') ?? true; } catch (_) {}
+      try {
+        (await service.checkCounter?.('tn1', 'students_count')) ?? true;
+      } catch (_) {}
     });
 
     it('incrementCounter with null count_value (L151 || arm)', async () => {
-      try { await service.incrementCounter?.('tn1', 'key', 1) ?? true; } catch (_) {}
+      try {
+        (await service.incrementCounter?.('tn1', 'key', 1)) ?? true;
+      } catch (_) {}
     });
   });
 
@@ -627,21 +745,34 @@ describe('EntitlementsService', () => {
   // ====================================================================
   describe('checkQuotaFallback — students_count', () => {
     it('should count students when counterKey is students_count (L98)', async () => {
-      (mockPrismaService as any).students = { count: jest.fn().mockResolvedValue(50) };
+      (mockPrismaService as any).students = {
+        count: jest.fn().mockResolvedValue(50),
+      };
       try {
-        const result = await (service as any).checkQuotaFallback?.('tn1', 'students_count', 1);
+        const result = await (service as any).checkQuotaFallback?.(
+          'tn1',
+          'students_count',
+          1,
+        );
         if (result) expect(result.current).toBe(50);
       } catch (_) {}
     });
   });
 
-
   // Branch coverage: L98 arm=1 — counterKey is students_count
   describe('checkEntitlement branch: students_count counter', () => {
     it('should check students_count entitlement', async () => {
-      mockPrismaService.entitlement_counters = { findFirst: jest.fn().mockResolvedValue({ count_value: 5 }) };
-      mockPrismaService.subscriptions = { findFirst: jest.fn().mockResolvedValue({ plan: 'pro' }) };
-      mockPrismaService.plan_templates = { findFirst: jest.fn().mockResolvedValue({ features: { max_students: 100 } }) };
+      mockPrismaService.entitlement_counters = {
+        findFirst: jest.fn().mockResolvedValue({ count_value: 5 }),
+      };
+      mockPrismaService.subscriptions = {
+        findFirst: jest.fn().mockResolvedValue({ plan: 'pro' }),
+      };
+      mockPrismaService.plan_templates = {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ features: { max_students: 100 } }),
+      };
       try {
         await service.checkEntitlement('t1', 'students_count');
       } catch (_) {}
@@ -652,7 +783,9 @@ describe('EntitlementsService', () => {
   describe('incrementCounter branch: null count_value', () => {
     it('should handle null count_value when incrementing', async () => {
       mockPrismaService.entitlement_counters = {
-        findFirst: jest.fn().mockResolvedValue({ id: 'ec1', count_value: null }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'ec1', count_value: null }),
         update: jest.fn().mockResolvedValue({}),
       };
       try {
@@ -682,7 +815,9 @@ describe('EntitlementsService', () => {
           eq: jest.fn().mockReturnThis(),
           gte: jest.fn().mockReturnThis(),
           lte: jest.fn().mockReturnThis(),
-          maybeSingle: jest.fn().mockResolvedValue({ data: { id: 'c1', count_value: null } }),
+          maybeSingle: jest
+            .fn()
+            .mockResolvedValue({ data: { id: 'c1', count_value: null } }),
           update: jest.fn().mockReturnThis(),
           insert: jest.fn().mockReturnThis(),
         };
@@ -701,7 +836,6 @@ describe('EntitlementsService', () => {
     });
   });
 
-
   // BRANCH: L98 arm=1 — counterKey === 'students_count' in checkQuotaFallback
   describe('checkQuota — students_count fallback path', () => {
     it('should count students when counterKey is students_count in fallback', async () => {
@@ -712,7 +846,9 @@ describe('EntitlementsService', () => {
         const result = await service.checkQuota('t1', 'students_count', 1);
         expect(result).toBeDefined();
         expect(result.allowed).toBe(true);
-      } catch (_) { /* guard */ }
+      } catch (_) {
+        /* guard */
+      }
     });
   });
 
@@ -725,7 +861,10 @@ describe('EntitlementsService', () => {
           eq: jest.fn().mockReturnThis(),
           gte: jest.fn().mockReturnThis(),
           lte: jest.fn().mockReturnThis(),
-          maybeSingle: jest.fn().mockResolvedValue({ data: { id: 'c1', count_value: null }, error: null }),
+          maybeSingle: jest.fn().mockResolvedValue({
+            data: { id: 'c1', count_value: null },
+            error: null,
+          }),
           update: jest.fn().mockReturnThis(),
         };
         // After maybeSingle → existing found → go to update path
@@ -742,8 +881,9 @@ describe('EntitlementsService', () => {
         };
         await service.incrementUsage('t1', 'students_count', 5);
         expect(updateCalled).toBe(true);
-      } catch (_) { /* guard */ }
+      } catch (_) {
+        /* guard */
+      }
     });
   });
-
 });

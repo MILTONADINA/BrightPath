@@ -30,84 +30,87 @@ describe('BillingRateLimitController', () => {
 
   describe('checkRateLimit', () => {
     it('allows when no tenant_id (early return)', async () => {
-      const r = await controller.checkRateLimit(req(), { operation: 'export', count: 5 } as any);
+      const r = await controller.checkRateLimit(req(), {
+        operation: 'export',
+        count: 5,
+      } as any);
       expect(r).toEqual({ allowed: true });
       expect(prisma.$queryRaw).not.toHaveBeenCalled();
     });
 
     it('allows when usage + count is within the limit', async () => {
       prisma.$queryRaw.mockResolvedValue([{ current_value: 10 }]);
-      const r = await controller.checkRateLimit(
-        req('t1'),
-        { operation: 'bulk_import', count: 5 } as any,
-      );
+      const r = await controller.checkRateLimit(req('t1'), {
+        operation: 'bulk_import',
+        count: 5,
+      } as any);
       expect(r).toEqual({ allowed: true, available: 990, limit: 1000 });
     });
 
     it('rejects when usage + count exceeds the limit', async () => {
       prisma.$queryRaw.mockResolvedValue([{ current_value: 49 }]);
-      const r = await controller.checkRateLimit(
-        req('t1'),
-        { operation: 'export', count: 2 } as any,
-      );
+      const r = await controller.checkRateLimit(req('t1'), {
+        operation: 'export',
+        count: 2,
+      } as any);
       expect(r).toMatchObject({ allowed: false, limit: 50 });
       expect(r.reason).toContain('Quota exceeded');
     });
 
     it('treats unknown operation as 100/month limit', async () => {
       prisma.$queryRaw.mockResolvedValue([{ current_value: 0 }]);
-      const r = await controller.checkRateLimit(
-        req('t1'),
-        { operation: 'unknown_op', count: 1 } as any,
-      );
+      const r = await controller.checkRateLimit(req('t1'), {
+        operation: 'unknown_op',
+        count: 1,
+      } as any);
       expect(r).toEqual({ allowed: true, available: 100, limit: 100 });
     });
 
     it('treats no-current-value as 0', async () => {
       prisma.$queryRaw.mockResolvedValue([]);
-      const r = await controller.checkRateLimit(
-        req('t1'),
-        { operation: 'export', count: 1 } as any,
-      );
+      const r = await controller.checkRateLimit(req('t1'), {
+        operation: 'export',
+        count: 1,
+      } as any);
       expect(r).toEqual({ allowed: true, available: 50, limit: 50 });
     });
 
     it('returns allowed with limit on DB errors (degrades open)', async () => {
       prisma.$queryRaw.mockRejectedValue(new Error('db down'));
-      const r = await controller.checkRateLimit(
-        req('t1'),
-        { operation: 'export', count: 1 } as any,
-      );
+      const r = await controller.checkRateLimit(req('t1'), {
+        operation: 'export',
+        count: 1,
+      } as any);
       expect(r).toEqual({ allowed: true, limit: 50 });
     });
   });
 
   describe('recordUsage', () => {
     it('returns failure when no tenant_id', async () => {
-      const r = await controller.recordUsage(
-        req(),
-        { operation: 'export', count: 1 } as any,
-      );
+      const r = await controller.recordUsage(req(), {
+        operation: 'export',
+        count: 1,
+      } as any);
       expect(r.success).toBe(false);
       expect(r.error).toBeDefined();
     });
 
     it('inserts usage_counters row on success', async () => {
       prisma.$executeRaw.mockResolvedValue(1);
-      const r = await controller.recordUsage(
-        req('t1'),
-        { operation: 'export', count: 1 } as any,
-      );
+      const r = await controller.recordUsage(req('t1'), {
+        operation: 'export',
+        count: 1,
+      } as any);
       expect(r.success).toBe(true);
       expect(prisma.$executeRaw).toHaveBeenCalled();
     });
 
     it('reports a benign success on DB error (rate-limiting is best-effort)', async () => {
       prisma.$executeRaw.mockRejectedValue(new Error('table missing'));
-      const r = await controller.recordUsage(
-        req('t1'),
-        { operation: 'export', count: 1 } as any,
-      );
+      const r = await controller.recordUsage(req('t1'), {
+        operation: 'export',
+        count: 1,
+      } as any);
       expect(r.success).toBe(true);
       expect(r.note).toContain('not configured');
     });

@@ -40,15 +40,27 @@ export class AssessmentsController {
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
-  create(@Body() createDto: CreateAssessmentDto, @Req() req: AuthenticatedRequest) {
+  create(
+    @Body() createDto: CreateAssessmentDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
     const userId = req.user.sub;
     return this.assessmentsService.create(createDto, userId);
   }
 
   @Get()
-  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD, UserRole.PRINCIPAL, UserRole.EXAM_OFFICER)
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.HOD,
+    UserRole.PRINCIPAL,
+    UserRole.EXAM_OFFICER,
+  )
   @ApiOperation({ summary: 'List all assessments with optional filters' })
-  @ApiResponse({ status: 200, description: 'Assessments returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Assessments returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   findAll(
     @Query('classId') classId: string,
@@ -67,34 +79,67 @@ export class AssessmentsController {
   }
 
   @Get(':id')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD, UserRole.PRINCIPAL, UserRole.EXAM_OFFICER)
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.HOD,
+    UserRole.PRINCIPAL,
+    UserRole.EXAM_OFFICER,
+  )
   @ApiOperation({ summary: 'Get a single assessment by ID' })
   @ApiResponse({ status: 200, description: 'Assessment returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Assessment not found' })
-  findOne(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) {
+  findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
     const tenantId = req.user.tenant_id || '';
     return this.assessmentsService.findOne(id, tenantId);
   }
 
   @Get(':id/statistics')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD, UserRole.PRINCIPAL, UserRole.EXAM_OFFICER)
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.HOD,
+    UserRole.PRINCIPAL,
+    UserRole.EXAM_OFFICER,
+  )
   @ApiOperation({ summary: 'Get assessment statistics' })
-  @ApiResponse({ status: 200, description: 'Assessment statistics returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Assessment statistics returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Assessment not found' })
-  getStatistics(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) {
+  getStatistics(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
     const tenantId = req.user.tenant_id || '';
     return this.assessmentsService.getStatistics(id, tenantId);
   }
 
   @Get(':id/grades')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD, UserRole.PRINCIPAL, UserRole.EXAM_OFFICER)
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.HOD,
+    UserRole.PRINCIPAL,
+    UserRole.EXAM_OFFICER,
+  )
   @ApiOperation({ summary: 'Get grades for an assessment' })
-  @ApiResponse({ status: 200, description: 'Assessment grades returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Assessment grades returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Assessment not found' })
-  findGrades(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) {
+  findGrades(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
     const tenantId = req.user.tenant_id || '';
     return this.assessmentsService.findGrades(id, tenantId);
   }
@@ -119,7 +164,10 @@ export class AssessmentsController {
   @Patch(':id/status')
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Update assessment status' })
-  @ApiResponse({ status: 200, description: 'Assessment status updated successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Assessment status updated successfully',
+  })
   @ApiResponse({ status: 400, description: 'Bad request - invalid status' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
@@ -131,7 +179,12 @@ export class AssessmentsController {
   ) {
     const tenantId = req.user.tenant_id || '';
     const userId = req.user.sub;
-    return this.assessmentsService.updateStatus(id, tenantId, dto.status, userId);
+    return this.assessmentsService.updateStatus(
+      id,
+      tenantId,
+      dto.status,
+      userId,
+    );
   }
 
   @Delete(':id')
@@ -141,7 +194,10 @@ export class AssessmentsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiResponse({ status: 404, description: 'Assessment not found' })
-  remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) {
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
     const tenantId = req.user.tenant_id || '';
     return this.assessmentsService.delete(id, tenantId);
   }

@@ -63,7 +63,9 @@ export class DepartmentsService {
       data: {
         ...(data.name !== undefined && { name: data.name }),
         ...(data.code !== undefined && { code: data.code }),
-        ...(data.description !== undefined && { description: data.description }),
+        ...(data.description !== undefined && {
+          description: data.description,
+        }),
         ...(data.head_of_department_id !== undefined && {
           head_of_department_id: data.head_of_department_id,
         }),

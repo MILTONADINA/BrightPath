@@ -16,13 +16,20 @@ export class TransportService {
   createVehicle(data: Prisma.transport_vehiclesUncheckedCreateInput) {
     return this.fleet.createVehicle(data);
   }
-  findAllVehicles(tenantId: string, filters?: { status?: string; search?: string }) {
+  findAllVehicles(
+    tenantId: string,
+    filters?: { status?: string; search?: string },
+  ) {
     return this.fleet.findAllVehicles(tenantId, filters);
   }
   findVehicleById(id: string, tenantId: string) {
     return this.fleet.findVehicleById(id, tenantId);
   }
-  updateVehicle(id: string, tenantId: string, data: Prisma.transport_vehiclesUncheckedUpdateInput) {
+  updateVehicle(
+    id: string,
+    tenantId: string,
+    data: Prisma.transport_vehiclesUncheckedUpdateInput,
+  ) {
     return this.fleet.updateVehicle(id, tenantId, data);
   }
   deleteVehicle(id: string, tenantId: string) {
@@ -33,13 +40,20 @@ export class TransportService {
   createDriver(data: Prisma.transport_driversUncheckedCreateInput) {
     return this.fleet.createDriver(data);
   }
-  findAllDrivers(tenantId: string, filters?: { status?: string; search?: string }) {
+  findAllDrivers(
+    tenantId: string,
+    filters?: { status?: string; search?: string },
+  ) {
     return this.fleet.findAllDrivers(tenantId, filters);
   }
   findDriverById(id: string, tenantId: string) {
     return this.fleet.findDriverById(id, tenantId);
   }
-  updateDriver(id: string, tenantId: string, data: Prisma.transport_driversUncheckedUpdateInput) {
+  updateDriver(
+    id: string,
+    tenantId: string,
+    data: Prisma.transport_driversUncheckedUpdateInput,
+  ) {
     return this.fleet.updateDriver(id, tenantId, data);
   }
   deleteDriver(id: string, tenantId: string) {
@@ -50,13 +64,20 @@ export class TransportService {
   createRoute(data: Prisma.transport_routesUncheckedCreateInput) {
     return this.routes.createRoute(data);
   }
-  findAllRoutes(tenantId: string, filters?: { vehicleRegistration?: string; active?: boolean }) {
+  findAllRoutes(
+    tenantId: string,
+    filters?: { vehicleRegistration?: string; active?: boolean },
+  ) {
     return this.routes.findAllRoutes(tenantId, filters);
   }
   findRouteById(id: string, tenantId: string) {
     return this.routes.findRouteById(id, tenantId);
   }
-  updateRoute(id: string, tenantId: string, data: Prisma.transport_routesUncheckedUpdateInput) {
+  updateRoute(
+    id: string,
+    tenantId: string,
+    data: Prisma.transport_routesUncheckedUpdateInput,
+  ) {
     return this.routes.updateRoute(id, tenantId, data);
   }
   deleteRoute(id: string, tenantId: string) {
@@ -67,29 +88,50 @@ export class TransportService {
   addRouteStop(data: Prisma.route_stopsUncheckedCreateInput) {
     return this.routes.addRouteStop(data);
   }
-  updateRouteStop(id: string, tenantId: string, data: Prisma.route_stopsUncheckedUpdateInput) {
+  updateRouteStop(
+    id: string,
+    tenantId: string,
+    data: Prisma.route_stopsUncheckedUpdateInput,
+  ) {
     return this.routes.updateRouteStop(id, tenantId, data);
   }
   deleteRouteStop(id: string, tenantId: string) {
     return this.routes.deleteRouteStop(id, tenantId);
   }
-  reorderRouteStops(routeId: string, stopOrders: { stopId: string; order: number }[], tenantId: string) {
+  reorderRouteStops(
+    routeId: string,
+    stopOrders: { stopId: string; order: number }[],
+    tenantId: string,
+  ) {
     return this.routes.reorderRouteStops(routeId, stopOrders, tenantId);
   }
 
   // ========== STUDENT ASSIGNMENTS ==========
-  assignStudentToRoute(data: { studentId: string; routeId: string; stopId?: string; academicYearId?: string; tenantId: string }) {
+  assignStudentToRoute(data: {
+    studentId: string;
+    routeId: string;
+    stopId?: string;
+    academicYearId?: string;
+    tenantId: string;
+  }) {
     return this.assignments.assignStudentToRoute(data);
   }
   removeStudentFromRoute(assignmentId: string, tenantId: string) {
     return this.assignments.removeStudentFromRoute(assignmentId, tenantId);
   }
-  findStudentAssignments(tenantId: string, filters?: { routeId?: string; studentId?: string; active?: boolean }) {
+  findStudentAssignments(
+    tenantId: string,
+    filters?: { routeId?: string; studentId?: string; active?: boolean },
+  ) {
     return this.assignments.findStudentAssignments(tenantId, filters);
   }
 
   // ========== DRIVER-VEHICLE ASSIGNMENTS ==========
-  assignDriverToVehicle(data: { driverId: string; vehicleId: string; tenantId: string }) {
+  assignDriverToVehicle(data: {
+    driverId: string;
+    vehicleId: string;
+    tenantId: string;
+  }) {
     return this.assignments.assignDriverToVehicle(data);
   }
   endDriverAssignment(assignmentId: string, tenantId: string) {

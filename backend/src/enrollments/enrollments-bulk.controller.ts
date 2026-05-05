@@ -1,10 +1,4 @@
-import {
-  Controller,
-  Post,
-  Body,
-  UseGuards,
-  Req,
-} from '@nestjs/common';
+import { Controller, Post, Body, UseGuards, Req } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -34,14 +28,14 @@ export class EnrollmentsBulkController {
   @Post('bulk')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Bulk enroll students' })
-  @ApiResponse({ status: 201, description: 'Bulk enrollment completed successfully' })
+  @ApiResponse({
+    status: 201,
+    description: 'Bulk enrollment completed successfully',
+  })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
-  async bulkEnroll(
-    @Body() dto: BulkEnrollDto,
-    @Req() req: Request,
-  ) {
+  async bulkEnroll(@Body() dto: BulkEnrollDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.enrollmentsService.bulkEnroll(
       dto.enrollments.map((e) => ({ ...e, tenant_id: tenantId })),
@@ -51,7 +45,10 @@ export class EnrollmentsBulkController {
   @Post('bulk-students')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Bulk enroll multiple students into a class' })
-  @ApiResponse({ status: 201, description: 'Bulk student enrollment completed successfully' })
+  @ApiResponse({
+    status: 201,
+    description: 'Bulk student enrollment completed successfully',
+  })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
@@ -76,10 +73,7 @@ export class EnrollmentsBulkController {
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
-  async promote(
-    @Req() req: Request,
-    @Body() dto: PromoteEnrollmentsDto,
-  ) {
+  async promote(@Req() req: Request, @Body() dto: PromoteEnrollmentsDto) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.enrollmentsService.promote(
       tenantId,
@@ -93,14 +87,14 @@ export class EnrollmentsBulkController {
   @Post('batch-promote')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Batch promote specific enrollments' })
-  @ApiResponse({ status: 201, description: 'Batch promotion completed successfully' })
+  @ApiResponse({
+    status: 201,
+    description: 'Batch promotion completed successfully',
+  })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
-  async batchPromote(
-    @Req() req: Request,
-    @Body() dto: BatchPromoteDto,
-  ) {
+  async batchPromote(@Req() req: Request, @Body() dto: BatchPromoteDto) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.enrollmentsService.batchPromote(
       tenantId,
@@ -114,7 +108,10 @@ export class EnrollmentsBulkController {
   @Post('batch-withdraw')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Batch withdraw enrollments' })
-  @ApiResponse({ status: 201, description: 'Batch withdrawal completed successfully' })
+  @ApiResponse({
+    status: 201,
+    description: 'Batch withdrawal completed successfully',
+  })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })

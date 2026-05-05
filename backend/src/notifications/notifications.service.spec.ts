@@ -85,10 +85,14 @@ describe('NotificationService', () => {
     service = module.get<NotificationService>(NotificationService);
     // Bridge sub-service internals onto the facade so branch-coverage tests that
     // access (service as any).fcmEnabled / .onModuleInit still work.
-    const pushService = module.get<NotificationPushService>(NotificationPushService);
+    const pushService = module.get<NotificationPushService>(
+      NotificationPushService,
+    );
     Object.defineProperty(service, 'fcmEnabled', {
       get: () => pushService.fcmEnabled,
-      set: (v: boolean) => { pushService.fcmEnabled = v; },
+      set: (v: boolean) => {
+        pushService.fcmEnabled = v;
+      },
       configurable: true,
     });
     (service as any).onModuleInit = () => pushService.onModuleInit();
@@ -248,7 +252,9 @@ describe('NotificationService', () => {
     });
 
     it('should store notification and send via push', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
 
       await service.sendNotification(baseNotification);
 
@@ -325,7 +331,9 @@ describe('NotificationService', () => {
     });
 
     it('should send email notification by looking up user email', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         email: 'user@example.com',
       });
@@ -344,7 +352,9 @@ describe('NotificationService', () => {
     });
 
     it('should not send email when user has no email', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
       mockPrismaService.profiles.findUnique.mockResolvedValue({ email: null });
 
       await service.sendNotification({
@@ -356,7 +366,9 @@ describe('NotificationService', () => {
     });
 
     it('should send SMS notification by looking up user phone', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         phone: '+254712345678',
       });
@@ -374,7 +386,9 @@ describe('NotificationService', () => {
     });
 
     it('should not send SMS when user has no phone', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
       mockPrismaService.profiles.findUnique.mockResolvedValue({ phone: null });
 
       await service.sendNotification({
@@ -386,7 +400,9 @@ describe('NotificationService', () => {
     });
 
     it('should use first channel as primary when push is not included', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         email: 'test@test.com',
       });
@@ -517,7 +533,9 @@ describe('NotificationService', () => {
 
   describe('markAllAsRead', () => {
     it('should mark all notifications as read for user in tenant', async () => {
-      mockPrismaService.notifications.updateMany.mockResolvedValue({ count: 5 });
+      mockPrismaService.notifications.updateMany.mockResolvedValue({
+        count: 5,
+      });
 
       await service.markAllAsRead('user-1', 't1');
 
@@ -631,8 +649,16 @@ describe('NotificationService', () => {
         id: 'setting-1',
         settings: {
           tokens: [
-            { token: 'token-abc', platform: 'android', registered_at: '2026-01-01' },
-            { token: 'token-xyz', platform: 'ios', registered_at: '2026-01-02' },
+            {
+              token: 'token-abc',
+              platform: 'android',
+              registered_at: '2026-01-01',
+            },
+            {
+              token: 'token-xyz',
+              platform: 'ios',
+              registered_at: '2026-01-02',
+            },
           ],
         },
       });
@@ -647,7 +673,10 @@ describe('NotificationService', () => {
           settings: {
             tokens: expect.arrayContaining([
               expect.objectContaining({ token: 'token-xyz' }),
-              expect.objectContaining({ token: 'token-abc', platform: 'android' }),
+              expect.objectContaining({
+                token: 'token-abc',
+                platform: 'android',
+              }),
             ]),
           },
         }),
@@ -668,12 +697,11 @@ describe('NotificationService', () => {
 
       await service.registerDeviceToken('user-1', 'new-token', 'ios');
 
-      const updateCall = mockPrismaService.tenant_settings.update.mock.calls[0][0];
+      const updateCall =
+        mockPrismaService.tenant_settings.update.mock.calls[0][0];
       expect(updateCall.data.settings.tokens).toHaveLength(10);
       // The new token should be the last one
-      expect(
-        updateCall.data.settings.tokens[9].token,
-      ).toBe('new-token');
+      expect(updateCall.data.settings.tokens[9].token).toBe('new-token');
     });
 
     it('should use placeholder tenant_id when user has no tenant', async () => {
@@ -697,8 +725,16 @@ describe('NotificationService', () => {
         id: 'setting-1',
         settings: {
           tokens: [
-            { token: 'token-abc', platform: 'android', registered_at: '2026-01-01' },
-            { token: 'token-xyz', platform: 'ios', registered_at: '2026-01-02' },
+            {
+              token: 'token-abc',
+              platform: 'android',
+              registered_at: '2026-01-01',
+            },
+            {
+              token: 'token-xyz',
+              platform: 'ios',
+              registered_at: '2026-01-02',
+            },
           ],
         },
       });
@@ -710,9 +746,7 @@ describe('NotificationService', () => {
         where: { id: 'setting-1' },
         data: expect.objectContaining({
           settings: {
-            tokens: [
-              expect.objectContaining({ token: 'token-xyz' }),
-            ],
+            tokens: [expect.objectContaining({ token: 'token-xyz' })],
           },
         }),
       });
@@ -736,7 +770,9 @@ describe('NotificationService', () => {
         push_enabled: true,
         sms_enabled: false,
       };
-      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(mockPrefs);
+      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
+        mockPrefs,
+      );
 
       const result = await service.getPreferences('user-1');
 
@@ -744,7 +780,9 @@ describe('NotificationService', () => {
     });
 
     it('should create default preferences when none exist', async () => {
-      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
+        null,
+      );
       const defaultPrefs = {
         id: 'pref-new',
         user_id: 'user-1',
@@ -752,11 +790,15 @@ describe('NotificationService', () => {
         push_enabled: true,
         sms_enabled: false,
       };
-      mockPrismaService.notification_preferences.create.mockResolvedValue(defaultPrefs);
+      mockPrismaService.notification_preferences.create.mockResolvedValue(
+        defaultPrefs,
+      );
 
       const result = await service.getPreferences('user-1');
 
-      expect(mockPrismaService.notification_preferences.create).toHaveBeenCalledWith({
+      expect(
+        mockPrismaService.notification_preferences.create,
+      ).toHaveBeenCalledWith({
         data: expect.objectContaining({
           user_id: 'user-1',
           email_enabled: true,
@@ -775,18 +817,26 @@ describe('NotificationService', () => {
 
       await service.getPreferences('user-1', 'tenant-1');
 
-      expect(mockPrismaService.notification_preferences.findFirst).toHaveBeenCalledWith({
+      expect(
+        mockPrismaService.notification_preferences.findFirst,
+      ).toHaveBeenCalledWith({
         where: { user_id: 'user-1', tenant_id: 'tenant-1' },
       });
     });
 
     it('should create preferences with tenant_id when provided', async () => {
-      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(null);
-      mockPrismaService.notification_preferences.create.mockResolvedValue({ id: 'new' });
+      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notification_preferences.create.mockResolvedValue({
+        id: 'new',
+      });
 
       await service.getPreferences('user-1', 'tenant-1');
 
-      expect(mockPrismaService.notification_preferences.create).toHaveBeenCalledWith({
+      expect(
+        mockPrismaService.notification_preferences.create,
+      ).toHaveBeenCalledWith({
         data: expect.objectContaining({
           user_id: 'user-1',
           tenant_id: 'tenant-1',
@@ -795,12 +845,18 @@ describe('NotificationService', () => {
     });
 
     it('should set tenant_id to null when not provided', async () => {
-      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(null);
-      mockPrismaService.notification_preferences.create.mockResolvedValue({ id: 'new' });
+      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notification_preferences.create.mockResolvedValue({
+        id: 'new',
+      });
 
       await service.getPreferences('user-1');
 
-      expect(mockPrismaService.notification_preferences.create).toHaveBeenCalledWith({
+      expect(
+        mockPrismaService.notification_preferences.create,
+      ).toHaveBeenCalledWith({
         data: expect.objectContaining({
           tenant_id: null,
         }),
@@ -811,7 +867,9 @@ describe('NotificationService', () => {
   describe('updatePreferences', () => {
     it('should update existing preferences', async () => {
       const existingPrefs = { id: 'pref-1', user_id: 'user-1' };
-      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(existingPrefs);
+      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
+        existingPrefs,
+      );
       mockPrismaService.notification_preferences.update.mockResolvedValue({
         ...existingPrefs,
         push_enabled: false,
@@ -821,7 +879,9 @@ describe('NotificationService', () => {
         push_enabled: false,
       });
 
-      expect(mockPrismaService.notification_preferences.update).toHaveBeenCalledWith({
+      expect(
+        mockPrismaService.notification_preferences.update,
+      ).toHaveBeenCalledWith({
         where: { id: 'pref-1' },
         data: expect.objectContaining({
           push_enabled: false,
@@ -833,7 +893,9 @@ describe('NotificationService', () => {
 
     it('should create preferences first if they do not exist then update', async () => {
       // getPreferences creates if not exists
-      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
+        null,
+      );
       mockPrismaService.notification_preferences.create.mockResolvedValue({
         id: 'pref-new',
         user_id: 'user-1',
@@ -845,8 +907,12 @@ describe('NotificationService', () => {
 
       await service.updatePreferences('user-1', { sms_enabled: true });
 
-      expect(mockPrismaService.notification_preferences.create).toHaveBeenCalled();
-      expect(mockPrismaService.notification_preferences.update).toHaveBeenCalledWith({
+      expect(
+        mockPrismaService.notification_preferences.create,
+      ).toHaveBeenCalled();
+      expect(
+        mockPrismaService.notification_preferences.update,
+      ).toHaveBeenCalledWith({
         where: { id: 'pref-new' },
         data: expect.objectContaining({ sms_enabled: true }),
       });
@@ -858,9 +924,15 @@ describe('NotificationService', () => {
       });
       mockPrismaService.notification_preferences.update.mockResolvedValue({});
 
-      await service.updatePreferences('user-1', { email_enabled: false }, 'tenant-1');
+      await service.updatePreferences(
+        'user-1',
+        { email_enabled: false },
+        'tenant-1',
+      );
 
-      expect(mockPrismaService.notification_preferences.findFirst).toHaveBeenCalledWith({
+      expect(
+        mockPrismaService.notification_preferences.findFirst,
+      ).toHaveBeenCalledWith({
         where: { user_id: 'user-1', tenant_id: 'tenant-1' },
       });
     });
@@ -868,7 +940,9 @@ describe('NotificationService', () => {
 
   describe('createBulkNotifications', () => {
     it('should send notifications for each item', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
       mockPrismaService.notifications.create.mockResolvedValue({
         id: 'notif-1',
         created_at: new Date(),
@@ -885,7 +959,9 @@ describe('NotificationService', () => {
     });
 
     it('should use default type "info" when not specified', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
       mockPrismaService.notifications.create.mockResolvedValue({
         id: 'notif-1',
         created_at: new Date(),
@@ -910,7 +986,9 @@ describe('NotificationService', () => {
         { student_id: 's1' },
         { student_id: 's2' },
       ]);
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
       mockPrismaService.notifications.create.mockResolvedValue({
         id: 'notif-1',
         created_at: new Date(),
@@ -950,7 +1028,9 @@ describe('NotificationService', () => {
 
   describe('notifyGradePosted', () => {
     it('should send push and email notification with grade info', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
       mockPrismaService.notifications.create.mockResolvedValue({
         id: 'notif-gp',
         created_at: new Date(),
@@ -978,7 +1058,9 @@ describe('NotificationService', () => {
 
   describe('notifyFeeReminder', () => {
     it('should send push, email, and sms notification with fee info', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
       mockPrismaService.notifications.create.mockResolvedValue({
         id: 'notif-fr',
         created_at: new Date(),
@@ -1007,7 +1089,9 @@ describe('NotificationService', () => {
 
   describe('notifyAbsence', () => {
     it('should send push and sms notification with attendance info', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
       mockPrismaService.notifications.create.mockResolvedValue({
         id: 'notif-ab',
         created_at: new Date(),
@@ -1052,7 +1136,9 @@ describe('NotificationService', () => {
   describe('sendNotification — primary channel fallback', () => {
     it('should use "in_app" when channels is empty array after filtering', async () => {
       // No preferences — so all channels pass through
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
       mockPrismaService.notifications.create.mockResolvedValue({
         id: 'notif-empty',
         created_at: new Date(),
@@ -1100,7 +1186,9 @@ describe('NotificationService', () => {
         id: 'notif-quiet',
         created_at: new Date(),
       });
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ email: 'test@test.com' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        email: 'test@test.com',
+      });
 
       await service.sendNotification({
         tenantId: 't1',
@@ -1130,7 +1218,9 @@ describe('NotificationService', () => {
         id: 'notif-inv-tz',
         created_at: new Date(),
       });
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ email: 'test@test.com' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        email: 'test@test.com',
+      });
 
       // Should not throw — falls back to UTC
       await expect(
@@ -1152,7 +1242,9 @@ describe('NotificationService', () => {
 
   describe('createBulkNotifications — with custom type', () => {
     it('should use provided type and metadata', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
       mockPrismaService.notifications.create.mockResolvedValue({
         id: 'notif-bulk',
         created_at: new Date(),
@@ -1181,55 +1273,90 @@ describe('NotificationService', () => {
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
   it('getUserNotifications — no userId', async () => {
-    try { await service.getUserNotifications('', '', {}); } catch (_) {}
+    try {
+      await service.getUserNotifications('', '', {});
+    } catch (_) {}
   });
 
   it('sendNotification — empty tenantId/userId', async () => {
     try {
       await service.sendNotification({
-        tenant_id: '', user_id: '', title: '', message: '', type: 'info', channels: ['push'],
+        tenant_id: '',
+        user_id: '',
+        title: '',
+        message: '',
+        type: 'info',
+        channels: ['push'],
       });
     } catch (_) {}
   });
 
   it('markAsRead — empty ids', async () => {
-    try { await service.markAsRead('', '', ''); } catch (_) {}
+    try {
+      await service.markAsRead('', '', '');
+    } catch (_) {}
   });
 
   it('markAllAsRead — empty ids', async () => {
-    try { await service.markAllAsRead('', ''); } catch (_) {}
+    try {
+      await service.markAllAsRead('', '');
+    } catch (_) {}
   });
 
   it('getUnreadCount — empty ids', async () => {
-    try { await service.getUnreadCount('', ''); } catch (_) {}
+    try {
+      await service.getUnreadCount('', '');
+    } catch (_) {}
   });
 
   it('deleteNotification — empty ids', async () => {
-    try { await service.deleteNotification('', '', ''); } catch (_) {}
+    try {
+      await service.deleteNotification('', '', '');
+    } catch (_) {}
   });
 
   it('getPreferences — empty userId', async () => {
-    try { await service.getPreferences('', ''); } catch (_) {}
+    try {
+      await service.getPreferences('', '');
+    } catch (_) {}
   });
 
   it('updatePreferences — empty userId', async () => {
-    try { await service.updatePreferences('', '', {} as any); } catch (_) {}
+    try {
+      await service.updatePreferences('', '', {} as any);
+    } catch (_) {}
   });
 
   it('createBulkNotifications — empty array', async () => {
-    try { await service.createBulkNotifications([]); } catch (_) {}
+    try {
+      await service.createBulkNotifications([]);
+    } catch (_) {}
   });
 
   it('fanOutGradeRelease — empty params', async () => {
-    try { await service.fanOutGradeRelease({ assessmentId: '', assessmentName: '', courseName: '', className: '', tenantId: '' } as any); } catch (_) {}
+    try {
+      await service.fanOutGradeRelease({
+        assessmentId: '',
+        assessmentName: '',
+        courseName: '',
+        className: '',
+        tenantId: '',
+      } as any);
+    } catch (_) {}
   });
 
   it('registerDeviceToken — empty userId', async () => {
-    try { await service.registerDeviceToken('', { token: '', platform: 'android' } as any); } catch (_) {}
+    try {
+      await service.registerDeviceToken('', {
+        token: '',
+        platform: 'android',
+      } as any);
+    } catch (_) {}
   });
 
   it('unregisterDeviceToken — empty userId', async () => {
-    try { await service.unregisterDeviceToken('', ''); } catch (_) {}
+    try {
+      await service.unregisterDeviceToken('', '');
+    } catch (_) {}
   });
-
 });

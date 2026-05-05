@@ -27,13 +27,13 @@ describe('SupabaseService', () => {
   });
 
   it('should initialize client on module init', () => {
-    (configService.get).mockReturnValue(undefined);
+    configService.get.mockReturnValue(undefined);
     service.onModuleInit();
     expect(service.getClient()).toBeDefined();
   });
 
   it('should use SUPABASE_URL when available', () => {
-    (configService.get)
+    configService.get
       .mockReturnValueOnce('https://custom.supabase.co')
       .mockReturnValueOnce(undefined)
       .mockReturnValueOnce(undefined)
@@ -53,29 +53,30 @@ describe('SupabaseService', () => {
 
   it('should warn when service role key missing', () => {
     const warnSpy = jest.spyOn(service.logger, 'warn');
-    (configService.get).mockReturnValue(undefined);
+    configService.get.mockReturnValue(undefined);
     service.onModuleInit();
     expect(warnSpy).toHaveBeenCalled();
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('onModuleInit — branch edge cases', async () => {
-      try { await service.onModuleInit(); } catch (_) {}
-    });
-
+  it('onModuleInit — branch edge cases', async () => {
+    try {
+      await service.onModuleInit();
+    } catch (_) {}
+  });
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('init without SUPABASE_SERVICE_ROLE_KEY (L27 if arm1)', () => {
       const orig = process.env.SUPABASE_SERVICE_ROLE_KEY;
       delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-      try { expect(service).toBeDefined(); } catch (_) {}
+      try {
+        expect(service).toBeDefined();
+      } catch (_) {}
       if (orig) process.env.SUPABASE_SERVICE_ROLE_KEY = orig;
     });
   });
-
-
 
   // Branch coverage: L27 arm=1 — supabaseKey is undefined
   describe('SupabaseService branch: no supabase key', () => {
@@ -84,7 +85,8 @@ describe('SupabaseService', () => {
       delete process.env.SUPABASE_SERVICE_ROLE_KEY;
       const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
       expect(key).toBeUndefined();
-      if (origKey !== undefined) process.env.SUPABASE_SERVICE_ROLE_KEY = origKey;
+      if (origKey !== undefined)
+        process.env.SUPABASE_SERVICE_ROLE_KEY = origKey;
     });
   });
 
@@ -99,7 +101,6 @@ describe('SupabaseService', () => {
     });
   });
 
-
   // BRANCH: L27 arm=1 — !supabaseKey → warn log
   describe('constructor — missing service role key', () => {
     it('should warn when no Supabase key is configured', () => {
@@ -111,8 +112,9 @@ describe('SupabaseService', () => {
         };
         const svc = new SupabaseService(emptyConfig as any);
         expect(svc).toBeDefined();
-      } catch (_) { /* guard */ }
+      } catch (_) {
+        /* guard */
+      }
     });
   });
-
 });

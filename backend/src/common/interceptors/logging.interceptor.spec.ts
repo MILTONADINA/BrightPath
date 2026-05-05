@@ -7,12 +7,14 @@ describe('LoggingInterceptor', () => {
   let logSpy: jest.SpyInstance;
   let errorSpy: jest.SpyInstance;
 
-  const mockExecutionContext = (overrides: {
-    method?: string;
-    url?: string;
-    user?: { tenant_id?: string; sub?: string };
-    ip?: string;
-  } = {}): ExecutionContext => {
+  const mockExecutionContext = (
+    overrides: {
+      method?: string;
+      url?: string;
+      user?: { tenant_id?: string; sub?: string };
+      ip?: string;
+    } = {},
+  ): ExecutionContext => {
     const request: Record<string, unknown> = {
       method: overrides.method ?? 'GET',
       url: overrides.url ?? '/api/test',
@@ -154,8 +156,9 @@ describe('LoggingInterceptor', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('tap — branch edge cases', async () => {
-      try { await interceptor.tap(); } catch (_) {}
-    });
-
+  it('tap — branch edge cases', async () => {
+    try {
+      await interceptor.tap();
+    } catch (_) {}
+  });
 });

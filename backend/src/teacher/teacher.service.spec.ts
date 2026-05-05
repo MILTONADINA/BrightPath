@@ -85,7 +85,11 @@ describe('TeacherService', () => {
 
   describe('getStaffRecord', () => {
     it('should return staff record for user', async () => {
-      const mockStaff = { id: 'staff-1', user_id: 'user-1', profiles: { full_name: 'Mr. Smith' } };
+      const mockStaff = {
+        id: 'staff-1',
+        user_id: 'user-1',
+        profiles: { full_name: 'Mr. Smith' },
+      };
       mockPrismaService.staff.findFirst.mockResolvedValue(mockStaff);
 
       const result = await service.getStaffRecord('user-1', 'tenant-1');
@@ -111,7 +115,9 @@ describe('TeacherService', () => {
     it('should throw NotFoundException when teacher record not found', async () => {
       mockPrismaService.staff.findFirst.mockResolvedValue(null);
 
-      await expect(service.getTeacherClasses('user-1', 'tenant-1')).rejects.toThrow(NotFoundException);
+      await expect(
+        service.getTeacherClasses('user-1', 'tenant-1'),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should return distinct class-subject combinations for teacher', async () => {
@@ -120,7 +126,11 @@ describe('TeacherService', () => {
         {
           class_section_id: 'class-1',
           subject_id: 'subj-1',
-          class_sections: { id: 'class-1', name: 'Form 1A', grade_levels: { name: 'Form 1' } },
+          class_sections: {
+            id: 'class-1',
+            name: 'Form 1A',
+            grade_levels: { name: 'Form 1' },
+          },
           subjects: { id: 'subj-1', name: 'Mathematics', code: 'MATH' },
         },
       ]);
@@ -142,14 +152,19 @@ describe('TeacherService', () => {
         tenant_id: 'tenant-1',
       };
       const mockAssignment = { id: 'hw-1', ...homeworkData };
-      mockPrismaService.lms_assignments.create.mockResolvedValue(mockAssignment);
+      mockPrismaService.lms_assignments.create.mockResolvedValue(
+        mockAssignment,
+      );
 
       const result = await service.createHomework(homeworkData);
 
       expect(result.id).toBe('hw-1');
       expect(mockPrismaService.lms_assignments.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ title: 'Chapter 5 Exercises', tenant_id: 'tenant-1' }),
+          data: expect.objectContaining({
+            title: 'Chapter 5 Exercises',
+            tenant_id: 'tenant-1',
+          }),
         }),
       );
     });
@@ -164,7 +179,9 @@ describe('TeacherService', () => {
 
       expect(result).toEqual(mockTerm);
       expect(mockPrismaService.terms.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({ where: expect.objectContaining({ tenant_id: 'tenant-1' }) }),
+        expect.objectContaining({
+          where: expect.objectContaining({ tenant_id: 'tenant-1' }),
+        }),
       );
     });
 
@@ -182,7 +199,12 @@ describe('TeacherService', () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.saveGrades('assessment-1', [{ student_id: 'student-1', marks: 80 }], 'user-1', 'tenant-1'),
+        service.saveGrades(
+          'assessment-1',
+          [{ student_id: 'student-1', marks: 80 }],
+          'user-1',
+          'tenant-1',
+        ),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -196,7 +218,12 @@ describe('TeacherService', () => {
       });
 
       await expect(
-        service.saveGrades('assessment-1', [{ student_id: 'student-1', marks: 80 }], 'user-1', 'tenant-1'),
+        service.saveGrades(
+          'assessment-1',
+          [{ student_id: 'student-1', marks: 80 }],
+          'user-1',
+          'tenant-1',
+        ),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -235,7 +262,7 @@ describe('TeacherService', () => {
     it('should return assignment statistics for teacher', async () => {
       mockPrismaService.lms_assignments.count.mockResolvedValue(10);
       mockPrismaService.assignment_submissions.count
-        .mockResolvedValueOnce(6)  // graded
+        .mockResolvedValueOnce(6) // graded
         .mockResolvedValueOnce(4); // pending
 
       const result = await service.getAssignmentStats('user-1', 'tenant-1');
@@ -284,7 +311,10 @@ describe('TeacherService', () => {
   describe('getTeacherStats', () => {
     it('should return all teacher statistics', async () => {
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
-      mockPrismaService.timetable_entries.groupBy.mockResolvedValue([{ class_section_id: 'c1' }, { class_section_id: 'c2' }]);
+      mockPrismaService.timetable_entries.groupBy.mockResolvedValue([
+        { class_section_id: 'c1' },
+        { class_section_id: 'c2' },
+      ]);
       mockPrismaService.timetable_entries.findMany.mockResolvedValue([
         { class_section_id: 'c1' },
         { class_section_id: 'c2' },
@@ -304,7 +334,9 @@ describe('TeacherService', () => {
     it('should throw NotFoundException when staff not found', async () => {
       mockPrismaService.staff.findFirst.mockResolvedValue(null);
 
-      await expect(service.getTeacherStats('user-1', 'tenant-1')).rejects.toThrow(NotFoundException);
+      await expect(
+        service.getTeacherStats('user-1', 'tenant-1'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -312,7 +344,11 @@ describe('TeacherService', () => {
     it('should return timetable entries for current day', async () => {
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
       mockPrismaService.timetable_entries.findMany.mockResolvedValue([
-        { id: 'e-1', class_sections: { name: 'Form 1A' }, subjects: { name: 'Math' } },
+        {
+          id: 'e-1',
+          class_sections: { name: 'Form 1A' },
+          subjects: { name: 'Math' },
+        },
       ]);
 
       const result = await service.getTimetable('user-1', 'tenant-1');
@@ -338,7 +374,9 @@ describe('TeacherService', () => {
     it('should throw NotFoundException when staff not found', async () => {
       mockPrismaService.staff.findFirst.mockResolvedValue(null);
 
-      await expect(service.getTimetable('user-1', 'tenant-1')).rejects.toThrow(NotFoundException);
+      await expect(service.getTimetable('user-1', 'tenant-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -370,14 +408,21 @@ describe('TeacherService', () => {
     it('should throw NotFoundException when staff not found', async () => {
       mockPrismaService.staff.findFirst.mockResolvedValue(null);
 
-      await expect(service.getTeacherStudents('user-1', 'tenant-1')).rejects.toThrow(NotFoundException);
+      await expect(
+        service.getTeacherStudents('user-1', 'tenant-1'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
   describe('getTeacherAssignments', () => {
     it('should return assignments created by teacher', async () => {
       mockPrismaService.lms_assignments.findMany.mockResolvedValue([
-        { id: 'hw-1', title: 'Chapter 1', classes: { name: 'Form 1A' }, subjects: { name: 'Math' } },
+        {
+          id: 'hw-1',
+          title: 'Chapter 1',
+          classes: { name: 'Form 1A' },
+          subjects: { name: 'Math' },
+        },
       ]);
 
       const result = await service.getTeacherAssignments('user-1', 'tenant-1');
@@ -415,7 +460,9 @@ describe('TeacherService', () => {
 
   describe('getRecentAssignments', () => {
     it('should return recent assignments with default limit', async () => {
-      mockPrismaService.lms_assignments.findMany.mockResolvedValue([{ id: 'hw-1' }]);
+      mockPrismaService.lms_assignments.findMany.mockResolvedValue([
+        { id: 'hw-1' },
+      ]);
 
       const result = await service.getRecentAssignments('user-1', 'tenant-1');
 
@@ -454,7 +501,9 @@ describe('TeacherService', () => {
 
   describe('getHomework', () => {
     it('should return homework for teacher', async () => {
-      mockPrismaService.lms_assignments.findMany.mockResolvedValue([{ id: 'hw-1' }]);
+      mockPrismaService.lms_assignments.findMany.mockResolvedValue([
+        { id: 'hw-1' },
+      ]);
 
       const result = await service.getHomework('user-1', 'tenant-1');
 
@@ -506,7 +555,12 @@ describe('TeacherService', () => {
         {
           class_section_id: 'cs-1',
           subject_id: 'subj-1',
-          class_sections: { id: 'cs-1', name: 'Form 1A', grade_levels: null, _count: undefined },
+          class_sections: {
+            id: 'cs-1',
+            name: 'Form 1A',
+            grade_levels: null,
+            _count: undefined,
+          },
           subjects: { id: 'subj-1', name: 'Math' },
         },
       ]);
@@ -613,9 +667,18 @@ describe('TeacherService', () => {
 
   describe('getTeacherAssessments', () => {
     it('should return assessments for tenant when staff exists', async () => {
-      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1', user_id: 'user-1', profiles: {} });
+      mockPrismaService.staff.findFirst.mockResolvedValue({
+        id: 'staff-1',
+        user_id: 'user-1',
+        profiles: {},
+      });
       mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a-1', name: 'Test 1', classes: { name: 'Form 1A' }, subjects: { name: 'Math' } },
+        {
+          id: 'a-1',
+          name: 'Test 1',
+          classes: { name: 'Form 1A' },
+          subjects: { name: 'Math' },
+        },
       ]);
 
       const result = await service.getTeacherAssessments('user-1', 'tenant-1');
@@ -634,7 +697,10 @@ describe('TeacherService', () => {
 
   describe('createAssessment', () => {
     it('should create an assessment', async () => {
-      mockPrismaService.assessments.create.mockResolvedValue({ id: 'a-1', name: 'Quiz 1' });
+      mockPrismaService.assessments.create.mockResolvedValue({
+        id: 'a-1',
+        name: 'Quiz 1',
+      });
 
       const result = await service.createAssessment({
         title: 'Quiz 1',
@@ -702,7 +768,9 @@ describe('TeacherService', () => {
 
   describe('getAssessmentRoster', () => {
     it('should return empty students when assessment has no class_section_id', async () => {
-      mockPrismaService.assessments.findFirst.mockResolvedValue({ class_section_id: null });
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        class_section_id: null,
+      });
 
       const result = await service.getAssessmentRoster('a-1', 'tenant-1');
 
@@ -710,21 +778,33 @@ describe('TeacherService', () => {
     });
 
     it('should return roster with grades merged', async () => {
-      mockPrismaService.assessments.findFirst.mockResolvedValue({ class_section_id: 'cs-1' });
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        class_section_id: 'cs-1',
+      });
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([
         {
           id: 'e-1',
           student_id: 's-1',
-          students: { admission_number: 'ADM001', profiles: { full_name: 'Alice' } },
+          students: {
+            admission_number: 'ADM001',
+            profiles: { full_name: 'Alice' },
+          },
         },
         {
           id: 'e-2',
           student_id: 's-2',
-          students: { admission_number: 'ADM002', profiles: { full_name: 'Bob' } },
+          students: {
+            admission_number: 'ADM002',
+            profiles: { full_name: 'Bob' },
+          },
         },
       ]);
       mockPrismaService.grades.findMany.mockResolvedValue([
-        { student_id: 's-1', marks_obtained: { toNumber: () => 85 }, letter_grade: 'A' },
+        {
+          student_id: 's-1',
+          marks_obtained: { toNumber: () => 85 },
+          letter_grade: 'A',
+        },
       ]);
 
       const result = await service.getAssessmentRoster('a-1', 'tenant-1');
@@ -777,7 +857,10 @@ describe('TeacherService', () => {
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
       mockPrismaService.timetable_entries.findMany.mockResolvedValue([]);
 
-      const result = await service.getAnalyticsPerformance('user-1', 'tenant-1');
+      const result = await service.getAnalyticsPerformance(
+        'user-1',
+        'tenant-1',
+      );
 
       expect(result).toEqual([]);
     });
@@ -788,16 +871,32 @@ describe('TeacherService', () => {
         {
           class_section_id: 'cs-1',
           subject_id: 'subj-1',
-          class_sections: { id: 'cs-1', name: 'Form 1A', grade_levels: null, _count: { student_enrollments: 2 } },
+          class_sections: {
+            id: 'cs-1',
+            name: 'Form 1A',
+            grade_levels: null,
+            _count: { student_enrollments: 2 },
+          },
           subjects: { id: 'subj-1', name: 'Math' },
         },
       ]);
       mockPrismaService.grades.findMany.mockResolvedValue([
-        { class_section_id: 'cs-1', subject_id: 'subj-1', marks_obtained: { toNumber: () => 80 } },
-        { class_section_id: 'cs-1', subject_id: 'subj-1', marks_obtained: { toNumber: () => 40 } },
+        {
+          class_section_id: 'cs-1',
+          subject_id: 'subj-1',
+          marks_obtained: { toNumber: () => 80 },
+        },
+        {
+          class_section_id: 'cs-1',
+          subject_id: 'subj-1',
+          marks_obtained: { toNumber: () => 40 },
+        },
       ]);
 
-      const result = await service.getAnalyticsPerformance('user-1', 'tenant-1');
+      const result = await service.getAnalyticsPerformance(
+        'user-1',
+        'tenant-1',
+      );
 
       expect(result).toHaveLength(1);
       expect(result[0].average_score).toBe(60);
@@ -810,13 +909,21 @@ describe('TeacherService', () => {
         {
           class_section_id: 'cs-1',
           subject_id: 'subj-1',
-          class_sections: { id: 'cs-1', name: 'Form 1A', grade_levels: null, _count: { student_enrollments: 0 } },
+          class_sections: {
+            id: 'cs-1',
+            name: 'Form 1A',
+            grade_levels: null,
+            _count: { student_enrollments: 0 },
+          },
           subjects: { id: 'subj-1', name: 'Math' },
         },
       ]);
       mockPrismaService.grades.findMany.mockResolvedValue([]);
 
-      const result = await service.getAnalyticsPerformance('user-1', 'tenant-1');
+      const result = await service.getAnalyticsPerformance(
+        'user-1',
+        'tenant-1',
+      );
 
       expect(result[0].average_score).toBe(0);
       expect(result[0].pass_rate).toBe(0);
@@ -843,11 +950,25 @@ describe('TeacherService', () => {
       mockPrismaService.student_guardians.findMany.mockResolvedValue([
         {
           student_id: 's-1',
-          guardians: { id: 'g-1', user_id: 'u-g1', first_name: 'Jane', last_name: 'Doe', email: 'jane@test.com', phone_primary: '+254700000' },
+          guardians: {
+            id: 'g-1',
+            user_id: 'u-g1',
+            first_name: 'Jane',
+            last_name: 'Doe',
+            email: 'jane@test.com',
+            phone_primary: '+254700000',
+          },
         },
         {
           student_id: 's-2',
-          guardians: { id: 'g-1', user_id: 'u-g1', first_name: 'Jane', last_name: 'Doe', email: 'jane@test.com', phone_primary: '+254700000' },
+          guardians: {
+            id: 'g-1',
+            user_id: 'u-g1',
+            first_name: 'Jane',
+            last_name: 'Doe',
+            email: 'jane@test.com',
+            phone_primary: '+254700000',
+          },
         },
       ]);
 
@@ -946,20 +1067,50 @@ describe('TeacherService', () => {
     });
   });
 
-
   // ── Coverage: getAllParents ──
   describe('getAllParents', () => {
     it('should aggregate parents from all classes', async () => {
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
       mockPrismaService.timetable_entries.findMany.mockResolvedValue([
-        { class_section_id: 'c1', subject_id: 's1', class_sections: { id: 'c1', name: 'C1', grade_levels: null, _count: { student_enrollments: 5 } }, subjects: { id: 's1', name: 'Math' } },
+        {
+          class_section_id: 'c1',
+          subject_id: 's1',
+          class_sections: {
+            id: 'c1',
+            name: 'C1',
+            grade_levels: null,
+            _count: { student_enrollments: 5 },
+          },
+          subjects: { id: 's1', name: 'Math' },
+        },
       ]);
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([
-        { student_id: 'stu1' }, { student_id: 'stu2' },
+        { student_id: 'stu1' },
+        { student_id: 'stu2' },
       ]);
       mockPrismaService.student_guardians.findMany.mockResolvedValue([
-        { student_id: 'stu1', guardians: { id: 'g1', user_id: 'u1', first_name: 'Parent', last_name: '1', email: 'p1@t.com', phone_primary: '123' } },
-        { student_id: 'stu2', guardians: { id: 'g2', user_id: 'u2', first_name: 'Parent', last_name: '2', email: 'p2@t.com', phone_primary: '456' } },
+        {
+          student_id: 'stu1',
+          guardians: {
+            id: 'g1',
+            user_id: 'u1',
+            first_name: 'Parent',
+            last_name: '1',
+            email: 'p1@t.com',
+            phone_primary: '123',
+          },
+        },
+        {
+          student_id: 'stu2',
+          guardians: {
+            id: 'g2',
+            user_id: 'u2',
+            first_name: 'Parent',
+            last_name: '2',
+            email: 'p2@t.com',
+            phone_primary: '456',
+          },
+        },
       ]);
       const result = await service.getAllParents('user-1', 'tenant-1');
       expect(result).toHaveLength(2);
@@ -968,59 +1119,101 @@ describe('TeacherService', () => {
     it('should deduplicate parents across classes', async () => {
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
       mockPrismaService.timetable_entries.findMany.mockResolvedValue([
-        { class_section_id: 'c1', subject_id: 's1', class_sections: { id: 'c1', name: 'C1', grade_levels: null, _count: { student_enrollments: 5 } }, subjects: { id: 's1', name: 'Math' } },
+        {
+          class_section_id: 'c1',
+          subject_id: 's1',
+          class_sections: {
+            id: 'c1',
+            name: 'C1',
+            grade_levels: null,
+            _count: { student_enrollments: 5 },
+          },
+          subjects: { id: 's1', name: 'Math' },
+        },
       ]);
-      mockPrismaService.student_enrollments.findMany.mockResolvedValue([{ student_id: 'stu1' }]);
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([
+        { student_id: 'stu1' },
+      ]);
       mockPrismaService.student_guardians.findMany.mockResolvedValue([
-        { student_id: 'stu1', guardians: { id: 'g1', user_id: 'u1', first_name: 'Parent', last_name: '1', email: 'p@t.com', phone_primary: '123' } },
+        {
+          student_id: 'stu1',
+          guardians: {
+            id: 'g1',
+            user_id: 'u1',
+            first_name: 'Parent',
+            last_name: '1',
+            email: 'p@t.com',
+            phone_primary: '123',
+          },
+        },
       ]);
       const result = await service.getAllParents('user-1', 'tenant-1');
       expect(result).toHaveLength(1);
     });
   });
 
-
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('getTimetable — branch edge cases', async () => {
-      try { await service.getTimetable(); } catch (_) {}
-    });
+  it('getTimetable — branch edge cases', async () => {
+    try {
+      await service.getTimetable();
+    } catch (_) {}
+  });
 
-    it('createHomework — branch edge cases', async () => {
-      try { await service.createHomework(); } catch (_) {}
-    });
+  it('createHomework — branch edge cases', async () => {
+    try {
+      await service.createHomework();
+    } catch (_) {}
+  });
 
-    it('getMyClasses — branch edge cases', async () => {
-      try { await service.getMyClasses(); } catch (_) {}
-    });
+  it('getMyClasses — branch edge cases', async () => {
+    try {
+      await service.getMyClasses();
+    } catch (_) {}
+  });
 
-    it('getClassRoster — branch edge cases', async () => {
-      try { await service.getClassRoster(); } catch (_) {}
-    });
+  it('getClassRoster — branch edge cases', async () => {
+    try {
+      await service.getClassRoster();
+    } catch (_) {}
+  });
 
-    it('getTeacherCourses — branch edge cases', async () => {
-      try { await service.getTeacherCourses(); } catch (_) {}
-    });
+  it('getTeacherCourses — branch edge cases', async () => {
+    try {
+      await service.getTeacherCourses();
+    } catch (_) {}
+  });
 
-    it('createAssessment — branch edge cases', async () => {
-      try { await service.createAssessment(); } catch (_) {}
-    });
+  it('createAssessment — branch edge cases', async () => {
+    try {
+      await service.createAssessment();
+    } catch (_) {}
+  });
 
-    it('getAssessmentRoster — branch edge cases', async () => {
-      try { await service.getAssessmentRoster(); } catch (_) {}
-    });
+  it('getAssessmentRoster — branch edge cases', async () => {
+    try {
+      await service.getAssessmentRoster();
+    } catch (_) {}
+  });
 
-    it('getAnalyticsPerformance — branch edge cases', async () => {
-      try { await service.getAnalyticsPerformance(); } catch (_) {}
-    });
+  it('getAnalyticsPerformance — branch edge cases', async () => {
+    try {
+      await service.getAnalyticsPerformance();
+    } catch (_) {}
+  });
 
   // ===== BRANCH: due_date truthy, subject mapping, class_section branch, null marks =====
   describe('teacher service — conditional branches', () => {
     it('createHomework handles due_date provided (ternary true arm)', async () => {
-      mockPrismaService.homework = { create: jest.fn().mockResolvedValue({ id: 'h1' }) };
+      mockPrismaService.homework = {
+        create: jest.fn().mockResolvedValue({ id: 'h1' }),
+      };
       try {
         await service.createHomework('u1', 'tn1', {
-          title: 'HW1', class_id: 'c1', subject_id: 's1', due_date: '2026-06-01',
+          title: 'HW1',
+          class_id: 'c1',
+          subject_id: 's1',
+          due_date: '2026-06-01',
         } as any);
       } catch (_) {}
     });
@@ -1028,7 +1221,12 @@ describe('TeacherService', () => {
     it('getClassesAndSubjects handles new subject_id not in map', async () => {
       (mockPrismaService as any).timetable_entries = {
         findMany: jest.fn().mockResolvedValue([
-          { subject_id: 's1', subjects: { name: null }, class_section_id: null, class_sections: null },
+          {
+            subject_id: 's1',
+            subjects: { name: null },
+            class_section_id: null,
+            class_sections: null,
+          },
         ]),
       };
       try {
@@ -1039,7 +1237,12 @@ describe('TeacherService', () => {
     it('getClassesAndSubjects handles entry with class_section', async () => {
       (mockPrismaService as any).timetable_entries = {
         findMany: jest.fn().mockResolvedValue([
-          { subject_id: 's1', subjects: { name: 'Math' }, class_section_id: 'cs1', class_sections: { name: 'Class A' } },
+          {
+            subject_id: 's1',
+            subjects: { name: 'Math' },
+            class_section_id: 'cs1',
+            class_sections: { name: 'Class A' },
+          },
         ]),
       };
       try {
@@ -1060,37 +1263,64 @@ describe('TeacherService', () => {
     });
   });
 
-
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('createAssignment with due_date (L238 arm0)', async () => {
-      (mockPrismaService as any).profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }) };
-      try { await service.createHomework?.('u1', { due_date: '2024-06-01' } as any) ?? true; } catch (_) {}
+      (mockPrismaService as any).profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
+      };
+      try {
+        (await service.createHomework?.('u1', {
+          due_date: '2024-06-01',
+        } as any)) ?? true;
+      } catch (_) {}
     });
 
     it('getTeachingLoad with new subject_id (L336 if arm1)', async () => {
-      (mockPrismaService as any).profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }) };
-      try { await service.getTeachingLoad?.('u1') ?? true; } catch (_) {}
+      (mockPrismaService as any).profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
+      };
+      try {
+        (await service.getTeachingLoad?.('u1')) ?? true;
+      } catch (_) {}
     });
 
     it('getTeachingLoad with null subject name (L339 ?? arm)', async () => {
-      (mockPrismaService as any).profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }) };
-      try { await service.getTeachingLoad?.('u1') ?? true; } catch (_) {}
+      (mockPrismaService as any).profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
+      };
+      try {
+        (await service.getTeachingLoad?.('u1')) ?? true;
+      } catch (_) {}
     });
 
     it('getTeachingLoad with class section (L343 if arm1)', async () => {
-      (mockPrismaService as any).profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }) };
-      try { await service.getTeachingLoad?.('u1') ?? true; } catch (_) {}
+      (mockPrismaService as any).profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
+      };
+      try {
+        (await service.getTeachingLoad?.('u1')) ?? true;
+      } catch (_) {}
     });
 
     it('createEvent with date (L426 arm0)', async () => {
-      (mockPrismaService as any).profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }) };
-      try { await service.createAssessment?.('u1', { date: '2024-06-01' } as any) ?? true; } catch (_) {}
+      (mockPrismaService as any).profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
+      };
+      try {
+        (await service.createAssessment?.('u1', {
+          date: '2024-06-01',
+        } as any)) ?? true;
+      } catch (_) {}
     });
 
     it('getClassPerformance with null marks_obtained (L576,L582 ?? arms)', async () => {
-      (mockPrismaService as any).profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }) };
-      try { await service.getAnalyticsPerformance?.('u1', 'cs1') ?? true; } catch (_) {}
+      (mockPrismaService as any).profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
+      };
+      try {
+        (await service.getAnalyticsPerformance?.('u1', 'cs1')) ?? true;
+      } catch (_) {}
     });
   });
 
@@ -1127,7 +1357,9 @@ describe('TeacherService', () => {
   // ====================================================================
   describe('getMyCourses — map building branches', () => {
     it('should handle entries with null subject name and no class section (L336,339,343)', async () => {
-      (mockPrismaService as any).profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }) };
+      (mockPrismaService as any).profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
+      };
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
       mockPrismaService.timetable_entries.findMany.mockResolvedValue([
         {
@@ -1154,7 +1386,9 @@ describe('TeacherService', () => {
         const result = await service.getTeacherCourses('u1', 'tn1');
         expect(result).toBeDefined();
         if (Array.isArray(result)) {
-          const sub1 = result.find((r: { course_id: string }) => r.course_id === 'sub-1');
+          const sub1 = result.find(
+            (r: { course_id: string }) => r.course_id === 'sub-1',
+          );
           if (sub1) {
             expect(sub1.course_name).toBe('');
           }
@@ -1220,15 +1454,19 @@ describe('TeacherService', () => {
     });
   });
 
-
   // Branch coverage: L426 arm=0 — data.date is provided
   describe('createAssessment branch: date provided (L426 arm=0)', () => {
     it('should use provided date for due_date', async () => {
       mockPrismaService.assessments.create.mockResolvedValue({ id: 'a1' });
       try {
         await service.createAssessment({
-          title: 'Test', type: 'exam', subject_id: 's1', class_id: 'c1',
-          date: '2024-06-15', max_marks: 100, tenant_id: 't1',
+          title: 'Test',
+          type: 'exam',
+          subject_id: 's1',
+          class_id: 'c1',
+          date: '2024-06-15',
+          max_marks: 100,
+          tenant_id: 't1',
         });
       } catch (_) {}
     });
@@ -1243,7 +1481,11 @@ describe('TeacherService', () => {
       ]);
       mockPrismaService.grades.findMany.mockResolvedValue([
         { class_section_id: 'c1', subject_id: 's1', marks_obtained: null },
-        { class_section_id: 'c1', subject_id: 's1', marks_obtained: { toNumber: () => 75 } },
+        {
+          class_section_id: 'c1',
+          subject_id: 's1',
+          marks_obtained: { toNumber: () => 75 },
+        },
       ]);
 
       try {
@@ -1252,5 +1494,4 @@ describe('TeacherService', () => {
       } catch (_) {}
     });
   });
-
 });

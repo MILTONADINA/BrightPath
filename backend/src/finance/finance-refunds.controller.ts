@@ -12,7 +12,12 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { RefundsService } from './refunds.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -61,7 +66,11 @@ export class FinanceRefundsController {
     if (!tenantId) throw new BadRequestException('Tenant not found');
     const limit = pagination.limit ?? 25;
     const page = pagination.page ?? 1;
-    return this.refundsService.findAll(tenantId, { status, skip: (page - 1) * limit, take: limit });
+    return this.refundsService.findAll(tenantId, {
+      status,
+      skip: (page - 1) * limit,
+      take: limit,
+    });
   }
 
   @Get('refunds/:id')

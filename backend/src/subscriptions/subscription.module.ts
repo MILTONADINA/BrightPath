@@ -12,7 +12,11 @@ import { NotificationModule } from '../notifications/notification.module';
  */
 @Module({
   imports: [PrismaModule, NotificationModule],
-  providers: [SubscriptionService, SubscriptionStatusService, SubscriptionLifecycleService],
+  providers: [
+    SubscriptionService,
+    SubscriptionStatusService,
+    SubscriptionLifecycleService,
+  ],
   exports: [SubscriptionService],
 })
 export class SubscriptionModule {}

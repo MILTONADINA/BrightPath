@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -14,11 +18,17 @@ export class ActivitiesParticipationService {
     academicYearId?: string;
   }) {
     const existing = await this.prisma.activity_participation.findFirst({
-      where: { student_id: data.studentId, activity_id: data.activityId, status: 'active' },
+      where: {
+        student_id: data.studentId,
+        activity_id: data.activityId,
+        status: 'active',
+      },
     });
 
     if (existing) {
-      throw new BadRequestException('Student already enrolled in this activity');
+      throw new BadRequestException(
+        'Student already enrolled in this activity',
+      );
     }
 
     let academicYearId = data.academicYearId;
@@ -28,7 +38,9 @@ export class ActivitiesParticipationService {
         select: { id: true },
       });
       if (!currentYear) {
-        throw new BadRequestException('No current academic year found. Please specify academicYearId.');
+        throw new BadRequestException(
+          'No current academic year found. Please specify academicYearId.',
+        );
       }
       academicYearId = currentYear.id;
     }
@@ -51,7 +63,8 @@ export class ActivitiesParticipationService {
       where: { id: participationId, tenant_id: tenantId },
     });
 
-    if (!participation) throw new NotFoundException('Participation record not found');
+    if (!participation)
+      throw new NotFoundException('Participation record not found');
 
     return this.prisma.activity_participation.update({
       where: { id: participationId },
@@ -67,7 +80,8 @@ export class ActivitiesParticipationService {
     const participation = await this.prisma.activity_participation.findFirst({
       where: { id, tenant_id: tenantId },
     });
-    if (!participation) throw new NotFoundException('Participation record not found');
+    if (!participation)
+      throw new NotFoundException('Participation record not found');
     return this.prisma.activity_participation.update({
       where: { id },
       data: { ...data, updated_at: new Date() },
@@ -78,7 +92,9 @@ export class ActivitiesParticipationService {
     tenantId: string,
     filters?: { activityId?: string; studentId?: string; status?: string },
   ) {
-    const where: Prisma.activity_participationWhereInput = { tenant_id: tenantId };
+    const where: Prisma.activity_participationWhereInput = {
+      tenant_id: tenantId,
+    };
 
     if (filters?.activityId) where.activity_id = filters.activityId;
     if (filters?.studentId) where.student_id = filters.studentId;

@@ -1,6 +1,13 @@
 import {
-  Controller, Get, Post, Body, Patch, Param,
-  UseGuards, Request, Query,
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  UseGuards,
+  Request,
+  Query,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { FinancialService } from './financial.service';
@@ -9,7 +16,13 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
-import { IsNotEmpty, IsNumber, IsOptional, IsString, IsUUID } from 'class-validator';
+import {
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUUID,
+} from 'class-validator';
 
 class CreateInvoiceDto {
   @IsNotEmpty() @IsUUID() student_id!: string;
@@ -39,8 +52,15 @@ export class FinancialInvoicesController {
   @Post('invoices')
   @ApiOperation({ summary: 'Create an invoice' })
   @Roles('admin', 'bursar')
-  createInvoice(@Request() req: AuthenticatedRequest, @Body() body: CreateInvoiceDto) {
-    return this.financialService.createInvoice(req.user.sub, req.user.sub, body as unknown as Record<string, unknown>);
+  createInvoice(
+    @Request() req: AuthenticatedRequest,
+    @Body() body: CreateInvoiceDto,
+  ) {
+    return this.financialService.createInvoice(
+      req.user.sub,
+      req.user.sub,
+      body as unknown as Record<string, unknown>,
+    );
   }
 
   @Get('invoices')
@@ -52,20 +72,34 @@ export class FinancialInvoicesController {
     @Query('studentId') studentId?: string,
     @Query('status') status?: string,
   ) {
-    return this.financialService.findAllInvoices(req.user.sub, { studentId, status });
+    return this.financialService.findAllInvoices(req.user.sub, {
+      studentId,
+      status,
+    });
   }
 
   @Get('invoices/:id')
   @ApiOperation({ summary: 'Get invoice by ID' })
   @Roles('admin', 'bursar', 'principal', 'parent')
-  findOneInvoice(@Request() req: AuthenticatedRequest, @Param('id') id: string) {
+  findOneInvoice(
+    @Request() req: AuthenticatedRequest,
+    @Param('id') id: string,
+  ) {
     return this.financialService.findOneInvoice(req.user.sub, id);
   }
 
   @Patch('invoices/:id')
   @ApiOperation({ summary: 'Update an invoice' })
   @Roles('admin', 'bursar')
-  updateInvoice(@Request() req: AuthenticatedRequest, @Param('id') id: string, @Body() body: UpdateInvoiceDto) {
-    return this.financialService.updateInvoice(req.user.sub, id, body as unknown as Record<string, unknown>);
+  updateInvoice(
+    @Request() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Body() body: UpdateInvoiceDto,
+  ) {
+    return this.financialService.updateInvoice(
+      req.user.sub,
+      id,
+      body as unknown as Record<string, unknown>,
+    );
   }
 }

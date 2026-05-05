@@ -57,7 +57,10 @@ export class ActivitiesHousesController {
   createHouse(@Body() dto: CreateHouseDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.activitiesService.createHouse({ ...dto, tenant_id: tenantId } as unknown as Prisma.housesUncheckedCreateInput);
+    return this.activitiesService.createHouse({
+      ...dto,
+      tenant_id: tenantId,
+    } as unknown as Prisma.housesUncheckedCreateInput);
   }
 
   @Patch('houses/:id')
@@ -68,9 +71,17 @@ export class ActivitiesHousesController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'House not found' })
-  updateHouse(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateHouseDto, @Req() req: Request) {
+  updateHouse(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateHouseDto,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.updateHouse(id, tenantId, dto as unknown as Prisma.housesUncheckedUpdateInput);
+    return this.activitiesService.updateHouse(
+      id,
+      tenantId,
+      dto as unknown as Prisma.housesUncheckedUpdateInput,
+    );
   }
 
   @Post('houses/assign')
@@ -79,7 +90,10 @@ export class ActivitiesHousesController {
   @ApiResponse({ status: 201, description: 'Student assigned to house' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  assignStudentToHouse(@Body() dto: AssignStudentToHouseDto, @Req() req: Request) {
+  assignStudentToHouse(
+    @Body() dto: AssignStudentToHouseDto,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.activitiesService.assignStudentToHouse({ ...dto, tenantId });
   }

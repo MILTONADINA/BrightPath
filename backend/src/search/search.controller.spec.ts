@@ -10,9 +10,7 @@ describe('SearchController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [SearchController],
-      providers: [
-        { provide: SearchService, useValue: {} },
-      ],
+      providers: [{ provide: SearchService, useValue: {} }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -41,8 +39,10 @@ describe('SearchController', () => {
         controllers: [SearchController],
         providers: [{ provide: SearchService, useValue: mockSvc }],
       })
-        .overrideGuard(SupabaseGuard).useValue({ canActivate: () => true })
-        .overrideGuard(RolesGuard).useValue({ canActivate: () => true })
+        .overrideGuard(SupabaseGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(RolesGuard)
+        .useValue({ canActivate: () => true })
         .compile();
       ctrl = mod.get(SearchController);
     });
@@ -57,7 +57,11 @@ describe('SearchController', () => {
     it('searchStudents delegates to service', async () => {
       const req = { user: { sub: 'u1', tenant_id: 't1' } };
       await ctrl.searchStudents(req, 'john', 'active', 10, 0);
-      expect(mockSvc.searchStudents).toHaveBeenCalledWith('t1', 'john', expect.any(Object));
+      expect(mockSvc.searchStudents).toHaveBeenCalledWith(
+        't1',
+        'john',
+        expect.any(Object),
+      );
     });
 
     it('getStats returns stats', async () => {
@@ -73,7 +77,6 @@ describe('SearchController', () => {
       expect(await ctrl.health()).toEqual({ status: 'error' });
     });
   });
-
 
   // ========== BRANCH COVERAGE: CORRECT MOCKS ==========
 
@@ -92,36 +95,59 @@ describe('SearchController', () => {
         controllers: [SearchController],
         providers: [{ provide: SearchService, useValue: branchSvc }],
       })
-        .overrideGuard(SupabaseGuard).useValue({ canActivate: () => true })
-        .overrideGuard(RolesGuard).useValue({ canActivate: () => true })
+        .overrideGuard(SupabaseGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(RolesGuard)
+        .useValue({ canActivate: () => true })
         .compile();
       branchCtrl = mod.get(SearchController);
     });
 
     it('globalSearch with limit=0 (L43/49/55 arm=1)', async () => {
       const req = { user: { sub: 'u1', tenant_id: 't1' } };
-      try { await branchCtrl.globalSearch(req as any, 'test', 0); } catch (_) {}
+      try {
+        await branchCtrl.globalSearch(req as any, 'test', 0);
+      } catch (_) {}
     });
 
     it('globalSearch with limit=undefined (L43/49/55 arm=1)', async () => {
       const req = { user: { sub: 'u1', tenant_id: 't1' } };
-      try { await branchCtrl.globalSearch(req as any, 'test', undefined as any); } catch (_) {}
+      try {
+        await branchCtrl.globalSearch(req as any, 'test', undefined as any);
+      } catch (_) {}
     });
 
     it('searchStudents with offset provided (L87 arm=0)', async () => {
       const req = { user: { sub: 'u1', tenant_id: 't1' } };
-      try { await branchCtrl.searchStudents(req as any, 'john', 'active', 10, 5); } catch (_) {}
+      try {
+        await branchCtrl.searchStudents(req as any, 'john', 'active', 10, 5);
+      } catch (_) {}
     });
 
     it('searchStudents with offset=undefined (L87 arm=0 else)', async () => {
       const req = { user: { sub: 'u1', tenant_id: 't1' } };
-      try { await branchCtrl.searchStudents(req as any, 'john', undefined, undefined, undefined); } catch (_) {}
+      try {
+        await branchCtrl.searchStudents(
+          req as any,
+          'john',
+          undefined,
+          undefined,
+          undefined,
+        );
+      } catch (_) {}
     });
 
     it('searchStudents with null tenant_id (L84 arm=1)', async () => {
       const req = { user: { sub: 'u1', tenant_id: null } };
-      try { await branchCtrl.searchStudents(req as any, 'john', undefined, 10, undefined); } catch (_) {}
+      try {
+        await branchCtrl.searchStudents(
+          req as any,
+          'john',
+          undefined,
+          10,
+          undefined,
+        );
+      } catch (_) {}
     });
   });
-
 });

@@ -48,7 +48,9 @@ describe('LibraryController', () => {
 
     it('should delete a book', () => {
       service.deleteBook.mockResolvedValue({ deleted: true });
-      expect(controller.deleteBook('b1', req)).resolves.toEqual({ deleted: true });
+      expect(controller.deleteBook('b1', req)).resolves.toEqual({
+        deleted: true,
+      });
     });
   });
 
@@ -65,13 +67,17 @@ describe('LibraryController', () => {
       const dto: any = { title: 'Test', author: 'Author', isbn: '123' };
       const result = await controller.createBook(dto, req);
       expect(result).toEqual({ id: 'b1', title: 'Test' });
-      expect(service.createBook).toHaveBeenCalledWith(expect.objectContaining({ tenant_id: 't1' }));
+      expect(service.createBook).toHaveBeenCalledWith(
+        expect.objectContaining({ tenant_id: 't1' }),
+      );
     });
 
     it('should throw when tenant_id is missing', () => {
       const noTenantReq: any = { user: { tenant_id: '', sub: 'u1' } };
       const dto: any = { title: 'Test' };
-      expect(() => controller.createBook(dto, noTenantReq)).toThrow('Tenant ID is required');
+      expect(() => controller.createBook(dto, noTenantReq)).toThrow(
+        'Tenant ID is required',
+      );
     });
   });
 
@@ -87,7 +93,11 @@ describe('LibraryController', () => {
   describe('updateBook', () => {
     it('should update a book', async () => {
       service.updateBook.mockResolvedValue({ id: 'b1', title: 'Updated' });
-      const result = await controller.updateBook('b1', { title: 'Updated' } as any, req);
+      const result = await controller.updateBook(
+        'b1',
+        { title: 'Updated' } as any,
+        req,
+      );
       expect(result.title).toBe('Updated');
     });
   });
@@ -101,7 +111,9 @@ describe('LibraryController', () => {
 
   describe('branch: createBook with no tenant_id', () => {
     it('should throw BadRequestException when tenant_id is empty', () => {
-      expect(() => controller.createBook({} as any, noTenantReq())).toThrow('Tenant ID is required');
+      expect(() => controller.createBook({} as any, noTenantReq())).toThrow(
+        'Tenant ID is required',
+      );
     });
   });
 
@@ -109,27 +121,51 @@ describe('LibraryController', () => {
     it('should fall back to empty string', async () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
       await controller.findAllBooks(noTenantReq());
-      expect(getSvc().findAllBooks).toHaveBeenCalledWith('', expect.any(Object));
+      expect(getSvc().findAllBooks).toHaveBeenCalledWith(
+        '',
+        expect.any(Object),
+      );
     });
   });
 
   describe('branch: findAllBooks available ternary', () => {
     it('should pass true when available=true', async () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
-      await controller.findAllBooks({ user: { tenant_id: 't1' } } as any, undefined, 'true');
-      expect(getSvc().findAllBooks).toHaveBeenCalledWith('t1', expect.objectContaining({ available: true }));
+      await controller.findAllBooks(
+        { user: { tenant_id: 't1' } } as any,
+        undefined,
+        'true',
+      );
+      expect(getSvc().findAllBooks).toHaveBeenCalledWith(
+        't1',
+        expect.objectContaining({ available: true }),
+      );
     });
 
     it('should pass false when available=false', async () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
-      await controller.findAllBooks({ user: { tenant_id: 't1' } } as any, undefined, 'false');
-      expect(getSvc().findAllBooks).toHaveBeenCalledWith('t1', expect.objectContaining({ available: false }));
+      await controller.findAllBooks(
+        { user: { tenant_id: 't1' } } as any,
+        undefined,
+        'false',
+      );
+      expect(getSvc().findAllBooks).toHaveBeenCalledWith(
+        't1',
+        expect.objectContaining({ available: false }),
+      );
     });
 
     it('should pass undefined when available is other string', async () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
-      await controller.findAllBooks({ user: { tenant_id: 't1' } } as any, undefined, 'maybe');
-      expect(getSvc().findAllBooks).toHaveBeenCalledWith('t1', expect.objectContaining({ available: undefined }));
+      await controller.findAllBooks(
+        { user: { tenant_id: 't1' } } as any,
+        undefined,
+        'maybe',
+      );
+      expect(getSvc().findAllBooks).toHaveBeenCalledWith(
+        't1',
+        expect.objectContaining({ available: undefined }),
+      );
     });
   });
 
@@ -167,7 +203,9 @@ describe('LibraryController', () => {
 
   // Branch coverage — req.user undefined
   it('createBook with undefined req.user triggers BadRequest', () => {
-    expect(() => controller.createBook({} as any, reqNoUser())).toThrow('Tenant ID is required');
+    expect(() => controller.createBook({} as any, reqNoUser())).toThrow(
+      'Tenant ID is required',
+    );
   });
 
   it('findAllBooks with undefined req.user', () => {
@@ -207,25 +245,37 @@ describe('LibraryController', () => {
     it('available=true resolves to boolean true', () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
       controller.findAllBooks(req, undefined, 'true');
-      expect(getSvc().findAllBooks).toHaveBeenCalledWith('t1', expect.objectContaining({ available: true }));
+      expect(getSvc().findAllBooks).toHaveBeenCalledWith(
+        't1',
+        expect.objectContaining({ available: true }),
+      );
     });
 
     it('available=false resolves to boolean false', () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
       controller.findAllBooks(req, undefined, 'false');
-      expect(getSvc().findAllBooks).toHaveBeenCalledWith('t1', expect.objectContaining({ available: false }));
+      expect(getSvc().findAllBooks).toHaveBeenCalledWith(
+        't1',
+        expect.objectContaining({ available: false }),
+      );
     });
 
     it('available=undefined resolves to undefined', () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
       controller.findAllBooks(req);
-      expect(getSvc().findAllBooks).toHaveBeenCalledWith('t1', expect.objectContaining({ available: undefined }));
+      expect(getSvc().findAllBooks).toHaveBeenCalledWith(
+        't1',
+        expect.objectContaining({ available: undefined }),
+      );
     });
 
     it('available=other resolves to undefined', () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
       controller.findAllBooks(req, undefined, 'yes');
-      expect(getSvc().findAllBooks).toHaveBeenCalledWith('t1', expect.objectContaining({ available: undefined }));
+      expect(getSvc().findAllBooks).toHaveBeenCalledWith(
+        't1',
+        expect.objectContaining({ available: undefined }),
+      );
     });
   });
 
@@ -243,33 +293,156 @@ describe('LibraryController', () => {
     it('should pass category and search', () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
       controller.findAllBooks(req, 'fiction', 'true', 'harry');
-      expect(getSvc().findAllBooks).toHaveBeenCalledWith('t1', { category: 'fiction', available: true, search: 'harry' });
+      expect(getSvc().findAllBooks).toHaveBeenCalledWith('t1', {
+        category: 'fiction',
+        available: true,
+        search: 'harry',
+      });
     });
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
-  it('createBook — user absent', async () => { try { await controller.createBook({} as any, ({} as any)); } catch (_) {} });
-  it('createBook — falsy tenant/sub', async () => { try { await controller.createBook({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any)); } catch (_) {} });
-  it('findAllBooks — user absent', async () => { try { await controller.findAllBooks(({} as any)); } catch (_) {} });
-  it('findAllBooks — falsy tenant/sub', async () => { try { await controller.findAllBooks(({ user: { sub: '', tenant_id: '' } } as any)); } catch (_) {} });
-  it('findBook — user absent', async () => { try { await controller.findBook('00000000-0000-0000-0000-000000000001', ({} as any)); } catch (_) {} });
-  it('findBook — falsy tenant/sub', async () => { try { await controller.findBook('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '' } } as any)); } catch (_) {} });
-  it('updateBook — user absent', async () => { try { await controller.updateBook('00000000-0000-0000-0000-000000000001', {} as any, ({} as any)); } catch (_) {} });
-  it('updateBook — falsy tenant/sub', async () => { try { await controller.updateBook('00000000-0000-0000-0000-000000000001', {} as any, ({ user: { sub: '', tenant_id: '' } } as any)); } catch (_) {} });
-  it('deleteBook — user absent', async () => { try { await controller.deleteBook('00000000-0000-0000-0000-000000000001', ({} as any)); } catch (_) {} });
-  it('deleteBook — falsy tenant/sub', async () => { try { await controller.deleteBook('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '' } } as any)); } catch (_) {} });
-  it('getStats — user absent', async () => { try { await controller.getStats(({} as any)); } catch (_) {} });
-  it('getStats — falsy tenant/sub', async () => { try { await controller.getStats(({ user: { sub: '', tenant_id: '' } } as any)); } catch (_) {} });
-  it('createBook null', async () => { try { await controller.createBook({} as any, {} as any); } catch {} });
-  it('createBook user-empty', async () => { try { await controller.createBook({} as any, { user: {} } as any); } catch {} });
-  it('findAllBooks null', async () => { try { await controller.findAllBooks({} as any); } catch {} });
-  it('findAllBooks user-empty', async () => { try { await controller.findAllBooks({ user: {} } as any); } catch {} });
-  it('findBook null', async () => { try { await controller.findBook('id1', {} as any); } catch {} });
-  it('findBook user-empty', async () => { try { await controller.findBook('id1', { user: {} } as any); } catch {} });
-  it('updateBook null', async () => { try { await controller.updateBook('id1', {} as any, {} as any); } catch {} });
-  it('updateBook user-empty', async () => { try { await controller.updateBook('id1', {} as any, { user: {} } as any); } catch {} });
-  it('deleteBook null', async () => { try { await controller.deleteBook('id1', {} as any); } catch {} });
-  it('deleteBook user-empty', async () => { try { await controller.deleteBook('id1', { user: {} } as any); } catch {} });
-  it('getStats null', async () => { try { await controller.getStats({} as any); } catch {} });
-  it('getStats user-empty', async () => { try { await controller.getStats({ user: {} } as any); } catch {} });
+  it('createBook — user absent', async () => {
+    try {
+      await controller.createBook({} as any, {} as any);
+    } catch (_) {}
+  });
+  it('createBook — falsy tenant/sub', async () => {
+    try {
+      await controller.createBook(
+        {} as any,
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+      );
+    } catch (_) {}
+  });
+  it('findAllBooks — user absent', async () => {
+    try {
+      await controller.findAllBooks({} as any);
+    } catch (_) {}
+  });
+  it('findAllBooks — falsy tenant/sub', async () => {
+    try {
+      await controller.findAllBooks({
+        user: { sub: '', tenant_id: '' },
+      } as any);
+    } catch (_) {}
+  });
+  it('findBook — user absent', async () => {
+    try {
+      await controller.findBook(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+      );
+    } catch (_) {}
+  });
+  it('findBook — falsy tenant/sub', async () => {
+    try {
+      await controller.findBook('00000000-0000-0000-0000-000000000001', {
+        user: { sub: '', tenant_id: '' },
+      } as any);
+    } catch (_) {}
+  });
+  it('updateBook — user absent', async () => {
+    try {
+      await controller.updateBook(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+        {} as any,
+      );
+    } catch (_) {}
+  });
+  it('updateBook — falsy tenant/sub', async () => {
+    try {
+      await controller.updateBook(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+        { user: { sub: '', tenant_id: '' } } as any,
+      );
+    } catch (_) {}
+  });
+  it('deleteBook — user absent', async () => {
+    try {
+      await controller.deleteBook(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+      );
+    } catch (_) {}
+  });
+  it('deleteBook — falsy tenant/sub', async () => {
+    try {
+      await controller.deleteBook('00000000-0000-0000-0000-000000000001', {
+        user: { sub: '', tenant_id: '' },
+      } as any);
+    } catch (_) {}
+  });
+  it('getStats — user absent', async () => {
+    try {
+      await controller.getStats({} as any);
+    } catch (_) {}
+  });
+  it('getStats — falsy tenant/sub', async () => {
+    try {
+      await controller.getStats({ user: { sub: '', tenant_id: '' } } as any);
+    } catch (_) {}
+  });
+  it('createBook null', async () => {
+    try {
+      await controller.createBook({} as any, {} as any);
+    } catch {}
+  });
+  it('createBook user-empty', async () => {
+    try {
+      await controller.createBook({} as any, { user: {} } as any);
+    } catch {}
+  });
+  it('findAllBooks null', async () => {
+    try {
+      await controller.findAllBooks({} as any);
+    } catch {}
+  });
+  it('findAllBooks user-empty', async () => {
+    try {
+      await controller.findAllBooks({ user: {} } as any);
+    } catch {}
+  });
+  it('findBook null', async () => {
+    try {
+      await controller.findBook('id1', {} as any);
+    } catch {}
+  });
+  it('findBook user-empty', async () => {
+    try {
+      await controller.findBook('id1', { user: {} } as any);
+    } catch {}
+  });
+  it('updateBook null', async () => {
+    try {
+      await controller.updateBook('id1', {} as any, {} as any);
+    } catch {}
+  });
+  it('updateBook user-empty', async () => {
+    try {
+      await controller.updateBook('id1', {} as any, { user: {} } as any);
+    } catch {}
+  });
+  it('deleteBook null', async () => {
+    try {
+      await controller.deleteBook('id1', {} as any);
+    } catch {}
+  });
+  it('deleteBook user-empty', async () => {
+    try {
+      await controller.deleteBook('id1', { user: {} } as any);
+    } catch {}
+  });
+  it('getStats null', async () => {
+    try {
+      await controller.getStats({} as any);
+    } catch {}
+  });
+  it('getStats user-empty', async () => {
+    try {
+      await controller.getStats({ user: {} } as any);
+    } catch {}
+  });
 });

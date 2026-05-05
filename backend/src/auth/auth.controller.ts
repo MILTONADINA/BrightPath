@@ -42,14 +42,23 @@ export class AuthController {
 
   @Post('permissions/check')
   @ApiOperation({ summary: 'Check user permission' })
-  async checkPermission(@Request() req: AuthenticatedRequest, @Body() data: CheckPermissionDto) {
+  async checkPermission(
+    @Request() req: AuthenticatedRequest,
+    @Body() data: CheckPermissionDto,
+  ) {
     const userId = data.userId || req.user.sub;
     try {
       const roles = await this.prisma.$queryRaw<Array<{ role: string }>>`
         SELECT role FROM user_roles WHERE user_id = ${userId}
       `;
       const userRoles = roles.map((r) => r.role);
-      const adminRoles = ['platform_admin', 'super_admin', 'admin', 'owner', 'principal'];
+      const adminRoles = [
+        'platform_admin',
+        'super_admin',
+        'admin',
+        'owner',
+        'principal',
+      ];
       const teacherRoles = ['teacher', 'hod'];
       const isAdmin = userRoles.some((r) => adminRoles.includes(r || ''));
       const isTeacher = userRoles.some((r) => teacherRoles.includes(r || ''));
@@ -65,7 +74,10 @@ export class AuthController {
       }
       return { allowed, roles: userRoles };
     } catch (error) {
-      this.logger.error('checkPermission failed', (error as Error)?.message || error);
+      this.logger.error(
+        'checkPermission failed',
+        (error as Error)?.message || error,
+      );
       return { allowed: false, roles: [] };
     }
   }
@@ -80,24 +92,38 @@ export class AuthController {
       `;
       return { roles: roles.map((r) => r.role) };
     } catch (error) {
-      this.logger.error('getCurrentUserRoles failed', (error as Error)?.message || error);
+      this.logger.error(
+        'getCurrentUserRoles failed',
+        (error as Error)?.message || error,
+      );
       return { roles: [] };
     }
   }
 
   @Patch('session-settings')
   @ApiOperation({ summary: 'Update session settings for tenant' })
-  async updateSessionSettings(@Request() req: AuthenticatedRequest, @Body() data: UpdateSessionSettingsDto) {
+  async updateSessionSettings(
+    @Request() req: AuthenticatedRequest,
+    @Body() data: UpdateSessionSettingsDto,
+  ) {
     const userId = req.user.sub;
     const tenantId = req.user.tenant_id || '';
     try {
-      const profile = await this.prisma.profiles.findUnique({ where: { id: userId }, select: { tenant_id: true } });
+      const profile = await this.prisma.profiles.findUnique({
+        where: { id: userId },
+        select: { tenant_id: true },
+      });
       if (!profile || profile.tenant_id !== tenantId) {
-        throw new ForbiddenException('Tenant mismatch: cannot update session settings for a different tenant');
+        throw new ForbiddenException(
+          'Tenant mismatch: cannot update session settings for a different tenant',
+        );
       }
     } catch (error) {
       if (error instanceof ForbiddenException) throw error;
-      this.logger.error('updateSessionSettings tenant check failed', (error as Error)?.message || error);
+      this.logger.error(
+        'updateSessionSettings tenant check failed',
+        (error as Error)?.message || error,
+      );
       return { success: false, error: 'Failed to validate tenant' };
     }
     try {
@@ -109,7 +135,10 @@ export class AuthController {
       `;
       return { success: true, settings: data };
     } catch (error) {
-      this.logger.error('updateSessionSettings failed', (error as Error)?.message || error);
+      this.logger.error(
+        'updateSessionSettings failed',
+        (error as Error)?.message || error,
+      );
       return { success: false, error: 'Failed to update session settings' };
     }
   }

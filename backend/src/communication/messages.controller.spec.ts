@@ -53,7 +53,9 @@ describe('MessagesController (communication)', () => {
 
     it('should mark as read', () => {
       service.markAsRead.mockResolvedValue({ success: true });
-      expect(controller.markAsRead('m1', req)).resolves.toEqual({ success: true });
+      expect(controller.markAsRead('m1', req)).resolves.toEqual({
+        success: true,
+      });
     });
 
     it('should delete a message', () => {
@@ -73,8 +75,16 @@ describe('MessagesController (communication)', () => {
     });
   });
 
-
-  describe('markAsRead (lines 55-56)', () => { it('should call service', async () => { mockService.markAsRead = jest.fn().mockResolvedValue({}); if (typeof controller.markAsRead === 'function') { await controller.markAsRead('m1', { user: { sub: 'u1', tenant_id: 't1' } } as any); } }); });
+  describe('markAsRead (lines 55-56)', () => {
+    it('should call service', async () => {
+      mockService.markAsRead = jest.fn().mockResolvedValue({});
+      if (typeof controller.markAsRead === 'function') {
+        await controller.markAsRead('m1', {
+          user: { sub: 'u1', tenant_id: 't1' },
+        } as any);
+      }
+    });
+  });
 
   describe('findOne (lines 55-56)', () => {
     it('should extract tenant_id and call messagesService.findOne', async () => {
@@ -92,57 +102,108 @@ describe('MessagesController (communication)', () => {
     });
   });
 
-
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('create — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.create({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('create — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.create(
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findAll — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findAll(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('findAll — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findAll({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('findOne — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findOne('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('findOne — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findOne('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('markAsRead — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.markAsRead('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('markAsRead — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.markAsRead('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('delete — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.delete('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('delete — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.delete('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('getThread — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getThread('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
-
+  it('getThread — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getThread('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
   // === Branch: undefined tenant_id triggers ?? '' fallback (L47,L64,L73,L82) ===
   describe('undefined tenant_id fallback', () => {
     it('findAll with null tenant_id (L47 arm=1)', () => {
       service.findAll.mockResolvedValue([]);
-      try { controller.findAll({ user: { sub: 'u1', tenant_id: null } } as any); } catch (_) {}
+      try {
+        controller.findAll({ user: { sub: 'u1', tenant_id: null } } as any);
+      } catch (_) {}
     });
     it('findOne with null tenant_id (L64 arm=1 actually L55)', () => {
       service.findOne.mockResolvedValue({});
-      try { controller.findOne('m1', { user: { sub: 'u1', tenant_id: null } } as any); } catch (_) {}
+      try {
+        controller.findOne('m1', {
+          user: { sub: 'u1', tenant_id: null },
+        } as any);
+      } catch (_) {}
     });
     it('markAsRead with null tenant_id (L64 arm=1)', () => {
       service.markAsRead.mockResolvedValue({});
-      try { controller.markAsRead('m1', { user: { sub: 'u1', tenant_id: null } } as any); } catch (_) {}
+      try {
+        controller.markAsRead('m1', {
+          user: { sub: 'u1', tenant_id: null },
+        } as any);
+      } catch (_) {}
     });
     it('delete with null tenant_id (L73 arm=1)', () => {
       service.delete.mockResolvedValue({});
-      try { controller.delete('m1', { user: { sub: 'u1', tenant_id: null } } as any); } catch (_) {}
+      try {
+        controller.delete('m1', {
+          user: { sub: 'u1', tenant_id: null },
+        } as any);
+      } catch (_) {}
     });
     it('getThread with null tenant_id (L82 arm=1)', () => {
       (service as any).getThread = jest.fn().mockResolvedValue({});
-      try { controller.getThread('m1', { user: { sub: 'u1', tenant_id: null } } as any); } catch (_) {}
+      try {
+        controller.getThread('m1', {
+          user: { sub: 'u1', tenant_id: null },
+        } as any);
+      } catch (_) {}
     });
   });
-
 });

@@ -6,7 +6,9 @@ import { Prisma } from '@prisma/client';
 export class ActivitiesCoreService {
   constructor(private prisma: PrismaService) {}
 
-  async createActivity(data: Prisma.extra_curricular_activitiesUncheckedCreateInput) {
+  async createActivity(
+    data: Prisma.extra_curricular_activitiesUncheckedCreateInput,
+  ) {
     return this.prisma.extra_curricular_activities.create({ data });
   }
 
@@ -16,7 +18,9 @@ export class ActivitiesCoreService {
     page = 1,
     limit = 25,
   ) {
-    const where: Prisma.extra_curricular_activitiesWhereInput = { tenant_id: tenantId };
+    const where: Prisma.extra_curricular_activitiesWhereInput = {
+      tenant_id: tenantId,
+    };
 
     if (filters?.category) where.activity_type = filters.category;
     if (filters?.status) where.status = filters.status;
@@ -94,9 +98,15 @@ export class ActivitiesCoreService {
       upcomingSessions,
       totalHouses,
     ] = await Promise.all([
-      this.prisma.extra_curricular_activities.count({ where: { tenant_id: tenantId } }),
-      this.prisma.extra_curricular_activities.count({ where: { tenant_id: tenantId, status: 'active' } }),
-      this.prisma.activity_participation.count({ where: { tenant_id: tenantId, status: 'active' } }),
+      this.prisma.extra_curricular_activities.count({
+        where: { tenant_id: tenantId },
+      }),
+      this.prisma.extra_curricular_activities.count({
+        where: { tenant_id: tenantId, status: 'active' },
+      }),
+      this.prisma.activity_participation.count({
+        where: { tenant_id: tenantId, status: 'active' },
+      }),
       this.prisma.activity_sessions.count({ where: { tenant_id: tenantId } }),
       this.prisma.activity_sessions.count({
         where: { tenant_id: tenantId, session_date: { gte: new Date() } },

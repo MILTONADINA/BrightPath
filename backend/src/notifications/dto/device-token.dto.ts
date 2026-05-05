@@ -7,7 +7,10 @@ export class RegisterDeviceTokenDto {
   @MaxLength(255)
   token!: string;
 
-  @ApiProperty({ description: 'Device platform', enum: ['android', 'ios', 'web'] })
+  @ApiProperty({
+    description: 'Device platform',
+    enum: ['android', 'ios', 'web'],
+  })
   @IsString()
   @IsIn(['android', 'ios', 'web'])
   platform!: 'android' | 'ios' | 'web';

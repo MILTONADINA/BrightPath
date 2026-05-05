@@ -23,7 +23,9 @@ describe('AiService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => { expect(service).toBeDefined(); });
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
 
   // getSettings
   it('getSettings returns null when no settings exist', async () => {
@@ -46,8 +48,11 @@ describe('AiService', () => {
     expect(result!.tenant_id).toBe(tenantId);
     expect(mockPrisma.tenant_settings.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tenant_id: tenantId, setting_category: 'ai_settings' }),
-      })
+        where: expect.objectContaining({
+          tenant_id: tenantId,
+          setting_category: 'ai_settings',
+        }),
+      }),
     );
   });
 
@@ -90,15 +95,20 @@ describe('AiService', () => {
     expect(result.daily_limit).toBe(100);
     expect(mockPrisma.tenant_settings.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ tenant_id: tenantId, setting_category: 'ai_settings' }),
-      })
+        data: expect.objectContaining({
+          tenant_id: tenantId,
+          setting_category: 'ai_settings',
+        }),
+      }),
     );
   });
 
   // updateSettings
   it('updateSettings throws NotFoundException when settings do not exist', async () => {
     mockPrisma.tenant_settings.findFirst.mockResolvedValue(null);
-    await expect(service.updateSettings(tenantId, { daily_limit: 200 } as any)).rejects.toThrow(NotFoundException);
+    await expect(
+      service.updateSettings(tenantId, { daily_limit: 200 } as any),
+    ).rejects.toThrow(NotFoundException);
   });
 
   it('updateSettings merges with existing settings', async () => {
@@ -112,15 +122,22 @@ describe('AiService', () => {
       expect.objectContaining({
         where: { id: 's1' },
         data: expect.objectContaining({
-          settings: expect.objectContaining({ templates_enabled: true, daily_limit: 200 }),
+          settings: expect.objectContaining({
+            templates_enabled: true,
+            daily_limit: 200,
+          }),
         }),
-      })
+      }),
     );
   });
 
   // suggestMessage
   it('suggestMessage returns template for known message type', () => {
-    const result = service.suggestMessage('school event', 'parent', 'announcement');
+    const result = service.suggestMessage(
+      'school event',
+      'parent',
+      'announcement',
+    );
     expect(result.text).toContain('Parents/Guardians');
     expect(result.text).toContain('school event');
     expect(result.confidence).toBe(0.85);
@@ -166,16 +183,21 @@ describe('AiService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('getSettings — branch edge cases', async () => {
-      try { await service.getSettings(); } catch (_) {}
-    });
+  it('getSettings — branch edge cases', async () => {
+    try {
+      await service.getSettings();
+    } catch (_) {}
+  });
 
-    it('suggestMessage — branch edge cases', async () => {
-      try { await service.suggestMessage(); } catch (_) {}
-    });
+  it('suggestMessage — branch edge cases', async () => {
+    try {
+      await service.suggestMessage();
+    } catch (_) {}
+  });
 
-    it('generateHomework — branch edge cases', async () => {
-      try { await service.generateHomework(); } catch (_) {}
-    });
-
+  it('generateHomework — branch edge cases', async () => {
+    try {
+      await service.generateHomework();
+    } catch (_) {}
+  });
 });

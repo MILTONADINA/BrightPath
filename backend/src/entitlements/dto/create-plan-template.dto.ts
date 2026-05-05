@@ -21,7 +21,11 @@ export class CreatePlanTemplateDto {
   @Min(1)
   version?: number;
 
-  @ApiPropertyOptional({ description: 'Template status', enum: ['draft', 'active', 'archived'], default: 'draft' })
+  @ApiPropertyOptional({
+    description: 'Template status',
+    enum: ['draft', 'active', 'archived'],
+    default: 'draft',
+  })
   @IsOptional()
   @IsString()
   @IsIn(['draft', 'active', 'archived'])

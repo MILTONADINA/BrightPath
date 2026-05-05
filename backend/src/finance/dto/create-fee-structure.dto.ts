@@ -8,7 +8,10 @@ import {
 } from 'class-validator';
 
 export class CreateFeeStructureDto {
-  @ApiProperty({ description: 'Fee structure name', example: 'Tuition Fee - Term 1' })
+  @ApiProperty({
+    description: 'Fee structure name',
+    example: 'Tuition Fee - Term 1',
+  })
   @IsNotEmpty()
   @IsString()
   name!: string;
@@ -23,7 +26,10 @@ export class CreateFeeStructureDto {
   @IsNumber()
   amount!: number;
 
-  @ApiProperty({ description: 'Academic year UUID', example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890' })
+  @ApiProperty({
+    description: 'Academic year UUID',
+    example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+  })
   @IsNotEmpty()
   @IsUUID()
   academic_year_id!: string;

@@ -147,7 +147,10 @@ export class CreateHearingDto {
   @IsNotEmpty()
   decision!: string;
 
-  @ApiProperty({ description: 'Panel members (JSON array)', example: ['Principal', 'HOD'] })
+  @ApiProperty({
+    description: 'Panel members (JSON array)',
+    example: ['Principal', 'HOD'],
+  })
   panel_members: any;
 
   @ApiPropertyOptional({ description: 'Hearing venue/location' })
@@ -198,7 +201,10 @@ export class UpdateHearingDto {
 }
 
 export class RecordHearingOutcomeDto {
-  @ApiProperty({ description: 'Decision made at hearing', example: 'suspension' })
+  @ApiProperty({
+    description: 'Decision made at hearing',
+    example: 'suspension',
+  })
   @IsString()
   @IsNotEmpty()
   decision!: string;

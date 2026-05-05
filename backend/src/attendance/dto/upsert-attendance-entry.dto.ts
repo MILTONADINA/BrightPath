@@ -22,7 +22,10 @@ export class UpsertAttendanceEntryDto {
   @IsString()
   notes?: string;
 
-  @ApiPropertyOptional({ description: 'Arrival time (for late students)', example: '08:15' })
+  @ApiPropertyOptional({
+    description: 'Arrival time (for late students)',
+    example: '08:15',
+  })
   @IsOptional()
   @IsString()
   arrival_time?: string;

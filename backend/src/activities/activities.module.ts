@@ -14,7 +14,14 @@ import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [ActivitiesController, ActivitiesParticipationController, ActivitiesSessionsController, ActivitiesHousesController, ActivitiesHousePointsController, ActivitiesSportsController],
+  controllers: [
+    ActivitiesController,
+    ActivitiesParticipationController,
+    ActivitiesSessionsController,
+    ActivitiesHousesController,
+    ActivitiesHousePointsController,
+    ActivitiesSportsController,
+  ],
   providers: [
     ActivitiesService,
     ActivitiesCoreService,

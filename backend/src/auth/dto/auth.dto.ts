@@ -12,7 +12,9 @@ import {
 } from 'class-validator';
 
 export class CheckPermissionDto {
-  @ApiPropertyOptional({ description: 'User ID to check (defaults to current user)' })
+  @ApiPropertyOptional({
+    description: 'User ID to check (defaults to current user)',
+  })
   @IsOptional()
   @IsUUID('4')
   userId?: string;
@@ -36,7 +38,10 @@ export class CheckPermissionDto {
 }
 
 export class DevAssignRoleDto {
-  @ApiPropertyOptional({ description: 'Role to assign (defaults to admin)', default: 'admin' })
+  @ApiPropertyOptional({
+    description: 'Role to assign (defaults to admin)',
+    default: 'admin',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(50)
@@ -44,7 +49,9 @@ export class DevAssignRoleDto {
 }
 
 export class SetUsernameDto {
-  @ApiPropertyOptional({ description: 'User ID to set username for (defaults to current user)' })
+  @ApiPropertyOptional({
+    description: 'User ID to set username for (defaults to current user)',
+  })
   @IsOptional()
   @IsUUID('4')
   userId?: string;

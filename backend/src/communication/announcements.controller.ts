@@ -10,10 +10,18 @@ import {
   Query,
   Request,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { AnnouncementsService } from './announcements.service';
-import { CreateAnnouncementDto, UpdateAnnouncementDto } from './dto/announcement.dto';
+import {
+  CreateAnnouncementDto,
+  UpdateAnnouncementDto,
+} from './dto/announcement.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -32,21 +40,43 @@ export class AnnouncementsController {
     @Body() data: CreateAnnouncementDto,
     @Request() req: { user: { sub: string } },
   ) {
-    return this.announcementsService.create(data as unknown as Prisma.announcementsUncheckedCreateInput, req.user.sub);
+    return this.announcementsService.create(
+      data as unknown as Prisma.announcementsUncheckedCreateInput,
+      req.user.sub,
+    );
   }
 
   @Get()
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL, UserRole.PARENT, UserRole.STUDENT, UserRole.HOD)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.PRINCIPAL,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+    UserRole.HOD,
+  )
   @ApiOperation({ summary: 'List all announcements' })
   findAll(
     @Request() req: { user: { sub: string } },
     @Query('target_audience') targetAudience?: string,
   ) {
-    return this.announcementsService.findAll(req.user.sub, 1, 25, targetAudience);
+    return this.announcementsService.findAll(
+      req.user.sub,
+      1,
+      25,
+      targetAudience,
+    );
   }
 
   @Get(':id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL, UserRole.PARENT, UserRole.STUDENT, UserRole.HOD)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.PRINCIPAL,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+    UserRole.HOD,
+  )
   @ApiOperation({ summary: 'Get an announcement by ID' })
   findOne(
     @Param('id') id: string,
@@ -63,7 +93,11 @@ export class AnnouncementsController {
     @Body() data: UpdateAnnouncementDto,
     @Request() req: { user: { tenant_id?: string } },
   ) {
-    return this.announcementsService.update(id, data as unknown as Prisma.announcementsUpdateInput, req.user.tenant_id ?? '');
+    return this.announcementsService.update(
+      id,
+      data as unknown as Prisma.announcementsUpdateInput,
+      req.user.tenant_id ?? '',
+    );
   }
 
   @Delete(':id')

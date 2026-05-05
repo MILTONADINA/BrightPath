@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -15,7 +19,11 @@ export class TransportAssignmentsService {
     tenantId: string;
   }) {
     const existing = await this.prisma.transport_assignments.findFirst({
-      where: { student_id: data.studentId, is_active: true, tenant_id: data.tenantId },
+      where: {
+        student_id: data.studentId,
+        is_active: true,
+        tenant_id: data.tenantId,
+      },
     });
 
     if (existing) {
@@ -26,8 +34,9 @@ export class TransportAssignmentsService {
       data: {
         student_id: data.studentId,
         route_id: data.routeId,
-        stop_id: data.stopId ?? undefined as unknown as string,
-        academic_year_id: data.academicYearId ?? undefined as unknown as string,
+        stop_id: data.stopId ?? (undefined as unknown as string),
+        academic_year_id:
+          data.academicYearId ?? (undefined as unknown as string),
         start_date: new Date(),
         is_active: true,
         tenant_id: data.tenantId,
@@ -52,7 +61,9 @@ export class TransportAssignmentsService {
     tenantId: string,
     filters?: { routeId?: string; studentId?: string; active?: boolean },
   ) {
-    const where: Prisma.transport_assignmentsWhereInput = { tenant_id: tenantId };
+    const where: Prisma.transport_assignmentsWhereInput = {
+      tenant_id: tenantId,
+    };
 
     if (filters?.routeId) where.route_id = filters.routeId;
     if (filters?.studentId) where.student_id = filters.studentId;
@@ -114,12 +125,20 @@ export class TransportAssignmentsService {
       totalAssignments,
     ] = await Promise.all([
       this.prisma.transport_vehicles.count({ where: { tenant_id: tenantId } }),
-      this.prisma.transport_vehicles.count({ where: { tenant_id: tenantId, status: 'active' } }),
+      this.prisma.transport_vehicles.count({
+        where: { tenant_id: tenantId, status: 'active' },
+      }),
       this.prisma.transport_drivers.count({ where: { tenant_id: tenantId } }),
-      this.prisma.transport_drivers.count({ where: { tenant_id: tenantId, status: 'active' } }),
+      this.prisma.transport_drivers.count({
+        where: { tenant_id: tenantId, status: 'active' },
+      }),
       this.prisma.transport_routes.count({ where: { tenant_id: tenantId } }),
-      this.prisma.transport_routes.count({ where: { tenant_id: tenantId, is_active: true } }),
-      this.prisma.transport_assignments.count({ where: { tenant_id: tenantId, is_active: true } }),
+      this.prisma.transport_routes.count({
+        where: { tenant_id: tenantId, is_active: true },
+      }),
+      this.prisma.transport_assignments.count({
+        where: { tenant_id: tenantId, is_active: true },
+      }),
     ]);
 
     return {

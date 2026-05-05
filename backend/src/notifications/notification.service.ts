@@ -1,5 +1,8 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import { Notification, NotificationPushService } from './notification-push.service';
+import {
+  Notification,
+  NotificationPushService,
+} from './notification-push.service';
 import { NotificationDeliveryService } from './notification-delivery.service';
 import { NotificationPreferencesService } from './notification-preferences.service';
 
@@ -18,26 +21,118 @@ export class NotificationService implements OnModuleInit {
   ) {}
 
   // Delegates lifecycle hook to the push sub-service which owns Firebase init.
-  onModuleInit() { return this.push.onModuleInit(); }
+  onModuleInit() {
+    return this.push.onModuleInit();
+  }
 
   // ---- PUSH / DEVICE TOKENS ----
-  registerDeviceToken(userId: string, token: string, platform: 'android' | 'ios' | 'web') { return this.push.registerDeviceToken(userId, token, platform); }
-  unregisterDeviceToken(userId: string, token: string) { return this.push.unregisterDeviceToken(userId, token); }
+  registerDeviceToken(
+    userId: string,
+    token: string,
+    platform: 'android' | 'ios' | 'web',
+  ) {
+    return this.push.registerDeviceToken(userId, token, platform);
+  }
+  unregisterDeviceToken(userId: string, token: string) {
+    return this.push.unregisterDeviceToken(userId, token);
+  }
 
   // ---- DELIVERY ----
-  sendNotification(notification: Omit<Notification, 'id' | 'createdAt' | 'read'>) { return this.delivery.sendNotification(notification); }
-  getUserNotifications(userId: string, tenantId: string, options?: { limit?: number; unreadOnly?: boolean }) { return this.delivery.getUserNotifications(userId, tenantId, options); }
-  markAsRead(notificationId: string, userId: string, tenantId: string) { return this.delivery.markAsRead(notificationId, userId, tenantId); }
-  markAllAsRead(userId: string, tenantId: string) { return this.delivery.markAllAsRead(userId, tenantId); }
-  getUnreadCount(userId: string, tenantId: string) { return this.delivery.getUnreadCount(userId, tenantId); }
-  deleteNotification(notificationId: string, userId: string, tenantId: string) { return this.delivery.deleteNotification(notificationId, userId, tenantId); }
-  createBulkNotifications(notifications: Array<{ tenant_id: string; user_id: string; title: string; message: string; type?: 'info' | 'warning' | 'error' | 'success'; metadata?: Record<string, unknown> }>) { return this.delivery.createBulkNotifications(notifications); }
-  fanOutGradeRelease(tenantId: string, assessmentId: string, assessmentName: string, courseName: string, className: string) { return this.delivery.fanOutGradeRelease(tenantId, assessmentId, assessmentName, courseName, className); }
-  notifyGradePosted(userId: string, tenantId: string, gradeInfo: Record<string, unknown>) { return this.delivery.notifyGradePosted(userId, tenantId, gradeInfo); }
-  notifyFeeReminder(userId: string, tenantId: string, feeInfo: Record<string, unknown>) { return this.delivery.notifyFeeReminder(userId, tenantId, feeInfo); }
-  notifyAbsence(userId: string, tenantId: string, attendanceInfo: Record<string, unknown>) { return this.delivery.notifyAbsence(userId, tenantId, attendanceInfo); }
+  sendNotification(
+    notification: Omit<Notification, 'id' | 'createdAt' | 'read'>,
+  ) {
+    return this.delivery.sendNotification(notification);
+  }
+  getUserNotifications(
+    userId: string,
+    tenantId: string,
+    options?: { limit?: number; unreadOnly?: boolean },
+  ) {
+    return this.delivery.getUserNotifications(userId, tenantId, options);
+  }
+  markAsRead(notificationId: string, userId: string, tenantId: string) {
+    return this.delivery.markAsRead(notificationId, userId, tenantId);
+  }
+  markAllAsRead(userId: string, tenantId: string) {
+    return this.delivery.markAllAsRead(userId, tenantId);
+  }
+  getUnreadCount(userId: string, tenantId: string) {
+    return this.delivery.getUnreadCount(userId, tenantId);
+  }
+  deleteNotification(notificationId: string, userId: string, tenantId: string) {
+    return this.delivery.deleteNotification(notificationId, userId, tenantId);
+  }
+  createBulkNotifications(
+    notifications: Array<{
+      tenant_id: string;
+      user_id: string;
+      title: string;
+      message: string;
+      type?: 'info' | 'warning' | 'error' | 'success';
+      metadata?: Record<string, unknown>;
+    }>,
+  ) {
+    return this.delivery.createBulkNotifications(notifications);
+  }
+  fanOutGradeRelease(
+    tenantId: string,
+    assessmentId: string,
+    assessmentName: string,
+    courseName: string,
+    className: string,
+  ) {
+    return this.delivery.fanOutGradeRelease(
+      tenantId,
+      assessmentId,
+      assessmentName,
+      courseName,
+      className,
+    );
+  }
+  notifyGradePosted(
+    userId: string,
+    tenantId: string,
+    gradeInfo: Record<string, unknown>,
+  ) {
+    return this.delivery.notifyGradePosted(userId, tenantId, gradeInfo);
+  }
+  notifyFeeReminder(
+    userId: string,
+    tenantId: string,
+    feeInfo: Record<string, unknown>,
+  ) {
+    return this.delivery.notifyFeeReminder(userId, tenantId, feeInfo);
+  }
+  notifyAbsence(
+    userId: string,
+    tenantId: string,
+    attendanceInfo: Record<string, unknown>,
+  ) {
+    return this.delivery.notifyAbsence(userId, tenantId, attendanceInfo);
+  }
 
   // ---- PREFERENCES ----
-  getPreferences(userId: string, tenantId?: string) { return this.preferences.getPreferences(userId, tenantId); }
-  updatePreferences(userId: string, data: { email_enabled?: boolean; sms_enabled?: boolean; push_enabled?: boolean; whatsapp_enabled?: boolean; grade_notifications?: boolean; attendance_notifications?: boolean; fee_notifications?: boolean; announcement_notifications?: boolean; quiet_hours_enabled?: boolean; quiet_hours_start?: string; quiet_hours_end?: string; timezone?: string }, tenantId?: string) { return this.preferences.updatePreferences(userId, data, tenantId); }
+  getPreferences(userId: string, tenantId?: string) {
+    return this.preferences.getPreferences(userId, tenantId);
+  }
+  updatePreferences(
+    userId: string,
+    data: {
+      email_enabled?: boolean;
+      sms_enabled?: boolean;
+      push_enabled?: boolean;
+      whatsapp_enabled?: boolean;
+      grade_notifications?: boolean;
+      attendance_notifications?: boolean;
+      fee_notifications?: boolean;
+      announcement_notifications?: boolean;
+      quiet_hours_enabled?: boolean;
+      quiet_hours_start?: string;
+      quiet_hours_end?: string;
+      timezone?: string;
+    },
+    tenantId?: string,
+  ) {
+    return this.preferences.updatePreferences(userId, data, tenantId);
+  }
 }

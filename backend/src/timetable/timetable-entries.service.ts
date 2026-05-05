@@ -6,7 +6,10 @@ import { Prisma } from '@prisma/client';
 export class TimetableEntriesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async createEntry(data: Prisma.timetable_entriesUncheckedCreateInput, tenantId: string) {
+  async createEntry(
+    data: Prisma.timetable_entriesUncheckedCreateInput,
+    tenantId: string,
+  ) {
     return this.prisma.timetable_entries.create({
       data: { ...data, tenant_id: tenantId },
       include: {
@@ -29,7 +32,8 @@ export class TimetableEntriesService {
     const where: Prisma.timetable_entriesWhereInput = { tenant_id: tenantId };
 
     if (filters?.timetableId) where.timetable_id = filters.timetableId;
-    if (filters?.classSectionId) where.class_section_id = filters.classSectionId;
+    if (filters?.classSectionId)
+      where.class_section_id = filters.classSectionId;
     if (filters?.teacherId) where.teacher_id = filters.teacherId;
     if (filters?.dayOfWeek) where.day_of_week = filters.dayOfWeek;
 
@@ -80,7 +84,9 @@ export class TimetableEntriesService {
 
   async deleteEntry(id: string, tenantId: string) {
     await this.findEntryById(id, tenantId);
-    return this.prisma.timetable_entries.deleteMany({ where: { id, tenant_id: tenantId } });
+    return this.prisma.timetable_entries.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
   }
 
   async bulkCreateEntries(

@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -16,7 +20,9 @@ export class CoursesService {
     });
 
     if (!user || !user.tenant_id) {
-      throw new ForbiddenException('User not found or not associated with a tenant');
+      throw new ForbiddenException(
+        'User not found or not associated with a tenant',
+      );
     }
 
     const { program_id, ...courseData } = data;
@@ -52,7 +58,9 @@ export class CoursesService {
     });
 
     if (!user || !user.tenant_id) {
-      throw new ForbiddenException('User not found or not associated with a tenant');
+      throw new ForbiddenException(
+        'User not found or not associated with a tenant',
+      );
     }
 
     const where: Prisma.coursesWhereInput = {
@@ -148,6 +156,8 @@ export class CoursesService {
 
   async remove(id: string, tenantId: string) {
     await this.findOne(id, tenantId);
-    return this.prisma.courses.deleteMany({ where: { id, tenant_id: tenantId } });
+    return this.prisma.courses.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
   }
 }

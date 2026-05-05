@@ -79,13 +79,19 @@ export class ProgramsService {
     return program;
   }
 
-  async update(id: string, tenantId: string, data: Prisma.programsUncheckedUpdateInput) {
+  async update(
+    id: string,
+    tenantId: string,
+    data: Prisma.programsUncheckedUpdateInput,
+  ) {
     await this.findOne(id, tenantId);
     return this.prisma.programs.update({ where: { id }, data });
   }
 
   async remove(id: string, tenantId: string) {
     await this.findOne(id, tenantId);
-    return this.prisma.programs.deleteMany({ where: { id, tenant_id: tenantId } });
+    return this.prisma.programs.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
   }
 }

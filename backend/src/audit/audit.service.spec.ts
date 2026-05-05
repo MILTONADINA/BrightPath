@@ -133,13 +133,27 @@ describe('AuditService', () => {
   describe('findAll', () => {
     it('should return paginated audit logs', async () => {
       const logs = [
-        { id: '1', action: 'CREATE', resource_type: 'student', created_at: new Date() },
-        { id: '2', action: 'UPDATE', resource_type: 'student', created_at: new Date() },
+        {
+          id: '1',
+          action: 'CREATE',
+          resource_type: 'student',
+          created_at: new Date(),
+        },
+        {
+          id: '2',
+          action: 'UPDATE',
+          resource_type: 'student',
+          created_at: new Date(),
+        },
       ];
       mockPrismaService.audit_logs.findMany.mockResolvedValue(logs);
       mockPrismaService.audit_logs.count.mockResolvedValue(15);
 
-      const result = await service.findAll({ tenantId: 'tenant-1', page: 1, limit: 10 });
+      const result = await service.findAll({
+        tenantId: 'tenant-1',
+        page: 1,
+        limit: 10,
+      });
 
       expect(result.data).toEqual(logs);
       expect(result.meta).toEqual({ total: 15, page: 1, limit: 10 });
@@ -165,7 +179,10 @@ describe('AuditService', () => {
       mockPrismaService.audit_logs.findMany.mockResolvedValue([]);
       mockPrismaService.audit_logs.count.mockResolvedValue(0);
 
-      const result = await service.findAll({ tenantId: 'tenant-1', limit: 500 });
+      const result = await service.findAll({
+        tenantId: 'tenant-1',
+        limit: 500,
+      });
 
       expect(result.meta.limit).toBe(100);
       expect(mockPrismaService.audit_logs.findMany).toHaveBeenCalledWith(
@@ -253,11 +270,18 @@ describe('AuditService', () => {
 
   describe('log - fire and forget', () => {
     it('should not throw when DB persist fails', () => {
-      service['prisma'].audit_logs = { create: jest.fn().mockRejectedValue(new Error('fail')) };
-      expect(() => service.log({
-        tenantId: 't1', userId: 'u1', action: 'CREATE', resourceType: 'student', resourceId: 'r1',
-      })).not.toThrow();
+      service['prisma'].audit_logs = {
+        create: jest.fn().mockRejectedValue(new Error('fail')),
+      };
+      expect(() =>
+        service.log({
+          tenantId: 't1',
+          userId: 'u1',
+          action: 'CREATE',
+          resourceType: 'student',
+          resourceId: 'r1',
+        }),
+      ).not.toThrow();
     });
   });
-
 });

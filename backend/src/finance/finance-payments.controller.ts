@@ -115,9 +115,19 @@ export class FinancePaymentsController {
       this.invoiceService.findAll(req.user.sub, studentId),
       this.paymentService.findAll(req.user.sub, studentId),
     ]);
-    const totalInvoiced = invoices.reduce((sum, inv) => sum + Number(inv.total_amount || 0), 0);
-    const totalPaid = payments.reduce((sum, pay) => sum + Number(pay.amount || 0), 0);
-    return { invoices, payments, summary: { totalInvoiced, totalPaid, balance: totalInvoiced - totalPaid } };
+    const totalInvoiced = invoices.reduce(
+      (sum, inv) => sum + Number(inv.total_amount || 0),
+      0,
+    );
+    const totalPaid = payments.reduce(
+      (sum, pay) => sum + Number(pay.amount || 0),
+      0,
+    );
+    return {
+      invoices,
+      payments,
+      summary: { totalInvoiced, totalPaid, balance: totalInvoiced - totalPaid },
+    };
   }
 
   @Post('payments/verify-receipt')
@@ -128,7 +138,10 @@ export class FinancePaymentsController {
     @Request() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id ?? '';
-    const isUnique = await this.paymentService.verifyReceiptUniqueness(dto.receipt_number, tenantId);
+    const isUnique = await this.paymentService.verifyReceiptUniqueness(
+      dto.receipt_number,
+      tenantId,
+    );
     return { unique: isUnique };
   }
 

@@ -30,10 +30,22 @@ describe('files/dto/index', () => {
   it('isMimeTypeAllowed resolves via re-export', () => {
     expect(typeof exported.isMimeTypeAllowed).toBe('function');
     // signature is (mimeType, category)
-    expect(exported.isMimeTypeAllowed('image/png', exported.FileCategory.AVATAR)).toBe(true);
-    expect(exported.isMimeTypeAllowed('application/x-foo', exported.FileCategory.AVATAR)).toBe(false);
+    expect(
+      exported.isMimeTypeAllowed('image/png', exported.FileCategory.AVATAR),
+    ).toBe(true);
+    expect(
+      exported.isMimeTypeAllowed(
+        'application/x-foo',
+        exported.FileCategory.AVATAR,
+      ),
+    ).toBe(false);
     // wildcard matching
-    expect(exported.isMimeTypeAllowed('image/anything', exported.FileCategory.ASSIGNMENT)).toBe(true);
+    expect(
+      exported.isMimeTypeAllowed(
+        'image/anything',
+        exported.FileCategory.ASSIGNMENT,
+      ),
+    ).toBe(true);
   });
 
   it('FILE_SIZE_LIMITS and ALLOWED_MIME_TYPES are populated', () => {

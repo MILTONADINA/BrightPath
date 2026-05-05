@@ -107,7 +107,10 @@ export class PlatformStatsService {
       `;
       return breaches;
     } catch (error) {
-      this.logger.error('getQuotaBreaches failed', (error as Error)?.message || error);
+      this.logger.error(
+        'getQuotaBreaches failed',
+        (error as Error)?.message || error,
+      );
       return [];
     }
   }

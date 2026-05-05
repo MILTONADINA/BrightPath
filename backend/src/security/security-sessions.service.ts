@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -20,7 +24,9 @@ export class SecuritySessionsService {
       where: { id: sessionId, user_id: userId },
     });
     if (!session) {
-      throw new NotFoundException('Session not found or does not belong to user');
+      throw new NotFoundException(
+        'Session not found or does not belong to user',
+      );
     }
     return this.prisma.user_sessions.update({
       where: { id: sessionId },
@@ -28,9 +34,16 @@ export class SecuritySessionsService {
     });
   }
 
-  async executeTerminateAllOtherSessions(userId: string, currentSessionId: string) {
+  async executeTerminateAllOtherSessions(
+    userId: string,
+    currentSessionId: string,
+  ) {
     return this.prisma.user_sessions.updateMany({
-      where: { user_id: userId, id: { not: currentSessionId }, is_active: true },
+      where: {
+        user_id: userId,
+        id: { not: currentSessionId },
+        is_active: true,
+      },
       data: { is_active: false, ended_at: new Date() },
     });
   }
@@ -50,7 +63,9 @@ export class SecuritySessionsService {
     });
   }
 
-  async logSecurityEvent(data: Prisma.security_audit_eventsUncheckedCreateInput) {
+  async logSecurityEvent(
+    data: Prisma.security_audit_eventsUncheckedCreateInput,
+  ) {
     const result = await this.prisma.security_audit_events.create({ data });
     return result;
   }
@@ -101,7 +116,9 @@ export class SecuritySessionsService {
       where: { id: deviceId, user_id: userId },
     });
     if (!device) {
-      throw new NotFoundException('Device not found or does not belong to user');
+      throw new NotFoundException(
+        'Device not found or does not belong to user',
+      );
     }
     return this.prisma.trusted_devices.delete({ where: { id: deviceId } });
   }

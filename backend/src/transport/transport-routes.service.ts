@@ -58,7 +58,9 @@ export class TransportRoutesService {
 
   async deleteRoute(id: string, tenantId: string) {
     await this.findRouteById(id, tenantId);
-    return this.prisma.transport_routes.deleteMany({ where: { id, tenant_id: tenantId } });
+    return this.prisma.transport_routes.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
   }
 
   // ========== ROUTE STOPS ==========
@@ -83,7 +85,9 @@ export class TransportRoutesService {
       where: { id, transport_routes: { tenant_id: tenantId } },
     });
     if (!stop) throw new NotFoundException('Route stop not found');
-    return this.prisma.route_stops.deleteMany({ where: { id, tenant_id: tenantId } });
+    return this.prisma.route_stops.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
   }
 
   async reorderRouteStops(

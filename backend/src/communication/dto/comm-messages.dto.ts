@@ -18,12 +18,18 @@ export class CommMessagesQueryDto {
   @IsString()
   type?: string;
 
-  @ApiPropertyOptional({ description: 'Filter by read status', enum: ['read', 'unread'] })
+  @ApiPropertyOptional({
+    description: 'Filter by read status',
+    enum: ['read', 'unread'],
+  })
   @IsOptional()
   @IsEnum(['read', 'unread'])
   status?: 'read' | 'unread';
 
-  @ApiPropertyOptional({ description: 'Number of messages to return', default: 25 })
+  @ApiPropertyOptional({
+    description: 'Number of messages to return',
+    default: 25,
+  })
   @IsOptional()
   @IsInt()
   @Min(1)
@@ -44,7 +50,10 @@ export class CommCreateMessageDto {
   @IsUUID()
   recipient_id!: string;
 
-  @ApiProperty({ description: 'Message subject', example: 'Regarding your child\'s attendance' })
+  @ApiProperty({
+    description: 'Message subject',
+    example: "Regarding your child's attendance",
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
@@ -56,7 +65,11 @@ export class CommCreateMessageDto {
   @MaxLength(5000)
   body!: string;
 
-  @ApiPropertyOptional({ description: 'Message priority', enum: ['low', 'normal', 'high'], default: 'normal' })
+  @ApiPropertyOptional({
+    description: 'Message priority',
+    enum: ['low', 'normal', 'high'],
+    default: 'normal',
+  })
   @IsOptional()
   @IsEnum(['low', 'normal', 'high'])
   priority?: 'low' | 'normal' | 'high';

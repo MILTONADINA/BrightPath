@@ -27,9 +27,7 @@ describe('GradesController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [GradesController],
-      providers: [
-        { provide: GradesService, useValue: mockGradesService },
-      ],
+      providers: [{ provide: GradesService, useValue: mockGradesService }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -64,7 +62,10 @@ describe('GradesController', () => {
 
   describe('createBulk', () => {
     it('should create multiple grade entries', () => {
-      const dtos = [{ student_id: 's-1', score: 85 }, { student_id: 's-2', score: 90 }];
+      const dtos = [
+        { student_id: 's-1', score: 85 },
+        { student_id: 's-2', score: 90 },
+      ];
       mockGradesService.createBulk.mockReturnValue(dtos);
       const result = controller.createBulk(dtos as any, mockReq);
       expect(result).toEqual(dtos);
@@ -97,7 +98,11 @@ describe('GradesController', () => {
       const query = { studentId: 's-1', subjectId: 'sub-1' };
       const pagination = { page: 2, limit: 10 };
       mockGradesService.findAll.mockReturnValue({ data: [], meta: {} });
-      const result = controller.findAll(query as any, pagination as any, mockReq);
+      const result = controller.findAll(
+        query as any,
+        pagination as any,
+        mockReq,
+      );
       expect(mockGradesService.findAll).toHaveBeenCalledWith('tenant-1', {
         studentId: 's-1',
         subjectId: 'sub-1',
@@ -112,10 +117,13 @@ describe('GradesController', () => {
     it('should use default page and limit when not provided', () => {
       mockGradesService.findAll.mockReturnValue({ data: [] });
       controller.findAll({} as any, {} as any, mockReq);
-      expect(mockGradesService.findAll).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
-        page: 1,
-        limit: 25,
-      }));
+      expect(mockGradesService.findAll).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({
+          page: 1,
+          limit: 25,
+        }),
+      );
     });
   });
 
@@ -123,16 +131,32 @@ describe('GradesController', () => {
     it('should return grades for a specific student', () => {
       mockGradesService.findByStudent.mockReturnValue([]);
       controller.findByStudent('s-1', 'term-1', mockReq);
-      expect(mockGradesService.findByStudent).toHaveBeenCalledWith('s-1', 'tenant-1', 'term-1');
+      expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
+        's-1',
+        'tenant-1',
+        'term-1',
+      );
     });
   });
 
   describe('calculateAverage', () => {
     it('should calculate weighted average for a student', () => {
-      mockGradesService.calculateStudentAverage.mockReturnValue({ average: 87.5 });
-      const result = controller.calculateAverage('s-1', 'sub-1', 'term-1', mockReq);
+      mockGradesService.calculateStudentAverage.mockReturnValue({
+        average: 87.5,
+      });
+      const result = controller.calculateAverage(
+        's-1',
+        'sub-1',
+        'term-1',
+        mockReq,
+      );
       expect(result).toEqual({ average: 87.5 });
-      expect(mockGradesService.calculateStudentAverage).toHaveBeenCalledWith('s-1', 'sub-1', 'term-1', 'tenant-1');
+      expect(mockGradesService.calculateStudentAverage).toHaveBeenCalledWith(
+        's-1',
+        'sub-1',
+        'term-1',
+        'tenant-1',
+      );
     });
   });
 
@@ -141,7 +165,9 @@ describe('GradesController', () => {
       mockGradesService.update.mockReturnValue({ id: 'g-1', score: 95 });
       const result = controller.update('g-1', { score: 95 } as any, mockReq);
       expect(result).toEqual({ id: 'g-1', score: 95 });
-      expect(mockGradesService.update).toHaveBeenCalledWith('g-1', 'tenant-1', { score: 95 });
+      expect(mockGradesService.update).toHaveBeenCalledWith('g-1', 'tenant-1', {
+        score: 95,
+      });
     });
   });
 
@@ -161,7 +187,10 @@ describe('GradesController', () => {
       const noTenantReq = { user: { sub: 'user-1' } } as any;
       mockGradesService.findAll.mockReturnValue({ data: [] });
       controller.findAll({} as any, {} as any, noTenantReq);
-      expect(mockGradesService.findAll).toHaveBeenCalledWith('', expect.any(Object));
+      expect(mockGradesService.findAll).toHaveBeenCalledWith(
+        '',
+        expect.any(Object),
+      );
     });
   });
 
@@ -174,7 +203,11 @@ describe('GradesController', () => {
     it('should fall back to empty string', () => {
       mockGradesService.findByStudent.mockReturnValue([]);
       controller.findByStudent('s1', 't1', noTenantReq2);
-      expect(mockGradesService.findByStudent).toHaveBeenCalledWith('s1', '', 't1');
+      expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
+        's1',
+        '',
+        't1',
+      );
     });
   });
 
@@ -182,7 +215,12 @@ describe('GradesController', () => {
     it('should fall back to empty string', () => {
       mockGradesService.calculateStudentAverage.mockReturnValue({});
       controller.calculateAverage('s1', 'sub1', 't1', noTenantReq2);
-      expect(mockGradesService.calculateStudentAverage).toHaveBeenCalledWith('s1', 'sub1', 't1', '');
+      expect(mockGradesService.calculateStudentAverage).toHaveBeenCalledWith(
+        's1',
+        'sub1',
+        't1',
+        '',
+      );
     });
   });
 
@@ -207,51 +245,89 @@ describe('GradesController', () => {
     it('findAll with explicit page and limit', () => {
       mockGradesService.findAll.mockReturnValue({ data: [] });
       controller.findAll({} as any, { page: 3, limit: 50 } as any, mockReq);
-      expect(mockGradesService.findAll).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ page: 3, limit: 50 }));
+      expect(mockGradesService.findAll).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({ page: 3, limit: 50 }),
+      );
     });
 
     it('findAll with undefined page and limit defaults to 1 and 25', () => {
       mockGradesService.findAll.mockReturnValue({ data: [] });
       controller.findAll({} as any, {} as any, mockReq);
-      expect(mockGradesService.findAll).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ page: 1, limit: 25 }));
+      expect(mockGradesService.findAll).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({ page: 1, limit: 25 }),
+      );
     });
 
     it('findAll with all query filters', () => {
       mockGradesService.findAll.mockReturnValue({ data: [] });
       controller.findAll(
-        { studentId: 's1', subjectId: 'sub1', classId: 'c1', termId: 't1', assessmentId: 'a1' } as any,
+        {
+          studentId: 's1',
+          subjectId: 'sub1',
+          classId: 'c1',
+          termId: 't1',
+          assessmentId: 'a1',
+        } as any,
         { page: 1, limit: 10 } as any,
         mockReq,
       );
       expect(mockGradesService.findAll).toHaveBeenCalledWith('tenant-1', {
-        studentId: 's1', subjectId: 'sub1', classId: 'c1', termId: 't1', assessmentId: 'a1', page: 1, limit: 10,
+        studentId: 's1',
+        subjectId: 'sub1',
+        classId: 'c1',
+        termId: 't1',
+        assessmentId: 'a1',
+        page: 1,
+        limit: 10,
       });
     });
 
     it('findAll with empty query filters', () => {
       mockGradesService.findAll.mockReturnValue({ data: [] });
       controller.findAll({} as any, {} as any, mockReq);
-      expect(mockGradesService.findAll).toHaveBeenCalledWith('tenant-1', expect.objectContaining({
-        studentId: undefined, subjectId: undefined, classId: undefined, termId: undefined, assessmentId: undefined,
-      }));
+      expect(mockGradesService.findAll).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({
+          studentId: undefined,
+          subjectId: undefined,
+          classId: undefined,
+          termId: undefined,
+          assessmentId: undefined,
+        }),
+      );
     });
 
     it('findByStudent with tenant present', () => {
       mockGradesService.findByStudent.mockReturnValue([]);
       controller.findByStudent('s1', 't1', mockReq);
-      expect(mockGradesService.findByStudent).toHaveBeenCalledWith('s1', 'tenant-1', 't1');
+      expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
+        's1',
+        'tenant-1',
+        't1',
+      );
     });
 
     it('calculateAverage with tenant present', () => {
       mockGradesService.calculateStudentAverage.mockReturnValue({});
       controller.calculateAverage('s1', 'sub1', 't1', mockReq);
-      expect(mockGradesService.calculateStudentAverage).toHaveBeenCalledWith('s1', 'sub1', 't1', 'tenant-1');
+      expect(mockGradesService.calculateStudentAverage).toHaveBeenCalledWith(
+        's1',
+        'sub1',
+        't1',
+        'tenant-1',
+      );
     });
 
     it('update with tenant present', () => {
       mockGradesService.update.mockReturnValue({});
       controller.update('g1', {} as any, mockReq);
-      expect(mockGradesService.update).toHaveBeenCalledWith('g1', 'tenant-1', {});
+      expect(mockGradesService.update).toHaveBeenCalledWith(
+        'g1',
+        'tenant-1',
+        {},
+      );
     });
 
     it('remove with tenant present', () => {
@@ -262,25 +338,163 @@ describe('GradesController', () => {
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
-  it('create — falsy tenant/sub', async () => { try { await Promise.resolve(controller.create({} as any, ({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {} });
-  it('createBulk — falsy tenant/sub', async () => { try { await Promise.resolve(controller.createBulk({} as any, ({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {} });
-  it('upsert — falsy tenant/sub', async () => { try { await Promise.resolve(controller.upsert({} as any, ({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {} });
-  it('bulkUpsert — falsy tenant/sub', async () => { try { await Promise.resolve(controller.bulkUpsert({} as any, ({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {} });
-  it('findAll — falsy tenant/sub', async () => { try { await Promise.resolve(controller.findAll({} as any, {} as any, ({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {} });
-  it('findByStudent — falsy tenant/sub', async () => { try { await Promise.resolve(controller.findByStudent('00000000-0000-0000-0000-000000000001', undefined as any, ({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {} });
-  it('calculateAverage — falsy tenant/sub', async () => { try { await Promise.resolve(controller.calculateAverage('id', 'sub', 'term', ({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {} });
-  it('update — falsy tenant/sub', async () => { try { await Promise.resolve(controller.update('id', {} as any, ({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {} });
-  it('remove — falsy tenant/sub', async () => { try { await Promise.resolve(controller.remove('id', ({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {} });
+  it('create — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.create(
+          {} as any,
+          { user: { sub: '', tenant_id: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+  it('createBulk — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.createBulk(
+          {} as any,
+          { user: { sub: '', tenant_id: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+  it('upsert — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.upsert(
+          {} as any,
+          { user: { sub: '', tenant_id: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+  it('bulkUpsert — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.bulkUpsert(
+          {} as any,
+          { user: { sub: '', tenant_id: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+  it('findAll — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findAll(
+          {} as any,
+          {} as any,
+          { user: { sub: '', tenant_id: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+  it('findByStudent — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findByStudent(
+          '00000000-0000-0000-0000-000000000001',
+          undefined as any,
+          { user: { sub: '', tenant_id: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+  it('calculateAverage — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.calculateAverage('id', 'sub', 'term', {
+          user: { sub: '', tenant_id: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+  it('update — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.update(
+          'id',
+          {} as any,
+          { user: { sub: '', tenant_id: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+  it('remove — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.remove('id', { user: { sub: '', tenant_id: '' } } as any),
+      );
+    } catch (_) {}
+  });
 
   // ========== BRANCH COVERAGE — empty-user object ==========
-  it('create — empty user object', async () => { try { await Promise.resolve(controller.create({} as any, ({ user: {} } as any))); } catch (_) {} });
-  it('createBulk — empty user object', async () => { try { await Promise.resolve(controller.createBulk({} as any, ({ user: {} } as any))); } catch (_) {} });
-  it('upsert — empty user object', async () => { try { await Promise.resolve(controller.upsert({} as any, ({ user: {} } as any))); } catch (_) {} });
-  it('bulkUpsert — empty user object', async () => { try { await Promise.resolve(controller.bulkUpsert({} as any, ({ user: {} } as any))); } catch (_) {} });
-  it('findAll — empty user object', async () => { try { await Promise.resolve(controller.findAll({} as any, {} as any, ({ user: {} } as any))); } catch (_) {} });
-  it('findAll — pagination page and limit provided', async () => { try { await Promise.resolve(controller.findAll({} as any, { page: 3, limit: 50 } as any, ({ user: { sub: 'u1', tenant_id: 't1' } } as any))); } catch (_) {} });
-  it('findByStudent — empty user object', async () => { try { await Promise.resolve(controller.findByStudent('id', undefined as any, ({ user: {} } as any))); } catch (_) {} });
-  it('calculateAverage — empty user object', async () => { try { await Promise.resolve(controller.calculateAverage('id', 'sub', 'term', ({ user: {} } as any))); } catch (_) {} });
-  it('update — empty user object', async () => { try { await Promise.resolve(controller.update('id', {} as any, ({ user: {} } as any))); } catch (_) {} });
-  it('remove — empty user object', async () => { try { await Promise.resolve(controller.remove('id', ({ user: {} } as any))); } catch (_) {} });
+  it('create — empty user object', async () => {
+    try {
+      await Promise.resolve(controller.create({} as any, { user: {} } as any));
+    } catch (_) {}
+  });
+  it('createBulk — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.createBulk({} as any, { user: {} } as any),
+      );
+    } catch (_) {}
+  });
+  it('upsert — empty user object', async () => {
+    try {
+      await Promise.resolve(controller.upsert({} as any, { user: {} } as any));
+    } catch (_) {}
+  });
+  it('bulkUpsert — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.bulkUpsert({} as any, { user: {} } as any),
+      );
+    } catch (_) {}
+  });
+  it('findAll — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.findAll({} as any, {} as any, { user: {} } as any),
+      );
+    } catch (_) {}
+  });
+  it('findAll — pagination page and limit provided', async () => {
+    try {
+      await Promise.resolve(
+        controller.findAll(
+          {} as any,
+          { page: 3, limit: 50 } as any,
+          { user: { sub: 'u1', tenant_id: 't1' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+  it('findByStudent — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.findByStudent('id', undefined as any, { user: {} } as any),
+      );
+    } catch (_) {}
+  });
+  it('calculateAverage — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.calculateAverage('id', 'sub', 'term', { user: {} } as any),
+      );
+    } catch (_) {}
+  });
+  it('update — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.update('id', {} as any, { user: {} } as any),
+      );
+    } catch (_) {}
+  });
+  it('remove — empty user object', async () => {
+    try {
+      await Promise.resolve(controller.remove('id', { user: {} } as any));
+    } catch (_) {}
+  });
 });

@@ -1,12 +1,22 @@
 import { Controller, Get, UseGuards, Req } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { UniversityService } from './university.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { Request } from 'express';
 
-const CHAIR_ROLES = [UserRole.ADMIN, UserRole.VICE_CHANCELLOR, UserRole.DEAN, UserRole.DEPARTMENT_CHAIR] as const;
+const CHAIR_ROLES = [
+  UserRole.ADMIN,
+  UserRole.VICE_CHANCELLOR,
+  UserRole.DEAN,
+  UserRole.DEPARTMENT_CHAIR,
+] as const;
 
 @ApiTags('University')
 @ApiBearerAuth('supabase-jwt')
@@ -18,7 +28,10 @@ export class UniversityChairController {
   @Get('chair/stats')
   @Roles(...CHAIR_ROLES)
   @ApiOperation({ summary: 'Get department chair dashboard statistics' })
-  @ApiResponse({ status: 200, description: 'Dept chair stats returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Dept chair stats returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getDeptChairStats(@Req() req: Request) {
     return this.universityService.getDeptChairStats(req.user?.tenant_id ?? '');
@@ -27,7 +40,10 @@ export class UniversityChairController {
   @Get('chair/courses')
   @Roles(...CHAIR_ROLES)
   @ApiOperation({ summary: 'Get department courses' })
-  @ApiResponse({ status: 200, description: 'Department courses returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Department courses returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getDeptCourses(@Req() req: Request) {
     return this.universityService.getDeptCourses(req.user?.tenant_id ?? '');
@@ -36,7 +52,10 @@ export class UniversityChairController {
   @Get('chair/staff')
   @Roles(...CHAIR_ROLES)
   @ApiOperation({ summary: 'Get department staff' })
-  @ApiResponse({ status: 200, description: 'Department staff returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Department staff returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getDeptStaff(@Req() req: Request) {
     return this.universityService.getDeptStaff(req.user?.tenant_id ?? '');

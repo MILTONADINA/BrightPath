@@ -11,7 +11,9 @@ export class CreateAssignmentDto {
   @IsString()
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Detailed instructions for the assignment' })
+  @ApiPropertyOptional({
+    description: 'Detailed instructions for the assignment',
+  })
   @IsOptional()
   @IsString()
   instructions?: string;
@@ -45,7 +47,9 @@ export class CreateAssignmentDto {
   @IsNumber()
   total_points!: number; // Mapped to max_score
 
-  @ApiPropertyOptional({ description: 'Assignment status (e.g. draft, published)' })
+  @ApiPropertyOptional({
+    description: 'Assignment status (e.g. draft, published)',
+  })
   @IsOptional()
   @IsString()
   status?: string;

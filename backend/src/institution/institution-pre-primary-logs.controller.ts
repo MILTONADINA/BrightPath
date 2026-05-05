@@ -9,7 +9,12 @@ import {
   Request,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -32,20 +37,30 @@ export class InstitutionPrePrimaryLogsController {
   @Get('pre-primary/activity-reports')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
   @ApiOperation({ summary: 'Get daily activity reports' })
-  @ApiResponse({ status: 200, description: 'Activity reports returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Activity reports returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   getDailyActivityReports(
     @Request() req: AuthenticatedRequest,
     @Query('studentId') studentId?: string,
     @Query('date') date?: string,
   ) {
-    return this.prePrimaryService.getDailyReports(req.user.sub, studentId, date);
+    return this.prePrimaryService.getDailyReports(
+      req.user.sub,
+      studentId,
+      date,
+    );
   }
 
   @Post('pre-primary/activity-reports')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Create a daily activity report' })
-  @ApiResponse({ status: 201, description: 'Activity report created successfully' })
+  @ApiResponse({
+    status: 201,
+    description: 'Activity report created successfully',
+  })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   createDailyActivityReport(
@@ -58,7 +73,10 @@ export class InstitutionPrePrimaryLogsController {
   @Post('pre-primary/feeding-logs')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Record a feeding log' })
-  @ApiResponse({ status: 201, description: 'Feeding log recorded successfully' })
+  @ApiResponse({
+    status: 201,
+    description: 'Feeding log recorded successfully',
+  })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   recordFeedingLog(
@@ -71,7 +89,10 @@ export class InstitutionPrePrimaryLogsController {
   @Get('pre-primary/students/:studentId/feeding-logs')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
   @ApiOperation({ summary: 'Get feeding logs for a student' })
-  @ApiResponse({ status: 200, description: 'Feeding logs returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Feeding logs returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   getFeedingLogs(
     @Request() req: AuthenticatedRequest,
@@ -96,7 +117,10 @@ export class InstitutionPrePrimaryLogsController {
   @Get('pre-primary/students/:studentId/toilet-logs')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
   @ApiOperation({ summary: 'Get toilet training logs for a student' })
-  @ApiResponse({ status: 200, description: 'Toilet logs returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Toilet logs returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   getToiletTrainingLogs(
     @Request() req: AuthenticatedRequest,
@@ -104,7 +128,12 @@ export class InstitutionPrePrimaryLogsController {
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
   ) {
-    return this.prePrimaryService.getToiletLogs(req.user.sub, studentId, startDate, endDate);
+    return this.prePrimaryService.getToiletLogs(
+      req.user.sub,
+      studentId,
+      startDate,
+      endDate,
+    );
   }
 
   @Post('pre-primary/toilet-logs')

@@ -211,7 +211,10 @@ export class AssetTransferItemDto {
 }
 
 export class TransferAssetsDto {
-  @ApiProperty({ description: 'Array of transfer items', type: [AssetTransferItemDto] })
+  @ApiProperty({
+    description: 'Array of transfer items',
+    type: [AssetTransferItemDto],
+  })
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => AssetTransferItemDto)

@@ -11,8 +11,17 @@ describe('PrimaryService', () => {
 
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
-    kcpe_prep_modules: { findMany: jest.fn(), count: jest.fn().mockResolvedValue(0) },
-    kcpe_student_progress: { findMany: jest.fn(), count: jest.fn().mockResolvedValue(0), create: jest.fn(), update: jest.fn(), aggregate: jest.fn().mockResolvedValue({ _avg: { score: null } }) },
+    kcpe_prep_modules: {
+      findMany: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
+    },
+    kcpe_student_progress: {
+      findMany: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
+      create: jest.fn(),
+      update: jest.fn(),
+      aggregate: jest.fn().mockResolvedValue({ _avg: { score: null } }),
+    },
     students: { findMany: jest.fn(), count: jest.fn() },
     reading_levels: { findMany: jest.fn(), create: jest.fn() },
     staff: { findFirst: jest.fn() },
@@ -20,26 +29,38 @@ describe('PrimaryService', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [PrimaryService, { provide: PrismaService, useValue: mockPrisma }],
+      providers: [
+        PrimaryService,
+        { provide: PrismaService, useValue: mockPrisma },
+      ],
     }).compile();
     service = module.get<PrimaryService>(PrimaryService);
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => { expect(service).toBeDefined(); });
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
 
   it('findAllModules scopes to tenant', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.kcpe_prep_modules.findMany.mockResolvedValue([]);
     await service.findAllModules(userId);
     expect(mockPrisma.kcpe_prep_modules.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tenant_id: tenantId }) })
+      expect.objectContaining({
+        where: expect.objectContaining({ tenant_id: tenantId }),
+      }),
     );
   });
 
   it('findAllModules throws ForbiddenException without tenant', async () => {
-    mockPrisma.profiles.findUnique.mockResolvedValue({ id: userId, tenant_id: null });
-    await expect(service.findAllModules(userId)).rejects.toThrow(ForbiddenException);
+    mockPrisma.profiles.findUnique.mockResolvedValue({
+      id: userId,
+      tenant_id: null,
+    });
+    await expect(service.findAllModules(userId)).rejects.toThrow(
+      ForbiddenException,
+    );
   });
 
   it('getProgress scopes to tenant', async () => {
@@ -47,7 +68,9 @@ describe('PrimaryService', () => {
     mockPrisma.kcpe_student_progress.findMany.mockResolvedValue([]);
     await service.getProgress(userId);
     expect(mockPrisma.kcpe_student_progress.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tenant_id: tenantId }) })
+      expect.objectContaining({
+        where: expect.objectContaining({ tenant_id: tenantId }),
+      }),
     );
   });
 
@@ -65,7 +88,9 @@ describe('PrimaryService', () => {
     mockPrisma.reading_levels.findMany.mockResolvedValue([]);
     await service.getReadingLevels(userId);
     expect(mockPrisma.reading_levels.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tenant_id: tenantId }) })
+      expect.objectContaining({
+        where: expect.objectContaining({ tenant_id: tenantId }),
+      }),
     );
   });
 
@@ -73,9 +98,15 @@ describe('PrimaryService', () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
     mockPrisma.reading_levels.create.mockResolvedValue({ id: 'rl-1' });
-    await service.recordReadingAssessment(userId, { student_id: 's1', level: 'A', words_per_minute: 50 });
+    await service.recordReadingAssessment(userId, {
+      student_id: 's1',
+      level: 'A',
+      words_per_minute: 50,
+    });
     expect(mockPrisma.reading_levels.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ tenant_id: tenantId }) })
+      expect.objectContaining({
+        data: expect.objectContaining({ tenant_id: tenantId }),
+      }),
     );
   });
 
@@ -85,7 +116,9 @@ describe('PrimaryService', () => {
       mockPrisma.kcpe_prep_modules.findMany.mockResolvedValue([]);
       await service.findAllModules(userId, 'Mathematics');
       expect(mockPrisma.kcpe_prep_modules.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: expect.objectContaining({ subject: 'Mathematics' }) }),
+        expect.objectContaining({
+          where: expect.objectContaining({ subject: 'Mathematics' }),
+        }),
       );
     });
 
@@ -104,20 +137,29 @@ describe('PrimaryService', () => {
       mockPrisma.kcpe_student_progress.findMany.mockResolvedValue([]);
       await service.getProgress(userId, 'student-2');
       expect(mockPrisma.kcpe_student_progress.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: expect.objectContaining({ student_id: 'student-2' }) }),
+        expect.objectContaining({
+          where: expect.objectContaining({ student_id: 'student-2' }),
+        }),
       );
     });
 
     it('should throw when profile has no tenant', async () => {
-      mockPrisma.profiles.findUnique.mockResolvedValue({ id: userId, tenant_id: null });
-      await expect(service.getProgress(userId)).rejects.toThrow(ForbiddenException);
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        id: userId,
+        tenant_id: null,
+      });
+      await expect(service.getProgress(userId)).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 
   describe('updateProgress', () => {
     it('should upsert student progress', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
-      (mockPrisma.kcpe_student_progress as any).upsert = jest.fn().mockResolvedValue({ id: 'prog-1' });
+      (mockPrisma.kcpe_student_progress as any).upsert = jest
+        .fn()
+        .mockResolvedValue({ id: 'prog-1' });
 
       const result = await service.updateProgress(userId, {
         moduleId: 'mod-1',
@@ -128,22 +170,37 @@ describe('PrimaryService', () => {
     });
 
     it('should throw when profile has no tenant', async () => {
-      mockPrisma.profiles.findUnique.mockResolvedValue({ id: userId, tenant_id: null });
-      await expect(service.updateProgress(userId, {})).rejects.toThrow(ForbiddenException);
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        id: userId,
+        tenant_id: null,
+      });
+      await expect(service.updateProgress(userId, {})).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 
   describe('getStats — throws without tenant', () => {
     it('should throw ForbiddenException when no tenant', async () => {
-      mockPrisma.profiles.findUnique.mockResolvedValue({ id: userId, tenant_id: null });
-      await expect(service.getStats(userId)).rejects.toThrow(ForbiddenException);
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        id: userId,
+        tenant_id: null,
+      });
+      await expect(service.getStats(userId)).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 
   describe('getReadingLevels — throws without tenant', () => {
     it('should throw ForbiddenException when no tenant', async () => {
-      mockPrisma.profiles.findUnique.mockResolvedValue({ id: userId, tenant_id: null });
-      await expect(service.getReadingLevels(userId)).rejects.toThrow(ForbiddenException);
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        id: userId,
+        tenant_id: null,
+      });
+      await expect(service.getReadingLevels(userId)).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 
@@ -154,7 +211,11 @@ describe('PrimaryService', () => {
       mockPrisma.reading_levels.create.mockResolvedValue({ id: 'rl-1' });
 
       await service.recordReadingAssessment(userId, {
-        studentId: 's1', date: '2026-04-01', level: 'B', fluency: 120, accuracy: 95,
+        studentId: 's1',
+        date: '2026-04-01',
+        level: 'B',
+        fluency: 120,
+        accuracy: 95,
       });
 
       expect(mockPrisma.reading_levels.create).toHaveBeenCalledWith(
@@ -171,22 +232,31 @@ describe('PrimaryService', () => {
     });
   });
 
-
-  describe('recordReadingAssessment no tenant (line 139)', () => { it('should throw', async () => { mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null }); await expect(service.recordReadingAssessment('u1', {})).rejects.toThrow(); }); });
-
+  describe('recordReadingAssessment no tenant (line 139)', () => {
+    it('should throw', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      await expect(service.recordReadingAssessment('u1', {})).rejects.toThrow();
+    });
+  });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('updateProgress — branch edge cases', async () => {
-      try { await service.updateProgress(); } catch (_) {}
-    });
-
+  it('updateProgress — branch edge cases', async () => {
+    try {
+      await service.updateProgress();
+    } catch (_) {}
+  });
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('getDashboard with studentId provided (L39 arm0)', async () => {
-      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1', school_id: 'sc1' });
-      try { await service.getDashboard?.('u1', 's1') ?? true; } catch (_) {}
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tn1',
+        school_id: 'sc1',
+      });
+      try {
+        (await service.getDashboard?.('u1', 's1')) ?? true;
+      } catch (_) {}
     });
   });
 
@@ -195,8 +265,13 @@ describe('PrimaryService', () => {
   // ====================================================================
   describe('getProgress — studentId provided', () => {
     it('should use studentId when provided (L39 arm=0)', async () => {
-      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tn1', school_id: 'sch1' });
-      (mockPrisma as any).kcpe_student_progress = { findMany: jest.fn().mockResolvedValue([]) };
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tn1',
+        school_id: 'sch1',
+      });
+      (mockPrisma as any).kcpe_student_progress = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
 
       try {
         const result = await service.getProgress('u1', 'student-1');
@@ -205,11 +280,12 @@ describe('PrimaryService', () => {
     });
   });
 
-
   // Branch coverage: L39 arm=0 — studentId is provided
   describe('getStudentProfile branch: studentId provided', () => {
     it('should use provided studentId instead of userId', async () => {
-      mockPrisma.students = { findFirst: jest.fn().mockResolvedValue({ id: 's1' }) };
+      mockPrisma.students = {
+        findFirst: jest.fn().mockResolvedValue({ id: 's1' }),
+      };
       try {
         await service.getStudentProfile('t1', 'u1', 's1');
       } catch (_) {}
@@ -220,7 +296,10 @@ describe('PrimaryService', () => {
   describe('getProgress — studentId provided', () => {
     it('should use studentId in where clause when provided', async () => {
       try {
-        mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1', school_id: null });
+        mockPrisma.profiles.findUnique.mockResolvedValue({
+          tenant_id: 't1',
+          school_id: null,
+        });
         mockPrisma.kcpe_student_progress.findMany.mockResolvedValue([]);
         const result = await service.getProgress('u1', 's1');
         expect(Array.isArray(result)).toBe(true);
@@ -229,12 +308,14 @@ describe('PrimaryService', () => {
 
     it('should compute _targetStudentId from profile when studentId absent', async () => {
       try {
-        mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1', school_id: 'school-1' });
+        mockPrisma.profiles.findUnique.mockResolvedValue({
+          tenant_id: 't1',
+          school_id: 'school-1',
+        });
         mockPrisma.kcpe_student_progress.findMany.mockResolvedValue([]);
         const result = await service.getProgress('u1');
         expect(Array.isArray(result)).toBe(true);
       } catch (_) {}
     });
   });
-
 });

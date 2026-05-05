@@ -32,9 +32,7 @@ import {
 @Controller('academic')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AcademicController {
-  constructor(
-    private readonly yearsService: AcademicYearsService,
-  ) {}
+  constructor(private readonly yearsService: AcademicYearsService) {}
 
   // Academic Years
   @Post('years')
@@ -43,7 +41,9 @@ export class AcademicController {
   @ApiResponse({ status: 201, description: 'Academic year created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   createYear(@Body() data: CreateAcademicYearDto) {
-    return this.yearsService.create(data as unknown as Prisma.academic_yearsUncheckedCreateInput);
+    return this.yearsService.create(
+      data as unknown as Prisma.academic_yearsUncheckedCreateInput,
+    );
   }
 
   @Get('years')
@@ -98,7 +98,11 @@ export class AcademicController {
     @Body() data: UpdateAcademicYearDto,
     @Request() req: Express.Request,
   ) {
-    return this.yearsService.update(id, req.user!.tenant_id || '', data as unknown as Prisma.academic_yearsUpdateInput);
+    return this.yearsService.update(
+      id,
+      req.user!.tenant_id || '',
+      data as unknown as Prisma.academic_yearsUpdateInput,
+    );
   }
 
   @Delete('years/:id')
@@ -106,7 +110,10 @@ export class AcademicController {
   @ApiOperation({ summary: 'Delete an academic year' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Academic year deleted' })
-  removeYear(@Param('id', ParseUUIDPipe) id: string, @Request() req: Express.Request) {
+  removeYear(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: Express.Request,
+  ) {
     return this.yearsService.remove(id, req.user!.tenant_id || '');
   }
 }

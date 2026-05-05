@@ -40,8 +40,17 @@ export class CommunicationController {
   // ============ MESSAGES ============
 
   @Get('messages')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT, UserRole.HOD)
-  @ApiOperation({ summary: 'List messages for the current user with optional filters' })
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+    UserRole.HOD,
+  )
+  @ApiOperation({
+    summary: 'List messages for the current user with optional filters',
+  })
   @ApiResponse({ status: 200, description: 'Paginated message list' })
   async getMessages(
     @Request() req: AuthenticatedRequest,
@@ -50,11 +59,23 @@ export class CommunicationController {
   ) {
     const tenantId = req.user?.tenant_id || '';
     const userId = req.user?.sub || req.user?.userId || '';
-    return this.communicationService.getMessages(tenantId, userId, query, pagination.page ?? 1, pagination.limit ?? 25);
+    return this.communicationService.getMessages(
+      tenantId,
+      userId,
+      query,
+      pagination.page ?? 1,
+      pagination.limit ?? 25,
+    );
   }
 
   @Post('messages')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.PARENT, UserRole.HOD)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.PARENT,
+    UserRole.HOD,
+  )
   @ApiOperation({ summary: 'Send a direct message to another user' })
   @ApiResponse({ status: 201, description: 'Message sent' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
@@ -73,7 +94,14 @@ export class CommunicationController {
   }
 
   @Get('messages/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT, UserRole.HOD)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+    UserRole.HOD,
+  )
   @ApiOperation({ summary: 'Get a single message by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Message details with thread' })
@@ -88,7 +116,13 @@ export class CommunicationController {
   }
 
   @Patch('messages/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.PARENT, UserRole.HOD)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.PARENT,
+    UserRole.HOD,
+  )
   @ApiOperation({ summary: 'Update a message (subject or body)' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Message updated' })
@@ -103,7 +137,13 @@ export class CommunicationController {
   }
 
   @Delete('messages/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.PARENT, UserRole.HOD)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.PARENT,
+    UserRole.HOD,
+  )
   @ApiOperation({ summary: 'Delete a message' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Message deleted' })
@@ -115,5 +155,4 @@ export class CommunicationController {
     const userId = req.user?.sub || req.user?.userId || '';
     return this.communicationService.deleteMessage(id, tenantId, userId);
   }
-
 }

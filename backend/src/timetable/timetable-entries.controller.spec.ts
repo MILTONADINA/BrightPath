@@ -10,9 +10,7 @@ describe('TimetableEntriesController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [TimetableEntriesController],
-      providers: [
-        { provide: TimetableService, useValue: {} },
-      ],
+      providers: [{ provide: TimetableService, useValue: {} }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -20,7 +18,9 @@ describe('TimetableEntriesController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<TimetableEntriesController>(TimetableEntriesController);
+    controller = module.get<TimetableEntriesController>(
+      TimetableEntriesController,
+    );
   });
 
   it('should be defined', () => {
@@ -76,8 +76,14 @@ describe('TimetableEntriesController', () => {
   describe('updateEntry', () => {
     it('should update entry', async () => {
       getSvc().updateEntry = jest.fn().mockResolvedValue({ id: 'te1' });
-      await controller.updateEntry('te1', { start_time: '08:00' } as any, mockReq());
-      expect(getSvc().updateEntry).toHaveBeenCalledWith('te1', 'tenant-1', { start_time: '08:00' });
+      await controller.updateEntry(
+        'te1',
+        { start_time: '08:00' } as any,
+        mockReq(),
+      );
+      expect(getSvc().updateEntry).toHaveBeenCalledWith('te1', 'tenant-1', {
+        start_time: '08:00',
+      });
     });
   });
 
@@ -95,8 +101,14 @@ describe('TimetableEntriesController', () => {
   describe('getTeacherSchedule', () => {
     it('should return teacher schedule', async () => {
       getSvc().getTeacherSchedule = jest.fn().mockResolvedValue({ monday: [] });
-      const result = await controller.getTeacherSchedule('teacher-1', mockReq());
-      expect(getSvc().getTeacherSchedule).toHaveBeenCalledWith('teacher-1', 'tenant-1');
+      const result = await controller.getTeacherSchedule(
+        'teacher-1',
+        mockReq(),
+      );
+      expect(getSvc().getTeacherSchedule).toHaveBeenCalledWith(
+        'teacher-1',
+        'tenant-1',
+      );
       expect(result).toEqual({ monday: [] });
     });
   });
@@ -115,8 +127,16 @@ describe('TimetableEntriesController', () => {
   // =========================================================================
   describe('checkConflict', () => {
     it('should check for conflicts', async () => {
-      getSvc().checkConflicts = jest.fn().mockResolvedValue({ hasConflict: false, conflicts: [] });
-      const dto = { classSectionId: 'cs1', teacherId: 't1', dayOfWeek: 1, startTime: '08:00', endTime: '09:00' };
+      getSvc().checkConflicts = jest
+        .fn()
+        .mockResolvedValue({ hasConflict: false, conflicts: [] });
+      const dto = {
+        classSectionId: 'cs1',
+        teacherId: 't1',
+        dayOfWeek: 1,
+        startTime: '08:00',
+        endTime: '09:00',
+      };
       const result = await controller.checkConflict(dto as any, mockReq());
       expect(getSvc().checkConflicts).toHaveBeenCalledWith('tenant-1', dto);
       expect(result.hasConflict).toBe(false);
@@ -125,27 +145,55 @@ describe('TimetableEntriesController', () => {
 
   describe('checkSlotConflicts', () => {
     it('should return empty array when no conflict', async () => {
-      getSvc().checkConflicts = jest.fn().mockResolvedValue({ hasConflict: false });
-      const dto = { class_section_id: 'cs1', teacher_id: 't1', day_of_week: 1, start_time: '08:00', end_time: '09:00' };
+      getSvc().checkConflicts = jest
+        .fn()
+        .mockResolvedValue({ hasConflict: false });
+      const dto = {
+        class_section_id: 'cs1',
+        teacher_id: 't1',
+        day_of_week: 1,
+        start_time: '08:00',
+        end_time: '09:00',
+      };
       const result = await controller.checkSlotConflicts(dto as any, mockReq());
       expect(result).toEqual([]);
     });
 
     it('should return conflict description when conflict exists', async () => {
-      getSvc().checkConflicts = jest.fn().mockResolvedValue({ hasConflict: true });
-      const dto = { class_section_id: 'cs1', teacher_id: 't1', day_of_week: 1, start_time: '08:00', end_time: '09:00', excludeEntryId: 'te1' };
+      getSvc().checkConflicts = jest
+        .fn()
+        .mockResolvedValue({ hasConflict: true });
+      const dto = {
+        class_section_id: 'cs1',
+        teacher_id: 't1',
+        day_of_week: 1,
+        start_time: '08:00',
+        end_time: '09:00',
+        excludeEntryId: 'te1',
+      };
       const result = await controller.checkSlotConflicts(dto as any, mockReq());
       expect(result).toEqual(['Time slot conflict detected']);
-      expect(getSvc().checkConflicts).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ excludeEntryId: 'te1' }));
+      expect(getSvc().checkConflicts).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({ excludeEntryId: 'te1' }),
+      );
     });
   });
 
   describe('getAvailableSlots', () => {
     it('should return available slots', async () => {
-      getSvc().getAvailableSlots = jest.fn().mockResolvedValue([{ start: '08:00', end: '09:00' }]);
+      getSvc().getAvailableSlots = jest
+        .fn()
+        .mockResolvedValue([{ start: '08:00', end: '09:00' }]);
       const query = { classSectionId: 'cs1', teacherId: 't1', dayOfWeek: 1 };
-      const result = await controller.getAvailableSlots(query as any, mockReq());
-      expect(getSvc().getAvailableSlots).toHaveBeenCalledWith('tenant-1', query);
+      const result = await controller.getAvailableSlots(
+        query as any,
+        mockReq(),
+      );
+      expect(getSvc().getAvailableSlots).toHaveBeenCalledWith(
+        'tenant-1',
+        query,
+      );
       expect(result).toHaveLength(1);
     });
   });
@@ -228,7 +276,9 @@ describe('TimetableEntriesController', () => {
 
   describe('branch: checkConflict with no tenant_id', () => {
     it('should fall back to empty string', async () => {
-      getSvc().checkConflicts = jest.fn().mockResolvedValue({ hasConflict: false });
+      getSvc().checkConflicts = jest
+        .fn()
+        .mockResolvedValue({ hasConflict: false });
       await controller.checkConflict({} as any, noTenantReq());
       expect(getSvc().checkConflicts).toHaveBeenCalledWith('', {});
     });
@@ -236,9 +286,23 @@ describe('TimetableEntriesController', () => {
 
   describe('branch: checkSlotConflicts with no tenant_id', () => {
     it('should fall back to empty string', async () => {
-      getSvc().checkConflicts = jest.fn().mockResolvedValue({ hasConflict: false });
-      await controller.checkSlotConflicts({ class_section_id: 'cs1', teacher_id: 't1', day_of_week: 1, start_time: '08:00', end_time: '09:00' } as any, noTenantReq());
-      expect(getSvc().checkConflicts).toHaveBeenCalledWith('', expect.any(Object));
+      getSvc().checkConflicts = jest
+        .fn()
+        .mockResolvedValue({ hasConflict: false });
+      await controller.checkSlotConflicts(
+        {
+          class_section_id: 'cs1',
+          teacher_id: 't1',
+          day_of_week: 1,
+          start_time: '08:00',
+          end_time: '09:00',
+        } as any,
+        noTenantReq(),
+      );
+      expect(getSvc().checkConflicts).toHaveBeenCalledWith(
+        '',
+        expect.any(Object),
+      );
     });
   });
 
@@ -310,7 +374,9 @@ describe('TimetableEntriesController', () => {
   });
 
   it('checkConflict with undefined req.user', () => {
-    getSvc().checkConflicts = jest.fn().mockResolvedValue({ hasConflict: false });
+    getSvc().checkConflicts = jest
+      .fn()
+      .mockResolvedValue({ hasConflict: false });
     controller.checkConflict({} as any, reqNoUser());
     expect(getSvc().checkConflicts).toHaveBeenCalledWith('', {});
   });
@@ -332,55 +398,141 @@ describe('TimetableEntriesController', () => {
     try {
       const svc = controller['timetableService'] as any;
       svc.checkConflicts = jest.fn().mockResolvedValue({ hasConflict: true });
-      await Promise.resolve(controller.checkSlotConflicts({} as any, ({ user: { tenant_id: 'tenant-1' } } as any)));
+      await Promise.resolve(
+        controller.checkSlotConflicts(
+          {} as any,
+          { user: { tenant_id: 'tenant-1' } } as any,
+        ),
+      );
     } catch (_) {}
   });
 
   it('createEntry — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.createEntry({} as any, ({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.createEntry(
+          {} as any,
+          { user: { sub: '', tenant_id: '' } } as any,
+        ),
+      );
+    } catch (_) {}
   });
 
   it('bulkCreateEntries — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.bulkCreateEntries({} as any, ({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.bulkCreateEntries(
+          {} as any,
+          { user: { sub: '', tenant_id: '' } } as any,
+        ),
+      );
+    } catch (_) {}
   });
 
   it('findEntries — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.findEntries(({ user: { sub: '', tenant_id: '' } } as any), {} as any)); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.findEntries(
+          { user: { sub: '', tenant_id: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
   });
 
   it('findEntry — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.findEntry('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.findEntry('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '' },
+        } as any),
+      );
+    } catch (_) {}
   });
 
   it('updateEntry — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.updateEntry('00000000-0000-0000-0000-000000000001', {} as any, ({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.updateEntry(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '' } } as any,
+        ),
+      );
+    } catch (_) {}
   });
 
   it('removeEntry — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.removeEntry('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.removeEntry('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '' },
+        } as any),
+      );
+    } catch (_) {}
   });
 
   it('getTeacherSchedule — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.getTeacherSchedule('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.getTeacherSchedule('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '' },
+        } as any),
+      );
+    } catch (_) {}
   });
 
   it('getClassSchedule — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.getClassSchedule('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.getClassSchedule('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '' },
+        } as any),
+      );
+    } catch (_) {}
   });
 
   it('checkConflict — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.checkConflict({} as any, ({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.checkConflict(
+          {} as any,
+          { user: { sub: '', tenant_id: '' } } as any,
+        ),
+      );
+    } catch (_) {}
   });
 
   it('checkSlotConflicts — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.checkSlotConflicts({} as any, ({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.checkSlotConflicts(
+          {} as any,
+          { user: { sub: '', tenant_id: '' } } as any,
+        ),
+      );
+    } catch (_) {}
   });
 
   it('getAvailableSlots — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.getAvailableSlots({} as any, ({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.getAvailableSlots(
+          {} as any,
+          { user: { sub: '', tenant_id: '' } } as any,
+        ),
+      );
+    } catch (_) {}
   });
 
   it('assignTeacher — falsy tenant/sub', async () => {
-    try { await Promise.resolve(controller.assignTeacher({} as any, ({ user: { sub: '', tenant_id: '' } } as any))); } catch (_) {}
+    try {
+      await Promise.resolve(
+        controller.assignTeacher(
+          {} as any,
+          { user: { sub: '', tenant_id: '' } } as any,
+        ),
+      );
+    } catch (_) {}
   });
 });

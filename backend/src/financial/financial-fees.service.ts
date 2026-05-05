@@ -35,7 +35,11 @@ export class FinancialFeesService {
     });
   }
 
-  async updateFeeStructure(tenantId: string, id: string, data: Record<string, unknown>) {
+  async updateFeeStructure(
+    tenantId: string,
+    id: string,
+    data: Record<string, unknown>,
+  ) {
     return this.prisma.fee_structures.updateMany({
       where: { id, tenant_id: tenantId },
       data: { ...data, updated_at: new Date() },
@@ -53,10 +57,15 @@ export class FinancialFeesService {
   // INVOICES
   // ============================================================================
 
-  async createInvoice(tenantId: string, userId: string, data: Record<string, unknown>) {
+  async createInvoice(
+    tenantId: string,
+    userId: string,
+    data: Record<string, unknown>,
+  ) {
     const items = (data.items as Array<Record<string, unknown>>) || [];
     const totalAmount = items.reduce(
-      (sum: number, item: Record<string, unknown>) => sum + (item.quantity as number) * (item.unit_price as number),
+      (sum: number, item: Record<string, unknown>) =>
+        sum + (item.quantity as number) * (item.unit_price as number),
       0,
     );
     return this.prisma.invoices.create({
@@ -92,21 +101,35 @@ export class FinancialFeesService {
     if (query.studentId) where.student_id = query.studentId;
     if (query.status) where.status = query.status;
     return this.prisma.invoices.findMany({
-      where: where as { tenant_id: string; student_id?: string; status?: string },
+      where: where as {
+        tenant_id: string;
+        student_id?: string;
+        status?: string;
+      },
       take: 100,
       orderBy: { created_at: 'desc' },
-      include: { students: { include: { profiles: true } }, invoiceItems: true },
+      include: {
+        students: { include: { profiles: true } },
+        invoiceItems: true,
+      },
     });
   }
 
   async findOneInvoice(tenantId: string, id: string) {
     return this.prisma.invoices.findFirst({
       where: { id, tenant_id: tenantId },
-      include: { students: { include: { profiles: true } }, invoiceItems: true },
+      include: {
+        students: { include: { profiles: true } },
+        invoiceItems: true,
+      },
     });
   }
 
-  async updateInvoice(tenantId: string, id: string, data: Record<string, unknown>) {
+  async updateInvoice(
+    tenantId: string,
+    id: string,
+    data: Record<string, unknown>,
+  ) {
     return this.prisma.invoices.updateMany({
       where: { id, tenant_id: tenantId },
       data: { ...data, updated_at: new Date() },
@@ -117,7 +140,11 @@ export class FinancialFeesService {
   // PAYMENTS
   // ============================================================================
 
-  async recordPayment(tenantId: string, userId: string, data: Record<string, unknown>) {
+  async recordPayment(
+    tenantId: string,
+    userId: string,
+    data: Record<string, unknown>,
+  ) {
     return this.prisma.$transaction(async (tx) => {
       const payment = await tx.payments.create({
         data: {
@@ -135,11 +162,20 @@ export class FinancialFeesService {
         },
       });
       if (data.invoice_id) {
-        const invoice = await tx.invoices.findFirst({ where: { id: data.invoice_id as string, tenant_id: tenantId } });
+        const invoice = await tx.invoices.findFirst({
+          where: { id: data.invoice_id as string, tenant_id: tenantId },
+        });
         if (invoice) {
-          const newPaidAmount = (Number(invoice.amount_paid) || 0) + (data.amount as number);
-          const newStatus = newPaidAmount >= (Number(invoice.total_amount) || 0) ? 'paid' : 'partial';
-          await tx.invoices.update({ where: { id: invoice.id }, data: { amount_paid: newPaidAmount, status: newStatus } });
+          const newPaidAmount =
+            (Number(invoice.amount_paid) || 0) + (data.amount as number);
+          const newStatus =
+            newPaidAmount >= (Number(invoice.total_amount) || 0)
+              ? 'paid'
+              : 'partial';
+          await tx.invoices.update({
+            where: { id: invoice.id },
+            data: { amount_paid: newPaidAmount, status: newStatus },
+          });
         }
       }
       return payment;
@@ -182,11 +218,21 @@ export class FinancialFeesService {
       where: { tenant_id: tenantId },
       _count: { id: true },
     });
-    const totalInvoices = invoiceCounts.reduce((acc, curr) => acc + curr._count.id, 0);
-    const paidCount = invoiceCounts.find((c) => c.status === 'paid')?._count.id || 0;
-    const pendingCount = invoiceCounts.find((c) => ['issued', 'partially_paid'].includes(c.status || ''))?._count.id || 0;
-    const overdueCount = invoiceCounts.find((c) => c.status === 'overdue')?._count.id || 0;
-    const totalPending = (Number(totalInvoiced._sum.total_amount) || 0) - (Number(totalCollected._sum.amount) || 0);
+    const totalInvoices = invoiceCounts.reduce(
+      (acc, curr) => acc + curr._count.id,
+      0,
+    );
+    const paidCount =
+      invoiceCounts.find((c) => c.status === 'paid')?._count.id || 0;
+    const pendingCount =
+      invoiceCounts.find((c) =>
+        ['issued', 'partially_paid'].includes(c.status || ''),
+      )?._count.id || 0;
+    const overdueCount =
+      invoiceCounts.find((c) => c.status === 'overdue')?._count.id || 0;
+    const totalPending =
+      (Number(totalInvoiced._sum.total_amount) || 0) -
+      (Number(totalCollected._sum.amount) || 0);
     return {
       totalInvoiced: Number(totalInvoiced._sum.total_amount) || 0,
       totalCollected: Number(totalCollected._sum.amount) || 0,

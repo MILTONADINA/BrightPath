@@ -14,22 +14,35 @@ export class UsersProfileService {
     let profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: {
-        id: true, tenant_id: true, school_id: true, full_name: true,
-        email: true, phone: true, gender: true, avatar_url: true,
-        status: true, onboarding_complete: true, consents: true,
-        created_at: true, updated_at: true,
+        id: true,
+        tenant_id: true,
+        school_id: true,
+        full_name: true,
+        email: true,
+        phone: true,
+        gender: true,
+        avatar_url: true,
+        status: true,
+        onboarding_complete: true,
+        consents: true,
+        created_at: true,
+        updated_at: true,
       },
     });
 
     if (!profile) {
-      const authUser = await this.prisma.auth_users.findUnique({ where: { id: userId } });
+      const authUser = await this.prisma.auth_users.findUnique({
+        where: { id: userId },
+      });
 
       if (authUser) {
         await this.prisma.profiles.create({
           data: {
             id: userId,
             email: authUser.email,
-            full_name: (authUser.raw_user_meta_data as { full_name?: string } | null)?.full_name || '',
+            full_name:
+              (authUser.raw_user_meta_data as { full_name?: string } | null)
+                ?.full_name || '',
             status: 'active',
             onboarding_complete: false,
           },
@@ -38,10 +51,19 @@ export class UsersProfileService {
         profile = await this.prisma.profiles.findUnique({
           where: { id: userId },
           select: {
-            id: true, tenant_id: true, school_id: true, full_name: true,
-            email: true, phone: true, gender: true, avatar_url: true,
-            status: true, onboarding_complete: true, consents: true,
-            created_at: true, updated_at: true,
+            id: true,
+            tenant_id: true,
+            school_id: true,
+            full_name: true,
+            email: true,
+            phone: true,
+            gender: true,
+            avatar_url: true,
+            status: true,
+            onboarding_complete: true,
+            consents: true,
+            created_at: true,
+            updated_at: true,
           },
         });
       }
@@ -55,7 +77,9 @@ export class UsersProfileService {
   }
 
   async updateProfile(userId: string, data: UpdateProfileDto) {
-    const existing = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const existing = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!existing) throw new NotFoundException('Profile not found');
 
     return this.prisma.profiles.update({
@@ -68,16 +92,27 @@ export class UsersProfileService {
         updated_at: new Date(),
       },
       select: {
-        id: true, tenant_id: true, school_id: true, full_name: true,
-        email: true, phone: true, gender: true, avatar_url: true,
-        status: true, onboarding_complete: true, consents: true,
-        created_at: true, updated_at: true,
+        id: true,
+        tenant_id: true,
+        school_id: true,
+        full_name: true,
+        email: true,
+        phone: true,
+        gender: true,
+        avatar_url: true,
+        status: true,
+        onboarding_complete: true,
+        consents: true,
+        created_at: true,
+        updated_at: true,
       },
     });
   }
 
   async updateProfileConsents(userId: string, consents: Prisma.InputJsonValue) {
-    const existing = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const existing = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!existing) throw new NotFoundException('Profile not found');
 
     return this.prisma.profiles.update({

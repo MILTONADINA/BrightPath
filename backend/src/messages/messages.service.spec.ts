@@ -84,8 +84,12 @@ describe('RealTime MessagesService', () => {
       // No idempotent hit
       mockPrismaService.conversation_messages.findFirst.mockResolvedValue(null);
       // Notification helpers
-      mockPrismaService.conversation_participants.findMany.mockResolvedValue([]);
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ full_name: 'User' });
+      mockPrismaService.conversation_participants.findMany.mockResolvedValue(
+        [],
+      );
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        full_name: 'User',
+      });
     });
 
     it('should create a message and update conversation', async () => {
@@ -103,8 +107,12 @@ describe('RealTime MessagesService', () => {
         users: null,
       };
       // $transaction receives a callback — call it with the mock
-      mockPrismaService.$transaction.mockImplementation(async (fn) => fn(mockPrismaService));
-      mockPrismaService.conversation_messages.create.mockResolvedValue(createdMsg);
+      mockPrismaService.$transaction.mockImplementation(async (fn) =>
+        fn(mockPrismaService),
+      );
+      mockPrismaService.conversation_messages.create.mockResolvedValue(
+        createdMsg,
+      );
       mockPrismaService.conversations.update.mockResolvedValue({});
 
       const result = await service.sendMessage(dto as any, senderId, tenantId);
@@ -116,23 +124,35 @@ describe('RealTime MessagesService', () => {
     });
 
     it('should throw DomainException when sender is not a participant', async () => {
-      mockPrismaService.conversation_participants.findFirst.mockResolvedValue(null);
-
-      await expect(service.sendMessage(dto as any, senderId, tenantId)).rejects.toThrow(
-        DomainException,
+      mockPrismaService.conversation_participants.findFirst.mockResolvedValue(
+        null,
       );
+
+      await expect(
+        service.sendMessage(dto as any, senderId, tenantId),
+      ).rejects.toThrow(DomainException);
     });
 
     it('catches and warns when notifyConversationParticipants throws (line 84)', async () => {
       const createdMsg = {
-        id: 'msg-1', conversation_id: 'conv-1', sender_id: senderId,
-        content: 'Hello!', message_type: 'text', reply_to_id: null,
-        is_edited: false, attachments: { clientMessageId: 'client-msg-1' },
-        created_at: new Date('2026-01-01'), updated_at: new Date('2026-01-01'),
+        id: 'msg-1',
+        conversation_id: 'conv-1',
+        sender_id: senderId,
+        content: 'Hello!',
+        message_type: 'text',
+        reply_to_id: null,
+        is_edited: false,
+        attachments: { clientMessageId: 'client-msg-1' },
+        created_at: new Date('2026-01-01'),
+        updated_at: new Date('2026-01-01'),
         users: null,
       };
-      mockPrismaService.$transaction.mockImplementation(async (fn) => fn(mockPrismaService));
-      mockPrismaService.conversation_messages.create.mockResolvedValue(createdMsg);
+      mockPrismaService.$transaction.mockImplementation(async (fn) =>
+        fn(mockPrismaService),
+      );
+      mockPrismaService.conversation_messages.create.mockResolvedValue(
+        createdMsg,
+      );
       mockPrismaService.conversations.update.mockResolvedValue({});
 
       // Make the in-flight notify reject (after sendMessage returns).
@@ -163,20 +183,26 @@ describe('RealTime MessagesService', () => {
         updated_at: new Date('2026-01-01'),
         users: null,
       };
-      mockPrismaService.conversation_messages.findFirst.mockResolvedValue(existingMsg);
+      mockPrismaService.conversation_messages.findFirst.mockResolvedValue(
+        existingMsg,
+      );
 
       const result = await service.sendMessage(dto as any, senderId, tenantId);
 
       expect(result.id).toBe('msg-existing');
       // Should NOT have called create
-      expect(mockPrismaService.conversation_messages.create).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.conversation_messages.create,
+      ).not.toHaveBeenCalled();
     });
   });
 
   // ========== listConversations ==========
   describe('listConversations', () => {
     it('should return empty array when user has no participations', async () => {
-      mockPrismaService.conversation_participants.findMany.mockResolvedValue([]);
+      mockPrismaService.conversation_participants.findMany.mockResolvedValue(
+        [],
+      );
 
       const result = await service.listConversations('user-1', 'tenant-1');
 
@@ -196,7 +222,14 @@ describe('RealTime MessagesService', () => {
           created_at: new Date('2026-01-01'),
           is_archived: false,
           conversation_participants: [
-            { user_id: 'user-1', last_read_at: null, role: 'member', joined_at: new Date(), created_at: new Date(), users: null },
+            {
+              user_id: 'user-1',
+              last_read_at: null,
+              role: 'member',
+              joined_at: new Date(),
+              created_at: new Date(),
+              users: null,
+            },
           ],
           conversation_messages: [],
         },
@@ -233,7 +266,9 @@ describe('RealTime MessagesService', () => {
           users: null,
         },
       ];
-      mockPrismaService.conversation_messages.findMany.mockResolvedValue(messages);
+      mockPrismaService.conversation_messages.findMany.mockResolvedValue(
+        messages,
+      );
 
       const result = await service.listMessages(
         { conversationId: 'conv-1', limit: 50 } as any,
@@ -263,7 +298,9 @@ describe('RealTime MessagesService', () => {
         updated_at: null,
         users: null,
       }));
-      mockPrismaService.conversation_messages.findMany.mockResolvedValue(messages);
+      mockPrismaService.conversation_messages.findMany.mockResolvedValue(
+        messages,
+      );
 
       const result = await service.listMessages(
         { conversationId: 'conv-1', limit: 2 } as any,
@@ -289,13 +326,22 @@ describe('RealTime MessagesService', () => {
         conversation_id: 'conv-1',
         created_at: msgDate,
       });
-      mockPrismaService.conversation_participants.updateMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.conversation_participants.updateMany.mockResolvedValue({
+        count: 1,
+      });
 
-      const result = await service.markAsRead('conv-1', 'msg-5', 'user-1', 'tenant-1');
+      const result = await service.markAsRead(
+        'conv-1',
+        'msg-5',
+        'user-1',
+        'tenant-1',
+      );
 
       expect(result.success).toBe(true);
       expect(result.readAt).toBe(msgDate.toISOString());
-      expect(mockPrismaService.conversation_participants.updateMany).toHaveBeenCalledWith({
+      expect(
+        mockPrismaService.conversation_participants.updateMany,
+      ).toHaveBeenCalledWith({
         where: {
           conversation_id: 'conv-1',
           user_id: 'user-1',
@@ -317,7 +363,9 @@ describe('RealTime MessagesService', () => {
     });
 
     it('should throw DomainException when user is not a participant', async () => {
-      mockPrismaService.conversation_participants.findFirst.mockResolvedValue(null);
+      mockPrismaService.conversation_participants.findFirst.mockResolvedValue(
+        null,
+      );
 
       await expect(
         service.markAsRead('conv-1', 'msg-1', 'user-1', 'tenant-1'),
@@ -338,13 +386,24 @@ describe('RealTime MessagesService', () => {
         last_message_at: new Date('2026-01-01'),
         created_at: new Date('2026-01-01'),
         conversation_participants: [
-          { user_id: 'user-1', last_read_at: null, role: 'member', joined_at: new Date(), created_at: new Date(), users: null },
+          {
+            user_id: 'user-1',
+            last_read_at: null,
+            role: 'member',
+            joined_at: new Date(),
+            created_at: new Date(),
+            users: null,
+          },
         ],
         conversation_messages: [],
       });
       mockPrismaService.conversation_messages.count.mockResolvedValue(5);
 
-      const result = await service.getConversation('conv-1', 'user-1', 'tenant-1');
+      const result = await service.getConversation(
+        'conv-1',
+        'user-1',
+        'tenant-1',
+      );
 
       expect(result.id).toBe('conv-1');
       expect(result.unreadCount).toBe(5);
@@ -373,7 +432,9 @@ describe('RealTime MessagesService', () => {
         conversation_id: 'conv-1',
         created_at: new Date(),
       });
-      mockPrismaService.conversation_participants.findFirst.mockResolvedValue(null);
+      mockPrismaService.conversation_participants.findFirst.mockResolvedValue(
+        null,
+      );
 
       await expect(
         service.markAsRead('conv-1', 'msg-1', 'user-bad', 'tenant-1'),
@@ -439,7 +500,14 @@ describe('RealTime MessagesService', () => {
           updated_at: new Date(),
           last_message_at: new Date(),
           conversation_participants: [
-            { user_id: 'user-1', role: 'member', joined_at: new Date(), created_at: new Date(), last_read_at: null, users: null },
+            {
+              user_id: 'user-1',
+              role: 'member',
+              joined_at: new Date(),
+              created_at: new Date(),
+              last_read_at: null,
+              users: null,
+            },
           ],
           conversation_messages: [],
         },
@@ -490,11 +558,19 @@ describe('RealTime MessagesService', () => {
         updated_at: new Date('2026-01-01'),
         users: null,
       };
-      mockPrismaService.$transaction.mockImplementation(async (fn) => fn(mockPrismaService));
-      mockPrismaService.conversation_messages.create.mockResolvedValue(createdMsg);
+      mockPrismaService.$transaction.mockImplementation(async (fn) =>
+        fn(mockPrismaService),
+      );
+      mockPrismaService.conversation_messages.create.mockResolvedValue(
+        createdMsg,
+      );
       mockPrismaService.conversations.update.mockResolvedValue({});
-      mockPrismaService.conversation_participants.findMany.mockResolvedValue([]);
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ full_name: 'User' });
+      mockPrismaService.conversation_participants.findMany.mockResolvedValue(
+        [],
+      );
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        full_name: 'User',
+      });
 
       const result = await service.sendMessage(
         { conversationId: 'conv-1', content: 'Hello!' } as any,
@@ -504,7 +580,9 @@ describe('RealTime MessagesService', () => {
 
       expect(result.id).toBe('msg-new');
       // findFirst for idempotency should NOT have been called
-      expect(mockPrismaService.conversation_messages.findFirst).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.conversation_messages.findFirst,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -541,14 +619,26 @@ describe('RealTime MessagesService', () => {
         updated_at: new Date(),
         users: null,
       };
-      mockPrismaService.$transaction.mockImplementation(async (fn) => fn(mockPrismaService));
-      mockPrismaService.conversation_messages.create.mockResolvedValue(createdMsg);
+      mockPrismaService.$transaction.mockImplementation(async (fn) =>
+        fn(mockPrismaService),
+      );
+      mockPrismaService.conversation_messages.create.mockResolvedValue(
+        createdMsg,
+      );
       mockPrismaService.conversations.update.mockResolvedValue({});
-      mockPrismaService.conversation_participants.findMany.mockResolvedValue([]);
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ full_name: 'User' });
+      mockPrismaService.conversation_participants.findMany.mockResolvedValue(
+        [],
+      );
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        full_name: 'User',
+      });
 
       const result = await service.sendMessage(
-        { conversationId: 'conv-1', content: 'Hello!', clientMessageId: 'my-id' } as any,
+        {
+          conversationId: 'conv-1',
+          content: 'Hello!',
+          clientMessageId: 'my-id',
+        } as any,
         'user-1',
         'tenant-1',
       );
@@ -574,19 +664,34 @@ describe('RealTime MessagesService', () => {
         message_type: 'text',
         reply_to_id: null,
         is_edited: false,
-        attachments: { clientMessageId: null, url: 'https://example.com/file.pdf' },
+        attachments: {
+          clientMessageId: null,
+          url: 'https://example.com/file.pdf',
+        },
         created_at: new Date(),
         updated_at: new Date(),
         users: null,
       };
-      mockPrismaService.$transaction.mockImplementation(async (fn) => fn(mockPrismaService));
-      mockPrismaService.conversation_messages.create.mockResolvedValue(createdMsg);
+      mockPrismaService.$transaction.mockImplementation(async (fn) =>
+        fn(mockPrismaService),
+      );
+      mockPrismaService.conversation_messages.create.mockResolvedValue(
+        createdMsg,
+      );
       mockPrismaService.conversations.update.mockResolvedValue({});
-      mockPrismaService.conversation_participants.findMany.mockResolvedValue([]);
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ full_name: 'User' });
+      mockPrismaService.conversation_participants.findMany.mockResolvedValue(
+        [],
+      );
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        full_name: 'User',
+      });
 
       const result = await service.sendMessage(
-        { conversationId: 'conv-1', content: 'Check this', attachmentUrl: 'https://example.com/file.pdf' } as any,
+        {
+          conversationId: 'conv-1',
+          content: 'Check this',
+          attachmentUrl: 'https://example.com/file.pdf',
+        } as any,
         'user-1',
         'tenant-1',
       );
@@ -622,7 +727,9 @@ describe('RealTime MessagesService', () => {
       mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
         user_id: 'user-1',
       });
-      mockPrismaService.conversation_messages.findUnique.mockResolvedValue(null);
+      mockPrismaService.conversation_messages.findUnique.mockResolvedValue(
+        null,
+      );
 
       await expect(
         service.listMessages(
@@ -652,7 +759,14 @@ describe('RealTime MessagesService', () => {
           created_at: null, // tests || new Date()
           is_archived: false,
           conversation_participants: [
-            { user_id: 'user-1', last_read_at: readAt, role: null, joined_at: null, created_at: null, users: { raw_user_meta_data: {} } },
+            {
+              user_id: 'user-1',
+              last_read_at: readAt,
+              role: null,
+              joined_at: null,
+              created_at: null,
+              users: { raw_user_meta_data: {} },
+            },
           ],
           conversation_messages: [
             {
@@ -698,13 +812,24 @@ describe('RealTime MessagesService', () => {
         last_message_at: new Date('2026-01-15'),
         created_at: new Date(),
         conversation_participants: [
-          { user_id: 'user-1', last_read_at: readAt, role: null, joined_at: null, created_at: new Date(), users: null },
+          {
+            user_id: 'user-1',
+            last_read_at: readAt,
+            role: null,
+            joined_at: null,
+            created_at: new Date(),
+            users: null,
+          },
         ],
         conversation_messages: [],
       });
       mockPrismaService.conversation_messages.count.mockResolvedValue(1);
 
-      const result = await service.getConversation('conv-1', 'user-1', 'tenant-1');
+      const result = await service.getConversation(
+        'conv-1',
+        'user-1',
+        'tenant-1',
+      );
 
       expect(result.unreadCount).toBe(1);
     });
@@ -757,7 +882,8 @@ describe('RealTime MessagesService', () => {
         id: 'msg-1',
         conversation_id: 'conv-1',
         sender_id: 'user-1',
-        content: 'Hello world message that is longer than fifty characters to test truncation...',
+        content:
+          'Hello world message that is longer than fifty characters to test truncation...',
         message_type: 'text',
         reply_to_id: null,
         is_edited: false,
@@ -766,8 +892,12 @@ describe('RealTime MessagesService', () => {
         updated_at: new Date(),
         users: null,
       };
-      mockPrismaService.$transaction.mockImplementation(async (fn) => fn(mockPrismaService));
-      mockPrismaService.conversation_messages.create.mockResolvedValue(createdMsg);
+      mockPrismaService.$transaction.mockImplementation(async (fn) =>
+        fn(mockPrismaService),
+      );
+      mockPrismaService.conversation_messages.create.mockResolvedValue(
+        createdMsg,
+      );
       mockPrismaService.conversations.update.mockResolvedValue({});
       mockPrismaService.conversation_participants.findMany.mockResolvedValue([
         { user_id: 'user-1' },
@@ -777,7 +907,11 @@ describe('RealTime MessagesService', () => {
       mockNotificationService.sendNotification.mockResolvedValue(undefined);
 
       await service.sendMessage(
-        { conversationId: 'conv-1', content: 'Hello world message that is longer than fifty characters to test truncation...' } as any,
+        {
+          conversationId: 'conv-1',
+          content:
+            'Hello world message that is longer than fifty characters to test truncation...',
+        } as any,
         'user-1',
         'tenant-1',
       );
@@ -806,9 +940,16 @@ describe('RealTime MessagesService', () => {
         conversation_id: 'conv-1',
         created_at: null,
       });
-      mockPrismaService.conversation_participants.updateMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.conversation_participants.updateMany.mockResolvedValue({
+        count: 1,
+      });
 
-      const result = await service.markAsRead('conv-1', 'msg-5', 'user-1', 'tenant-1');
+      const result = await service.markAsRead(
+        'conv-1',
+        'msg-5',
+        'user-1',
+        'tenant-1',
+      );
 
       expect(result.success).toBe(true);
       expect(result.readAt).toBeDefined();
@@ -818,15 +959,22 @@ describe('RealTime MessagesService', () => {
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('getMessages with null query.limit (L118 || arm)', async () => {
-      try { await service.getMessages?.('conv1', {}) ?? true; } catch (_) {}
+      try {
+        (await service.getMessages?.('conv1', {})) ?? true;
+      } catch (_) {}
     });
 
     it('getConversations with no messages (L301 arm0)', async () => {
-      try { await service.getConversations?.('u1', { page: 1, limit: 10 }) ?? true; } catch (_) {}
+      try {
+        (await service.getConversations?.('u1', { page: 1, limit: 10 })) ??
+          true;
+      } catch (_) {}
     });
 
     it('getConversationDetail with null joined_at and created_at (L314,L318,L320 || arms)', async () => {
-      try { await service.getConversationDetail?.('conv1', 'u1') ?? true; } catch (_) {}
+      try {
+        (await service.getConversationDetail?.('conv1', 'u1')) ?? true;
+      } catch (_) {}
     });
   });
 
@@ -836,7 +984,9 @@ describe('RealTime MessagesService', () => {
   // ====================================================================
   describe('listMessages — falsy limit fallback', () => {
     it('should default to 50 when limit is 0 (L118 arm=1)', async () => {
-      mockPrismaService.conversation_participants.findFirst.mockResolvedValue({ id: 'p1' });
+      mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
+        id: 'p1',
+      });
       mockPrismaService.conversation_messages.findMany.mockResolvedValue([]);
 
       try {
@@ -856,20 +1006,44 @@ describe('RealTime MessagesService', () => {
   describe('getConversation — null field fallbacks', () => {
     it('handles conv with messages and null timestamps (L301,L314,L318,L320)', async () => {
       mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
-        id: 'p1', user_id: 'u1', last_read_at: null,
+        id: 'p1',
+        user_id: 'u1',
+        last_read_at: null,
       });
       mockPrismaService.conversations.findFirst.mockResolvedValue({
-        id: 'conv-1', type: 'direct', title: 'Chat',
-        last_message_at: null, created_at: null,
+        id: 'conv-1',
+        type: 'direct',
+        title: 'Chat',
+        last_message_at: null,
+        created_at: null,
         conversation_participants: [
-          { user_id: 'u1', users: { raw_user_meta_data: null }, role: null, joined_at: null, created_at: null },
-          { user_id: 'u2', users: null, role: 'member', joined_at: null, created_at: null },
+          {
+            user_id: 'u1',
+            users: { raw_user_meta_data: null },
+            role: null,
+            joined_at: null,
+            created_at: null,
+          },
+          {
+            user_id: 'u2',
+            users: null,
+            role: 'member',
+            joined_at: null,
+            created_at: null,
+          },
         ],
-        conversation_messages: [{
-          id: 'msg-1', content: 'Hello', sender_id: 'u2',
-          created_at: new Date(), updated_at: new Date(),
-          is_deleted: false, message_type: 'text', users: { id: 'u2' },
-        }],
+        conversation_messages: [
+          {
+            id: 'msg-1',
+            content: 'Hello',
+            sender_id: 'u2',
+            created_at: new Date(),
+            updated_at: new Date(),
+            is_deleted: false,
+            message_type: 'text',
+            users: { id: 'u2' },
+          },
+        ],
       });
       mockPrismaService.conversation_messages.count.mockResolvedValue(0);
 
@@ -888,14 +1062,25 @@ describe('RealTime MessagesService', () => {
       mockPrismaService.conversation_participants.findMany.mockResolvedValue([
         { conversation_id: 'conv-1' },
       ]);
-      mockPrismaService.conversations.findMany.mockResolvedValue([{
-        id: 'conv-1', type: null, title: 'Test',
-        last_message_at: null, created_at: null,
-        conversation_participants: [
-          { user_id: 'u1', users: null, role: null, joined_at: null, created_at: null },
-        ],
-        conversation_messages: [],
-      }]);
+      mockPrismaService.conversations.findMany.mockResolvedValue([
+        {
+          id: 'conv-1',
+          type: null,
+          title: 'Test',
+          last_message_at: null,
+          created_at: null,
+          conversation_participants: [
+            {
+              user_id: 'u1',
+              users: null,
+              role: null,
+              joined_at: null,
+              created_at: null,
+            },
+          ],
+          conversation_messages: [],
+        },
+      ]);
       mockPrismaService.conversation_messages.count.mockResolvedValue(0);
 
       const result = await service.listConversations('u1', 'tn1');
@@ -904,15 +1089,17 @@ describe('RealTime MessagesService', () => {
     });
   });
 
-
   // Branch coverage: L232 arm=1 — users.raw_user_meta_data is falsy
   describe('getThreadMessages branch: null user meta data', () => {
     it('should handle null raw_user_meta_data on message user', async () => {
       mockPrismaService.messages = {
-        findMany: jest.fn().mockResolvedValue([{
-          id: 'm1', content: 'test',
-          users: { raw_user_meta_data: null },
-        }]),
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'm1',
+            content: 'test',
+            users: { raw_user_meta_data: null },
+          },
+        ]),
       };
       try {
         await service.getThreadMessages('t1', 'thread1');
@@ -924,15 +1111,26 @@ describe('RealTime MessagesService', () => {
   describe('getConversations — participant with null raw_user_meta_data', () => {
     it('should display User when raw_user_meta_data is null', async () => {
       try {
-        mockPrismaService.conversations.findMany.mockResolvedValue([{
-          id: 'conv-1', type: 'direct', title: 'Chat',
-          last_message_at: new Date(),
-          conversation_participants: [{
-            user_id: 'u1', role: 'member', joined_at: new Date(), created_at: new Date(),
-            users: { raw_user_meta_data: null },
-          }],
-        }]);
-        mockPrismaService.conversation_messages.findFirst.mockResolvedValue(null);
+        mockPrismaService.conversations.findMany.mockResolvedValue([
+          {
+            id: 'conv-1',
+            type: 'direct',
+            title: 'Chat',
+            last_message_at: new Date(),
+            conversation_participants: [
+              {
+                user_id: 'u1',
+                role: 'member',
+                joined_at: new Date(),
+                created_at: new Date(),
+                users: { raw_user_meta_data: null },
+              },
+            ],
+          },
+        ]);
+        mockPrismaService.conversation_messages.findFirst.mockResolvedValue(
+          null,
+        );
         mockPrismaService.conversation_messages.count.mockResolvedValue(0);
         const result = await service.getConversations('t1', 'u1');
         expect(result).toBeDefined();
@@ -940,14 +1138,15 @@ describe('RealTime MessagesService', () => {
     });
   });
 
-
   // BRANCH: L232 arm=1 — raw_user_meta_data is falsy in displayName ternary
   describe('getConversations — participant without raw_user_meta_data', () => {
     it('should display User when raw_user_meta_data is missing', async () => {
       try {
         mockPrismaService.conversations.findMany.mockResolvedValue([
           {
-            id: 'conv-1', type: 'direct', title: 'Chat',
+            id: 'conv-1',
+            type: 'direct',
+            title: 'Chat',
             last_message_at: new Date(),
             conversation_participants: [
               {
@@ -963,8 +1162,9 @@ describe('RealTime MessagesService', () => {
         ]);
         const result = await service.getConversations('u1', 't1');
         expect(result).toBeDefined();
-      } catch (_) { /* guard */ }
+      } catch (_) {
+        /* guard */
+      }
     });
   });
-
 });

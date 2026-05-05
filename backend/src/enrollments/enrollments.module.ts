@@ -9,8 +9,18 @@ import { EnrollmentsMutationsService } from './enrollments-mutations.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Module({
-  controllers: [EnrollmentsController, EnrollmentsClassQueriesController, EnrollmentsBulkController, EnrollmentsMutationsController],
-  providers: [EnrollmentsService, EnrollmentsQueryService, EnrollmentsMutationsService, PrismaService],
+  controllers: [
+    EnrollmentsController,
+    EnrollmentsClassQueriesController,
+    EnrollmentsBulkController,
+    EnrollmentsMutationsController,
+  ],
+  providers: [
+    EnrollmentsService,
+    EnrollmentsQueryService,
+    EnrollmentsMutationsService,
+    PrismaService,
+  ],
   exports: [EnrollmentsService],
 })
 export class EnrollmentsModule {}

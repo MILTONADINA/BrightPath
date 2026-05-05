@@ -42,10 +42,7 @@ export class LabController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create lab equipment' })
   @ApiResponse({ status: 201, description: 'Equipment created' })
-  createEquipment(
-    @Body() data: CreateEquipmentDto,
-    @Req() req: Request,
-  ) {
+  createEquipment(@Body() data: CreateEquipmentDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.labService.createEquipment({
       ...data,

@@ -10,7 +10,11 @@ export class AdvancedAnalyticsService {
   ) {}
 
   getPerformanceTrends(userId: string, studentId?: string, termId?: string) {
-    return this.performanceService.getPerformanceTrends(userId, studentId, termId);
+    return this.performanceService.getPerformanceTrends(
+      userId,
+      studentId,
+      termId,
+    );
   }
 
   getAdvancedAnalytics(userId: string) {
@@ -18,7 +22,10 @@ export class AdvancedAnalyticsService {
   }
 
   getClassPerformanceComparison(userId: string, academicYearId: string) {
-    return this.performanceService.getClassPerformanceComparison(userId, academicYearId);
+    return this.performanceService.getClassPerformanceComparison(
+      userId,
+      academicYearId,
+    );
   }
 
   getStudentsAtRisk(userId: string) {

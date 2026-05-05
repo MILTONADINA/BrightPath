@@ -1,5 +1,10 @@
 import { Controller, Get, UseGuards, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiResponse,
+} from '@nestjs/swagger';
 import { StatsService } from './stats.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -35,7 +40,10 @@ export class AnalyticsMetricsController {
     @CurrentUser() user: { userId: string },
     @Query('days') days?: number,
   ) {
-    return this.statsService.getRecentSignups(user.userId, days ? Number(days) : 30);
+    return this.statsService.getRecentSignups(
+      user.userId,
+      days ? Number(days) : 30,
+    );
   }
 
   @Get('validation-rules')

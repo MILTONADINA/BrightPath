@@ -11,7 +11,11 @@ export class StudentsProfileService {
   async getCertificates(studentId: string, tenantId: string) {
     return this.prisma.student_certificates.findMany({
       where: { student_id: studentId, tenant_id: tenantId },
-      include: { students: { select: { first_name: true, last_name: true, admission_number: true } } },
+      include: {
+        students: {
+          select: { first_name: true, last_name: true, admission_number: true },
+        },
+      },
       orderBy: { issued_date: 'desc' },
       take: 100,
     });
@@ -20,13 +24,21 @@ export class StudentsProfileService {
   async getAchievements(studentId: string, tenantId: string) {
     return this.prisma.student_achievements.findMany({
       where: { student_id: studentId, tenant_id: tenantId },
-      include: { students: { select: { first_name: true, last_name: true, admission_number: true } } },
+      include: {
+        students: {
+          select: { first_name: true, last_name: true, admission_number: true },
+        },
+      },
       orderBy: { achievement_date: 'desc' },
       take: 100,
     });
   }
 
-  async getCounselingSessions(tenantId: string, studentId?: string, counselorId?: string) {
+  async getCounselingSessions(
+    tenantId: string,
+    studentId?: string,
+    counselorId?: string,
+  ) {
     const where: Prisma.counseling_sessionsWhereInput = { tenant_id: tenantId };
     if (studentId) where.student_id = studentId;
     if (counselorId) where.counselor_id = counselorId;
@@ -34,8 +46,12 @@ export class StudentsProfileService {
     return this.prisma.counseling_sessions.findMany({
       where,
       include: {
-        students: { select: { first_name: true, last_name: true, admission_number: true } },
-        staff: { select: { users: { select: { first_name: true, last_name: true } } } },
+        students: {
+          select: { first_name: true, last_name: true, admission_number: true },
+        },
+        staff: {
+          select: { users: { select: { first_name: true, last_name: true } } },
+        },
       },
       orderBy: { session_date: 'desc' },
       take: 100,
@@ -46,19 +62,38 @@ export class StudentsProfileService {
     data: Omit<Prisma.counseling_sessionsUncheckedCreateInput, 'tenant_id'>,
     userId: string,
   ) {
-    const user = await this.prisma.profiles.findUnique({ where: { id: userId }, select: { tenant_id: true } });
-    if (!user?.tenant_id) throw new DomainException(ErrorCode.TENANT_NOT_FOUND, 'User tenant not found');
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!user?.tenant_id)
+      throw new DomainException(
+        ErrorCode.TENANT_NOT_FOUND,
+        'User tenant not found',
+      );
 
     return this.prisma.counseling_sessions.create({
-      data: { ...data, tenant_id: user.tenant_id } as Prisma.counseling_sessionsUncheckedCreateInput,
+      data: {
+        ...data,
+        tenant_id: user.tenant_id,
+      } as Prisma.counseling_sessionsUncheckedCreateInput,
     });
   }
 
   async getCoursesCount(studentId: string, tenantId: string) {
-    const where: Prisma.student_enrollmentsWhereInput = { student_id: studentId, status: 'active', tenant_id: tenantId };
-    const enrollment = await this.prisma.student_enrollments.findFirst({ where, include: { class_sections: true } });
+    const where: Prisma.student_enrollmentsWhereInput = {
+      student_id: studentId,
+      status: 'active',
+      tenant_id: tenantId,
+    };
+    const enrollment = await this.prisma.student_enrollments.findFirst({
+      where,
+      include: { class_sections: true },
+    });
     if (!enrollment?.class_sections?.id) return { count: 0 };
-    const count = await this.prisma.class_subjects.count({ where: { class_section_id: enrollment.class_section_id } });
+    const count = await this.prisma.class_subjects.count({
+      where: { class_section_id: enrollment.class_section_id },
+    });
     return { count };
   }
 
@@ -68,7 +103,9 @@ export class StudentsProfileService {
       include: {
         student_enrollments: {
           where: { status: 'active' },
-          include: { class_sections: { include: { classes: true, grade_levels: true } } },
+          include: {
+            class_sections: { include: { classes: true, grade_levels: true } },
+          },
         },
       },
     });

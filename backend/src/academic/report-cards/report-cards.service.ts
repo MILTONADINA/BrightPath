@@ -9,7 +9,11 @@ export class ReportCardsService {
     private pdf: ReportCardsPdfService,
   ) {}
 
-  async generateReportCard(studentId: string, termId: string, tenantId: string): Promise<Buffer> {
+  async generateReportCard(
+    studentId: string,
+    termId: string,
+    tenantId: string,
+  ): Promise<Buffer> {
     const student = await this.prisma.students.findFirst({
       where: { id: studentId, tenant_id: tenantId },
       include: {
@@ -46,7 +50,9 @@ export class ReportCardsService {
           ? {
               attendance_records: {
                 date: {
-                  ...(term.start_date ? { gte: new Date(term.start_date) } : {}),
+                  ...(term.start_date
+                    ? { gte: new Date(term.start_date) }
+                    : {}),
                   ...(term.end_date ? { lte: new Date(term.end_date) } : {}),
                 },
               },
@@ -56,7 +62,8 @@ export class ReportCardsService {
       take: 1000,
     });
 
-    const currentClass = student.student_enrollments?.[0]?.class_sections?.name || 'N/A';
+    const currentClass =
+      student.student_enrollments?.[0]?.class_sections?.name || 'N/A';
 
     return this.pdf.createPdf({
       student: {
@@ -65,11 +72,14 @@ export class ReportCardsService {
         class: currentClass,
       },
       term: term?.name || 'Term 1',
-      academic_year: term?.academic_years?.name || new Date().getFullYear().toString(),
+      academic_year:
+        term?.academic_years?.name || new Date().getFullYear().toString(),
       grades: grades.map((g) => ({
         subject: g.subjects?.name || 'Unknown',
         score: Number(g.marks_obtained),
-        grade: g.letter_grade || this.pdf.calculateLetterGrade(Number(g.percentage || 0)),
+        grade:
+          g.letter_grade ||
+          this.pdf.calculateLetterGrade(Number(g.percentage || 0)),
         remarks: g.remarks || undefined,
       })),
       attendance: {
@@ -90,14 +100,24 @@ export class ReportCardsService {
     tenantId: string,
   ): Promise<{ studentId: string; pdfBuffer: Buffer }[]> {
     const enrollments = await this.prisma.student_enrollments.findMany({
-      where: { class_section_id: classId, tenant_id: tenantId, status: 'enrolled' },
-      include: { students: { select: { id: true, first_name: true, last_name: true } } },
+      where: {
+        class_section_id: classId,
+        tenant_id: tenantId,
+        status: 'enrolled',
+      },
+      include: {
+        students: { select: { id: true, first_name: true, last_name: true } },
+      },
       take: 500,
     });
 
     const results: { studentId: string; pdfBuffer: Buffer }[] = [];
     for (const enrollment of enrollments) {
-      const pdfBuffer = await this.generateReportCard(enrollment.student_id, termId, tenantId);
+      const pdfBuffer = await this.generateReportCard(
+        enrollment.student_id,
+        termId,
+        tenantId,
+      );
       results.push({ studentId: enrollment.student_id, pdfBuffer });
     }
     return results;

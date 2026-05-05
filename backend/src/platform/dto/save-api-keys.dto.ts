@@ -18,7 +18,10 @@ export class ApiKeyItemDto {
 }
 
 export class SaveApiKeysDto {
-  @ApiProperty({ description: 'List of API keys to save', type: [ApiKeyItemDto] })
+  @ApiProperty({
+    description: 'List of API keys to save',
+    type: [ApiKeyItemDto],
+  })
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => ApiKeyItemDto)

@@ -20,7 +20,10 @@ export class CommAnnouncementsQueryDto {
   @IsString()
   type?: string;
 
-  @ApiPropertyOptional({ description: 'Filter by target audience', enum: ['all', 'students', 'parents', 'teachers'] })
+  @ApiPropertyOptional({
+    description: 'Filter by target audience',
+    enum: ['all', 'students', 'parents', 'teachers'],
+  })
   @IsOptional()
   @IsEnum(['all', 'students', 'parents', 'teachers'])
   target_audience?: string;
@@ -30,7 +33,10 @@ export class CommAnnouncementsQueryDto {
   @IsUUID()
   classId?: string;
 
-  @ApiPropertyOptional({ description: 'Number of announcements to return', default: 25 })
+  @ApiPropertyOptional({
+    description: 'Number of announcements to return',
+    default: 25,
+  })
   @IsOptional()
   @IsInt()
   @Min(1)
@@ -40,7 +46,10 @@ export class CommAnnouncementsQueryDto {
 
 // DTO for creating an announcement
 export class CommCreateAnnouncementDto {
-  @ApiProperty({ description: 'Announcement title', example: 'School Closed on Monday' })
+  @ApiProperty({
+    description: 'Announcement title',
+    example: 'School Closed on Monday',
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
@@ -52,22 +61,36 @@ export class CommCreateAnnouncementDto {
   @MaxLength(10000)
   content!: string;
 
-  @ApiPropertyOptional({ description: 'Target audience', enum: ['all', 'students', 'parents', 'teachers'], default: 'all' })
+  @ApiPropertyOptional({
+    description: 'Target audience',
+    enum: ['all', 'students', 'parents', 'teachers'],
+    default: 'all',
+  })
   @IsOptional()
   @IsEnum(['all', 'students', 'parents', 'teachers'])
   target_audience?: 'all' | 'students' | 'parents' | 'teachers';
 
-  @ApiPropertyOptional({ description: 'Target class ID (if class-specific)', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Target class ID (if class-specific)',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
   class_id?: string;
 
-  @ApiPropertyOptional({ description: 'Priority level', enum: ['low', 'normal', 'high'], default: 'normal' })
+  @ApiPropertyOptional({
+    description: 'Priority level',
+    enum: ['low', 'normal', 'high'],
+    default: 'normal',
+  })
   @IsOptional()
   @IsEnum(['low', 'normal', 'high'])
   priority?: 'low' | 'normal' | 'high';
 
-  @ApiPropertyOptional({ description: 'Expiry date (announcement hidden after this)', example: '2026-04-30' })
+  @ApiPropertyOptional({
+    description: 'Expiry date (announcement hidden after this)',
+    example: '2026-04-30',
+  })
   @IsOptional()
   @IsDateString()
   expires_at?: string;

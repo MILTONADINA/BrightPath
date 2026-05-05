@@ -40,7 +40,10 @@ export class OrganizationOnboardingController {
   @Get('metrics')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   @ApiOperation({ summary: 'Get organization metrics' })
-  @ApiResponse({ status: 200, description: 'Organization metrics returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Organization metrics returned successfully',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   async getOrgMetrics(@CurrentUser() user: AuthenticatedUser) {
@@ -53,7 +56,10 @@ export class OrganizationOnboardingController {
   @Get('onboarding-status')
   @Roles(UserRole.PLATFORM_ADMIN)
   @ApiOperation({ summary: 'Get tenant onboarding status (platform admin)' })
-  @ApiResponse({ status: 200, description: 'Onboarding status returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Onboarding status returned successfully',
+  })
   async getTenantOnboardingStatus() {
     return this.organizationService.getTenantOnboardingStatus();
   }
@@ -61,7 +67,10 @@ export class OrganizationOnboardingController {
   @SkipRoles()
   @Get('onboarding-state')
   @ApiOperation({ summary: 'Get current user onboarding state' })
-  @ApiResponse({ status: 200, description: 'Onboarding state returned successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Onboarding state returned successfully',
+  })
   async getUserOnboardingState(@CurrentUser() user: AuthenticatedUser) {
     return this.organizationService.getUserOnboardingState(user.sub);
   }
@@ -69,12 +78,19 @@ export class OrganizationOnboardingController {
   @SkipRoles()
   @Patch('onboarding-state')
   @ApiOperation({ summary: 'Update current user onboarding state' })
-  @ApiResponse({ status: 200, description: 'Onboarding state updated successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Onboarding state updated successfully',
+  })
   async updateOnboardingState(
     @CurrentUser() user: AuthenticatedUser,
     @Body() data: UpdateOnboardingStateDto,
   ) {
-    return this.organizationService.updateOnboardingState(user.sub, data, user.tenant_id);
+    return this.organizationService.updateOnboardingState(
+      user.sub,
+      data,
+      user.tenant_id,
+    );
   }
 
   @SkipRoles()

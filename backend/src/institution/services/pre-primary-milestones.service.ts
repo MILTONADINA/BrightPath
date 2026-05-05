@@ -7,7 +7,9 @@ export class PrePrimaryMilestonesService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getMilestones(userId: string, domain?: string) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.developmental_milestones.findMany({
@@ -18,7 +20,9 @@ export class PrePrimaryMilestonesService {
   }
 
   async getMilestoneProgress(userId: string, studentId: string) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.child_milestone_progress.findMany({
@@ -29,11 +33,18 @@ export class PrePrimaryMilestonesService {
     });
   }
 
-  async recordMilestoneProgress(userId: string, data: RecordMilestoneProgressDto) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+  async recordMilestoneProgress(
+    userId: string,
+    data: RecordMilestoneProgressDto,
+  ) {
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    const staff = await this.prisma.staff.findFirst({ where: { user_id: userId } });
+    const staff = await this.prisma.staff.findFirst({
+      where: { user_id: userId },
+    });
     const staffId = staff?.id || userId;
 
     const existing = await this.prisma.child_milestone_progress.findUnique({
@@ -50,7 +61,9 @@ export class PrePrimaryMilestonesService {
         where: { id: existing.id },
         data: {
           status: data.status,
-          observed_date: data.observed_date ? new Date(data.observed_date) : new Date(),
+          observed_date: data.observed_date
+            ? new Date(data.observed_date)
+            : new Date(),
           notes: data.notes,
           assessed_by: staffId,
         },
@@ -64,7 +77,9 @@ export class PrePrimaryMilestonesService {
         student_id: data.student_id,
         milestone_id: data.milestone_id,
         status: data.status,
-        observed_date: data.observed_date ? new Date(data.observed_date) : new Date(),
+        observed_date: data.observed_date
+          ? new Date(data.observed_date)
+          : new Date(),
         notes: data.notes,
       },
     });

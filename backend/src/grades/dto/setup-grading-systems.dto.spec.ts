@@ -1,6 +1,9 @@
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
-import { SetupGradingSystemsDto, GradingSystemType } from './setup-grading-systems.dto';
+import {
+  SetupGradingSystemsDto,
+  GradingSystemType,
+} from './setup-grading-systems.dto';
 
 describe('SetupGradingSystemsDto', () => {
   it('should pass with valid grading systems', async () => {

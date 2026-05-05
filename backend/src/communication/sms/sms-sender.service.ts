@@ -25,7 +25,10 @@ export class SmsSenderService {
   africastalking: AfricasTalkingClient | null = null;
 
   constructor(private prisma: PrismaService) {
-    if (process.env.AFRICASTALKING_API_KEY && process.env.AFRICASTALKING_USERNAME) {
+    if (
+      process.env.AFRICASTALKING_API_KEY &&
+      process.env.AFRICASTALKING_USERNAME
+    ) {
       // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-unsafe-assignment
       const AfricasTalking = require('africastalking');
       // eslint-disable-next-line @typescript-eslint/no-unsafe-call
@@ -60,7 +63,9 @@ export class SmsSenderService {
             cost: 'Real Cost',
           });
         } else {
-          this.logger.log(`[MOCK] Sending SMS to ${recipient.phone}: ${message.substring(0, 50)}...`);
+          this.logger.log(
+            `[MOCK] Sending SMS to ${recipient.phone}: ${message.substring(0, 50)}...`,
+          );
           results.push({
             success: true,
             messageId: `mock-${Date.now()}-${Math.random()}`,
@@ -72,12 +77,22 @@ export class SmsSenderService {
           await this.logSms(tenantId, recipient.phone, message, 'sent');
         }
       } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-        this.logger.error(`Failed to send SMS to ${recipient.phone?.replace(/\d(?=\d{4})/g, '*')}:`, error);
+        const errorMessage =
+          error instanceof Error ? error.message : 'Unknown error';
+        this.logger.error(
+          `Failed to send SMS to ${recipient.phone?.replace(/\d(?=\d{4})/g, '*')}:`,
+          error,
+        );
         results.push({ success: false, error: errorMessage });
 
         if (tenantId) {
-          await this.logSms(tenantId, recipient.phone, message, 'failed', errorMessage);
+          await this.logSms(
+            tenantId,
+            recipient.phone,
+            message,
+            'failed',
+            errorMessage,
+          );
         }
       }
     }
@@ -108,7 +123,9 @@ export class SmsSenderService {
         },
       });
     } catch {
-      this.logger.warn(`Failed to log SMS to broadcast_logs: ${'unknown error'}`);
+      this.logger.warn(
+        `Failed to log SMS to broadcast_logs: ${'unknown error'}`,
+      );
     }
   }
 }

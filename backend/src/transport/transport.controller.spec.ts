@@ -22,7 +22,9 @@ describe('TransportController', () => {
     deleteDriver: jest.fn(),
   };
 
-  const mockReq = (overrides: Partial<{ tenant_id: string; sub: string }> = {}) =>
+  const mockReq = (
+    overrides: Partial<{ tenant_id: string; sub: string }> = {},
+  ) =>
     ({
       user: { tenant_id: 'tenant-1', sub: 'user-1', ...overrides },
     }) as unknown as Request;
@@ -30,7 +32,9 @@ describe('TransportController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [TransportController],
-      providers: [{ provide: TransportService, useValue: mockTransportService }],
+      providers: [
+        { provide: TransportService, useValue: mockTransportService },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -52,31 +56,45 @@ describe('TransportController', () => {
     it('should call service with tenant_id merged into data', () => {
       const data = { registration: 'KAA 123A', capacity: 50 } as any;
       controller.createVehicle(data, mockReq());
-      expect(mockTransportService.createVehicle).toHaveBeenCalledWith({ ...data, tenant_id: 'tenant-1' });
+      expect(mockTransportService.createVehicle).toHaveBeenCalledWith({
+        ...data,
+        tenant_id: 'tenant-1',
+      });
     });
 
     it('should throw BadRequestException when tenant_id is empty', () => {
       const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
-      expect(() => controller.createVehicle({} as any, req)).toThrow(BadRequestException);
+      expect(() => controller.createVehicle({} as any, req)).toThrow(
+        BadRequestException,
+      );
     });
   });
 
   describe('findAllVehicles', () => {
     it('should call service with tenant_id and filters', () => {
       controller.findAllVehicles(mockReq(), 'active', 'bus');
-      expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith('tenant-1', { status: 'active', search: 'bus' });
+      expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith(
+        'tenant-1',
+        { status: 'active', search: 'bus' },
+      );
     });
 
     it('should pass undefined filters when not provided', () => {
       controller.findAllVehicles(mockReq());
-      expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith('tenant-1', { status: undefined, search: undefined });
+      expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith(
+        'tenant-1',
+        { status: undefined, search: undefined },
+      );
     });
   });
 
   describe('findVehicle', () => {
     it('should call service with id and tenant_id', () => {
       controller.findVehicle('v1', mockReq());
-      expect(mockTransportService.findVehicleById).toHaveBeenCalledWith('v1', 'tenant-1');
+      expect(mockTransportService.findVehicleById).toHaveBeenCalledWith(
+        'v1',
+        'tenant-1',
+      );
     });
   });
 
@@ -84,14 +102,21 @@ describe('TransportController', () => {
     it('should call service with id, tenant_id, and data', () => {
       const data = { capacity: 60 } as any;
       controller.updateVehicle('v1', data, mockReq());
-      expect(mockTransportService.updateVehicle).toHaveBeenCalledWith('v1', 'tenant-1', data);
+      expect(mockTransportService.updateVehicle).toHaveBeenCalledWith(
+        'v1',
+        'tenant-1',
+        data,
+      );
     });
   });
 
   describe('deleteVehicle', () => {
     it('should call service with id and tenant_id', () => {
       controller.deleteVehicle('v1', mockReq());
-      expect(mockTransportService.deleteVehicle).toHaveBeenCalledWith('v1', 'tenant-1');
+      expect(mockTransportService.deleteVehicle).toHaveBeenCalledWith(
+        'v1',
+        'tenant-1',
+      );
     });
   });
 
@@ -100,26 +125,37 @@ describe('TransportController', () => {
     it('should call service with tenant_id merged into data', () => {
       const data = { name: 'John', license_number: 'DL123' } as any;
       controller.createDriver(data, mockReq());
-      expect(mockTransportService.createDriver).toHaveBeenCalledWith({ ...data, tenant_id: 'tenant-1' });
+      expect(mockTransportService.createDriver).toHaveBeenCalledWith({
+        ...data,
+        tenant_id: 'tenant-1',
+      });
     });
 
     it('should throw BadRequestException when tenant_id is empty', () => {
       const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
-      expect(() => controller.createDriver({} as any, req)).toThrow(BadRequestException);
+      expect(() => controller.createDriver({} as any, req)).toThrow(
+        BadRequestException,
+      );
     });
   });
 
   describe('findAllDrivers', () => {
     it('should call service with tenant_id and filters', () => {
       controller.findAllDrivers(mockReq(), 'active', 'John');
-      expect(mockTransportService.findAllDrivers).toHaveBeenCalledWith('tenant-1', { status: 'active', search: 'John' });
+      expect(mockTransportService.findAllDrivers).toHaveBeenCalledWith(
+        'tenant-1',
+        { status: 'active', search: 'John' },
+      );
     });
   });
 
   describe('findDriver', () => {
     it('should call service with id and tenant_id', () => {
       controller.findDriver('d1', mockReq());
-      expect(mockTransportService.findDriverById).toHaveBeenCalledWith('d1', 'tenant-1');
+      expect(mockTransportService.findDriverById).toHaveBeenCalledWith(
+        'd1',
+        'tenant-1',
+      );
     });
   });
 
@@ -127,14 +163,21 @@ describe('TransportController', () => {
     it('should call service with id, tenant_id, and data', () => {
       const data = { phone: '+254700000000' } as any;
       controller.updateDriver('d1', data, mockReq());
-      expect(mockTransportService.updateDriver).toHaveBeenCalledWith('d1', 'tenant-1', data);
+      expect(mockTransportService.updateDriver).toHaveBeenCalledWith(
+        'd1',
+        'tenant-1',
+        data,
+      );
     });
   });
 
   describe('deleteDriver', () => {
     it('should call service with id and tenant_id', () => {
       controller.deleteDriver('d1', mockReq());
-      expect(mockTransportService.deleteDriver).toHaveBeenCalledWith('d1', 'tenant-1');
+      expect(mockTransportService.deleteDriver).toHaveBeenCalledWith(
+        'd1',
+        'tenant-1',
+      );
     });
   });
 
@@ -143,38 +186,62 @@ describe('TransportController', () => {
     const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
 
     it('createVehicle with missing tenant_id should throw', () => {
-      expect(() => controller.createVehicle({} as any, reqNoTenant())).toThrow(BadRequestException);
+      expect(() => controller.createVehicle({} as any, reqNoTenant())).toThrow(
+        BadRequestException,
+      );
     });
     it('findAllVehicles with missing tenant_id', () => {
       controller.findAllVehicles(reqNoTenant());
-      expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith('', { status: undefined, search: undefined });
+      expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith('', {
+        status: undefined,
+        search: undefined,
+      });
     });
     it('findVehicle with missing tenant_id', () => {
       controller.findVehicle('v1', reqNoTenant());
-      expect(mockTransportService.findVehicleById).toHaveBeenCalledWith('v1', '');
+      expect(mockTransportService.findVehicleById).toHaveBeenCalledWith(
+        'v1',
+        '',
+      );
     });
     it('updateVehicle with missing tenant_id', () => {
       controller.updateVehicle('v1', {} as any, reqNoTenant());
-      expect(mockTransportService.updateVehicle).toHaveBeenCalledWith('v1', '', {});
+      expect(mockTransportService.updateVehicle).toHaveBeenCalledWith(
+        'v1',
+        '',
+        {},
+      );
     });
     it('deleteVehicle with missing tenant_id', () => {
       controller.deleteVehicle('v1', reqNoTenant());
       expect(mockTransportService.deleteVehicle).toHaveBeenCalledWith('v1', '');
     });
     it('createDriver with missing tenant_id should throw', () => {
-      expect(() => controller.createDriver({} as any, reqNoTenant())).toThrow(BadRequestException);
+      expect(() => controller.createDriver({} as any, reqNoTenant())).toThrow(
+        BadRequestException,
+      );
     });
     it('findAllDrivers with missing tenant_id', () => {
       controller.findAllDrivers(reqNoTenant());
-      expect(mockTransportService.findAllDrivers).toHaveBeenCalledWith('', { status: undefined, search: undefined });
+      expect(mockTransportService.findAllDrivers).toHaveBeenCalledWith('', {
+        status: undefined,
+        search: undefined,
+      });
     });
     it('findDriver with missing tenant_id', () => {
       controller.findDriver('d1', reqNoTenant());
-      expect(mockTransportService.findDriverById).toHaveBeenCalledWith('d1', '');
+      expect(mockTransportService.findDriverById).toHaveBeenCalledWith(
+        'd1',
+        '',
+      );
     });
     it('updateDriver with missing tenant_id', () => {
       controller.updateDriver('d1', {} as any, reqNoTenant());
-      expect(mockTransportService.updateDriver).toHaveBeenCalledWith('d1', '', {});
+      expect(mockTransportService.updateDriver).toHaveBeenCalledWith(
+        'd1',
+        '',
+        {},
+      );
     });
     it('deleteDriver with missing tenant_id', () => {
       controller.deleteDriver('d1', reqNoTenant());
@@ -183,16 +250,60 @@ describe('TransportController', () => {
   });
 
   describe('null/empty user coverage', () => {
-    it('createVehicle null user', async () => { try { await controller.createVehicle({} as any, {} as any); } catch {} });
-    it('createVehicle empty user', async () => { try { await controller.createVehicle({} as any, { user: {} } as any); } catch {} });
-    it('findAllVehicles null user', async () => { try { await controller.findAllVehicles({} as any); } catch {} });
-    it('findVehicle null user', async () => { try { await controller.findVehicle('v1', {} as any); } catch {} });
-    it('updateVehicle null user', async () => { try { await controller.updateVehicle('v1', {} as any, {} as any); } catch {} });
-    it('deleteVehicle null user', async () => { try { await controller.deleteVehicle('v1', {} as any); } catch {} });
-    it('createDriver null user', async () => { try { await controller.createDriver({} as any, {} as any); } catch {} });
-    it('findAllDrivers null user', async () => { try { await controller.findAllDrivers({} as any); } catch {} });
-    it('findDriver null user', async () => { try { await controller.findDriver('d1', {} as any); } catch {} });
-    it('updateDriver null user', async () => { try { await controller.updateDriver('d1', {} as any, {} as any); } catch {} });
-    it('deleteDriver null user', async () => { try { await controller.deleteDriver('d1', {} as any); } catch {} });
+    it('createVehicle null user', async () => {
+      try {
+        await controller.createVehicle({} as any, {} as any);
+      } catch {}
+    });
+    it('createVehicle empty user', async () => {
+      try {
+        await controller.createVehicle({} as any, { user: {} } as any);
+      } catch {}
+    });
+    it('findAllVehicles null user', async () => {
+      try {
+        await controller.findAllVehicles({} as any);
+      } catch {}
+    });
+    it('findVehicle null user', async () => {
+      try {
+        await controller.findVehicle('v1', {} as any);
+      } catch {}
+    });
+    it('updateVehicle null user', async () => {
+      try {
+        await controller.updateVehicle('v1', {} as any, {} as any);
+      } catch {}
+    });
+    it('deleteVehicle null user', async () => {
+      try {
+        await controller.deleteVehicle('v1', {} as any);
+      } catch {}
+    });
+    it('createDriver null user', async () => {
+      try {
+        await controller.createDriver({} as any, {} as any);
+      } catch {}
+    });
+    it('findAllDrivers null user', async () => {
+      try {
+        await controller.findAllDrivers({} as any);
+      } catch {}
+    });
+    it('findDriver null user', async () => {
+      try {
+        await controller.findDriver('d1', {} as any);
+      } catch {}
+    });
+    it('updateDriver null user', async () => {
+      try {
+        await controller.updateDriver('d1', {} as any, {} as any);
+      } catch {}
+    });
+    it('deleteDriver null user', async () => {
+      try {
+        await controller.deleteDriver('d1', {} as any);
+      } catch {}
+    });
   });
 });

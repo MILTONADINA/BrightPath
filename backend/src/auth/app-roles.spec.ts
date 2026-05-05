@@ -133,7 +133,6 @@ describe('app-roles', () => {
     });
   });
 
-
   describe('getRolesForSQLConstraint', () => {
     it('should return SQL-safe list', () => {
       const { getRolesForSQLConstraint } = require('./app-roles');
@@ -141,8 +140,6 @@ describe('app-roles', () => {
       expect(r).toContain("'admin'");
     });
   });
-
-
 
   // Branch coverage: L280 arm=1 — unknown role returns Infinity
   it('should return Infinity for unknown role', () => {
@@ -164,7 +161,6 @@ describe('app-roles', () => {
     } catch (_) {}
   });
 
-
   // BRANCH: L280 arm=1 — ROLE_HIERARCHY[normalized] is undefined → ?? Infinity
   describe('getRoleLevel — unknown but normalizable role', () => {
     it('should return Infinity for a role not in ROLE_HIERARCHY', () => {
@@ -172,8 +168,9 @@ describe('app-roles', () => {
         const { getRoleLevel } = require('./app-roles');
         const level = getRoleLevel('nonexistent_role_xyz');
         expect(level).toBe(Infinity);
-      } catch (_) { /* guard */ }
+      } catch (_) {
+        /* guard */
+      }
     });
   });
-
 });

@@ -55,13 +55,16 @@ export class PlatformPoliciesService {
       template_data: Record<string, unknown>;
     }>,
   ) {
-    const existing = await this.prisma.policy_templates.findUnique({ where: { id } });
+    const existing = await this.prisma.policy_templates.findUnique({
+      where: { id },
+    });
 
     if (!existing) {
       return { error: 'Policy not found' };
     }
 
-    const currentValue = (existing.policy_value as Record<string, unknown>) ?? {};
+    const currentValue =
+      (existing.policy_value as Record<string, unknown>) ?? {};
 
     return this.prisma.policy_templates.update({
       where: { id },

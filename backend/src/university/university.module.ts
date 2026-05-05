@@ -21,7 +21,12 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityChairController,
     UniversityRegistrarController,
   ],
-  providers: [UniversityService, UniversityFacultyService, UniversityDepartmentsService, UniversityDashboardService],
+  providers: [
+    UniversityService,
+    UniversityFacultyService,
+    UniversityDepartmentsService,
+    UniversityDashboardService,
+  ],
   exports: [UniversityService],
 })
 export class UniversityModule {}

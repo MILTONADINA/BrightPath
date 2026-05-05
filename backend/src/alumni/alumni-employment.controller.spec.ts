@@ -22,10 +22,14 @@ describe('AlumniEmploymentController', () => {
       controllers: [AlumniEmploymentController],
       providers: [{ provide: AlumniService, useValue: mockAlumniService }],
     })
-      .overrideGuard(SupabaseGuard).useValue({ canActivate: () => true })
-      .overrideGuard(RolesGuard).useValue({ canActivate: () => true })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
       .compile();
-    controller = module.get<AlumniEmploymentController>(AlumniEmploymentController);
+    controller = module.get<AlumniEmploymentController>(
+      AlumniEmploymentController,
+    );
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -38,28 +42,44 @@ describe('AlumniEmploymentController', () => {
       const dto = { company: 'ACME', position: 'Engineer' };
       await controller.addEmployment('alumni-1', dto as any, mockReq());
       expect(mockAlumniService.addEmployment).toHaveBeenCalledWith(
-        'tenant-1', expect.objectContaining({ alumni_id: 'alumni-1' }),
+        'tenant-1',
+        expect.objectContaining({ alumni_id: 'alumni-1' }),
       );
     });
 
     it('should use empty tenantId when user missing', async () => {
       mockAlumniService.addEmployment.mockResolvedValue({ id: 'e1' });
       await controller.addEmployment('alumni-1', {} as any, {} as any);
-      expect(mockAlumniService.addEmployment).toHaveBeenCalledWith('', expect.anything());
+      expect(mockAlumniService.addEmployment).toHaveBeenCalledWith(
+        '',
+        expect.anything(),
+      );
     });
   });
 
   describe('updateEmployment', () => {
     it('should update employment record', async () => {
       mockAlumniService.updateEmployment.mockResolvedValue({ id: 'e1' });
-      await controller.updateEmployment('e1', { position: 'Senior' } as any, mockReq());
-      expect(mockAlumniService.updateEmployment).toHaveBeenCalledWith('e1', 'tenant-1', { position: 'Senior' });
+      await controller.updateEmployment(
+        'e1',
+        { position: 'Senior' } as any,
+        mockReq(),
+      );
+      expect(mockAlumniService.updateEmployment).toHaveBeenCalledWith(
+        'e1',
+        'tenant-1',
+        { position: 'Senior' },
+      );
     });
 
     it('should use empty tenantId when user missing', async () => {
       mockAlumniService.updateEmployment.mockResolvedValue({ id: 'e1' });
       await controller.updateEmployment('e1', {} as any, {} as any);
-      expect(mockAlumniService.updateEmployment).toHaveBeenCalledWith('e1', '', {});
+      expect(mockAlumniService.updateEmployment).toHaveBeenCalledWith(
+        'e1',
+        '',
+        {},
+      );
     });
   });
 
@@ -67,7 +87,10 @@ describe('AlumniEmploymentController', () => {
     it('should delete employment record', async () => {
       mockAlumniService.deleteEmployment.mockResolvedValue({ id: 'e1' });
       await controller.deleteEmployment('e1', mockReq());
-      expect(mockAlumniService.deleteEmployment).toHaveBeenCalledWith('e1', 'tenant-1');
+      expect(mockAlumniService.deleteEmployment).toHaveBeenCalledWith(
+        'e1',
+        'tenant-1',
+      );
     });
 
     it('should use empty tenantId when user missing', async () => {

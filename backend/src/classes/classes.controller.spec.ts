@@ -83,8 +83,10 @@ describe('ClassesController', () => {
         controllers: [ClassesController, ClassesGradeLevelsController],
         providers: [{ provide: ClassesService, useValue: mockSvc }],
       })
-        .overrideGuard(SupabaseGuard).useValue({ canActivate: () => true })
-        .overrideGuard(RolesGuard).useValue({ canActivate: () => true })
+        .overrideGuard(SupabaseGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(RolesGuard)
+        .useValue({ canActivate: () => true })
         .compile();
       ctrl = mergeCtrls(
         mod.get<ClassesController>(ClassesController),
@@ -102,9 +104,13 @@ describe('ClassesController', () => {
 
     it('findAll should delegate with userId and pagination', () => {
       ctrl.findAll(req, {} as any, 'ay1', 'teach1');
-      expect(mockSvc.findAll).toHaveBeenCalledWith('u1', expect.objectContaining({
-        academicYearId: 'ay1', teacherId: 'teach1',
-      }));
+      expect(mockSvc.findAll).toHaveBeenCalledWith(
+        'u1',
+        expect.objectContaining({
+          academicYearId: 'ay1',
+          teacherId: 'teach1',
+        }),
+      );
     });
 
     it('findOne should pass id and tenant_id', () => {
@@ -114,7 +120,11 @@ describe('ClassesController', () => {
 
     it('update should pass id, tenant_id, and data', () => {
       ctrl.update('c1', { name: 'Updated' } as any, req);
-      expect(mockSvc.update).toHaveBeenCalledWith('c1', 't1', expect.anything());
+      expect(mockSvc.update).toHaveBeenCalledWith(
+        'c1',
+        't1',
+        expect.anything(),
+      );
     });
 
     it('remove should pass id and tenant_id', () => {
@@ -143,8 +153,31 @@ describe('ClassesController', () => {
     });
   });
 
-  describe('createGradeLevel', () => { it('should call service', async () => { mockClassesService.createGradeLevel = jest.fn().mockResolvedValue({ id: 'gl1' }); const r = await controller.createGradeLevel({ user: { sub: 'u1' } } as any, {} as any); expect(r).toBeDefined(); }); });
-  describe('updateGradeLevel', () => { it('should call service', async () => { mockClassesService.updateGradeLevel = jest.fn().mockResolvedValue({ id: 'gl1' }); const r = await controller.updateGradeLevel('gl1', {} as any, { user: { sub: 'u1', tenant_id: 't1' } } as any); expect(r).toBeDefined(); }); });
+  describe('createGradeLevel', () => {
+    it('should call service', async () => {
+      mockClassesService.createGradeLevel = jest
+        .fn()
+        .mockResolvedValue({ id: 'gl1' });
+      const r = await controller.createGradeLevel(
+        { user: { sub: 'u1' } } as any,
+        {} as any,
+      );
+      expect(r).toBeDefined();
+    });
+  });
+  describe('updateGradeLevel', () => {
+    it('should call service', async () => {
+      mockClassesService.updateGradeLevel = jest
+        .fn()
+        .mockResolvedValue({ id: 'gl1' });
+      const r = await controller.updateGradeLevel(
+        'gl1',
+        {} as any,
+        { user: { sub: 'u1', tenant_id: 't1' } } as any,
+      );
+      expect(r).toBeDefined();
+    });
+  });
 
   // ===== BRANCH: req.user with null tenant_id (?? '' fallback) =====
   describe('classes controller — null tenant_id ?? fallback', () => {
@@ -153,7 +186,9 @@ describe('ClassesController', () => {
     it('create with null tenant_id falls back to empty string', async () => {
       mockClassesService.create.mockResolvedValue({ id: 'c1' });
       const result = await controller.create(reqNullTenant, {} as any);
-      expect(mockClassesService.create).toHaveBeenCalledWith(expect.objectContaining({ tenant_id: '' }));
+      expect(mockClassesService.create).toHaveBeenCalledWith(
+        expect.objectContaining({ tenant_id: '' }),
+      );
     });
 
     it('findOne with null tenant_id', async () => {
@@ -165,17 +200,25 @@ describe('ClassesController', () => {
     it('update with null tenant_id', async () => {
       mockClassesService.update.mockResolvedValue({ id: 'c1' });
       await controller.update('c1', {} as any, reqNullTenant);
-      expect(mockClassesService.update).toHaveBeenCalledWith('c1', '', expect.anything());
+      expect(mockClassesService.update).toHaveBeenCalledWith(
+        'c1',
+        '',
+        expect.anything(),
+      );
     });
 
     it('getStudentCount with null tenant_id', async () => {
-      (mockClassesService as any).getStudentCount = jest.fn().mockResolvedValue(5);
+      (mockClassesService as any).getStudentCount = jest
+        .fn()
+        .mockResolvedValue(5);
       await controller.getStudentCount('c1', reqNullTenant);
       expect(mockClassesService.getStudentCount).toHaveBeenCalledWith('c1', '');
     });
 
     it('getTimetable with null tenant_id', async () => {
-      (mockClassesService as any).getTimetable = jest.fn().mockResolvedValue([]);
+      (mockClassesService as any).getTimetable = jest
+        .fn()
+        .mockResolvedValue([]);
       await controller.getTimetable('c1', reqNullTenant);
       expect(mockClassesService.getTimetable).toHaveBeenCalledWith('c1', '');
     });
@@ -187,16 +230,26 @@ describe('ClassesController', () => {
     });
 
     it('updateGradeLevel with null tenant_id', async () => {
-      (mockClassesService as any).updateGradeLevel = jest.fn().mockResolvedValue({});
+      (mockClassesService as any).updateGradeLevel = jest
+        .fn()
+        .mockResolvedValue({});
       await controller.updateGradeLevel('gl1', {} as any, reqNullTenant);
-      expect(mockClassesService.updateGradeLevel).toHaveBeenCalledWith('gl1', '', expect.anything());
+      expect(mockClassesService.updateGradeLevel).toHaveBeenCalledWith(
+        'gl1',
+        '',
+        expect.anything(),
+      );
     });
 
     it('removeGradeLevel with null tenant_id', async () => {
-      (mockClassesService as any).removeGradeLevel = jest.fn().mockResolvedValue({});
+      (mockClassesService as any).removeGradeLevel = jest
+        .fn()
+        .mockResolvedValue({});
       await controller.removeGradeLevel('gl1', reqNullTenant);
-      expect(mockClassesService.removeGradeLevel).toHaveBeenCalledWith('gl1', '');
+      expect(mockClassesService.removeGradeLevel).toHaveBeenCalledWith(
+        'gl1',
+        '',
+      );
     });
   });
-
 });

@@ -27,15 +27,12 @@ describe('app-version.helpers', () => {
       expect(normalizePlatform(input)).toBe(expected);
     });
 
-    it.each([
-      ['unknown'],
-      ['linux'],
-      ['BlackBerry'],
-      [''],
-      ['  '],
-    ])('returns "unknown" for unsupported platform "%s"', (input) => {
-      expect(normalizePlatform(input)).toBe('unknown');
-    });
+    it.each([['unknown'], ['linux'], ['BlackBerry'], [''], ['  ']])(
+      'returns "unknown" for unsupported platform "%s"',
+      (input) => {
+        expect(normalizePlatform(input)).toBe('unknown');
+      },
+    );
 
     it('returns "unknown" for null', () => {
       expect(normalizePlatform(null as unknown as string)).toBe('unknown');
@@ -132,7 +129,7 @@ describe('app-version.helpers', () => {
       });
       const result = getVersionConfig(config, 'macos');
       expect(result.currentVersion).toBe('1.5.2');
-      expect((config.get as jest.Mock)).toHaveBeenCalledWith(
+      expect(config.get as jest.Mock).toHaveBeenCalledWith(
         'APP_VERSION_MACOS_CURRENT',
       );
     });
@@ -190,7 +187,13 @@ describe('app-version.helpers', () => {
 
   describe('AppPlatform type compatibility', () => {
     it('exports the AppPlatform type for use in consuming modules', () => {
-      const platforms: AppPlatform[] = ['android', 'ios', 'windows', 'macos', 'unknown'];
+      const platforms: AppPlatform[] = [
+        'android',
+        'ios',
+        'windows',
+        'macos',
+        'unknown',
+      ];
       expect(platforms).toHaveLength(5);
     });
   });

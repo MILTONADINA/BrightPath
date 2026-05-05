@@ -1,6 +1,19 @@
 import { Prisma } from '@prisma/client';
-import { Controller, Get, Post, Body, Query, UseGuards, Logger } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Query,
+  UseGuards,
+  Logger,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { RolesGuard } from '../auth/roles.guard';
@@ -9,7 +22,6 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { CreatePlanTemplateDto } from './dto/create-plan-template.dto';
-
 
 /**
  * Plan Templates Controller
@@ -44,7 +56,10 @@ export class PlanTemplatesController {
       });
       return templates;
     } catch (error) {
-      this.logger.error('findAll failed', error instanceof Error ? error.message : error);
+      this.logger.error(
+        'findAll failed',
+        error instanceof Error ? error.message : error,
+      );
       return [];
     }
   }

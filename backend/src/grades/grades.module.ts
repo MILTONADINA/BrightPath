@@ -13,8 +13,20 @@ import { AssessmentsController } from './assessments/assessments.controller';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [GradesController, GradesWorkflowController, GradesVerificationController, AssessmentsController],
-  providers: [GradesService, GradesCrudService, GradesUpsertService, GradesAssessmentsService, GradesReportsService, GradesGradingService],
+  controllers: [
+    GradesController,
+    GradesWorkflowController,
+    GradesVerificationController,
+    AssessmentsController,
+  ],
+  providers: [
+    GradesService,
+    GradesCrudService,
+    GradesUpsertService,
+    GradesAssessmentsService,
+    GradesReportsService,
+    GradesGradingService,
+  ],
   exports: [GradesService],
 })
 export class GradesModule {}

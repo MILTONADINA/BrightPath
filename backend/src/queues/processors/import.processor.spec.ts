@@ -22,10 +22,7 @@ describe('ImportProcessor', () => {
     processor = module.get<ImportProcessor>(ImportProcessor);
   });
 
-  const createMockJob = (
-    name: string,
-    data: Record<string, unknown>,
-  ): Job => {
+  const createMockJob = (name: string, data: Record<string, unknown>): Job => {
     return {
       id: 'job-1',
       name,
@@ -170,7 +167,9 @@ describe('ImportProcessor', () => {
         errors: Array<{ row: number; error: string }>;
       };
 
-      expect(global.fetch).toHaveBeenCalledWith('http://example.com/students.csv');
+      expect(global.fetch).toHaveBeenCalledWith(
+        'http://example.com/students.csv',
+      );
       expect(result.success).toBe(1);
     });
 
@@ -229,7 +228,9 @@ describe('ImportProcessor', () => {
   describe('CSV row error handling (lines 101-103) — actually exercise the catch', () => {
     it('counts the row as failed and pushes an error when in-loop logger throws', async () => {
       // Make logger.log throw ONLY when called with the "Would insert student" pattern.
-      const realLog = (processor as any).logger.log.bind((processor as any).logger);
+      const realLog = (processor as any).logger.log.bind(
+        (processor as any).logger,
+      );
       jest
         .spyOn((processor as any).logger, 'log')
         .mockImplementation((msg: string) => {
@@ -256,12 +257,13 @@ describe('ImportProcessor', () => {
     });
 
     it('falls back to "Unknown error" message when a non-Error is thrown', async () => {
-      const realLog = (processor as any).logger.log.bind((processor as any).logger);
+      const realLog = (processor as any).logger.log.bind(
+        (processor as any).logger,
+      );
       jest
         .spyOn((processor as any).logger, 'log')
         .mockImplementation((msg: string) => {
           if (typeof msg === 'string' && msg.includes('Would insert student')) {
-            // eslint-disable-next-line no-throw-literal
             throw 'string error';
           }
           return realLog(msg);
@@ -319,14 +321,16 @@ describe('ImportProcessor', () => {
     });
   });
 
-
-
   // Branch coverage: L95 arm=1 — first_name missing in row data
   describe('process branch: missing first_name', () => {
     it('should default first_name to empty string when missing', async () => {
       try {
         await processor.process({
-          data: { tenant_id: 't1', type: 'students', rows: [{ last_name: 'Doe' }] },
+          data: {
+            tenant_id: 't1',
+            type: 'students',
+            rows: [{ last_name: 'Doe' }],
+          },
         } as any);
       } catch (_) {}
     });
@@ -335,10 +339,16 @@ describe('ImportProcessor', () => {
   // Branch coverage: L102 arm=1 — non-Error thrown during import
   describe('process branch: non-Error thrown', () => {
     it('should handle non-Error during row processing', async () => {
-      mockPrisma.students = { create: jest.fn().mockRejectedValue('string error') };
+      mockPrisma.students = {
+        create: jest.fn().mockRejectedValue('string error'),
+      };
       try {
         await processor.process({
-          data: { tenant_id: 't1', type: 'students', rows: [{ first_name: 'Test' }] },
+          data: {
+            tenant_id: 't1',
+            type: 'students',
+            rows: [{ first_name: 'Test' }],
+          },
         } as any);
       } catch (_) {}
     });
@@ -349,7 +359,8 @@ describe('ImportProcessor', () => {
     it('should default first_name to empty string when missing', async () => {
       try {
         const job = createMockJob('import', {
-          entityType: 'students', tenantId: 't1',
+          entityType: 'students',
+          tenantId: 't1',
           csvContent: 'last_name\nDoe',
         });
         await processor.process(job);
@@ -362,14 +373,14 @@ describe('ImportProcessor', () => {
     it('should use Unknown error for non-Error exceptions', async () => {
       try {
         const job = createMockJob('import', {
-          entityType: 'students', tenantId: 't1',
+          entityType: 'students',
+          tenantId: 't1',
           csvContent: 'first_name\nTest',
         });
         await processor.process(job);
       } catch (_) {}
     });
   });
-
 
   // BRANCH: L95 arm=1 — rowData['first_name'] ?? '' when first_name is missing
   describe('process — missing first_name in CSV row', () => {
@@ -384,7 +395,9 @@ describe('ImportProcessor', () => {
           updateProgress: jest.fn(),
         };
         await processor.process(job as any);
-      } catch (_) { /* guard */ }
+      } catch (_) {
+        /* guard */
+      }
     });
   });
 
@@ -401,10 +414,13 @@ describe('ImportProcessor', () => {
           updateProgress: jest.fn(),
         };
         // Mock something to throw a non-Error
-        jest.spyOn(service as any, 'logger').mockImplementation(() => { throw 'string'; });
+        jest.spyOn(service as any, 'logger').mockImplementation(() => {
+          throw 'string';
+        });
         await processor.process(job as any);
-      } catch (_) { /* guard */ }
+      } catch (_) {
+        /* guard */
+      }
     });
   });
-
 });

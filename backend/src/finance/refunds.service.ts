@@ -19,7 +19,10 @@ export class RefundsService {
     private readonly query: RefundsQueryService,
   ) {}
 
-  findAll(tenantId: string, filters?: { status?: string; skip?: number; take?: number }) {
+  findAll(
+    tenantId: string,
+    filters?: { status?: string; skip?: number; take?: number },
+  ) {
     return this.query.findAll(tenantId, filters);
   }
 
@@ -39,12 +42,20 @@ export class RefundsService {
       if (!payment) throw new NotFoundException('Payment not found');
 
       const existingRefunds = await tx.refunds.findMany({
-        where: { payment_id: dto.payment_id, tenant_id: tenantId, status: { notIn: ['rejected'] }, deleted_at: null },
+        where: {
+          payment_id: dto.payment_id,
+          tenant_id: tenantId,
+          status: { notIn: ['rejected'] },
+          deleted_at: null,
+        },
         select: { amount: true },
         take: 100,
       });
 
-      const totalRefunded = existingRefunds.reduce((sum, r) => sum + Number(r.amount), 0);
+      const totalRefunded = existingRefunds.reduce(
+        (sum, r) => sum + Number(r.amount),
+        0,
+      );
       const paymentAmount = Number(payment.amount);
       const remaining = Math.round((paymentAmount - totalRefunded) * 100) / 100;
 
@@ -75,29 +86,53 @@ export class RefundsService {
    * Approve a pending refund.
    */
   async approve(id: string, tenantId: string, approverId: string) {
-    const refund = await this.prisma.refunds.findFirst({ where: { id, tenant_id: tenantId, deleted_at: null } });
+    const refund = await this.prisma.refunds.findFirst({
+      where: { id, tenant_id: tenantId, deleted_at: null },
+    });
     if (!refund) throw new NotFoundException('Refund not found');
     if (refund.status !== 'pending') {
-      throw new BadRequestException(`Cannot approve refund with status '${refund.status}'. Only pending refunds can be approved.`);
+      throw new BadRequestException(
+        `Cannot approve refund with status '${refund.status}'. Only pending refunds can be approved.`,
+      );
     }
 
     const updated = await this.prisma.refunds.update({
       where: { id },
-      data: { status: 'approved', approved_by: approverId, updated_at: new Date() },
+      data: {
+        status: 'approved',
+        approved_by: approverId,
+        updated_at: new Date(),
+      },
     });
 
-    this.auditService.log({ tenantId, userId: approverId, action: 'UPDATE', resourceType: 'Refund', resourceId: id, changes: { action: 'approve', previousStatus: 'pending' } });
+    this.auditService.log({
+      tenantId,
+      userId: approverId,
+      action: 'UPDATE',
+      resourceType: 'Refund',
+      resourceId: id,
+      changes: { action: 'approve', previousStatus: 'pending' },
+    });
     return updated;
   }
 
   /**
    * Reject a pending refund.
    */
-  async reject(id: string, tenantId: string, approverId: string, reason?: string) {
-    const refund = await this.prisma.refunds.findFirst({ where: { id, tenant_id: tenantId, deleted_at: null } });
+  async reject(
+    id: string,
+    tenantId: string,
+    approverId: string,
+    reason?: string,
+  ) {
+    const refund = await this.prisma.refunds.findFirst({
+      where: { id, tenant_id: tenantId, deleted_at: null },
+    });
     if (!refund) throw new NotFoundException('Refund not found');
     if (refund.status !== 'pending') {
-      throw new BadRequestException(`Cannot reject refund with status '${refund.status}'. Only pending refunds can be rejected.`);
+      throw new BadRequestException(
+        `Cannot reject refund with status '${refund.status}'. Only pending refunds can be rejected.`,
+      );
     }
 
     const updated = await this.prisma.refunds.update({
@@ -105,12 +140,25 @@ export class RefundsService {
       data: {
         status: 'rejected',
         approved_by: approverId,
-        reason: reason ? `${refund.reason} | Rejection: ${reason}` : refund.reason,
+        reason: reason
+          ? `${refund.reason} | Rejection: ${reason}`
+          : refund.reason,
         updated_at: new Date(),
       },
     });
 
-    this.auditService.log({ tenantId, userId: approverId, action: 'UPDATE', resourceType: 'Refund', resourceId: id, changes: { action: 'reject', previousStatus: 'pending', rejectionReason: reason } });
+    this.auditService.log({
+      tenantId,
+      userId: approverId,
+      action: 'UPDATE',
+      resourceType: 'Refund',
+      resourceId: id,
+      changes: {
+        action: 'reject',
+        previousStatus: 'pending',
+        rejectionReason: reason,
+      },
+    });
     return updated;
   }
 
@@ -119,18 +167,39 @@ export class RefundsService {
    */
   async process(id: string, tenantId: string, processedBy: string) {
     return this.prisma.$transaction(async (tx) => {
-      const refund = await tx.refunds.findFirst({ where: { id, tenant_id: tenantId, deleted_at: null }, include: { payments: true } });
+      const refund = await tx.refunds.findFirst({
+        where: { id, tenant_id: tenantId, deleted_at: null },
+        include: { payments: true },
+      });
       if (!refund) throw new NotFoundException('Refund not found');
       if (refund.status !== 'approved') {
-        throw new BadRequestException(`Cannot process refund with status '${refund.status}'. Only approved refunds can be processed.`);
+        throw new BadRequestException(
+          `Cannot process refund with status '${refund.status}'. Only approved refunds can be processed.`,
+        );
       }
 
       const updated = await tx.refunds.update({
         where: { id },
-        data: { status: 'processed', processed_date: new Date(), updated_at: new Date() },
+        data: {
+          status: 'processed',
+          processed_date: new Date(),
+          updated_at: new Date(),
+        },
       });
 
-      this.auditService.log({ tenantId, userId: processedBy, action: 'UPDATE', resourceType: 'Refund', resourceId: id, changes: { action: 'process', previousStatus: 'approved', amount: Number(refund.amount), paymentId: refund.payment_id } });
+      this.auditService.log({
+        tenantId,
+        userId: processedBy,
+        action: 'UPDATE',
+        resourceType: 'Refund',
+        resourceId: id,
+        changes: {
+          action: 'process',
+          previousStatus: 'approved',
+          amount: Number(refund.amount),
+          paymentId: refund.payment_id,
+        },
+      });
       return updated;
     });
   }
@@ -139,7 +208,9 @@ export class RefundsService {
    * Soft-delete a refund.
    */
   async softDelete(id: string, tenantId: string, deletedBy: string) {
-    const refund = await this.prisma.refunds.findFirst({ where: { id, tenant_id: tenantId, deleted_at: null } });
+    const refund = await this.prisma.refunds.findFirst({
+      where: { id, tenant_id: tenantId, deleted_at: null },
+    });
     if (!refund) throw new NotFoundException('Refund not found');
 
     const updated = await this.prisma.refunds.update({
@@ -147,7 +218,14 @@ export class RefundsService {
       data: { deleted_at: new Date(), updated_at: new Date() },
     });
 
-    this.auditService.log({ tenantId, userId: deletedBy, action: 'DELETE', resourceType: 'Refund', resourceId: id, changes: { action: 'soft_delete' } });
+    this.auditService.log({
+      tenantId,
+      userId: deletedBy,
+      action: 'DELETE',
+      resourceType: 'Refund',
+      resourceId: id,
+      changes: { action: 'soft_delete' },
+    });
     return updated;
   }
 }

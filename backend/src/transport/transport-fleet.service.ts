@@ -20,7 +20,12 @@ export class TransportFleetService {
     if (filters?.status) where.status = filters.status;
     if (filters?.search) {
       where.OR = [
-        { vehicle_registration: { contains: filters.search, mode: 'insensitive' } },
+        {
+          vehicle_registration: {
+            contains: filters.search,
+            mode: 'insensitive',
+          },
+        },
         { make: { contains: filters.search, mode: 'insensitive' } },
         { model: { contains: filters.search, mode: 'insensitive' } },
       ];
@@ -66,7 +71,9 @@ export class TransportFleetService {
 
   async deleteVehicle(id: string, tenantId: string) {
     await this.findVehicleById(id, tenantId);
-    return this.prisma.transport_vehicles.deleteMany({ where: { id, tenant_id: tenantId } });
+    return this.prisma.transport_vehicles.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
   }
 
   // ========== DRIVERS ==========
@@ -130,6 +137,8 @@ export class TransportFleetService {
 
   async deleteDriver(id: string, tenantId: string) {
     await this.findDriverById(id, tenantId);
-    return this.prisma.transport_drivers.deleteMany({ where: { id, tenant_id: tenantId } });
+    return this.prisma.transport_drivers.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
   }
 }

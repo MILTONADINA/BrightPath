@@ -43,13 +43,19 @@ export class AcademicYearsService {
     return year;
   }
 
-  async update(id: string, tenantId: string, data: Prisma.academic_yearsUpdateInput) {
+  async update(
+    id: string,
+    tenantId: string,
+    data: Prisma.academic_yearsUpdateInput,
+  ) {
     await this.findOne(id, tenantId);
     return this.prisma.academic_years.update({ where: { id }, data });
   }
 
   async remove(id: string, tenantId: string) {
     await this.findOne(id, tenantId);
-    return this.prisma.academic_years.deleteMany({ where: { id, tenant_id: tenantId } });
+    return this.prisma.academic_years.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
   }
 }

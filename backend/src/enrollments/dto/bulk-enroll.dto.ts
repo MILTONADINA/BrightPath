@@ -31,7 +31,10 @@ class BulkEnrollmentItemDto {
 }
 
 export class BulkEnrollDto {
-  @ApiProperty({ description: 'List of enrollments to create', type: [BulkEnrollmentItemDto] })
+  @ApiProperty({
+    description: 'List of enrollments to create',
+    type: [BulkEnrollmentItemDto],
+  })
   @IsArray()
   @ArrayMinSize(1)
   @ValidateNested({ each: true })
@@ -78,7 +81,10 @@ export class PromoteEnrollmentsDto {
 }
 
 export class BatchPromoteDto {
-  @ApiProperty({ description: 'List of enrollment IDs to promote', type: [String] })
+  @ApiProperty({
+    description: 'List of enrollment IDs to promote',
+    type: [String],
+  })
   @IsArray()
   @ArrayMinSize(1)
   @IsUUID('4', { each: true })
@@ -98,7 +104,10 @@ export class BatchPromoteDto {
 }
 
 export class UpdateEnrollmentDto {
-  @ApiPropertyOptional({ description: 'New enrollment status', enum: ['enrolled', 'withdrawn', 'completed', 'transferred'] })
+  @ApiPropertyOptional({
+    description: 'New enrollment status',
+    enum: ['enrolled', 'withdrawn', 'completed', 'transferred'],
+  })
   @IsOptional()
   @IsString()
   @IsIn(['enrolled', 'withdrawn', 'completed', 'transferred'])

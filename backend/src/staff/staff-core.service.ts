@@ -22,7 +22,11 @@ export class StaffCoreService {
     private crudService: StaffCoreCrudService,
   ) {}
 
-  async create(createStaffDto: CreateStaffDto, creatorId: string, tenantId?: string) {
+  async create(
+    createStaffDto: CreateStaffDto,
+    creatorId: string,
+    tenantId?: string,
+  ) {
     if (!tenantId && creatorId) {
       const creator = await this.prisma.profiles.findUnique({
         where: { id: creatorId },
@@ -48,7 +52,9 @@ export class StaffCoreService {
       });
 
     if (authError || !authData.user) {
-      throw new BadRequestException(`Failed to create auth user: ${authError?.message}`);
+      throw new BadRequestException(
+        `Failed to create auth user: ${authError?.message}`,
+      );
     }
 
     const userId = authData.user.id;
@@ -94,20 +100,27 @@ export class StaffCoreService {
         });
 
         this.auditService.log({
-          tenantId: tenantId!,
+          tenantId: tenantId,
           userId: creatorId,
           action: 'CREATE',
           resourceType: 'Staff',
           resourceId: staff.id,
-          changes: { email: createStaffDto.email, staffNumber, designation: createStaffDto.designation },
+          changes: {
+            email: createStaffDto.email,
+            staffNumber,
+            designation: createStaffDto.designation,
+          },
         });
 
         return staff;
       });
     } catch (error) {
       await this.supabase.auth.admin.deleteUser(userId);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      throw new InternalServerErrorException(`Failed to create staff records: ${errorMessage}`);
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error';
+      throw new InternalServerErrorException(
+        `Failed to create staff records: ${errorMessage}`,
+      );
     }
   }
 
@@ -115,7 +128,9 @@ export class StaffCoreService {
     tx: Prisma.TransactionClient,
     tenantId: string,
   ): Promise<string> {
-    const org = await tx.organizations.findFirst({ where: { tenant_id: tenantId } });
+    const org = await tx.organizations.findFirst({
+      where: { tenant_id: tenantId },
+    });
     if (org) return org.id;
     throw new NotFoundException('Tenant has no organization defined.');
   }

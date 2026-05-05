@@ -1,8 +1,22 @@
 import {
-  Controller, Get, Post, Body, Patch, Param, Delete, Query,
-  UseGuards, Request, ParseUUIDPipe,
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  Query,
+  UseGuards,
+  Request,
+  ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { StudentsService } from './students.service';
 import { CreateStudentDto } from './dto/create-student.dto';
@@ -27,7 +41,10 @@ export class StudentsController {
   @ApiOperation({ summary: 'Create a new student' })
   @ApiResponse({ status: 201, description: 'Student created successfully' })
   @ApiResponse({ status: 400, description: 'Invalid input data' })
-  create(@Body() data: CreateStudentDto, @Request() req: { user: { sub: string } }) {
+  create(
+    @Body() data: CreateStudentDto,
+    @Request() req: { user: { sub: string } },
+  ) {
     return this.studentsService.create(data, req.user.sub);
   }
 
@@ -64,9 +81,15 @@ export class StudentsController {
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get a student by ID' })
   @ApiResponse({ status: 200, description: 'Student details returned' })
-  @ApiResponse({ status: 403, description: 'Parent not linked to this student' })
+  @ApiResponse({
+    status: 403,
+    description: 'Parent not linked to this student',
+  })
   @ApiResponse({ status: 404, description: 'Student not found' })
-  findOne(@Param('id', ParseUUIDPipe) id: string, @Request() req: { user: { sub: string } }) {
+  findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: { user: { sub: string } },
+  ) {
     return this.studentsService.findOne(id, req.user.sub);
   }
 
@@ -78,7 +101,11 @@ export class StudentsController {
     @Body() data: UpdateStudentDto,
     @Request() req: { user: { sub: string } },
   ) {
-    return this.studentsService.update(id, data as unknown as Prisma.studentsUpdateInput, req.user.sub);
+    return this.studentsService.update(
+      id,
+      data as unknown as Prisma.studentsUpdateInput,
+      req.user.sub,
+    );
   }
 
   @Patch(':id/status')
@@ -95,7 +122,10 @@ export class StudentsController {
   @Delete(':id')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Delete a student record' })
-  remove(@Param('id', ParseUUIDPipe) id: string, @Request() req: { user: { sub: string } }) {
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: { user: { sub: string } },
+  ) {
     return this.studentsService.remove(id, req.user.sub);
   }
 }

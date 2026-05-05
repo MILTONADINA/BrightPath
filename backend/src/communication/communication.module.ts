@@ -15,7 +15,12 @@ import { EmailModule } from './email/email.module';
 
 @Module({
   imports: [NotificationModule, PrismaModule, EmailModule],
-  providers: [AnnouncementsService, MessagesService, MessagesThreadService, CommunicationService],
+  providers: [
+    AnnouncementsService,
+    MessagesService,
+    MessagesThreadService,
+    CommunicationService,
+  ],
   controllers: [
     AnnouncementsController,
     MessagesController,

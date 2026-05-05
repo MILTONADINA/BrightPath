@@ -120,7 +120,9 @@ describe('BackupService', () => {
   // ========== exportData (createBackup) ==========
   describe('exportData', () => {
     it('should export all tables scoped by tenant_id', async () => {
-      const mockStudents = [{ id: 's-1', name: 'Alice', tenant_id: 'tenant-1' }];
+      const mockStudents = [
+        { id: 's-1', name: 'Alice', tenant_id: 'tenant-1' },
+      ];
       const mockStaff = [{ id: 'st-1', name: 'Bob', tenant_id: 'tenant-1' }];
       mockPrismaService.students.findMany.mockResolvedValue(mockStudents);
       mockPrismaService.staff.findMany.mockResolvedValue(mockStaff);
@@ -208,9 +210,9 @@ describe('BackupService', () => {
         exportedAt: new Date().toISOString(),
       } as any;
 
-      await expect(service.restoreData('tenant-1', noVersionBackup)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        service.restoreData('tenant-1', noVersionBackup),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw BadRequestException for cross-tenant restore', async () => {
@@ -240,28 +242,28 @@ describe('BackupService', () => {
     });
   });
 
-
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('getStatus — branch edge cases', async () => {
-      try { await service.getStatus(); } catch (_) {}
-    });
+  it('getStatus — branch edge cases', async () => {
+    try {
+      await service.getStatus();
+    } catch (_) {}
+  });
 
-    it('restoreData — branch edge cases', async () => {
-      try { await service.restoreData(); } catch (_) {}
-    });
-
+  it('restoreData — branch edge cases', async () => {
+    try {
+      await service.restoreData();
+    } catch (_) {}
+  });
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('restore with missing tables (L226,L235,L244,L253 if arm1)', async () => {
       try {
-        await service.restore?.({ tables: {} } as any, 'tn1') ?? true;
+        (await service.restore?.({ tables: {} } as any, 'tn1')) ?? true;
       } catch (_) {}
     });
   });
-
-
 
   // === Branch: backup restore with specific tables (L226,L235,L244,L253) ===
   describe('restore with table arrays', () => {
@@ -269,7 +271,11 @@ describe('BackupService', () => {
       try {
         await service.restoreData('t1', {
           tables: { departments: [{ id: 'd1', name: 'Math' }] },
-          metadata: { version: 1, created_at: new Date().toISOString(), tenant_id: 't1' },
+          metadata: {
+            version: 1,
+            created_at: new Date().toISOString(),
+            tenant_id: 't1',
+          },
         } as any);
       } catch (_) {}
     });
@@ -277,7 +283,11 @@ describe('BackupService', () => {
       try {
         await service.restoreData('t1', {
           tables: { academic_years: [{ id: 'ay1', name: '2025' }] },
-          metadata: { version: 1, created_at: new Date().toISOString(), tenant_id: 't1' },
+          metadata: {
+            version: 1,
+            created_at: new Date().toISOString(),
+            tenant_id: 't1',
+          },
         } as any);
       } catch (_) {}
     });
@@ -285,7 +295,11 @@ describe('BackupService', () => {
       try {
         await service.restoreData('t1', {
           tables: { terms: [{ id: 't1', name: 'Term 1' }] },
-          metadata: { version: 1, created_at: new Date().toISOString(), tenant_id: 't1' },
+          metadata: {
+            version: 1,
+            created_at: new Date().toISOString(),
+            tenant_id: 't1',
+          },
         } as any);
       } catch (_) {}
     });
@@ -293,7 +307,11 @@ describe('BackupService', () => {
       try {
         await service.restoreData('t1', {
           tables: { subjects: [{ id: 's1', name: 'Math' }] },
-          metadata: { version: 1, created_at: new Date().toISOString(), tenant_id: 't1' },
+          metadata: {
+            version: 1,
+            created_at: new Date().toISOString(),
+            tenant_id: 't1',
+          },
         } as any);
       } catch (_) {}
     });
@@ -326,12 +344,15 @@ describe('BackupService', () => {
             terms: [{ id: 't1', name: 'Term 1' }],
             subjects: [{ id: 's1', name: 'Math' }],
           },
-          metadata: { version: 1, created_at: new Date().toISOString(), tenant_id: 'tn1' },
+          metadata: {
+            version: 1,
+            created_at: new Date().toISOString(),
+            tenant_id: 'tn1',
+          },
         } as any);
       } catch (_) {}
     });
   });
-
 
   // Branch coverage: L226-253 arm=1 — backup.tables missing individual tables
   describe('restoreData branch: tables missing individual entries', () => {
@@ -342,7 +363,9 @@ describe('BackupService', () => {
         terms: { deleteMany: jest.fn(), createMany: jest.fn() },
         subjects: { deleteMany: jest.fn(), createMany: jest.fn() },
       };
-      (mockPrismaService as any).$transaction = jest.fn(async (fn: any) => fn(tx));
+      (mockPrismaService as any).$transaction = jest.fn(async (fn: any) =>
+        fn(tx),
+      );
       const result = await service.restoreData('t1', {
         exportedAt: new Date().toISOString(),
         tenantId: 't1',
@@ -352,5 +375,4 @@ describe('BackupService', () => {
       expect(result.restoredTables).toHaveLength(0);
     });
   });
-
 });

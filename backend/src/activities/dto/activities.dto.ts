@@ -34,7 +34,10 @@ export class CreateActivityDto {
   @IsString()
   category?: string;
 
-  @ApiPropertyOptional({ description: 'Status', enum: ['active', 'inactive', 'suspended'] })
+  @ApiPropertyOptional({
+    description: 'Status',
+    enum: ['active', 'inactive', 'suspended'],
+  })
   @IsOptional()
   @IsEnum(['active', 'inactive', 'suspended'])
   status?: string;
@@ -49,7 +52,10 @@ export class CreateActivityDto {
   @IsUUID()
   patron_id?: string;
 
-  @ApiPropertyOptional({ description: 'Schedule description', example: 'Tuesdays 4-5pm' })
+  @ApiPropertyOptional({
+    description: 'Schedule description',
+    example: 'Tuesdays 4-5pm',
+  })
   @IsOptional()
   @IsString()
   schedule?: string;
@@ -112,7 +118,10 @@ export class EnrollStudentDto {
   @IsUUID()
   studentId!: string;
 
-  @ApiPropertyOptional({ description: 'Role within the activity', example: 'member' })
+  @ApiPropertyOptional({
+    description: 'Role within the activity',
+    example: 'member',
+  })
   @IsOptional()
   @IsString()
   role?: string;
@@ -169,7 +178,10 @@ export class CreateSessionDto {
   @IsString()
   notes?: string;
 
-  @ApiPropertyOptional({ description: 'Status', enum: ['scheduled', 'completed', 'cancelled'] })
+  @ApiPropertyOptional({
+    description: 'Status',
+    enum: ['scheduled', 'completed', 'cancelled'],
+  })
   @IsOptional()
   @IsEnum(['scheduled', 'completed', 'cancelled'])
   status?: string;
@@ -220,7 +232,10 @@ export class SessionAttendeeDto {
 }
 
 export class RecordSessionAttendanceDto {
-  @ApiProperty({ description: 'Attendance records', type: [SessionAttendeeDto] })
+  @ApiProperty({
+    description: 'Attendance records',
+    type: [SessionAttendeeDto],
+  })
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => SessionAttendeeDto)
@@ -308,7 +323,10 @@ export class AssignStudentToHouseDto {
 // ============ HOUSE POINTS ============
 
 export class AwardHousePointsDto {
-  @ApiPropertyOptional({ description: 'Student who earned the points', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Student who earned the points',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
   studentId?: string;
@@ -323,7 +341,9 @@ export class AwardHousePointsDto {
   @IsNotEmpty()
   reason!: string;
 
-  @ApiPropertyOptional({ description: 'Category (academic, sports, discipline, etc.)' })
+  @ApiPropertyOptional({
+    description: 'Category (academic, sports, discipline, etc.)',
+  })
   @IsOptional()
   @IsString()
   category?: string;
@@ -354,7 +374,10 @@ export class CreateSportsTeamDto {
 }
 
 export class CreateSportsEventDto {
-  @ApiProperty({ description: 'Event name', example: 'Inter-School Tournament' })
+  @ApiProperty({
+    description: 'Event name',
+    example: 'Inter-School Tournament',
+  })
   @IsString()
   @IsNotEmpty()
   name!: string;

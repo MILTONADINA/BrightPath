@@ -13,7 +13,11 @@ export class ParentsConsentsService {
     });
   }
 
-  async respondToConsent(tenantId: string, consentId: string, response: 'approved' | 'denied') {
+  async respondToConsent(
+    tenantId: string,
+    consentId: string,
+    response: 'approved' | 'denied',
+  ) {
     const consent = await this.prisma.parental_consents.findFirst({
       where: { id: consentId, tenant_id: tenantId },
     });
@@ -45,7 +49,12 @@ export class ParentsConsentsService {
     granted: boolean,
   ) {
     const existing = await this.prisma.parental_consents.findFirst({
-      where: { parent_id: parentId, student_id: studentId, consent_type: consentType, tenant_id: tenantId },
+      where: {
+        parent_id: parentId,
+        student_id: studentId,
+        consent_type: consentType,
+        tenant_id: tenantId,
+      },
     });
     if (existing) {
       return this.prisma.parental_consents.update({

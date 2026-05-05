@@ -6,7 +6,12 @@ import { Prisma } from '@prisma/client';
 export class PaymentsQueryService {
   constructor(private prisma: PrismaService) {}
 
-  async findAll(userId: string, studentId?: string, status?: string, method?: string) {
+  async findAll(
+    userId: string,
+    studentId?: string,
+    status?: string,
+    method?: string,
+  ) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
@@ -19,7 +24,9 @@ export class PaymentsQueryService {
       where.status = status.includes(',') ? { in: status.split(',') } : status;
     }
     if (method) {
-      where.payment_method = method.includes(',') ? { in: method.split(',') } : method;
+      where.payment_method = method.includes(',')
+        ? { in: method.split(',') }
+        : method;
     }
 
     return this.prisma.payments.findMany({
@@ -27,7 +34,14 @@ export class PaymentsQueryService {
       take: 100,
       orderBy: { created_at: 'desc' },
       include: {
-        students: { select: { id: true, first_name: true, last_name: true, admission_number: true } },
+        students: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            admission_number: true,
+          },
+        },
         invoices: true,
       },
     });
@@ -43,20 +57,35 @@ export class PaymentsQueryService {
     return this.prisma.payments.findUnique({
       where: { id, tenant_id: user.tenant_id },
       include: {
-        students: { select: { id: true, first_name: true, last_name: true, admission_number: true } },
+        students: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            admission_number: true,
+          },
+        },
         invoices: true,
       },
     });
   }
 
-  async update(userId: string, id: string, data: Prisma.paymentsUncheckedUpdateInput) {
+  async update(
+    userId: string,
+    id: string,
+    data: Prisma.paymentsUncheckedUpdateInput,
+  ) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
-    if (!user?.tenant_id) throw new ForbiddenException('User does not have a tenant assigned');
+    if (!user?.tenant_id)
+      throw new ForbiddenException('User does not have a tenant assigned');
 
-    return this.prisma.payments.update({ where: { id, tenant_id: user.tenant_id }, data });
+    return this.prisma.payments.update({
+      where: { id, tenant_id: user.tenant_id },
+      data,
+    });
   }
 
   async findRecent(userId: string, limit: number) {
@@ -71,7 +100,9 @@ export class PaymentsQueryService {
       take: limit,
       orderBy: { created_at: 'desc' },
       include: {
-        students: { select: { first_name: true, last_name: true, admission_number: true } },
+        students: {
+          select: { first_name: true, last_name: true, admission_number: true },
+        },
       },
     });
   }
@@ -87,13 +118,19 @@ export class PaymentsQueryService {
       where: { tenant_id: user.tenant_id, status: { not: 'completed' } },
       take: 100,
       include: {
-        students: { select: { first_name: true, last_name: true, admission_number: true } },
+        students: {
+          select: { first_name: true, last_name: true, admission_number: true },
+        },
       },
       orderBy: { payment_date: 'desc' },
     });
   }
 
-  async getPaymentsByMethod(userId: string, startDate?: string, endDate?: string) {
+  async getPaymentsByMethod(
+    userId: string,
+    startDate?: string,
+    endDate?: string,
+  ) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
@@ -119,7 +156,10 @@ export class PaymentsQueryService {
     }));
   }
 
-  async verifyReceiptUniqueness(receiptNumber: string, tenantId: string): Promise<boolean> {
+  async verifyReceiptUniqueness(
+    receiptNumber: string,
+    tenantId: string,
+  ): Promise<boolean> {
     const existing = await this.prisma.payments.findFirst({
       where: { receipt_number: receiptNumber, tenant_id: tenantId },
       select: { id: true },

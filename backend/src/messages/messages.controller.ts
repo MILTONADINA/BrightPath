@@ -51,8 +51,15 @@ export class RealTimeMessagesController {
       'Send a message to a conversation. Idempotent by clientMessageId — ' +
       'if a message with the same clientMessageId already exists, the existing message is returned.',
   })
-  @ApiResponse({ status: 201, description: 'Message sent', type: MessageResponseDto })
-  @ApiResponse({ status: 403, description: 'Not a participant of the conversation' })
+  @ApiResponse({
+    status: 201,
+    description: 'Message sent',
+    type: MessageResponseDto,
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Not a participant of the conversation',
+  })
   @ApiResponse({ status: 404, description: 'Conversation not found' })
   async sendMessage(
     @Body() dto: CreateMessageDto,
@@ -75,7 +82,10 @@ export class RealTimeMessagesController {
     description: 'Paginated list of messages',
     type: PaginatedMessagesResponseDto,
   })
-  @ApiResponse({ status: 403, description: 'Not a participant of the conversation' })
+  @ApiResponse({
+    status: 403,
+    description: 'Not a participant of the conversation',
+  })
   async listMessages(
     @Query() query: MessagesQueryDto,
     @Request() req: AuthenticatedRequest,
@@ -83,5 +93,4 @@ export class RealTimeMessagesController {
     const tenantId = req.user.tenant_id ?? '';
     return this.messagesService.listMessages(query, req.user.sub, tenantId);
   }
-
 }

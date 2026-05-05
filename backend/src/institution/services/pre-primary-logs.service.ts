@@ -13,7 +13,9 @@ export class PrePrimaryLogsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getDailyReports(userId: string, studentId?: string, date?: string) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.daily_activity_reports.findMany({
@@ -28,10 +30,14 @@ export class PrePrimaryLogsService {
   }
 
   async createDailyReport(userId: string, data: CreateDailyReportDto) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    const staff = await this.prisma.staff.findFirst({ where: { user_id: userId } });
+    const staff = await this.prisma.staff.findFirst({
+      where: { user_id: userId },
+    });
     const staffId = staff?.id || userId;
 
     return this.prisma.daily_activity_reports.create({
@@ -40,12 +46,16 @@ export class PrePrimaryLogsService {
         student_id: data.student_id,
         report_date: new Date(data.report_date),
         mood: data.mood,
-        activities: data.activities_summary ? JSON.stringify([data.activities_summary]) : [],
+        activities: data.activities_summary
+          ? JSON.stringify([data.activities_summary])
+          : [],
         highlights: data.learning_highlights,
         areas_to_work_on: data.areas_to_work_on,
         bathroom_notes: data.bathroom_notes,
         nap_quality: data.nap_summary,
-        meals_eaten: data.meal_summary ? JSON.stringify({ summary: data.meal_summary }) : {},
+        meals_eaten: data.meal_summary
+          ? JSON.stringify({ summary: data.meal_summary })
+          : {},
         teacher_notes: data.teacher_notes,
         sent_to_parent: data.sent_to_parent || false,
         created_by: staffId,
@@ -54,10 +64,14 @@ export class PrePrimaryLogsService {
   }
 
   async recordFeedingLog(userId: string, data: RecordFeedingLogDto) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    const staff = await this.prisma.staff.findFirst({ where: { user_id: userId } });
+    const staff = await this.prisma.staff.findFirst({
+      where: { user_id: userId },
+    });
     const staffId = staff?.id || userId;
 
     return this.prisma.feeding_logs.create({
@@ -73,7 +87,9 @@ export class PrePrimaryLogsService {
   }
 
   async getFeedingLogs(userId: string, studentId: string) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.feeding_logs.findMany({
@@ -84,10 +100,14 @@ export class PrePrimaryLogsService {
   }
 
   async recordNapLog(userId: string, data: RecordNapLogDto) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    const staff = await this.prisma.staff.findFirst({ where: { user_id: userId } });
+    const staff = await this.prisma.staff.findFirst({
+      where: { user_id: userId },
+    });
     const staffId = staff?.id || userId;
 
     return this.prisma.nap_logs.create({
@@ -96,8 +116,12 @@ export class PrePrimaryLogsService {
         student_id: data.student_id,
         log_date: new Date(data.log_date),
         nap_start: new Date(`${data.log_date}T${data.start_time}`),
-        nap_end: data.end_time ? new Date(`${data.log_date}T${data.end_time}`) : null,
-        duration_minutes: data.duration_minutes ? Number(data.duration_minutes) : null,
+        nap_end: data.end_time
+          ? new Date(`${data.log_date}T${data.end_time}`)
+          : null,
+        duration_minutes: data.duration_minutes
+          ? Number(data.duration_minutes)
+          : null,
         notes: data.notes,
         recorded_by: staffId,
       },
@@ -105,10 +129,14 @@ export class PrePrimaryLogsService {
   }
 
   async recordToiletLog(userId: string, data: RecordToiletLogDto) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    const staff = await this.prisma.staff.findFirst({ where: { user_id: userId } });
+    const staff = await this.prisma.staff.findFirst({
+      where: { user_id: userId },
+    });
     const staffId = staff?.id || userId;
 
     return this.prisma.toilet_training_logs.create({
@@ -126,8 +154,15 @@ export class PrePrimaryLogsService {
     });
   }
 
-  async getToiletLogs(userId: string, studentId: string, startDate?: string, endDate?: string) {
-    const profile = await this.prisma.profiles.findUnique({ where: { id: userId } });
+  async getToiletLogs(
+    userId: string,
+    studentId: string,
+    startDate?: string,
+    endDate?: string,
+  ) {
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     const dateFilter: Prisma.DateTimeFilter = {};

@@ -11,22 +11,39 @@ export class AttendanceStatsService {
       where: { id: userId },
       select: { tenant_id: true },
     });
-    if (!user || !user.tenant_id) throw new ForbiddenException('User not found or no tenant associated');
+    if (!user || !user.tenant_id)
+      throw new ForbiddenException('User not found or no tenant associated');
     return user.tenant_id;
   }
 
-  private buildStatsFromGroupBy(entries: { status: string | null; _count: { status: number } }[]) {
-    const stats: Record<string, number> = { present: 0, absent: 0, late: 0, excused: 0, total: 0 };
+  private buildStatsFromGroupBy(
+    entries: { status: string | null; _count: { status: number } }[],
+  ) {
+    const stats: Record<string, number> = {
+      present: 0,
+      absent: 0,
+      late: 0,
+      excused: 0,
+      total: 0,
+    };
     entries.forEach((entry) => {
       if (entry.status) {
         stats[entry.status] = (stats[entry.status] ?? 0) + entry._count.status;
         stats.total += entry._count.status;
       }
     });
-    return { ...stats, attendanceRate: stats.total > 0 ? (stats.present / stats.total) * 100 : 0 };
+    return {
+      ...stats,
+      attendanceRate: stats.total > 0 ? (stats.present / stats.total) * 100 : 0,
+    };
   }
 
-  async getStudentStats(userId: string, studentId: string, startDate?: Date, endDate?: Date) {
+  async getStudentStats(
+    userId: string,
+    studentId: string,
+    startDate?: Date,
+    endDate?: Date,
+  ) {
     const tenantId = await this.resolveTenant(userId);
 
     const whereClause: Prisma.attendance_entriesWhereInput = {
@@ -98,7 +115,11 @@ export class AttendanceStatsService {
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
     const records = await this.prisma.attendance_records.findMany({
-      where: { tenant_id: tenantId, marked_by: teacherId, date: { gte: thirtyDaysAgo } },
+      where: {
+        tenant_id: tenantId,
+        marked_by: teacherId,
+        date: { gte: thirtyDaysAgo },
+      },
       include: { attendance_entries: { select: { status: true } } },
       take: 200,
     });
@@ -118,7 +139,8 @@ export class AttendanceStatsService {
       totalSessions,
       pendingSessions: 0,
       markedSessions: totalSessions,
-      attendanceRate: totalEntries > 0 ? (presentCount / totalEntries) * 100 : 0,
+      attendanceRate:
+        totalEntries > 0 ? (presentCount / totalEntries) * 100 : 0,
     };
   }
 
@@ -127,19 +149,29 @@ export class AttendanceStatsService {
       where: { id: userId },
       select: { tenant_id: true },
     });
-    if (!user || !user.tenant_id) throw new ForbiddenException('Tenant not found');
+    if (!user || !user.tenant_id)
+      throw new ForbiddenException('Tenant not found');
 
     const endDate = new Date();
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - days);
 
     const records = await this.prisma.attendance_records.findMany({
-      where: { tenant_id: user.tenant_id, date: { gte: startDate, lte: endDate } },
+      where: {
+        tenant_id: user.tenant_id,
+        date: { gte: startDate, lte: endDate },
+      },
       include: { attendance_entries: { select: { status: true } } },
       take: 10000,
     });
 
-    const trends: { date: string; displayDate: string; attendanceRate: number; present: number; absent: number }[] = [];
+    const trends: {
+      date: string;
+      displayDate: string;
+      attendanceRate: number;
+      present: number;
+      absent: number;
+    }[] = [];
     for (let i = days - 1; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);

@@ -87,13 +87,25 @@ export class ActivitiesHousePointsController {
   }
 
   @Get('houses/leaderboard')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.STUDENT,
+    UserRole.PARENT,
+  )
   @ApiOperation({ summary: 'Get house points leaderboard' })
   @ApiResponse({ status: 200, description: 'House points leaderboard' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  getLeaderboard(@Req() req: Request, @Query('academicYearId') academicYearId?: string) {
+  getLeaderboard(
+    @Req() req: Request,
+    @Query('academicYearId') academicYearId?: string,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.getHousePointsLeaderboard(tenantId, academicYearId);
+    return this.activitiesService.getHousePointsLeaderboard(
+      tenantId,
+      academicYearId,
+    );
   }
 
   @Get('houses/:houseId/points-history')
@@ -103,7 +115,10 @@ export class ActivitiesHousePointsController {
   @ApiResponse({ status: 200, description: 'Points transaction history' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'House not found' })
-  getPointsHistory(@Param('houseId', ParseUUIDPipe) houseId: string, @Req() req: Request) {
+  getPointsHistory(
+    @Param('houseId', ParseUUIDPipe) houseId: string,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.activitiesService.getHousePointsHistory(houseId, tenantId);
   }

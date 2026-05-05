@@ -1,11 +1,15 @@
-/* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-require-imports */
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 
 // Capture the most-recent Redis instance + the callbacks `.on(...)` registers
 // so we can drive event-handler branches directly from the test.
 type CallbackMap = Record<string, (...args: unknown[]) => unknown>;
-const redisInstances: Array<{ on: jest.Mock; cbs: CallbackMap; instance: any }> = [];
+const redisInstances: Array<{
+  on: jest.Mock;
+  cbs: CallbackMap;
+  instance: any;
+}> = [];
 const RedisCtor = jest.fn();
 // Each test can preload a sequence of behaviours that the next-spawned
 // instances' `.connect()` will follow.
@@ -16,7 +20,11 @@ jest.mock('ioredis', () => {
     public cbs: CallbackMap = {};
     constructor(public readonly options: any) {
       RedisCtor(options);
-      redisInstances.push({ on: this.on as unknown as jest.Mock, cbs: this.cbs, instance: this });
+      redisInstances.push({
+        on: this.on as unknown as jest.Mock,
+        cbs: this.cbs,
+        instance: this,
+      });
     }
     on = jest.fn((event: string, cb: (...args: unknown[]) => unknown) => {
       this.cbs[event] = cb;
@@ -39,7 +47,14 @@ jest.mock('ioredis', () => {
     incr = jest.fn().mockResolvedValue(1);
     ping = jest.fn().mockResolvedValue('PONG');
     info = jest.fn().mockResolvedValue('redis_version: 7.0.0');
-    status: 'wait' | 'reconnecting' | 'connecting' | 'connect' | 'ready' | 'close' | 'end' = 'ready';
+    status:
+      | 'wait'
+      | 'reconnecting'
+      | 'connecting'
+      | 'connect'
+      | 'ready'
+      | 'close'
+      | 'end' = 'ready';
   };
 });
 
@@ -264,7 +279,11 @@ describe('RedisCacheService', () => {
     describe('set', () => {
       it('uses setex when ttlSeconds is provided', async () => {
         await svc.set('k', { x: 1 }, 60);
-        expect(client.setex).toHaveBeenCalledWith('k', 60, JSON.stringify({ x: 1 }));
+        expect(client.setex).toHaveBeenCalledWith(
+          'k',
+          60,
+          JSON.stringify({ x: 1 }),
+        );
       });
 
       it('uses set without TTL otherwise', async () => {

@@ -14,7 +14,6 @@
 
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type SentryNodeModule = any;
 
 @Injectable()
@@ -33,7 +32,7 @@ export class SentryService implements OnModuleInit {
     if (!dsn || dsn.includes('***REMOVED***') || dsn.startsWith('<')) {
       this.logger.warn(
         'SENTRY_DSN not configured — error tracking disabled. ' +
-        'Set SENTRY_DSN to enable Sentry on the backend.',
+          'Set SENTRY_DSN to enable Sentry on the backend.',
       );
       return;
     }
@@ -51,9 +50,7 @@ export class SentryService implements OnModuleInit {
         // 10 % of transactions captured in production; 100 % elsewhere
         tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1.0,
         // Attach the request URL and user agent to all events
-        integrations: [
-          SentryNode.httpIntegration({ tracing: true }),
-        ],
+        integrations: [SentryNode.httpIntegration({ tracing: true })],
         beforeSend(event: { user?: { ip_address?: string; email?: string } }) {
           // Strip PII: remove IP addresses from user context
           if (event.user) {
@@ -74,7 +71,7 @@ export class SentryService implements OnModuleInit {
       // @sentry/node not installed — warn once, then continue normally
       this.logger.warn(
         `Sentry could not be initialised (${(err as Error).message}). ` +
-        'Run: cd backend && npm install @sentry/node',
+          'Run: cd backend && npm install @sentry/node',
       );
     }
   }
@@ -88,10 +85,12 @@ export class SentryService implements OnModuleInit {
 
     try {
       if (extras && Object.keys(extras).length > 0) {
-        this.sentry.withScope((scope: { setExtras: (extras: Record<string, unknown>) => void }) => {
-          scope.setExtras(extras);
-          this.sentry!.captureException(exception);
-        });
+        this.sentry.withScope(
+          (scope: { setExtras: (extras: Record<string, unknown>) => void }) => {
+            scope.setExtras(extras);
+            this.sentry!.captureException(exception);
+          },
+        );
       } else {
         this.sentry.captureException(exception);
       }

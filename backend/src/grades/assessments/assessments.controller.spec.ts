@@ -50,7 +50,10 @@ describe('AssessmentsController', () => {
     it('should delegate to gradesService.createAssessment', async () => {
       mockGradesService.createAssessment.mockResolvedValue({ id: 'a1' });
       const result = await controller.create({ name: 'Quiz 1' } as any, req);
-      expect(mockGradesService.createAssessment).toHaveBeenCalledWith({ name: 'Quiz 1' }, 'u1');
+      expect(mockGradesService.createAssessment).toHaveBeenCalledWith(
+        { name: 'Quiz 1' },
+        'u1',
+      );
       expect(result).toEqual({ id: 'a1' });
     });
   });
@@ -59,13 +62,20 @@ describe('AssessmentsController', () => {
     it('should list assessments with filters', async () => {
       mockGradesService.findAllAssessments.mockResolvedValue([]);
       await controller.findAll('term1', 'c1', 'sub1', req);
-      expect(mockGradesService.findAllAssessments).toHaveBeenCalledWith('t1', { termId: 'term1', classId: 'c1', subjectId: 'sub1' });
+      expect(mockGradesService.findAllAssessments).toHaveBeenCalledWith('t1', {
+        termId: 'term1',
+        classId: 'c1',
+        subjectId: 'sub1',
+      });
     });
   });
 
   describe('findOne', () => {
     it('should return assessment by id', async () => {
-      mockGradesService.findAssessmentById.mockResolvedValue({ id: 'a1', name: 'Midterm' });
+      mockGradesService.findAssessmentById.mockResolvedValue({
+        id: 'a1',
+        name: 'Midterm',
+      });
       const result = await controller.findOne('a1', req);
       expect(result).toEqual({ id: 'a1', name: 'Midterm' });
     });
@@ -73,8 +83,15 @@ describe('AssessmentsController', () => {
 
   describe('update', () => {
     it('should update assessment', async () => {
-      mockGradesService.updateAssessment.mockResolvedValue({ id: 'a1', name: 'Updated' });
-      const result = await controller.update('a1', { name: 'Updated' } as any, req);
+      mockGradesService.updateAssessment.mockResolvedValue({
+        id: 'a1',
+        name: 'Updated',
+      });
+      const result = await controller.update(
+        'a1',
+        { name: 'Updated' } as any,
+        req,
+      );
       expect(result.name).toBe('Updated');
     });
   });
@@ -89,7 +106,9 @@ describe('AssessmentsController', () => {
 
   describe('getStatistics', () => {
     it('should return statistics', async () => {
-      (mockGradesService as any).getAssessmentStatistics = jest.fn().mockResolvedValue({ count: 5 });
+      (mockGradesService as any).getAssessmentStatistics = jest
+        .fn()
+        .mockResolvedValue({ count: 5 });
       const result = await controller.getStatistics('a1', req);
       expect(result).toEqual({ count: 5 });
     });
@@ -97,15 +116,23 @@ describe('AssessmentsController', () => {
 
   describe('updateStatus', () => {
     it('should update status', async () => {
-      (mockGradesService as any).updateAssessmentStatus = jest.fn().mockResolvedValue({ id: 'a1', status: 'published' });
-      const result = await controller.updateStatus('a1', { status: 'published' } as any, req);
+      (mockGradesService as any).updateAssessmentStatus = jest
+        .fn()
+        .mockResolvedValue({ id: 'a1', status: 'published' });
+      const result = await controller.updateStatus(
+        'a1',
+        { status: 'published' } as any,
+        req,
+      );
       expect(result.status).toBe('published');
     });
   });
 
   describe('getGrades', () => {
     it('should return grades for assessment', async () => {
-      (mockGradesService as any).getAssessmentGrades = jest.fn().mockResolvedValue([{ id: 'g1' }]);
+      (mockGradesService as any).getAssessmentGrades = jest
+        .fn()
+        .mockResolvedValue([{ id: 'g1' }]);
       const result = await controller.getGrades('a1', req);
       expect(result).toHaveLength(1);
     });
@@ -113,36 +140,91 @@ describe('AssessmentsController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('create — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.create({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('create — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.create(
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findAll — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findAll(undefined as any, undefined as any, undefined as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('findAll — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findAll(
+          undefined as any,
+          undefined as any,
+          undefined as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findOne — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findOne('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('findOne — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findOne('param1', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('update — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.update('param1', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('update — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.update(
+          'param1',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('remove — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.remove('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('remove — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.remove('param1', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('getStatistics — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getStatistics('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getStatistics — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getStatistics('param1', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('updateStatus — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.updateStatus('param1', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('updateStatus — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateStatus(
+          'param1',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('getGrades — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getGrades('param1', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
+  it('getGrades — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getGrades('param1', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 });

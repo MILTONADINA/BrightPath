@@ -61,58 +61,116 @@ describe('ItSupportController', () => {
     it('should create a ticket', async () => {
       const req: any = { user: { tenant_id: 't1', sub: 'u1' } };
       service.createTicket.mockResolvedValue({ id: 'tk1' });
-      const result = await controller.createTicket({ title: 'Issue' } as any, req);
+      const result = await controller.createTicket(
+        { title: 'Issue' } as any,
+        req,
+      );
       expect(result).toEqual({ id: 'tk1' });
     });
 
     it('should update ticket status', async () => {
       const req: any = { user: { tenant_id: 't1' } };
       service.updateTicketStatus.mockResolvedValue({ success: true });
-      const result = await controller.updateTicketStatus('tk1', { status: 'resolved' } as any, req);
+      const result = await controller.updateTicketStatus(
+        'tk1',
+        { status: 'resolved' } as any,
+        req,
+      );
       expect(result).toEqual({ success: true });
     });
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('getStats — user absent', async () => {
-      try { await Promise.resolve(controller.getStats(({ } as any))); } catch (_) {}
-    });
+  it('getStats — user absent', async () => {
+    try {
+      await Promise.resolve(controller.getStats({} as any));
+    } catch (_) {}
+  });
 
-    it('getStats — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.getStats(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('getStats — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getStats({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('findTickets — user absent', async () => {
-      try { await Promise.resolve(controller.findTickets(({ } as any), undefined as any)); } catch (_) {}
-    });
+  it('findTickets — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.findTickets({} as any, undefined as any),
+      );
+    } catch (_) {}
+  });
 
-    it('findTickets — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findTickets(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), undefined as any)); } catch (_) {}
-    });
+  it('findTickets — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findTickets(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('createTicket — user absent', async () => {
-      try { await Promise.resolve(controller.createTicket({} as any, ({ } as any))); } catch (_) {}
-    });
+  it('createTicket — user absent', async () => {
+    try {
+      await Promise.resolve(controller.createTicket({} as any, {} as any));
+    } catch (_) {}
+  });
 
-    it('createTicket — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.createTicket({} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('createTicket — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.createTicket(
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('updateTicketStatus — user absent', async () => {
-      try { await Promise.resolve(controller.updateTicketStatus('00000000-0000-0000-0000-000000000001', {} as any, ({ } as any))); } catch (_) {}
-    });
+  it('updateTicketStatus — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateTicketStatus(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('updateTicketStatus — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.updateTicketStatus('00000000-0000-0000-0000-000000000001', {} as any, ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('updateTicketStatus — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateTicketStatus(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('findDevices — user absent', async () => {
-      try { await Promise.resolve(controller.findDevices(({ } as any))); } catch (_) {}
-    });
+  it('findDevices — user absent', async () => {
+    try {
+      await Promise.resolve(controller.findDevices({} as any));
+    } catch (_) {}
+  });
 
-    it('findDevices — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.findDevices(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
+  it('findDevices — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findDevices({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 });

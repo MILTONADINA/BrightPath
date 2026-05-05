@@ -5,7 +5,10 @@ import { PrismaService } from '../prisma/prisma.service';
 export class OwnerAnalyticsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getAggregatedMetrics(tenantId: string, dateRange?: { start: string; end: string }) {
+  async getAggregatedMetrics(
+    tenantId: string,
+    dateRange?: { start: string; end: string },
+  ) {
     const startDate = dateRange?.start
       ? new Date(dateRange.start)
       : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
@@ -18,18 +21,31 @@ export class OwnerAnalyticsService {
     });
 
     const totalRecords = attendanceRecords.length;
-    const presentRecords = attendanceRecords.filter((r) => r.status === 'present').length;
-    const attendanceRate = totalRecords > 0 ? (presentRecords / totalRecords) * 100 : 0;
+    const presentRecords = attendanceRecords.filter(
+      (r) => r.status === 'present',
+    ).length;
+    const attendanceRate =
+      totalRecords > 0 ? (presentRecords / totalRecords) * 100 : 0;
 
     const invoices = await this.prisma.invoices.findMany({
-      where: { tenant_id: tenantId, created_at: { gte: startDate, lte: endDate } },
+      where: {
+        tenant_id: tenantId,
+        created_at: { gte: startDate, lte: endDate },
+      },
       select: { total_amount: true, amount_paid: true },
       take: 100,
     });
 
-    const totalRevenue = invoices.reduce((sum, inv) => sum + Number(inv.amount_paid || 0), 0);
-    const totalInvoiced = invoices.reduce((sum, inv) => sum + Number(inv.total_amount || 0), 0);
-    const collectionRate = totalInvoiced > 0 ? (totalRevenue / totalInvoiced) * 100 : 0;
+    const totalRevenue = invoices.reduce(
+      (sum, inv) => sum + Number(inv.amount_paid || 0),
+      0,
+    );
+    const totalInvoiced = invoices.reduce(
+      (sum, inv) => sum + Number(inv.total_amount || 0),
+      0,
+    );
+    const collectionRate =
+      totalInvoiced > 0 ? (totalRevenue / totalInvoiced) * 100 : 0;
 
     return {
       attendance_rate: Math.round(attendanceRate),
@@ -39,7 +55,10 @@ export class OwnerAnalyticsService {
     };
   }
 
-  async getSchoolComparison(tenantId: string, _dateRange?: { start: string; end: string }) {
+  async getSchoolComparison(
+    tenantId: string,
+    _dateRange?: { start: string; end: string },
+  ) {
     const schools = await this.prisma.schools.findMany({
       where: { tenant_id: tenantId },
       select: { id: true, name: true, organization_id: true },

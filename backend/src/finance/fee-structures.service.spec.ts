@@ -44,8 +44,13 @@ describe('FeeStructuresService', () => {
 
   describe('create', () => {
     it('should create fee structure with tenant_id from user profile', async () => {
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }) };
-      mockPrismaService.fee_structures.create.mockResolvedValue({ id: 'fs-1', name: 'Term 1' });
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      };
+      mockPrismaService.fee_structures.create.mockResolvedValue({
+        id: 'fs-1',
+        name: 'Term 1',
+      });
 
       const result = await service.create('user-1', { name: 'Term 1' } as any);
 
@@ -58,16 +63,24 @@ describe('FeeStructuresService', () => {
     });
 
     it('should throw ForbiddenException when user has no tenant', async () => {
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(null) };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(null),
+      };
 
-      await expect(service.create('user-1', {} as any)).rejects.toThrow('User does not have a tenant assigned');
+      await expect(service.create('user-1', {} as any)).rejects.toThrow(
+        'User does not have a tenant assigned',
+      );
     });
   });
 
   describe('findAll', () => {
     it('should return fee structures for tenant', async () => {
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }) };
-      mockPrismaService.fee_structures.findMany.mockResolvedValue([{ id: 'fs-1' }]);
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      };
+      mockPrismaService.fee_structures.findMany.mockResolvedValue([
+        { id: 'fs-1' },
+      ]);
 
       const result = await service.findAll('user-1');
 
@@ -75,7 +88,9 @@ describe('FeeStructuresService', () => {
     });
 
     it('should return empty array when user has no tenant', async () => {
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(null) };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(null),
+      };
 
       const result = await service.findAll('user-1');
 
@@ -83,7 +98,9 @@ describe('FeeStructuresService', () => {
     });
 
     it('should filter by academicYearId', async () => {
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }) };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      };
       mockPrismaService.fee_structures.findMany.mockResolvedValue([]);
 
       await service.findAll('user-1', 'ay-1');
@@ -96,7 +113,9 @@ describe('FeeStructuresService', () => {
     });
 
     it('should filter by gradeLevelId with OR condition', async () => {
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }) };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      };
       mockPrismaService.fee_structures.findMany.mockResolvedValue([]);
 
       await service.findAll('user-1', undefined, 'gl-1');
@@ -113,8 +132,12 @@ describe('FeeStructuresService', () => {
 
   describe('findOne', () => {
     it('should return fee structure when found', async () => {
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }) };
-      mockPrismaService.fee_structures.findUnique.mockResolvedValue({ id: 'fs-1' });
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      };
+      mockPrismaService.fee_structures.findUnique.mockResolvedValue({
+        id: 'fs-1',
+      });
 
       const result = await service.findOne('user-1', 'fs-1');
 
@@ -122,7 +145,9 @@ describe('FeeStructuresService', () => {
     });
 
     it('should return null when user has no tenant', async () => {
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(null) };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(null),
+      };
 
       const result = await service.findOne('user-1', 'fs-1');
 
@@ -132,25 +157,41 @@ describe('FeeStructuresService', () => {
 
   describe('update', () => {
     it('should update fee structure', async () => {
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }) };
-      mockPrismaService.fee_structures.update.mockResolvedValue({ id: 'fs-1', amount: 6000 });
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      };
+      mockPrismaService.fee_structures.update.mockResolvedValue({
+        id: 'fs-1',
+        amount: 6000,
+      });
 
-      const result = await service.update('user-1', 'fs-1', { amount: 6000 } as any);
+      const result = await service.update('user-1', 'fs-1', {
+        amount: 6000,
+      } as any);
 
       expect(result.amount).toBe(6000);
     });
 
     it('should throw ForbiddenException when user has no tenant', async () => {
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(null) };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(null),
+      };
 
-      await expect(service.update('user-1', 'fs-1', {} as any)).rejects.toThrow('User does not have a tenant assigned');
+      await expect(service.update('user-1', 'fs-1', {} as any)).rejects.toThrow(
+        'User does not have a tenant assigned',
+      );
     });
   });
 
   describe('remove', () => {
     it('should soft-delete by setting is_active to false', async () => {
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }) };
-      mockPrismaService.fee_structures.update.mockResolvedValue({ id: 'fs-1', is_active: false });
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      };
+      mockPrismaService.fee_structures.update.mockResolvedValue({
+        id: 'fs-1',
+        is_active: false,
+      });
 
       const result = await service.remove('user-1', 'fs-1');
 
@@ -163,9 +204,13 @@ describe('FeeStructuresService', () => {
     });
 
     it('should throw ForbiddenException when user has no tenant', async () => {
-      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(null) };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(null),
+      };
 
-      await expect(service.remove('user-1', 'fs-1')).rejects.toThrow('User does not have a tenant assigned');
+      await expect(service.remove('user-1', 'fs-1')).rejects.toThrow(
+        'User does not have a tenant assigned',
+      );
     });
   });
 });

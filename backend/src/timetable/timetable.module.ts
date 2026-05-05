@@ -9,7 +9,11 @@ import { PrismaModule } from '../prisma/prisma.module';
 @Module({
   imports: [PrismaModule],
   controllers: [TimetableController, TimetableEntriesController],
-  providers: [TimetableService, TimetableEntriesService, TimetableSchedulesService],
+  providers: [
+    TimetableService,
+    TimetableEntriesService,
+    TimetableSchedulesService,
+  ],
   exports: [TimetableService],
 })
 export class TimetableModule {}

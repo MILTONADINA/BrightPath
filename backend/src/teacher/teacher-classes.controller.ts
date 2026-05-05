@@ -6,7 +6,13 @@ import {
   Param,
   Request,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { TeacherService } from './teacher.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -23,7 +29,10 @@ export class TeacherClassesController {
   @Get('classes')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'List teacher classes' })
-  @ApiResponse({ status: 200, description: 'List of classes assigned to the teacher' })
+  @ApiResponse({
+    status: 200,
+    description: 'List of classes assigned to the teacher',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getTeacherClasses(@Request() req: AuthenticatedRequest) {
     const tenantId = req.tenantId ?? '';
@@ -33,7 +42,10 @@ export class TeacherClassesController {
   @Get('my-classes')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'List classes assigned to the current teacher' })
-  @ApiResponse({ status: 200, description: 'List of teacher classes with details' })
+  @ApiResponse({
+    status: 200,
+    description: 'List of teacher classes with details',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getMyClasses(@Request() req: AuthenticatedRequest) {
     const tenantId = req.tenantId ?? '';
@@ -59,7 +71,10 @@ export class TeacherClassesController {
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Get class student roster' })
   @ApiParam({ name: 'classId', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Class roster with student details' })
+  @ApiResponse({
+    status: 200,
+    description: 'Class roster with student details',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Class not found' })
   async getClassRoster(
@@ -82,7 +97,10 @@ export class TeacherClassesController {
     @Param('classId') classId: string,
   ) {
     const tenantId = req.tenantId ?? '';
-    const count = await this.teacherService.getClassStudentCount(classId, tenantId);
+    const count = await this.teacherService.getClassStudentCount(
+      classId,
+      tenantId,
+    );
     return { count };
   }
 
@@ -90,7 +108,10 @@ export class TeacherClassesController {
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'List parents for a class' })
   @ApiParam({ name: 'classId', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'List of parents with students in the class' })
+  @ApiResponse({
+    status: 200,
+    description: 'List of parents with students in the class',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Class not found' })
   async getClassParents(
@@ -116,6 +137,11 @@ export class TeacherClassesController {
     @Query('termId') termId?: string,
   ) {
     const tenantId = req.tenantId ?? '';
-    return this.teacherService.getClassGrades(classId, subjectId, tenantId, termId);
+    return this.teacherService.getClassGrades(
+      classId,
+      subjectId,
+      tenantId,
+      termId,
+    );
   }
 }

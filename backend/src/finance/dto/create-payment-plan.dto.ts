@@ -23,7 +23,9 @@ export class CreatePaymentPlanDto {
   @Min(1)
   installmentsCount!: number;
 
-  @ApiProperty({ description: 'Payment frequency (e.g. monthly, weekly, termly)' })
+  @ApiProperty({
+    description: 'Payment frequency (e.g. monthly, weekly, termly)',
+  })
   @IsString()
   @MaxLength(50)
   frequency!: string;

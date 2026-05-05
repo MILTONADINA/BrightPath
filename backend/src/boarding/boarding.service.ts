@@ -14,37 +14,69 @@ export class BoardingService {
   createDormitory(data: Prisma.dormitoriesUncheckedCreateInput) {
     return this.rooms.createDormitory(data);
   }
-  findAllDormitories(tenantId: string, filters?: Parameters<BoardingRoomsService['findAllDormitories']>[1]) {
+  findAllDormitories(
+    tenantId: string,
+    filters?: Parameters<BoardingRoomsService['findAllDormitories']>[1],
+  ) {
     return this.rooms.findAllDormitories(tenantId, filters);
   }
-  findDormitoryById(id: string, tenantId: string) { return this.rooms.findDormitoryById(id, tenantId); }
-  updateDormitory(id: string, tenantId: string, data: Prisma.dormitoriesUncheckedUpdateInput) {
+  findDormitoryById(id: string, tenantId: string) {
+    return this.rooms.findDormitoryById(id, tenantId);
+  }
+  updateDormitory(
+    id: string,
+    tenantId: string,
+    data: Prisma.dormitoriesUncheckedUpdateInput,
+  ) {
     return this.rooms.updateDormitory(id, tenantId, data);
   }
-  deleteDormitory(id: string, tenantId: string) { return this.rooms.deleteDormitory(id, tenantId); }
+  deleteDormitory(id: string, tenantId: string) {
+    return this.rooms.deleteDormitory(id, tenantId);
+  }
 
   // ========== ROOMS ==========
-  createRoom(tenantId: string, data: Prisma.dormitory_roomsUncheckedCreateInput) {
+  createRoom(
+    tenantId: string,
+    data: Prisma.dormitory_roomsUncheckedCreateInput,
+  ) {
     return this.rooms.createRoom(tenantId, data);
   }
-  findAllRooms(tenantId: string, dormitoryId?: string) { return this.rooms.findAllRooms(tenantId, dormitoryId); }
-  updateRoom(id: string, tenantId: string, data: Prisma.dormitory_roomsUncheckedUpdateInput) {
+  findAllRooms(tenantId: string, dormitoryId?: string) {
+    return this.rooms.findAllRooms(tenantId, dormitoryId);
+  }
+  updateRoom(
+    id: string,
+    tenantId: string,
+    data: Prisma.dormitory_roomsUncheckedUpdateInput,
+  ) {
     return this.rooms.updateRoom(id, tenantId, data);
   }
-  deleteRoom(id: string, tenantId: string) { return this.rooms.deleteRoom(id, tenantId); }
+  deleteRoom(id: string, tenantId: string) {
+    return this.rooms.deleteRoom(id, tenantId);
+  }
 
   // ========== BED ALLOCATIONS ==========
-  allocateBed(data: Parameters<BoardingRoomsService['allocateBed']>[0]) { return this.rooms.allocateBed(data); }
+  allocateBed(data: Parameters<BoardingRoomsService['allocateBed']>[0]) {
+    return this.rooms.allocateBed(data);
+  }
   endBedAllocation(allocationId: string, tenantId: string, endDate: Date) {
     return this.rooms.endBedAllocation(allocationId, tenantId, endDate);
   }
-  findBedAllocations(tenantId: string, filters?: Parameters<BoardingRoomsService['findBedAllocations']>[1]) {
+  findBedAllocations(
+    tenantId: string,
+    filters?: Parameters<BoardingRoomsService['findBedAllocations']>[1],
+  ) {
     return this.rooms.findBedAllocations(tenantId, filters);
   }
 
   // ========== EXEAT REQUESTS ==========
-  createExeatRequest(data: Prisma.exeat_requestsUncheckedCreateInput) { return this.exeat.createExeatRequest(data); }
-  findExeatRequests(tenantId: string, filters?: Parameters<BoardingExeatService['findExeatRequests']>[1]) {
+  createExeatRequest(data: Prisma.exeat_requestsUncheckedCreateInput) {
+    return this.exeat.createExeatRequest(data);
+  }
+  findExeatRequests(
+    tenantId: string,
+    filters?: Parameters<BoardingExeatService['findExeatRequests']>[1],
+  ) {
     return this.exeat.findExeatRequests(tenantId, filters);
   }
   approveExeatRequest(id: string, tenantId: string, approverId: string) {
@@ -53,17 +85,30 @@ export class BoardingService {
   rejectExeatRequest(id: string, tenantId: string, reason: string) {
     return this.exeat.rejectExeatRequest(id, tenantId, reason);
   }
-  recordExeatReturn(id: string, tenantId: string) { return this.exeat.recordExeatReturn(id, tenantId); }
+  recordExeatReturn(id: string, tenantId: string) {
+    return this.exeat.recordExeatReturn(id, tenantId);
+  }
 
   // ========== MESS BILLS ==========
-  createMessBill(data: Prisma.mess_billsUncheckedCreateInput) { return this.exeat.createMessBill(data); }
-  findMessBills(tenantId: string, filters?: Parameters<BoardingExeatService['findMessBills']>[1]) {
+  createMessBill(data: Prisma.mess_billsUncheckedCreateInput) {
+    return this.exeat.createMessBill(data);
+  }
+  findMessBills(
+    tenantId: string,
+    filters?: Parameters<BoardingExeatService['findMessBills']>[1],
+  ) {
     return this.exeat.findMessBills(tenantId, filters);
   }
-  updateMessBill(id: string, data: Prisma.mess_billsUncheckedUpdateInput, tenantId: string) {
+  updateMessBill(
+    id: string,
+    data: Prisma.mess_billsUncheckedUpdateInput,
+    tenantId: string,
+  ) {
     return this.exeat.updateMessBill(id, data, tenantId);
   }
 
   // ========== STATS ==========
-  getBoardingStats(tenantId: string) { return this.exeat.getBoardingStats(tenantId); }
+  getBoardingStats(tenantId: string) {
+    return this.exeat.getBoardingStats(tenantId);
+  }
 }

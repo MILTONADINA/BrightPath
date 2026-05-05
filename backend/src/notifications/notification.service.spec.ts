@@ -80,19 +80,31 @@ describe('NotificationService', () => {
     // Bridge sub-service internals onto the facade so branch-coverage tests that
     // access (service as any).fcmEnabled / .getDeviceTokens / .isInQuietHours /
     // .onModuleInit still work without modification.
-    const pushService = module.get<NotificationPushService>(NotificationPushService);
-    const deliveryService = module.get<NotificationDeliveryService>(NotificationDeliveryService);
+    const pushService = module.get<NotificationPushService>(
+      NotificationPushService,
+    );
+    const deliveryService = module.get<NotificationDeliveryService>(
+      NotificationDeliveryService,
+    );
     Object.defineProperty(service, 'fcmEnabled', {
       get: () => pushService.fcmEnabled,
-      set: (v: boolean) => { pushService.fcmEnabled = v; },
+      set: (v: boolean) => {
+        pushService.fcmEnabled = v;
+      },
       configurable: true,
     });
     (service as any).onModuleInit = () => pushService.onModuleInit();
-    (service as any).getDeviceTokens = (userId: string) => (pushService as any).getDeviceTokens(userId);
-    (service as any).sendPushNotification = (n: any) => (pushService as any).sendPushNotification(n);
-    (service as any).sendFcmNotification = (n: any) => (pushService as any).sendFcmNotification(n);
-    (service as any).isInQuietHours = (start: string, end: string, tz: string) =>
-      deliveryService.isInQuietHours(start, end, tz);
+    (service as any).getDeviceTokens = (userId: string) =>
+      (pushService as any).getDeviceTokens(userId);
+    (service as any).sendPushNotification = (n: any) =>
+      (pushService as any).sendPushNotification(n);
+    (service as any).sendFcmNotification = (n: any) =>
+      (pushService as any).sendFcmNotification(n);
+    (service as any).isInQuietHours = (
+      start: string,
+      end: string,
+      tz: string,
+    ) => deliveryService.isInQuietHours(start, end, tz);
   });
 
   afterEach(() => {
@@ -136,7 +148,9 @@ describe('NotificationService', () => {
     it('should filter unread only when option set', async () => {
       mockPrismaService.notifications.findMany.mockResolvedValue([]);
 
-      await service.getUserNotifications('user-1', 'tenant-1', { unreadOnly: true });
+      await service.getUserNotifications('user-1', 'tenant-1', {
+        unreadOnly: true,
+      });
 
       expect(mockPrismaService.notifications.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -238,7 +252,10 @@ describe('NotificationService', () => {
   describe('markAsRead', () => {
     it('should update notification status to read', async () => {
       mockPrismaService.notifications.findFirst.mockResolvedValue({ id: 'n1' });
-      mockPrismaService.notifications.update.mockResolvedValue({ id: 'n1', status: 'read' });
+      mockPrismaService.notifications.update.mockResolvedValue({
+        id: 'n1',
+        status: 'read',
+      });
 
       await service.markAsRead('n1', 'user-1', 'tenant-1');
 
@@ -262,7 +279,9 @@ describe('NotificationService', () => {
   // =========================================================================
   describe('markAllAsRead', () => {
     it('should update all unread notifications for a user', async () => {
-      mockPrismaService.notifications.updateMany.mockResolvedValue({ count: 5 });
+      mockPrismaService.notifications.updateMany.mockResolvedValue({
+        count: 5,
+      });
 
       await service.markAllAsRead('user-1', 'tenant-1');
 
@@ -338,7 +357,13 @@ describe('NotificationService', () => {
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
         id: 'ts-1',
         settings: {
-          tokens: [{ token: 'old-token', platform: 'android', registered_at: '2025-01-01' }],
+          tokens: [
+            {
+              token: 'old-token',
+              platform: 'android',
+              registered_at: '2025-01-01',
+            },
+          ],
         },
       });
       mockPrismaService.tenant_settings.update.mockResolvedValue({});
@@ -352,7 +377,10 @@ describe('NotificationService', () => {
             settings: {
               tokens: expect.arrayContaining([
                 expect.objectContaining({ token: 'old-token' }),
-                expect.objectContaining({ token: 'new-token', platform: 'ios' }),
+                expect.objectContaining({
+                  token: 'new-token',
+                  platform: 'ios',
+                }),
               ]),
             },
           }),
@@ -362,7 +390,9 @@ describe('NotificationService', () => {
 
     it('should create new record when no existing tokens', async () => {
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       mockPrismaService.tenant_settings.create.mockResolvedValue({});
 
       await service.registerDeviceToken('user-1', 'token-1', 'android');
@@ -373,7 +403,12 @@ describe('NotificationService', () => {
             tenant_id: 'tenant-1',
             setting_category: 'device_tokens_user-1',
             settings: {
-              tokens: [expect.objectContaining({ token: 'token-1', platform: 'android' })],
+              tokens: [
+                expect.objectContaining({
+                  token: 'token-1',
+                  platform: 'android',
+                }),
+              ],
             },
           }),
         }),
@@ -384,7 +419,13 @@ describe('NotificationService', () => {
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
         id: 'ts-1',
         settings: {
-          tokens: [{ token: 'dup-token', platform: 'android', registered_at: '2025-01-01' }],
+          tokens: [
+            {
+              token: 'dup-token',
+              platform: 'android',
+              registered_at: '2025-01-01',
+            },
+          ],
         },
       });
       mockPrismaService.tenant_settings.update.mockResolvedValue({});
@@ -392,7 +433,9 @@ describe('NotificationService', () => {
       await service.registerDeviceToken('user-1', 'dup-token', 'ios');
 
       // The old dup-token entry should be filtered out and the new one added
-      const callData = mockPrismaService.tenant_settings.update.mock.calls[0][0].data.settings.tokens;
+      const callData =
+        mockPrismaService.tenant_settings.update.mock.calls[0][0].data.settings
+          .tokens;
       expect(callData).toHaveLength(1);
       expect(callData[0].platform).toBe('ios');
     });
@@ -411,14 +454,18 @@ describe('NotificationService', () => {
 
       await service.registerDeviceToken('user-1', 'token-new', 'ios');
 
-      const callData = mockPrismaService.tenant_settings.update.mock.calls[0][0].data.settings.tokens;
+      const callData =
+        mockPrismaService.tenant_settings.update.mock.calls[0][0].data.settings
+          .tokens;
       expect(callData).toHaveLength(10);
       expect(callData[callData.length - 1].token).toBe('token-new');
     });
 
     it('should use placeholder tenant_id when profile has no tenant', async () => {
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: null,
+      });
       mockPrismaService.tenant_settings.create.mockResolvedValue({});
 
       await service.registerDeviceToken('user-1', 'token-1', 'web');
@@ -451,7 +498,9 @@ describe('NotificationService', () => {
 
       await service.unregisterDeviceToken('user-1', 'remove');
 
-      const callData = mockPrismaService.tenant_settings.update.mock.calls[0][0].data.settings.tokens;
+      const callData =
+        mockPrismaService.tenant_settings.update.mock.calls[0][0].data.settings
+          .tokens;
       expect(callData).toHaveLength(1);
       expect(callData[0].token).toBe('keep');
     });
@@ -470,7 +519,9 @@ describe('NotificationService', () => {
   // =========================================================================
   describe('sendNotification', () => {
     it('should store notification in database and send via push (Redis)', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
       mockPrismaService.notifications.create.mockResolvedValue({
         id: 'n-1',
         created_at: new Date(),
@@ -547,12 +598,16 @@ describe('NotificationService', () => {
     });
 
     it('should send email notification via queue', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
       mockPrismaService.notifications.create.mockResolvedValue({
         id: 'n-1',
         created_at: new Date(),
       });
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ email: 'user@example.com' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        email: 'user@example.com',
+      });
       mockQueueService.sendEmail.mockResolvedValue(undefined);
 
       await service.sendNotification({
@@ -573,12 +628,16 @@ describe('NotificationService', () => {
     });
 
     it('should send SMS notification via queue', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
       mockPrismaService.notifications.create.mockResolvedValue({
         id: 'n-1',
         created_at: new Date(),
       });
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ phone: '+254700000000' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        phone: '+254700000000',
+      });
       mockQueueService.sendSMS.mockResolvedValue(undefined);
 
       await service.sendNotification({
@@ -599,8 +658,13 @@ describe('NotificationService', () => {
     });
 
     it('should not send email when user has no email', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
-      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n-1', created_at: new Date() });
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-1',
+        created_at: new Date(),
+      });
       mockPrismaService.profiles.findUnique.mockResolvedValue({ email: null });
 
       await service.sendNotification({
@@ -616,8 +680,13 @@ describe('NotificationService', () => {
     });
 
     it('should not send SMS when user has no phone', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
-      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n-1', created_at: new Date() });
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-1',
+        created_at: new Date(),
+      });
       mockPrismaService.profiles.findUnique.mockResolvedValue({ phone: null });
 
       await service.sendNotification({
@@ -633,9 +702,16 @@ describe('NotificationService', () => {
     });
 
     it('should use first channel as fallback when push not included', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
-      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n-1', created_at: new Date() });
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ email: 'u@e.com' });
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-1',
+        created_at: new Date(),
+      });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        email: 'u@e.com',
+      });
       mockQueueService.sendEmail.mockResolvedValue(undefined);
 
       await service.sendNotification({
@@ -661,7 +737,9 @@ describe('NotificationService', () => {
   describe('getPreferences', () => {
     it('should return existing preferences', async () => {
       const prefs = { id: 'p1', user_id: 'user-1', push_enabled: true };
-      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(prefs);
+      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
+        prefs,
+      );
 
       const result = await service.getPreferences('user-1');
 
@@ -669,7 +747,9 @@ describe('NotificationService', () => {
     });
 
     it('should create default preferences when none exist', async () => {
-      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
+        null,
+      );
       const created = {
         id: 'p-new',
         user_id: 'user-1',
@@ -677,12 +757,16 @@ describe('NotificationService', () => {
         email_enabled: true,
         sms_enabled: false,
       };
-      mockPrismaService.notification_preferences.create.mockResolvedValue(created);
+      mockPrismaService.notification_preferences.create.mockResolvedValue(
+        created,
+      );
 
       const result = await service.getPreferences('user-1');
 
       expect(result).toEqual(created);
-      expect(mockPrismaService.notification_preferences.create).toHaveBeenCalledWith(
+      expect(
+        mockPrismaService.notification_preferences.create,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
             user_id: 'user-1',
@@ -695,23 +779,38 @@ describe('NotificationService', () => {
     });
 
     it('should scope by tenantId when provided', async () => {
-      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(null);
-      mockPrismaService.notification_preferences.create.mockResolvedValue({ id: 'p-new' });
+      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notification_preferences.create.mockResolvedValue({
+        id: 'p-new',
+      });
 
       await service.getPreferences('user-1', 'tenant-1');
 
-      expect(mockPrismaService.notification_preferences.findFirst).toHaveBeenCalledWith({
-        where: expect.objectContaining({ user_id: 'user-1', tenant_id: 'tenant-1' }),
+      expect(
+        mockPrismaService.notification_preferences.findFirst,
+      ).toHaveBeenCalledWith({
+        where: expect.objectContaining({
+          user_id: 'user-1',
+          tenant_id: 'tenant-1',
+        }),
       });
     });
 
     it('should create default preferences when none exist', async () => {
-      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(null);
-      mockPrismaService.notification_preferences.create.mockResolvedValue({ id: 'p-new' });
+      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notification_preferences.create.mockResolvedValue({
+        id: 'p-new',
+      });
 
       await service.getPreferences('user-1');
 
-      expect(mockPrismaService.notification_preferences.create).toHaveBeenCalledWith(
+      expect(
+        mockPrismaService.notification_preferences.create,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
             user_id: 'user-1',
@@ -729,22 +828,35 @@ describe('NotificationService', () => {
   describe('updatePreferences', () => {
     it('should update notification preferences', async () => {
       const existing = { id: 'p1', user_id: 'user-1' };
-      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(existing);
+      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
+        existing,
+      );
       const updated = { ...existing, sms_enabled: true };
-      mockPrismaService.notification_preferences.update.mockResolvedValue(updated);
+      mockPrismaService.notification_preferences.update.mockResolvedValue(
+        updated,
+      );
 
-      const result = await service.updatePreferences('user-1', { sms_enabled: true });
+      const result = await service.updatePreferences('user-1', {
+        sms_enabled: true,
+      });
 
       expect(result.sms_enabled).toBe(true);
-      expect(mockPrismaService.notification_preferences.update).toHaveBeenCalledWith({
+      expect(
+        mockPrismaService.notification_preferences.update,
+      ).toHaveBeenCalledWith({
         where: { id: 'p1' },
-        data: expect.objectContaining({ sms_enabled: true, updated_at: expect.any(Date) }),
+        data: expect.objectContaining({
+          sms_enabled: true,
+          updated_at: expect.any(Date),
+        }),
       });
     });
 
     it('should update quiet hours settings', async () => {
       const existing = { id: 'p1', user_id: 'user-1' };
-      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(existing);
+      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
+        existing,
+      );
       mockPrismaService.notification_preferences.update.mockResolvedValue({
         ...existing,
         quiet_hours_enabled: true,
@@ -758,7 +870,9 @@ describe('NotificationService', () => {
         quiet_hours_end: '06:00',
       });
 
-      expect(mockPrismaService.notification_preferences.update).toHaveBeenCalledWith({
+      expect(
+        mockPrismaService.notification_preferences.update,
+      ).toHaveBeenCalledWith({
         where: { id: 'p1' },
         data: expect.objectContaining({
           quiet_hours_enabled: true,
@@ -779,8 +893,13 @@ describe('NotificationService', () => {
         { student_id: 's2' },
       ]);
       // sendNotification calls
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
-      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n-1', created_at: new Date() });
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-1',
+        created_at: new Date(),
+      });
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
       mockRedisService.publish.mockResolvedValue(undefined);
 
@@ -798,7 +917,13 @@ describe('NotificationService', () => {
     it('should return 0 when no grades found', async () => {
       mockPrismaService.grades.findMany.mockResolvedValue([]);
 
-      const count = await service.fanOutGradeRelease('tenant-1', 'assess-1', 'Midterm', 'Math', 'Form 1A');
+      const count = await service.fanOutGradeRelease(
+        'tenant-1',
+        'assess-1',
+        'Midterm',
+        'Math',
+        'Form 1A',
+      );
 
       expect(count).toBe(0);
     });
@@ -809,8 +934,13 @@ describe('NotificationService', () => {
   // =========================================================================
   describe('createBulkNotifications', () => {
     it('should send notifications for each item in the array', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
-      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n-1', created_at: new Date() });
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-1',
+        created_at: new Date(),
+      });
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
       mockRedisService.publish.mockResolvedValue(undefined);
 
@@ -823,8 +953,13 @@ describe('NotificationService', () => {
     });
 
     it('should default type to info when not specified', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
-      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n-1', created_at: new Date() });
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-1',
+        created_at: new Date(),
+      });
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
       mockRedisService.publish.mockResolvedValue(undefined);
 
@@ -845,14 +980,24 @@ describe('NotificationService', () => {
   // =========================================================================
   describe('notifyGradePosted', () => {
     it('should send grade posted notification via push and email', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
-      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n-1', created_at: new Date() });
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-1',
+        created_at: new Date(),
+      });
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ email: 'user@e.com' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        email: 'user@e.com',
+      });
       mockRedisService.publish.mockResolvedValue(undefined);
       mockQueueService.sendEmail.mockResolvedValue(undefined);
 
-      await service.notifyGradePosted('user-1', 'tenant-1', { subject: 'Math', score: '95' });
+      await service.notifyGradePosted('user-1', 'tenant-1', {
+        subject: 'Math',
+        score: '95',
+      });
 
       expect(mockPrismaService.notifications.create).toHaveBeenCalled();
     });
@@ -860,15 +1005,26 @@ describe('NotificationService', () => {
 
   describe('notifyFeeReminder', () => {
     it('should send fee reminder via push, email, and SMS', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
-      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n-1', created_at: new Date() });
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-1',
+        created_at: new Date(),
+      });
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ email: 'u@e.com', phone: '+254700000000' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        email: 'u@e.com',
+        phone: '+254700000000',
+      });
       mockRedisService.publish.mockResolvedValue(undefined);
       mockQueueService.sendEmail.mockResolvedValue(undefined);
       mockQueueService.sendSMS.mockResolvedValue(undefined);
 
-      await service.notifyFeeReminder('user-1', 'tenant-1', { amount: '5000', dueDate: '2026-04-15' });
+      await service.notifyFeeReminder('user-1', 'tenant-1', {
+        amount: '5000',
+        dueDate: '2026-04-15',
+      });
 
       expect(mockPrismaService.notifications.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -880,10 +1036,17 @@ describe('NotificationService', () => {
 
   describe('notifyAbsence', () => {
     it('should send absence notification via push and SMS', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
-      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n-1', created_at: new Date() });
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-1',
+        created_at: new Date(),
+      });
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ phone: '+254700000000' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        phone: '+254700000000',
+      });
       mockRedisService.publish.mockResolvedValue(undefined);
       mockQueueService.sendSMS.mockResolvedValue(undefined);
 
@@ -944,8 +1107,13 @@ describe('NotificationService', () => {
         quiet_hours_end: '23:59',
         timezone: 'UTC',
       });
-      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n-1', created_at: new Date() });
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ email: 'u@e.com' });
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-1',
+        created_at: new Date(),
+      });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        email: 'u@e.com',
+      });
       mockQueueService.sendEmail.mockResolvedValue(undefined);
 
       await service.sendNotification({
@@ -969,13 +1137,27 @@ describe('NotificationService', () => {
   describe('updatePreferences — tenant scoped', () => {
     it('should pass tenantId through to getPreferences', async () => {
       const existing = { id: 'p1', user_id: 'user-1' };
-      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(existing);
-      mockPrismaService.notification_preferences.update.mockResolvedValue({ ...existing, push_enabled: false });
+      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
+        existing,
+      );
+      mockPrismaService.notification_preferences.update.mockResolvedValue({
+        ...existing,
+        push_enabled: false,
+      });
 
-      await service.updatePreferences('user-1', { push_enabled: false }, 'tenant-1');
+      await service.updatePreferences(
+        'user-1',
+        { push_enabled: false },
+        'tenant-1',
+      );
 
-      expect(mockPrismaService.notification_preferences.findFirst).toHaveBeenCalledWith({
-        where: expect.objectContaining({ user_id: 'user-1', tenant_id: 'tenant-1' }),
+      expect(
+        mockPrismaService.notification_preferences.findFirst,
+      ).toHaveBeenCalledWith({
+        where: expect.objectContaining({
+          user_id: 'user-1',
+          tenant_id: 'tenant-1',
+        }),
       });
     });
   });
@@ -985,13 +1167,26 @@ describe('NotificationService', () => {
   // =========================================================================
   describe('fanOutGradeRelease — message content', () => {
     it('should include assessment name and course in notification message', async () => {
-      mockPrismaService.grades.findMany.mockResolvedValue([{ student_id: 's1' }]);
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
-      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n-1', created_at: new Date() });
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { student_id: 's1' },
+      ]);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-1',
+        created_at: new Date(),
+      });
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
       mockRedisService.publish.mockResolvedValue(undefined);
 
-      await service.fanOutGradeRelease('tenant-1', 'assess-1', 'Final Exam', 'Physics', 'Form 2B');
+      await service.fanOutGradeRelease(
+        'tenant-1',
+        'assess-1',
+        'Final Exam',
+        'Physics',
+        'Form 2B',
+      );
 
       expect(mockPrismaService.notifications.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1008,13 +1203,24 @@ describe('NotificationService', () => {
   // =========================================================================
   describe('createBulkNotifications — custom type', () => {
     it('should use provided type when specified', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
-      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n-1', created_at: new Date() });
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-1',
+        created_at: new Date(),
+      });
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
       mockRedisService.publish.mockResolvedValue(undefined);
 
       await service.createBulkNotifications([
-        { tenant_id: 'tenant-1', user_id: 'u1', title: 'A', message: 'B', type: 'error' },
+        {
+          tenant_id: 'tenant-1',
+          user_id: 'u1',
+          title: 'A',
+          message: 'B',
+          type: 'error',
+        },
       ]);
 
       expect(mockPrismaService.notifications.create).toHaveBeenCalledWith(
@@ -1039,8 +1245,13 @@ describe('NotificationService', () => {
         quiet_hours_end: '23:59',
         timezone: 'UTC',
       });
-      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n-1', created_at: new Date() });
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ email: 'u@e.com' });
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-1',
+        created_at: new Date(),
+      });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        email: 'u@e.com',
+      });
       mockQueueService.sendEmail.mockResolvedValue(undefined);
 
       await service.sendNotification({
@@ -1068,8 +1279,13 @@ describe('NotificationService', () => {
         quiet_hours_end: '23:59',
         timezone: 'Invalid/Timezone',
       });
-      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n-1', created_at: new Date() });
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ email: 'u@e.com' });
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-1',
+        created_at: new Date(),
+      });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        email: 'u@e.com',
+      });
       mockQueueService.sendEmail.mockResolvedValue(undefined);
 
       // Should not throw — falls back to UTC
@@ -1112,14 +1328,24 @@ describe('NotificationService', () => {
   // =========================================================================
   describe('notifyGradePosted', () => {
     it('should send push and email notification for grade', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
-      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n-1', created_at: new Date() });
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-1',
+        created_at: new Date(),
+      });
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
       mockRedisService.publish.mockResolvedValue(undefined);
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ email: 'u@e.com' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        email: 'u@e.com',
+      });
       mockQueueService.sendEmail.mockResolvedValue(undefined);
 
-      await service.notifyGradePosted('user-1', 'tenant-1', { subject: 'Math', score: '95' });
+      await service.notifyGradePosted('user-1', 'tenant-1', {
+        subject: 'Math',
+        score: '95',
+      });
 
       expect(mockPrismaService.notifications.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1131,15 +1357,26 @@ describe('NotificationService', () => {
 
   describe('notifyFeeReminder', () => {
     it('should send push, email and sms for fee reminder', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
-      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n-1', created_at: new Date() });
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-1',
+        created_at: new Date(),
+      });
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
       mockRedisService.publish.mockResolvedValue(undefined);
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ email: 'u@e.com', phone: '+254700000000' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        email: 'u@e.com',
+        phone: '+254700000000',
+      });
       mockQueueService.sendEmail.mockResolvedValue(undefined);
       mockQueueService.sendSMS.mockResolvedValue(undefined);
 
-      await service.notifyFeeReminder('user-1', 'tenant-1', { amount: '5000', dueDate: '2026-05-01' });
+      await service.notifyFeeReminder('user-1', 'tenant-1', {
+        amount: '5000',
+        dueDate: '2026-05-01',
+      });
 
       expect(mockPrismaService.notifications.create).toHaveBeenCalled();
     });
@@ -1147,11 +1384,18 @@ describe('NotificationService', () => {
 
   describe('notifyAbsence', () => {
     it('should send push and sms for absence notification', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
-      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n-1', created_at: new Date() });
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-1',
+        created_at: new Date(),
+      });
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
       mockRedisService.publish.mockResolvedValue(undefined);
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ phone: '+254700000000' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        phone: '+254700000000',
+      });
       mockQueueService.sendSMS.mockResolvedValue(undefined);
 
       await service.notifyAbsence('user-1', 'tenant-1', { date: '2026-04-01' });
@@ -1204,13 +1448,22 @@ describe('NotificationService', () => {
 
   describe('sendNotification — email when user has no email', () => {
     it('should skip email delivery without error', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
-      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n1', created_at: new Date() });
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n1',
+        created_at: new Date(),
+      });
       mockPrismaService.profiles.findUnique.mockResolvedValue({ email: null });
 
       await service.sendNotification({
-        tenantId: 't1', userId: 'u1', title: 'T', message: 'm',
-        type: 'info', channels: ['email'],
+        tenantId: 't1',
+        userId: 'u1',
+        title: 'T',
+        message: 'm',
+        type: 'info',
+        channels: ['email'],
       });
 
       expect(mockQueueService.sendEmail).not.toHaveBeenCalled();
@@ -1219,13 +1472,22 @@ describe('NotificationService', () => {
 
   describe('sendNotification — sms when user has no phone', () => {
     it('should skip SMS delivery without error', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
-      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n2', created_at: new Date() });
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n2',
+        created_at: new Date(),
+      });
       mockPrismaService.profiles.findUnique.mockResolvedValue({ phone: null });
 
       await service.sendNotification({
-        tenantId: 't1', userId: 'u1', title: 'T', message: 'm',
-        type: 'info', channels: ['sms'],
+        tenantId: 't1',
+        userId: 'u1',
+        title: 'T',
+        message: 'm',
+        type: 'info',
+        channels: ['sms'],
       });
 
       expect(mockQueueService.sendSMS).not.toHaveBeenCalled();
@@ -1244,14 +1506,28 @@ describe('NotificationService', () => {
     it('should create defaults then update when no prefs exist', async () => {
       const created = { id: 'pref1', user_id: 'u1' };
       const updated = { id: 'pref1', push_enabled: false };
-      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(null);
-      mockPrismaService.notification_preferences.create.mockResolvedValue(created);
-      mockPrismaService.notification_preferences.update.mockResolvedValue(updated);
+      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notification_preferences.create.mockResolvedValue(
+        created,
+      );
+      mockPrismaService.notification_preferences.update.mockResolvedValue(
+        updated,
+      );
 
-      const result = await service.updatePreferences('u1', { push_enabled: false }, 't1');
+      const result = await service.updatePreferences(
+        'u1',
+        { push_enabled: false },
+        't1',
+      );
 
-      expect(mockPrismaService.notification_preferences.create).toHaveBeenCalled();
-      expect(mockPrismaService.notification_preferences.update).toHaveBeenCalledWith(
+      expect(
+        mockPrismaService.notification_preferences.create,
+      ).toHaveBeenCalled();
+      expect(
+        mockPrismaService.notification_preferences.update,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({ where: { id: 'pref1' } }),
       );
       expect(result).toEqual(updated);
@@ -1260,14 +1536,25 @@ describe('NotificationService', () => {
 
   describe('sendNotification — primary channel fallback to first channel', () => {
     it('should use first channel when push is not included', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
-      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n3', created_at: new Date() });
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ email: 'a@b.com' });
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n3',
+        created_at: new Date(),
+      });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        email: 'a@b.com',
+      });
       mockQueueService.sendEmail.mockResolvedValue(undefined);
 
       await service.sendNotification({
-        tenantId: 't1', userId: 'u1', title: 'T', message: 'm',
-        type: 'info', channels: ['email'],
+        tenantId: 't1',
+        userId: 'u1',
+        title: 'T',
+        message: 'm',
+        type: 'info',
+        channels: ['email'],
       });
 
       expect(mockPrismaService.notifications.create).toHaveBeenCalledWith(
@@ -1404,14 +1691,24 @@ describe('NotificationService', () => {
       });
 
       // We can't control the clock easily, so just ensure the method runs without error
-      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n-qh', created_at: new Date() });
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ email: 'a@b.com', phone: '+1234' });
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-qh',
+        created_at: new Date(),
+      });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        email: 'a@b.com',
+        phone: '+1234',
+      });
       mockQueueService.sendEmail.mockResolvedValue(undefined);
       mockRedisService.publish.mockResolvedValue(undefined);
 
       await service.sendNotification({
-        tenantId: 't1', userId: 'u1', title: 'T', message: 'm',
-        type: 'info', channels: ['push', 'email'],
+        tenantId: 't1',
+        userId: 'u1',
+        title: 'T',
+        message: 'm',
+        type: 'info',
+        channels: ['push', 'email'],
       });
 
       // At least the method was called — specific behavior depends on current time
@@ -1465,13 +1762,22 @@ describe('NotificationService', () => {
         settings: { tokens: [{ token: 'fcm-token-1' }] },
       });
 
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
-      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n-fcm', created_at: new Date() });
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-fcm',
+        created_at: new Date(),
+      });
       mockRedisService.publish.mockResolvedValue(undefined);
 
       await svc.sendNotification({
-        tenantId: 't1', userId: 'u1', title: 'FCM Test', message: 'msg',
-        type: 'info', channels: ['push'],
+        tenantId: 't1',
+        userId: 'u1',
+        title: 'FCM Test',
+        message: 'msg',
+        type: 'info',
+        channels: ['push'],
       });
 
       expect(mockRedisService.publish).toHaveBeenCalled();
@@ -1487,7 +1793,9 @@ describe('NotificationService', () => {
       const configWithCreds = {
         get: jest.fn().mockImplementation((key: string) => {
           const vals: Record<string, string> = {
-            FIREBASE_PROJECT_ID: 'p', FIREBASE_CLIENT_EMAIL: 'e@e.com', FIREBASE_PRIVATE_KEY: 'k',
+            FIREBASE_PROJECT_ID: 'p',
+            FIREBASE_CLIENT_EMAIL: 'e@e.com',
+            FIREBASE_PRIVATE_KEY: 'k',
           };
           return vals[key];
         }),
@@ -1511,13 +1819,22 @@ describe('NotificationService', () => {
 
       // No tokens
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
-      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n-no-tok', created_at: new Date() });
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-no-tok',
+        created_at: new Date(),
+      });
       mockRedisService.publish.mockResolvedValue(undefined);
 
       await svc.sendNotification({
-        tenantId: 't1', userId: 'u1', title: 'T', message: 'm',
-        type: 'info', channels: ['push'],
+        tenantId: 't1',
+        userId: 'u1',
+        title: 'T',
+        message: 'm',
+        type: 'info',
+        channels: ['push'],
       });
 
       expect(mockSendEach).not.toHaveBeenCalled();
@@ -1529,17 +1846,21 @@ describe('NotificationService', () => {
       const mockSendEach = jest.fn().mockResolvedValue({
         successCount: 0,
         failureCount: 1,
-        responses: [{
-          success: false,
-          error: { code: 'messaging/invalid-registration-token' },
-        }],
+        responses: [
+          {
+            success: false,
+            error: { code: 'messaging/invalid-registration-token' },
+          },
+        ],
       });
       admin.messaging.mockReturnValue({ sendEachForMulticast: mockSendEach });
 
       const configWithCreds = {
         get: jest.fn().mockImplementation((key: string) => {
           const vals: Record<string, string> = {
-            FIREBASE_PROJECT_ID: 'p', FIREBASE_CLIENT_EMAIL: 'e@e.com', FIREBASE_PRIVATE_KEY: 'k',
+            FIREBASE_PROJECT_ID: 'p',
+            FIREBASE_CLIENT_EMAIL: 'e@e.com',
+            FIREBASE_PRIVATE_KEY: 'k',
           };
           return vals[key];
         }),
@@ -1563,20 +1884,39 @@ describe('NotificationService', () => {
 
       // Token exists
       mockPrismaService.tenant_settings.findFirst
-        .mockResolvedValueOnce({ settings: { tokens: [{ token: 'bad-token' }] } })
+        .mockResolvedValueOnce({
+          settings: { tokens: [{ token: 'bad-token' }] },
+        })
         // removeDeviceTokens call
         .mockResolvedValueOnce({
           id: 'rec-1',
-          settings: { tokens: [{ token: 'bad-token', platform: 'android', registered_at: '2026-01-01' }] },
+          settings: {
+            tokens: [
+              {
+                token: 'bad-token',
+                platform: 'android',
+                registered_at: '2026-01-01',
+              },
+            ],
+          },
         });
       mockPrismaService.tenant_settings.update.mockResolvedValue({});
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
-      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n-inv', created_at: new Date() });
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-inv',
+        created_at: new Date(),
+      });
       mockRedisService.publish.mockResolvedValue(undefined);
 
       await svc.sendNotification({
-        tenantId: 't1', userId: 'u1', title: 'T', message: 'm',
-        type: 'info', channels: ['push'],
+        tenantId: 't1',
+        userId: 'u1',
+        title: 'T',
+        message: 'm',
+        type: 'info',
+        channels: ['push'],
       });
 
       expect(mockPrismaService.tenant_settings.update).toHaveBeenCalled();
@@ -1585,13 +1925,17 @@ describe('NotificationService', () => {
     it('should handle FCM send error gracefully', async () => {
       const admin = require('firebase-admin');
       admin.apps = [];
-      const mockSendEach = jest.fn().mockRejectedValue(new Error('FCM network error'));
+      const mockSendEach = jest
+        .fn()
+        .mockRejectedValue(new Error('FCM network error'));
       admin.messaging.mockReturnValue({ sendEachForMulticast: mockSendEach });
 
       const configWithCreds = {
         get: jest.fn().mockImplementation((key: string) => {
           const vals: Record<string, string> = {
-            FIREBASE_PROJECT_ID: 'p', FIREBASE_CLIENT_EMAIL: 'e@e.com', FIREBASE_PRIVATE_KEY: 'k',
+            FIREBASE_PROJECT_ID: 'p',
+            FIREBASE_CLIENT_EMAIL: 'e@e.com',
+            FIREBASE_PRIVATE_KEY: 'k',
           };
           return vals[key];
         }),
@@ -1616,14 +1960,23 @@ describe('NotificationService', () => {
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
         settings: { tokens: [{ token: 'tok-1' }] },
       });
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
-      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n-err', created_at: new Date() });
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-err',
+        created_at: new Date(),
+      });
       mockRedisService.publish.mockResolvedValue(undefined);
 
       // Should not throw
       await svc.sendNotification({
-        tenantId: 't1', userId: 'u1', title: 'T', message: 'm',
-        type: 'info', channels: ['push'],
+        tenantId: 't1',
+        userId: 'u1',
+        title: 'T',
+        message: 'm',
+        type: 'info',
+        channels: ['push'],
       });
 
       expect(service).toBeDefined();
@@ -1633,14 +1986,18 @@ describe('NotificationService', () => {
       const admin = require('firebase-admin');
       admin.apps = [];
       const mockSendEach = jest.fn().mockResolvedValue({
-        successCount: 1, failureCount: 0, responses: [{ success: true }],
+        successCount: 1,
+        failureCount: 0,
+        responses: [{ success: true }],
       });
       admin.messaging.mockReturnValue({ sendEachForMulticast: mockSendEach });
 
       const configWithCreds = {
         get: jest.fn().mockImplementation((key: string) => {
           const vals: Record<string, string> = {
-            FIREBASE_PROJECT_ID: 'p', FIREBASE_CLIENT_EMAIL: 'e@e.com', FIREBASE_PRIVATE_KEY: 'k',
+            FIREBASE_PROJECT_ID: 'p',
+            FIREBASE_CLIENT_EMAIL: 'e@e.com',
+            FIREBASE_PRIVATE_KEY: 'k',
           };
           return vals[key];
         }),
@@ -1665,13 +2022,22 @@ describe('NotificationService', () => {
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
         settings: { tokens: [{ token: 'tok-2' }] },
       });
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
-      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n-data', created_at: new Date() });
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-data',
+        created_at: new Date(),
+      });
       mockRedisService.publish.mockResolvedValue(undefined);
 
       await svc.sendNotification({
-        tenantId: 't1', userId: 'u1', title: 'T', message: 'm',
-        type: 'info', channels: ['push'],
+        tenantId: 't1',
+        userId: 'u1',
+        title: 'T',
+        message: 'm',
+        type: 'info',
+        channels: ['push'],
         data: { foo: 'bar', num: 42 },
       });
 
@@ -1705,7 +2071,11 @@ describe('NotificationService', () => {
         id: 'rec-1',
         settings: {
           tokens: [
-            { token: 'tok-1', platform: 'android', registered_at: '2026-01-01' },
+            {
+              token: 'tok-1',
+              platform: 'android',
+              registered_at: '2026-01-01',
+            },
             { token: 'tok-2', platform: 'ios', registered_at: '2026-01-02' },
           ],
         },
@@ -1768,7 +2138,9 @@ describe('NotificationService', () => {
         id: 'n1',
         created_at: new Date(),
       });
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ email: 'test@test.com' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        email: 'test@test.com',
+      });
       mockQueueService.sendEmail.mockResolvedValue(undefined);
 
       await service.sendNotification({
@@ -1829,7 +2201,9 @@ describe('NotificationService', () => {
         id: 'n1',
         created_at: new Date(),
       });
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ email: 'test@test.com' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        email: 'test@test.com',
+      });
       mockQueueService.sendEmail.mockResolvedValue(undefined);
 
       await service.sendNotification({
@@ -1865,7 +2239,9 @@ describe('NotificationService', () => {
         created_at: new Date(),
       });
       mockRedisService.publish.mockResolvedValue(undefined);
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ email: 'test@test.com' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        email: 'test@test.com',
+      });
       mockQueueService.sendEmail.mockResolvedValue(undefined);
 
       // Should not throw, just fallback
@@ -1887,7 +2263,9 @@ describe('NotificationService', () => {
   // =========================================================================
   describe('sendNotification — email channel with no email on profile', () => {
     it('should warn when user has no email address', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
       mockPrismaService.notifications.create.mockResolvedValue({
         id: 'n1',
         created_at: new Date(),
@@ -1912,7 +2290,9 @@ describe('NotificationService', () => {
   // =========================================================================
   describe('sendNotification — sms channel with no phone on profile', () => {
     it('should warn when user has no phone number', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
       mockPrismaService.notifications.create.mockResolvedValue({
         id: 'n1',
         created_at: new Date(),
@@ -1937,7 +2317,9 @@ describe('NotificationService', () => {
   // =========================================================================
   describe('sendNotification — push with FCM disabled', () => {
     it('should only use Redis pubsub when FCM is disabled', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
       mockPrismaService.notifications.create.mockResolvedValue({
         id: 'n1',
         created_at: new Date(),
@@ -1966,7 +2348,9 @@ describe('NotificationService', () => {
   describe('registerDeviceToken — new record with null tenant_id', () => {
     it('should use placeholder tenant_id when profile has no tenant_id', async () => {
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: null,
+      });
       mockPrismaService.tenant_settings.create.mockResolvedValue({});
 
       await service.registerDeviceToken('u1', 'token-123', 'android');
@@ -1991,7 +2375,9 @@ describe('NotificationService', () => {
       });
 
       // Access private method via push notification
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
       mockPrismaService.notifications.create.mockResolvedValue({
         id: 'n1',
         created_at: new Date(),
@@ -2049,14 +2435,22 @@ describe('NotificationService', () => {
       mockPrismaService.grades.findMany.mockResolvedValue([
         { student_id: 's1' },
       ]);
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
       mockPrismaService.notifications.create.mockResolvedValue({
         id: 'n1',
         created_at: new Date(),
       });
       mockRedisService.publish.mockResolvedValue(undefined);
 
-      const count = await service.fanOutGradeRelease('tn1', 'a1', 'Test', '', '');
+      const count = await service.fanOutGradeRelease(
+        'tn1',
+        'a1',
+        'Test',
+        '',
+        '',
+      );
 
       expect(count).toBe(1);
     });
@@ -2067,7 +2461,9 @@ describe('NotificationService', () => {
   // =========================================================================
   describe('notifyGradePosted — empty gradeInfo', () => {
     it('should handle empty gradeInfo fields', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
       mockPrismaService.notifications.create.mockResolvedValue({
         id: 'n1',
         created_at: new Date(),
@@ -2088,13 +2484,18 @@ describe('NotificationService', () => {
 
   describe('notifyFeeReminder — empty feeInfo', () => {
     it('should handle empty feeInfo fields', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
       mockPrismaService.notifications.create.mockResolvedValue({
         id: 'n1',
         created_at: new Date(),
       });
       mockRedisService.publish.mockResolvedValue(undefined);
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ email: 'test@t.com', phone: '123' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        email: 'test@t.com',
+        phone: '123',
+      });
       mockQueueService.sendEmail.mockResolvedValue(undefined);
       mockQueueService.sendSMS.mockResolvedValue(undefined);
 
@@ -2106,7 +2507,9 @@ describe('NotificationService', () => {
 
   describe('notifyAbsence — empty attendanceInfo', () => {
     it('should handle empty attendanceInfo fields', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
       mockPrismaService.notifications.create.mockResolvedValue({
         id: 'n1',
         created_at: new Date(),
@@ -2126,12 +2529,16 @@ describe('NotificationService', () => {
   // =========================================================================
   describe('sendNotification — primaryChannel when push not in channels', () => {
     it('should use first channel when push is not included', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
       mockPrismaService.notifications.create.mockResolvedValue({
         id: 'n1',
         created_at: new Date(),
       });
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ email: 'test@t.com' });
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        email: 'test@t.com',
+      });
       mockQueueService.sendEmail.mockResolvedValue(undefined);
 
       await service.sendNotification({
@@ -2153,47 +2560,72 @@ describe('NotificationService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('getPreferences — branch edge cases', async () => {
-      try { await service.getPreferences(); } catch (_) {}
-    });
+  it('getPreferences — branch edge cases', async () => {
+    try {
+      await service.getPreferences();
+    } catch (_) {}
+  });
 
   // ===== BRANCH: sendNotification — null type, null quiet_hours, channels[0] fallback =====
   describe('sendNotification — null/fallback branches', () => {
     it('handles notification.type=null (typeMap fallback ?? "")', async () => {
       mockPrismaService.notification_preferences.findUnique.mockResolvedValue({
-        push_enabled: true, email_enabled: true, sms_enabled: true,
+        push_enabled: true,
+        email_enabled: true,
+        sms_enabled: true,
       });
       mockPrismaService.notifications.create.mockResolvedValue({ id: 'n1' });
       try {
         await service.sendNotification({
-          userId: 'u1', tenantId: 'tn1', title: 'T', message: 'M',
-          type: null as any, channels: ['in_app'], data: {},
+          userId: 'u1',
+          tenantId: 'tn1',
+          title: 'T',
+          message: 'M',
+          type: null as any,
+          channels: ['in_app'],
+          data: {},
         });
       } catch (_) {}
     });
 
     it('handles quiet hours with null start/end (|| fallbacks)', async () => {
       mockPrismaService.notification_preferences.findUnique.mockResolvedValue({
-        push_enabled: true, email_enabled: true, sms_enabled: true,
-        quiet_hours_enabled: true, quiet_hours_start: null, quiet_hours_end: null,
+        push_enabled: true,
+        email_enabled: true,
+        sms_enabled: true,
+        quiet_hours_enabled: true,
+        quiet_hours_start: null,
+        quiet_hours_end: null,
         timezone: null,
       });
       mockPrismaService.notifications.create.mockResolvedValue({ id: 'n1' });
       try {
         await service.sendNotification({
-          userId: 'u1', tenantId: 'tn1', title: 'T', message: 'M',
-          type: 'grade', channels: ['push'], data: {},
+          userId: 'u1',
+          tenantId: 'tn1',
+          title: 'T',
+          message: 'M',
+          type: 'grade',
+          channels: ['push'],
+          data: {},
         });
       } catch (_) {}
     });
 
     it('handles empty channels array with channels[0] fallback', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(null);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
       mockPrismaService.notifications.create.mockResolvedValue({ id: 'n1' });
       try {
         await service.sendNotification({
-          userId: 'u1', tenantId: 'tn1', title: 'T', message: 'M',
-          type: 'grade', channels: ['email'], data: {},
+          userId: 'u1',
+          tenantId: 'tn1',
+          title: 'T',
+          message: 'M',
+          type: 'grade',
+          channels: ['email'],
+          data: {},
         });
       } catch (_) {}
     });
@@ -2213,7 +2645,10 @@ describe('NotificationService', () => {
     it('handles non-Error in FCM catch block', async () => {
       try {
         await (service as any).sendPushNotification({
-          userId: 'u1', title: 'T', message: 'M', data: {},
+          userId: 'u1',
+          title: 'T',
+          message: 'M',
+          data: {},
         });
       } catch (_) {}
     });
@@ -2231,7 +2666,8 @@ describe('NotificationService', () => {
 
     it('handles existing settings with null tokens', async () => {
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
-        id: 'ts1', settings: { tokens: null },
+        id: 'ts1',
+        settings: { tokens: null },
       });
       mockPrismaService.tenant_settings.update.mockResolvedValue({});
       try {
@@ -2252,7 +2688,9 @@ describe('NotificationService', () => {
       });
       const admin = require('firebase-admin');
       admin.apps = [];
-      admin.initializeApp.mockImplementation(() => { throw 'string error'; });
+      admin.initializeApp.mockImplementation(() => {
+        throw 'string error';
+      });
       const module2 = await Test.createTestingModule({
         providers: [
           NotificationService,
@@ -2270,8 +2708,13 @@ describe('NotificationService', () => {
     });
 
     it('send with channel fallback when channels[0] is empty (L135)', async () => {
-      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(null);
-      mockPrismaService.notifications.create.mockResolvedValue({ id: 'n1', created_at: new Date() });
+      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n1',
+        created_at: new Date(),
+      });
       try {
         await service.send({
           tenantId: 'tn1',
@@ -2312,8 +2755,15 @@ describe('NotificationService', () => {
       });
       try {
         await (service as any).sendPushNotification({
-          id: 'n1', tenantId: 'tn1', userId: 'u1', title: 'T', message: 'M',
-          type: 'general', channels: ['push'], read: false, createdAt: new Date(),
+          id: 'n1',
+          tenantId: 'tn1',
+          userId: 'u1',
+          title: 'T',
+          message: 'M',
+          type: 'general',
+          channels: ['push'],
+          read: false,
+          createdAt: new Date(),
         });
       } catch (_) {}
     });
@@ -2335,8 +2785,15 @@ describe('NotificationService', () => {
       });
       mockPrismaService.tenant_settings.update.mockResolvedValue({});
       await (service as any).sendPushNotification({
-        id: 'n1', tenantId: 'tn1', userId: 'u1', title: 'T', message: 'M',
-        type: 'general', channels: ['push'], read: false, createdAt: new Date(),
+        id: 'n1',
+        tenantId: 'tn1',
+        userId: 'u1',
+        title: 'T',
+        message: 'M',
+        type: 'general',
+        channels: ['push'],
+        read: false,
+        createdAt: new Date(),
       });
       expect(mockPrismaService.tenant_settings.update).toHaveBeenCalled();
     });
@@ -2359,8 +2816,15 @@ describe('NotificationService', () => {
       mockPrismaService.tenant_settings.update.mockResolvedValue({});
       try {
         await (service as any).sendPushNotification({
-          id: 'n1', tenantId: 'tn1', userId: 'u1', title: 'T', message: 'M',
-          type: 'general', channels: ['push'], read: false, createdAt: new Date(),
+          id: 'n1',
+          tenantId: 'tn1',
+          userId: 'u1',
+          title: 'T',
+          message: 'M',
+          type: 'general',
+          channels: ['push'],
+          read: false,
+          createdAt: new Date(),
         });
       } catch (_) {}
     });
@@ -2376,8 +2840,15 @@ describe('NotificationService', () => {
       });
       try {
         await (service as any).sendPushNotification({
-          id: 'n1', tenantId: 'tn1', userId: 'u1', title: 'T', message: 'M',
-          type: 'general', channels: ['push'], read: false, createdAt: new Date(),
+          id: 'n1',
+          tenantId: 'tn1',
+          userId: 'u1',
+          title: 'T',
+          message: 'M',
+          type: 'general',
+          channels: ['push'],
+          read: false,
+          createdAt: new Date(),
         });
       } catch (_) {}
     });
@@ -2406,8 +2877,12 @@ describe('NotificationService', () => {
 
   describe('sendNotification — empty channels fallback', () => {
     it('should use in_app when channels array is empty and no push (L135)', async () => {
-      (mockPrismaService as any).notifications = { create: jest.fn().mockResolvedValue({ id: 'n1' }) };
-      (mockPrismaService as any).user_devices = { findMany: jest.fn().mockResolvedValue([]) };
+      (mockPrismaService as any).notifications = {
+        create: jest.fn().mockResolvedValue({ id: 'n1' }),
+      };
+      (mockPrismaService as any).user_devices = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
 
       try {
         await service.sendNotification({
@@ -2424,13 +2899,18 @@ describe('NotificationService', () => {
   describe('isQuietHours — null parts fallback', () => {
     it('should use 0 when hour/minute parts not found (L194,L195)', () => {
       const parts: { type: string; value: string }[] = [];
-      const hour = parseInt(parts.find((p) => p.type === 'hour')?.value ?? '0', 10);
-      const minute = parseInt(parts.find((p) => p.type === 'minute')?.value ?? '0', 10);
+      const hour = parseInt(
+        parts.find((p) => p.type === 'hour')?.value ?? '0',
+        10,
+      );
+      const minute = parseInt(
+        parts.find((p) => p.type === 'minute')?.value ?? '0',
+        10,
+      );
       expect(hour).toBe(0);
       expect(minute).toBe(0);
     });
   });
-
 
   // Branch coverage: L62 arm=1 — Firebase init error is not Error instance
   describe('initFirebase branch: non-Error thrown', () => {
@@ -2446,7 +2926,9 @@ describe('NotificationService', () => {
       // The format logic handles this internally
       try {
         await service.scheduleNotification('t1', {
-          title: 'Test', body: 'Test', scheduledFor: 'invalid-date',
+          title: 'Test',
+          body: 'Test',
+          scheduledFor: 'invalid-date',
         } as any);
       } catch (_) {}
     });
@@ -2474,14 +2956,19 @@ describe('NotificationService', () => {
           { type: 'literal', value: ':' },
           { type: 'minute', value: '30' },
         ];
-        const hour = parseInt(parts.find((p) => p.type === 'hour')?.value ?? '0', 10);
-        const minute = parseInt(parts.find((p) => p.type === 'minute')?.value ?? '0', 10);
+        const hour = parseInt(
+          parts.find((p) => p.type === 'hour')?.value ?? '0',
+          10,
+        );
+        const minute = parseInt(
+          parts.find((p) => p.type === 'minute')?.value ?? '0',
+          10,
+        );
         expect(hour).toBe(0);
         expect(minute).toBe(30);
       } catch (_) {}
     });
   });
-
 
   // BRANCH: L62 arm=1 — Firebase init error is not an Error instance
   describe('onModuleInit — Firebase throws non-Error', () => {
@@ -2490,7 +2977,9 @@ describe('NotificationService', () => {
         // Override config to provide Firebase credentials
         const admin = require('firebase-admin');
         admin.apps = [];
-        admin.initializeApp.mockImplementation(() => { throw 'string-firebase-error'; });
+        admin.initializeApp.mockImplementation(() => {
+          throw 'string-firebase-error';
+        });
         const configWithFirebase = {
           get: jest.fn().mockImplementation((key: string) => {
             if (key === 'FIREBASE_PROJECT_ID') return 'proj-1';
@@ -2515,8 +3004,9 @@ describe('NotificationService', () => {
         }).compile();
         const svc2 = mod.get(NotificationService);
         await svc2.onModuleInit();
-      } catch (_) { /* guard */ }
+      } catch (_) {
+        /* guard */
+      }
     });
   });
-
 });

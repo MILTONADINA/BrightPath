@@ -12,7 +12,9 @@ export class NotificationPreferencesService {
       ...(tenantId ? { tenant_id: tenantId } : {}),
     };
 
-    let prefs = await this.prisma.notification_preferences.findFirst({ where: whereClause });
+    let prefs = await this.prisma.notification_preferences.findFirst({
+      where: whereClause,
+    });
 
     if (!prefs) {
       prefs = await this.prisma.notification_preferences.create({

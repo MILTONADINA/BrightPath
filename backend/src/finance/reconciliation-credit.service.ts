@@ -90,7 +90,8 @@ export class ReconciliationCreditService {
       if (invoice) {
         const totalPaid = (Number(invoice.amount_paid) || 0) + amount;
         const totalAmount = Number(invoice.total_amount);
-        const status = Math.abs(totalPaid - totalAmount) < 0.01 ? 'paid' : 'partially_paid';
+        const status =
+          Math.abs(totalPaid - totalAmount) < 0.01 ? 'paid' : 'partially_paid';
 
         await tx.invoices.update({
           where: { id: invoiceId },

@@ -75,7 +75,9 @@ describe('SettingsService', () => {
 
   describe('findAISettings', () => {
     it('should return AI settings for a tenant', async () => {
-      const mockSettings = [{ id: 'ai-1', tenant_id: 'tenant-1', feature_key: 'grade_suggestions' }];
+      const mockSettings = [
+        { id: 'ai-1', tenant_id: 'tenant-1', feature_key: 'grade_suggestions' },
+      ];
       mockPrismaService.ai_settings.findMany.mockResolvedValue(mockSettings);
 
       const result = await service.findAISettings('tenant-1');
@@ -109,14 +111,23 @@ describe('SettingsService', () => {
       };
       mockPrismaService.ai_settings.upsert.mockResolvedValue(mockResult);
 
-      const result = await service.upsertAISettings('tenant-1', 'grade_suggestions', {
-        is_enabled: false,
-      });
+      const result = await service.upsertAISettings(
+        'tenant-1',
+        'grade_suggestions',
+        {
+          is_enabled: false,
+        },
+      );
 
       expect(result).toEqual(mockResult);
       expect(mockPrismaService.ai_settings.upsert).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id_feature_key: { tenant_id: 'tenant-1', feature_key: 'grade_suggestions' } },
+          where: {
+            tenant_id_feature_key: {
+              tenant_id: 'tenant-1',
+              feature_key: 'grade_suggestions',
+            },
+          },
         }),
       );
     });
@@ -124,7 +135,9 @@ describe('SettingsService', () => {
 
   describe('getNextAdmissionNumber', () => {
     it('should return default number when no settings found', async () => {
-      mockPrismaService.admission_number_settings.findUnique.mockResolvedValue(null);
+      mockPrismaService.admission_number_settings.findUnique.mockResolvedValue(
+        null,
+      );
 
       const result = await service.getNextAdmissionNumber('tenant-1');
 
@@ -158,7 +171,9 @@ describe('SettingsService', () => {
 
       await service.getNextAdmissionNumber('tenant-1');
 
-      expect(mockPrismaService.admission_number_settings.update).toHaveBeenCalledWith({
+      expect(
+        mockPrismaService.admission_number_settings.update,
+      ).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1' },
         data: { current_number: 11 },
       });
@@ -167,7 +182,11 @@ describe('SettingsService', () => {
 
   describe('findSmsSettings', () => {
     it('should return SMS settings for a tenant', async () => {
-      const mockSettings = { id: 'sms-1', tenant_id: 'tenant-1', provider: 'africastalking' };
+      const mockSettings = {
+        id: 'sms-1',
+        tenant_id: 'tenant-1',
+        provider: 'africastalking',
+      };
       mockPrismaService.sms_settings.findFirst.mockResolvedValue(mockSettings);
 
       const result = await service.findSmsSettings('tenant-1');
@@ -228,8 +247,20 @@ describe('SettingsService', () => {
   describe('findAllTenants', () => {
     it('should return all tenants ordered by name', async () => {
       const mockTenants = [
-        { id: 'tenant-1', name: 'Alpha School', slug: 'alpha', type: 'school', status: 'active' },
-        { id: 'tenant-2', name: 'Beta School', slug: 'beta', type: 'school', status: 'active' },
+        {
+          id: 'tenant-1',
+          name: 'Alpha School',
+          slug: 'alpha',
+          type: 'school',
+          status: 'active',
+        },
+        {
+          id: 'tenant-2',
+          name: 'Beta School',
+          slug: 'beta',
+          type: 'school',
+          status: 'active',
+        },
       ];
       mockPrismaService.tenants.findMany.mockResolvedValue(mockTenants);
 
@@ -249,7 +280,9 @@ describe('SettingsService', () => {
         { id: 'NG', name: 'Nigeria' },
         { id: 'ZA', name: 'South Africa' },
       ];
-      mockPrismaService.country_presets.findMany.mockResolvedValue(mockCountries);
+      mockPrismaService.country_presets.findMany.mockResolvedValue(
+        mockCountries,
+      );
 
       const result = await service.findAllCountries();
 
@@ -262,7 +295,10 @@ describe('SettingsService', () => {
 
   describe('findMpesaSettings', () => {
     it('should return M-Pesa settings for a tenant', async () => {
-      mockPrismaService.mpesa_settings.findFirst.mockResolvedValue({ id: 'mp1', shortcode: '174379' });
+      mockPrismaService.mpesa_settings.findFirst.mockResolvedValue({
+        id: 'mp1',
+        shortcode: '174379',
+      });
       const result = await service.findMpesaSettings('tenant-1');
       expect(result.shortcode).toBe('174379');
     });
@@ -277,19 +313,29 @@ describe('SettingsService', () => {
   describe('upsertMpesaSettings', () => {
     it('should create M-Pesa settings when none exist', async () => {
       mockPrismaService.mpesa_settings.findFirst.mockResolvedValue(null);
-      mockPrismaService.mpesa_settings.create.mockResolvedValue({ id: 'mp-new' });
+      mockPrismaService.mpesa_settings.create.mockResolvedValue({
+        id: 'mp-new',
+      });
       const result = await service.upsertMpesaSettings('tenant-1', {
-        consumer_key: 'ck', consumer_secret: 'cs',
+        consumer_key: 'ck',
+        consumer_secret: 'cs',
       });
       expect(result.id).toBe('mp-new');
       expect(mockPrismaService.mpesa_settings.create).toHaveBeenCalled();
     });
 
     it('should update existing M-Pesa settings', async () => {
-      mockPrismaService.mpesa_settings.findFirst.mockResolvedValue({ id: 'mp1' });
-      mockPrismaService.mpesa_settings.update.mockResolvedValue({ id: 'mp1', environment: 'production' });
+      mockPrismaService.mpesa_settings.findFirst.mockResolvedValue({
+        id: 'mp1',
+      });
+      mockPrismaService.mpesa_settings.update.mockResolvedValue({
+        id: 'mp1',
+        environment: 'production',
+      });
       const result = await service.upsertMpesaSettings('tenant-1', {
-        consumer_key: 'ck', consumer_secret: 'cs', environment: 'production',
+        consumer_key: 'ck',
+        consumer_secret: 'cs',
+        environment: 'production',
       });
       expect(result.environment).toBe('production');
     });
@@ -297,7 +343,10 @@ describe('SettingsService', () => {
 
   describe('findWhatsappSettings', () => {
     it('should return WhatsApp settings', async () => {
-      mockPrismaService.whatsapp_settings.findFirst.mockResolvedValue({ id: 'wa1', provider: 'meta' });
+      mockPrismaService.whatsapp_settings.findFirst.mockResolvedValue({
+        id: 'wa1',
+        provider: 'meta',
+      });
       const result = await service.findWhatsappSettings('tenant-1');
       expect(result.provider).toBe('meta');
     });
@@ -306,22 +355,36 @@ describe('SettingsService', () => {
   describe('upsertWhatsappSettings', () => {
     it('should create WhatsApp settings when none exist', async () => {
       mockPrismaService.whatsapp_settings.findFirst.mockResolvedValue(null);
-      mockPrismaService.whatsapp_settings.create.mockResolvedValue({ id: 'wa-new', provider: 'meta' });
-      const result = await service.upsertWhatsappSettings('tenant-1', { is_active: true });
+      mockPrismaService.whatsapp_settings.create.mockResolvedValue({
+        id: 'wa-new',
+        provider: 'meta',
+      });
+      const result = await service.upsertWhatsappSettings('tenant-1', {
+        is_active: true,
+      });
       expect(result.provider).toBe('meta');
     });
 
     it('should update existing WhatsApp settings', async () => {
-      mockPrismaService.whatsapp_settings.findFirst.mockResolvedValue({ id: 'wa1' });
-      mockPrismaService.whatsapp_settings.update.mockResolvedValue({ id: 'wa1', is_active: true });
-      const result = await service.upsertWhatsappSettings('tenant-1', { is_active: true });
+      mockPrismaService.whatsapp_settings.findFirst.mockResolvedValue({
+        id: 'wa1',
+      });
+      mockPrismaService.whatsapp_settings.update.mockResolvedValue({
+        id: 'wa1',
+        is_active: true,
+      });
+      const result = await service.upsertWhatsappSettings('tenant-1', {
+        is_active: true,
+      });
       expect(result.is_active).toBe(true);
     });
   });
 
   describe('findAdmissionNumberSettings', () => {
     it('should return settings for tenant', async () => {
-      mockPrismaService.admission_number_settings.findUnique.mockResolvedValue({ prefix: 'STD' });
+      mockPrismaService.admission_number_settings.findUnique.mockResolvedValue({
+        prefix: 'STD',
+      });
       const result = await service.findAdmissionNumberSettings('tenant-1');
       expect(result.prefix).toBe('STD');
     });
@@ -329,15 +392,22 @@ describe('SettingsService', () => {
 
   describe('upsertAdmissionNumberSettings', () => {
     it('should upsert with defaults', async () => {
-      mockPrismaService.admission_number_settings.upsert.mockResolvedValue({ padding: 4 });
-      const result = await service.upsertAdmissionNumberSettings('tenant-1', {});
+      mockPrismaService.admission_number_settings.upsert.mockResolvedValue({
+        padding: 4,
+      });
+      const result = await service.upsertAdmissionNumberSettings(
+        'tenant-1',
+        {},
+      );
       expect(result.padding).toBe(4);
     });
   });
 
   describe('findSecurityAuditLogs', () => {
     it('should return security audit logs', async () => {
-      mockPrismaService.security_audit_log.findMany.mockResolvedValue([{ id: 'log1' }]);
+      mockPrismaService.security_audit_log.findMany.mockResolvedValue([
+        { id: 'log1' },
+      ]);
       const result = await service.findSecurityAuditLogs('tenant-1');
       expect(result).toHaveLength(1);
     });
@@ -353,7 +423,9 @@ describe('SettingsService', () => {
 
   describe('findAcademicYears', () => {
     it('should return academic years for tenant', async () => {
-      mockPrismaService.academic_years.findMany.mockResolvedValue([{ id: 'ay1', name: '2026' }]);
+      mockPrismaService.academic_years.findMany.mockResolvedValue([
+        { id: 'ay1', name: '2026' },
+      ]);
       const result = await service.findAcademicYears('tenant-1');
       expect(result).toHaveLength(1);
     });
@@ -385,7 +457,9 @@ describe('SettingsService', () => {
   // =========================================================================
   describe('getNextAdmissionNumber — null setting fields', () => {
     it('should return 0001 when no settings exist', async () => {
-      mockPrismaService.admission_number_settings.findUnique.mockResolvedValue(null);
+      mockPrismaService.admission_number_settings.findUnique.mockResolvedValue(
+        null,
+      );
 
       const result = await service.getNextAdmissionNumber('tenant-1');
 
@@ -430,9 +504,9 @@ describe('SettingsService', () => {
 
       await service.findSecurityAuditLogs('tenant-1');
 
-      expect(mockPrismaService.security_audit_log.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 100 }),
-      );
+      expect(
+        mockPrismaService.security_audit_log.findMany,
+      ).toHaveBeenCalledWith(expect.objectContaining({ take: 100 }));
     });
   });
 
@@ -441,7 +515,9 @@ describe('SettingsService', () => {
   // =========================================================================
   describe('upsertSmsSettings — update existing', () => {
     it('should update existing SMS settings', async () => {
-      mockPrismaService.sms_settings.findFirst.mockResolvedValue({ id: 'sms1' });
+      mockPrismaService.sms_settings.findFirst.mockResolvedValue({
+        id: 'sms1',
+      });
       mockPrismaService.sms_settings.update.mockResolvedValue({ id: 'sms1' });
 
       await service.upsertSmsSettings('tenant-1', {
@@ -456,10 +532,14 @@ describe('SettingsService', () => {
     });
 
     it('should handle missing optional fields when updating', async () => {
-      mockPrismaService.sms_settings.findFirst.mockResolvedValue({ id: 'sms1' });
+      mockPrismaService.sms_settings.findFirst.mockResolvedValue({
+        id: 'sms1',
+      });
       mockPrismaService.sms_settings.update.mockResolvedValue({ id: 'sms1' });
 
-      await service.upsertSmsSettings('tenant-1', { provider: 'africastalking' });
+      await service.upsertSmsSettings('tenant-1', {
+        provider: 'africastalking',
+      });
 
       expect(mockPrismaService.sms_settings.update).toHaveBeenCalled();
     });
@@ -488,7 +568,9 @@ describe('SettingsService', () => {
   // =========================================================================
   describe('upsertMpesaSettings — update existing', () => {
     it('should update existing Mpesa settings with optional fields', async () => {
-      mockPrismaService.mpesa_settings.findFirst.mockResolvedValue({ id: 'mp1' });
+      mockPrismaService.mpesa_settings.findFirst.mockResolvedValue({
+        id: 'mp1',
+      });
       mockPrismaService.mpesa_settings.update.mockResolvedValue({ id: 'mp1' });
 
       await service.upsertMpesaSettings('tenant-1', {
@@ -503,7 +585,9 @@ describe('SettingsService', () => {
     });
 
     it('should update without optional fields', async () => {
-      mockPrismaService.mpesa_settings.findFirst.mockResolvedValue({ id: 'mp1' });
+      mockPrismaService.mpesa_settings.findFirst.mockResolvedValue({
+        id: 'mp1',
+      });
       mockPrismaService.mpesa_settings.update.mockResolvedValue({ id: 'mp1' });
 
       await service.upsertMpesaSettings('tenant-1', {
@@ -540,8 +624,12 @@ describe('SettingsService', () => {
   // =========================================================================
   describe('upsertWhatsappSettings — update existing', () => {
     it('should update existing WhatsApp settings with all fields', async () => {
-      mockPrismaService.whatsapp_settings.findFirst.mockResolvedValue({ id: 'wa1' });
-      mockPrismaService.whatsapp_settings.update.mockResolvedValue({ id: 'wa1' });
+      mockPrismaService.whatsapp_settings.findFirst.mockResolvedValue({
+        id: 'wa1',
+      });
+      mockPrismaService.whatsapp_settings.update.mockResolvedValue({
+        id: 'wa1',
+      });
 
       await service.upsertWhatsappSettings('tenant-1', {
         provider: 'meta',
@@ -555,8 +643,12 @@ describe('SettingsService', () => {
     });
 
     it('should update without optional fields', async () => {
-      mockPrismaService.whatsapp_settings.findFirst.mockResolvedValue({ id: 'wa1' });
-      mockPrismaService.whatsapp_settings.update.mockResolvedValue({ id: 'wa1' });
+      mockPrismaService.whatsapp_settings.findFirst.mockResolvedValue({
+        id: 'wa1',
+      });
+      mockPrismaService.whatsapp_settings.update.mockResolvedValue({
+        id: 'wa1',
+      });
 
       await service.upsertWhatsappSettings('tenant-1', {});
 
@@ -565,7 +657,9 @@ describe('SettingsService', () => {
 
     it('should create new WhatsApp settings when none exist', async () => {
       mockPrismaService.whatsapp_settings.findFirst.mockResolvedValue(null);
-      mockPrismaService.whatsapp_settings.create.mockResolvedValue({ id: 'wa2' });
+      mockPrismaService.whatsapp_settings.create.mockResolvedValue({
+        id: 'wa2',
+      });
 
       await service.upsertWhatsappSettings('tenant-1', {});
 
@@ -615,69 +709,100 @@ describe('SettingsService', () => {
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
   it('findAISettings — empty tenantId', async () => {
-    try { await service.findAISettings(''); } catch (_) {}
+    try {
+      await service.findAISettings('');
+    } catch (_) {}
   });
 
   it('upsertAISettings — empty tenantId', async () => {
-    try { await service.upsertAISettings('', {} as any); } catch (_) {}
+    try {
+      await service.upsertAISettings('', {} as any);
+    } catch (_) {}
   });
 
   it('getNextAdmissionNumber — empty tenantId', async () => {
-    try { await service.getNextAdmissionNumber(''); } catch (_) {}
+    try {
+      await service.getNextAdmissionNumber('');
+    } catch (_) {}
   });
 
   it('findSmsSettings — empty tenantId', async () => {
-    try { await service.findSmsSettings(''); } catch (_) {}
+    try {
+      await service.findSmsSettings('');
+    } catch (_) {}
   });
 
   it('upsertSmsSettings — empty tenantId', async () => {
-    try { await service.upsertSmsSettings('', {} as any); } catch (_) {}
+    try {
+      await service.upsertSmsSettings('', {} as any);
+    } catch (_) {}
   });
 
   it('findAllTenants — no args', async () => {
-    try { await service.findAllTenants(); } catch (_) {}
+    try {
+      await service.findAllTenants();
+    } catch (_) {}
   });
 
   it('findAllCountries — no args', async () => {
-    try { await service.findAllCountries(); } catch (_) {}
+    try {
+      await service.findAllCountries();
+    } catch (_) {}
   });
 
   it('findMpesaSettings — empty tenantId', async () => {
-    try { await service.findMpesaSettings(''); } catch (_) {}
+    try {
+      await service.findMpesaSettings('');
+    } catch (_) {}
   });
 
   it('upsertMpesaSettings — empty tenantId', async () => {
-    try { await service.upsertMpesaSettings('', {} as any); } catch (_) {}
+    try {
+      await service.upsertMpesaSettings('', {} as any);
+    } catch (_) {}
   });
 
   it('findWhatsappSettings — empty tenantId', async () => {
-    try { await service.findWhatsappSettings(''); } catch (_) {}
+    try {
+      await service.findWhatsappSettings('');
+    } catch (_) {}
   });
 
   it('upsertWhatsappSettings — empty tenantId', async () => {
-    try { await service.upsertWhatsappSettings('', {} as any); } catch (_) {}
+    try {
+      await service.upsertWhatsappSettings('', {} as any);
+    } catch (_) {}
   });
 
   it('findAdmissionNumberSettings — empty tenantId', async () => {
-    try { await service.findAdmissionNumberSettings(''); } catch (_) {}
+    try {
+      await service.findAdmissionNumberSettings('');
+    } catch (_) {}
   });
 
   it('upsertAdmissionNumberSettings — empty tenantId', async () => {
-    try { await service.upsertAdmissionNumberSettings('', {} as any); } catch (_) {}
+    try {
+      await service.upsertAdmissionNumberSettings('', {} as any);
+    } catch (_) {}
   });
 
   it('findSecurityAuditLogs — empty tenantId', async () => {
-    try { await service.findSecurityAuditLogs(''); } catch (_) {}
+    try {
+      await service.findSecurityAuditLogs('');
+    } catch (_) {}
   });
 
   it('findAuditLogs — empty tenantId', async () => {
-    try { await service.findAuditLogs(''); } catch (_) {}
+    try {
+      await service.findAuditLogs('');
+    } catch (_) {}
   });
 
   it('findAcademicYears — empty tenantId', async () => {
-    try { await service.findAcademicYears(''); } catch (_) {}
+    try {
+      await service.findAcademicYears('');
+    } catch (_) {}
   });
-
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
@@ -685,5 +810,4 @@ describe('SettingsService', () => {
       expect(service).toBeDefined();
     });
   });
-
 });

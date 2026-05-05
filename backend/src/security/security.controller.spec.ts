@@ -8,7 +8,9 @@ import { RolesGuard } from '../auth/roles.guard';
 // Mock dynamic imports used in enableMfa/verifyMfa
 jest.mock('otplib', () => ({
   generateSecret: jest.fn().mockReturnValue('MOCKSECRET'),
-  generateURI: jest.fn().mockReturnValue('otpauth://totp/BrightPath:user-1?secret=MOCKSECRET'),
+  generateURI: jest
+    .fn()
+    .mockReturnValue('otpauth://totp/BrightPath:user-1?secret=MOCKSECRET'),
   verify: jest.fn().mockResolvedValue(true),
 }));
 
@@ -38,9 +40,7 @@ describe('SecurityController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [SecurityController, SecurityMfaController],
-      providers: [
-        { provide: SecurityService, useValue: mockSecurityService },
-      ],
+      providers: [{ provide: SecurityService, useValue: mockSecurityService }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -52,7 +52,9 @@ describe('SecurityController', () => {
     const _mfaCtrl = module.get<SecurityMfaController>(SecurityMfaController);
     controller = Object.assign(Object.create(null), _baseCtrl, _mfaCtrl) as any;
     for (const ctrl of [_baseCtrl, _mfaCtrl]) {
-      for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+      for (const key of Object.getOwnPropertyNames(
+        Object.getPrototypeOf(ctrl),
+      )) {
         if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
           (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
         }
@@ -76,69 +78,109 @@ describe('SecurityController', () => {
       mockSecurityService.executeFetchUserSessions.mockResolvedValue(sessions);
       const result = await controller.getUserSessions('user-1');
       expect(result).toEqual(sessions);
-      expect(mockSecurityService.executeFetchUserSessions).toHaveBeenCalledWith('user-1');
+      expect(mockSecurityService.executeFetchUserSessions).toHaveBeenCalledWith(
+        'user-1',
+      );
     });
 
     it('should propagate errors', async () => {
-      mockSecurityService.executeFetchUserSessions.mockRejectedValue(new Error('fail'));
-      await expect(controller.getUserSessions('user-1')).rejects.toThrow('fail');
+      mockSecurityService.executeFetchUserSessions.mockRejectedValue(
+        new Error('fail'),
+      );
+      await expect(controller.getUserSessions('user-1')).rejects.toThrow(
+        'fail',
+      );
     });
   });
 
   describe('terminateSession', () => {
     it('should terminate a session and extract userId from request', async () => {
-      mockSecurityService.executeTerminateSession.mockResolvedValue({ success: true });
+      mockSecurityService.executeTerminateSession.mockResolvedValue({
+        success: true,
+      });
       const req = { user: { sub: 'user-1' } } as any;
       const result = await controller.terminateSession('session-1', req);
       expect(result).toEqual({ success: true });
-      expect(mockSecurityService.executeTerminateSession).toHaveBeenCalledWith('session-1', 'user-1');
+      expect(mockSecurityService.executeTerminateSession).toHaveBeenCalledWith(
+        'session-1',
+        'user-1',
+      );
     });
 
     it('should default userId to empty string when sub is missing', async () => {
-      mockSecurityService.executeTerminateSession.mockResolvedValue({ success: true });
+      mockSecurityService.executeTerminateSession.mockResolvedValue({
+        success: true,
+      });
       const req = { user: {} } as any;
       await controller.terminateSession('session-1', req);
-      expect(mockSecurityService.executeTerminateSession).toHaveBeenCalledWith('session-1', '');
+      expect(mockSecurityService.executeTerminateSession).toHaveBeenCalledWith(
+        'session-1',
+        '',
+      );
     });
   });
 
   describe('terminateOthers', () => {
     it('should terminate other sessions for the user', async () => {
-      mockSecurityService.executeTerminateAllOtherSessions.mockResolvedValue({ terminated: 3 });
-      const result = await controller.terminateOthers('user-1', { currentSessionId: 'keep-this' } as any);
+      mockSecurityService.executeTerminateAllOtherSessions.mockResolvedValue({
+        terminated: 3,
+      });
+      const result = await controller.terminateOthers('user-1', {
+        currentSessionId: 'keep-this',
+      } as any);
       expect(result).toEqual({ terminated: 3 });
-      expect(mockSecurityService.executeTerminateAllOtherSessions).toHaveBeenCalledWith('user-1', 'keep-this');
+      expect(
+        mockSecurityService.executeTerminateAllOtherSessions,
+      ).toHaveBeenCalledWith('user-1', 'keep-this');
     });
   });
 
   describe('terminateMyOtherSessions', () => {
     it('should terminate other sessions for current user (self-service)', async () => {
-      mockSecurityService.executeTerminateAllOtherSessions.mockResolvedValue({ terminated: 2 });
+      mockSecurityService.executeTerminateAllOtherSessions.mockResolvedValue({
+        terminated: 2,
+      });
       const req = { user: { sub: 'me-1' } } as any;
-      const result = await controller.terminateMyOtherSessions(req, { currentSessionId: 'current' } as any);
+      const result = await controller.terminateMyOtherSessions(req, {
+        currentSessionId: 'current',
+      } as any);
       expect(result).toEqual({ terminated: 2 });
-      expect(mockSecurityService.executeTerminateAllOtherSessions).toHaveBeenCalledWith('me-1', 'current');
+      expect(
+        mockSecurityService.executeTerminateAllOtherSessions,
+      ).toHaveBeenCalledWith('me-1', 'current');
     });
 
     it('should default to empty userId when sub is missing', async () => {
-      mockSecurityService.executeTerminateAllOtherSessions.mockResolvedValue({ terminated: 0 });
+      mockSecurityService.executeTerminateAllOtherSessions.mockResolvedValue({
+        terminated: 0,
+      });
       const req = { user: {} } as any;
-      await controller.terminateMyOtherSessions(req, { currentSessionId: 'c' } as any);
-      expect(mockSecurityService.executeTerminateAllOtherSessions).toHaveBeenCalledWith('', 'c');
+      await controller.terminateMyOtherSessions(req, {
+        currentSessionId: 'c',
+      } as any);
+      expect(
+        mockSecurityService.executeTerminateAllOtherSessions,
+      ).toHaveBeenCalledWith('', 'c');
     });
   });
 
   describe('terminateAllMySessions', () => {
     it('should terminate all sessions for current user', async () => {
-      mockSecurityService.terminateAllSessions.mockResolvedValue({ terminated: 5 });
+      mockSecurityService.terminateAllSessions.mockResolvedValue({
+        terminated: 5,
+      });
       const req = { user: { sub: 'me-1' } } as any;
       const result = await controller.terminateAllMySessions(req);
       expect(result).toEqual({ terminated: 5 });
-      expect(mockSecurityService.terminateAllSessions).toHaveBeenCalledWith('me-1');
+      expect(mockSecurityService.terminateAllSessions).toHaveBeenCalledWith(
+        'me-1',
+      );
     });
 
     it('should default to empty userId when sub missing', async () => {
-      mockSecurityService.terminateAllSessions.mockResolvedValue({ terminated: 0 });
+      mockSecurityService.terminateAllSessions.mockResolvedValue({
+        terminated: 0,
+      });
       const req = { user: {} } as any;
       await controller.terminateAllMySessions(req);
       expect(mockSecurityService.terminateAllSessions).toHaveBeenCalledWith('');
@@ -153,13 +195,19 @@ describe('SecurityController', () => {
       mockSecurityService.fetchSecurityEvents.mockResolvedValue(events);
       const result = await controller.getSecurityEvents('user-1');
       expect(result).toEqual(events);
-      expect(mockSecurityService.fetchSecurityEvents).toHaveBeenCalledWith('user-1', undefined);
+      expect(mockSecurityService.fetchSecurityEvents).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+      );
     });
 
     it('should convert and pass limit when provided', async () => {
       mockSecurityService.fetchSecurityEvents.mockResolvedValue([]);
       await controller.getSecurityEvents('user-1', 10);
-      expect(mockSecurityService.fetchSecurityEvents).toHaveBeenCalledWith('user-1', 10);
+      expect(mockSecurityService.fetchSecurityEvents).toHaveBeenCalledWith(
+        'user-1',
+        10,
+      );
     });
   });
 
@@ -217,40 +265,59 @@ describe('SecurityController', () => {
   describe('enableMfa', () => {
     it('should enable MFA and return QR code and backup codes', async () => {
       mockSecurityService.enableMFA.mockResolvedValue(undefined);
-      const result = await controller.enableMfa('user-1', { method: 'totp' } as any);
+      const result = await controller.enableMfa('user-1', {
+        method: 'totp',
+      } as any);
       expect(result).toHaveProperty('secret');
       expect(result).toHaveProperty('qrCode');
       expect(result).toHaveProperty('backupCodes');
       expect(result.backupCodes).toHaveLength(10);
       expect(result).toHaveProperty('message');
-      expect(mockSecurityService.enableMFA).toHaveBeenCalledWith('user-1', 'totp', expect.any(String));
+      expect(mockSecurityService.enableMFA).toHaveBeenCalledWith(
+        'user-1',
+        'totp',
+        expect.any(String),
+      );
     });
 
     it('should default method to totp when not specified', async () => {
       mockSecurityService.enableMFA.mockResolvedValue(undefined);
       await controller.enableMfa('user-1', {} as any);
-      expect(mockSecurityService.enableMFA).toHaveBeenCalledWith('user-1', 'totp', expect.any(String));
+      expect(mockSecurityService.enableMFA).toHaveBeenCalledWith(
+        'user-1',
+        'totp',
+        expect.any(String),
+      );
     });
   });
 
   describe('verifyMfa', () => {
     it('should return invalid when MFA is not enabled', async () => {
       mockSecurityService.getMFAStatus.mockResolvedValue({ enabled: false });
-      const result = await controller.verifyMfa('user-1', { code: '123456' } as any);
-      expect(result).toEqual({ valid: false, message: 'MFA not enabled for this user' });
+      const result = await controller.verifyMfa('user-1', {
+        code: '123456',
+      } as any);
+      expect(result).toEqual({
+        valid: false,
+        message: 'MFA not enabled for this user',
+      });
     });
 
     it('should return invalid when secret is not found', async () => {
       mockSecurityService.getMFAStatus.mockResolvedValue({ enabled: true });
       mockSecurityService.getMFASecret.mockResolvedValue(null);
-      const result = await controller.verifyMfa('user-1', { code: '123456' } as any);
+      const result = await controller.verifyMfa('user-1', {
+        code: '123456',
+      } as any);
       expect(result).toEqual({ valid: false, message: 'MFA secret not found' });
     });
 
     it('should verify TOTP code when MFA is enabled and secret exists', async () => {
       mockSecurityService.getMFAStatus.mockResolvedValue({ enabled: true });
       mockSecurityService.getMFASecret.mockResolvedValue('SECRETKEY');
-      const result = await controller.verifyMfa('user-1', { code: '123456' } as any);
+      const result = await controller.verifyMfa('user-1', {
+        code: '123456',
+      } as any);
       expect(result).toHaveProperty('valid');
     });
   });
@@ -272,7 +339,9 @@ describe('SecurityController', () => {
       mockSecurityService.fetchTrustedDevices.mockResolvedValue(devices);
       const result = await controller.getTrustedDevices('user-1');
       expect(result).toEqual(devices);
-      expect(mockSecurityService.fetchTrustedDevices).toHaveBeenCalledWith('user-1');
+      expect(mockSecurityService.fetchTrustedDevices).toHaveBeenCalledWith(
+        'user-1',
+      );
     });
 
     it('should return empty array when no trusted devices', async () => {
@@ -307,16 +376,34 @@ describe('SecurityController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-    it('terminateSession — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.terminateSession('00000000-0000-0000-0000-000000000001', ({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
+  it('terminateSession — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.terminateSession('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 
-    it('terminateMyOtherSessions — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.terminateMyOtherSessions(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any), {} as any)); } catch (_) {}
-    });
+  it('terminateMyOtherSessions — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.terminateMyOtherSessions(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
 
-    it('terminateAllMySessions — falsy tenant/sub', async () => {
-      try { await Promise.resolve(controller.terminateAllMySessions(({ user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any))); } catch (_) {}
-    });
-
+  it('terminateAllMySessions — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.terminateAllMySessions({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
 });

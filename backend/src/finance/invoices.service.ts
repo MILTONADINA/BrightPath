@@ -31,7 +31,10 @@ export class InvoicesService {
     });
 
     if (!user?.tenant_id) {
-      throw new DomainException(ErrorCode.TENANT_NOT_FOUND, 'User does not have a tenant assigned');
+      throw new DomainException(
+        ErrorCode.TENANT_NOT_FOUND,
+        'User does not have a tenant assigned',
+      );
     }
 
     const { items, academic_year_id, student_id, ...invoiceData } = data;
@@ -44,7 +47,7 @@ export class InvoicesService {
         academic_year_id,
         student_id,
         created_by: userId,
-        tenant_id: user.tenant_id!,
+        tenant_id: user.tenant_id,
         invoiceItems:
           items && Array.isArray(items)
             ? {
@@ -76,7 +79,10 @@ export class InvoicesService {
     });
 
     if (!user?.tenant_id) {
-      throw new DomainException(ErrorCode.TENANT_NOT_FOUND, 'User does not have a tenant assigned');
+      throw new DomainException(
+        ErrorCode.TENANT_NOT_FOUND,
+        'User does not have a tenant assigned',
+      );
     }
 
     return this.prisma.invoices.update({

@@ -59,7 +59,7 @@ cd apps/flutter && flutter analyze       # 0 issues
 | `flutter-ci.yml` | size limit | 200-line files | |
 | `code-quality-gates.yml` | god-files | per-surface line limits | |
 | `code-quality-gates.yml` | unbounded-queries | findMany without `take:` | 0 violations |
-| Supabase | `db advisors` | 0 ERROR / 284 WARN | Down from 7839 WARN + 1 ERROR pre-session via 14 migrations. Remaining 284: 270 multiple_permissive_policies (intentional layered access patterns), 8 anon/auth security_definer (signup helpers, intentional), 3 auth_rls_initplan (verification_codes false positives), 2 rls_policy_always_true (login_attempts/verification_codes intentional), 1 auth_leaked_password_protection (project setting). |
+| Supabase | `db advisors` | 0 ERROR / 40 WARN | Down from 7839 WARN + 1 ERROR pre-session via 19 migrations. Remaining 40: 30 multiple_permissive_policies on `org_users` (admin/member layered) + `policy_templates` (platform/org admin layered) — both intentional, 8 anon/auth security_definer on the four signup helper functions (intentional — anon must call them to bootstrap a tenant), 1 rls_policy_always_true on `login_attempts.INSERT` (intentional — failed-login telemetry), 1 auth_leaked_password_protection (Supabase project setting — must be enabled in the dashboard). All real RLS leaks closed: `verification_codes_all` USING true (drop), `conversations`/`conversation_messages`/`conversation_participants`/`message_read_receipts` tenant-broad policies (drop), `contract_overrides_tenant_iso` and `tenant_feature_overrides_tenant_iso` (drop — they were silently overriding admin-only writes), 17 platform-config tables `_write` FOR ALL split into per-command, 5 service_role policies scoped to `TO service_role` instead of PUBLIC. |
 
 ---
 

@@ -45,7 +45,7 @@ cd apps/flutter && flutter analyze       # 0 issues
 
 | Workflow | Job | Gate | Notes |
 |---|---|---|---|
-| `backend-deploy.yml` | lint | `npm run lint:ci` (no `--fix`) | Added 2026-05-04 |
+| `backend-deploy.yml` | lint | `npm run lint:ci` (no `--fix`) | Added 2026-05-04. Repo had 20,896 latent errors when added; cleared to 0 errors / 91 advisory warnings on 2026-05-04 PM. |
 | `backend-deploy.yml` | tests | `test:cov` (99/99/99/80) | Coverage was advisory before 2026-05-04 |
 | `backend-deploy.yml` | build | `nest build` | TS errors fail here |
 | `backend-deploy.yml` | integration | `test:integration --forceExit` | Real Nest app + supertest |

@@ -238,6 +238,38 @@ describe('EntitlementsService', () => {
       await expect(service.incrementUsage('tenant-1', 'students_count', 2)).resolves.toBeUndefined();
     });
 
+    it('should treat count_value=0 as 0 via the || 0 fallback (line 89)', async () => {
+      // existingData.count_value = 0 is falsy, so `(existingData.count_value || 0) + incrementBy`
+      // takes the fallback arm. Verifies that the binary-expr right-arm fires.
+      let updatedWith: number | undefined;
+      const chainedClient = {
+        from: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnValue({
+            eq: jest.fn().mockReturnValue({
+              eq: jest.fn().mockReturnValue({
+                gte: jest.fn().mockReturnValue({
+                  lte: jest.fn().mockReturnValue({
+                    maybeSingle: jest.fn().mockResolvedValue({
+                      data: { id: 'counter-zero', count_value: 0 },
+                      error: null,
+                    }),
+                  }),
+                }),
+              }),
+            }),
+          }),
+          update: jest.fn().mockImplementation((payload: { count_value: number }) => {
+            updatedWith = payload.count_value;
+            return { eq: jest.fn().mockResolvedValue({ error: null }) };
+          }),
+        }),
+      };
+      mockSupabaseService.getClient.mockReturnValue(chainedClient);
+
+      await service.incrementUsage('tenant-1', 'students_count', 3);
+      expect(updatedWith).toBe(3); // 0 (fallback) + 3
+    });
+
     it('should insert new counter when none exists', async () => {
       const chainedClient = {
         from: jest.fn().mockReturnValue({

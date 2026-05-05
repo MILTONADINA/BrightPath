@@ -540,6 +540,33 @@ describe('InsightsService', () => {
       expect(result.length).toBeGreaterThan(0);
       expect(result[0].category).toBe('attendance');
     });
+
+    it('callGemini falls back to [] when AI returns JSON without insights key', async () => {
+      // Drives `(parsed.insights || [])` to its right arm. Resets modules
+      // first because the previous test left a sticky doMock for the same
+      // module that returns insights[].
+      jest.resetModules();
+      jest.doMock('@google/generative-ai', () => ({
+        GoogleGenerativeAI: jest.fn().mockImplementation(() => ({
+          getGenerativeModel: jest.fn().mockReturnValue({
+            generateContent: jest.fn().mockResolvedValue({
+              response: { text: () => '{"summary":"no insights extracted"}' },
+            }),
+          }),
+        })),
+      }));
+
+      mockConfigService.get.mockImplementation((key: string) =>
+        key === 'GEMINI_API_KEY' ? 'test-key' : null,
+      );
+
+      const geminiSvc = (service as any).geminiService;
+      const result = await geminiSvc.callGemini({
+        attendanceRate: 95, totalAbsent: 0, avgScore: 80,
+        failingStudents: 0, collectionRate: 90, outstanding: 0, overdueCount: 0,
+      });
+      expect(result).toEqual([]);
+    });
   });
 
 

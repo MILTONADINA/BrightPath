@@ -20,7 +20,6 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/useToast";
 import { Progress } from "@/components/ui/progress";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   parseCSV,
   bulkImportStudents,
@@ -28,7 +27,6 @@ import {
   bulkImportCourses,
   bulkImportFeeStructures,
 } from "@/lib/csvParser";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";
 import { downloadBlob } from "@/lib/utils/download";
 import { CSVImportResult } from "./CSVImportResult";

@@ -11,11 +11,9 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import PendingIcon from "@mui/icons-material/Pending";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -23,7 +21,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 
 import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { formatDistanceToNow } from "date-fns";
 import { GDPRRequestsTable } from "./GDPRRequestsTable";
 import { ErrorState } from "@/components/shared/ErrorState";
 import {
@@ -106,25 +103,6 @@ export default function GDPRDataExportTools() {
     });
   };
 
-
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "completed": return <Badge variant="default">Completed</Badge>;
-      case "processing": return <Badge sx={{ bgcolor: 'primary.light', color: 'primary.main' }}>Processing</Badge>;
-      case "pending": return <Badge sx={{ bgcolor: 'warning.light', color: 'warning.main' }}>Pending</Badge>;
-      case "rejected": return <Badge variant="destructive">Rejected</Badge>;
-      default: return null;
-    }
-  };
-
-  const getTypeBadge = (type: string) => {
-    switch (type) {
-      case "export": return <Badge variant="outline">Data Export</Badge>;
-      case "deletion": return <Badge variant="destructive">Deletion</Badge>;
-      case "access": return <Badge variant="secondary">Access Request</Badge>;
-      default: return null;
-    }
-  };
 
   const pendingCount = requests?.filter(r => r.status === "pending").length || 0;
   const completedCount = requests?.filter(r => r.status === "completed").length || 0;

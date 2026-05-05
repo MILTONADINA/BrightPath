@@ -17,7 +17,7 @@ import { performanceMonitor } from '@/lib/monitoring/performanceMonitor';
 beforeEach(() => {
   vi.clearAllMocks();
   // Reset monitor state
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   const pm = performanceMonitor as any;
   pm.metrics = [];
   pm.isMonitoring = false;
@@ -59,7 +59,7 @@ describe('performanceMonitor.recordMetric', () => {
     for (let i = 0; i < 1010; i++) {
       performanceMonitor.recordMetric({ name: 'test_metric', value: i, unit: 'count' });
     }
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     expect((performanceMonitor as any).metrics.length).toBe(1000);
   });
 
@@ -107,7 +107,7 @@ describe('performanceMonitor.generatePerformanceReport', () => {
 
   it('excludes metrics outside the timeframe', () => {
     // Record a metric with a past timestamp by manipulating metrics array
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     (performanceMonitor as any).metrics.push({
       name: 'old_metric',
       value: 1,
@@ -168,10 +168,10 @@ describe('performanceMonitor.stopMonitoring', () => {
   });
 
   it('sets isMonitoring to false', () => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     (performanceMonitor as any).isMonitoring = true;
     performanceMonitor.stopMonitoring();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     expect((performanceMonitor as any).isMonitoring).toBe(false);
   });
 });

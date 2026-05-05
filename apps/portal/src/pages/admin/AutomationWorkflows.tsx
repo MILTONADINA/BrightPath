@@ -6,17 +6,11 @@
 import { useState } from "react";
 import { ErrorState } from "@/components/shared/ErrorState";
 import AddIcon from "@mui/icons-material/Add";
-import PlayArrowIcon from "@mui/icons-material/PlayArrow";
-import PauseIcon from "@mui/icons-material/Pause";
-import DeleteIcon from "@mui/icons-material/Delete";
 import SettingsIcon from "@mui/icons-material/Settings";
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Switch } from "@/components/ui/switch";
-import { IconButton, Tooltip } from "@mui/material";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -46,7 +40,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAutomationWorkflows } from "@/hooks/useAutomationWorkflows";
-import { formatDistanceToNow } from "date-fns";
 import { AutomationWorkflowCard } from "./AutomationWorkflowCard";
 
 import Box from "@mui/material/Box";
@@ -57,13 +50,6 @@ const triggerTypes = [
   { value: "webhook", label: "Webhook" },
   { value: "threshold", label: "Threshold Exceeded" },
 ];
-
-const triggerColors: Record<string, string> = {
-  schedule: "bg-blue-100 text-blue-800",
-  event: "bg-purple-100 text-purple-800",
-  webhook: "bg-green-100 text-green-800",
-  threshold: "bg-orange-100 text-orange-800",
-};
 
 export default function AutomationWorkflows() {
 

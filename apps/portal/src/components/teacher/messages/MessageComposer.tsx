@@ -2,9 +2,6 @@ import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import ChatBubbleIcon from "@mui/icons-material/ChatBubble";
 import MailIcon from "@mui/icons-material/Mail";
-import PeopleIcon from "@mui/icons-material/People";
-import PersonIcon from "@mui/icons-material/Person";
-import SchoolIcon from "@mui/icons-material/School";
 import SendIcon from "@mui/icons-material/Send";
 import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import { Button } from "@/components/ui/button";
@@ -14,7 +11,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 // Import from types instead of redeclaring
 import { MessageChannel, RecipientType, MESSAGE_TEMPLATES } from "./types";
 import DescriptionIcon from "@mui/icons-material/Description";

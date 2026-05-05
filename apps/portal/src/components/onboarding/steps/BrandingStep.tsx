@@ -34,7 +34,6 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
   const { toast } = useToast();
 
   const {
-    register,
     handleSubmit,
     watch,
     setValue,

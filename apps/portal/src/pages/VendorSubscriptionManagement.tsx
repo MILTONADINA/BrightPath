@@ -36,7 +36,6 @@ const VendorSubscriptionManagement = () => {
     setCreateAddonOpen,
     deleteConfirmOpen,
     setDeleteConfirmOpen,
-    planToDelete,
     setPlanToDelete,
     handleCreatePlan,
     handleUpdatePlan,

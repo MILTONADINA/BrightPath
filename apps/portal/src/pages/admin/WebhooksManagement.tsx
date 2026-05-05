@@ -33,23 +33,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
 import { useWebhooks } from "@/hooks/useWebhooks";
 import { format } from "date-fns";
 import { WebhookCreateDialog } from "./WebhookCreateDialog";
 
 import Box from "@mui/material/Box";
-
-const availableEvents = [
-  { id: "student.created", label: "Student Created" },
-  { id: "student.updated", label: "Student Updated" },
-  { id: "enrollment.created", label: "Enrollment Created" },
-  { id: "payment.received", label: "Payment Received" },
-  { id: "grade.published", label: "Grade Published" },
-  { id: "attendance.marked", label: "Attendance Marked" },
-];
 
 export default function WebhooksManagement() {
 
@@ -89,15 +77,6 @@ export default function WebhooksManagement() {
       deleteWebhook(deleteWebhookId);
       setDeleteWebhookId(null);
     }
-  };
-
-  const toggleEvent = (eventId: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      events: prev.events.includes(eventId)
-        ? prev.events.filter((e) => e !== eventId)
-        : [...prev.events, eventId],
-    }));
   };
 
   const resetForm = () => {

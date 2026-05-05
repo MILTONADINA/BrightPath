@@ -9,7 +9,6 @@ import {
   Department,
   CreateDepartmentPayload,
   UpdateDepartmentPayload,
-  SimpleFaculty,
 } from "@/lib/api/university";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";

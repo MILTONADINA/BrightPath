@@ -12,7 +12,7 @@ import CloudIcon from "@mui/icons-material/Cloud";
 import CloudOffIcon from "@mui/icons-material/CloudOff";
 
 import RefreshIcon from "@mui/icons-material/Refresh";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -25,7 +25,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { useOfflineSync } from "@/hooks/useOfflineSync";
-import { format } from "date-fns";
 import { ConflictResolutionDialog } from "@/components/offline/ConflictResolutionDialog";
 import { SyncOperationsList } from "./SyncOperationsList";
 import type { QueuedOperation } from "@/lib/offline/offlineQueue";

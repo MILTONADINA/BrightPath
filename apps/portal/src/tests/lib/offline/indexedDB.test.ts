@@ -66,7 +66,7 @@ beforeEach(async () => {
   idbModule._stores = {};
   // Force re-init
   const { default: indexedDBModule } = await import('@/lib/offline/indexedDB').catch(() => ({ default: null }));
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   const mod = await import('@/lib/offline/indexedDB') as any;
   mod._dbInstance = null;
   // Reset module-level singleton

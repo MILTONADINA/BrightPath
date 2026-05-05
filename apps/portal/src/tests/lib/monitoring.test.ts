@@ -15,7 +15,7 @@ import { monitoring, MONITORING_PROVIDERS } from '@/lib/monitoring';
 beforeEach(() => {
   vi.clearAllMocks();
   // Reset private state between tests by casting to any
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   const m = monitoring as any;
   m.initialized = false;
   m.config = null;
@@ -79,7 +79,7 @@ describe('MonitoringService.initialize', () => {
     await monitoring.initialize({ provider: 'none' });
     const { prodConsole } = await import('@/lib/production-logger');
     // Force initialized flag to true and call again
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     (monitoring as any).initialized = true;
     await monitoring.initialize({ provider: 'none' });
     expect(prodConsole.warn).toHaveBeenCalledWith('Monitoring already initialized');

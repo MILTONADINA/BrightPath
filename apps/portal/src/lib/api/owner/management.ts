@@ -1,13 +1,10 @@
 import { backendApi } from '../backendApi';
-import { prodConsole } from '@/lib/production-logger';
 import type {
   SchoolFormData,
   OrganizationSchool,
   NetworkDashboardStats,
   TenantWithSchools,
   CreateInstitutionData,
-  NetworkStats,
-  NetworkMetrics,
 } from './types-and-context';
 import { fetchNetworkStats, fetchNetworkMetrics } from './network-and-analytics';
 

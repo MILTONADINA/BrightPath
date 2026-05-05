@@ -33,7 +33,7 @@ interface AssessmentFormFieldsProps {
   terms: Array<{ id: string; name: string }> | undefined;
 }
 
-export function AssessmentFormExtraFields({ form, courses, terms }: AssessmentFormFieldsProps) {
+export function AssessmentFormExtraFields({ form, courses: _courses, terms }: AssessmentFormFieldsProps) {
   return (
     <>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, gap: { xs: 2, sm: 1.5 } }}>

@@ -23,12 +23,6 @@ interface MonthlyRevenue {
   revenue: number;
 }
 
-interface RevenueChartsSectionProps {
-  monthlyRevenue?: MonthlyRevenue[];
-  revenueByPlan?: RevenuePlan[];
-  revenueByCountry?: RevenueCountry[];
-}
-
 export function RevenueTrendChart({ monthlyRevenue }: { monthlyRevenue?: MonthlyRevenue[] }) {
   return (
     <Card>

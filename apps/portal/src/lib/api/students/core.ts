@@ -6,7 +6,6 @@
  */
 
 import { backendApi } from '../backendApi';
-import { prodConsole } from "@/lib/production-logger";
 
 // ============================================================================
 // CORE TYPES

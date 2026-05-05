@@ -10,8 +10,6 @@ import type {
   SharedResourceData,
   SchoolWithPrincipal,
   AvailablePrincipal,
-  NetworkStats,
-  NetworkMetrics,
 } from './types-and-context';
 import { fetchNetworkMetrics, fetchNetworkStats } from './network-and-analytics';
 

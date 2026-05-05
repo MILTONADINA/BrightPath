@@ -10,7 +10,6 @@ import CreditCardIcon from "@mui/icons-material/CreditCard";
 import DescriptionIcon from "@mui/icons-material/Description";
 
 import ErrorIcon from "@mui/icons-material/Error";
-import ReceiptIcon from "@mui/icons-material/Receipt";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { Badge } from "@/components/ui/badge";

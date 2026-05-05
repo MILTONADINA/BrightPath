@@ -9,11 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
@@ -38,17 +34,6 @@ const PracticalAssessments: React.FC = () => {
     skills_assessed: '',
     assessment_date: new Date().toISOString().split('T')[0]
   });
-
-  // CBC Practical Subjects
-  const practicalSubjects = [
-    'Home Science',
-    'Agriculture',
-    'Art & Craft',
-    'Music',
-    'Physical Education',
-    'Computer Studies',
-    'Pre-Technical Studies'
-  ];
 
   // Fetch assessments using service layer
   const { data: assessments, isLoading } = useQuery({

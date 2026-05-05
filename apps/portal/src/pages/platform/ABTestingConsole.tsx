@@ -20,7 +20,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { formatDistanceToNow } from "date-fns";
 import { ExperimentCard } from "./ExperimentCard";
 import {
   usePlatformSettingsValue,

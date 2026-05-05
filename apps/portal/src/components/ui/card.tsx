@@ -6,7 +6,7 @@
  */
 
 import * as React from "react";
-import Paper, { type PaperProps } from "@mui/material/Paper";
+import Paper from "@mui/material/Paper";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import type { SxProps, Theme } from "@mui/material/styles";

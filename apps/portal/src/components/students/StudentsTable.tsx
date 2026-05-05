@@ -1,8 +1,5 @@
 import { useState } from "react";
 import Box from "@mui/material/Box";
-import DeleteIcon from "@mui/icons-material/Delete";
-import EditIcon from "@mui/icons-material/Edit";
-import VisibilityIcon from "@mui/icons-material/Visibility";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Table,
@@ -19,15 +16,8 @@ import { useIsMobile } from "@/hooks/useMediaQuery";
 import { StudentCard } from "./StudentCard";
 import { StudentsTableSkeleton } from "./StudentsTableSkeleton";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { VirtualizedList } from "@/components/shared/VirtualizedList";
 import { useStudents, useDeleteStudent } from "@/hooks/useStudents";
-import { prodConsole } from "@/lib/production-logger";
 import { StudentActionButtons } from "./StudentActionButtons";
 
 interface StudentsTableProps {

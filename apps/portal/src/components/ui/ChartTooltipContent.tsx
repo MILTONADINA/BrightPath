@@ -1,7 +1,6 @@
 import * as React from "react";
 import * as RechartsPrimitive from "recharts";
 import { Box } from "@mui/material";
-import type { ChartConfig } from "./chart";
 import { useChart, getPayloadConfigFromPayload } from "./chart";
 
 export const ChartTooltipContent = React.forwardRef<

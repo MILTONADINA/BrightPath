@@ -17,7 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
-import { studentPortalService, type AttendanceRecord, type AttendanceStatus } from "@/lib/api/student-portal";
+import { studentPortalService } from "@/lib/api/student-portal";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval } from "date-fns";
 import { AttendanceCalendar, getStatusIcon } from "./AttendanceCalendar";
 import {

@@ -12,7 +12,7 @@ interface RejectAssessmentDialogProps {
 
 export function RejectAssessmentDialog({
   open,
-  assessmentId,
+  assessmentId: _assessmentId,
   rejectReason,
   onRejectReasonChange,
   onOpenChange,

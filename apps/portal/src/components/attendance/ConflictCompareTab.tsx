@@ -9,7 +9,7 @@ import PeopleIcon from "@mui/icons-material/People";
 import UploadIcon from "@mui/icons-material/Upload";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
-import type { AttendanceRecord, ConflictEntry, StatusIconFn, StatusBadgeFn } from "./conflictTypes";
+import type { ConflictEntry, StatusIconFn, StatusBadgeFn } from "./conflictTypes";
 
 interface ConflictCompareTabProps {
   conflicts: ConflictEntry[];

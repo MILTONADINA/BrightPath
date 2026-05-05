@@ -34,7 +34,7 @@ const healthyStatus = {
 beforeEach(() => {
   vi.clearAllMocks();
   // Reset private state
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   const m = databaseHealthMonitor as any;
   m.lastHealthCheck = null;
   m.isMonitoring = false;
@@ -148,7 +148,7 @@ describe('databaseHealthMonitor start/stop', () => {
   it('startMonitoring warns if already monitoring', () => {
     mockGet.mockResolvedValue({ data: healthyStatus });
     databaseHealthMonitor.startMonitoring(60000);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     (databaseHealthMonitor as any).isMonitoring = true;
     databaseHealthMonitor.startMonitoring(60000);
     // No error thrown

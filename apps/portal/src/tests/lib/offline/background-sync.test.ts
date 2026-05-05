@@ -20,7 +20,7 @@ vi.mock('@/lib/offline/sync-service', () => ({
 // ServiceWorkerRegistration is not defined in jsdom — stub it globally so that
 // source code accessing ServiceWorkerRegistration.prototype doesn't throw.
 if (typeof ServiceWorkerRegistration === 'undefined') {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   (globalThis as any).ServiceWorkerRegistration = {
     prototype: {},
   };

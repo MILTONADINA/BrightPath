@@ -117,7 +117,7 @@ class FeatureFlagsService {
           description: flag.description || undefined,
           updated_at: flag.updated_at || new Date().toISOString(),
         }));
-      } catch (fallbackError) {
+      } catch {
         const { prodConsole } = await import("@/lib/production-logger");
         prodConsole.error("Error fetching feature flags:", error);
         return [];

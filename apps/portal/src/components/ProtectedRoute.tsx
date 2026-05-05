@@ -7,8 +7,6 @@ import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
 import { EmailVerificationGate } from "@/components/auth/EmailVerificationGate";
 import { SetupWizard } from "@/components/auth/SetupWizard";
 import { ChangePasswordPrompt } from "@/components/auth/ChangePasswordPrompt";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { prodConsole } from "@/lib/production-logger";
 import { fetchPasswordChangeStatus } from "@/lib/api/profile";
@@ -32,7 +30,7 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
     null
   );
   const [checkingPassword, setCheckingPassword] = useState(true);
-  const [showSetupError, setShowSetupError] = useState(false);
+  const [_showSetupError, setShowSetupError] = useState(false);
 
   // Check if user must change password
   useEffect(() => {

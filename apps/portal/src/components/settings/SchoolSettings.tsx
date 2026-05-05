@@ -8,7 +8,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { CommunicationSettings } from "./CommunicationSettings";
 import { SchoolCommunicationSettingsCard } from "./SchoolCommunicationSettingsCard";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";

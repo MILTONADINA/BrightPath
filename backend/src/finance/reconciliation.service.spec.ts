@@ -567,6 +567,63 @@ describe('ReconciliationService', () => {
     });
   });
 
+  // ---------------------------------------------------------------------------
+  // Branch coverage: partialMatch return path (line 66) and the
+  // "no overpayment" fall-through into `flagged` (line 73 falsy arm) plus
+  // the reduce comparator's preserve-min branch (line 70 falsy arm).
+  // ---------------------------------------------------------------------------
+  describe('reconcilePayment — branch fallthroughs', () => {
+    it('returns the partialMatch directly when matching service finds one', async () => {
+      // Force the matching service so multi-match misses and partial-match hits.
+      const matching = (service as any).matching as { tryMultipleInvoiceMatch: jest.Mock; tryPartialMatch: jest.Mock };
+      jest.spyOn(matching, 'tryMultipleInvoiceMatch').mockResolvedValue(null);
+      jest.spyOn(matching, 'tryPartialMatch').mockResolvedValue({
+        payment_id: 'pay-1',
+        matched_invoices: ['inv-big'],
+        status: 'partial',
+        confidence: 85,
+        notes: 'partial',
+      });
+
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockPrismaService));
+      mockPrismaService.payments.findFirst.mockResolvedValue({
+        id: 'pay-1', amount: 50, currency: 'USD', student_id: 's1', tenant_id: 'tenant-1',
+      });
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        { id: 'inv-big', total_amount: 500, currency: 'USD' },
+      ]);
+
+      const result = await service.reconcilePayment('pay-1', 'tenant-1');
+      expect(result.status).toBe('partial');
+      expect(result.matched_invoices).toEqual(['inv-big']);
+    });
+
+    it('flags payment as ambiguous when amount fits no strategy', async () => {
+      // payment 5, candidates [{10},{15}]: exact misses, multi consumes 5 of
+      // the 10 then 0 remaining → matches. Force multi+partial null so we
+      // reach the reduce/overpayment branch with payment <= smallest.
+      const matching = (service as any).matching as { tryMultipleInvoiceMatch: jest.Mock; tryPartialMatch: jest.Mock };
+      jest.spyOn(matching, 'tryMultipleInvoiceMatch').mockResolvedValue(null);
+      jest.spyOn(matching, 'tryPartialMatch').mockResolvedValue(null);
+
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockPrismaService));
+      mockPrismaService.payments.findFirst.mockResolvedValue({
+        id: 'pay-1', amount: 5, currency: 'USD', student_id: 's1', tenant_id: 'tenant-1',
+      });
+      // Two candidates so the reduce comparator hits both arms (10 vs 15:
+      // first iter sets min, second iter takes the falsy `inv : min` arm).
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        { id: 'inv-1', total_amount: 10, currency: 'USD' },
+        { id: 'inv-2', total_amount: 15, currency: 'USD' },
+      ]);
+
+      const result = await service.reconcilePayment('pay-1', 'tenant-1');
+      // 5 is NOT > smallest (10) → flagged path
+      expect(result.status).toBe('flagged');
+      expect(result.matched_invoices).toEqual([]);
+    });
+  });
+
   describe('applyPaymentToInvoice — payment not found in tenant', () => {
     it('should throw NotFoundException when payment is not in tenant', async () => {
       (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockPrismaService));

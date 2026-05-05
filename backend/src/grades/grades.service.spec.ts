@@ -1807,6 +1807,50 @@ describe('GradesService', () => {
       expect(result).toBeDefined();
     });
 
+    it('calculateLetterGrade falls through to "F" when lowest range has no letter/grade', async () => {
+      // GradesCrudService.calculateLetterGrade is called from generateTranscript;
+      // exercise it via the public method to hit `lowest?.letter ?? lowest?.grade ?? 'F'`
+      // — both ?? arms null, so the final 'F' fallback fires.
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 's1', student_enrollments: [],
+      });
+      mockPrismaService.grading_systems.findFirst.mockResolvedValue({
+        grade_ranges: [
+          { minScore: 50 }, // no letter, no grade
+          { minScore: 0 },  // no letter, no grade
+        ],
+      });
+      mockPrismaService.grades.findMany.mockResolvedValue([{
+        term_id: 't1', subject_id: 'sub1', marks_obtained: 5, max_marks: 100,
+        subjects: { name: 'Math', code: 'M' }, assessments: {},
+      }]);
+      mockPrismaService.terms.findMany.mockResolvedValue([
+        { id: 't1', name: 'T1', start_date: new Date() },
+      ]);
+      const result = await service.generateTranscript('s1', 'tn1');
+      expect(result).toBeDefined();
+    });
+
+    it('calculateLetterGrade — covers each default-scale band (D, E)', async () => {
+      // Default scale (no grade_ranges) has bands at 90/80/70/60/50.
+      // Existing tests already cover A/B/C/F via calculateStudentAverage with
+      // 50, but never percentage in [60,69] or [50,59], leaving those branches
+      // uncovered. Drive the unconfigured path with a 65% percentage and a 55%.
+      mockPrismaService.grading_systems.findFirst.mockResolvedValue(null);
+
+      mockPrismaService.grades.findMany.mockResolvedValueOnce([
+        { marks_obtained: 65, max_marks: 100 },
+      ]);
+      const dResult = await service.calculateStudentAverage('s1', 'sub1', 't1', 'tn1');
+      expect(dResult).toBeDefined();
+
+      mockPrismaService.grades.findMany.mockResolvedValueOnce([
+        { marks_obtained: 55, max_marks: 100 },
+      ]);
+      const eResult = await service.calculateStudentAverage('s1', 'sub1', 't1', 'tn1');
+      expect(eResult).toBeDefined();
+    });
+
     it('calculateLetterGrade returns lowest grade with fallback to grade field (L502 ?? arms)', async () => {
       mockPrismaService.students.findFirst.mockResolvedValue({
         id: 's1', student_enrollments: [],

@@ -3,7 +3,21 @@ import { User, Session } from "@supabase/supabase-js";
 export interface Profile {
   id: string;
   tenant_id: string | null;
+  /**
+   * Legacy column name — points to `organizations.id` despite the name.
+   * Kept until backend Q-3 step 7 drops it from the API response.
+   * New code should read `organization_id` (or call
+   * `getCurrentOrganizationId()` from AuthContext, which prefers it
+   * and falls back to `school_id`).
+   */
   school_id: string | null;
+  /**
+   * Canonical organization id going forward — same FK target as
+   * `school_id`. Backend started emitting both fields on 2026-05-04
+   * (Q-3 expand-contract). Will be the only field once the contract
+   * step ships.
+   */
+  organization_id?: string | null;
   full_name: string | null;
   email: string | null;
   phone: string | null;
@@ -79,6 +93,13 @@ export interface AuthContextType {
   hasPermission: (permission: string) => boolean;
   getRoleHierarchy: () => number;
   getCurrentTenantId: () => string | null;
+  /**
+   * @deprecated Prefer `getCurrentOrganizationId()`. Both return the
+   * same value during the Q-3 transition; this alias will be removed
+   * after the backend drops the legacy `school_id` field.
+   */
   getCurrentSchoolId: () => string | null;
+  /** Canonical organization id — prefers profile.organization_id, falls back to school_id. */
+  getCurrentOrganizationId: () => string | null;
   getCurrentUserRoles: () => UserRole[];
 }

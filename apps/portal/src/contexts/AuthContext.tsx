@@ -125,7 +125,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const hasPermission = (permission: string) => checkHasPermission(roles, permission);
   const getRoleHierarchy = () => getRoleHierarchyLevel(roles);
   const getCurrentTenantId = () => profile?.tenant_id ?? null;
-  const getCurrentSchoolId = () => profile?.school_id ?? null;
+  // Prefer the canonical organization_id; fall back to school_id during
+  // the Q-3 transition window (backend dual-writes both columns).
+  const getCurrentOrganizationId = () =>
+    profile?.organization_id ?? profile?.school_id ?? null;
+  // Legacy alias — same value, kept until callers move to
+  // getCurrentOrganizationId.
+  const getCurrentSchoolId = getCurrentOrganizationId;
   const getCurrentUserRoles = () => roles;
 
   const value: AuthContextType = {
@@ -145,6 +151,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     getRoleHierarchy,
     getCurrentTenantId,
     getCurrentSchoolId,
+    getCurrentOrganizationId,
     getCurrentUserRoles,
   };
 

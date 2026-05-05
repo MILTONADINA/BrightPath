@@ -119,13 +119,17 @@ export class OrganizationInitService {
       create: {
         id: userId,
         tenant_id: tenantId,
+        // Dual-write Q-3 transition. school_id is the legacy column
+        // name; organization_id is the canonical going-forward column.
         school_id: schoolId,
+        organization_id: schoolId,
         full_name: fullName,
         email: userEmail,
       },
       update: {
         tenant_id: tenantId,
         school_id: schoolId,
+        organization_id: schoolId,
         full_name: fullName,
         email: userEmail,
       },

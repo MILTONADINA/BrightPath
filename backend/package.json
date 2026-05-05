@@ -139,7 +139,7 @@
         "lines": 99,
         "functions": 99,
         "statements": 99,
-        "branches": 80
+        "branches": 82
       }
     },
     "testEnvironment": "node"

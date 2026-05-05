@@ -16,7 +16,11 @@ export class DepartmentsService {
         code: data.code,
         description: data.description,
         head_of_department_id: data.head_of_department_id,
+        // Dual-write: school_id is the legacy column, organization_id is
+        // the canonical replacement (Q-3 expand-contract). They share the
+        // same value during the transition window.
         school_id: data.school_id,
+        organization_id: data.school_id,
         budget_allocated: data.budget_allocated,
         is_active: data.is_active ?? true,
       },
@@ -69,7 +73,12 @@ export class DepartmentsService {
         ...(data.head_of_department_id !== undefined && {
           head_of_department_id: data.head_of_department_id,
         }),
-        ...(data.school_id !== undefined && { school_id: data.school_id }),
+        // Dual-write: keep both columns in lock-step until the contract
+        // step ships and clients have moved to organization_id.
+        ...(data.school_id !== undefined && {
+          school_id: data.school_id,
+          organization_id: data.school_id,
+        }),
         ...(data.budget_allocated !== undefined && {
           budget_allocated: data.budget_allocated,
         }),

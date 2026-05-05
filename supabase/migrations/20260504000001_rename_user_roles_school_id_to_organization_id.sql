@@ -48,10 +48,13 @@ ALTER TABLE "public"."user_roles"
   RENAME CONSTRAINT "user_roles_new_school_id_fkey"
   TO "user_roles_organization_id_fkey";
 
--- 4. Rename the unique-key constraint to match the new column.
-ALTER TABLE "public"."user_roles"
-  RENAME CONSTRAINT "user_roles_new_user_id_tenant_id_school_id_role_key"
-  TO "user_roles_user_id_tenant_id_organization_id_role_key";
+-- 4. Rename the unique index that backs the (user_id, tenant_id,
+--    school_id, role) tuple. This is a UNIQUE INDEX created by the
+--    Prisma baseline, not a UNIQUE CONSTRAINT — verified on prod by
+--    pg_indexes — so the rename uses ALTER INDEX, not
+--    ALTER TABLE RENAME CONSTRAINT.
+ALTER INDEX "public"."user_roles_new_user_id_tenant_id_school_id_role_key"
+  RENAME TO "user_roles_user_id_tenant_id_organization_id_role_key";
 
 -- Sanity-check (will raise NOTICE on success): every existing row
 -- still has a valid organization reference. The FK enforcement

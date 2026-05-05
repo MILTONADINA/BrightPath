@@ -640,6 +640,16 @@ describe('AttendanceService', () => {
       expect(result).toHaveLength(7);
     });
 
+    it('AttendanceStatsService.getTrends uses its own default days arg when called directly', async () => {
+      // The facade always forwards its own days default to the stats
+      // service, so the inner default is unreachable from the facade.
+      mockUserProfile('tenant-1');
+      mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
+      const statsSvc = (service as any).statsSvc as { getTrends: (uid: string, d?: number) => Promise<unknown[]> };
+      const result = await statsSvc.getTrends('user-1');
+      expect(result).toHaveLength(7);
+    });
+
     it('should return 0 attendance rate for days with no records', async () => {
       mockUserProfile('tenant-1');
       mockPrismaService.attendance_records.findMany.mockResolvedValue([]);

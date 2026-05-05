@@ -59,6 +59,7 @@ cd apps/flutter && flutter analyze       # 0 issues
 | `flutter-ci.yml` | size limit | 200-line files | |
 | `code-quality-gates.yml` | god-files | per-surface line limits | |
 | `code-quality-gates.yml` | unbounded-queries | findMany without `take:` | 0 violations |
+| Supabase | `db advisors` | 0 ERROR / 284 WARN | Down from 7839 WARN + 1 ERROR pre-session via 14 migrations. Remaining 284: 270 multiple_permissive_policies (intentional layered access patterns), 8 anon/auth security_definer (signup helpers, intentional), 3 auth_rls_initplan (verification_codes false positives), 2 rls_policy_always_true (login_attempts/verification_codes intentional), 1 auth_leaked_password_protection (project setting). |
 
 ---
 

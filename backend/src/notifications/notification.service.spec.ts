@@ -864,7 +864,7 @@ describe('NotificationService', () => {
         quiet_hours_end: '06:00',
       });
 
-      const result = await service.updatePreferences('user-1', {
+      await service.updatePreferences('user-1', {
         quiet_hours_enabled: true,
         quiet_hours_start: '21:00',
         quiet_hours_end: '06:00',

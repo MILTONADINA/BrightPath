@@ -861,7 +861,7 @@ describe('PlatformService', () => {
         plan_id: 'p1',
       });
 
-      const result = await service.upsertTenantSubscription('t1', {
+      await service.upsertTenantSubscription('t1', {
         plan_id: 'p1',
       });
 
@@ -1298,7 +1298,7 @@ describe('PlatformService', () => {
           .mockResolvedValue({ tenant_id: 't1', status: 'trial' }),
       };
 
-      const result = await service.upsertTenantSubscription('t1', {
+      await service.upsertTenantSubscription('t1', {
         plan_id: 'p1',
         status: 'trial',
       });

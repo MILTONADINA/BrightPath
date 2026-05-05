@@ -52,7 +52,7 @@ export class PaymentsService {
           outstanding >= 0
         ) {
           throw new BadRequestException(
-            `Payment amount (${data.amount}) exceeds outstanding balance (${outstanding}). Maximum payable: ${outstanding}`,
+            `Payment amount (${Number(data.amount)}) exceeds outstanding balance (${outstanding}). Maximum payable: ${outstanding}`,
           );
         }
       }

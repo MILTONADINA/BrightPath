@@ -9,12 +9,7 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiBearerAuth,
-} from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { LeaveService } from './leave.service';
 import { RejectLeaveRequestDto } from './dto/reject-leave-request.dto';

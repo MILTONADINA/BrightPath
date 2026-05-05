@@ -185,7 +185,7 @@ describe('ClassesController', () => {
 
     it('create with null tenant_id falls back to empty string', async () => {
       mockClassesService.create.mockResolvedValue({ id: 'c1' });
-      const result = await controller.create(reqNullTenant, {} as any);
+      await controller.create(reqNullTenant, {} as any);
       expect(mockClassesService.create).toHaveBeenCalledWith(
         expect.objectContaining({ tenant_id: '' }),
       );

@@ -26,7 +26,7 @@ export class PaymentProviderQueryService {
       }
     } catch (e) {
       this.logger.warn(
-        `Provider status query failed for ${m}/${reference}: ${e}`,
+        `Provider status query failed for ${m}/${reference}: ${String(e)}`,
       );
     }
 

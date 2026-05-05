@@ -18,7 +18,7 @@ export class InsightsGeminiService {
   async gatherTenantData(tenantId: string) {
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
 
-    const [studentCount, attendanceRecords, grades, payments, invoices] =
+    const [studentCount, attendanceRecords, grades, _payments, invoices] =
       await Promise.all([
         this.prisma.students.count({
           where: { tenant_id: tenantId, current_status: 'active' },

@@ -546,7 +546,7 @@ describe('UniversityController', () => {
   // ========== Branch coverage: ?? and || falsy paths (missing tenant_id / sub) ==========
   describe('branch coverage — missing tenant_id triggers ?? falsy path', () => {
     const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
-    const reqNoSub = () =>
+    const _reqNoSub = () =>
       ({ user: { tenant_id: 't1' } }) as unknown as Request;
 
     it('getVCStats with missing tenant_id', async () => {
@@ -768,7 +768,7 @@ describe('UniversityController', () => {
   describe('both-branch coverage for ?? and || operators', () => {
     const reqNoSub = () =>
       ({ user: { tenant_id: 't1' } }) as unknown as Request;
-    const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
+    const _reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
 
     // ── getLecturerStats: sub || '' — truthy and falsy paths ──
     it('getLecturerStats with sub present', async () => {

@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
 import { SettingsAiService } from './settings-ai.service';
 import { SettingsCommsService } from './settings-comms.service';
 

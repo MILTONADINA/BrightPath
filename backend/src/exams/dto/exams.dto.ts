@@ -4,7 +4,6 @@ import {
   IsUUID,
   IsOptional,
   IsArray,
-  IsNumber,
   IsInt,
   IsDateString,
   IsNotEmpty,

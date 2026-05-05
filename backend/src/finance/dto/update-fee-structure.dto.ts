@@ -5,7 +5,6 @@ import {
   IsNumber,
   IsUUID,
   IsBoolean,
-  IsArray,
   Min,
   MaxLength,
 } from 'class-validator';

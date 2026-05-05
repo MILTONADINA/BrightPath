@@ -50,6 +50,10 @@ export class FilesService {
 
   // ── Local: read from shared store ──
 
+  // Same rationale as FilesStorageService.deleteFile — async preserved
+  // for the imminent Supabase storage migration and for `.rejects.toThrow`
+  // test ergonomics.
+  // eslint-disable-next-line @typescript-eslint/require-await
   async getFile(fileId: string, tenantId: string): Promise<FileResponseDto> {
     const record = this.storageService.store.get(fileId);
 

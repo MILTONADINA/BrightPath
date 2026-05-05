@@ -698,7 +698,7 @@ describe('ActivitiesController', () => {
   describe('branch coverage — missing tenant_id / sub triggers ?? falsy path', () => {
     const reqNoTenant = { user: { sub: 'u1' } } as any;
     const reqNoSub = { user: { tenant_id: 't1' } } as any;
-    const reqEmpty = { user: {} } as any;
+    const _reqEmpty = { user: {} } as any;
 
     // findAllActivities — tenant_id ?? '' + pagination.page ?? 1, pagination.limit ?? 25
     it('findAllActivities with missing tenant_id and no pagination defaults', () => {

@@ -303,7 +303,7 @@ describe('SentryService', () => {
     it('full init body: passes DSN/env/tracesSampleRate and registers beforeSend (production)', async () => {
       const initSpy = jest.fn();
       const httpIntegrationSpy = jest.fn().mockReturnValue({});
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
+
       const SentryNode = require('@sentry/node');
       const realInit = SentryNode.init;
       const realHttp = SentryNode.httpIntegration;
@@ -353,7 +353,7 @@ describe('SentryService', () => {
 
     it('uses 1.0 tracesSampleRate when NODE_ENV is not production', async () => {
       const initSpy = jest.fn();
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
+
       const SentryNode = require('@sentry/node');
       const realInit = SentryNode.init;
       const realHttp = SentryNode.httpIntegration;
@@ -382,7 +382,7 @@ describe('SentryService', () => {
 
     it('defaults environment to "development" when NODE_ENV is unset', async () => {
       const initSpy = jest.fn();
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
+
       const SentryNode = require('@sentry/node');
       const realInit = SentryNode.init;
       const realHttp = SentryNode.httpIntegration;
@@ -410,7 +410,6 @@ describe('SentryService', () => {
     });
 
     it('warns and stays uninitialised when SentryNode.init throws synchronously', async () => {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
       const SentryNode = require('@sentry/node');
       const realInit = SentryNode.init;
       SentryNode.init = jest.fn(() => {

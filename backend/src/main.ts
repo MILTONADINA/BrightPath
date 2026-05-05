@@ -9,7 +9,6 @@ import * as fs from 'fs';
 import helmet from 'helmet';
 import { SentryService } from './common/monitoring/sentry.service';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
-import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston';
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');

@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
 import { CalendarEventsService } from './calendar-events.service';
 import { CalendarAcademicService } from './calendar-academic.service';
 

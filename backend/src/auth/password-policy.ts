@@ -17,7 +17,7 @@ export class PasswordPolicy {
       errors.push('Must contain an uppercase letter');
     if (!/[a-z]/.test(password)) errors.push('Must contain a lowercase letter');
     if (!/[0-9]/.test(password)) errors.push('Must contain a number');
-    if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password))
+    if (!/[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(password))
       errors.push('Must contain a special character');
     return { valid: errors.length === 0, errors };
   }

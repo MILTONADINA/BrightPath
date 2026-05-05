@@ -13,8 +13,8 @@ jest.mock('jsonwebtoken');
 describe('EventsGateway', () => {
   let gateway: EventsGateway;
   let eventsService: jest.Mocked<EventsService>;
-  let configService: jest.Mocked<ConfigService>;
-  let prisma: any;
+  let _configService: jest.Mocked<ConfigService>;
+  let _prisma: any;
 
   const mockEventsService = {
     subscribe: jest.fn(),
@@ -46,8 +46,8 @@ describe('EventsGateway', () => {
 
     gateway = module.get<EventsGateway>(EventsGateway);
     eventsService = module.get(EventsService);
-    configService = module.get(ConfigService);
-    prisma = module.get(PrismaService);
+    _configService = module.get(ConfigService);
+    _prisma = module.get(PrismaService);
   });
 
   const createMockRequest = (): Request => {
@@ -254,7 +254,7 @@ describe('EventsGateway', () => {
       });
       // Use an EMPTY events$ so only the heartbeat fires.
       mockEventsService.subscribe.mockReturnValue(
-        new (require('rxjs').Observable)((subscriber: any) => {
+        new (require('rxjs').Observable)((_subscriber: any) => {
           // never emits; heartbeat is the only source
           return () => undefined;
         }),
@@ -295,10 +295,6 @@ describe('EventsGateway', () => {
     // Method: stream — branches: L97a1
     it('stream error non-Error fallback (L97)', async () => {
       if ((mockPrisma as any)?.profiles?.findUnique) {
-        (mockPrisma as any).profiles.findUnique.mockRejectedValueOnce(
-          'string-error',
-        );
-      } else if ((mockPrisma as any)?.profiles?.findUnique) {
         (mockPrisma as any).profiles.findUnique.mockRejectedValueOnce(
           'string-error',
         );

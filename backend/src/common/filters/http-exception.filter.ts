@@ -65,7 +65,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
         }
       }
 
-      // Use generic HTTP status code mapping if no domain code set
+      // Use generic HTTP status code mapping if no domain code set.
+      // 'INTERNAL_SERVER_ERROR' is the sentinel initial value of `code`,
+      // not an ErrorCode member, so the comparison is intentional.
       if (code === 'INTERNAL_SERVER_ERROR') {
         code = this.httpStatusToCode(status);
       }
@@ -78,7 +80,11 @@ export class HttpExceptionFilter implements ExceptionFilter {
       );
     }
 
-    // Forward 5xx (unexpected) errors to Sentry for alerting
+    // Forward 5xx (unexpected) errors to Sentry for alerting.
+    // `status` is narrowed to an HttpStatus enum value by the assignments
+    // above; the numeric threshold is intentional and ESLint would
+    // otherwise flag it as an unsafe enum/number comparison.
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-enum-comparison
     if (status >= 500 && this.sentryService) {
       this.sentryService.captureException(exception, {
         url: request.url,

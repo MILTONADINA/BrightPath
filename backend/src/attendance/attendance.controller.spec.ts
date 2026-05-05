@@ -192,7 +192,7 @@ describe('AttendanceController', () => {
       mockAttendanceService.updateRecord = jest
         .fn()
         .mockResolvedValue({ updated: true });
-      const result = await controller.updateRecord('r1', req, {
+      await controller.updateRecord('r1', req, {
         status: 'present',
       });
       expect(mockAttendanceService.updateRecord).toHaveBeenCalled();

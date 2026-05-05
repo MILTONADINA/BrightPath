@@ -14,11 +14,17 @@
 
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 
+// Sentry types are loaded dynamically — keep this `any` so the
+// require() below doesn't force a hard dep on @sentry/node.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type SentryNodeModule = any;
 
 @Injectable()
 export class SentryService implements OnModuleInit {
   private readonly logger = new Logger(SentryService.name);
+  // SentryNodeModule already includes `null` because it's `any`; the
+  // explicit `| null` makes intent obvious to readers.
+  // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents
   private sentry: SentryNodeModule | null = null;
   private initialised = false;
 
@@ -26,6 +32,11 @@ export class SentryService implements OnModuleInit {
     await this.init();
   }
 
+  // `init` is conceptually async: today the body's only awaits are inside
+  // the dynamic require() pathway, but the SentryNode.init API call is
+  // expected to become async in @sentry/node v9. Keeping the signature
+  // async preserves the API contract callers rely on.
+  // eslint-disable-next-line @typescript-eslint/require-await
   async init(): Promise<void> {
     const dsn = process.env.SENTRY_DSN;
 

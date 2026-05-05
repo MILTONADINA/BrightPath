@@ -761,7 +761,7 @@ describe('FinanceController', () => {
       mockRefundsService.softDelete = jest
         .fn()
         .mockResolvedValue({ deleted: true });
-      const result = await controller.deleteRefund(mockReq, 'ref-1');
+      await controller.deleteRefund(mockReq, 'ref-1');
       expect(mockRefundsService.softDelete).toHaveBeenCalledWith(
         'ref-1',
         'tenant-1',
@@ -971,7 +971,7 @@ describe('FinanceController', () => {
       mockPrisma.payments.findMany.mockResolvedValue([]);
 
       // workbook.xlsx.write needs a real writable stream-like object
-      const chunks: Buffer[] = [];
+      const _chunks: Buffer[] = [];
       const fakeRes = {
         setHeader: jest.fn(),
         end: jest.fn(),
@@ -1090,7 +1090,7 @@ describe('FinanceController', () => {
 
     it('createRefund with valid tenant should call service', async () => {
       mockRefundsService.create.mockResolvedValue({ id: 'ref-1' });
-      const result = await controller.createRefund(mockReq, {
+      await controller.createRefund(mockReq, {
         paymentId: 'p1',
         amount: 50,
       } as any);
@@ -1459,7 +1459,7 @@ describe('FinanceController', () => {
 
     it('getSummary should delegate to getStats', async () => {
       mockInvoiceService.getStats.mockResolvedValue({ revenue: 1000 });
-      const result = await controller.getSummary(mockReq);
+      await controller.getSummary(mockReq);
       expect(mockInvoiceService.getStats).toHaveBeenCalledWith('user-1');
     });
   });

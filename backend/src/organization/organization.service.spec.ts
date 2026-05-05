@@ -466,7 +466,7 @@ describe('OrganizationService', () => {
         current_step: 5,
       });
 
-      const result = await service.updateOnboardingState('user-1', {
+      await service.updateOnboardingState('user-1', {
         current_step: 5,
       });
 

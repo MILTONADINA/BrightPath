@@ -1,6 +1,5 @@
 import { ResponseInterceptor } from './response.interceptor';
 import { of } from 'rxjs';
-import { ExecutionContext, CallHandler } from '@nestjs/common';
 
 describe('ResponseInterceptor', () => {
   let interceptor;

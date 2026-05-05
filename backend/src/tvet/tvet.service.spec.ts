@@ -277,7 +277,7 @@ describe('TvetService', () => {
         overall_result: 'competent',
       });
 
-      const result = await service.createCompetencyAssessment({
+      await service.createCompetencyAssessment({
         tenant_id: 't1',
         student_id: 's1',
         unit_id: 'cu1',

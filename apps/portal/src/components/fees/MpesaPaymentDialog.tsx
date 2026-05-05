@@ -56,7 +56,7 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
         clearTimeout(timeoutId);
       }
     };
-  }, [lastPaymentId, paymentStatus, timeoutId, toast]);
+  }, [lastPaymentId, paymentStatus, timeoutId, toast, t]);
 
   // Clear timeout when payment completes
   useEffect(() => {

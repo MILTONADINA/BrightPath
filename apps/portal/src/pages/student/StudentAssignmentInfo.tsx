@@ -16,10 +16,15 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import Box from "@mui/material/Box";
+import type {
+  StudentAssignmentFile,
+  StudentAssignmentView,
+  StudentSubmissionView,
+} from "./types";
 
 interface StudentAssignmentInfoProps {
-  assignment: any;
-  submission: any;
+  assignment: StudentAssignmentView;
+  submission: StudentSubmissionView | null;
   isOverdue: boolean;
 }
 
@@ -85,7 +90,7 @@ export function StudentAssignmentInfo({
           <div>
             <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Attached Resources</Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              {assignment.files.map((file: any) => (
+              {assignment.files.map((file: StudentAssignmentFile) => (
                 <Box
                   key={file.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -115,7 +120,7 @@ export function StudentAssignmentInfo({
 }
 
 interface StudentAssignmentSidebarProps {
-  assignment: any;
+  assignment: StudentAssignmentView;
   isOverdue: boolean;
 }
 

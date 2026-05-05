@@ -10,10 +10,11 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import Box from "@mui/material/Box";
+import type { StudentAssignmentView, StudentSubmissionView } from "./types";
 
 interface StudentAssignmentFeedbackProps {
-  assignment: any;
-  submission: any;
+  assignment: StudentAssignmentView;
+  submission: StudentSubmissionView | null;
   isOverdue: boolean;
   isClosed: boolean;
   canSubmit: boolean;

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { OwnerSchoolsService } from './owner-schools.service';
 import { OwnerAnalyticsService } from './owner-analytics.service';
 import { OwnerDashboardService } from './owner-dashboard.service';
+import { OwnerAggregatedReportService } from './owner-aggregated-report.service';
 
 @Injectable()
 export class OwnerService {
@@ -9,6 +10,7 @@ export class OwnerService {
     private readonly schoolsSvc: OwnerSchoolsService,
     private readonly analyticsSvc: OwnerAnalyticsService,
     private readonly dashboardSvc: OwnerDashboardService,
+    private readonly aggregatedReportSvc: OwnerAggregatedReportService,
   ) {}
 
   // ========== ORGANIZATION ==========
@@ -159,7 +161,7 @@ export class OwnerService {
     tenantId: string,
     dateRange?: { start: string; end: string },
   ) {
-    return this.dashboardSvc.getAggregatedReport(tenantId, dateRange);
+    return this.aggregatedReportSvc.getAggregatedReport(tenantId, dateRange);
   }
 
   // ========== SCHOOLS WITH PRINCIPALS ==========

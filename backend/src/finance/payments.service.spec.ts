@@ -7,6 +7,7 @@ import {
 import { PaymentsService } from './payments.service';
 import { PaymentsQueryService } from './payments-query.service';
 import { PaymentsPlansService } from './payments-plans.service';
+import { PaymentsWriteService } from './payments-write.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 
@@ -40,6 +41,7 @@ describe('PaymentsService', () => {
         PaymentsService,
         PaymentsQueryService,
         PaymentsPlansService,
+        PaymentsWriteService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: AuditService, useValue: { log: jest.fn() } },
       ],

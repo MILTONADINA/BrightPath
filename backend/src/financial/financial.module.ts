@@ -5,11 +5,17 @@ import { FinancialInvoicesController } from './financial-invoices.controller';
 import { FinancialService } from './financial.service';
 import { FinancialFeesService } from './financial-fees.service';
 import { FinancialMpesaService } from './financial-mpesa.service';
+import { FinancialMpesaStatusService } from './financial-mpesa-status.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule, ConfigModule],
-  providers: [FinancialService, FinancialFeesService, FinancialMpesaService],
+  providers: [
+    FinancialService,
+    FinancialFeesService,
+    FinancialMpesaService,
+    FinancialMpesaStatusService,
+  ],
   controllers: [FinancialController, FinancialInvoicesController],
 })
 export class FinancialModule {}

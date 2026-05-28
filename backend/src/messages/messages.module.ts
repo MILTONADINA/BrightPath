@@ -4,6 +4,7 @@ import { MessagesConversationsController } from './messages-conversations.contro
 import { MessagesService } from './messages.service';
 import { MessagesConversationsService } from './messages-conversations.service';
 import { MessagesReadService } from './messages-read.service';
+import { MessagesMarkReadService } from './messages-mark-read.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { NotificationModule } from '../notifications/notification.module';
 
@@ -14,6 +15,7 @@ import { NotificationModule } from '../notifications/notification.module';
     MessagesService,
     MessagesConversationsService,
     MessagesReadService,
+    MessagesMarkReadService,
   ],
   exports: [MessagesService],
 })

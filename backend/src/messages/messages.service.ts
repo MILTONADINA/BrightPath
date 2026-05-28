@@ -8,12 +8,14 @@ import {
 } from './dto/message-response.dto';
 import { MessagesConversationsService } from './messages-conversations.service';
 import { MessagesReadService } from './messages-read.service';
+import { MessagesMarkReadService } from './messages-mark-read.service';
 
 @Injectable()
 export class MessagesService {
   constructor(
     private readonly conversationsService: MessagesConversationsService,
     private readonly readService: MessagesReadService,
+    private readonly markReadService: MessagesMarkReadService,
   ) {}
 
   sendMessage(
@@ -53,7 +55,7 @@ export class MessagesService {
     userId: string,
     tenantId: string,
   ): Promise<{ success: boolean; readAt: string }> {
-    return this.readService.markAsRead(
+    return this.markReadService.markAsRead(
       conversationId,
       lastReadMessageId,
       userId,

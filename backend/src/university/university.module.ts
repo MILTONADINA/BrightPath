@@ -8,6 +8,7 @@ import { UniversityRegistrarController } from './university-registrar.controller
 import { UniversityService } from './university.service';
 import { UniversityFacultyService } from './university-faculty.service';
 import { UniversityDepartmentsService } from './university-departments.service';
+import { UniversityDepartmentsMutationsService } from './university-departments-mutations.service';
 import { UniversityDashboardService } from './university-dashboard.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
@@ -25,6 +26,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityService,
     UniversityFacultyService,
     UniversityDepartmentsService,
+    UniversityDepartmentsMutationsService,
     UniversityDashboardService,
   ],
   exports: [UniversityService],

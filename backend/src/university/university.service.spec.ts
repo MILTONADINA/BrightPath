@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { UniversityService } from './university.service';
 import { UniversityFacultyService } from './university-faculty.service';
 import { UniversityDepartmentsService } from './university-departments.service';
+import { UniversityDepartmentsMutationsService } from './university-departments-mutations.service';
 import { UniversityDashboardService } from './university-dashboard.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotFoundException, ConflictException } from '@nestjs/common';
@@ -53,6 +54,7 @@ describe('UniversityService', () => {
         UniversityService,
         UniversityFacultyService,
         UniversityDepartmentsService,
+        UniversityDepartmentsMutationsService,
         UniversityDashboardService,
         { provide: PrismaService, useValue: mockPrismaService },
       ],

@@ -3,6 +3,7 @@ import { AttendanceService } from './attendance.service';
 import { AttendanceRecordsService } from './attendance-records.service';
 import { AttendanceBulkService } from './attendance-bulk.service';
 import { AttendanceStatsService } from './attendance-stats.service';
+import { AttendanceTrendsService } from './attendance-trends.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notifications/notification.service';
 import { AuditService } from '../audit/audit.service';
@@ -41,6 +42,7 @@ describe('AttendanceService', () => {
         AttendanceRecordsService,
         AttendanceBulkService,
         AttendanceStatsService,
+        AttendanceTrendsService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,
@@ -782,15 +784,15 @@ describe('AttendanceService', () => {
       expect(result).toHaveLength(7);
     });
 
-    it('AttendanceStatsService.getTrends uses its own default days arg when called directly', async () => {
-      // The facade always forwards its own days default to the stats
+    it('AttendanceTrendsService.getTrends uses its own default days arg when called directly', async () => {
+      // The facade always forwards its own days default to the trends
       // service, so the inner default is unreachable from the facade.
       mockUserProfile('tenant-1');
       mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
-      const statsSvc = (service as any).statsSvc as {
+      const trendsSvc = (service as any).trendsSvc as {
         getTrends: (uid: string, d?: number) => Promise<unknown[]>;
       };
-      const result = await statsSvc.getTrends('user-1');
+      const result = await trendsSvc.getTrends('user-1');
       expect(result).toHaveLength(7);
     });
 

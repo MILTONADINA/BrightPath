@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { RedisService } from './redis.service';
 import { RedisCacheService } from './redis-cache.service';
+import { RedisCacheOpsService } from './redis-cache-ops.service';
 import { RedisSessionService } from './redis-session.service';
 import { ConfigModule } from '@nestjs/config';
 
@@ -11,7 +12,12 @@ import { ConfigModule } from '@nestjs/config';
 @Global()
 @Module({
   imports: [ConfigModule],
-  providers: [RedisService, RedisCacheService, RedisSessionService],
+  providers: [
+    RedisService,
+    RedisCacheService,
+    RedisCacheOpsService,
+    RedisSessionService,
+  ],
   exports: [RedisService],
 })
 export class RedisModule {}

@@ -4,6 +4,7 @@ import { NotificationService } from './notification.service';
 import { NotificationPushService } from './notification-push.service';
 import { NotificationDeliveryService } from './notification-delivery.service';
 import { NotificationPreferencesService } from './notification-preferences.service';
+import { NotificationRecordsService } from './notification-records.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { QueueService } from '../queues/queue.service';
 import { RedisService } from '../redis/redis.service';
@@ -69,6 +70,7 @@ describe('NotificationService', () => {
         NotificationPushService,
         NotificationDeliveryService,
         NotificationPreferencesService,
+        NotificationRecordsService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: QueueService, useValue: mockQueueService },
         { provide: RedisService, useValue: mockRedisService },
@@ -1590,6 +1592,7 @@ describe('NotificationService', () => {
           NotificationPushService,
           NotificationDeliveryService,
           NotificationPreferencesService,
+          NotificationRecordsService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
           { provide: RedisService, useValue: mockRedisService },
@@ -1626,6 +1629,7 @@ describe('NotificationService', () => {
           NotificationPushService,
           NotificationDeliveryService,
           NotificationPreferencesService,
+          NotificationRecordsService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
           { provide: RedisService, useValue: mockRedisService },
@@ -1660,6 +1664,7 @@ describe('NotificationService', () => {
           NotificationPushService,
           NotificationDeliveryService,
           NotificationPreferencesService,
+          NotificationRecordsService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
           { provide: RedisService, useValue: mockRedisService },
@@ -1747,6 +1752,7 @@ describe('NotificationService', () => {
           NotificationPushService,
           NotificationDeliveryService,
           NotificationPreferencesService,
+          NotificationRecordsService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
           { provide: RedisService, useValue: mockRedisService },
@@ -1807,6 +1813,7 @@ describe('NotificationService', () => {
           NotificationPushService,
           NotificationDeliveryService,
           NotificationPreferencesService,
+          NotificationRecordsService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
           { provide: RedisService, useValue: mockRedisService },
@@ -1872,6 +1879,7 @@ describe('NotificationService', () => {
           NotificationPushService,
           NotificationDeliveryService,
           NotificationPreferencesService,
+          NotificationRecordsService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
           { provide: RedisService, useValue: mockRedisService },
@@ -1947,6 +1955,7 @@ describe('NotificationService', () => {
           NotificationPushService,
           NotificationDeliveryService,
           NotificationPreferencesService,
+          NotificationRecordsService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
           { provide: RedisService, useValue: mockRedisService },
@@ -2009,6 +2018,7 @@ describe('NotificationService', () => {
           NotificationPushService,
           NotificationDeliveryService,
           NotificationPreferencesService,
+          NotificationRecordsService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
           { provide: RedisService, useValue: mockRedisService },
@@ -2697,6 +2707,7 @@ describe('NotificationService', () => {
           NotificationPushService,
           NotificationDeliveryService,
           NotificationPreferencesService,
+          NotificationRecordsService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: ConfigService, useValue: mockConfigService },
           { provide: QueueService, useValue: mockQueueService },
@@ -2996,6 +3007,7 @@ describe('NotificationService', () => {
             NotificationPushService,
             NotificationDeliveryService,
             NotificationPreferencesService,
+            NotificationRecordsService,
             { provide: PrismaService, useValue: mockPrismaService },
             { provide: QueueService, useValue: mockQueueService },
             { provide: RedisService, useValue: mockRedisService },

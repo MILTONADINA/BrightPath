@@ -5,6 +5,7 @@ import {
 } from './notification-push.service';
 import { NotificationDeliveryService } from './notification-delivery.service';
 import { NotificationPreferencesService } from './notification-preferences.service';
+import { NotificationRecordsService } from './notification-records.service';
 
 export type { Notification };
 
@@ -18,6 +19,7 @@ export class NotificationService implements OnModuleInit {
     private readonly push: NotificationPushService,
     private readonly delivery: NotificationDeliveryService,
     private readonly preferences: NotificationPreferencesService,
+    private readonly records: NotificationRecordsService,
   ) {}
 
   // Delegates lifecycle hook to the push sub-service which owns Firebase init.
@@ -48,19 +50,19 @@ export class NotificationService implements OnModuleInit {
     tenantId: string,
     options?: { limit?: number; unreadOnly?: boolean },
   ) {
-    return this.delivery.getUserNotifications(userId, tenantId, options);
+    return this.records.getUserNotifications(userId, tenantId, options);
   }
   markAsRead(notificationId: string, userId: string, tenantId: string) {
-    return this.delivery.markAsRead(notificationId, userId, tenantId);
+    return this.records.markAsRead(notificationId, userId, tenantId);
   }
   markAllAsRead(userId: string, tenantId: string) {
-    return this.delivery.markAllAsRead(userId, tenantId);
+    return this.records.markAllAsRead(userId, tenantId);
   }
   getUnreadCount(userId: string, tenantId: string) {
-    return this.delivery.getUnreadCount(userId, tenantId);
+    return this.records.getUnreadCount(userId, tenantId);
   }
   deleteNotification(notificationId: string, userId: string, tenantId: string) {
-    return this.delivery.deleteNotification(notificationId, userId, tenantId);
+    return this.records.deleteNotification(notificationId, userId, tenantId);
   }
   createBulkNotifications(
     notifications: Array<{

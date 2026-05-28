@@ -130,6 +130,7 @@ Until both lift, no code path that requires the backend or CI verification can a
 | Nuclei scan | 🟡 Workflow configured (`nuclei-scan.yml`), not run against current state |
 | ZAP scan | 🟡 Workflow configured (`zap-scan.yml`), not run against current state |
 | Supabase HIBP password protection | 🔴 Project setting — not enabled (1-click pending) |
+| Portal CSP `script-src` (Q-11) | ✅ `'unsafe-inline'` removed 2026-05-28; tightened to `'self' + cdn.jsdelivr.net + us-assets.i.posthog.com` |
 
 ---
 

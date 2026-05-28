@@ -6,8 +6,6 @@ import 'conversation_messages_state.dart';
 
 export 'conversation_messages_state.dart' show ConversationMessagesState;
 
-// ── Conversation Messages Controller ──────────────────────────────────
-
 class ConversationMessagesController {
   final MessagesRepository _repo;
   final String conversationId;

@@ -1,0 +1,102 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+
+// Read paths extracted from GradesCrudService for Q-10: list with
+// optional filters, per-student fetch, and the lightweight statistics
+// aggregator. None of these mutate state or call audit; the only
+// dependency is PrismaService.
+
+@Injectable()
+export class GradesReadsService {
+  constructor(private prisma: PrismaService) {}
+
+  async findAll(
+    tenantId: string,
+    filters?: {
+      studentId?: string;
+      subjectId?: string;
+      classId?: string;
+      termId?: string;
+      assessmentId?: string;
+      page?: number;
+      limit?: number;
+    },
+  ) {
+    const page = filters?.page ?? 1;
+    const limit = filters?.limit ?? 25;
+    const where: Prisma.gradesWhereInput = { tenant_id: tenantId };
+    if (filters?.studentId) where.student_id = filters.studentId;
+    if (filters?.subjectId) where.subject_id = filters.subjectId;
+    if (filters?.classId) where.class_section_id = filters.classId;
+    if (filters?.termId) where.term_id = filters.termId;
+    if (filters?.assessmentId) where.assessment_id = filters.assessmentId;
+
+    const [data, total] = await Promise.all([
+      this.prisma.grades.findMany({
+        where,
+        include: {
+          students: {
+            select: {
+              id: true,
+              admission_number: true,
+              first_name: true,
+              last_name: true,
+            },
+          },
+          subjects: { select: { id: true, name: true, code: true } },
+        },
+        orderBy: [{ entered_at: 'desc' }, { created_at: 'desc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.grades.count({ where }),
+    ]);
+    return {
+      data,
+      meta: { total, page, limit, hasMore: page * limit < total },
+    };
+  }
+
+  async findByStudent(studentId: string, tenantId: string, termId?: string) {
+    const where: Prisma.gradesWhereInput = {
+      student_id: studentId,
+      tenant_id: tenantId,
+    };
+    if (termId) where.term_id = termId;
+    return this.prisma.grades.findMany({
+      where,
+      include: { subjects: true },
+      orderBy: [{ entered_at: 'desc' }],
+      take: 100,
+    });
+  }
+
+  async getGradeStatistics(
+    tenantId: string,
+    classId: string,
+    subjectId: string,
+    assessmentId: string,
+  ) {
+    const grades = await this.prisma.grades.findMany({
+      where: {
+        tenant_id: tenantId,
+        class_section_id: classId,
+        subject_id: subjectId,
+        assessment_id: assessmentId,
+      },
+      select: { marks_obtained: true, max_marks: true },
+      take: 500,
+    });
+    if (grades.length === 0) return { count: 0, average: 0, passRate: 0 };
+    const total = grades.reduce((acc, g) => acc + Number(g.marks_obtained), 0);
+    const passed = grades.filter(
+      (g) => g.max_marks > 0 && Number(g.marks_obtained) / g.max_marks >= 0.5,
+    ).length;
+    return {
+      count: grades.length,
+      average: Math.round((total / grades.length) * 100) / 100,
+      passRate: Math.round((passed / grades.length) * 100),
+    };
+  }
+}

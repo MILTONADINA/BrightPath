@@ -4,6 +4,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { RequestUploadUrlDto, ConfirmUploadDto, FileResponseDto } from './dto';
 import { FilesStorageService } from './files-storage.service';
+import { FilesUploadService } from './files-upload.service';
 
 /**
  * FilesService — facade that delegates to FilesStorageService.
@@ -18,13 +19,16 @@ export class FilesService {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly storageService: FilesStorageService,
+    private readonly uploadService: FilesUploadService,
   ) {}
 
-  // ── Delegated to FilesStorageService ──
+  // ── Delegated to FilesUploadService ──
 
   requestUploadUrl(dto: RequestUploadUrlDto, tenantId: string) {
-    return this.storageService.requestUploadUrl(dto, tenantId);
+    return this.uploadService.requestUploadUrl(dto, tenantId);
   }
+
+  // ── Delegated to FilesStorageService ──
 
   confirmUpload(
     dto: ConfirmUploadDto,

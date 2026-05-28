@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { FilesService } from './files.service';
 import { FilesStorageService } from './files-storage.service';
+import { FilesUploadService } from './files-upload.service';
 import { SupabaseService } from '../supabase/supabase.service';
 
 describe('FilesService', () => {
@@ -29,6 +30,7 @@ describe('FilesService', () => {
       providers: [
         FilesService,
         FilesStorageService,
+        FilesUploadService,
         { provide: SupabaseService, useValue: mockSupabaseService },
       ],
     }).compile();

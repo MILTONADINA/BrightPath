@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { TimetableEntriesService } from './timetable-entries.service';
 import { TimetableSchedulesService } from './timetable-schedules.service';
+import { TimetableStatsService } from './timetable-stats.service';
 
 @Injectable()
 export class TimetableService {
@@ -10,6 +11,7 @@ export class TimetableService {
     private readonly prisma: PrismaService,
     private readonly entries: TimetableEntriesService,
     private readonly schedules: TimetableSchedulesService,
+    private readonly statsSvc: TimetableStatsService,
   ) {}
 
   // ========== TIMETABLES ==========
@@ -101,22 +103,8 @@ export class TimetableService {
     });
   }
 
-  async getStats(tenantId: string) {
-    const [totalTimetables, activeTimetable, totalEntries] = await Promise.all([
-      this.prisma.timetables.count({ where: { tenant_id: tenantId } }),
-      this.prisma.timetables.findFirst({
-        where: { tenant_id: tenantId, is_active: true },
-        select: { id: true, name: true },
-      }),
-      this.prisma.timetable_entries.count({ where: { tenant_id: tenantId } }),
-    ]);
-
-    return {
-      totalTimetables,
-      hasActive: !!activeTimetable,
-      activeTimetableName: activeTimetable?.name ?? null,
-      totalEntries,
-    };
+  getStats(tenantId: string) {
+    return this.statsSvc.getStats(tenantId);
   }
 
   // ========== ENTRIES (delegated) ==========

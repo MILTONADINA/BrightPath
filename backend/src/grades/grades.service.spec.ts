@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { GradesService } from './grades.service';
 import { GradesCrudService } from './grades-crud.service';
 import { GradesReadsService } from './grades-reads.service';
+import { GradesTranscriptService } from './grades-transcript.service';
 import { GradesAssessmentsService } from './grades-assessments.service';
 import { GradesReportsService } from './grades-reports.service';
 import { GradesGradingService } from './grades-grading.service';
@@ -61,6 +62,7 @@ describe('GradesService', () => {
         GradesService,
         GradesCrudService,
         GradesReadsService,
+        GradesTranscriptService,
         GradesAssessmentsService,
         GradesReportsService,
         GradesGradingService,

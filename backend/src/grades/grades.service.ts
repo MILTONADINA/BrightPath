@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { GradesCrudService } from './grades-crud.service';
 import { GradesReadsService } from './grades-reads.service';
+import { GradesTranscriptService } from './grades-transcript.service';
 import { GradesAssessmentsService } from './grades-assessments.service';
 import { GradesReportsService } from './grades-reports.service';
 import { GradesGradingService } from './grades-grading.service';
@@ -19,6 +20,7 @@ export class GradesService {
   constructor(
     private readonly crud: GradesCrudService,
     private readonly reads: GradesReadsService,
+    private readonly transcript: GradesTranscriptService,
     private readonly assessments: GradesAssessmentsService,
     private readonly reports: GradesReportsService,
     private readonly grading: GradesGradingService,
@@ -181,6 +183,6 @@ export class GradesService {
     return this.reports.generateReportCard(studentId, termId, tenantId);
   }
   generateTranscript(studentId: string, tenantId: string) {
-    return this.reports.generateTranscript(studentId, tenantId);
+    return this.transcript.generateTranscript(studentId, tenantId);
   }
 }

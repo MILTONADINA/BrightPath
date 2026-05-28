@@ -4,6 +4,7 @@ import { UniversityFacultyCreateService } from './university-faculty-create.serv
 import { UniversityDepartmentsService } from './university-departments.service';
 import { UniversityDepartmentsMutationsService } from './university-departments-mutations.service';
 import { UniversityDashboardService } from './university-dashboard.service';
+import { UniversityRegistrarDashboardService } from './university-registrar-dashboard.service';
 import { CreateFacultyDto, UpdateFacultyDto } from './dto/faculty.dto';
 
 /**
@@ -18,6 +19,7 @@ export class UniversityService {
     private readonly departments: UniversityDepartmentsService,
     private readonly departmentsMutations: UniversityDepartmentsMutationsService,
     private readonly dashboard: UniversityDashboardService,
+    private readonly registrarDashboard: UniversityRegistrarDashboardService,
   ) {}
 
   // ---- VC / DVC Dashboard ----
@@ -61,13 +63,13 @@ export class UniversityService {
 
   // ---- Registrar ----
   getRegistrarStats(tenantId: string) {
-    return this.dashboard.getRegistrarStats(tenantId);
+    return this.registrarDashboard.getRegistrarStats(tenantId);
   }
   getRecentStudents(tenantId: string) {
-    return this.dashboard.getRecentStudents(tenantId);
+    return this.registrarDashboard.getRecentStudents(tenantId);
   }
   getTranscriptRequests(tenantId: string) {
-    return this.dashboard.getTranscriptRequests(tenantId);
+    return this.registrarDashboard.getTranscriptRequests(tenantId);
   }
 
   // ---- Faculty CRUD ----

@@ -9,6 +9,7 @@ import { UniversityService } from './university.service';
 import { UniversityFacultyService } from './university-faculty.service';
 import { UniversityDepartmentsService } from './university-departments.service';
 import { UniversityDashboardService } from './university-dashboard.service';
+import { UniversityRegistrarDashboardService } from './university-registrar-dashboard.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Request } from 'express';
@@ -74,6 +75,10 @@ describe('UniversityController', () => {
         },
         {
           provide: UniversityDashboardService,
+          useValue: mockUniversityService,
+        },
+        {
+          provide: UniversityRegistrarDashboardService,
           useValue: mockUniversityService,
         },
       ],

@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AdvancedAnalyticsService } from './advanced-analytics.service';
 import { AdvancedPerformanceService } from './advanced-performance.service';
+import { AdvancedClassComparisonService } from './advanced-class-comparison.service';
 import { AdvancedEngagementService } from './advanced-engagement.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -29,6 +30,7 @@ describe('AdvancedAnalyticsService', () => {
       providers: [
         AdvancedAnalyticsService,
         AdvancedPerformanceService,
+        AdvancedClassComparisonService,
         AdvancedEngagementService,
         { provide: PrismaService, useValue: mockPrismaService },
       ],

@@ -1,12 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { AdvancedPerformanceService } from './advanced-performance.service';
 import { AdvancedEngagementService } from './advanced-engagement.service';
+import { AdvancedClassComparisonService } from './advanced-class-comparison.service';
 
 @Injectable()
 export class AdvancedAnalyticsService {
   constructor(
     private readonly performanceService: AdvancedPerformanceService,
     private readonly engagementService: AdvancedEngagementService,
+    private readonly classComparison: AdvancedClassComparisonService,
   ) {}
 
   getPerformanceTrends(userId: string, studentId?: string, termId?: string) {
@@ -22,7 +24,7 @@ export class AdvancedAnalyticsService {
   }
 
   getClassPerformanceComparison(userId: string, academicYearId: string) {
-    return this.performanceService.getClassPerformanceComparison(
+    return this.classComparison.getClassPerformanceComparison(
       userId,
       academicYearId,
     );

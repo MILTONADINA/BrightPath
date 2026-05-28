@@ -10,7 +10,7 @@
 
 | Surface | Limit | Open | Worst |
 |---|---|---|---|
-| Backend services | 200 | **31** (was 46) | `financial-mpesa.service.ts` (303) |
+| Backend services | 200 | **29** (was 46) | `financial-mpesa.service.ts` (303) |
 | Backend controllers | 150 | 39 | `tvet.controller.ts` (234) |
 | Portal | 300 | 0 ✓ | — |
 | Flutter | 200 | 2 | `update_checker.dart` (210) |
@@ -42,6 +42,17 @@
 | `analytics/stats-dashboard.service.ts` | 253 → 188 | + trends (81) | `90082536` |
 | `grades/grades-assessments.service.ts` | 251 → 190 | + assessments-workflow (90) | `58e73a54` |
 | `university/university-faculty.service.ts` | 247 → 189 | + faculty-create (75) | `850a41ec` |
+| `notifications/notification-push.service.ts` | 204 → 136 | + device-tokens (95) | `6381bc2e` |
+| `attendance/attendance-stats.service.ts` | 206 → 147 | + attendance-trends (72) | `a3dcb09d` |
+
+### Flutter — both files cleared
+
+| File | LOC before → after | What changed | Commits |
+|---|---|---|---|
+| `flutter/.../update_checker.dart` | 210 → 171 | + update_checker_cache.dart (38) | `ced3c5a0` |
+| `flutter/.../conversation_messages_controller.dart` | 201 → 199 | trimmed decorative banner | `f9ccf9ca` |
+
+**Flutter Q-10: 0 violations.**
 
 ### Batch 2 — queued
 

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { OwnerSchoolsService } from './owner-schools.service';
+import { OwnerNetworkService } from './owner-network.service';
 import { OwnerAnalyticsService } from './owner-analytics.service';
 import { OwnerDashboardService } from './owner-dashboard.service';
 import { OwnerAggregatedReportService } from './owner-aggregated-report.service';
@@ -8,6 +9,7 @@ import { OwnerAggregatedReportService } from './owner-aggregated-report.service'
 export class OwnerService {
   constructor(
     private readonly schoolsSvc: OwnerSchoolsService,
+    private readonly networkSvc: OwnerNetworkService,
     private readonly analyticsSvc: OwnerAnalyticsService,
     private readonly dashboardSvc: OwnerDashboardService,
     private readonly aggregatedReportSvc: OwnerAggregatedReportService,
@@ -30,7 +32,7 @@ export class OwnerService {
   // ========== NETWORK STATS ==========
 
   getNetworkStats(tenantId: string) {
-    return this.schoolsSvc.getNetworkStats(tenantId);
+    return this.networkSvc.getNetworkStats(tenantId);
   }
 
   // ========== SCHOOLS DIRECTORY ==========
@@ -46,7 +48,7 @@ export class OwnerService {
   // ========== SUBSCRIPTION ==========
 
   getNetworkSubscription(tenantId: string) {
-    return this.schoolsSvc.getNetworkSubscription(tenantId);
+    return this.networkSvc.getNetworkSubscription(tenantId);
   }
 
   // ========== AGGREGATED METRICS ==========
@@ -61,7 +63,7 @@ export class OwnerService {
   // ========== INSTITUTIONS ==========
 
   getInstitutions(tenantId: string) {
-    return this.schoolsSvc.getInstitutions(tenantId);
+    return this.networkSvc.getInstitutions(tenantId);
   }
 
   createInstitution(
@@ -74,7 +76,7 @@ export class OwnerService {
     },
     parentTenantId: string,
   ) {
-    return this.schoolsSvc.createInstitution(data, parentTenantId);
+    return this.networkSvc.createInstitution(data, parentTenantId);
   }
 
   // ========== SCHOOLS CRUD ==========

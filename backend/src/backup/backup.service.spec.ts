@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { BackupService, BackupExportResult } from './backup.service';
 import { BackupRestoreService } from './backup-restore.service';
+import { BackupExportService } from './backup-export.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('BackupService', () => {
@@ -70,6 +71,7 @@ describe('BackupService', () => {
       providers: [
         BackupService,
         BackupRestoreService,
+        BackupExportService,
         { provide: PrismaService, useValue: mockPrismaService },
       ],
     }).compile();

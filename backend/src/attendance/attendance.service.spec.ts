@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AttendanceService } from './attendance.service';
 import { AttendanceRecordsService } from './attendance-records.service';
 import { AttendanceBulkService } from './attendance-bulk.service';
+import { AttendanceMarkService } from './attendance-mark.service';
 import { AttendanceStatsService } from './attendance-stats.service';
 import { AttendanceTrendsService } from './attendance-trends.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -41,6 +42,7 @@ describe('AttendanceService', () => {
         AttendanceService,
         AttendanceRecordsService,
         AttendanceBulkService,
+        AttendanceMarkService,
         AttendanceStatsService,
         AttendanceTrendsService,
         {

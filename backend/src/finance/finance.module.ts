@@ -6,6 +6,7 @@ import { InvoicesAnalyticsService } from './invoices-analytics.service';
 import { PaymentsService } from './payments.service';
 import { PaymentsQueryService } from './payments-query.service';
 import { PaymentsPlansService } from './payments-plans.service';
+import { PaymentsWriteService } from './payments-write.service';
 import { FinanceController } from '../finance.controller';
 import { BillingController } from './billing.controller';
 import { BillingRateLimitController } from './billing-rate-limit.controller';
@@ -47,6 +48,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     PaymentsService,
     PaymentsQueryService,
     PaymentsPlansService,
+    PaymentsWriteService,
     ReconciliationService,
     ReconciliationMatchingService,
     ReconciliationCreditService,

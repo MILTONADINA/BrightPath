@@ -3,6 +3,7 @@ import { NotFoundException } from '@nestjs/common';
 import { DisciplinaryService } from './disciplinary.service';
 import { DisciplinaryIncidentsService } from './disciplinary-incidents.service';
 import { DisciplinaryHearingsService } from './disciplinary-hearings.service';
+import { DisciplinaryCounselingService } from './disciplinary-counseling.service';
 import { DisciplinaryStatsService } from './disciplinary-stats.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -54,6 +55,7 @@ describe('DisciplinaryService', () => {
         DisciplinaryService,
         DisciplinaryIncidentsService,
         DisciplinaryHearingsService,
+        DisciplinaryCounselingService,
         DisciplinaryStatsService,
         {
           provide: PrismaService,

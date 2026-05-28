@@ -7,6 +7,7 @@ import { DisciplinaryCounselingController } from './disciplinary-counseling.cont
 import { DisciplinaryService } from './disciplinary.service';
 import { DisciplinaryIncidentsService } from './disciplinary-incidents.service';
 import { DisciplinaryHearingsService } from './disciplinary-hearings.service';
+import { DisciplinaryCounselingService } from './disciplinary-counseling.service';
 import { DisciplinaryStatsService } from './disciplinary-stats.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
@@ -23,6 +24,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     DisciplinaryService,
     DisciplinaryIncidentsService,
     DisciplinaryHearingsService,
+    DisciplinaryCounselingService,
     DisciplinaryStatsService,
   ],
   exports: [DisciplinaryService],

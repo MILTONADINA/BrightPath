@@ -3,6 +3,7 @@ import { RealTimeMessagesController } from './messages.controller';
 import { MessagesConversationsController } from './messages-conversations.controller';
 import { MessagesService } from './messages.service';
 import { MessagesConversationsService } from './messages-conversations.service';
+import { MessagesSendService } from './messages-send.service';
 import { MessagesReadService } from './messages-read.service';
 import { MessagesMarkReadService } from './messages-mark-read.service';
 import { PrismaModule } from '../prisma/prisma.module';
@@ -14,6 +15,7 @@ import { NotificationModule } from '../notifications/notification.module';
   providers: [
     MessagesService,
     MessagesConversationsService,
+    MessagesSendService,
     MessagesReadService,
     MessagesMarkReadService,
   ],

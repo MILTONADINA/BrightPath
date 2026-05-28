@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BoardingService } from './boarding.service';
 import { BoardingRoomsService } from './boarding-rooms.service';
+import { BoardingAllocationsService } from './boarding-allocations.service';
 import { BoardingExeatService } from './boarding-exeat.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -55,6 +56,7 @@ describe('BoardingService', () => {
       providers: [
         BoardingService,
         BoardingRoomsService,
+        BoardingAllocationsService,
         BoardingExeatService,
         {
           provide: PrismaService,

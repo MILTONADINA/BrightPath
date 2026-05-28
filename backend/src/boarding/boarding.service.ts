@@ -1,12 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { BoardingRoomsService } from './boarding-rooms.service';
+import { BoardingAllocationsService } from './boarding-allocations.service';
 import { BoardingExeatService } from './boarding-exeat.service';
 
 @Injectable()
 export class BoardingService {
   constructor(
     private rooms: BoardingRoomsService,
+    private allocations: BoardingAllocationsService,
     private exeat: BoardingExeatService,
   ) {}
 
@@ -56,17 +58,17 @@ export class BoardingService {
   }
 
   // ========== BED ALLOCATIONS ==========
-  allocateBed(data: Parameters<BoardingRoomsService['allocateBed']>[0]) {
-    return this.rooms.allocateBed(data);
+  allocateBed(data: Parameters<BoardingAllocationsService['allocateBed']>[0]) {
+    return this.allocations.allocateBed(data);
   }
   endBedAllocation(allocationId: string, tenantId: string, endDate: Date) {
-    return this.rooms.endBedAllocation(allocationId, tenantId, endDate);
+    return this.allocations.endBedAllocation(allocationId, tenantId, endDate);
   }
   findBedAllocations(
     tenantId: string,
-    filters?: Parameters<BoardingRoomsService['findBedAllocations']>[1],
+    filters?: Parameters<BoardingAllocationsService['findBedAllocations']>[1],
   ) {
-    return this.rooms.findBedAllocations(tenantId, filters);
+    return this.allocations.findBedAllocations(tenantId, filters);
   }
 
   // ========== EXEAT REQUESTS ==========

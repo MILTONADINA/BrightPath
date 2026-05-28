@@ -6,6 +6,7 @@ import {
 import { NotificationDeliveryService } from './notification-delivery.service';
 import { NotificationPreferencesService } from './notification-preferences.service';
 import { NotificationRecordsService } from './notification-records.service';
+import { NotificationTriggersService } from './notification-triggers.service';
 
 export type { Notification };
 
@@ -20,6 +21,7 @@ export class NotificationService implements OnModuleInit {
     private readonly delivery: NotificationDeliveryService,
     private readonly preferences: NotificationPreferencesService,
     private readonly records: NotificationRecordsService,
+    private readonly triggers: NotificationTriggersService,
   ) {}
 
   // Delegates lifecycle hook to the push sub-service which owns Firebase init.
@@ -74,7 +76,7 @@ export class NotificationService implements OnModuleInit {
       metadata?: Record<string, unknown>;
     }>,
   ) {
-    return this.delivery.createBulkNotifications(notifications);
+    return this.triggers.createBulkNotifications(notifications);
   }
   fanOutGradeRelease(
     tenantId: string,
@@ -83,7 +85,7 @@ export class NotificationService implements OnModuleInit {
     courseName: string,
     className: string,
   ) {
-    return this.delivery.fanOutGradeRelease(
+    return this.triggers.fanOutGradeRelease(
       tenantId,
       assessmentId,
       assessmentName,
@@ -96,21 +98,21 @@ export class NotificationService implements OnModuleInit {
     tenantId: string,
     gradeInfo: Record<string, unknown>,
   ) {
-    return this.delivery.notifyGradePosted(userId, tenantId, gradeInfo);
+    return this.triggers.notifyGradePosted(userId, tenantId, gradeInfo);
   }
   notifyFeeReminder(
     userId: string,
     tenantId: string,
     feeInfo: Record<string, unknown>,
   ) {
-    return this.delivery.notifyFeeReminder(userId, tenantId, feeInfo);
+    return this.triggers.notifyFeeReminder(userId, tenantId, feeInfo);
   }
   notifyAbsence(
     userId: string,
     tenantId: string,
     attendanceInfo: Record<string, unknown>,
   ) {
-    return this.delivery.notifyAbsence(userId, tenantId, attendanceInfo);
+    return this.triggers.notifyAbsence(userId, tenantId, attendanceInfo);
   }
 
   // ---- PREFERENCES ----

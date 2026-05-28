@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
+import { NotificationDeviceTokensService } from './notification-device-tokens.service';
 import * as admin from 'firebase-admin';
 
 export interface Notification {
@@ -24,8 +24,8 @@ export class NotificationPushService implements OnModuleInit {
 
   constructor(
     private readonly redisService: RedisService,
-    private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
+    private readonly deviceTokens: NotificationDeviceTokensService,
   ) {}
 
   onModuleInit() {
@@ -72,7 +72,7 @@ export class NotificationPushService implements OnModuleInit {
   }
 
   private async sendFcmNotification(notification: Notification): Promise<void> {
-    const tokens = await this.getDeviceTokens(notification.userId);
+    const tokens = await this.deviceTokens.getDeviceTokens(notification.userId);
     if (tokens.length === 0) {
       this.logger.debug(`No FCM device tokens for user ${notification.userId}`);
       return;
@@ -113,7 +113,7 @@ export class NotificationPushService implements OnModuleInit {
           }
         });
         if (invalidTokens.length > 0)
-          await this.removeDeviceTokens(notification.userId, invalidTokens);
+          await this.deviceTokens.removeDeviceTokens(notification.userId, invalidTokens);
       }
     } catch (error) {
       this.logger.error(
@@ -122,83 +122,15 @@ export class NotificationPushService implements OnModuleInit {
     }
   }
 
-  async registerDeviceToken(
+  // Device token management is delegated to NotificationDeviceTokensService.
+  registerDeviceToken(
     userId: string,
     token: string,
     platform: 'android' | 'ios' | 'web',
-  ): Promise<void> {
-    const settingCategory = `device_tokens_${userId}`;
-    const existing = await this.prisma.tenant_settings.findFirst({
-      where: { setting_category: settingCategory },
-    });
-    const existingTokens = existing
-      ? (((existing.settings as Record<string, unknown>)?.tokens as Array<{
-          token: string;
-          platform: string;
-          registered_at: string;
-        }>) ?? [])
-      : [];
-    const filtered = existingTokens.filter((t) => t.token !== token);
-    filtered.push({ token, platform, registered_at: new Date().toISOString() });
-    const cappedTokens = filtered.slice(-10);
-    if (existing) {
-      await this.prisma.tenant_settings.update({
-        where: { id: existing.id },
-        data: { settings: { tokens: cappedTokens }, updated_at: new Date() },
-      });
-    } else {
-      const profile = await this.prisma.profiles.findUnique({
-        where: { id: userId },
-        select: { tenant_id: true },
-      });
-      await this.prisma.tenant_settings.create({
-        data: {
-          tenant_id:
-            profile?.tenant_id ?? '00000000-0000-0000-0000-000000000000',
-          setting_category: settingCategory,
-          settings: { tokens: cappedTokens },
-        },
-      });
-    }
-    this.logger.log(`Device token registered for user ${userId} (${platform})`);
+  ) {
+    return this.deviceTokens.registerDeviceToken(userId, token, platform);
   }
-
-  async unregisterDeviceToken(userId: string, token: string): Promise<void> {
-    await this.removeDeviceTokens(userId, [token]);
-    this.logger.log(`Device token unregistered for user ${userId}`);
-  }
-
-  async getDeviceTokens(userId: string): Promise<string[]> {
-    const record = await this.prisma.tenant_settings.findFirst({
-      where: { setting_category: `device_tokens_${userId}` },
-    });
-    if (!record) return [];
-    const tokens =
-      ((record.settings as Record<string, unknown>)?.tokens as Array<{
-        token: string;
-      }>) ?? [];
-    return tokens.map((t) => t.token);
-  }
-
-  async removeDeviceTokens(
-    userId: string,
-    tokensToRemove: string[],
-  ): Promise<void> {
-    const record = await this.prisma.tenant_settings.findFirst({
-      where: { setting_category: `device_tokens_${userId}` },
-    });
-    if (!record) return;
-    const removeSet = new Set(tokensToRemove);
-    const existingTokens =
-      ((record.settings as Record<string, unknown>)?.tokens as Array<{
-        token: string;
-        platform: string;
-        registered_at: string;
-      }>) ?? [];
-    const filtered = existingTokens.filter((t) => !removeSet.has(t.token));
-    await this.prisma.tenant_settings.update({
-      where: { id: record.id },
-      data: { settings: { tokens: filtered }, updated_at: new Date() },
-    });
+  unregisterDeviceToken(userId: string, token: string) {
+    return this.deviceTokens.unregisterDeviceToken(userId, token);
   }
 }

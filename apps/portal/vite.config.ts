@@ -146,16 +146,11 @@ export default defineConfig(({ mode }) => {
           }
         });
       },
-      transformIndexHtml(html) {
-        // Add CSP meta tag for production
-        if (mode === 'production') {
-          return html.replace(
-            '<head>',
-            `<head>\n    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.supabase.co https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.onrender.com http://127.0.0.1:54321 ws://127.0.0.1:54321 http://127.0.0.1:3000; frame-ancestors 'none';">`
-          );
-        }
-        return html;
-      },
+      // CSP is owned exclusively by apps/portal/vercel.json in production.
+      // Injecting a second CSP via <meta> caused the browser to apply the
+      // intersection of two policies and made it impossible to tighten
+      // script-src without simultaneously editing both files. Removed here
+      // so vercel.json is the single source of truth (Q-11).
     },
   ],
   optimizeDeps: {

@@ -3,6 +3,7 @@ import { GradesCrudService } from './grades-crud.service';
 import { GradesReadsService } from './grades-reads.service';
 import { GradesTranscriptService } from './grades-transcript.service';
 import { GradesAssessmentsService } from './grades-assessments.service';
+import { GradesAssessmentsWorkflowService } from './grades-assessments-workflow.service';
 import { GradesReportsService } from './grades-reports.service';
 import { GradesGradingService } from './grades-grading.service';
 import { CreateGradeDto } from './dto/create-grade.dto';
@@ -22,6 +23,7 @@ export class GradesService {
     private readonly reads: GradesReadsService,
     private readonly transcript: GradesTranscriptService,
     private readonly assessments: GradesAssessmentsService,
+    private readonly assessmentsWorkflow: GradesAssessmentsWorkflowService,
     private readonly reports: GradesReportsService,
     private readonly grading: GradesGradingService,
   ) {}
@@ -125,7 +127,7 @@ export class GradesService {
     return this.assessments.getAssessmentStatistics(id, tenantId);
   }
   updateAssessmentStatus(id: string, tenantId: string, status: string) {
-    return this.assessments.updateAssessmentStatus(id, tenantId, status);
+    return this.assessmentsWorkflow.updateAssessmentStatus(id, tenantId, status);
   }
   getAssessmentGrades(id: string, tenantId: string) {
     return this.assessments.getAssessmentGrades(id, tenantId);
@@ -140,7 +142,7 @@ export class GradesService {
     userId: string,
     tenantId: string,
   ) {
-    return this.assessments.verifyAssessmentAsHOD(
+    return this.assessmentsWorkflow.verifyAssessmentAsHOD(
       id,
       approved,
       notes,
@@ -155,7 +157,7 @@ export class GradesService {
     userId: string,
     tenantId: string,
   ) {
-    return this.assessments.verifyAssessmentAsExamOfficer(
+    return this.assessmentsWorkflow.verifyAssessmentAsExamOfficer(
       id,
       approved,
       notes,
@@ -164,10 +166,10 @@ export class GradesService {
     );
   }
   releaseGrades(id: string, tenantId: string) {
-    return this.assessments.releaseGrades(id, tenantId);
+    return this.assessmentsWorkflow.releaseGrades(id, tenantId);
   }
   rejectAssessment(id: string, reason: string, tenantId: string) {
-    return this.assessments.rejectAssessment(id, reason, tenantId);
+    return this.assessmentsWorkflow.rejectAssessment(id, reason, tenantId);
   }
   importGrades(
     id: string,

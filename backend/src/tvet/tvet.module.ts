@@ -7,6 +7,7 @@ import { TvetService } from './tvet.service';
 import { TvetCompetencyService } from './tvet-competency.service';
 import { TvetAttachmentsService } from './tvet-attachments.service';
 import { TvetIndustryService } from './tvet-industry.service';
+import { TvetTradesService } from './tvet-trades.service';
 import { TvetStatsService } from './tvet-stats.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
@@ -23,6 +24,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     TvetCompetencyService,
     TvetAttachmentsService,
     TvetIndustryService,
+    TvetTradesService,
     TvetStatsService,
   ],
   exports: [TvetService],

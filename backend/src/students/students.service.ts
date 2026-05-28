@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { CreateStudentDto } from './dto/create-student.dto';
 import { StudentsCoreService } from './students-core.service';
+import { StudentsMutationsService } from './students-mutations.service';
 import { StudentsProfileService } from './students-profile.service';
 
 interface FindAllOptions {
@@ -17,11 +18,12 @@ interface FindAllOptions {
 export class StudentsService {
   constructor(
     private readonly coreSvc: StudentsCoreService,
+    private readonly mutationsSvc: StudentsMutationsService,
     private readonly profileSvc: StudentsProfileService,
   ) {}
 
   create(data: CreateStudentDto, userId: string) {
-    return this.coreSvc.create(data, userId);
+    return this.mutationsSvc.create(data, userId);
   }
 
   findAll(options?: FindAllOptions) {
@@ -49,7 +51,7 @@ export class StudentsService {
   }
 
   bulkImport(students: unknown[], tenantId: string, userId: string) {
-    return this.coreSvc.bulkImport(students, tenantId, userId);
+    return this.mutationsSvc.bulkImport(students, tenantId, userId);
   }
 
   getCertificates(studentId: string, tenantId: string) {

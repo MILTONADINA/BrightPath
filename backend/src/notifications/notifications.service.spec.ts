@@ -5,6 +5,7 @@ import { NotificationPushService } from './notification-push.service';
 import { NotificationDeliveryService } from './notification-delivery.service';
 import { NotificationPreferencesService } from './notification-preferences.service';
 import { NotificationRecordsService } from './notification-records.service';
+import { NotificationTriggersService } from './notification-triggers.service';
 import { QueueService } from '../queues/queue.service';
 import { RedisService } from '../redis/redis.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -63,6 +64,7 @@ describe('NotificationService', () => {
         NotificationDeliveryService,
         NotificationPreferencesService,
         NotificationRecordsService,
+        NotificationTriggersService,
         {
           provide: QueueService,
           useValue: mockQueueService,

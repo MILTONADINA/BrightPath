@@ -18,7 +18,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
-import { ActivitiesService } from './activities.service';
+import { ActivitiesSportsFacadeService } from './activities-sports-facade.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -32,7 +32,9 @@ import { AwardHousePointsDto } from './dto/activities.dto';
 @Controller('activities')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ActivitiesHousePointsController {
-  constructor(private readonly activitiesService: ActivitiesService) {}
+  constructor(
+    private readonly activitiesService: ActivitiesSportsFacadeService,
+  ) {}
 
   @Post('houses/:houseId/points')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)

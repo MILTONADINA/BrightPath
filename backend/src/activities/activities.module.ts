@@ -10,6 +10,8 @@ import { ActivitiesCoreService } from './activities-core.service';
 import { ActivitiesParticipationService } from './activities-participation.service';
 import { ActivitiesSessionsService } from './activities-sessions.service';
 import { ActivitiesSportsService } from './activities-sports.service';
+import { ActivitiesSportsFacadeService } from './activities-sports-facade.service';
+import { ActivitiesHousesService } from './activities-houses.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -28,6 +30,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     ActivitiesParticipationService,
     ActivitiesSessionsService,
     ActivitiesSportsService,
+    ActivitiesSportsFacadeService,
+    ActivitiesHousesService,
   ],
   exports: [ActivitiesService],
 })

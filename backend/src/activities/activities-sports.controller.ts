@@ -19,6 +19,7 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { ActivitiesService } from './activities.service';
+import { ActivitiesSportsFacadeService } from './activities-sports-facade.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -34,7 +35,7 @@ import {
 @Controller('activities')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ActivitiesSportsController {
-  constructor(private readonly activitiesService: ActivitiesService) {}
+  constructor(private readonly activitiesService: ActivitiesService, private readonly sportsFacade: ActivitiesSportsFacadeService) {}
 
   // ========== STUDENT ACTIVITIES ==========
 
@@ -80,7 +81,7 @@ export class ActivitiesSportsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   getSportsStats(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.getSportsStats(tenantId);
+    return this.sportsFacade.getSportsStats(tenantId);
   }
 
   @Get('sports/teams')
@@ -90,7 +91,7 @@ export class ActivitiesSportsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   getSportsTeams(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.getSportsTeams(tenantId);
+    return this.sportsFacade.getSportsTeams(tenantId);
   }
 
   @Post('sports/teams')
@@ -101,7 +102,7 @@ export class ActivitiesSportsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   createSportsTeam(@Body() dto: CreateSportsTeamDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.createSportsTeam(tenantId, dto);
+    return this.sportsFacade.createSportsTeam(tenantId, dto);
   }
 
   @Get('sports/events')
@@ -111,7 +112,7 @@ export class ActivitiesSportsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   getSportsEvents(@Req() req: Request, @Query() query: SportsEventsQueryDto) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.getSportsEvents(tenantId, {
+    return this.sportsFacade.getSportsEvents(tenantId, {
       upcoming: query.upcoming === 'true',
       limit: query.limit ? parseInt(query.limit, 10) : 15,
     });
@@ -125,7 +126,7 @@ export class ActivitiesSportsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   createSportsEvent(@Body() dto: CreateSportsEventDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.createSportsEvent(tenantId, dto);
+    return this.sportsFacade.createSportsEvent(tenantId, dto);
   }
 
   @Patch('sports/events/:id')
@@ -142,6 +143,6 @@ export class ActivitiesSportsController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.updateSportsEvent(id, tenantId, dto);
+    return this.sportsFacade.updateSportsEvent(id, tenantId, dto);
   }
 }

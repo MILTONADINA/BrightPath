@@ -2,12 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { LibraryBooksService } from './library-books.service';
 import { LibraryCirculationService } from './library-circulation.service';
+import { LibraryBorrowingsService } from './library-borrowings.service';
 
 @Injectable()
 export class LibraryService {
   constructor(
     private readonly booksService: LibraryBooksService,
     private readonly circulationService: LibraryCirculationService,
+    private readonly borrowingsService: LibraryBorrowingsService,
   ) {}
 
   // ========== BOOKS ==========
@@ -46,10 +48,10 @@ export class LibraryService {
     dueDate: Date;
     issuedBy: string;
   }) {
-    return this.circulationService.borrowBook(data);
+    return this.borrowingsService.borrowBook(data);
   }
   returnBook(borrowingId: string, tenantId: string) {
-    return this.circulationService.returnBook(borrowingId, tenantId);
+    return this.borrowingsService.returnBook(borrowingId, tenantId);
   }
   findBorrowings(
     tenantId: string,
@@ -59,7 +61,7 @@ export class LibraryService {
       status?: 'borrowed' | 'returned' | 'overdue';
     },
   ) {
-    return this.circulationService.findBorrowings(tenantId, filters);
+    return this.borrowingsService.findBorrowings(tenantId, filters);
   }
 
   // ========== RESERVATIONS ==========

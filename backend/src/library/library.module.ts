@@ -4,12 +4,18 @@ import { LibraryCirculationController } from './library-circulation.controller';
 import { LibraryService } from './library.service';
 import { LibraryBooksService } from './library-books.service';
 import { LibraryCirculationService } from './library-circulation.service';
+import { LibraryBorrowingsService } from './library-borrowings.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule],
   controllers: [LibraryController, LibraryCirculationController],
-  providers: [LibraryService, LibraryBooksService, LibraryCirculationService],
+  providers: [
+    LibraryService,
+    LibraryBooksService,
+    LibraryCirculationService,
+    LibraryBorrowingsService,
+  ],
   exports: [LibraryService],
 })
 export class LibraryModule {}

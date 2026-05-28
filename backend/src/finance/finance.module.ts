@@ -20,6 +20,7 @@ import { ReconciliationMatchingService } from './reconciliation-matching.service
 import { ReconciliationCreditService } from './reconciliation-credit.service';
 import { RefundsService } from './refunds.service';
 import { RefundsQueryService } from './refunds-query.service';
+import { RefundsWorkflowService } from './refunds-workflow.service';
 import { PaymentCleanupService } from './payment-cleanup.service';
 import { PaymentCleanupCoreService } from './payment-cleanup-core.service';
 import { PaymentCleanupResolverService } from './payment-cleanup-resolver.service';
@@ -51,6 +52,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     ReconciliationCreditService,
     RefundsService,
     RefundsQueryService,
+    RefundsWorkflowService,
     PaymentCleanupService,
     PaymentCleanupCoreService,
     PaymentCleanupResolverService,

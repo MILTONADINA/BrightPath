@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { RefundsService } from './refunds.service';
 import { RefundsQueryService } from './refunds-query.service';
+import { RefundsWorkflowService } from './refunds-workflow.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 
@@ -44,6 +45,7 @@ describe('RefundsService', () => {
       providers: [
         RefundsService,
         RefundsQueryService,
+        RefundsWorkflowService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: AuditService, useValue: mockAuditService },
       ],

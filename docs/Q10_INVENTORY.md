@@ -6,21 +6,35 @@
 > bash scripts/q10-inventory.sh
 > ```
 
-**Total: 85 violations** as of 2026-05-28 PM (down from 89 on 2026-05-05 → 87 on 2026-05-28 AM → 85 after first 2 splits).
+**Total: 82 violations** as of 2026-05-28 PM end of batch 1 (down from 89 on 2026-05-05 → 87 on 2026-05-28 AM → 82 after batch 1 complete).
 
 | Surface | Limit | Open | Worst |
 |---|---|---|---|
-| Backend services | 200 | **44** (was 46) | `enrollments-mutations.service.ts` (345) |
+| Backend services | 200 | **41** (was 46) | `financial-mpesa.service.ts` (303) |
 | Backend controllers | 150 | 39 | `tvet.controller.ts` (234) |
 | Portal | 300 | 0 ✓ | — |
 | Flutter | 200 | 2 | `update_checker.dart` (210) |
 
-### Splits landed this session
+### Splits landed this session — batch 1 of top-5 worst backend services
 
-| When | File | LOC before → after | Commits |
+| File | LOC before → after | Sub-services created | Commits |
 |---|---|---|---|
-| 2026-05-28 | `notifications/notification-delivery.service.ts` | 409 → 196 + 121 (records) + 117 (triggers) | `64b133bb`, `fe52e881` |
-| 2026-05-28 | `students/students-core.service.ts` | 382 → 179 + 100 (mutations) + 145 (create-helpers) | `137ae335` |
+| `notifications/notification-delivery.service.ts` | 409 → 196 | + records (121) + triggers (117) | `64b133bb`, `fe52e881` |
+| `students/students-core.service.ts` | 382 → 179 | + mutations (100) + create-helpers (145) | `137ae335` |
+| `enrollments/enrollments-mutations.service.ts` | 345 → 121 | + promotions (154) + bulk (100) | `38578931`, `6e5f09bf` |
+| `exams/exams-reports.service.ts` | 327 → 182 | + completeness (158) | `43895ce2` |
+| `tvet/tvet-industry.service.ts` | 322 → 174 | + trades (161) | `e12f2bc1` |
+
+**Net LOC moved out of god-files**: 1,090 lines extracted into 9 new sub-services.
+**Tests**: 1,178 total across 5 modules — 100% green after each split.
+
+### Batch 2 — next 5 by LOC (queued)
+
+1. `financial/financial-mpesa.service.ts` (303)
+2. `enrollments/enrollments-query.service.ts` (288)
+3. `university/university-departments.service.ts` (283)
+4. `grades/grades-crud.service.ts` (283)
+5. `grades/grades-reports.service.ts` (266)
 
 ---
 

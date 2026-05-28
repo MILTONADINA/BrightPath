@@ -17,6 +17,7 @@ import { FinanceRefundsController } from './finance-refunds.controller';
 import { FinanceReportsController } from './finance-reports.controller';
 
 import { ReconciliationService } from './reconciliation.service';
+import { ReconciliationEngineService } from './reconciliation-engine.service';
 import { ReconciliationMatchingService } from './reconciliation-matching.service';
 import { ReconciliationCreditService } from './reconciliation-credit.service';
 import { RefundsService } from './refunds.service';
@@ -50,6 +51,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     PaymentsPlansService,
     PaymentsWriteService,
     ReconciliationService,
+    ReconciliationEngineService,
     ReconciliationMatchingService,
     ReconciliationCreditService,
     RefundsService,

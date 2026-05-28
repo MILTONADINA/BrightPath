@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { StudentsService } from './students.service';
 import { StudentsCoreService } from './students-core.service';
+import { StudentsCreateHelpersService } from './students-create-helpers.service';
+import { StudentsMutationsService } from './students-mutations.service';
 import { StudentsProfileService } from './students-profile.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -31,6 +33,8 @@ describe('StudentsService', () => {
       providers: [
         StudentsService,
         StudentsCoreService,
+        StudentsCreateHelpersService,
+        StudentsMutationsService,
         StudentsProfileService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: AuditService, useValue: { log: jest.fn() } },

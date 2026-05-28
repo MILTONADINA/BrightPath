@@ -1,0 +1,100 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { CreateStudentDto } from './dto/create-student.dto';
+import { AuditService } from '../audit/audit.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { StudentsCreateHelpersService } from './students-create-helpers.service';
+
+@Injectable()
+export class StudentsMutationsService {
+  constructor(
+    private prisma: PrismaService,
+    private auditService: AuditService,
+    private createHelpers: StudentsCreateHelpersService,
+  ) {}
+
+  async create(data: CreateStudentDto, userId: string) {
+    let tenant_id = data.tenant_id;
+    let organization_id = data.organization_id;
+
+    if (!tenant_id && userId) {
+      const user = await this.prisma.profiles.findUnique({
+        where: { id: userId },
+      });
+      tenant_id = user?.tenant_id ?? '';
+    }
+    if (!tenant_id)
+      throw new DomainException(
+        ErrorCode.TENANT_NOT_FOUND,
+        'Tenant ID is required to create student',
+      );
+
+    if (!organization_id) {
+      const org = await this.prisma.organizations.findFirst({
+        where: { tenant_id },
+        select: { id: true },
+      });
+      if (!org)
+        throw new DomainException(
+          ErrorCode.RESOURCE_NOT_FOUND,
+          'Organization ID is required and could not be resolved',
+        );
+      organization_id = org.id;
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const student = await tx.students.create({
+        data: {
+          first_name: data.first_name,
+          middle_name: data.middle_name || null,
+          last_name: data.last_name,
+          preferred_name: data.preferred_name || null,
+          admission_number: data.admission_number,
+          date_of_birth: new Date(data.date_of_birth),
+          gender: data.gender,
+          special_needs: data.special_needs || null,
+          enrollment_date: new Date(data.enrollment_date),
+          tenant_id,
+          organization_id,
+        },
+      });
+
+      await this.createHelpers.attachGuardian(tx, student.id, data, tenant_id);
+      await this.createHelpers.attachMedicalRecord(tx, student.id, data, tenant_id);
+      await this.createHelpers.attachEnrollment(tx, student.id, data, tenant_id);
+
+      this.auditService.log({
+        tenantId: tenant_id,
+        userId,
+        action: 'CREATE',
+        resourceType: 'Student',
+        resourceId: student.id,
+        changes: {
+          firstName: data.first_name,
+          lastName: data.last_name,
+          admissionNumber: data.admission_number,
+        },
+      });
+
+      return student;
+    });
+  }
+
+  async bulkImport(students: unknown[], tenantId: string, userId: string) {
+    let successful = 0;
+    let failed = 0;
+    for (const s of students as Record<string, unknown>[]) {
+      try {
+        await this.create(
+          { ...s, tenant_id: tenantId } as unknown as CreateStudentDto,
+          userId,
+        );
+        successful++;
+      } catch {
+        failed++;
+      }
+    }
+    return { successful, failed, context: { tenantId, userId } };
+  }
+}

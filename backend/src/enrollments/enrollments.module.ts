@@ -6,6 +6,7 @@ import { EnrollmentsMutationsController } from './enrollments-mutations.controll
 import { EnrollmentsService } from './enrollments.service';
 import { EnrollmentsQueryService } from './enrollments-query.service';
 import { EnrollmentsMutationsService } from './enrollments-mutations.service';
+import { EnrollmentsPromotionsService } from './enrollments-promotions.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Module({
@@ -19,6 +20,7 @@ import { PrismaService } from '../prisma/prisma.service';
     EnrollmentsService,
     EnrollmentsQueryService,
     EnrollmentsMutationsService,
+    EnrollmentsPromotionsService,
     PrismaService,
   ],
   exports: [EnrollmentsService],

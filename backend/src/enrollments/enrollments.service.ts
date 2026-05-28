@@ -1,8 +1,7 @@
-import { Injectable, Inject, forwardRef } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { AuditService } from '../audit/audit.service';
+import { Injectable } from '@nestjs/common';
 import { EnrollmentsQueryService } from './enrollments-query.service';
 import { EnrollmentsMutationsService } from './enrollments-mutations.service';
+import { EnrollmentsPromotionsService } from './enrollments-promotions.service';
 
 interface EnrollmentFilters {
   classSectionId?: string;
@@ -15,10 +14,9 @@ interface EnrollmentFilters {
 @Injectable()
 export class EnrollmentsService {
   constructor(
-    private prisma: PrismaService,
-    @Inject(forwardRef(() => AuditService)) private auditService: AuditService,
     private readonly querySvc: EnrollmentsQueryService,
     private readonly mutationsSvc: EnrollmentsMutationsService,
+    private readonly promotionsSvc: EnrollmentsPromotionsService,
   ) {}
 
   // ============================================
@@ -169,7 +167,7 @@ export class EnrollmentsService {
     toGradeLevelId: string,
     academicYearId: string,
   ) {
-    return this.mutationsSvc.promote(
+    return this.promotionsSvc.promote(
       tenantId,
       fromClassSectionId,
       toClassSectionId,
@@ -185,7 +183,7 @@ export class EnrollmentsService {
     toGradeLevelId: string,
     academicYearId: string,
   ) {
-    return this.mutationsSvc.batchPromote(
+    return this.promotionsSvc.batchPromote(
       tenantId,
       enrollmentIds,
       toClassSectionId,

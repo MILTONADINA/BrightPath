@@ -3,6 +3,7 @@ import { NotFoundException } from '@nestjs/common';
 import { EnrollmentsService } from './enrollments.service';
 import { EnrollmentsQueryService } from './enrollments-query.service';
 import { EnrollmentsMutationsService } from './enrollments-mutations.service';
+import { EnrollmentsPromotionsService } from './enrollments-promotions.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 
@@ -33,6 +34,7 @@ describe('EnrollmentsService', () => {
         EnrollmentsService,
         EnrollmentsQueryService,
         EnrollmentsMutationsService,
+        EnrollmentsPromotionsService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,

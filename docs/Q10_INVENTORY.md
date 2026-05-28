@@ -6,14 +6,21 @@
 > bash scripts/q10-inventory.sh
 > ```
 
-**Total: 87 violations** (down from 89 on 2026-05-05 — 2 portal offenders cleaned up since).
+**Total: 85 violations** as of 2026-05-28 PM (down from 89 on 2026-05-05 → 87 on 2026-05-28 AM → 85 after first 2 splits).
 
 | Surface | Limit | Open | Worst |
 |---|---|---|---|
-| Backend services | 200 | 46 | `notification-delivery.service.ts` (409) |
+| Backend services | 200 | **44** (was 46) | `enrollments-mutations.service.ts` (345) |
 | Backend controllers | 150 | 39 | `tvet.controller.ts` (234) |
 | Portal | 300 | 0 ✓ | — |
 | Flutter | 200 | 2 | `update_checker.dart` (210) |
+
+### Splits landed this session
+
+| When | File | LOC before → after | Commits |
+|---|---|---|---|
+| 2026-05-28 | `notifications/notification-delivery.service.ts` | 409 → 196 + 121 (records) + 117 (triggers) | `64b133bb`, `fe52e881` |
+| 2026-05-28 | `students/students-core.service.ts` | 382 → 179 + 100 (mutations) + 145 (create-helpers) | `137ae335` |
 
 ---
 

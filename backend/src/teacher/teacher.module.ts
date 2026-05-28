@@ -7,6 +7,7 @@ import { TeacherAnalyticsController } from './teacher-analytics.controller';
 import { TeacherService } from './teacher.service';
 import { TeacherClassesService } from './teacher-classes.service';
 import { TeacherAssessmentsService } from './teacher-assessments.service';
+import { TeacherLmsService } from './teacher-lms.service';
 import { TeacherGradesService } from './teacher-grades.service';
 import { TeacherStudentsService } from './teacher-students.service';
 import { TeacherParentsService } from './teacher-parents.service';
@@ -25,6 +26,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     TeacherService,
     TeacherClassesService,
     TeacherAssessmentsService,
+    TeacherLmsService,
     TeacherGradesService,
     TeacherStudentsService,
     TeacherParentsService,

@@ -1,0 +1,198 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { TeacherLmsService } from './teacher-lms.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+describe('TeacherLmsService', () => {
+  let service: TeacherLmsService;
+
+  const mockPrismaService = {
+    lms_assignments: {
+      findMany: jest.fn(),
+      create: jest.fn(),
+      count: jest.fn(),
+    },
+    assignment_submissions: {
+      findMany: jest.fn(),
+      count: jest.fn(),
+    },
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        TeacherLmsService,
+        {
+          provide: PrismaService,
+          useValue: mockPrismaService,
+        },
+      ],
+    }).compile();
+
+    service = module.get<TeacherLmsService>(TeacherLmsService);
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
+
+  describe('getLMSStats', () => {
+    it('should return LMS statistics', async () => {
+      mockPrismaService.lms_assignments.count.mockResolvedValue(15);
+      mockPrismaService.assignment_submissions.count.mockResolvedValue(5);
+
+      const result = await service.getLMSStats('user-1', 'tenant-1');
+
+      expect(result.assignments).toBe(15);
+      expect(result.pendingSubmissions).toBe(5);
+      expect(result.forumPosts).toBe(0);
+      expect(result.materials).toBe(0);
+    });
+  });
+
+  describe('getTeacherAssignments', () => {
+    it('should return assignments created by teacher', async () => {
+      mockPrismaService.lms_assignments.findMany.mockResolvedValue([
+        {
+          id: 'hw-1',
+          title: 'Chapter 1',
+          classes: { name: 'Form 1A' },
+          subjects: { name: 'Math' },
+        },
+      ]);
+
+      const result = await service.getTeacherAssignments('user-1', 'tenant-1');
+
+      expect(result).toHaveLength(1);
+      expect(mockPrismaService.lms_assignments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { created_by: 'user-1', tenant_id: 'tenant-1' },
+        }),
+      );
+    });
+  });
+
+  describe('getTeacherMaterials', () => {
+    it('should return empty array', () => {
+      const result = service.getTeacherMaterials('user-1');
+
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('getRecentAssignments', () => {
+    it('should return recent assignments with default limit', async () => {
+      mockPrismaService.lms_assignments.findMany.mockResolvedValue([
+        { id: 'hw-1' },
+      ]);
+
+      const result = await service.getRecentAssignments('user-1', 'tenant-1');
+
+      expect(result).toHaveLength(1);
+      expect(mockPrismaService.lms_assignments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 5 }),
+      );
+    });
+
+    it('should respect custom limit', async () => {
+      mockPrismaService.lms_assignments.findMany.mockResolvedValue([]);
+
+      await service.getRecentAssignments('user-1', 'tenant-1', 10);
+
+      expect(mockPrismaService.lms_assignments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 10 }),
+      );
+    });
+  });
+
+  describe('getRecentSubmissions', () => {
+    it('should return recent submissions', async () => {
+      mockPrismaService.assignment_submissions.findMany.mockResolvedValue([
+        {
+          id: 'sub-1',
+          lms_assignments: { title: 'HW1' },
+          students: { profiles: { full_name: 'Alice' } },
+        },
+      ]);
+
+      const result = await service.getRecentSubmissions('user-1', 'tenant-1');
+
+      expect(result).toHaveLength(1);
+    });
+  });
+
+  describe('getHomework', () => {
+    it('should return homework for teacher', async () => {
+      mockPrismaService.lms_assignments.findMany.mockResolvedValue([
+        { id: 'hw-1' },
+      ]);
+
+      const result = await service.getHomework('user-1', 'tenant-1');
+
+      expect(result).toHaveLength(1);
+    });
+
+    it('should filter by classId when provided', async () => {
+      mockPrismaService.lms_assignments.findMany.mockResolvedValue([]);
+
+      await service.getHomework('user-1', 'tenant-1', 'class-1');
+
+      expect(mockPrismaService.lms_assignments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ class_id: 'class-1' }),
+        }),
+      );
+    });
+  });
+
+  describe('createHomework', () => {
+    it('should create a homework assignment', async () => {
+      const homeworkData = {
+        title: 'Chapter 5 Exercises',
+        class_id: 'class-1',
+        subject_id: 'subj-1',
+        created_by: 'user-1',
+        tenant_id: 'tenant-1',
+      };
+      const mockAssignment = { id: 'hw-1', ...homeworkData };
+      mockPrismaService.lms_assignments.create.mockResolvedValue(
+        mockAssignment,
+      );
+
+      const result = await service.createHomework(homeworkData);
+
+      expect(result.id).toBe('hw-1');
+      expect(mockPrismaService.lms_assignments.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            title: 'Chapter 5 Exercises',
+            tenant_id: 'tenant-1',
+          }),
+        }),
+      );
+    });
+
+    it('should convert due_date string to Date when provided', async () => {
+      mockPrismaService.lms_assignments.create.mockResolvedValue({ id: 'a1' });
+
+      await service.createHomework({
+        title: 'Homework 1',
+        description: 'Do problems',
+        class_id: 'cls-1',
+        subject_id: 'sub-1',
+        due_date: '2026-06-15',
+        created_by: 'u1',
+        tenant_id: 'tn1',
+      });
+
+      expect(mockPrismaService.lms_assignments.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          due_date: expect.any(Date),
+        }),
+      });
+    });
+  });
+});

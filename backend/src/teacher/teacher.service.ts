@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { TeacherClassesService } from './teacher-classes.service';
 import { TeacherAssessmentsService } from './teacher-assessments.service';
+import { TeacherLmsService } from './teacher-lms.service';
 import { TeacherStudentsService } from './teacher-students.service';
 import { TeacherParentsService } from './teacher-parents.service';
 
@@ -9,6 +10,7 @@ export class TeacherService {
   constructor(
     private classes: TeacherClassesService,
     private assessments: TeacherAssessmentsService,
+    private lms: TeacherLmsService,
     private students: TeacherStudentsService,
     private parents: TeacherParentsService,
   ) {}
@@ -55,10 +57,10 @@ export class TeacherService {
 
   // Assessments & Grades
   getLMSStats(userId: string, tenantId: string) {
-    return this.assessments.getLMSStats(userId, tenantId);
+    return this.lms.getLMSStats(userId, tenantId);
   }
   getTeacherAssignments(userId: string, tenantId: string) {
-    return this.assessments.getTeacherAssignments(userId, tenantId);
+    return this.lms.getTeacherAssignments(userId, tenantId);
   }
   getClassGrades(
     classId: string,
@@ -74,16 +76,16 @@ export class TeacherService {
     );
   }
   getTeacherMaterials(userId: string) {
-    return this.assessments.getTeacherMaterials(userId);
+    return this.lms.getTeacherMaterials(userId);
   }
   getRecentAssignments(userId: string, tenantId: string, limit?: number) {
-    return this.assessments.getRecentAssignments(userId, tenantId, limit);
+    return this.lms.getRecentAssignments(userId, tenantId, limit);
   }
   getRecentSubmissions(userId: string, tenantId: string, limit?: number) {
-    return this.assessments.getRecentSubmissions(userId, tenantId, limit);
+    return this.lms.getRecentSubmissions(userId, tenantId, limit);
   }
   getHomework(userId: string, tenantId: string, classId?: string) {
-    return this.assessments.getHomework(userId, tenantId, classId);
+    return this.lms.getHomework(userId, tenantId, classId);
   }
   createHomework(data: {
     title: string;
@@ -94,7 +96,7 @@ export class TeacherService {
     created_by: string;
     tenant_id: string;
   }) {
-    return this.assessments.createHomework(data);
+    return this.lms.createHomework(data);
   }
   getTeacherAssessments(userId: string, tenantId: string) {
     return this.assessments.getTeacherAssessments(userId, tenantId);

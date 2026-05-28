@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { FinancialService } from './financial.service';
 import { FinancialFeesService } from './financial-fees.service';
+import { FinancialPaymentsService } from './financial-payments.service';
 import { FinancialMpesaService } from './financial-mpesa.service';
 import { FinancialMpesaStatusService } from './financial-mpesa-status.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -41,6 +42,7 @@ describe('FinancialService', () => {
       providers: [
         FinancialService,
         FinancialFeesService,
+        FinancialPaymentsService,
         FinancialMpesaService,
         FinancialMpesaStatusService,
         {
@@ -642,8 +644,8 @@ describe('FinancialService', () => {
           providers: [
             FinancialService,
             FinancialFeesService,
+            FinancialPaymentsService,
             FinancialMpesaService,
-          FinancialMpesaStatusService,
             FinancialMpesaStatusService,
             { provide: PrismaService, useValue: livePrisma },
             {
@@ -853,8 +855,8 @@ describe('FinancialService', () => {
           providers: [
             FinancialService,
             FinancialFeesService,
+            FinancialPaymentsService,
             FinancialMpesaService,
-          FinancialMpesaStatusService,
             FinancialMpesaStatusService,
             { provide: PrismaService, useValue: livePrisma },
             {
@@ -1174,6 +1176,7 @@ describe('FinancialService', () => {
         providers: [
           FinancialService,
           FinancialFeesService,
+          FinancialPaymentsService,
           FinancialMpesaService,
           FinancialMpesaStatusService,
           { provide: PrismaService, useValue: mockPrismaService },
@@ -1236,6 +1239,7 @@ describe('FinancialService', () => {
         providers: [
           FinancialService,
           FinancialFeesService,
+          FinancialPaymentsService,
           FinancialMpesaService,
           FinancialMpesaStatusService,
           { provide: PrismaService, useValue: mockPrismaService },
@@ -1280,6 +1284,7 @@ describe('FinancialService', () => {
         providers: [
           FinancialService,
           FinancialFeesService,
+          FinancialPaymentsService,
           FinancialMpesaService,
           FinancialMpesaStatusService,
           { provide: PrismaService, useValue: mockPrismaService },
@@ -1733,6 +1738,7 @@ describe('FinancialService', () => {
         providers: [
           FinancialService,
           FinancialFeesService,
+          FinancialPaymentsService,
           FinancialMpesaService,
           FinancialMpesaStatusService,
           { provide: PrismaService, useValue: mockPrismaService },
@@ -1785,6 +1791,7 @@ describe('FinancialService', () => {
         providers: [
           FinancialService,
           FinancialFeesService,
+          FinancialPaymentsService,
           FinancialMpesaService,
           FinancialMpesaStatusService,
           { provide: PrismaService, useValue: mockPrismaService },
@@ -1836,6 +1843,7 @@ describe('FinancialService', () => {
         providers: [
           FinancialService,
           FinancialFeesService,
+          FinancialPaymentsService,
           FinancialMpesaService,
           FinancialMpesaStatusService,
           { provide: PrismaService, useValue: mockPrismaService },
@@ -1891,6 +1899,7 @@ describe('FinancialService', () => {
         providers: [
           FinancialService,
           FinancialFeesService,
+          FinancialPaymentsService,
           FinancialMpesaService,
           FinancialMpesaStatusService,
           { provide: PrismaService, useValue: mockPrismaService },
@@ -1950,6 +1959,7 @@ describe('FinancialService', () => {
         providers: [
           FinancialService,
           FinancialFeesService,
+          FinancialPaymentsService,
           FinancialMpesaService,
           FinancialMpesaStatusService,
           { provide: PrismaService, useValue: mockPrismaService },

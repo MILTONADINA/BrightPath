@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { ExamsSessionsService } from './exams-sessions.service';
 import { ExamsSeatingService } from './exams-seating.service';
 import { ExamsReportsService } from './exams-reports.service';
+import { ExamsCompletenessService } from './exams-completeness.service';
 
 /**
  * ExamsService — thin facade delegating to focused sub-services.
@@ -14,6 +15,7 @@ export class ExamsService {
     private readonly sessions: ExamsSessionsService,
     private readonly seating: ExamsSeatingService,
     private readonly reports: ExamsReportsService,
+    private readonly completeness: ExamsCompletenessService,
   ) {}
 
   // ---- SESSIONS ----
@@ -103,7 +105,7 @@ export class ExamsService {
     return this.reports.getClassSections(tenantId);
   }
   getGradeCompleteness(tenantId: string, termId: string) {
-    return this.reports.getGradeCompleteness(tenantId, termId);
+    return this.completeness.getGradeCompleteness(tenantId, termId);
   }
   getMissingGrades(
     tenantId: string,
@@ -111,7 +113,7 @@ export class ExamsService {
     subjectId: string,
     classSectionId: string,
   ) {
-    return this.reports.getMissingGrades(
+    return this.completeness.getMissingGrades(
       tenantId,
       assessmentId,
       subjectId,

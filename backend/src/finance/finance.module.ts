@@ -22,6 +22,7 @@ import { RefundsService } from './refunds.service';
 import { RefundsQueryService } from './refunds-query.service';
 import { PaymentCleanupService } from './payment-cleanup.service';
 import { PaymentCleanupCoreService } from './payment-cleanup-core.service';
+import { PaymentCleanupResolverService } from './payment-cleanup-resolver.service';
 import { PaymentProviderQueryService } from './payment-provider-query.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
@@ -52,6 +53,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     RefundsQueryService,
     PaymentCleanupService,
     PaymentCleanupCoreService,
+    PaymentCleanupResolverService,
     PaymentProviderQueryService,
   ],
   exports: [

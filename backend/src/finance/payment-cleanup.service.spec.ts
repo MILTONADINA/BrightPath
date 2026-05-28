@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PaymentCleanupService } from './payment-cleanup.service';
 import { PaymentCleanupCoreService } from './payment-cleanup-core.service';
+import { PaymentCleanupResolverService } from './payment-cleanup-resolver.service';
 import { PaymentProviderQueryService } from './payment-provider-query.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
@@ -27,6 +28,7 @@ describe('PaymentCleanupService', () => {
       providers: [
         PaymentCleanupService,
         PaymentCleanupCoreService,
+        PaymentCleanupResolverService,
         PaymentProviderQueryService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: ConfigService, useValue: mockConfigService },

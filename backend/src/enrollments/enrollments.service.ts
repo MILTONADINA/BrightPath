@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { EnrollmentsQueryService } from './enrollments-query.service';
+import { EnrollmentsListsService } from './enrollments-lists.service';
 import { EnrollmentsMutationsService } from './enrollments-mutations.service';
 import { EnrollmentsBulkService } from './enrollments-bulk.service';
 import { EnrollmentsPromotionsService } from './enrollments-promotions.service';
@@ -16,29 +17,27 @@ interface EnrollmentFilters {
 export class EnrollmentsService {
   constructor(
     private readonly querySvc: EnrollmentsQueryService,
+    private readonly listsSvc: EnrollmentsListsService,
     private readonly mutationsSvc: EnrollmentsMutationsService,
     private readonly bulkSvc: EnrollmentsBulkService,
     private readonly promotionsSvc: EnrollmentsPromotionsService,
   ) {}
 
-  // ============================================
-  // FETCH ENROLLMENTS
-  // ============================================
-
+  // ---- FETCH ENROLLMENTS ----
   findAll(tenantId: string, filters?: EnrollmentFilters) {
-    return this.querySvc.findAll(tenantId, filters);
+    return this.listsSvc.findAll(tenantId, filters);
   }
 
   findByStudent(tenantId: string, studentId: string) {
-    return this.querySvc.findByStudent(tenantId, studentId);
+    return this.listsSvc.findByStudent(tenantId, studentId);
   }
 
   findByStudentDetailed(tenantId: string, studentId: string) {
-    return this.querySvc.findByStudentDetailed(tenantId, studentId);
+    return this.listsSvc.findByStudentDetailed(tenantId, studentId);
   }
 
   findByClass(tenantId: string, classSectionId: string, status = 'enrolled') {
-    return this.querySvc.findByClass(tenantId, classSectionId, status);
+    return this.listsSvc.findByClass(tenantId, classSectionId, status);
   }
 
   findByClassDetailed(
@@ -46,7 +45,7 @@ export class EnrollmentsService {
     classSectionId: string,
     status = 'enrolled',
   ) {
-    return this.querySvc.findByClassDetailed(tenantId, classSectionId, status);
+    return this.listsSvc.findByClassDetailed(tenantId, classSectionId, status);
   }
 
   getClassStats(tenantId: string, classSectionId: string) {

@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { EnrollmentsService } from './enrollments.service';
 import { EnrollmentsQueryService } from './enrollments-query.service';
+import { EnrollmentsListsService } from './enrollments-lists.service';
 import { EnrollmentsMutationsService } from './enrollments-mutations.service';
 import { EnrollmentsBulkService } from './enrollments-bulk.service';
 import { EnrollmentsPromotionsService } from './enrollments-promotions.service';
@@ -34,6 +35,7 @@ describe('EnrollmentsService', () => {
       providers: [
         EnrollmentsService,
         EnrollmentsQueryService,
+        EnrollmentsListsService,
         EnrollmentsMutationsService,
         EnrollmentsBulkService,
         EnrollmentsPromotionsService,
@@ -895,24 +897,28 @@ describe('EnrollmentsService', () => {
     });
   });
 
-  // EnrollmentsService always forwards `status` to the underlying query
-  // service, so the default-arg branches on findByClass/findByClassDetailed/
-  // checkExisting are only exercised when those methods are called directly.
-  describe('EnrollmentsQueryService default-arg branches', () => {
+  // EnrollmentsService always forwards `status` to the underlying sub-services,
+  // so the default-arg branches on findByClass/findByClassDetailed (lists) +
+  // checkExisting (query) are only exercised when those methods are called
+  // directly on their respective sub-services.
+  describe('Lists + Query default-arg branches', () => {
     let querySvc: EnrollmentsQueryService;
+    let listsSvc: EnrollmentsListsService;
     beforeEach(async () => {
       const m = await Test.createTestingModule({
         providers: [
           EnrollmentsQueryService,
+          EnrollmentsListsService,
           { provide: PrismaService, useValue: mockPrismaService },
         ],
       }).compile();
       querySvc = m.get<EnrollmentsQueryService>(EnrollmentsQueryService);
+      listsSvc = m.get<EnrollmentsListsService>(EnrollmentsListsService);
     });
 
     it('findByClass uses default status="enrolled" when omitted', async () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
-      await querySvc.findByClass('tenant-1', 'cs-1');
+      await listsSvc.findByClass('tenant-1', 'cs-1');
       expect(
         mockPrismaService.student_enrollments.findMany,
       ).toHaveBeenCalledWith(
@@ -924,7 +930,7 @@ describe('EnrollmentsService', () => {
 
     it('findByClassDetailed uses default status="enrolled" when omitted', async () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
-      await querySvc.findByClassDetailed('tenant-1', 'cs-1');
+      await listsSvc.findByClassDetailed('tenant-1', 'cs-1');
       expect(
         mockPrismaService.student_enrollments.findMany,
       ).toHaveBeenCalledWith(

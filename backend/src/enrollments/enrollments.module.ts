@@ -5,6 +5,7 @@ import { EnrollmentsBulkController } from './enrollments-bulk.controller';
 import { EnrollmentsMutationsController } from './enrollments-mutations.controller';
 import { EnrollmentsService } from './enrollments.service';
 import { EnrollmentsQueryService } from './enrollments-query.service';
+import { EnrollmentsListsService } from './enrollments-lists.service';
 import { EnrollmentsMutationsService } from './enrollments-mutations.service';
 import { EnrollmentsBulkService } from './enrollments-bulk.service';
 import { EnrollmentsPromotionsService } from './enrollments-promotions.service';
@@ -20,6 +21,7 @@ import { PrismaService } from '../prisma/prisma.service';
   providers: [
     EnrollmentsService,
     EnrollmentsQueryService,
+    EnrollmentsListsService,
     EnrollmentsMutationsService,
     EnrollmentsBulkService,
     EnrollmentsPromotionsService,

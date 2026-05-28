@@ -6,11 +6,11 @@
 > bash scripts/q10-inventory.sh
 > ```
 
-**Total: 82 violations** as of 2026-05-28 PM end of batch 1 (down from 89 on 2026-05-05 → 87 on 2026-05-28 AM → 82 after batch 1 complete).
+**Total: 80 violations** as of 2026-05-28 PM (down from 89 → 87 → 82 → 80). Backend services: 7 fully refactored under 200, leaving 39.
 
 | Surface | Limit | Open | Worst |
 |---|---|---|---|
-| Backend services | 200 | **41** (was 46) | `financial-mpesa.service.ts` (303) |
+| Backend services | 200 | **39** (was 46) | `financial-mpesa.service.ts` (303) |
 | Backend controllers | 150 | 39 | `tvet.controller.ts` (234) |
 | Portal | 300 | 0 ✓ | — |
 | Flutter | 200 | 2 | `update_checker.dart` (210) |
@@ -28,13 +28,26 @@
 **Net LOC moved out of god-files**: 1,090 lines extracted into 9 new sub-services.
 **Tests**: 1,178 total across 5 modules — 100% green after each split.
 
-### Batch 2 — next 5 by LOC (queued)
+### Batch 2 — in progress
 
-1. `financial/financial-mpesa.service.ts` (303)
-2. `enrollments/enrollments-query.service.ts` (288)
-3. `university/university-departments.service.ts` (283)
-4. `grades/grades-crud.service.ts` (283)
-5. `grades/grades-reports.service.ts` (266)
+| File | LOC before → after | Sub-services created | Commits |
+|---|---|---|---|
+| `enrollments/enrollments-query.service.ts` | 288 → 134 | + lists (167) | `9a349f32` |
+| `grades/grades-crud.service.ts` | 283 → 195 | + reads (102) | `6593bc6b` |
+
+### Batch 2 — queued
+
+1. `financial/financial-mpesa.service.ts` (303) — needs MpesaClient extraction to share Daraja auth helpers
+2. `university/university-departments.service.ts` (283)
+3. `grades/grades-reports.service.ts` (266)
+
+### Cumulative session impact
+
+- 12 new sub-services created.
+- 1,266 LOC moved out of 7 god-files into focused units.
+- All sub-services compile-clean and under 200 LOC.
+- 1,395 tests across 7 modules — 100% green after each commit.
+- God-files hook (`.claude/hooks/god-files-guard.mjs`) actively blocked 5 edits during the session that would have grown over-limit files; each block forced a cleaner architectural choice.
 
 ---
 

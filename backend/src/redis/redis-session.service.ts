@@ -1,13 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import { RedisCacheService } from './redis-cache.service';
+import { RedisCacheOpsService } from './redis-cache-ops.service';
 
 /**
  * RedisSessionService - Session management and pub/sub operations.
- * Delegates to RedisCacheService for the underlying Redis client.
+ * Delegates cache ops to RedisCacheOpsService and reads the pub/sub clients
+ * from the connection owner RedisCacheService.
  */
 @Injectable()
 export class RedisSessionService {
-  constructor(private cache: RedisCacheService) {}
+  constructor(
+    private cache: RedisCacheService,
+    private ops: RedisCacheOpsService,
+  ) {}
 
   // ==================== Session Management ====================
   async setSession(
@@ -15,19 +20,19 @@ export class RedisSessionService {
     data: unknown,
     ttlSeconds = 86400,
   ): Promise<void> {
-    await this.cache.set(`session:${sessionId}`, data, ttlSeconds);
+    await this.ops.set(`session:${sessionId}`, data, ttlSeconds);
   }
 
   async getSession<T>(sessionId: string): Promise<T | null> {
-    return await this.cache.get<T>(`session:${sessionId}`);
+    return await this.ops.get<T>(`session:${sessionId}`);
   }
 
   async deleteSession(sessionId: string): Promise<void> {
-    await this.cache.del(`session:${sessionId}`);
+    await this.ops.del(`session:${sessionId}`);
   }
 
   async touchSession(sessionId: string, ttlSeconds = 86400): Promise<void> {
-    await this.cache.expire(`session:${sessionId}`, ttlSeconds);
+    await this.ops.expire(`session:${sessionId}`, ttlSeconds);
   }
 
   // ==================== Pub/Sub ====================

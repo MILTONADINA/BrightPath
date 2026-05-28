@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { RedisService } from './redis.service';
 import { RedisCacheService } from './redis-cache.service';
+import { RedisCacheOpsService } from './redis-cache-ops.service';
 import { RedisSessionService } from './redis-session.service';
 import { ConfigService } from '@nestjs/config';
 
@@ -24,6 +25,7 @@ describe('RedisService', () => {
       providers: [
         RedisService,
         RedisCacheService,
+        RedisCacheOpsService,
         RedisSessionService,
         {
           provide: ConfigService,
@@ -55,6 +57,7 @@ describe('RedisService', () => {
         providers: [
           RedisService,
           RedisCacheService,
+          RedisCacheOpsService,
           RedisSessionService,
           {
             provide: ConfigService,
@@ -205,6 +208,7 @@ describe('RedisService', () => {
         providers: [
           RedisService,
           RedisCacheService,
+          RedisCacheOpsService,
           RedisSessionService,
           {
             provide: ConfigService,
@@ -620,6 +624,7 @@ describe('RedisService', () => {
         providers: [
           RedisService,
           RedisCacheService,
+          RedisCacheOpsService,
           RedisSessionService,
           {
             provide: ConfigService,
@@ -651,6 +656,7 @@ describe('RedisService', () => {
         providers: [
           RedisService,
           RedisCacheService,
+          RedisCacheOpsService,
           RedisSessionService,
           {
             provide: ConfigService,
@@ -681,6 +687,7 @@ describe('RedisService', () => {
         providers: [
           RedisService,
           RedisCacheService,
+          RedisCacheOpsService,
           RedisSessionService,
           {
             provide: ConfigService,
@@ -708,6 +715,7 @@ describe('RedisService', () => {
         providers: [
           RedisService,
           RedisCacheService,
+          RedisCacheOpsService,
           RedisSessionService,
           {
             provide: ConfigService,
@@ -733,6 +741,7 @@ describe('RedisService', () => {
         providers: [
           RedisService,
           RedisCacheService,
+          RedisCacheOpsService,
           RedisSessionService,
           {
             provide: ConfigService,
@@ -758,6 +767,7 @@ describe('RedisService', () => {
         providers: [
           RedisService,
           RedisCacheService,
+          RedisCacheOpsService,
           RedisSessionService,
           {
             provide: ConfigService,
@@ -784,6 +794,7 @@ describe('RedisService', () => {
         providers: [
           RedisService,
           RedisCacheService,
+          RedisCacheOpsService,
           RedisSessionService,
           {
             provide: ConfigService,
@@ -808,6 +819,7 @@ describe('RedisService', () => {
         providers: [
           RedisService,
           RedisCacheService,
+          RedisCacheOpsService,
           RedisSessionService,
           {
             provide: ConfigService,
@@ -884,6 +896,7 @@ describe('RedisService', () => {
         providers: [
           RedisService,
           RedisCacheService,
+          RedisCacheOpsService,
           RedisSessionService,
           { provide: ConfigService, useValue: enabledConfig },
         ],
@@ -922,6 +935,7 @@ describe('RedisService', () => {
         providers: [
           RedisService,
           RedisCacheService,
+          RedisCacheOpsService,
           RedisSessionService,
           { provide: ConfigService, useValue: enabledConfig },
         ],
@@ -963,6 +977,7 @@ describe('RedisService', () => {
         providers: [
           RedisService,
           RedisCacheService,
+          RedisCacheOpsService,
           RedisSessionService,
           { provide: ConfigService, useValue: enabledConfig },
         ],

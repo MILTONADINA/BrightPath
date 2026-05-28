@@ -3,16 +3,19 @@ import 'dotenv/config';
 
 import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { RedisCacheService } from './redis-cache.service';
+import { RedisCacheOpsService } from './redis-cache-ops.service';
 import { RedisSessionService } from './redis-session.service';
 
 /**
- * RedisService - Facade delegating to RedisCacheService and RedisSessionService.
- * Maintained for backwards compatibility with all existing consumers.
+ * RedisService - Facade delegating to RedisCacheService, RedisCacheOpsService
+ * and RedisSessionService. Maintained for backwards compatibility with all
+ * existing consumers.
  */
 @Injectable()
 export class RedisService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly cache: RedisCacheService,
+    private readonly ops: RedisCacheOpsService,
     private readonly session: RedisSessionService,
   ) {}
 
@@ -39,37 +42,37 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
 
   // ── Caching ──
   set(key: string, value: unknown, ttlSeconds?: number) {
-    return this.cache.set(key, value, ttlSeconds);
+    return this.ops.set(key, value, ttlSeconds);
   }
   get<T>(key: string) {
-    return this.cache.get<T>(key);
+    return this.ops.get<T>(key);
   }
   del(key: string) {
-    return this.cache.del(key);
+    return this.ops.del(key);
   }
   delPattern(pattern: string) {
-    return this.cache.delPattern(pattern);
+    return this.ops.delPattern(pattern);
   }
   exists(key: string) {
-    return this.cache.exists(key);
+    return this.ops.exists(key);
   }
   expire(key: string, seconds: number) {
-    return this.cache.expire(key, seconds);
+    return this.ops.expire(key, seconds);
   }
   ttl(key: string) {
-    return this.cache.ttl(key);
+    return this.ops.ttl(key);
   }
 
   // ── Rate limiting ──
   incrementRateLimit(key: string, windowSeconds: number) {
-    return this.cache.incrementRateLimit(key, windowSeconds);
+    return this.ops.incrementRateLimit(key, windowSeconds);
   }
   checkRateLimit(
     identifier: string,
     maxRequests: number,
     windowSeconds: number,
   ) {
-    return this.cache.checkRateLimit(identifier, maxRequests, windowSeconds);
+    return this.ops.checkRateLimit(identifier, maxRequests, windowSeconds);
   }
 
   // ── Session ──
@@ -99,9 +102,9 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
 
   // ── Health ──
   healthCheck() {
-    return this.cache.healthCheck();
+    return this.ops.healthCheck();
   }
   getInfo() {
-    return this.cache.getInfo();
+    return this.ops.getInfo();
   }
 }

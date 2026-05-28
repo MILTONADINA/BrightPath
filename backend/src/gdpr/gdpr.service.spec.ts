@@ -3,6 +3,7 @@ import { NotFoundException } from '@nestjs/common';
 import { GdprService } from './gdpr.service';
 import { GdprConsentsService } from './gdpr-consents.service';
 import { GdprDataService } from './gdpr-data.service';
+import { GdprErasureService } from './gdpr-erasure.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('GdprService', () => {
@@ -17,6 +18,7 @@ describe('GdprService', () => {
         GdprService,
         GdprConsentsService,
         GdprDataService,
+        GdprErasureService,
         {
           provide: PrismaService,
           useValue: {

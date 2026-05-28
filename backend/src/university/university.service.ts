@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { UniversityFacultyService } from './university-faculty.service';
+import { UniversityFacultyCreateService } from './university-faculty-create.service';
 import { UniversityDepartmentsService } from './university-departments.service';
 import { UniversityDepartmentsMutationsService } from './university-departments-mutations.service';
 import { UniversityDashboardService } from './university-dashboard.service';
@@ -13,6 +14,7 @@ import { CreateFacultyDto, UpdateFacultyDto } from './dto/faculty.dto';
 export class UniversityService {
   constructor(
     private readonly faculty: UniversityFacultyService,
+    private readonly facultyCreate: UniversityFacultyCreateService,
     private readonly departments: UniversityDepartmentsService,
     private readonly departmentsMutations: UniversityDepartmentsMutationsService,
     private readonly dashboard: UniversityDashboardService,
@@ -76,7 +78,7 @@ export class UniversityService {
     return this.faculty.getFacultyById(tenantId, id);
   }
   createFaculty(tenantId: string, data: CreateFacultyDto) {
-    return this.faculty.createFaculty(tenantId, data);
+    return this.facultyCreate.createFaculty(tenantId, data);
   }
   updateFaculty(tenantId: string, id: string, data: UpdateFacultyDto) {
     return this.faculty.updateFaculty(tenantId, id, data);

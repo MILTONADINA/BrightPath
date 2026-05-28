@@ -3,18 +3,17 @@ import { Prisma } from '@prisma/client';
 import { TvetCompetencyService } from './tvet-competency.service';
 import { TvetAttachmentsService } from './tvet-attachments.service';
 import { TvetIndustryService } from './tvet-industry.service';
+import { TvetTradesService } from './tvet-trades.service';
 import { TvetStatsService } from './tvet-stats.service';
 
-/**
- * TvetService — thin facade delegating to focused sub-services.
- * Controllers continue injecting this class; public API is unchanged.
- */
+// TvetService — thin facade delegating to focused sub-services.
 @Injectable()
 export class TvetService {
   constructor(
     private readonly competency: TvetCompetencyService,
     private readonly attachments: TvetAttachmentsService,
     private readonly industry: TvetIndustryService,
+    private readonly trades: TvetTradesService,
     private readonly stats: TvetStatsService,
   ) {}
 
@@ -149,10 +148,10 @@ export class TvetService {
 
   // ---- TRADES ----
   getTrades(tenantId: string) {
-    return this.industry.getTrades(tenantId);
+    return this.trades.getTrades(tenantId);
   }
   getTradeById(id: string, tenantId: string) {
-    return this.industry.getTradeById(id, tenantId);
+    return this.trades.getTradeById(id, tenantId);
   }
   createTrade(
     tenantId: string,
@@ -163,7 +162,7 @@ export class TvetService {
       description?: string;
     },
   ) {
-    return this.industry.createTrade(tenantId, data);
+    return this.trades.createTrade(tenantId, data);
   }
   updateTrade(
     id: string,
@@ -176,10 +175,10 @@ export class TvetService {
       is_active?: boolean;
     },
   ) {
-    return this.industry.updateTrade(id, tenantId, data);
+    return this.trades.updateTrade(id, tenantId, data);
   }
   deleteTrade(id: string, tenantId: string) {
-    return this.industry.deleteTrade(id, tenantId);
+    return this.trades.deleteTrade(id, tenantId);
   }
 
   // ---- PARTNERS ----

@@ -19,6 +19,7 @@ import {
 import { Request } from 'express';
 import { Prisma } from '@prisma/client';
 import { TvetService } from './tvet.service';
+import { TvetIndustryFacade } from './tvet-industry.facade';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -33,7 +34,10 @@ import { CreateLogbookEntryDto, UpdateLogbookEntryDto } from './dto/tvet.dto';
 @Controller('tvet')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TvetLogbookController {
-  constructor(private readonly tvetService: TvetService) {}
+  constructor(
+    private readonly tvetService: TvetService,
+    private readonly industry: TvetIndustryFacade,
+  ) {}
 
   // ========== LOGBOOK ==========
   @Post('attachments/:attachmentId/logbook')
@@ -100,7 +104,7 @@ export class TvetLogbookController {
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Get units assigned to the current instructor' })
   getInstructorUnits(@Req() req: Request) {
-    return this.tvetService.getInstructorAssignedUnits(
+    return this.industry.getInstructorAssignedUnits(
       req.user?.tenant_id ?? '',
       req.user?.sub ?? '',
     );
@@ -110,7 +114,7 @@ export class TvetLogbookController {
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Get pending assessment count for instructor' })
   getPendingAssessmentsCount(@Req() req: Request) {
-    return this.tvetService.getPendingAssessmentsCount(
+    return this.industry.getPendingAssessmentsCount(
       req.user?.tenant_id ?? '',
       req.user?.sub ?? '',
     );
@@ -120,7 +124,7 @@ export class TvetLogbookController {
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Get trainee count for instructor' })
   getInstructorTraineeCount(@Req() req: Request) {
-    return this.tvetService.getInstructorTraineeCount(
+    return this.industry.getInstructorTraineeCount(
       req.user?.tenant_id ?? '',
       req.user?.sub ?? '',
     );
@@ -130,6 +134,6 @@ export class TvetLogbookController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get count of logbooks pending approval' })
   getPendingLogbooksCount(@Req() req: Request) {
-    return this.tvetService.getPendingLogbooksCount(req.user?.tenant_id ?? '');
+    return this.industry.getPendingLogbooksCount(req.user?.tenant_id ?? '');
   }
 }

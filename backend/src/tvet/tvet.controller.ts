@@ -24,21 +24,19 @@ import { TvetService } from './tvet.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import {
-  CreateCompetencyUnitDto,
-  UpdateCompetencyUnitDto,
-  CompetencyUnitsQueryDto,
-  CreateCompetencyAssessmentDto,
-  UpdateCompetencyAssessmentDto,
-  AssessmentsQueryDto,
-} from './dto/tvet.dto';
+import { TvetIndustryFacade } from './tvet-industry.facade';
+// prettier-ignore
+import { CreateCompetencyUnitDto, UpdateCompetencyUnitDto, CompetencyUnitsQueryDto, CreateCompetencyAssessmentDto, UpdateCompetencyAssessmentDto, AssessmentsQueryDto } from './dto/tvet.dto';
 
 @ApiTags('TVET')
 @ApiBearerAuth('supabase-jwt')
 @Controller('tvet')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TvetController {
-  constructor(private readonly tvetService: TvetService) {}
+  constructor(
+    private readonly tvetService: TvetService,
+    private readonly industry: TvetIndustryFacade,
+  ) {}
 
   // ========== COMPETENCY UNITS ==========
   @Post('competency-units')
@@ -194,41 +192,41 @@ export class TvetController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get TVET statistics overview' })
   getStats(@Req() req: Request) {
-    return this.tvetService.getTvetStats(req.user?.tenant_id ?? '');
+    return this.industry.getTvetStats(req.user?.tenant_id ?? '');
   }
 
   @Get('stats/principal')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get principal-level TVET stats' })
   getPrincipalStats(@Req() req: Request) {
-    return this.tvetService.getPrincipalStats(req.user?.tenant_id ?? '');
+    return this.industry.getPrincipalStats(req.user?.tenant_id ?? '');
   }
 
   @Get('stats/liaison')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get liaison officer stats' })
   getLiaisonStats(@Req() req: Request) {
-    return this.tvetService.getLiaisonStats(req.user?.tenant_id ?? '');
+    return this.industry.getLiaisonStats(req.user?.tenant_id ?? '');
   }
 
   @Get('stats/hod')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
   @ApiOperation({ summary: 'Get HOD-level TVET stats' })
   getHodStats(@Req() req: Request) {
-    return this.tvetService.getHodStats(req.user?.tenant_id ?? '');
+    return this.industry.getHodStats(req.user?.tenant_id ?? '');
   }
 
   @Get('stats/workshop')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get workshop supervisor stats' })
   getWorkshopStats(@Req() req: Request) {
-    return this.tvetService.getWorkshopStats(req.user?.tenant_id ?? '');
+    return this.industry.getWorkshopStats(req.user?.tenant_id ?? '');
   }
 
   @Get('stats/pass-rates')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
   @ApiOperation({ summary: 'Get competency pass rates' })
   getPassRates(@Req() req: Request) {
-    return this.tvetService.getCompetencyPassRates(req.user?.tenant_id ?? '');
+    return this.industry.getCompetencyPassRates(req.user?.tenant_id ?? '');
   }
 }

@@ -5,6 +5,7 @@ import { TvetAttachmentsController } from './tvet-attachments.controller';
 import { TvetLogbookController } from './tvet-logbook.controller';
 import { TvetIndustryController } from './tvet-industry.controller';
 import { TvetService } from './tvet.service';
+import { TvetIndustryFacade } from './tvet-industry.facade';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Request } from 'express';
@@ -40,6 +41,13 @@ describe('TvetController', () => {
     updateLogbookEntry: jest.fn(),
     approveLogbookEntry: jest.fn(),
     getStudentCompetencyProgress: jest.fn(),
+  };
+
+  // TvetIndustryFacade methods: trades, partners, stats, and reporting.
+  // These were split out of TvetService (Q-10); the industry controller
+  // and the stat/reporting endpoints on the base + logbook controllers now
+  // delegate here.
+  const mockIndustryFacade = {
     getTvetStats: jest.fn(),
     getPrincipalStats: jest.fn(),
     getLiaisonStats: jest.fn(),
@@ -77,7 +85,10 @@ describe('TvetController', () => {
         TvetLogbookController,
         TvetIndustryController,
       ],
-      providers: [{ provide: TvetService, useValue: mockTvetService }],
+      providers: [
+        { provide: TvetService, useValue: mockTvetService },
+        { provide: TvetIndustryFacade, useValue: mockIndustryFacade },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -431,14 +442,14 @@ describe('TvetController', () => {
   describe('getStats', () => {
     it('should call service with tenant_id', () => {
       controller.getStats(mockReq());
-      expect(mockTvetService.getTvetStats).toHaveBeenCalledWith('tenant-1');
+      expect(mockIndustryFacade.getTvetStats).toHaveBeenCalledWith('tenant-1');
     });
   });
 
   describe('getPrincipalStats', () => {
     it('should call service with tenant_id', () => {
       controller.getPrincipalStats(mockReq());
-      expect(mockTvetService.getPrincipalStats).toHaveBeenCalledWith(
+      expect(mockIndustryFacade.getPrincipalStats).toHaveBeenCalledWith(
         'tenant-1',
       );
     });
@@ -447,28 +458,32 @@ describe('TvetController', () => {
   describe('getLiaisonStats', () => {
     it('should call service with tenant_id', () => {
       controller.getLiaisonStats(mockReq());
-      expect(mockTvetService.getLiaisonStats).toHaveBeenCalledWith('tenant-1');
+      expect(mockIndustryFacade.getLiaisonStats).toHaveBeenCalledWith(
+        'tenant-1',
+      );
     });
   });
 
   describe('getHodStats', () => {
     it('should call service with tenant_id', () => {
       controller.getHodStats(mockReq());
-      expect(mockTvetService.getHodStats).toHaveBeenCalledWith('tenant-1');
+      expect(mockIndustryFacade.getHodStats).toHaveBeenCalledWith('tenant-1');
     });
   });
 
   describe('getWorkshopStats', () => {
     it('should call service with tenant_id', () => {
       controller.getWorkshopStats(mockReq());
-      expect(mockTvetService.getWorkshopStats).toHaveBeenCalledWith('tenant-1');
+      expect(mockIndustryFacade.getWorkshopStats).toHaveBeenCalledWith(
+        'tenant-1',
+      );
     });
   });
 
   describe('getPassRates', () => {
     it('should call service with tenant_id', () => {
       controller.getPassRates(mockReq());
-      expect(mockTvetService.getCompetencyPassRates).toHaveBeenCalledWith(
+      expect(mockIndustryFacade.getCompetencyPassRates).toHaveBeenCalledWith(
         'tenant-1',
       );
     });
@@ -478,27 +493,25 @@ describe('TvetController', () => {
   describe('getInstructorUnits', () => {
     it('should call service with tenant_id and user sub', () => {
       controller.getInstructorUnits(mockReq());
-      expect(mockTvetService.getInstructorAssignedUnits).toHaveBeenCalledWith(
-        'tenant-1',
-        'user-1',
-      );
+      expect(
+        mockIndustryFacade.getInstructorAssignedUnits,
+      ).toHaveBeenCalledWith('tenant-1', 'user-1');
     });
   });
 
   describe('getPendingAssessmentsCount', () => {
     it('should call service with tenant_id and user sub', () => {
       controller.getPendingAssessmentsCount(mockReq());
-      expect(mockTvetService.getPendingAssessmentsCount).toHaveBeenCalledWith(
-        'tenant-1',
-        'user-1',
-      );
+      expect(
+        mockIndustryFacade.getPendingAssessmentsCount,
+      ).toHaveBeenCalledWith('tenant-1', 'user-1');
     });
   });
 
   describe('getInstructorTraineeCount', () => {
     it('should call service with tenant_id and user sub', () => {
       controller.getInstructorTraineeCount(mockReq());
-      expect(mockTvetService.getInstructorTraineeCount).toHaveBeenCalledWith(
+      expect(mockIndustryFacade.getInstructorTraineeCount).toHaveBeenCalledWith(
         'tenant-1',
         'user-1',
       );
@@ -508,7 +521,7 @@ describe('TvetController', () => {
   describe('getPendingLogbooksCount', () => {
     it('should call service with tenant_id', () => {
       controller.getPendingLogbooksCount(mockReq());
-      expect(mockTvetService.getPendingLogbooksCount).toHaveBeenCalledWith(
+      expect(mockIndustryFacade.getPendingLogbooksCount).toHaveBeenCalledWith(
         'tenant-1',
       );
     });
@@ -518,14 +531,14 @@ describe('TvetController', () => {
   describe('getTrades', () => {
     it('should call service with tenant_id', () => {
       controller.getTrades(mockReq());
-      expect(mockTvetService.getTrades).toHaveBeenCalledWith('tenant-1');
+      expect(mockIndustryFacade.getTrades).toHaveBeenCalledWith('tenant-1');
     });
   });
 
   describe('getTradeById', () => {
     it('should call service with id and tenant_id', () => {
       controller.getTradeById('t1', mockReq());
-      expect(mockTvetService.getTradeById).toHaveBeenCalledWith(
+      expect(mockIndustryFacade.getTradeById).toHaveBeenCalledWith(
         't1',
         'tenant-1',
       );
@@ -536,7 +549,10 @@ describe('TvetController', () => {
     it('should call service with tenant_id and dto', () => {
       const dto = { name: 'Welding', code: 'WLD' } as any;
       controller.createTrade(mockReq(), dto);
-      expect(mockTvetService.createTrade).toHaveBeenCalledWith('tenant-1', dto);
+      expect(mockIndustryFacade.createTrade).toHaveBeenCalledWith(
+        'tenant-1',
+        dto,
+      );
     });
   });
 
@@ -544,7 +560,7 @@ describe('TvetController', () => {
     it('should call service with id, tenant_id, and dto', () => {
       const dto = { name: 'Updated Trade' } as any;
       controller.updateTrade('t1', mockReq(), dto);
-      expect(mockTvetService.updateTrade).toHaveBeenCalledWith(
+      expect(mockIndustryFacade.updateTrade).toHaveBeenCalledWith(
         't1',
         'tenant-1',
         dto,
@@ -555,7 +571,7 @@ describe('TvetController', () => {
   describe('deleteTrade', () => {
     it('should call service with id and tenant_id', () => {
       controller.deleteTrade('t1', mockReq());
-      expect(mockTvetService.deleteTrade).toHaveBeenCalledWith(
+      expect(mockIndustryFacade.deleteTrade).toHaveBeenCalledWith(
         't1',
         'tenant-1',
       );
@@ -566,14 +582,14 @@ describe('TvetController', () => {
   describe('getPartners', () => {
     it('should call service with tenant_id', () => {
       controller.getPartners(mockReq());
-      expect(mockTvetService.getPartners).toHaveBeenCalledWith('tenant-1');
+      expect(mockIndustryFacade.getPartners).toHaveBeenCalledWith('tenant-1');
     });
   });
 
   describe('getPartnerById', () => {
     it('should call service with id and tenant_id', () => {
       controller.getPartnerById('p1', mockReq());
-      expect(mockTvetService.getPartnerById).toHaveBeenCalledWith(
+      expect(mockIndustryFacade.getPartnerById).toHaveBeenCalledWith(
         'p1',
         'tenant-1',
       );
@@ -584,7 +600,7 @@ describe('TvetController', () => {
     it('should call service with tenant_id and dto', () => {
       const dto = { name: 'Acme Corp', contact_email: 'info@acme.com' } as any;
       controller.createPartner(mockReq(), dto);
-      expect(mockTvetService.createPartner).toHaveBeenCalledWith(
+      expect(mockIndustryFacade.createPartner).toHaveBeenCalledWith(
         'tenant-1',
         dto,
       );
@@ -595,7 +611,7 @@ describe('TvetController', () => {
     it('should call service with id, tenant_id, and dto', () => {
       const dto = { name: 'Updated Partner' } as any;
       controller.updatePartner('p1', mockReq(), dto);
-      expect(mockTvetService.updatePartner).toHaveBeenCalledWith(
+      expect(mockIndustryFacade.updatePartner).toHaveBeenCalledWith(
         'p1',
         'tenant-1',
         dto,
@@ -606,7 +622,7 @@ describe('TvetController', () => {
   describe('deletePartner', () => {
     it('should call service with id and tenant_id', () => {
       controller.deletePartner('p1', mockReq());
-      expect(mockTvetService.deletePartner).toHaveBeenCalledWith(
+      expect(mockIndustryFacade.deletePartner).toHaveBeenCalledWith(
         'p1',
         'tenant-1',
       );
@@ -627,7 +643,7 @@ describe('TvetController', () => {
 
     it('should propagate errors from deleteTrade', () => {
       const err = new Error('Has units');
-      mockTvetService.deleteTrade.mockImplementationOnce(() => {
+      mockIndustryFacade.deleteTrade.mockImplementationOnce(() => {
         throw err;
       });
       expect(() => controller.deleteTrade('t1', mockReq())).toThrow(err);
@@ -870,54 +886,54 @@ describe('TvetController', () => {
     // Stats endpoints — tenant_id ?? ''
     it('getStats with missing tenant_id', () => {
       controller.getStats(reqNoTenant());
-      expect(mockTvetService.getTvetStats).toHaveBeenCalledWith('');
+      expect(mockIndustryFacade.getTvetStats).toHaveBeenCalledWith('');
     });
 
     it('getPrincipalStats with missing tenant_id', () => {
       controller.getPrincipalStats(reqNoTenant());
-      expect(mockTvetService.getPrincipalStats).toHaveBeenCalledWith('');
+      expect(mockIndustryFacade.getPrincipalStats).toHaveBeenCalledWith('');
     });
 
     it('getLiaisonStats with missing tenant_id', () => {
       controller.getLiaisonStats(reqNoTenant());
-      expect(mockTvetService.getLiaisonStats).toHaveBeenCalledWith('');
+      expect(mockIndustryFacade.getLiaisonStats).toHaveBeenCalledWith('');
     });
 
     it('getHodStats with missing tenant_id', () => {
       controller.getHodStats(reqNoTenant());
-      expect(mockTvetService.getHodStats).toHaveBeenCalledWith('');
+      expect(mockIndustryFacade.getHodStats).toHaveBeenCalledWith('');
     });
 
     it('getWorkshopStats with missing tenant_id', () => {
       controller.getWorkshopStats(reqNoTenant());
-      expect(mockTvetService.getWorkshopStats).toHaveBeenCalledWith('');
+      expect(mockIndustryFacade.getWorkshopStats).toHaveBeenCalledWith('');
     });
 
     it('getPassRates with missing tenant_id', () => {
       controller.getPassRates(reqNoTenant());
-      expect(mockTvetService.getCompetencyPassRates).toHaveBeenCalledWith('');
+      expect(mockIndustryFacade.getCompetencyPassRates).toHaveBeenCalledWith(
+        '',
+      );
     });
 
     // Instructor endpoints — tenant_id ?? '' AND sub ?? ''
     it('getInstructorUnits with missing tenant_id and sub', () => {
       controller.getInstructorUnits(reqEmpty());
-      expect(mockTvetService.getInstructorAssignedUnits).toHaveBeenCalledWith(
-        '',
-        '',
-      );
+      expect(
+        mockIndustryFacade.getInstructorAssignedUnits,
+      ).toHaveBeenCalledWith('', '');
     });
 
     it('getPendingAssessmentsCount with missing tenant_id and sub', () => {
       controller.getPendingAssessmentsCount(reqEmpty());
-      expect(mockTvetService.getPendingAssessmentsCount).toHaveBeenCalledWith(
-        '',
-        '',
-      );
+      expect(
+        mockIndustryFacade.getPendingAssessmentsCount,
+      ).toHaveBeenCalledWith('', '');
     });
 
     it('getInstructorTraineeCount with missing tenant_id and sub', () => {
       controller.getInstructorTraineeCount(reqEmpty());
-      expect(mockTvetService.getInstructorTraineeCount).toHaveBeenCalledWith(
+      expect(mockIndustryFacade.getInstructorTraineeCount).toHaveBeenCalledWith(
         '',
         '',
       );
@@ -925,59 +941,65 @@ describe('TvetController', () => {
 
     it('getPendingLogbooksCount with missing tenant_id', () => {
       controller.getPendingLogbooksCount(reqNoTenant());
-      expect(mockTvetService.getPendingLogbooksCount).toHaveBeenCalledWith('');
+      expect(mockIndustryFacade.getPendingLogbooksCount).toHaveBeenCalledWith(
+        '',
+      );
     });
 
     // Trades — tenant_id ?? ''
     it('getTrades with missing tenant_id', () => {
       controller.getTrades(reqNoTenant());
-      expect(mockTvetService.getTrades).toHaveBeenCalledWith('');
+      expect(mockIndustryFacade.getTrades).toHaveBeenCalledWith('');
     });
 
     it('getTradeById with missing tenant_id', () => {
       controller.getTradeById('t1', reqNoTenant());
-      expect(mockTvetService.getTradeById).toHaveBeenCalledWith('t1', '');
+      expect(mockIndustryFacade.getTradeById).toHaveBeenCalledWith('t1', '');
     });
 
     it('createTrade with missing tenant_id', () => {
       controller.createTrade(reqNoTenant(), {} as any);
-      expect(mockTvetService.createTrade).toHaveBeenCalledWith('', {});
+      expect(mockIndustryFacade.createTrade).toHaveBeenCalledWith('', {});
     });
 
     it('updateTrade with missing tenant_id', () => {
       controller.updateTrade('t1', reqNoTenant(), {} as any);
-      expect(mockTvetService.updateTrade).toHaveBeenCalledWith('t1', '', {});
+      expect(mockIndustryFacade.updateTrade).toHaveBeenCalledWith('t1', '', {});
     });
 
     it('deleteTrade with missing tenant_id', () => {
       controller.deleteTrade('t1', reqNoTenant());
-      expect(mockTvetService.deleteTrade).toHaveBeenCalledWith('t1', '');
+      expect(mockIndustryFacade.deleteTrade).toHaveBeenCalledWith('t1', '');
     });
 
     // Partners — tenant_id ?? ''
     it('getPartners with missing tenant_id', () => {
       controller.getPartners(reqNoTenant());
-      expect(mockTvetService.getPartners).toHaveBeenCalledWith('');
+      expect(mockIndustryFacade.getPartners).toHaveBeenCalledWith('');
     });
 
     it('getPartnerById with missing tenant_id', () => {
       controller.getPartnerById('p1', reqNoTenant());
-      expect(mockTvetService.getPartnerById).toHaveBeenCalledWith('p1', '');
+      expect(mockIndustryFacade.getPartnerById).toHaveBeenCalledWith('p1', '');
     });
 
     it('createPartner with missing tenant_id', () => {
       controller.createPartner(reqNoTenant(), {} as any);
-      expect(mockTvetService.createPartner).toHaveBeenCalledWith('', {});
+      expect(mockIndustryFacade.createPartner).toHaveBeenCalledWith('', {});
     });
 
     it('updatePartner with missing tenant_id', () => {
       controller.updatePartner('p1', reqNoTenant(), {} as any);
-      expect(mockTvetService.updatePartner).toHaveBeenCalledWith('p1', '', {});
+      expect(mockIndustryFacade.updatePartner).toHaveBeenCalledWith(
+        'p1',
+        '',
+        {},
+      );
     });
 
     it('deletePartner with missing tenant_id', () => {
       controller.deletePartner('p1', reqNoTenant());
-      expect(mockTvetService.deletePartner).toHaveBeenCalledWith('p1', '');
+      expect(mockIndustryFacade.deletePartner).toHaveBeenCalledWith('p1', '');
     });
   });
 
@@ -1133,44 +1155,40 @@ describe('TvetController', () => {
     // ── getInstructorUnits: both present ──
     it('getInstructorUnits with tenant and sub present', () => {
       controller.getInstructorUnits(mockReq());
-      expect(mockTvetService.getInstructorAssignedUnits).toHaveBeenCalledWith(
-        'tenant-1',
-        'user-1',
-      );
+      expect(
+        mockIndustryFacade.getInstructorAssignedUnits,
+      ).toHaveBeenCalledWith('tenant-1', 'user-1');
     });
 
     // ── getInstructorUnits: tenant missing, sub present ──
     it('getInstructorUnits with missing tenant', () => {
       controller.getInstructorUnits(reqNoTenant());
-      expect(mockTvetService.getInstructorAssignedUnits).toHaveBeenCalledWith(
-        '',
-        'u1',
-      );
+      expect(
+        mockIndustryFacade.getInstructorAssignedUnits,
+      ).toHaveBeenCalledWith('', 'u1');
     });
 
     // ── getInstructorUnits: both tenant and sub missing ──
     it('getInstructorUnits with both missing', () => {
       const reqEmpty = () => ({ user: {} }) as unknown as Request;
       controller.getInstructorUnits(reqEmpty());
-      expect(mockTvetService.getInstructorAssignedUnits).toHaveBeenCalledWith(
-        '',
-        '',
-      );
+      expect(
+        mockIndustryFacade.getInstructorAssignedUnits,
+      ).toHaveBeenCalledWith('', '');
     });
 
     // ── getPendingAssessmentsCount: both present ──
     it('getPendingAssessmentsCount with tenant and sub present', () => {
       controller.getPendingAssessmentsCount(mockReq());
-      expect(mockTvetService.getPendingAssessmentsCount).toHaveBeenCalledWith(
-        'tenant-1',
-        'user-1',
-      );
+      expect(
+        mockIndustryFacade.getPendingAssessmentsCount,
+      ).toHaveBeenCalledWith('tenant-1', 'user-1');
     });
 
     // ── getInstructorTraineeCount: both present ──
     it('getInstructorTraineeCount with tenant and sub present', () => {
       controller.getInstructorTraineeCount(mockReq());
-      expect(mockTvetService.getInstructorTraineeCount).toHaveBeenCalledWith(
+      expect(mockIndustryFacade.getInstructorTraineeCount).toHaveBeenCalledWith(
         'tenant-1',
         'user-1',
       );
@@ -1252,41 +1270,45 @@ describe('TvetController', () => {
     // ── stats endpoints: tenant present ──
     it('getStats with tenant present', () => {
       controller.getStats(mockReq());
-      expect(mockTvetService.getTvetStats).toHaveBeenCalledWith('tenant-1');
+      expect(mockIndustryFacade.getTvetStats).toHaveBeenCalledWith('tenant-1');
     });
 
     it('getPrincipalStats with tenant present', () => {
       controller.getPrincipalStats(mockReq());
-      expect(mockTvetService.getPrincipalStats).toHaveBeenCalledWith(
+      expect(mockIndustryFacade.getPrincipalStats).toHaveBeenCalledWith(
         'tenant-1',
       );
     });
 
     it('getLiaisonStats with tenant present', () => {
       controller.getLiaisonStats(mockReq());
-      expect(mockTvetService.getLiaisonStats).toHaveBeenCalledWith('tenant-1');
+      expect(mockIndustryFacade.getLiaisonStats).toHaveBeenCalledWith(
+        'tenant-1',
+      );
     });
 
     it('getHodStats with tenant present', () => {
       controller.getHodStats(mockReq());
-      expect(mockTvetService.getHodStats).toHaveBeenCalledWith('tenant-1');
+      expect(mockIndustryFacade.getHodStats).toHaveBeenCalledWith('tenant-1');
     });
 
     it('getWorkshopStats with tenant present', () => {
       controller.getWorkshopStats(mockReq());
-      expect(mockTvetService.getWorkshopStats).toHaveBeenCalledWith('tenant-1');
+      expect(mockIndustryFacade.getWorkshopStats).toHaveBeenCalledWith(
+        'tenant-1',
+      );
     });
 
     it('getPassRates with tenant present', () => {
       controller.getPassRates(mockReq());
-      expect(mockTvetService.getCompetencyPassRates).toHaveBeenCalledWith(
+      expect(mockIndustryFacade.getCompetencyPassRates).toHaveBeenCalledWith(
         'tenant-1',
       );
     });
 
     it('getPendingLogbooksCount with tenant present', () => {
       controller.getPendingLogbooksCount(mockReq());
-      expect(mockTvetService.getPendingLogbooksCount).toHaveBeenCalledWith(
+      expect(mockIndustryFacade.getPendingLogbooksCount).toHaveBeenCalledWith(
         'tenant-1',
       );
     });
@@ -1294,12 +1316,12 @@ describe('TvetController', () => {
     // ── trades and partners: tenant present ──
     it('getTrades with tenant present', () => {
       controller.getTrades(mockReq());
-      expect(mockTvetService.getTrades).toHaveBeenCalledWith('tenant-1');
+      expect(mockIndustryFacade.getTrades).toHaveBeenCalledWith('tenant-1');
     });
 
     it('getTradeById with tenant present', () => {
       controller.getTradeById('t1', mockReq());
-      expect(mockTvetService.getTradeById).toHaveBeenCalledWith(
+      expect(mockIndustryFacade.getTradeById).toHaveBeenCalledWith(
         't1',
         'tenant-1',
       );
@@ -1307,12 +1329,15 @@ describe('TvetController', () => {
 
     it('createTrade with tenant present', () => {
       controller.createTrade(mockReq(), {} as any);
-      expect(mockTvetService.createTrade).toHaveBeenCalledWith('tenant-1', {});
+      expect(mockIndustryFacade.createTrade).toHaveBeenCalledWith(
+        'tenant-1',
+        {},
+      );
     });
 
     it('updateTrade with tenant present', () => {
       controller.updateTrade('t1', mockReq(), {} as any);
-      expect(mockTvetService.updateTrade).toHaveBeenCalledWith(
+      expect(mockIndustryFacade.updateTrade).toHaveBeenCalledWith(
         't1',
         'tenant-1',
         {},
@@ -1321,7 +1346,7 @@ describe('TvetController', () => {
 
     it('deleteTrade with tenant present', () => {
       controller.deleteTrade('t1', mockReq());
-      expect(mockTvetService.deleteTrade).toHaveBeenCalledWith(
+      expect(mockIndustryFacade.deleteTrade).toHaveBeenCalledWith(
         't1',
         'tenant-1',
       );
@@ -1329,12 +1354,12 @@ describe('TvetController', () => {
 
     it('getPartners with tenant present', () => {
       controller.getPartners(mockReq());
-      expect(mockTvetService.getPartners).toHaveBeenCalledWith('tenant-1');
+      expect(mockIndustryFacade.getPartners).toHaveBeenCalledWith('tenant-1');
     });
 
     it('getPartnerById with tenant present', () => {
       controller.getPartnerById('p1', mockReq());
-      expect(mockTvetService.getPartnerById).toHaveBeenCalledWith(
+      expect(mockIndustryFacade.getPartnerById).toHaveBeenCalledWith(
         'p1',
         'tenant-1',
       );
@@ -1342,7 +1367,7 @@ describe('TvetController', () => {
 
     it('createPartner with tenant present', () => {
       controller.createPartner(mockReq(), {} as any);
-      expect(mockTvetService.createPartner).toHaveBeenCalledWith(
+      expect(mockIndustryFacade.createPartner).toHaveBeenCalledWith(
         'tenant-1',
         {},
       );
@@ -1350,7 +1375,7 @@ describe('TvetController', () => {
 
     it('updatePartner with tenant present', () => {
       controller.updatePartner('p1', mockReq(), {} as any);
-      expect(mockTvetService.updatePartner).toHaveBeenCalledWith(
+      expect(mockIndustryFacade.updatePartner).toHaveBeenCalledWith(
         'p1',
         'tenant-1',
         {},
@@ -1359,7 +1384,7 @@ describe('TvetController', () => {
 
     it('deletePartner with tenant present', () => {
       controller.deletePartner('p1', mockReq());
-      expect(mockTvetService.deletePartner).toHaveBeenCalledWith(
+      expect(mockIndustryFacade.deletePartner).toHaveBeenCalledWith(
         'p1',
         'tenant-1',
       );

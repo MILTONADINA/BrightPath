@@ -6,11 +6,11 @@
 > bash scripts/q10-inventory.sh
 > ```
 
-**Total: 79 violations** as of 2026-05-28 PM (down from 89 → 87 → 82 → 80 → 79). Backend services: 8 fully refactored under 200, leaving 38.
+**Total: 72 violations** as of 2026-05-28 PM (down from 89 → 87 → 82 → 80 → 79 → 78 → 77 → 76 → 75 → 74 → 73 → 72). Backend services: 15 fully refactored under 200, leaving 31.
 
 | Surface | Limit | Open | Worst |
 |---|---|---|---|
-| Backend services | 200 | **38** (was 46) | `financial-mpesa.service.ts` (303) |
+| Backend services | 200 | **31** (was 46) | `financial-mpesa.service.ts` (303) |
 | Backend controllers | 150 | 39 | `tvet.controller.ts` (234) |
 | Portal | 300 | 0 ✓ | — |
 | Flutter | 200 | 2 | `update_checker.dart` (210) |
@@ -35,6 +35,13 @@
 | `enrollments/enrollments-query.service.ts` | 288 → 134 | + lists (167) | `9a349f32` |
 | `grades/grades-crud.service.ts` | 283 → 195 | + reads (102) | `6593bc6b` |
 | `grades/grades-reports.service.ts` | 266 → 136 | + transcript (150) | `8e007fb1` |
+| `university/university-departments.service.ts` | 283 → 145 | + departments-mutations (154) | `8e5c62bf` |
+| `owner/owner-dashboard.service.ts` | 260 → 159 | + aggregated-report (114) | `fc4a5db5` |
+| `assets/assets.service.ts` | 258 → 161 | + reads (136) | `d2cca443` |
+| `analytics/stats-metrics.service.ts` | 259 → 175 | + tenant-analytics (99) | `d5f6ee3a` |
+| `analytics/stats-dashboard.service.ts` | 253 → 188 | + trends (81) | `90082536` |
+| `grades/grades-assessments.service.ts` | 251 → 190 | + assessments-workflow (90) | `58e73a54` |
+| `university/university-faculty.service.ts` | 247 → 189 | + faculty-create (75) | `850a41ec` |
 
 ### Batch 2 — queued
 

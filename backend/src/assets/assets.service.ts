@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { AssetCategoriesService } from './asset-categories.service';
+import { AssetsReadsService } from './assets-reads.service';
 
 interface FindAllOptions {
   userId: string;
@@ -18,9 +19,10 @@ export class AssetsService {
   constructor(
     private prisma: PrismaService,
     private readonly categories: AssetCategoriesService,
+    private readonly reads: AssetsReadsService,
   ) {}
 
-  // ========== DELEGATE: CATEGORIES ==========
+  // ---- delegate: categories ----
   getCategories(userId: string) {
     return this.categories.getCategories(userId);
   }
@@ -38,64 +40,18 @@ export class AssetsService {
     return this.categories.deleteCategory(id, userId);
   }
 
-  // ========== ASSETS ==========
-  async findAll(options: FindAllOptions) {
-    const tenantId = await this.categories.getUserTenant(options.userId);
-    const {
-      categoryId,
-      status,
-      assignedTo,
-      search,
-      page = 1,
-      limit = 20,
-    } = options;
-
-    const where: Prisma.assetsWhereInput = { tenant_id: tenantId };
-    if (categoryId) where.asset_category_id = categoryId;
-    if (status) where.status = status;
-    if (assignedTo) where.assigned_to = assignedTo;
-    if (search) {
-      where.OR = [
-        { asset_name: { contains: search, mode: 'insensitive' } },
-        { description: { contains: search, mode: 'insensitive' } },
-        { serial_number: { contains: search, mode: 'insensitive' } },
-      ];
-    }
-
-    const [assets, total] = await Promise.all([
-      this.prisma.assets.findMany({
-        where,
-        include: { asset_categories: true },
-        skip: (page - 1) * limit,
-        take: limit,
-        orderBy: { asset_name: 'asc' },
-      }),
-      this.prisma.assets.count({ where }),
-    ]);
-
-    return {
-      data: assets,
-      meta: {
-        total,
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit),
-        hasNextPage: page * limit < total,
-        hasPreviousPage: page > 1,
-      },
-    };
+  // ---- delegate: reads + stats ----
+  findAll(options: FindAllOptions) {
+    return this.reads.findAll(options);
+  }
+  findOne(id: string, userId: string) {
+    return this.reads.findOne(id, userId);
+  }
+  getStats(userId: string) {
+    return this.reads.getStats(userId);
   }
 
-  async findOne(id: string, userId: string) {
-    const tenantId = await this.categories.getUserTenant(userId);
-    const asset = await this.prisma.assets.findFirst({
-      where: { id, tenant_id: tenantId },
-      include: { asset_categories: true },
-    });
-    if (!asset) throw new NotFoundException('Asset not found');
-    return asset;
-  }
-
+  // ---- assets (writes + assignments) ----
   async create(data: Prisma.assetsCreateInput, userId: string) {
     const tenantId = await this.categories.getUserTenant(userId);
     const assetData = data as Record<string, unknown>;
@@ -203,56 +159,4 @@ export class AssetsService {
     });
   }
 
-  // ========== STATISTICS ==========
-  async getStats(userId: string) {
-    const tenantId = await this.categories.getUserTenant(userId);
-    const [total, available, assigned, maintenance, retired] =
-      await Promise.all([
-        this.prisma.assets.count({ where: { tenant_id: tenantId } }),
-        this.prisma.assets.count({
-          where: { tenant_id: tenantId, status: 'available' },
-        }),
-        this.prisma.assets.count({
-          where: { tenant_id: tenantId, status: 'assigned' },
-        }),
-        this.prisma.assets.count({
-          where: { tenant_id: tenantId, status: 'maintenance' },
-        }),
-        this.prisma.assets.count({
-          where: { tenant_id: tenantId, status: 'retired' },
-        }),
-      ]);
-
-    const byCategory = await this.prisma.assets.groupBy({
-      by: ['asset_category_id'],
-      where: { tenant_id: tenantId },
-      _count: true,
-    });
-
-    const categoryNames = await this.prisma.asset_categories.findMany({
-      where: { tenant_id: tenantId },
-      select: { id: true, category_name: true },
-      take: 200,
-    });
-
-    const categoriesWithCounts = byCategory.map((item) => {
-      const category = categoryNames.find(
-        (cat) => cat.id === item.asset_category_id,
-      );
-      return {
-        categoryId: item.asset_category_id,
-        categoryName: category?.category_name || 'Unknown',
-        count: item._count,
-      };
-    });
-
-    return {
-      total,
-      available,
-      assigned,
-      maintenance,
-      retired,
-      byCategory: categoriesWithCounts,
-    };
-  }
 }

@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { AssetsService } from './assets.service';
 import { AssetCategoriesService } from './asset-categories.service';
+import { AssetsReadsService } from './assets-reads.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('AssetsService', () => {
@@ -49,6 +50,7 @@ describe('AssetsService', () => {
       providers: [
         AssetsService,
         AssetCategoriesService,
+        AssetsReadsService,
         { provide: PrismaService, useValue: mockPrismaService },
       ],
     }).compile();

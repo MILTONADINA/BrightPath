@@ -11,6 +11,7 @@ import { StatsClassService } from './stats-class.service';
 import { AdvancedAnalyticsController } from './advanced-analytics.controller';
 import { AdvancedAnalyticsService } from './advanced-analytics.service';
 import { AdvancedPerformanceService } from './advanced-performance.service';
+import { AdvancedClassComparisonService } from './advanced-class-comparison.service';
 import { AdvancedEngagementService } from './advanced-engagement.service';
 import { InsightsService } from './insights.service';
 import { InsightsGeminiService } from './insights-gemini.service';
@@ -33,6 +34,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     StatsClassService,
     AdvancedAnalyticsService,
     AdvancedPerformanceService,
+    AdvancedClassComparisonService,
     AdvancedEngagementService,
     InsightsService,
     InsightsGeminiService,

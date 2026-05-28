@@ -79,25 +79,6 @@
       </div>
     </div>
     <noscript>This app requires JavaScript to run. Please enable JavaScript.</noscript>
-    <!-- Set React loaded flag synchronously before any ESM modules load -->
-    <script>
-      // CRITICAL: Set this flag IMMEDIATELY before ESM modules load
-      // This unblocks any code that checks for React availability
-      window.__REACT_LOADED__ = true;
-    </script>
     <script type="module" src="/src/main.tsx"></script>
-    <!-- Crisp Support Widget — only loads if CRISP_ID is configured -->
-    <script type="text/javascript">
-    (function(){
-      // Set your Crisp website ID here (get it from https://app.crisp.chat/settings/website/)
-      var CRISP_ID = "";
-      if (CRISP_ID && CRISP_ID !== "YOUR_ID") {
-        window.$crisp=[];window.CRISP_WEBSITE_ID=CRISP_ID;
-        var d=document,s=d.createElement("script");
-        s.src="https://client.crisp.chat/l.js";s.async=1;
-        d.getElementsByTagName("head")[0].appendChild(s);
-      }
-    })();
-    </script>
   </body>
 </html>

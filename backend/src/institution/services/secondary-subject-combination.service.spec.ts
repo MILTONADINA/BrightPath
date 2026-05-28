@@ -1,0 +1,241 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import {
+  ForbiddenException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
+import { SecondarySubjectCombinationService } from './secondary-subject-combination.service';
+import { PrismaService } from '../../prisma/prisma.service';
+
+describe('SecondarySubjectCombinationService', () => {
+  let service: SecondarySubjectCombinationService;
+  const tenantId = 'tenant-1';
+  const userId = 'user-1';
+  const profileWithTenant = { id: userId, tenant_id: tenantId };
+
+  const mockPrisma = {
+    profiles: { findUnique: jest.fn() },
+    student_subject_combinations: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+    },
+    academic_years: { findFirst: jest.fn() },
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        SecondarySubjectCombinationService,
+        { provide: PrismaService, useValue: mockPrisma },
+      ],
+    }).compile();
+    service = module.get<SecondarySubjectCombinationService>(
+      SecondarySubjectCombinationService,
+    );
+    jest.clearAllMocks();
+  });
+
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
+
+  describe('getStudentSubjectRegistrations', () => {
+    it('scopes to tenant and uses provided studentId', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_subject_combinations.findMany.mockResolvedValue([]);
+
+      await service.getStudentSubjectRegistrations(userId, 'stu-1');
+
+      expect(
+        mockPrisma.student_subject_combinations.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: tenantId, student_id: 'stu-1' },
+          orderBy: { enrolled_date: 'desc' },
+          take: 100,
+        }),
+      );
+    });
+
+    it('defaults studentId to userId when not provided', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_subject_combinations.findMany.mockResolvedValue([]);
+
+      await service.getStudentSubjectRegistrations(userId);
+
+      expect(
+        mockPrisma.student_subject_combinations.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: tenantId, student_id: userId },
+        }),
+      );
+    });
+
+    it('throws ForbiddenException when profile has no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        id: userId,
+        tenant_id: null,
+      });
+      await expect(
+        service.getStudentSubjectRegistrations(userId),
+      ).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('registerSubjectCombination', () => {
+    it('registers successfully when no existing registration', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' });
+      mockPrisma.student_subject_combinations.findFirst.mockResolvedValue(null);
+      mockPrisma.student_subject_combinations.create.mockResolvedValue({
+        id: 'ssc-1',
+      });
+
+      const result = await service.registerSubjectCombination(userId, {
+        combination_id: 'combo-1',
+        student_id: 'stu-1',
+      } as any);
+
+      expect(result.id).toBe('ssc-1');
+      expect(
+        mockPrisma.student_subject_combinations.create,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            tenant_id: tenantId,
+            student_id: 'stu-1',
+            combination_id: 'combo-1',
+            academic_year_id: 'ay-1',
+            status: 'active',
+          }),
+        }),
+      );
+    });
+
+    it('uses provided academic_year_id instead of looking up active year', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_subject_combinations.findFirst.mockResolvedValue(null);
+      mockPrisma.student_subject_combinations.create.mockResolvedValue({
+        id: 'ssc-2',
+      });
+
+      await service.registerSubjectCombination(userId, {
+        combination_id: 'combo-1',
+        academic_year_id: 'custom-ay',
+      } as any);
+
+      expect(mockPrisma.academic_years.findFirst).not.toHaveBeenCalled();
+      expect(
+        mockPrisma.student_subject_combinations.create,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ academic_year_id: 'custom-ay' }),
+        }),
+      );
+    });
+
+    it('throws ConflictException when already registered', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_subject_combinations.findFirst.mockResolvedValue({
+        id: 'existing-1',
+      });
+
+      await expect(
+        service.registerSubjectCombination(userId, {
+          combination_id: 'combo-1',
+        } as any),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it('throws ForbiddenException when profile has no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        id: userId,
+        tenant_id: null,
+      });
+      await expect(
+        service.registerSubjectCombination(userId, {
+          combination_id: 'c1',
+        } as any),
+      ).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('withdrawSubjectCombination', () => {
+    it('withdraws an existing registration', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_subject_combinations.findFirst.mockResolvedValue({
+        id: 'reg-1',
+        tenant_id: tenantId,
+      });
+      mockPrisma.student_subject_combinations.update.mockResolvedValue({
+        id: 'reg-1',
+        status: 'withdrawn',
+      });
+
+      const result = await service.withdrawSubjectCombination(userId, {
+        registration_id: 'reg-1',
+        reason: 'Changed mind',
+      } as any);
+
+      expect(result.status).toBe('withdrawn');
+      expect(
+        mockPrisma.student_subject_combinations.update,
+      ).toHaveBeenCalledWith({
+        where: { id: 'reg-1' },
+        data: expect.objectContaining({
+          status: 'withdrawn',
+          change_reason: 'Changed mind',
+        }),
+      });
+    });
+
+    it('defaults reason to "Withdrawn by user" when not provided', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_subject_combinations.findFirst.mockResolvedValue({
+        id: 'reg-2',
+        tenant_id: tenantId,
+      });
+      mockPrisma.student_subject_combinations.update.mockResolvedValue({
+        id: 'reg-2',
+        status: 'withdrawn',
+      });
+
+      await service.withdrawSubjectCombination(userId, {
+        registration_id: 'reg-2',
+      } as any);
+
+      expect(
+        mockPrisma.student_subject_combinations.update,
+      ).toHaveBeenCalledWith({
+        where: { id: 'reg-2' },
+        data: expect.objectContaining({ change_reason: 'Withdrawn by user' }),
+      });
+    });
+
+    it('throws NotFoundException when registration does not exist', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_subject_combinations.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.withdrawSubjectCombination(userId, {
+          registration_id: 'nonexistent',
+        } as any),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('throws ForbiddenException when profile has no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        id: userId,
+        tenant_id: null,
+      });
+      await expect(
+        service.withdrawSubjectCombination(userId, {
+          registration_id: 'r1',
+        } as any),
+      ).rejects.toThrow(ForbiddenException);
+    });
+  });
+});

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { SecondaryPrefectService } from './secondary-prefect.service';
 import { SecondaryUniversityService } from './secondary-university.service';
+import { SecondarySubjectCombinationService } from './secondary-subject-combination.service';
 import {
   CreateSubjectCombinationDto,
   AppointPrefectDto,
@@ -17,6 +18,7 @@ export class SecondaryService {
   constructor(
     private prefect: SecondaryPrefectService,
     private university: SecondaryUniversityService,
+    private subjectCombination: SecondarySubjectCombinationService,
   ) {}
 
   getFormStreams(userId: string) {
@@ -74,18 +76,21 @@ export class SecondaryService {
     return this.university.createCareerAssessment(userId, data);
   }
   getStudentSubjectRegistrations(userId: string, studentId?: string) {
-    return this.university.getStudentSubjectRegistrations(userId, studentId);
+    return this.subjectCombination.getStudentSubjectRegistrations(
+      userId,
+      studentId,
+    );
   }
   registerSubjectCombination(
     userId: string,
     data: RegisterSubjectCombinationDto,
   ) {
-    return this.university.registerSubjectCombination(userId, data);
+    return this.subjectCombination.registerSubjectCombination(userId, data);
   }
   withdrawSubjectCombination(
     userId: string,
     data: WithdrawSubjectCombinationDto,
   ) {
-    return this.university.withdrawSubjectCombination(userId, data);
+    return this.subjectCombination.withdrawSubjectCombination(userId, data);
   }
 }

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AttendanceRecordsService } from './attendance-records.service';
 import { AttendanceBulkService } from './attendance-bulk.service';
+import { AttendanceMarkService } from './attendance-mark.service';
 import { AttendanceStatsService } from './attendance-stats.service';
 import { AttendanceTrendsService } from './attendance-trends.service';
 
@@ -10,6 +11,7 @@ export class AttendanceService {
   constructor(
     private readonly recordsSvc: AttendanceRecordsService,
     private readonly bulkSvc: AttendanceBulkService,
+    private readonly markSvc: AttendanceMarkService,
     private readonly statsSvc: AttendanceStatsService,
     private readonly trendsSvc: AttendanceTrendsService,
   ) {}
@@ -90,7 +92,7 @@ export class AttendanceService {
     studentIds: string[],
     status: string,
   ) {
-    return this.bulkSvc.markBulkAttendance(
+    return this.markSvc.markBulkAttendance(
       userId,
       classId,
       date,

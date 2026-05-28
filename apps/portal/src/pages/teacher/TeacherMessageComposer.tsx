@@ -20,29 +20,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { MESSAGE_TEMPLATES } from "./hooks/useTeacherMessagesLogic";
 import { MessageComposerSidebar } from "./MessageComposerSidebar";
 import type { RecipientType } from "@/components/teacher/messages/types";
+import type { TeacherMessageComposerProps } from "./TeacherMessageComposer.types";
 
-interface TeacherCourseItem { class_id: string; class_name: string; subject_name: string; }
-interface ParentRecipient { id: string; full_name?: string; email?: string; phone?: string; }
-interface ComposerQuotaStatus { allowed?: boolean; unlimited?: boolean; current?: number; limit?: number; available?: number; percentUsed?: number; reason?: string; }
-interface Props {
-  channel: string; setChannel: (v: string) => void;
-  recipientType: string; setRecipientType: (v: string) => void;
-  selectedClassId: string; setSelectedClassId: (v: string) => void;
-  selectedRecipients: string[]; setSelectedRecipients: (v: string[]) => void;
-  subject: string; setSubject: (v: string) => void;
-  body: string; setBody: (v: string) => void;
-  selectedTemplate: string; isSendingMessage: boolean;
-  teacherCourses: TeacherCourseItem[] | undefined;
-  classParents: ParentRecipient[] | null | undefined;
-  allParents: ParentRecipient[] | null | undefined;
-  recipientCount: number; quotaBlocked: boolean; aiLoading: boolean;
-  handleAISuggest: () => void; handleTemplateSelect: (id: string) => void; handleSend: () => void;
-  quotaStatus?: ComposerQuotaStatus | null;
-  // Permits extra props from `<TeacherMessageComposer {...logic} />` spread.
-  [key: string]: unknown;
-}
-
-export function TeacherMessageComposer(props: Props) {
+export function TeacherMessageComposer(props: TeacherMessageComposerProps) {
   const { channel, setChannel, recipientType, setRecipientType, selectedClassId, setSelectedClassId, selectedRecipients, setSelectedRecipients, subject, setSubject, body, setBody, selectedTemplate, isSendingMessage, teacherCourses, classParents, allParents, recipientCount, quotaBlocked, aiLoading, handleAISuggest, handleTemplateSelect, handleSend, quotaStatus } = props;
   return (
       <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' } }}>

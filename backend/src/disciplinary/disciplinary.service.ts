@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { DisciplinaryIncidentsService } from './disciplinary-incidents.service';
 import { DisciplinaryHearingsService } from './disciplinary-hearings.service';
+import { DisciplinaryCounselingService } from './disciplinary-counseling.service';
 import { DisciplinaryStatsService } from './disciplinary-stats.service';
 
 @Injectable()
@@ -9,6 +10,7 @@ export class DisciplinaryService {
   constructor(
     private incidents: DisciplinaryIncidentsService,
     private hearings: DisciplinaryHearingsService,
+    private counseling: DisciplinaryCounselingService,
     private stats: DisciplinaryStatsService,
   ) {}
 
@@ -101,22 +103,22 @@ export class DisciplinaryService {
   createCounselingSession(
     data: Prisma.counseling_sessionsUncheckedCreateInput,
   ) {
-    return this.hearings.createCounselingSession(data);
+    return this.counseling.createCounselingSession(data);
   }
   findCounselingSessions(
     tenantId: string,
     filters?: Parameters<
-      DisciplinaryHearingsService['findCounselingSessions']
+      DisciplinaryCounselingService['findCounselingSessions']
     >[1],
   ) {
-    return this.hearings.findCounselingSessions(tenantId, filters);
+    return this.counseling.findCounselingSessions(tenantId, filters);
   }
   updateCounselingSession(
     id: string,
     tenantId: string,
     data: Prisma.counseling_sessionsUncheckedUpdateInput,
   ) {
-    return this.hearings.updateCounselingSession(id, tenantId, data);
+    return this.counseling.updateCounselingSession(id, tenantId, data);
   }
 
   // ========== SUMMARIES ==========

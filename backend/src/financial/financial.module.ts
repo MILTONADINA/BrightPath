@@ -4,6 +4,7 @@ import { FinancialController } from './financial.controller';
 import { FinancialInvoicesController } from './financial-invoices.controller';
 import { FinancialService } from './financial.service';
 import { FinancialFeesService } from './financial-fees.service';
+import { FinancialPaymentsService } from './financial-payments.service';
 import { FinancialMpesaService } from './financial-mpesa.service';
 import { FinancialMpesaStatusService } from './financial-mpesa-status.service';
 import { PrismaModule } from '../prisma/prisma.module';
@@ -13,6 +14,7 @@ import { PrismaModule } from '../prisma/prisma.module';
   providers: [
     FinancialService,
     FinancialFeesService,
+    FinancialPaymentsService,
     FinancialMpesaService,
     FinancialMpesaStatusService,
   ],

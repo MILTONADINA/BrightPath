@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { FinancialFeesService } from './financial-fees.service';
+import { FinancialPaymentsService } from './financial-payments.service';
 import { FinancialMpesaService } from './financial-mpesa.service';
 import { FinancialMpesaStatusService } from './financial-mpesa-status.service';
 
@@ -7,6 +8,7 @@ import { FinancialMpesaStatusService } from './financial-mpesa-status.service';
 export class FinancialService {
   constructor(
     private readonly feesSvc: FinancialFeesService,
+    private readonly paymentsSvc: FinancialPaymentsService,
     private readonly mpesaSvc: FinancialMpesaService,
     private readonly mpesaStatusSvc: FinancialMpesaStatusService,
   ) {}
@@ -68,15 +70,15 @@ export class FinancialService {
     userId: string,
     data: Record<string, unknown>,
   ) {
-    return this.feesSvc.recordPayment(tenantId, userId, data);
+    return this.paymentsSvc.recordPayment(tenantId, userId, data);
   }
 
   findAllPayments(tenantId: string, query: Record<string, unknown>) {
-    return this.feesSvc.findAllPayments(tenantId, query);
+    return this.paymentsSvc.findAllPayments(tenantId, query);
   }
 
   getReceipt(tenantId: string, id: string) {
-    return this.feesSvc.getReceipt(tenantId, id);
+    return this.paymentsSvc.getReceipt(tenantId, id);
   }
 
   // ============================================================================
@@ -84,7 +86,7 @@ export class FinancialService {
   // ============================================================================
 
   getFeeStats(tenantId: string) {
-    return this.feesSvc.getFeeStats(tenantId);
+    return this.paymentsSvc.getFeeStats(tenantId);
   }
 
   // ============================================================================

@@ -175,52 +175,6 @@ export class MessagesReadService {
     };
   }
 
-  async markAsRead(
-    conversationId: string,
-    lastReadMessageId: string,
-    userId: string,
-    tenantId: string,
-  ): Promise<{ success: boolean; readAt: string }> {
-    await this.conversationsService.verifyParticipant(
-      conversationId,
-      userId,
-      tenantId,
-    );
-
-    const message = await this.prisma.conversation_messages.findFirst({
-      where: {
-        id: lastReadMessageId,
-        conversation_id: conversationId,
-        tenant_id: tenantId,
-      },
-    });
-
-    if (!message) {
-      throw new DomainException(
-        ErrorCode.RESOURCE_NOT_FOUND,
-        'Message not found in this conversation',
-        { lastReadMessageId, conversationId },
-      );
-    }
-
-    const readAt = message.created_at || new Date();
-
-    await this.prisma.conversation_participants.updateMany({
-      where: {
-        conversation_id: conversationId,
-        user_id: userId,
-        tenant_id: tenantId,
-      },
-      data: { last_read_at: readAt },
-    });
-
-    this.logger.debug(
-      `Marked read: conversation=${conversationId}, user=${userId}, upTo=${lastReadMessageId}`,
-    );
-
-    return { success: true, readAt: readAt.toISOString() };
-  }
-
   private toMessageResponse(
     message: Record<string, unknown>,
   ): MessageResponseDto {

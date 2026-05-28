@@ -147,9 +147,16 @@ function main() {
 
   const hasEnvFile = checkEnvFile();
 
-  // Load .env if it exists
+  // Load .env if it exists. dotenv is optional — if the workspace doesn't
+  // have it installed (e.g. running from monorepo root), env vars inherited
+  // from the shell still work for the existence checks below.
   if (hasEnvFile) {
-    require('dotenv').config();
+    try {
+      require('dotenv').config();
+    } catch (e) {
+      if (e.code !== 'MODULE_NOT_FOUND') throw e;
+      log('   (dotenv not installed at this level — relying on shell env)', colors.yellow);
+    }
   }
 
   const varsValid = checkRequiredVars();

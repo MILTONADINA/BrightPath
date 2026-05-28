@@ -3,6 +3,7 @@ import { NotFoundException } from '@nestjs/common';
 import { TimetableService } from './timetable.service';
 import { TimetableEntriesService } from './timetable-entries.service';
 import { TimetableSchedulesService } from './timetable-schedules.service';
+import { TimetableStatsService } from './timetable-stats.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('TimetableService', () => {
@@ -39,6 +40,7 @@ describe('TimetableService', () => {
         TimetableService,
         TimetableEntriesService,
         TimetableSchedulesService,
+        TimetableStatsService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,

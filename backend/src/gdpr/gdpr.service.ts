@@ -1,12 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { GdprConsentsService } from './gdpr-consents.service';
 import { GdprDataService } from './gdpr-data.service';
+import { GdprErasureService } from './gdpr-erasure.service';
 
 @Injectable()
 export class GdprService {
   constructor(
     private readonly consentsService: GdprConsentsService,
     private readonly dataService: GdprDataService,
+    private readonly erasureService: GdprErasureService,
   ) {}
 
   findConsentsByUser(userId: string, tenantId: string) {
@@ -36,6 +38,6 @@ export class GdprService {
   }
 
   requestDataErasure(userId: string, reason: string | null, tenantId: string) {
-    return this.dataService.requestDataErasure(userId, reason, tenantId);
+    return this.erasureService.requestDataErasure(userId, reason, tenantId);
   }
 }

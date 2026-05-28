@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException, ForbiddenException } from '@nestjs/common';
 import { OwnerService } from './owner.service';
 import { OwnerSchoolsService } from './owner-schools.service';
+import { OwnerNetworkService } from './owner-network.service';
 import { OwnerAnalyticsService } from './owner-analytics.service';
 import { OwnerDashboardService } from './owner-dashboard.service';
 import { OwnerAggregatedReportService } from './owner-aggregated-report.service';
@@ -56,6 +57,7 @@ describe('OwnerService', () => {
       providers: [
         OwnerService,
         OwnerSchoolsService,
+        OwnerNetworkService,
         OwnerAnalyticsService,
         OwnerDashboardService,
         OwnerAggregatedReportService,

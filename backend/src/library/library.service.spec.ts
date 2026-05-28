@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { LibraryService } from './library.service';
 import { LibraryBooksService } from './library-books.service';
 import { LibraryCirculationService } from './library-circulation.service';
+import { LibraryBorrowingsService } from './library-borrowings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 
@@ -49,6 +50,7 @@ describe('LibraryService', () => {
         LibraryService,
         LibraryBooksService,
         LibraryCirculationService,
+        LibraryBorrowingsService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,

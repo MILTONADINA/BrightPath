@@ -3,6 +3,7 @@ import { FilesController } from './files.controller';
 import { FilesManagementController } from './files-management.controller';
 import { FilesService } from './files.service';
 import { FilesStorageService } from './files-storage.service';
+import { FilesUploadService } from './files-upload.service';
 
 /**
  * Files Module
@@ -14,7 +15,7 @@ import { FilesStorageService } from './files-storage.service';
  */
 @Module({
   controllers: [FilesController, FilesManagementController],
-  providers: [FilesService, FilesStorageService],
+  providers: [FilesService, FilesStorageService, FilesUploadService],
   exports: [FilesService],
 })
 export class FilesModule {}

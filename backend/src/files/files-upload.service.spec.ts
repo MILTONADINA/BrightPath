@@ -1,0 +1,154 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { FilesUploadService } from './files-upload.service';
+import { SupabaseService } from '../supabase/supabase.service';
+
+describe('FilesUploadService', () => {
+  let service: FilesUploadService;
+
+  const mockSupabaseService = {
+    getClient: jest.fn().mockReturnValue({
+      storage: {
+        from: jest.fn().mockReturnValue({
+          createSignedUploadUrl: jest.fn().mockResolvedValue({
+            data: { signedUrl: 'https://example.com/upload', token: 'tok' },
+            error: null,
+          }),
+        }),
+      },
+    }),
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        FilesUploadService,
+        { provide: SupabaseService, useValue: mockSupabaseService },
+      ],
+    }).compile();
+
+    service = module.get<FilesUploadService>(FilesUploadService);
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+    mockSupabaseService.getClient.mockReturnValue({
+      storage: {
+        from: jest.fn().mockReturnValue({
+          createSignedUploadUrl: jest.fn().mockResolvedValue({
+            data: { signedUrl: 'https://example.com/upload', token: 'tok' },
+            error: null,
+          }),
+        }),
+      },
+    });
+  });
+
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
+
+  // =========================================================================
+  // requestUploadUrl
+  // =========================================================================
+
+  describe('requestUploadUrl', () => {
+    it('should return a presigned upload URL for a valid request', async () => {
+      const result = await service.requestUploadUrl(
+        {
+          filename: 'photo.jpg',
+          mimeType: 'image/jpeg',
+          fileSize: 1024,
+          category: 'avatar' as any,
+        },
+        'tenant-1',
+      );
+
+      expect(result.uploadUrl).toBe('https://example.com/upload');
+      expect(result.path).toMatch(/^tenant-1\/avatar\/\d{4}\/.+\.jpg$/);
+      expect(result.expiresIn).toBe(600);
+    });
+
+    it('should reject file exceeding category size limit', async () => {
+      await expect(
+        service.requestUploadUrl(
+          {
+            filename: 'huge.jpg',
+            mimeType: 'image/jpeg',
+            fileSize: 10 * 1024 * 1024, // 10MB exceeds avatar limit of 5MB
+            category: 'avatar' as any,
+          },
+          'tenant-1',
+        ),
+      ).rejects.toThrow(/exceeds/i);
+    });
+
+    it('should reject disallowed MIME type for category', async () => {
+      await expect(
+        service.requestUploadUrl(
+          {
+            filename: 'hack.exe',
+            mimeType: 'application/x-msdownload',
+            fileSize: 1024,
+            category: 'avatar' as any,
+          },
+          'tenant-1',
+        ),
+      ).rejects.toThrow(/not allowed/i);
+    });
+
+    it('should handle files with no extension', async () => {
+      const result = await service.requestUploadUrl(
+        {
+          filename: 'noext',
+          mimeType: 'image/jpeg',
+          fileSize: 1024,
+          category: 'avatar' as any,
+        },
+        'tenant-1',
+      );
+
+      expect(result.path).toMatch(/^tenant-1\/avatar\/\d{4}\/.+$/);
+      // Path should NOT have a trailing dot
+      expect(result.path).not.toMatch(/\.$/);
+    });
+
+    it('should handle filename ending with a dot (empty extension)', async () => {
+      const result = await service.requestUploadUrl(
+        {
+          filename: 'trailingdot.',
+          mimeType: 'image/jpeg',
+          fileSize: 1024,
+          category: 'avatar' as any,
+        },
+        'tenant-1',
+      );
+
+      expect(result.path).not.toMatch(/\.$/);
+    });
+
+    it('should throw when Supabase storage fails', async () => {
+      mockSupabaseService.getClient.mockReturnValueOnce({
+        storage: {
+          from: jest.fn().mockReturnValue({
+            createSignedUploadUrl: jest.fn().mockResolvedValue({
+              data: null,
+              error: { message: 'Storage unavailable' },
+            }),
+          }),
+        },
+      });
+
+      await expect(
+        service.requestUploadUrl(
+          {
+            filename: 'photo.jpg',
+            mimeType: 'image/jpeg',
+            fileSize: 1024,
+            category: 'avatar' as any,
+          },
+          'tenant-1',
+        ),
+      ).rejects.toThrow(/upload URL/i);
+    });
+  });
+});

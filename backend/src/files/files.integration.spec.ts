@@ -27,6 +27,7 @@ import request = require('supertest');
 import { FilesController } from './files.controller';
 import { FilesService } from './files.service';
 import { FilesStorageService } from './files-storage.service';
+import { FilesUploadService } from './files-upload.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
@@ -110,6 +111,7 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
       providers: [
         FilesService,
         FilesStorageService,
+        FilesUploadService,
         { provide: SupabaseService, useValue: mockSupabaseService },
         { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
         { provide: APP_FILTER, useClass: HttpExceptionFilter },

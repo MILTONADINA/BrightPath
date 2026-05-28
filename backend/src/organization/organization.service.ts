@@ -7,6 +7,7 @@ import {
   TenantOnboarding,
 } from './organization-metrics.service';
 import { OrganizationOnboardingService } from './organization-onboarding.service';
+import { OrganizationOnboardingReadService } from './organization-onboarding-read.service';
 import { OrganizationInitService } from './organization-init.service';
 
 // Re-export interfaces for backwards compatibility
@@ -21,6 +22,7 @@ export class OrganizationService {
   constructor(
     private readonly metricsService: OrganizationMetricsService,
     private readonly onboardingService: OrganizationOnboardingService,
+    private readonly onboardingReadService: OrganizationOnboardingReadService,
     private readonly initService: OrganizationInitService,
   ) {}
 
@@ -39,7 +41,7 @@ export class OrganizationService {
 
   // ── Onboarding State ─────────────────────────────────────────────────
   async getUserOnboardingState(userId: string, persona = 'school_admin') {
-    return this.onboardingService.getUserOnboardingState(userId, persona);
+    return this.onboardingReadService.getUserOnboardingState(userId, persona);
   }
 
   async getOrCreateOnboardingState(

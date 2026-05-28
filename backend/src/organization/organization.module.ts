@@ -4,6 +4,7 @@ import { OrganizationOnboardingController } from './organization-onboarding.cont
 import { OrganizationService } from './organization.service';
 import { OrganizationMetricsService } from './organization-metrics.service';
 import { OrganizationOnboardingService } from './organization-onboarding.service';
+import { OrganizationOnboardingReadService } from './organization-onboarding-read.service';
 import { OrganizationInitService } from './organization-init.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
@@ -14,6 +15,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     OrganizationService,
     OrganizationMetricsService,
     OrganizationOnboardingService,
+    OrganizationOnboardingReadService,
     OrganizationInitService,
   ],
   exports: [OrganizationService],

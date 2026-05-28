@@ -6,11 +6,11 @@
 > bash scripts/q10-inventory.sh
 > ```
 
-**Total: 80 violations** as of 2026-05-28 PM (down from 89 → 87 → 82 → 80). Backend services: 7 fully refactored under 200, leaving 39.
+**Total: 79 violations** as of 2026-05-28 PM (down from 89 → 87 → 82 → 80 → 79). Backend services: 8 fully refactored under 200, leaving 38.
 
 | Surface | Limit | Open | Worst |
 |---|---|---|---|
-| Backend services | 200 | **39** (was 46) | `financial-mpesa.service.ts` (303) |
+| Backend services | 200 | **38** (was 46) | `financial-mpesa.service.ts` (303) |
 | Backend controllers | 150 | 39 | `tvet.controller.ts` (234) |
 | Portal | 300 | 0 ✓ | — |
 | Flutter | 200 | 2 | `update_checker.dart` (210) |
@@ -34,6 +34,7 @@
 |---|---|---|---|
 | `enrollments/enrollments-query.service.ts` | 288 → 134 | + lists (167) | `9a349f32` |
 | `grades/grades-crud.service.ts` | 283 → 195 | + reads (102) | `6593bc6b` |
+| `grades/grades-reports.service.ts` | 266 → 136 | + transcript (150) | `8e007fb1` |
 
 ### Batch 2 — queued
 

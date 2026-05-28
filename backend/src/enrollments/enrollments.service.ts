@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { EnrollmentsQueryService } from './enrollments-query.service';
 import { EnrollmentsMutationsService } from './enrollments-mutations.service';
+import { EnrollmentsBulkService } from './enrollments-bulk.service';
 import { EnrollmentsPromotionsService } from './enrollments-promotions.service';
 
 interface EnrollmentFilters {
@@ -16,6 +17,7 @@ export class EnrollmentsService {
   constructor(
     private readonly querySvc: EnrollmentsQueryService,
     private readonly mutationsSvc: EnrollmentsMutationsService,
+    private readonly bulkSvc: EnrollmentsBulkService,
     private readonly promotionsSvc: EnrollmentsPromotionsService,
   ) {}
 
@@ -141,7 +143,7 @@ export class EnrollmentsService {
       tenant_id: string;
     }[],
   ) {
-    return this.mutationsSvc.bulkEnroll(enrollments);
+    return this.bulkSvc.bulkEnroll(enrollments);
   }
 
   bulkEnrollStudents(
@@ -151,7 +153,7 @@ export class EnrollmentsService {
     academicYearId: string,
     tenantId: string,
   ) {
-    return this.mutationsSvc.bulkEnrollStudents(
+    return this.bulkSvc.bulkEnrollStudents(
       studentIds,
       classSectionId,
       gradeLevelId,
@@ -193,6 +195,6 @@ export class EnrollmentsService {
   }
 
   batchWithdraw(tenantId: string, enrollmentIds: string[], reason: string) {
-    return this.mutationsSvc.batchWithdraw(tenantId, enrollmentIds, reason);
+    return this.bulkSvc.batchWithdraw(tenantId, enrollmentIds, reason);
   }
 }

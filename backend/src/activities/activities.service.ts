@@ -3,7 +3,6 @@ import { Prisma } from '@prisma/client';
 import { ActivitiesCoreService } from './activities-core.service';
 import { ActivitiesParticipationService } from './activities-participation.service';
 import { ActivitiesSessionsService } from './activities-sessions.service';
-import { ActivitiesSportsService } from './activities-sports.service';
 
 @Injectable()
 export class ActivitiesService {
@@ -11,7 +10,6 @@ export class ActivitiesService {
     private readonly coreService: ActivitiesCoreService,
     private readonly participationService: ActivitiesParticipationService,
     private readonly sessionsService: ActivitiesSessionsService,
-    private readonly sportsService: ActivitiesSportsService,
   ) {}
 
   // ── Activities ───────────────────────────────────────────────────────
@@ -121,95 +119,5 @@ export class ActivitiesService {
       tenantId,
       attendees,
     );
-  }
-
-  // ── Houses ───────────────────────────────────────────────────────────
-  findHouses(tenantId: string) {
-    return this.sportsService.findHouses(tenantId);
-  }
-
-  createHouse(data: Prisma.housesUncheckedCreateInput) {
-    return this.sportsService.createHouse(data);
-  }
-
-  updateHouse(
-    id: string,
-    tenantId: string,
-    data: Prisma.housesUncheckedUpdateInput,
-  ) {
-    return this.sportsService.updateHouse(id, tenantId, data);
-  }
-
-  assignStudentToHouse(data: {
-    studentId: string;
-    houseId: string;
-    academicYearId: string;
-    tenantId: string;
-  }) {
-    return this.sportsService.assignStudentToHouse(data);
-  }
-
-  awardHousePoints(data: Prisma.house_pointsUncheckedCreateInput) {
-    return this.sportsService.awardHousePoints(data);
-  }
-
-  deductHousePoints(data: Prisma.house_pointsUncheckedCreateInput) {
-    return this.sportsService.deductHousePoints(data);
-  }
-
-  getHousePointsLeaderboard(tenantId: string, academicYearId?: string) {
-    return this.sportsService.getHousePointsLeaderboard(
-      tenantId,
-      academicYearId,
-    );
-  }
-
-  getHousePointsHistory(houseId: string, tenantId: string) {
-    return this.sportsService.getHousePointsHistory(houseId, tenantId);
-  }
-
-  // ── Sports ───────────────────────────────────────────────────────────
-  getSportsStats(tenantId: string) {
-    return this.sportsService.getSportsStats(tenantId);
-  }
-
-  getSportsTeams(tenantId: string) {
-    return this.sportsService.getSportsTeams(tenantId);
-  }
-
-  createSportsTeam(
-    tenantId: string,
-    data: { name: string; sport: string; category?: string; coach_id?: string },
-  ) {
-    return this.sportsService.createSportsTeam(tenantId, data);
-  }
-
-  getSportsEvents(
-    tenantId: string,
-    options?: { upcoming?: boolean; limit?: number },
-  ) {
-    return this.sportsService.getSportsEvents(tenantId, options);
-  }
-
-  createSportsEvent(
-    tenantId: string,
-    data: {
-      name: string;
-      sport: string;
-      opponent?: string;
-      location?: string;
-      event_date: string;
-      notes?: string;
-    },
-  ) {
-    return this.sportsService.createSportsEvent(tenantId, data);
-  }
-
-  updateSportsEvent(
-    id: string,
-    tenantId: string,
-    data: { result?: string; score?: string },
-  ) {
-    return this.sportsService.updateSportsEvent(id, tenantId, data);
   }
 }

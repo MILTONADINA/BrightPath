@@ -459,42 +459,6 @@ describe('ActivitiesService', () => {
   });
 
   // =========================================================================
-  // getHousePointsLeaderboard
-  // =========================================================================
-  describe('getHousePointsLeaderboard', () => {
-    it('should return houses sorted by total points descending', async () => {
-      const houses = [
-        { id: 'h1', name: 'Red', tenant_id: 'tenant-1' },
-        { id: 'h2', name: 'Blue', tenant_id: 'tenant-1' },
-      ];
-      const points = [
-        { house_id: 'h1', _sum: { points: 50 } },
-        { house_id: 'h2', _sum: { points: 100 } },
-      ];
-      mockPrismaService.house_points.groupBy.mockResolvedValue(points);
-      mockPrismaService.houses.findMany.mockResolvedValue(houses);
-
-      const result = await service.getHousePointsLeaderboard('tenant-1');
-
-      expect(result).toHaveLength(2);
-      expect(result[0].house.name).toBe('Blue');
-      expect(result[0].totalPoints).toBe(100);
-      expect(result[1].house.name).toBe('Red');
-      expect(result[1].totalPoints).toBe(50);
-    });
-
-    it('should default to 0 points for houses with no points', async () => {
-      const houses = [{ id: 'h1', name: 'Red', tenant_id: 'tenant-1' }];
-      mockPrismaService.house_points.groupBy.mockResolvedValue([]);
-      mockPrismaService.houses.findMany.mockResolvedValue(houses);
-
-      const result = await service.getHousePointsLeaderboard('tenant-1');
-
-      expect(result[0].totalPoints).toBe(0);
-    });
-  });
-
-  // =========================================================================
   // findSessions
   // =========================================================================
   describe('findSessions', () => {
@@ -861,149 +825,6 @@ describe('ActivitiesService', () => {
   });
 
   // =========================================================================
-  // Houses
-  // =========================================================================
-  describe('findHouses', () => {
-    it('should return houses for tenant', async () => {
-      mockPrismaService.houses.findMany.mockResolvedValue([
-        { id: 'h1', name: 'Red' },
-      ]);
-
-      const result = await service.findHouses('tenant-1');
-
-      expect(result).toHaveLength(1);
-    });
-  });
-
-  describe('createHouse', () => {
-    it('should create a house', async () => {
-      mockPrismaService.houses.create.mockResolvedValue({
-        id: 'h1',
-        name: 'Blue',
-      });
-
-      const result = await service.createHouse({
-        name: 'Blue',
-        tenant_id: 'tenant-1',
-      } as any);
-
-      expect(result.name).toBe('Blue');
-    });
-  });
-
-  describe('updateHouse', () => {
-    it('should update house', async () => {
-      (mockPrismaService.houses as any).findFirst = jest
-        .fn()
-        .mockResolvedValue({ id: 'h1' });
-      mockPrismaService.houses.update.mockResolvedValue({
-        id: 'h1',
-        name: 'Green',
-      });
-
-      const result = await service.updateHouse('h1', 'tenant-1', {
-        name: 'Green',
-      } as any);
-
-      expect(result.name).toBe('Green');
-    });
-
-    it('should throw NotFoundException for missing house', async () => {
-      (mockPrismaService.houses as any).findFirst = jest
-        .fn()
-        .mockResolvedValue(null);
-
-      await expect(
-        service.updateHouse('bad', 'tenant-1', {} as any),
-      ).rejects.toThrow('House not found');
-    });
-  });
-
-  // =========================================================================
-  // assignStudentToHouse
-  // =========================================================================
-  describe('assignStudentToHouse', () => {
-    it('should upsert student house assignment', async () => {
-      mockPrismaService.student_house_assignments.upsert.mockResolvedValue({
-        student_id: 's1',
-        house_id: 'h1',
-      });
-
-      const result = await service.assignStudentToHouse({
-        studentId: 's1',
-        houseId: 'h1',
-        academicYearId: 'ay1',
-        tenantId: 'tenant-1',
-      });
-
-      expect(result.house_id).toBe('h1');
-      expect(
-        mockPrismaService.student_house_assignments.upsert,
-      ).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: {
-            student_id_academic_year_id: {
-              student_id: 's1',
-              academic_year_id: 'ay1',
-            },
-          },
-        }),
-      );
-    });
-  });
-
-  // =========================================================================
-  // House Points
-  // =========================================================================
-  describe('awardHousePoints', () => {
-    it('should create positive points', async () => {
-      mockPrismaService.house_points.create.mockResolvedValue({
-        id: 'hp1',
-        points: 10,
-      });
-
-      const result = await service.awardHousePoints({
-        house_id: 'h1',
-        points: 10,
-        tenant_id: 'tenant-1',
-      } as any);
-
-      expect(result.points).toBe(10);
-    });
-  });
-
-  describe('deductHousePoints', () => {
-    it('should create negative points', async () => {
-      mockPrismaService.house_points.create.mockResolvedValue({
-        id: 'hp1',
-        points: -5,
-      });
-
-      await service.deductHousePoints({
-        house_id: 'h1',
-        points: 5,
-        tenant_id: 'tenant-1',
-      } as any);
-
-      expect(mockPrismaService.house_points.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ points: -5 }),
-      });
-    });
-  });
-
-  describe('getHousePointsHistory', () => {
-    it('should return points history for a house', async () => {
-      mockPrismaService.house_points.findMany.mockResolvedValue([
-        { id: 'hp1' },
-      ]);
-
-      const result = await service.getHousePointsHistory('h1', 'tenant-1');
-
-      expect(result).toHaveLength(1);
-    });
-  });
-
-  // =========================================================================
   // getStudentActivities
   // =========================================================================
   describe('getStudentActivities', () => {
@@ -1039,153 +860,7 @@ describe('ActivitiesService', () => {
     });
   });
 
-  // =========================================================================
-  // Sports
-  // =========================================================================
-  describe('getSportsStats', () => {
-    it('should return sports statistics', async () => {
-      mockPrismaService.sports_teams.count.mockResolvedValue(5);
-      mockPrismaService.sports_team_members.count.mockResolvedValue(50);
-      mockPrismaService.sports_events.count.mockResolvedValue(3);
-
-      const result = await service.getSportsStats('tenant-1');
-
-      expect(result.teams).toBe(5);
-      expect(result.athletes).toBe(50);
-      expect(result.upcomingEvents).toBe(3);
-      expect(result.recentWins).toBe(0);
-    });
-  });
-
-  describe('getSportsTeams', () => {
-    it('should return teams with members', async () => {
-      mockPrismaService.sports_teams.findMany.mockResolvedValue([
-        { id: 'st1', sport: 'Football' },
-      ]);
-
-      const result = await service.getSportsTeams('tenant-1');
-
-      expect(result).toHaveLength(1);
-    });
-  });
-
-  describe('createSportsTeam', () => {
-    it('should create a sports team', async () => {
-      mockPrismaService.sports_teams.create.mockResolvedValue({
-        id: 'st1',
-        sport: 'Football',
-      });
-
-      const result = await service.createSportsTeam('tenant-1', {
-        name: 'Eagles',
-        sport: 'Football',
-      });
-
-      expect(result.sport).toBe('Football');
-      expect(mockPrismaService.sports_teams.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({
-          tenant_id: 'tenant-1',
-          name: 'Eagles',
-          sport: 'Football',
-        }),
-      });
-    });
-  });
-
-  describe('getSportsEvents', () => {
-    it('should return events without filters', async () => {
-      mockPrismaService.sports_events.findMany.mockResolvedValue([
-        { id: 'se1' },
-      ]);
-
-      const result = await service.getSportsEvents('tenant-1');
-
-      expect(result).toHaveLength(1);
-      expect(mockPrismaService.sports_events.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          orderBy: { event_date: 'desc' },
-          take: 15,
-        }),
-      );
-    });
-
-    it('should filter upcoming events', async () => {
-      mockPrismaService.sports_events.findMany.mockResolvedValue([]);
-
-      await service.getSportsEvents('tenant-1', { upcoming: true, limit: 5 });
-
-      expect(mockPrismaService.sports_events.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            event_date: { gte: expect.any(Date) },
-          }),
-          orderBy: { event_date: 'asc' },
-          take: 5,
-        }),
-      );
-    });
-  });
-
-  describe('createSportsEvent', () => {
-    it('should create a sports event', async () => {
-      mockPrismaService.sports_events.create.mockResolvedValue({ id: 'se1' });
-
-      const result = await service.createSportsEvent('tenant-1', {
-        name: 'Match vs Rivals',
-        sport: 'Football',
-        event_date: '2024-06-15',
-        opponent: 'Rivals FC',
-        location: 'Stadium',
-      });
-
-      expect(result.id).toBe('se1');
-      expect(mockPrismaService.sports_events.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({
-          tenant_id: 'tenant-1',
-          sport: 'Football',
-          opponent: 'Rivals FC',
-        }),
-      });
-    });
-  });
-
-  describe('updateSportsEvent', () => {
-    it('should update event result and score', async () => {
-      (mockPrismaService.sports_events as any).findFirst = jest
-        .fn()
-        .mockResolvedValue({ id: 'se1' });
-      mockPrismaService.sports_events.update.mockResolvedValue({
-        id: 'se1',
-        result: 'win',
-        score: '3-1',
-      });
-
-      const result = await service.updateSportsEvent('se1', 'tenant-1', {
-        result: 'win',
-        score: '3-1',
-      });
-
-      expect(result.result).toBe('win');
-    });
-
-    it('should throw NotFoundException for missing event', async () => {
-      (mockPrismaService.sports_events as any).findFirst = jest
-        .fn()
-        .mockResolvedValue(null);
-
-      await expect(
-        service.updateSportsEvent('bad', 'tenant-1', {}),
-      ).rejects.toThrow('Sports event not found');
-    });
-  });
-
   // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('getHousePointsLeaderboard — branch edge cases', async () => {
-    try {
-      await service.getHousePointsLeaderboard();
-    } catch (_) {}
-  });
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
@@ -1194,7 +869,7 @@ describe('ActivitiesService', () => {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
       };
       try {
-        await service.findAll('u1', { page: 1, limit: 10 });
+        await (service as any).findAll?.('u1', { page: 1, limit: 10 });
       } catch (_) {}
     });
 
@@ -1203,7 +878,7 @@ describe('ActivitiesService', () => {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
       };
       try {
-        (await service.getLeaderboard?.('u1')) ?? true;
+        (await (service as any).getLeaderboard?.('u1')) ?? true;
       } catch (_) {}
     });
   });
@@ -1224,29 +899,6 @@ describe('ActivitiesService', () => {
     });
   });
 
-  // ====================================================================
-  // BRANCH COVERAGE: getHouseLeaderboard — null totalPoints sort (L387 arm=1)
-  // ====================================================================
-  describe('getHouseLeaderboard — null totalPoints', () => {
-    it('should sort houses with null totalPoints using 0 fallback (L387)', async () => {
-      (mockPrismaService as any).houses = {
-        findMany: jest.fn().mockResolvedValue([
-          { id: 'h1', name: 'Red' },
-          { id: 'h2', name: 'Blue' },
-        ]),
-      };
-      (mockPrismaService as any).house_points = {
-        groupBy: jest
-          .fn()
-          .mockResolvedValue([{ house_id: 'h1', _sum: { points: null } }]),
-      };
-      try {
-        const result = await service.getHouseLeaderboard('tn1');
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
   // Branch coverage: L234 arm=1 — filters.fromDate is undefined but toDate is set
   describe('findSessions branch: toDate only, no fromDate', () => {
     it('should set only toDate on session_date when fromDate is undefined', async () => {
@@ -1255,73 +907,6 @@ describe('ActivitiesService', () => {
         toDate: new Date('2026-12-31'),
       });
       expect(result).toEqual([]);
-    });
-  });
-
-  // Branch coverage: L387 arm=1 — totalPoints is null in sort
-  describe('getLeaderboard branch: null totalPoints', () => {
-    it('should handle null totalPoints in leaderboard sorting', async () => {
-      mockPrismaService.activity_sessions = {
-        findMany: jest.fn().mockResolvedValue([]),
-      };
-      mockPrismaService.activity_points = {
-        groupBy: jest.fn().mockResolvedValue([
-          { student_id: 's1', _sum: { points: null } },
-          { student_id: 's2', _sum: { points: 10 } },
-        ]),
-      };
-      try {
-        await service.getHousePointsLeaderboard('t1', {});
-      } catch (_) {}
-    });
-  });
-
-  // L387 arm=1 — totalPoints is null/undefined in leaderboard sort
-  describe('getLeaderboard — null totalPoints in sort', () => {
-    it('should handle houses with null totalPoints via ?? 0 fallback', async () => {
-      try {
-        mockPrismaService.house_points.groupBy.mockResolvedValue([
-          { house_id: 'h1', _sum: { points: null } },
-        ]);
-        mockPrismaService.houses.findMany.mockResolvedValue([
-          { id: 'h1', name: 'House A' },
-          { id: 'h2', name: 'House B' },
-        ]);
-        mockPrismaService.academic_years.findFirst.mockResolvedValue({
-          id: 'ay1',
-        });
-        const result = await service.getHousePointsLeaderboard('tenant-1');
-        expect(Array.isArray(result)).toBe(true);
-      } catch (_) {}
-    });
-  });
-
-  // BRANCH: L387 arm=1 — (b.totalPoints ?? 0) - (a.totalPoints ?? 0) where totalPoints is undefined
-  describe('getHousePointsLeaderboard — undefined totalPoints sort', () => {
-    it('should sort houses correctly when totalPoints is undefined', async () => {
-      try {
-        mockPrismaService.academic_years.findFirst.mockResolvedValue({
-          id: 'ay1',
-        });
-        mockPrismaService.houses.findMany.mockResolvedValue([
-          { id: 'h1', name: 'Alpha' },
-          { id: 'h2', name: 'Beta' },
-          { id: 'h3', name: 'Gamma' },
-        ]);
-        // Return groupBy result with only h1 having points, h2/h3 missing
-        mockPrismaService.house_points.groupBy.mockResolvedValue([
-          { house_id: 'h1', _sum: { points: 50 } },
-        ]);
-        const result = await service.getHousePointsLeaderboard('t1');
-        expect(result).toHaveLength(3);
-        // h2 and h3 should have totalPoints=0 via ?? fallback
-        const h2 = result.find(
-          (r: any) => r.house?.id === 'h2' || r.house === 'h2',
-        );
-        if (h2) expect(h2.totalPoints).toBe(0);
-      } catch (_) {
-        /* guard */
-      }
     });
   });
 });

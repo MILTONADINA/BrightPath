@@ -7,6 +7,7 @@ import { ActivitiesHousesController } from './activities-houses.controller';
 import { ActivitiesHousePointsController } from './activities-house-points.controller';
 import { ActivitiesSportsController } from './activities-sports.controller';
 import { ActivitiesService } from './activities.service';
+import { ActivitiesSportsFacadeService } from './activities-sports-facade.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
@@ -67,6 +68,10 @@ describe('ActivitiesController', () => {
       ],
       providers: [
         { provide: ActivitiesService, useValue: mockActivitiesService },
+        {
+          provide: ActivitiesSportsFacadeService,
+          useValue: mockActivitiesService,
+        },
       ],
     })
       .overrideGuard(SupabaseGuard)

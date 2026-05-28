@@ -7,6 +7,7 @@ import {
   PaginatedMessagesResponseDto,
 } from './dto/message-response.dto';
 import { MessagesConversationsService } from './messages-conversations.service';
+import { MessagesSendService } from './messages-send.service';
 import { MessagesReadService } from './messages-read.service';
 import { MessagesMarkReadService } from './messages-mark-read.service';
 
@@ -14,6 +15,7 @@ import { MessagesMarkReadService } from './messages-mark-read.service';
 export class MessagesService {
   constructor(
     private readonly conversationsService: MessagesConversationsService,
+    private readonly sendService: MessagesSendService,
     private readonly readService: MessagesReadService,
     private readonly markReadService: MessagesMarkReadService,
   ) {}
@@ -23,7 +25,7 @@ export class MessagesService {
     senderId: string,
     tenantId: string,
   ): Promise<MessageResponseDto> {
-    return this.conversationsService.sendMessage(dto, senderId, tenantId);
+    return this.sendService.sendMessage(dto, senderId, tenantId);
   }
 
   listMessages(

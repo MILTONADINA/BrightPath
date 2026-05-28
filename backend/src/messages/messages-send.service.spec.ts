@@ -1,0 +1,290 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { MessagesSendService } from './messages-send.service';
+import { MessagesConversationsService } from './messages-conversations.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { NotificationService } from '../notifications/notification.service';
+import { DomainException } from '../common/errors/domain.exception';
+
+describe('MessagesSendService', () => {
+  let service: MessagesSendService;
+
+  const mockPrismaService = {
+    conversation_messages: {
+      findFirst: jest.fn(),
+      create: jest.fn(),
+    },
+    conversations: {
+      update: jest.fn(),
+    },
+    conversation_participants: {
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+    },
+    profiles: {
+      findUnique: jest.fn(),
+    },
+    $transaction: jest.fn((fn) => fn(mockPrismaService)),
+  };
+
+  const mockNotificationService = {
+    sendNotification: jest.fn(),
+  };
+
+  const dto = {
+    conversationId: 'conv-1',
+    content: 'Hello!',
+    contentType: 'text',
+    clientMessageId: 'client-msg-1',
+  };
+  const senderId = 'user-1';
+  const tenantId = 'tenant-1';
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        MessagesSendService,
+        MessagesConversationsService,
+        { provide: PrismaService, useValue: mockPrismaService },
+        { provide: NotificationService, useValue: mockNotificationService },
+      ],
+    }).compile();
+
+    service = module.get<MessagesSendService>(MessagesSendService);
+
+    // verifyParticipant passes
+    mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
+      user_id: senderId,
+      conversation_id: 'conv-1',
+    });
+    // No idempotent hit by default
+    mockPrismaService.conversation_messages.findFirst.mockResolvedValue(null);
+    // Notification helpers
+    mockPrismaService.conversation_participants.findMany.mockResolvedValue([]);
+    mockPrismaService.profiles.findUnique.mockResolvedValue({
+      full_name: 'User',
+    });
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
+
+  const createdMsg = {
+    id: 'msg-1',
+    conversation_id: 'conv-1',
+    sender_id: senderId,
+    content: 'Hello!',
+    message_type: 'text',
+    reply_to_id: null,
+    is_edited: false,
+    attachments: { clientMessageId: 'client-msg-1' },
+    created_at: new Date('2026-01-01'),
+    updated_at: new Date('2026-01-01'),
+    users: null,
+  };
+
+  describe('sendMessage', () => {
+    it('should create a message and update the conversation', async () => {
+      mockPrismaService.$transaction.mockImplementation(async (fn) =>
+        fn(mockPrismaService),
+      );
+      mockPrismaService.conversation_messages.create.mockResolvedValue(
+        createdMsg,
+      );
+      mockPrismaService.conversations.update.mockResolvedValue({});
+
+      const result = await service.sendMessage(dto as any, senderId, tenantId);
+
+      expect(result.id).toBe('msg-1');
+      expect(result.content).toBe('Hello!');
+      expect(mockPrismaService.conversation_messages.create).toHaveBeenCalled();
+      expect(mockPrismaService.conversations.update).toHaveBeenCalled();
+    });
+
+    it('should throw DomainException when sender is not a participant', async () => {
+      mockPrismaService.conversation_participants.findFirst.mockResolvedValue(
+        null,
+      );
+
+      await expect(
+        service.sendMessage(dto as any, senderId, tenantId),
+      ).rejects.toThrow(DomainException);
+    });
+
+    it('should return existing message for idempotent clientMessageId', async () => {
+      const existingMsg = {
+        ...createdMsg,
+        id: 'msg-existing',
+        attachments: { clientMessageId: 'client-msg-1' },
+      };
+      mockPrismaService.conversation_messages.findFirst.mockResolvedValue(
+        existingMsg,
+      );
+
+      const result = await service.sendMessage(dto as any, senderId, tenantId);
+
+      expect(result.id).toBe('msg-existing');
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.conversation_messages.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('should skip idempotency check when clientMessageId is absent', async () => {
+      mockPrismaService.$transaction.mockImplementation(async (fn) =>
+        fn(mockPrismaService),
+      );
+      mockPrismaService.conversation_messages.create.mockResolvedValue({
+        ...createdMsg,
+        id: 'msg-new',
+        attachments: {},
+      });
+      mockPrismaService.conversations.update.mockResolvedValue({});
+
+      const result = await service.sendMessage(
+        { conversationId: 'conv-1', content: 'Hello!' } as any,
+        senderId,
+        tenantId,
+      );
+
+      expect(result.id).toBe('msg-new');
+      expect(
+        mockPrismaService.conversation_messages.findFirst,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('should create a new message when existing has a different clientMessageId', async () => {
+      mockPrismaService.conversation_messages.findFirst.mockResolvedValue({
+        ...createdMsg,
+        id: 'msg-old',
+        attachments: { clientMessageId: 'different-id' },
+      });
+      mockPrismaService.$transaction.mockImplementation(async (fn) =>
+        fn(mockPrismaService),
+      );
+      mockPrismaService.conversation_messages.create.mockResolvedValue({
+        ...createdMsg,
+        id: 'msg-new',
+        attachments: { clientMessageId: 'my-id' },
+      });
+      mockPrismaService.conversations.update.mockResolvedValue({});
+
+      const result = await service.sendMessage(
+        {
+          conversationId: 'conv-1',
+          content: 'Hello!',
+          clientMessageId: 'my-id',
+        } as any,
+        senderId,
+        tenantId,
+      );
+
+      expect(result.id).toBe('msg-new');
+    });
+
+    it('should include the attachment URL in the created message', async () => {
+      mockPrismaService.$transaction.mockImplementation(async (fn) =>
+        fn(mockPrismaService),
+      );
+      mockPrismaService.conversation_messages.create.mockResolvedValue({
+        ...createdMsg,
+        id: 'msg-attach',
+        attachments: {
+          clientMessageId: null,
+          url: 'https://example.com/file.pdf',
+        },
+      });
+      mockPrismaService.conversations.update.mockResolvedValue({});
+
+      const result = await service.sendMessage(
+        {
+          conversationId: 'conv-1',
+          content: 'Check this',
+          attachmentUrl: 'https://example.com/file.pdf',
+        } as any,
+        senderId,
+        tenantId,
+      );
+
+      expect(result.attachmentUrl).toBe('https://example.com/file.pdf');
+    });
+
+    it('returns successfully even when the notification path rejects (non-fatal)', async () => {
+      mockPrismaService.$transaction.mockImplementation(async (fn) =>
+        fn(mockPrismaService),
+      );
+      mockPrismaService.conversation_messages.create.mockResolvedValue(
+        createdMsg,
+      );
+      mockPrismaService.conversations.update.mockResolvedValue({});
+      // Make the in-flight notify reject after sendMessage returns.
+      mockPrismaService.conversation_participants.findMany.mockRejectedValueOnce(
+        new Error('participant lookup down'),
+      );
+
+      const result = await service.sendMessage(dto as any, senderId, tenantId);
+      expect(result.id).toBe('msg-1');
+
+      // Allow the fire-and-forget .catch to settle.
+      await new Promise((r) => setImmediate(r));
+    });
+  });
+
+  describe('notifyConversationParticipants', () => {
+    it('notifies recipients excluding the sender and truncates long previews', async () => {
+      mockPrismaService.conversation_participants.findMany.mockResolvedValue([
+        { user_id: senderId },
+        { user_id: 'user-2' },
+      ]);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+      mockNotificationService.sendNotification.mockResolvedValue(undefined);
+
+      const longContent =
+        'Hello world message that is longer than fifty characters to test truncation logic';
+
+      await service.notifyConversationParticipants(
+        'conv-1',
+        senderId,
+        tenantId,
+        longContent,
+      );
+
+      expect(mockNotificationService.sendNotification).toHaveBeenCalledTimes(1);
+      expect(mockNotificationService.sendNotification).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: 'user-2',
+          title: expect.stringContaining('someone'),
+          message: longContent.slice(0, 50) + '...',
+        }),
+      );
+    });
+
+    it('uses the sender full name and short preview verbatim', async () => {
+      mockPrismaService.conversation_participants.findMany.mockResolvedValue([
+        { user_id: 'user-2' },
+      ]);
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        full_name: 'Ada Lovelace',
+      });
+      mockNotificationService.sendNotification.mockResolvedValue(undefined);
+
+      await service.notifyConversationParticipants(
+        'conv-1',
+        senderId,
+        tenantId,
+        'short',
+      );
+
+      expect(mockNotificationService.sendNotification).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'New message from Ada Lovelace',
+          message: 'short',
+        }),
+      );
+    });
+  });
+});

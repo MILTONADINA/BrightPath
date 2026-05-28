@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { MessagesService } from './messages.service';
 import { MessagesConversationsService } from './messages-conversations.service';
+import { MessagesSendService } from './messages-send.service';
 import { MessagesReadService } from './messages-read.service';
 import { MessagesMarkReadService } from './messages-mark-read.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -48,6 +49,7 @@ describe('RealTime MessagesService', () => {
       providers: [
         MessagesService,
         MessagesConversationsService,
+        MessagesSendService,
         MessagesReadService,
         MessagesMarkReadService,
         { provide: PrismaService, useValue: mockPrismaService },

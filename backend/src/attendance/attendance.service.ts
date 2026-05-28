@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { AttendanceRecordsService } from './attendance-records.service';
 import { AttendanceBulkService } from './attendance-bulk.service';
 import { AttendanceStatsService } from './attendance-stats.service';
+import { AttendanceTrendsService } from './attendance-trends.service';
 
 @Injectable()
 export class AttendanceService {
@@ -10,6 +11,7 @@ export class AttendanceService {
     private readonly recordsSvc: AttendanceRecordsService,
     private readonly bulkSvc: AttendanceBulkService,
     private readonly statsSvc: AttendanceStatsService,
+    private readonly trendsSvc: AttendanceTrendsService,
   ) {}
 
   createRecord(
@@ -119,6 +121,6 @@ export class AttendanceService {
   }
 
   getTrends(userId: string, days = 7) {
-    return this.statsSvc.getTrends(userId, days);
+    return this.trendsSvc.getTrends(userId, days);
   }
 }

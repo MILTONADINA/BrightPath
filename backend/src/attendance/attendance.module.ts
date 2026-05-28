@@ -3,6 +3,7 @@ import { AttendanceService } from './attendance.service';
 import { AttendanceRecordsService } from './attendance-records.service';
 import { AttendanceBulkService } from './attendance-bulk.service';
 import { AttendanceStatsService } from './attendance-stats.service';
+import { AttendanceTrendsService } from './attendance-trends.service';
 import { AttendanceController } from './attendance.controller';
 import { AttendanceStatsController } from './attendance-stats.controller';
 import { NotificationModule } from '../notifications/notification.module';
@@ -14,6 +15,7 @@ import { NotificationModule } from '../notifications/notification.module';
     AttendanceRecordsService,
     AttendanceBulkService,
     AttendanceStatsService,
+    AttendanceTrendsService,
   ],
   controllers: [AttendanceController, AttendanceStatsController],
   exports: [AttendanceService],

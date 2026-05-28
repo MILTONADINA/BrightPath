@@ -6,6 +6,7 @@ import { StatsService } from './stats.service';
 import { StatsDashboardService } from './stats-dashboard.service';
 import { StatsMetricsService } from './stats-metrics.service';
 import { StatsTenantAnalyticsService } from './stats-tenant-analytics.service';
+import { StatsTrendsService } from './stats-trends.service';
 import { StatsClassService } from './stats-class.service';
 import { AdvancedAnalyticsController } from './advanced-analytics.controller';
 import { AdvancedAnalyticsService } from './advanced-analytics.service';
@@ -28,6 +29,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     StatsDashboardService,
     StatsMetricsService,
     StatsTenantAnalyticsService,
+    StatsTrendsService,
     StatsClassService,
     AdvancedAnalyticsService,
     AdvancedPerformanceService,

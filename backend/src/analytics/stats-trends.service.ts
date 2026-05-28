@@ -1,0 +1,81 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { StatsDashboardService } from './stats-dashboard.service';
+
+// Trend aggregators extracted from StatsDashboardService for Q-10.
+// Both methods resolve the tenant via the dashboard service's
+// getTenantId helper, then aggregate by day (attendance) or by month
+// (financial) over the trailing window the caller specifies.
+
+@Injectable()
+export class StatsTrendsService {
+  constructor(
+    private prisma: PrismaService,
+    private readonly dashboard: StatsDashboardService,
+  ) {}
+
+  async getAttendanceTrends(userId: string, days = 30) {
+    const tenantId = await this.dashboard.getTenantId(userId);
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - days);
+    const records = await this.prisma.attendance_records.findMany({
+      where: { tenant_id: tenantId, date: { gte: startDate } },
+      include: { attendance_entries: { select: { status: true } } },
+      orderBy: { date: 'asc' },
+      take: 100,
+    });
+    const trends = new Map<
+      string,
+      { present: number; absent: number; late: number; total: number }
+    >();
+    records.forEach((record) => {
+      const dateStr = record.date.toISOString().split('T')[0];
+      if (!trends.has(dateStr))
+        trends.set(dateStr, { present: 0, absent: 0, late: 0, total: 0 });
+      const entry = trends.get(dateStr)!;
+      record.attendance_entries.forEach((e) => {
+        if (e.status === 'present') entry.present++;
+        else if (e.status === 'absent') entry.absent++;
+        else if (e.status === 'late') entry.late++;
+        entry.total++;
+      });
+    });
+    return Array.from(trends.entries()).map(([date, stats]) => ({
+      date,
+      ...stats,
+      rate:
+        stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0,
+    }));
+  }
+
+  async getFinancialTrends(userId: string, months = 12) {
+    const tenantId = await this.dashboard.getTenantId(userId);
+    const startDate = new Date();
+    startDate.setMonth(startDate.getMonth() - months);
+    const invoices = await this.prisma.invoices.findMany({
+      where: {
+        tenant_id: tenantId,
+        created_at: { gte: startDate },
+        status: { not: 'canceled' },
+      },
+      select: { created_at: true, total_amount: true, amount_paid: true },
+      take: 100,
+    });
+    const trends = new Map<
+      string,
+      { invoiced: number; collected: number; outstanding: number }
+    >();
+    invoices.forEach((inv) => {
+      const monthStr = inv.created_at.toISOString().slice(0, 7);
+      if (!trends.has(monthStr))
+        trends.set(monthStr, { invoiced: 0, collected: 0, outstanding: 0 });
+      const entry = trends.get(monthStr)!;
+      entry.invoiced += Number(inv.total_amount);
+      entry.collected += Number(inv.amount_paid);
+      entry.outstanding += Number(inv.total_amount) - Number(inv.amount_paid);
+    });
+    return Array.from(trends.entries())
+      .map(([month, stats]) => ({ month, ...stats }))
+      .sort((a, b) => a.month.localeCompare(b.month));
+  }
+}

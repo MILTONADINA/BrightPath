@@ -6,14 +6,18 @@
 > bash scripts/q10-inventory.sh
 > ```
 
-**Total: 72 violations** as of 2026-05-28 PM (down from 89 → 87 → 82 → 80 → 79 → 78 → 77 → 76 → 75 → 74 → 73 → 72). Backend services: 15 fully refactored under 200, leaving 31.
+**Total: 41 violations** as of 2026-05-28 (down from 89). **All 46 backend services are now ≤200** (full `tsc --noEmit -p backend/tsconfig.json` exits 0 — every split verified, zero cross-module breakage). Remaining: 39 backend controllers + 2 portal files.
 
 | Surface | Limit | Open | Worst |
 |---|---|---|---|
-| Backend services | 200 | **29** (was 46) | `financial-mpesa.service.ts` (303) |
-| Backend controllers | 150 | 39 | `tvet.controller.ts` (234) |
-| Portal | 300 | 0 ✓ | — |
-| Flutter | 200 | 2 | `update_checker.dart` (210) |
+| Backend services | 200 | **0 ✓** (was 46) | — |
+| Backend controllers | 150 | 39 | `tvet.controller.ts` (232) |
+| Portal | 300 | 2 | `TeacherMessageComposer.tsx` (310), `StudentAssignmentSubmission.tsx` (302) |
+| Flutter | 200 | 0 ✓ | — |
+
+### Backend services — COMPLETE (0 remaining)
+
+All 24 over-limit services this session were split via the typedef-DI / facade-domain / read-write extraction patterns and committed per-module with their module's full jest suite green. The 2 thin-delegation facades (`tvet.service.ts` 256, `activities.service.ts` 215) were decomposed by domain into a second facade each (`TvetIndustryFacade`, `ActivitiesSportsFacadeService`) with controllers repointed; both fixed real pre-existing TS2339 compile bugs in the process. Full backend `tsc --noEmit` is clean.
 
 ### Splits landed this session — batch 1 of top-5 worst backend services
 

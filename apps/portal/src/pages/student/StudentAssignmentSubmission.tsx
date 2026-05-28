@@ -19,36 +19,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import Box from "@mui/material/Box";
-import type {
-  DropzoneRootProps,
-  DropzoneInputProps,
-} from "react-dropzone";
-import type {
-  StudentAssignmentView,
-  StudentSubmissionFile,
-  StudentSubmissionView,
-} from "./types";
-
-interface StudentAssignmentSubmissionProps {
-  assignment: StudentAssignmentView;
-  submission: StudentSubmissionView | null;
-  canSubmit: boolean;
-  textContent: string;
-  setTextContent: (value: string) => void;
-  submissionNotes: string;
-  setSubmissionNotes: (value: string) => void;
-  uploadedFiles: File[];
-  removeUploadedFile: (index: number) => void;
-  handleDeleteExistingFile: (fileId: string, storagePath: string) => void;
-  handleSaveDraft: () => void;
-  saveDraftPending: boolean;
-  setShowSubmitDialog: (value: boolean) => void;
-  dropzone: {
-    getRootProps: () => DropzoneRootProps;
-    getInputProps: () => DropzoneInputProps;
-    isDragActive: boolean;
-  };
-}
+import type { StudentSubmissionFile } from "./types";
+import type { StudentAssignmentSubmissionProps } from "./StudentAssignmentSubmission.types";
 
 export function StudentAssignmentSubmission({
   assignment,

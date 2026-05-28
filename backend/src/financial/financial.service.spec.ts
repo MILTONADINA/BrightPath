@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { FinancialService } from './financial.service';
 import { FinancialFeesService } from './financial-fees.service';
 import { FinancialMpesaService } from './financial-mpesa.service';
+import { FinancialMpesaStatusService } from './financial-mpesa-status.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('FinancialService', () => {
@@ -41,6 +42,7 @@ describe('FinancialService', () => {
         FinancialService,
         FinancialFeesService,
         FinancialMpesaService,
+        FinancialMpesaStatusService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,
@@ -641,6 +643,8 @@ describe('FinancialService', () => {
             FinancialService,
             FinancialFeesService,
             FinancialMpesaService,
+          FinancialMpesaStatusService,
+            FinancialMpesaStatusService,
             { provide: PrismaService, useValue: livePrisma },
             {
               provide: ConfigService,
@@ -850,6 +854,8 @@ describe('FinancialService', () => {
             FinancialService,
             FinancialFeesService,
             FinancialMpesaService,
+          FinancialMpesaStatusService,
+            FinancialMpesaStatusService,
             { provide: PrismaService, useValue: livePrisma },
             {
               provide: ConfigService,
@@ -1169,6 +1175,7 @@ describe('FinancialService', () => {
           FinancialService,
           FinancialFeesService,
           FinancialMpesaService,
+          FinancialMpesaStatusService,
           { provide: PrismaService, useValue: mockPrismaService },
           {
             provide: ConfigService,
@@ -1230,6 +1237,7 @@ describe('FinancialService', () => {
           FinancialService,
           FinancialFeesService,
           FinancialMpesaService,
+          FinancialMpesaStatusService,
           { provide: PrismaService, useValue: mockPrismaService },
           {
             provide: ConfigService,
@@ -1273,6 +1281,7 @@ describe('FinancialService', () => {
           FinancialService,
           FinancialFeesService,
           FinancialMpesaService,
+          FinancialMpesaStatusService,
           { provide: PrismaService, useValue: mockPrismaService },
           {
             provide: ConfigService,
@@ -1725,6 +1734,7 @@ describe('FinancialService', () => {
           FinancialService,
           FinancialFeesService,
           FinancialMpesaService,
+          FinancialMpesaStatusService,
           { provide: PrismaService, useValue: mockPrismaService },
           {
             provide: ConfigService,
@@ -1776,6 +1786,7 @@ describe('FinancialService', () => {
           FinancialService,
           FinancialFeesService,
           FinancialMpesaService,
+          FinancialMpesaStatusService,
           { provide: PrismaService, useValue: mockPrismaService },
           {
             provide: ConfigService,
@@ -1826,6 +1837,7 @@ describe('FinancialService', () => {
           FinancialService,
           FinancialFeesService,
           FinancialMpesaService,
+          FinancialMpesaStatusService,
           { provide: PrismaService, useValue: mockPrismaService },
           {
             provide: ConfigService,
@@ -1880,6 +1892,7 @@ describe('FinancialService', () => {
           FinancialService,
           FinancialFeesService,
           FinancialMpesaService,
+          FinancialMpesaStatusService,
           { provide: PrismaService, useValue: mockPrismaService },
           {
             provide: ConfigService,
@@ -1938,6 +1951,7 @@ describe('FinancialService', () => {
           FinancialService,
           FinancialFeesService,
           FinancialMpesaService,
+          FinancialMpesaStatusService,
           { provide: PrismaService, useValue: mockPrismaService },
           {
             provide: ConfigService,

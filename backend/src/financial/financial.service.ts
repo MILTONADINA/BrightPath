@@ -1,12 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { FinancialFeesService } from './financial-fees.service';
 import { FinancialMpesaService } from './financial-mpesa.service';
+import { FinancialMpesaStatusService } from './financial-mpesa-status.service';
 
 @Injectable()
 export class FinancialService {
   constructor(
     private readonly feesSvc: FinancialFeesService,
     private readonly mpesaSvc: FinancialMpesaService,
+    private readonly mpesaStatusSvc: FinancialMpesaStatusService,
   ) {}
 
   // ============================================================================
@@ -98,6 +100,6 @@ export class FinancialService {
   }
 
   checkMpesaStatus(tenantId: string, checkoutRequestId: string) {
-    return this.mpesaSvc.checkMpesaStatus(tenantId, checkoutRequestId);
+    return this.mpesaStatusSvc.checkMpesaStatus(tenantId, checkoutRequestId);
   }
 }

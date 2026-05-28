@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { GradesCrudService } from './grades-crud.service';
+import { GradesReadsService } from './grades-reads.service';
 import { GradesAssessmentsService } from './grades-assessments.service';
 import { GradesReportsService } from './grades-reports.service';
 import { GradesGradingService } from './grades-grading.service';
@@ -17,6 +18,7 @@ import { UpdateAssessmentDto } from './dto/update-assessment.dto';
 export class GradesService {
   constructor(
     private readonly crud: GradesCrudService,
+    private readonly reads: GradesReadsService,
     private readonly assessments: GradesAssessmentsService,
     private readonly reports: GradesReportsService,
     private readonly grading: GradesGradingService,
@@ -48,10 +50,10 @@ export class GradesService {
       limit?: number;
     },
   ) {
-    return this.crud.findAll(tenantId, filters);
+    return this.reads.findAll(tenantId, filters);
   }
   findByStudent(studentId: string, tenantId: string, termId?: string) {
-    return this.crud.findByStudent(studentId, tenantId, termId);
+    return this.reads.findByStudent(studentId, tenantId, termId);
   }
   calculateStudentAverage(
     studentId: string,
@@ -90,7 +92,7 @@ export class GradesService {
     subjectId: string,
     assessmentId: string,
   ) {
-    return this.crud.getGradeStatistics(
+    return this.reads.getGradeStatistics(
       tenantId,
       classId,
       subjectId,

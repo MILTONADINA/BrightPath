@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { GradesService } from './grades.service';
 import { GradesCrudService } from './grades-crud.service';
+import { GradesReadsService } from './grades-reads.service';
 import { GradesUpsertService } from './grades-upsert.service';
 import { GradesAssessmentsService } from './grades-assessments.service';
 import { GradesReportsService } from './grades-reports.service';
@@ -22,6 +23,7 @@ import { AssessmentsController } from './assessments/assessments.controller';
   providers: [
     GradesService,
     GradesCrudService,
+    GradesReadsService,
     GradesUpsertService,
     GradesAssessmentsService,
     GradesReportsService,

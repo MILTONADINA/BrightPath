@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { StatsDashboardService } from './stats-dashboard.service';
 import { StatsMetricsService } from './stats-metrics.service';
+import { StatsTenantAnalyticsService } from './stats-tenant-analytics.service';
 import { StatsClassService } from './stats-class.service';
 
 @Injectable()
@@ -8,6 +9,7 @@ export class StatsService {
   constructor(
     private readonly dashboardService: StatsDashboardService,
     private readonly metricsService: StatsMetricsService,
+    private readonly tenantAnalyticsService: StatsTenantAnalyticsService,
     private readonly classService: StatsClassService,
   ) {}
 
@@ -74,15 +76,15 @@ export class StatsService {
   }
 
   getAttendanceByClass(tenantId: string) {
-    return this.metricsService.getAttendanceByClass(tenantId);
+    return this.tenantAnalyticsService.getAttendanceByClass(tenantId);
   }
 
   getRevenueByPaymentMethod(tenantId: string) {
-    return this.metricsService.getRevenueByPaymentMethod(tenantId);
+    return this.tenantAnalyticsService.getRevenueByPaymentMethod(tenantId);
   }
 
   getTopPerformers(tenantId: string) {
-    return this.metricsService.getTopPerformers(tenantId);
+    return this.tenantAnalyticsService.getTopPerformers(tenantId);
   }
 
   fetchEngagementMetrics() {

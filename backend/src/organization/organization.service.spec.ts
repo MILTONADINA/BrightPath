@@ -3,6 +3,7 @@ import { NotFoundException } from '@nestjs/common';
 import { OrganizationService } from './organization.service';
 import { OrganizationMetricsService } from './organization-metrics.service';
 import { OrganizationOnboardingService } from './organization-onboarding.service';
+import { OrganizationOnboardingReadService } from './organization-onboarding-read.service';
 import { OrganizationInitService } from './organization-init.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -58,6 +59,7 @@ describe('OrganizationService', () => {
         OrganizationService,
         OrganizationMetricsService,
         OrganizationOnboardingService,
+        OrganizationOnboardingReadService,
         OrganizationInitService,
         {
           provide: PrismaService,
@@ -222,6 +224,9 @@ describe('OrganizationService', () => {
     });
 
     it('getUserOnboardingState defaults persona to school_admin', async () => {
+      // getUserOnboardingState now lives on OrganizationOnboardingReadService
+      const onboardingReadSvc = (service as any)
+        .onboardingReadService as OrganizationOnboardingReadService;
       mockPrismaService.onboarding_state.findFirst.mockResolvedValue({
         id: 'st-1',
       });
@@ -229,7 +234,7 @@ describe('OrganizationService', () => {
         tenant_id: 't-1',
         onboarding_complete: false,
       });
-      await onboardingSvc.getUserOnboardingState('user-1');
+      await onboardingReadSvc.getUserOnboardingState('user-1');
       expect(mockPrismaService.onboarding_state.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({ persona: 'school_admin' }),

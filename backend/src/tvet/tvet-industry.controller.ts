@@ -17,7 +17,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
-import { TvetService } from './tvet.service';
+import { TvetIndustryFacade } from './tvet-industry.facade';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -37,7 +37,7 @@ import {
 @Controller('tvet')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TvetIndustryController {
-  constructor(private readonly tvetService: TvetService) {}
+  constructor(private readonly tvetService: TvetIndustryFacade) {}
 
   // ========== TRADES ==========
   @Get('trades')

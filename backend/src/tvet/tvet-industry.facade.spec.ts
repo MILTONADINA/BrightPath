@@ -1,0 +1,776 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { TvetIndustryFacade } from './tvet-industry.facade';
+import { TvetIndustryService } from './tvet-industry.service';
+import { TvetTradesService } from './tvet-trades.service';
+import { TvetStatsService } from './tvet-stats.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+describe('TvetIndustryFacade', () => {
+  let facade: TvetIndustryFacade;
+
+  const mockPrismaService = {
+    competency_units: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      findUnique: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn(),
+      count: jest.fn(),
+    },
+    competency_assessments: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      findUnique: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn(),
+      count: jest.fn(),
+      groupBy: jest.fn(),
+    },
+    industry_attachments: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      count: jest.fn(),
+    },
+    attachment_logbooks: {
+      findMany: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      count: jest.fn(),
+    },
+    trade_departments: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn(),
+    },
+    industry_partners: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn(),
+    },
+    attachment_placements: {
+      count: jest.fn(),
+    },
+    programs: {
+      findMany: jest.fn(),
+    },
+    students: {
+      count: jest.fn(),
+    },
+    staff: {
+      count: jest.fn(),
+    },
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        TvetIndustryFacade,
+        TvetIndustryService,
+        TvetTradesService,
+        TvetStatsService,
+        {
+          provide: PrismaService,
+          useValue: mockPrismaService,
+        },
+      ],
+    }).compile();
+
+    facade = module.get<TvetIndustryFacade>(TvetIndustryFacade);
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should be defined', () => {
+    expect(facade).toBeDefined();
+  });
+
+  // ===== STATS =====
+
+  describe('getTvetStats', () => {
+    it('should return TVET statistics', async () => {
+      mockPrismaService.competency_units.count.mockResolvedValue(50);
+      mockPrismaService.competency_assessments.count
+        .mockResolvedValueOnce(200)
+        .mockResolvedValueOnce(150);
+      mockPrismaService.industry_attachments.count
+        .mockResolvedValueOnce(25)
+        .mockResolvedValueOnce(10);
+
+      const result = await facade.getTvetStats('tenant-1');
+
+      expect(result.totalCompetencyUnits).toBe(50);
+      expect(result.totalAssessments).toBe(200);
+      expect(result.competentAssessments).toBe(150);
+    });
+
+    it('should compute competencyRate correctly', async () => {
+      mockPrismaService.competency_units.count.mockResolvedValue(10);
+      mockPrismaService.competency_assessments.count
+        .mockResolvedValueOnce(100)
+        .mockResolvedValueOnce(75);
+      mockPrismaService.industry_attachments.count
+        .mockResolvedValueOnce(5)
+        .mockResolvedValueOnce(3);
+
+      const result = await facade.getTvetStats('t1');
+
+      expect(result.competencyRate).toBe(75);
+      expect(result.activeAttachments).toBe(5);
+      expect(result.pendingAttachmentApprovals).toBe(3);
+    });
+
+    it('should return 0 competencyRate when no assessments', async () => {
+      mockPrismaService.competency_units.count.mockResolvedValue(10);
+      mockPrismaService.competency_assessments.count
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(0);
+      mockPrismaService.industry_attachments.count
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(0);
+
+      const result = await facade.getTvetStats('t1');
+
+      expect(result.competencyRate).toBe(0);
+    });
+  });
+
+  describe('getPrincipalStats', () => {
+    it('should return principal dashboard stats', async () => {
+      mockPrismaService.students.count.mockResolvedValue(200);
+      mockPrismaService.staff.count.mockResolvedValue(30);
+      mockPrismaService.competency_units.count.mockResolvedValue(50);
+      mockPrismaService.industry_attachments.count.mockResolvedValue(15);
+
+      const result = await facade.getPrincipalStats('t1');
+
+      expect(result.students).toBe(200);
+      expect(result.instructors).toBe(30);
+      expect(result.competencyUnits).toBe(50);
+      expect(result.activeAttachments).toBe(15);
+      expect(result.trades).toBe(0);
+      expect(result.partners).toBe(0);
+    });
+  });
+
+  describe('getLiaisonStats', () => {
+    it('should return liaison stats', async () => {
+      mockPrismaService.industry_attachments.count
+        .mockResolvedValueOnce(10)
+        .mockResolvedValueOnce(5);
+
+      const result = await facade.getLiaisonStats('t1');
+
+      expect(result.activePlacements).toBe(10);
+      expect(result.pendingPlacements).toBe(5);
+      expect(result.totalPartners).toBe(0);
+    });
+  });
+
+  describe('getHodStats', () => {
+    it('should return HOD stats', async () => {
+      mockPrismaService.competency_units.count.mockResolvedValue(25);
+      mockPrismaService.competency_assessments.count.mockResolvedValue(100);
+
+      const result = await facade.getHodStats('t1');
+
+      expect(result.units).toBe(25);
+      expect(result.completedAssessments).toBe(100);
+      expect(result.instructors).toBe(0);
+      expect(result.trainees).toBe(0);
+    });
+  });
+
+  describe('getWorkshopStats', () => {
+    it('should return zero workshop stats', () => {
+      const result = facade.getWorkshopStats('t1');
+
+      expect(result).toEqual({
+        total: 0,
+        available: 0,
+        inUse: 0,
+        maintenance: 0,
+        needsRepair: 0,
+      });
+    });
+  });
+
+  // ===== REPORTING =====
+
+  describe('getInstructorAssignedUnits', () => {
+    it('should return units where user is assessor', async () => {
+      mockPrismaService.competency_assessments.findMany.mockResolvedValue([
+        { unit_id: 'cu1' },
+        { unit_id: 'cu2' },
+      ]);
+      mockPrismaService.competency_units.findMany.mockResolvedValue([
+        { id: 'cu1', unit_title: 'Unit 1' },
+        { id: 'cu2', unit_title: 'Unit 2' },
+      ]);
+
+      const result = await facade.getInstructorAssignedUnits(
+        't1',
+        'instructor-1',
+      );
+
+      expect(result).toHaveLength(2);
+    });
+
+    it('should return empty array when instructor has no assessments', async () => {
+      mockPrismaService.competency_assessments.findMany.mockResolvedValue([]);
+
+      const result = await facade.getInstructorAssignedUnits(
+        't1',
+        'instructor-1',
+      );
+
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('getPendingAssessmentsCount', () => {
+    it('should return count of pending assessments for assessor', async () => {
+      mockPrismaService.competency_assessments.count.mockResolvedValue(5);
+
+      const result = await facade.getPendingAssessmentsCount(
+        't1',
+        'assessor-1',
+      );
+
+      expect(result).toBe(5);
+    });
+  });
+
+  describe('getInstructorTraineeCount', () => {
+    it('should return unique student count', async () => {
+      mockPrismaService.competency_assessments.groupBy.mockResolvedValue([
+        { student_id: 's1' },
+        { student_id: 's2' },
+        { student_id: 's3' },
+      ]);
+
+      const result = await facade.getInstructorTraineeCount('t1', 'assessor-1');
+
+      expect(result).toBe(3);
+    });
+  });
+
+  describe('getPendingLogbooksCount', () => {
+    it('should return count of logbooks without supervisor comments', async () => {
+      mockPrismaService.attachment_logbooks.count.mockResolvedValue(7);
+
+      const result = await facade.getPendingLogbooksCount('t1');
+
+      expect(result).toBe(7);
+    });
+  });
+
+  describe('getCompetencyPassRates', () => {
+    it('should calculate pass rates per unit', async () => {
+      mockPrismaService.competency_assessments.findMany.mockResolvedValue([
+        { unit_id: 'cu1', overall_result: 'competent' },
+        { unit_id: 'cu1', overall_result: 'not_yet_competent' },
+        { unit_id: 'cu1', overall_result: 'competent' },
+        { unit_id: 'cu2', overall_result: 'not_yet_competent' },
+      ]);
+
+      const result = await facade.getCompetencyPassRates('t1');
+
+      expect(result['cu1']).toEqual({ total: 3, passed: 2 });
+      expect(result['cu2']).toEqual({ total: 1, passed: 0 });
+    });
+  });
+
+  // ===== TRADE DEPARTMENTS CRUD =====
+
+  describe('getTrades', () => {
+    it('should return all active trades', async () => {
+      const mockTrades = [
+        { id: '1', name: 'Electrical Installation', code: 'EI' },
+        { id: '2', name: 'Plumbing', code: 'PL' },
+      ];
+      mockPrismaService.trade_departments.findMany.mockResolvedValue(
+        mockTrades,
+      );
+
+      const result = await facade.getTrades('tenant-1');
+
+      expect(result).toHaveLength(2);
+    });
+  });
+
+  describe('getTradeById', () => {
+    it('should return a trade when found', async () => {
+      mockPrismaService.trade_departments.findFirst.mockResolvedValue({
+        id: 't1',
+        name: 'Electrical',
+        code: 'EI',
+        trade_category: 'Technical',
+        is_active: true,
+        description: 'Desc',
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+
+      const result = await facade.getTradeById('t1', 'tenant-1');
+
+      expect(result.id).toBe('t1');
+      expect(result.name).toBe('Electrical');
+    });
+
+    it('should throw NotFoundException when not found', async () => {
+      mockPrismaService.trade_departments.findFirst.mockResolvedValue(null);
+
+      await expect(facade.getTradeById('nonexistent', 't1')).rejects.toThrow(
+        'Trade with ID nonexistent not found',
+      );
+    });
+  });
+
+  describe('createTrade', () => {
+    it('should create a trade', async () => {
+      mockPrismaService.trade_departments.findFirst.mockResolvedValue(null); // no duplicate
+      mockPrismaService.trade_departments.create.mockResolvedValue({
+        id: 'td1',
+        name: 'Plumbing',
+        code: 'PL',
+        trade_category: 'Technical',
+        is_active: true,
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+
+      const result = await facade.createTrade('t1', {
+        name: 'Plumbing',
+        code: 'pl',
+      });
+
+      expect(result.code).toBe('PL');
+    });
+
+    it('should throw BadRequestException on duplicate code', async () => {
+      mockPrismaService.trade_departments.findFirst.mockResolvedValue({
+        id: 'existing',
+      });
+
+      await expect(
+        facade.createTrade('t1', { name: 'Plumbing', code: 'PL' }),
+      ).rejects.toThrow('Trade with code PL already exists');
+    });
+
+    it('should handle missing trade_category and description', async () => {
+      mockPrismaService.trade_departments.findFirst.mockResolvedValue(null);
+      mockPrismaService.trade_departments.create.mockResolvedValue({
+        id: 'td2',
+        name: 'Plumbing',
+        code: 'PLB',
+        trade_category: null,
+        is_active: true,
+        description: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+
+      const result = await facade.createTrade('t1', {
+        name: 'Plumbing',
+        code: 'plb',
+      });
+
+      expect(result.trade_category).toBeNull();
+    });
+  });
+
+  describe('updateTrade', () => {
+    it('should update an existing trade', async () => {
+      mockPrismaService.trade_departments.findFirst
+        .mockResolvedValueOnce({ id: 'td1', code: 'EI' }) // existing
+        .mockResolvedValueOnce(null); // no duplicate
+      mockPrismaService.trade_departments.update.mockResolvedValue({
+        id: 'td1',
+        name: 'Updated',
+        code: 'EI2',
+        is_active: true,
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+
+      const result = await facade.updateTrade('td1', 't1', {
+        name: 'Updated',
+        code: 'EI2',
+      });
+
+      expect(result.name).toBe('Updated');
+    });
+
+    it('should throw NotFoundException when trade not found', async () => {
+      mockPrismaService.trade_departments.findFirst.mockResolvedValue(null);
+
+      await expect(
+        facade.updateTrade('nonexistent', 't1', { name: 'X' }),
+      ).rejects.toThrow('Trade with ID nonexistent not found');
+    });
+
+    it('should throw BadRequestException on duplicate code during update', async () => {
+      mockPrismaService.trade_departments.findFirst
+        .mockResolvedValueOnce({ id: 'td1', code: 'EI' })
+        .mockResolvedValueOnce({ id: 'td2', code: 'PL' }); // duplicate found
+
+      await expect(
+        facade.updateTrade('td1', 't1', { code: 'PL' }),
+      ).rejects.toThrow('Trade with code PL already exists');
+    });
+
+    it('should skip dup check when code is unchanged', async () => {
+      mockPrismaService.trade_departments.findFirst.mockResolvedValue({
+        id: 'td1',
+        code: 'WLD',
+      });
+      mockPrismaService.trade_departments.update.mockResolvedValue({
+        id: 'td1',
+        name: 'Welding',
+        code: 'WLD',
+        trade_category: null,
+        is_active: true,
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+
+      await facade.updateTrade('td1', 't1', { code: 'WLD' });
+
+      // findFirst called once for existence, not again for dup
+      expect(
+        mockPrismaService.trade_departments.findFirst,
+      ).toHaveBeenCalledTimes(1);
+    });
+
+    it('should handle all optional update fields as undefined', async () => {
+      mockPrismaService.trade_departments.findFirst.mockResolvedValue({
+        id: 'td1',
+        code: 'WLD',
+      });
+      mockPrismaService.trade_departments.update.mockResolvedValue({
+        id: 'td1',
+        name: 'Welding',
+        code: 'WLD',
+        trade_category: null,
+        is_active: true,
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+
+      await facade.updateTrade('td1', 't1', {
+        trade_category: '',
+        description: '',
+      });
+
+      expect(mockPrismaService.trade_departments.update).toHaveBeenCalled();
+    });
+
+    it('should exclude is_active when undefined', async () => {
+      mockPrismaService.trade_departments.findFirst.mockResolvedValue({
+        id: 'td1',
+        code: 'UPD',
+      });
+      mockPrismaService.trade_departments.update.mockResolvedValue({
+        id: 'td1',
+        name: 'Updated',
+        code: 'UPD',
+        trade_category: null,
+        description: null,
+        is_active: true,
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+
+      await facade.updateTrade('td1', 't1', { name: 'Updated' });
+
+      expect(mockPrismaService.trade_departments.update).toHaveBeenCalled();
+    });
+
+    it('should include is_active when explicitly set to false', async () => {
+      mockPrismaService.trade_departments.findFirst.mockResolvedValue({
+        id: 'td1',
+        code: 'UPD',
+      });
+      mockPrismaService.trade_departments.update.mockResolvedValue({
+        id: 'td1',
+        name: 'Updated',
+        code: 'UPD',
+        trade_category: null,
+        description: null,
+        is_active: false,
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+
+      await facade.updateTrade('td1', 't1', {
+        name: 'Updated',
+        is_active: false,
+      });
+
+      expect(mockPrismaService.trade_departments.update).toHaveBeenCalled();
+    });
+  });
+
+  describe('deleteTrade', () => {
+    it('should delete a trade with no placements', async () => {
+      mockPrismaService.trade_departments.findFirst.mockResolvedValue({
+        id: 'td1',
+      });
+      mockPrismaService.attachment_placements.count.mockResolvedValue(0);
+      (mockPrismaService.trade_departments as any).deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
+
+      const result = await facade.deleteTrade('td1', 't1');
+
+      expect(result).toEqual({
+        success: true,
+        message: 'Trade deleted successfully',
+      });
+    });
+
+    it('should throw NotFoundException when trade not found', async () => {
+      mockPrismaService.trade_departments.findFirst.mockResolvedValue(null);
+
+      await expect(facade.deleteTrade('nonexistent', 't1')).rejects.toThrow(
+        'Trade with ID nonexistent not found',
+      );
+    });
+
+    it('should throw BadRequestException when trade has placements', async () => {
+      mockPrismaService.trade_departments.findFirst.mockResolvedValue({
+        id: 'td1',
+      });
+      mockPrismaService.attachment_placements.count.mockResolvedValue(3);
+
+      await expect(facade.deleteTrade('td1', 't1')).rejects.toThrow(
+        'Cannot delete trade with 3 active placements',
+      );
+    });
+  });
+
+  // ===== INDUSTRY PARTNERS CRUD =====
+
+  describe('getPartners', () => {
+    it('should return active partners', async () => {
+      mockPrismaService.industry_partners.findMany.mockResolvedValue([
+        { id: 'ip1', company_name: 'Acme Corp' },
+      ]);
+
+      const result = await facade.getPartners('t1');
+
+      expect(result).toHaveLength(1);
+    });
+  });
+
+  describe('getPartnerById', () => {
+    it('should return a partner', async () => {
+      mockPrismaService.industry_partners.findFirst.mockResolvedValue({
+        id: 'ip1',
+        company_name: 'Acme',
+        industry_sector: 'Tech',
+        contact_person: 'John',
+        contact_email: 'j@a.com',
+        contact_phone: '123',
+        city: 'Nairobi',
+        country: 'KE',
+        is_active: true,
+        max_attachment_slots: 5,
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+
+      const result = await facade.getPartnerById('ip1', 't1');
+
+      expect(result.company_name).toBe('Acme');
+    });
+
+    it('should throw NotFoundException when not found', async () => {
+      mockPrismaService.industry_partners.findFirst.mockResolvedValue(null);
+
+      await expect(facade.getPartnerById('nonexistent', 't1')).rejects.toThrow(
+        'Partner with ID nonexistent not found',
+      );
+    });
+  });
+
+  describe('createPartner', () => {
+    it('should create a partner', async () => {
+      mockPrismaService.industry_partners.create.mockResolvedValue({
+        id: 'ip1',
+        company_name: 'Acme Corp',
+        is_active: true,
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+
+      const result = await facade.createPartner('t1', {
+        company_name: 'Acme Corp',
+      });
+
+      expect(result.company_name).toBe('Acme Corp');
+    });
+
+    it('should handle missing optional fields', async () => {
+      mockPrismaService.industry_partners.create.mockResolvedValue({
+        id: 'ip2',
+        company_name: 'New Corp',
+        industry_sector: null,
+        contact_person: null,
+        contact_email: null,
+        contact_phone: null,
+        city: null,
+        country: 'KE',
+        is_active: true,
+        max_attachment_slots: 5,
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+
+      const result = await facade.createPartner('t1', {
+        company_name: 'New Corp',
+      });
+
+      expect(result.max_attachment_slots).toBe(5); // default
+    });
+  });
+
+  describe('updatePartner', () => {
+    it('should update partner fields', async () => {
+      mockPrismaService.industry_partners.findFirst.mockResolvedValue({
+        id: 'ip1',
+      });
+      mockPrismaService.industry_partners.update.mockResolvedValue({
+        id: 'ip1',
+        company_name: 'Updated Corp',
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+
+      const result = await facade.updatePartner('ip1', 't1', {
+        company_name: 'Updated Corp',
+      });
+
+      expect(result.company_name).toBe('Updated Corp');
+    });
+
+    it('should throw NotFoundException when not found', async () => {
+      mockPrismaService.industry_partners.findFirst.mockResolvedValue(null);
+
+      await expect(
+        facade.updatePartner('nonexistent', 't1', {}),
+      ).rejects.toThrow('Partner with ID nonexistent not found');
+    });
+
+    it('should spread all fields when provided', async () => {
+      mockPrismaService.industry_partners.findFirst.mockResolvedValue({
+        id: 'ip1',
+      });
+      mockPrismaService.industry_partners.update.mockResolvedValue({
+        id: 'ip1',
+        company_name: 'Updated Corp',
+        industry_sector: 'Tech',
+        contact_person: 'Jane',
+        contact_email: 'jane@corp.com',
+        contact_phone: '123',
+        city: 'Nairobi',
+        country: 'KE',
+        is_active: true,
+        max_attachment_slots: 10,
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+
+      await facade.updatePartner('ip1', 't1', {
+        company_name: 'Updated Corp',
+        industry_sector: 'Tech',
+        contact_person: 'Jane',
+        contact_email: 'jane@corp.com',
+        contact_phone: '123',
+        city: 'Nairobi',
+        max_attachment_slots: 10,
+        is_active: true,
+      });
+
+      expect(mockPrismaService.industry_partners.update).toHaveBeenCalled();
+    });
+
+    it('should handle empty string values for optional fields', async () => {
+      mockPrismaService.industry_partners.findFirst.mockResolvedValue({
+        id: 'ip1',
+      });
+      mockPrismaService.industry_partners.update.mockResolvedValue({
+        id: 'ip1',
+        company_name: 'Corp',
+        industry_sector: null,
+        contact_person: null,
+        contact_email: null,
+        contact_phone: null,
+        city: null,
+        country: 'KE',
+        is_active: true,
+        max_attachment_slots: 5,
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+
+      await facade.updatePartner('ip1', 't1', {
+        industry_sector: '',
+        contact_person: '',
+        contact_email: '',
+        contact_phone: '',
+        city: '',
+      });
+
+      expect(mockPrismaService.industry_partners.update).toHaveBeenCalled();
+    });
+  });
+
+  describe('deletePartner', () => {
+    it('should delete a partner with no placements', async () => {
+      mockPrismaService.industry_partners.findFirst.mockResolvedValue({
+        id: 'ip1',
+      });
+      mockPrismaService.attachment_placements.count.mockResolvedValue(0);
+      (mockPrismaService.industry_partners as any).deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
+
+      const result = await facade.deletePartner('ip1', 't1');
+
+      expect(result).toEqual({
+        success: true,
+        message: 'Partner deleted successfully',
+      });
+    });
+
+    it('should throw NotFoundException when not found', async () => {
+      mockPrismaService.industry_partners.findFirst.mockResolvedValue(null);
+
+      await expect(facade.deletePartner('nonexistent', 't1')).rejects.toThrow(
+        'Partner with ID nonexistent not found',
+      );
+    });
+
+    it('should throw BadRequestException when partner has placements', async () => {
+      mockPrismaService.industry_partners.findFirst.mockResolvedValue({
+        id: 'ip1',
+      });
+      mockPrismaService.attachment_placements.count.mockResolvedValue(2);
+
+      await expect(facade.deletePartner('ip1', 't1')).rejects.toThrow(
+        'Cannot delete partner with 2 active placements',
+      );
+    });
+  });
+});

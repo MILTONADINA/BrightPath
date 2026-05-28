@@ -5,7 +5,9 @@ import { TvetLogbookController } from './tvet-logbook.controller';
 import { TvetIndustryController } from './tvet-industry.controller';
 import { TvetService } from './tvet.service';
 import { TvetCompetencyService } from './tvet-competency.service';
+import { TvetAssessmentsService } from './tvet-assessments.service';
 import { TvetAttachmentsService } from './tvet-attachments.service';
+import { TvetIndustryFacade } from './tvet-industry.facade';
 import { TvetIndustryService } from './tvet-industry.service';
 import { TvetTradesService } from './tvet-trades.service';
 import { TvetStatsService } from './tvet-stats.service';
@@ -22,7 +24,9 @@ import { PrismaModule } from '../prisma/prisma.module';
   providers: [
     TvetService,
     TvetCompetencyService,
+    TvetAssessmentsService,
     TvetAttachmentsService,
+    TvetIndustryFacade,
     TvetIndustryService,
     TvetTradesService,
     TvetStatsService,

@@ -1,11 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ReconciliationService } from './reconciliation.service';
+import { ReconciliationEngineService } from './reconciliation-engine.service';
 import { ReconciliationMatchingService } from './reconciliation-matching.service';
 import { ReconciliationCreditService } from './reconciliation-credit.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('ReconciliationService', () => {
   let service: ReconciliationService;
+  let engine: ReconciliationEngineService;
 
   const mockPrismaService = {
     payments: {
@@ -27,6 +29,7 @@ describe('ReconciliationService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ReconciliationService,
+        ReconciliationEngineService,
         ReconciliationMatchingService,
         ReconciliationCreditService,
         { provide: PrismaService, useValue: mockPrismaService },
@@ -34,6 +37,9 @@ describe('ReconciliationService', () => {
     }).compile();
 
     service = module.get<ReconciliationService>(ReconciliationService);
+    engine = module.get<ReconciliationEngineService>(
+      ReconciliationEngineService,
+    );
   });
 
   afterEach(() => {
@@ -752,7 +758,9 @@ describe('ReconciliationService', () => {
   describe('reconcilePayment — branch fallthroughs', () => {
     it('returns the partialMatch directly when matching service finds one', async () => {
       // Force the matching service so multi-match misses and partial-match hits.
-      const matching = (service as any).matching as {
+      // reconcilePayment now executes inside the engine, so spy on the engine's
+      // injected matching instance (not the parent's).
+      const matching = (engine as any).matching as {
         tryMultipleInvoiceMatch: jest.Mock;
         tryPartialMatch: jest.Mock;
       };
@@ -788,7 +796,9 @@ describe('ReconciliationService', () => {
       // payment 5, candidates [{10},{15}]: exact misses, multi consumes 5 of
       // the 10 then 0 remaining → matches. Force multi+partial null so we
       // reach the reduce/overpayment branch with payment <= smallest.
-      const matching = (service as any).matching as {
+      // reconcilePayment now executes inside the engine, so spy on the engine's
+      // injected matching instance (not the parent's).
+      const matching = (engine as any).matching as {
         tryMultipleInvoiceMatch: jest.Mock;
         tryPartialMatch: jest.Mock;
       };

@@ -11,6 +11,7 @@ import { UniversityFacultyCreateService } from './university-faculty-create.serv
 import { UniversityDepartmentsService } from './university-departments.service';
 import { UniversityDepartmentsMutationsService } from './university-departments-mutations.service';
 import { UniversityDashboardService } from './university-dashboard.service';
+import { UniversityRegistrarDashboardService } from './university-registrar-dashboard.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -30,6 +31,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityDepartmentsService,
     UniversityDepartmentsMutationsService,
     UniversityDashboardService,
+    UniversityRegistrarDashboardService,
   ],
   exports: [UniversityService],
 })

@@ -118,63 +118,6 @@ export class UniversityDashboardService {
     });
   }
 
-  async getRegistrarStats(tenantId: string) {
-    const [totalStudents, activeEnrollments, transcriptRequests] =
-      await Promise.all([
-        this.prisma.students.count({ where: { tenant_id: tenantId } }),
-        this.prisma.student_enrollments.count({ where: { status: 'active' } }),
-        this.prisma.transcript_requests.count({
-          where: { tenant_id: tenantId, status: 'pending' },
-        }),
-      ]);
-    return {
-      totalStudents,
-      activeEnrollments: activeEnrollments || 0,
-      pendingApplications: 0,
-      transcriptRequests,
-    };
-  }
-
-  async getRecentStudents(tenantId: string) {
-    const students = await this.prisma.students.findMany({
-      where: { tenant_id: tenantId },
-      orderBy: { created_at: 'desc' },
-      take: 10,
-      select: {
-        id: true,
-        first_name: true,
-        last_name: true,
-        admission_number: true,
-        current_status: true,
-        created_at: true,
-      },
-    });
-    return students.map((s) => ({
-      id: s.id,
-      first_name: s.first_name,
-      last_name: s.last_name,
-      admission_number: s.admission_number,
-      status: s.current_status,
-      created_at: s.created_at,
-    }));
-  }
-
-  async getTranscriptRequests(tenantId: string) {
-    return this.prisma.transcript_requests.findMany({
-      where: { tenant_id: tenantId },
-      include: {
-        students: {
-          select: { first_name: true, last_name: true, admission_number: true },
-        },
-        users_transcript_requests_requested_byTousers: {
-          select: { email: true },
-        },
-      },
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
-  }
-
   async getDVCStats(tenantId: string) {
     const [faculties, departments, research, thesis] = await Promise.all([
       this.prisma.faculties.count({ where: { tenant_id: tenantId } }),

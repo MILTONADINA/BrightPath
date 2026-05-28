@@ -2,61 +2,22 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../api/api_client.dart';
+import 'update_checker_cache.dart';
 import 'update_types.dart';
 
-// Re-export the domain types so callers importing update_checker.dart keep
-// seeing UpdateStatus, UpdateCheckState, and VersionCheckResult.
+// Re-export domain types + the cache interface so callers importing
+// update_checker.dart keep seeing UpdateStatus, UpdateCheckState,
+// VersionCheckResult, and UpdateCheckerCache.
+export 'update_checker_cache.dart' show UpdateCheckerCache;
 export 'update_types.dart'
     show UpdateStatus, UpdateCheckState, VersionCheckResult;
 
-// ---------------------------------------------------------------------------
 // DI typedefs — let tests inject fakes without touching platform channels.
-// ---------------------------------------------------------------------------
-
-/// Returns the current app version, e.g. "1.2.3+42".
 typedef VersionProvider = Future<String> Function();
-
-/// Storage abstraction for caching the last version-check result.
-abstract class UpdateCheckerCache {
-  Future<String?> readJson();
-  Future<int?> readTimestamp();
-  Future<void> write(String json, int timestampMs);
-}
-
-/// Posts to the version-check endpoint. Returns null on transport failure;
-/// `check()` treats that as "up to date" so the app never blocks on outage.
 typedef VersionCheckFetch = Future<Map<String, dynamic>?> Function(
     String platform, String currentVersion,);
-
-/// Names the current target platform — defaults to a reading of
-/// [defaultTargetPlatform], but tests can swap a fixed value.
 typedef PlatformLabel = String Function();
-
-class _SharedPreferencesCache implements UpdateCheckerCache {
-  static const String _cacheKey = 'update_checker_last_result';
-  static const String _cacheTimeKey = 'update_checker_last_checked_at';
-
-  @override
-  Future<String?> readJson() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_cacheKey);
-  }
-
-  @override
-  Future<int?> readTimestamp() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getInt(_cacheTimeKey);
-  }
-
-  @override
-  Future<void> write(String json, int timestampMs) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_cacheKey, json);
-    await prefs.setInt(_cacheTimeKey, timestampMs);
-  }
-}
 
 // ---------------------------------------------------------------------------
 // Service
@@ -74,7 +35,7 @@ class UpdateChecker {
   /// and an [ApiClient] from Riverpod.
   UpdateChecker(ApiClient api)
       : _versionProvider = (() async => (await PackageInfo.fromPlatform()).version),
-        _cache = _SharedPreferencesCache(),
+        _cache = SharedPreferencesUpdateCheckerCache(),
         _fetch = ((platform, currentVersion) async {
           final response = await api.get<Map<String, dynamic>>(
             '/app/version-check',

@@ -114,14 +114,6 @@ export class GradesAssessmentsService {
     };
   }
 
-  async updateAssessmentStatus(id: string, tenantId: string, status: string) {
-    await this.findAssessmentById(id, tenantId);
-    return this.prisma.assessments.update({
-      where: { id },
-      data: { status, updated_at: new Date() },
-    });
-  }
-
   async getAssessmentGrades(id: string, tenantId: string) {
     return this.prisma.grades.findMany({
       where: { assessment_id: id, tenant_id: tenantId },
@@ -148,59 +140,6 @@ export class GradesAssessmentsService {
       grade_count: stats.count,
       average_score: stats.average,
     };
-  }
-
-  async verifyAssessmentAsHOD(
-    id: string,
-    approved: boolean,
-    notes: string,
-    userId: string,
-    tenantId: string,
-  ) {
-    await this.findAssessmentById(id, tenantId);
-    if (approved) {
-      return this.prisma.assessments.update({
-        where: { id },
-        data: { status: 'verified', updated_at: new Date() },
-      });
-    }
-    return this.prisma.assessments.update({
-      where: { id },
-      data: { status: 'draft', updated_at: new Date() },
-    });
-  }
-
-  async verifyAssessmentAsExamOfficer(
-    id: string,
-    approved: boolean,
-    notes: string,
-    userId: string,
-    tenantId: string,
-  ) {
-    await this.findAssessmentById(id, tenantId);
-    if (approved) {
-      return this.prisma.assessments.update({
-        where: { id },
-        data: { status: 'released', updated_at: new Date() },
-      });
-    }
-    return null;
-  }
-
-  async releaseGrades(id: string, tenantId: string) {
-    await this.findAssessmentById(id, tenantId);
-    return this.prisma.assessments.update({
-      where: { id },
-      data: { status: 'released', updated_at: new Date() },
-    });
-  }
-
-  async rejectAssessment(id: string, reason: string, tenantId: string) {
-    await this.findAssessmentById(id, tenantId);
-    return this.prisma.assessments.update({
-      where: { id },
-      data: { status: 'draft', updated_at: new Date() },
-    });
   }
 
   async importGrades(

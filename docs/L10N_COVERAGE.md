@@ -1,15 +1,28 @@
-# Localization Coverage — 7-Language Target
+# Localization Coverage — en + fr (active scope)
 
-> Generated 2026-05-28. Target locales per `CLAUDE.md` non-negotiable rule §7:
-> **English, French, Swahili, Arabic, Hausa, Yoruba, Amharic.**
+> Generated 2026-05-28. **Active launch scope narrowed to English + French**
+> (user decision 2026-05-28). The original 7-language target (en, fr, sw, ar,
+> ha, yo, am per `CLAUDE.md` §7) remains the long-term goal; sw/ar/ha/yo/am are
+> deferred until translators are engaged — the loader already tolerates missing
+> namespaces so partial locales don't break.
 
-## TL;DR
+## TL;DR (active scope = en + fr)
+
+| Surface | en | fr | Status |
+|---|---|---|---|
+| Portal | ✅ 298/298 | ✅ **298/298** (28 M-Pesa keys filled 2026-05-28) | ✅ complete |
+| Flutter | ✅ 40/40 | ✅ 40/40 | ✅ complete |
+| Marketing (Next.js) | ✅ (source copy) | 🟡 no i18n wired (static marketing copy — defer until fr marketing demand) | 🟡 en-only |
+
+**Deferred (need translators):** sw, ar (portal has full key-parity placeholders; Flutter has en/fr/sw/ar scaffolding), and ha/yo/am (portal key-parity present, Flutter scaffolding absent). Not blocking the en+fr launch.
+
+### Original 7-language snapshot (historical, 2026-05-28 AM)
 
 | Surface | Locales present | Coverage | Status |
 |---|---|---|---|
-| Portal | 7/7 ✓ | 96.4% — **28 M-Pesa keys missing in non-English** | 🟡 Single gap |
-| Flutter | 4/7 (en, fr, sw, ar) | 100% within present locales — **ha, yo, am scaffolding absent** | 🔴 3 locales unbuilt |
-| Marketing (Next.js) | 1/7 (en only — no i18n wired) | n/a | 🔴 Not started |
+| Portal | 7/7 ✓ | 96.4% — 28 M-Pesa keys missing in non-English (fr now filled) | — |
+| Flutter | 4/7 (en, fr, sw, ar) | 100% within present locales — ha, yo, am scaffolding absent | — |
+| Marketing (Next.js) | 1/7 (en only — no i18n wired) | n/a | — |
 
 ---
 

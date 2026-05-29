@@ -24,8 +24,8 @@ jobs:
         run: |
           env="${{ github.event.inputs.environment || 'production' }}"
           case "$env" in
-            production) echo "api=https://brightpath-1-8lx7.onrender.com" >> $GITHUB_OUTPUT ;;
-            staging)    echo "api=https://brightpath-1-8lx7.onrender.com" >> $GITHUB_OUTPUT ;;
+            production) echo "api=https://brightpath-backend-delta.vercel.app" >> $GITHUB_OUTPUT ;;
+            staging)    echo "api=https://brightpath-backend-delta.vercel.app" >> $GITHUB_OUTPUT ;;
           esac
 
       - name: Health endpoint responds 200

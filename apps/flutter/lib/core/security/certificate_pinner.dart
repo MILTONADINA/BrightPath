@@ -20,12 +20,12 @@ import 'certificate_pinner_hash.dart';
 /// **macOS / Linux / WSL:**
 /// ```sh
 /// chmod +x scripts/extract-cert-pin.sh
-/// ./scripts/extract-cert-pin.sh brightpath-1-8lx7.onrender.com
+/// ./scripts/extract-cert-pin.sh brightpath-backend-delta.vercel.app
 /// ```
 ///
 /// **Windows (PowerShell):**
 /// ```powershell
-/// .\scripts\extract-cert-pin.ps1 -Domain brightpath-1-8lx7.onrender.com
+/// .\scripts\extract-cert-pin.ps1 -Domain brightpath-backend-delta.vercel.app
 /// ```
 ///
 /// Both scripts output the 44-character Base64 pin and print the exact
@@ -37,7 +37,7 @@ import 'certificate_pinner_hash.dart';
 /// encoded SHA-256 hash of the Subject Public Key Info (SPKI) DER bytes:
 ///
 /// ```sh
-/// openssl s_client -connect brightpath-1-8lx7.onrender.com:443 -servername brightpath-1-8lx7.onrender.com </dev/null \
+/// openssl s_client -connect brightpath-backend-delta.vercel.app:443 -servername brightpath-backend-delta.vercel.app </dev/null \
 ///   | openssl x509 -pubkey -noout \
 ///   | openssl pkey -pubin -outform DER \
 ///   | openssl dgst -sha256 -binary \
@@ -68,27 +68,39 @@ import 'certificate_pinner_hash.dart';
 class CertificatePinner {
   CertificatePinner._();
 
-  /// Primary certificate fingerprint — brightpath-1-8lx7.onrender.com
+  /// STALE — these are the old Render cert pins, kept only as a template.
+  /// Pinning is DEFERRED on Vercel (see [isPinningEnabled]); these values are
+  /// inert. Before re-enabling pinning on a stable production custom domain,
+  /// regenerate BOTH from that domain's certificate (see the openssl command
+  /// above) — do NOT ship a release with pinning enabled against these.
   static const String _primaryPin =
-      'T4eoRdbfIYF3G9IOGamqR3Vgye2bNLHQTSCOY8u3y5w='; // Render leaf cert — generated 2026-04-05
+      'T4eoRdbfIYF3G9IOGamqR3Vgye2bNLHQTSCOY8u3y5w='; // (stale) Render leaf
 
-  /// Backup pin — used during certificate rotation to ensure continuity.
-  /// Generate from the next certificate before rolling the primary.
+  /// Backup pin — the next certificate's SPKI hash (for rotation continuity).
   static const String _backupPin =
-      'kIdp6NNEd8wsugYyyIYFsi1ylMCED3hZbSR8ZFsa/A4='; // Render intermediate CA — generated 2026-04-05
+      'kIdp6NNEd8wsugYyyIYFsi1ylMCED3hZbSR8ZFsa/A4='; // (stale) Render intermediate
 
   /// All trusted pins. A certificate passes if its SHA-256 SPKI hash
   /// matches ANY entry in this set.
   static const Set<String> _pinnedHashes = {_primaryPin, _backupPin};
 
-  /// The API hostname we are pinning.
-  static const String _pinnedHost = 'brightpath-1-8lx7.onrender.com';
+  /// The API hostname we pin (when re-enabled on a stable custom domain).
+  static const String _pinnedHost = 'brightpath-backend-delta.vercel.app';
 
-  /// Returns `true` when certificate pinning should be enforced.
-  ///
-  /// Pinning is only active in release mode. Debug and profile builds skip it
-  /// so that local dev servers and HTTP inspection proxies work without pain.
-  static bool get isPinningEnabled => kReleaseMode;
+  /// Opt-in flag for pinning. DEFERRED by default while the API is served from
+  /// Vercel's managed, auto-rotating Let's Encrypt certificate: pinning a leaf
+  /// that rotates (~every 90 days, on Vercel's schedule, next key unknowable)
+  /// would lock out installed apps with no hotfix path — and this validator
+  /// only ever sees the leaf, so an intermediate/root "backup" pin cannot save
+  /// it. TLS chain validation against the system trust store still protects
+  /// every request. Set --dart-define=ENABLE_CERT_PINNING=true ONLY once the
+  /// API is on a stable custom domain and the pins above are regenerated for it.
+  static const bool _enablePinning =
+      bool.fromEnvironment('ENABLE_CERT_PINNING', defaultValue: false);
+
+  /// Returns `true` when certificate pinning should be enforced — release mode
+  /// AND the explicit opt-in above (deferred on Vercel's managed cert).
+  static bool get isPinningEnabled => kReleaseMode && _enablePinning;
 
   /// Validates [certificate] against the pinned SHA-256 SPKI hashes.
   ///

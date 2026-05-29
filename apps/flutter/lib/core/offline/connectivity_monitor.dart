@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 Future<bool> _verifyInternetAccess() async {
   try {
     final response = await Dio().head<void>(
-      'https://brightpath-1-8lx7.onrender.com/api/v1/health',
+      'https://brightpath-backend-delta.vercel.app/api/v1/health',
       options: Options(
         receiveTimeout: const Duration(seconds: 2),
         sendTimeout: const Duration(seconds: 2),

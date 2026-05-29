@@ -135,7 +135,7 @@ void main() {
     });
 
     test('backend health endpoint path is well-formed', () {
-      const healthUrl = 'https://brightpath-1-8lx7.onrender.com/api/v1/health';
+      const healthUrl = 'https://brightpath-backend-delta.vercel.app/api/v1/health';
       final uri = Uri.parse(healthUrl);
       expect(uri.path, '/api/v1/health');
       expect(uri.scheme, 'https');

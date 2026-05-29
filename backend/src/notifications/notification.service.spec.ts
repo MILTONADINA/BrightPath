@@ -9,7 +9,6 @@ import { NotificationTriggersService } from './notification-triggers.service';
 import { NotificationDeviceTokensService } from './notification-device-tokens.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { QueueService } from '../queues/queue.service';
-import { RedisService } from '../redis/redis.service';
 
 // Mock firebase-admin to prevent actual initialization
 jest.mock('firebase-admin', () => ({
@@ -57,10 +56,6 @@ describe('NotificationService', () => {
     sendSMS: jest.fn(),
   };
 
-  const mockRedisService = {
-    publish: jest.fn(),
-  };
-
   const mockConfigService = {
     get: jest.fn().mockReturnValue(undefined), // No Firebase creds by default
   };
@@ -77,7 +72,6 @@ describe('NotificationService', () => {
         NotificationDeviceTokensService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: QueueService, useValue: mockQueueService },
-        { provide: RedisService, useValue: mockRedisService },
         { provide: ConfigService, useValue: mockConfigService },
       ],
     }).compile();
@@ -527,7 +521,7 @@ describe('NotificationService', () => {
   // sendNotification
   // =========================================================================
   describe('sendNotification', () => {
-    it('should store notification in database and send via push (Redis)', async () => {
+    it('should store notification in database and send via push', async () => {
       mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
         null,
       );
@@ -536,8 +530,6 @@ describe('NotificationService', () => {
         created_at: new Date(),
       });
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null); // no device tokens
-      mockRedisService.publish.mockResolvedValue(undefined);
-
       await service.sendNotification({
         tenantId: 'tenant-1',
         userId: 'user-1',
@@ -558,7 +550,6 @@ describe('NotificationService', () => {
           }),
         }),
       );
-      expect(mockRedisService.publish).toHaveBeenCalled();
     });
 
     it('should skip when all channels are disabled by preferences', async () => {
@@ -591,8 +582,6 @@ describe('NotificationService', () => {
         created_at: new Date(),
       });
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
-      mockRedisService.publish.mockResolvedValue(undefined);
-
       await service.sendNotification({
         tenantId: 'tenant-1',
         userId: 'user-1',
@@ -910,8 +899,6 @@ describe('NotificationService', () => {
         created_at: new Date(),
       });
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
-      mockRedisService.publish.mockResolvedValue(undefined);
-
       const count = await service.fanOutGradeRelease(
         'tenant-1',
         'assess-1',
@@ -951,8 +938,6 @@ describe('NotificationService', () => {
         created_at: new Date(),
       });
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
-      mockRedisService.publish.mockResolvedValue(undefined);
-
       await service.createBulkNotifications([
         { tenant_id: 'tenant-1', user_id: 'u1', title: 'A', message: 'B' },
         { tenant_id: 'tenant-1', user_id: 'u2', title: 'C', message: 'D' },
@@ -970,8 +955,6 @@ describe('NotificationService', () => {
         created_at: new Date(),
       });
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
-      mockRedisService.publish.mockResolvedValue(undefined);
-
       await service.createBulkNotifications([
         { tenant_id: 'tenant-1', user_id: 'u1', title: 'A', message: 'B' },
       ]);
@@ -1000,7 +983,6 @@ describe('NotificationService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         email: 'user@e.com',
       });
-      mockRedisService.publish.mockResolvedValue(undefined);
       mockQueueService.sendEmail.mockResolvedValue(undefined);
 
       await service.notifyGradePosted('user-1', 'tenant-1', {
@@ -1026,7 +1008,6 @@ describe('NotificationService', () => {
         email: 'u@e.com',
         phone: '+254700000000',
       });
-      mockRedisService.publish.mockResolvedValue(undefined);
       mockQueueService.sendEmail.mockResolvedValue(undefined);
       mockQueueService.sendSMS.mockResolvedValue(undefined);
 
@@ -1056,7 +1037,6 @@ describe('NotificationService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         phone: '+254700000000',
       });
-      mockRedisService.publish.mockResolvedValue(undefined);
       mockQueueService.sendSMS.mockResolvedValue(undefined);
 
       await service.notifyAbsence('user-1', 'tenant-1', { date: '2026-04-04' });
@@ -1136,7 +1116,6 @@ describe('NotificationService', () => {
 
       // Push and SMS should be filtered; only email should be sent
       expect(mockQueueService.sendEmail).toHaveBeenCalled();
-      // Push (Redis) should NOT have been called since push was filtered
     });
   });
 
@@ -1187,8 +1166,6 @@ describe('NotificationService', () => {
         created_at: new Date(),
       });
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
-      mockRedisService.publish.mockResolvedValue(undefined);
-
       await service.fanOutGradeRelease(
         'tenant-1',
         'assess-1',
@@ -1220,8 +1197,6 @@ describe('NotificationService', () => {
         created_at: new Date(),
       });
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
-      mockRedisService.publish.mockResolvedValue(undefined);
-
       await service.createBulkNotifications([
         {
           tenant_id: 'tenant-1',
@@ -1273,7 +1248,6 @@ describe('NotificationService', () => {
       });
 
       // push and sms should be filtered out, only email remains
-      expect(mockRedisService.publish).not.toHaveBeenCalled();
       expect(mockQueueService.sendSMS).not.toHaveBeenCalled();
       expect(mockQueueService.sendEmail).toHaveBeenCalled();
     });
@@ -1345,7 +1319,6 @@ describe('NotificationService', () => {
         created_at: new Date(),
       });
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
-      mockRedisService.publish.mockResolvedValue(undefined);
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         email: 'u@e.com',
       });
@@ -1374,7 +1347,6 @@ describe('NotificationService', () => {
         created_at: new Date(),
       });
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
-      mockRedisService.publish.mockResolvedValue(undefined);
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         email: 'u@e.com',
         phone: '+254700000000',
@@ -1401,7 +1373,6 @@ describe('NotificationService', () => {
         created_at: new Date(),
       });
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
-      mockRedisService.publish.mockResolvedValue(undefined);
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         phone: '+254700000000',
       });
@@ -1604,7 +1575,6 @@ describe('NotificationService', () => {
           NotificationDeviceTokensService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
-          { provide: RedisService, useValue: mockRedisService },
           { provide: ConfigService, useValue: configWithCreds },
         ],
       }).compile();
@@ -1643,7 +1613,6 @@ describe('NotificationService', () => {
           NotificationDeviceTokensService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
-          { provide: RedisService, useValue: mockRedisService },
           { provide: ConfigService, useValue: configWithCreds },
         ],
       }).compile();
@@ -1680,7 +1649,6 @@ describe('NotificationService', () => {
           NotificationDeviceTokensService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
-          { provide: RedisService, useValue: mockRedisService },
           { provide: ConfigService, useValue: configWithCreds },
         ],
       }).compile();
@@ -1718,8 +1686,6 @@ describe('NotificationService', () => {
         phone: '+1234',
       });
       mockQueueService.sendEmail.mockResolvedValue(undefined);
-      mockRedisService.publish.mockResolvedValue(undefined);
-
       await service.sendNotification({
         tenantId: 't1',
         userId: 'u1',
@@ -1770,7 +1736,6 @@ describe('NotificationService', () => {
           NotificationDeviceTokensService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
-          { provide: RedisService, useValue: mockRedisService },
           { provide: ConfigService, useValue: configWithCreds },
         ],
       }).compile();
@@ -1790,8 +1755,6 @@ describe('NotificationService', () => {
         id: 'n-fcm',
         created_at: new Date(),
       });
-      mockRedisService.publish.mockResolvedValue(undefined);
-
       await svc.sendNotification({
         tenantId: 't1',
         userId: 'u1',
@@ -1801,7 +1764,6 @@ describe('NotificationService', () => {
         channels: ['push'],
       });
 
-      expect(mockRedisService.publish).toHaveBeenCalled();
       expect(mockSendEach).toHaveBeenCalled();
     });
 
@@ -1833,7 +1795,6 @@ describe('NotificationService', () => {
           NotificationDeviceTokensService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
-          { provide: RedisService, useValue: mockRedisService },
           { provide: ConfigService, useValue: configWithCreds },
         ],
       }).compile();
@@ -1850,8 +1811,6 @@ describe('NotificationService', () => {
         id: 'n-no-tok',
         created_at: new Date(),
       });
-      mockRedisService.publish.mockResolvedValue(undefined);
-
       await svc.sendNotification({
         tenantId: 't1',
         userId: 'u1',
@@ -1901,7 +1860,6 @@ describe('NotificationService', () => {
           NotificationDeviceTokensService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
-          { provide: RedisService, useValue: mockRedisService },
           { provide: ConfigService, useValue: configWithCreds },
         ],
       }).compile();
@@ -1935,8 +1893,6 @@ describe('NotificationService', () => {
         id: 'n-inv',
         created_at: new Date(),
       });
-      mockRedisService.publish.mockResolvedValue(undefined);
-
       await svc.sendNotification({
         tenantId: 't1',
         userId: 'u1',
@@ -1979,7 +1935,6 @@ describe('NotificationService', () => {
           NotificationDeviceTokensService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
-          { provide: RedisService, useValue: mockRedisService },
           { provide: ConfigService, useValue: configWithCreds },
         ],
       }).compile();
@@ -1997,8 +1952,6 @@ describe('NotificationService', () => {
         id: 'n-err',
         created_at: new Date(),
       });
-      mockRedisService.publish.mockResolvedValue(undefined);
-
       // Should not throw
       await svc.sendNotification({
         tenantId: 't1',
@@ -2044,7 +1997,6 @@ describe('NotificationService', () => {
           NotificationDeviceTokensService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
-          { provide: RedisService, useValue: mockRedisService },
           { provide: ConfigService, useValue: configWithCreds },
         ],
       }).compile();
@@ -2062,8 +2014,6 @@ describe('NotificationService', () => {
         id: 'n-data',
         created_at: new Date(),
       });
-      mockRedisService.publish.mockResolvedValue(undefined);
-
       await svc.sendNotification({
         tenantId: 't1',
         userId: 'u1',
@@ -2271,7 +2221,6 @@ describe('NotificationService', () => {
         id: 'n1',
         created_at: new Date(),
       });
-      mockRedisService.publish.mockResolvedValue(undefined);
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         email: 'test@test.com',
       });
@@ -2349,7 +2298,7 @@ describe('NotificationService', () => {
   // Branch coverage: sendPushNotification — fcm disabled
   // =========================================================================
   describe('sendNotification — push with FCM disabled', () => {
-    it('should only use Redis pubsub when FCM is disabled', async () => {
+    it('should complete the push path without throwing when FCM is disabled', async () => {
       mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
         null,
       );
@@ -2357,8 +2306,6 @@ describe('NotificationService', () => {
         id: 'n1',
         created_at: new Date(),
       });
-      mockRedisService.publish.mockResolvedValue(undefined);
-
       await service.sendNotification({
         tenantId: 'tn1',
         userId: 'u1',
@@ -2368,10 +2315,8 @@ describe('NotificationService', () => {
         channels: ['push'],
       });
 
-      expect(mockRedisService.publish).toHaveBeenCalledWith(
-        'notifications:u1',
-        expect.objectContaining({ type: 'notification' }),
-      );
+      // FCM disabled => no external send; the notification is still persisted.
+      expect(mockPrismaService.notifications.create).toHaveBeenCalled();
     });
   });
 
@@ -2415,8 +2360,6 @@ describe('NotificationService', () => {
         id: 'n1',
         created_at: new Date(),
       });
-      mockRedisService.publish.mockResolvedValue(undefined);
-
       // Trigger getDeviceTokens indirectly — FCM is disabled so it won't call sendFcmNotification
       await service.sendNotification({
         tenantId: 'tn1',
@@ -2427,7 +2370,8 @@ describe('NotificationService', () => {
         channels: ['push'],
       });
 
-      expect(mockRedisService.publish).toHaveBeenCalled();
+      // Push path completes without throwing; the notification is persisted.
+      expect(mockPrismaService.notifications.create).toHaveBeenCalled();
     });
   });
 
@@ -2475,8 +2419,6 @@ describe('NotificationService', () => {
         id: 'n1',
         created_at: new Date(),
       });
-      mockRedisService.publish.mockResolvedValue(undefined);
-
       const count = await service.fanOutGradeRelease(
         'tn1',
         'a1',
@@ -2501,8 +2443,6 @@ describe('NotificationService', () => {
         id: 'n1',
         created_at: new Date(),
       });
-      mockRedisService.publish.mockResolvedValue(undefined);
-
       await service.notifyGradePosted('u1', 'tn1', {});
 
       expect(mockPrismaService.notifications.create).toHaveBeenCalledWith(
@@ -2524,7 +2464,6 @@ describe('NotificationService', () => {
         id: 'n1',
         created_at: new Date(),
       });
-      mockRedisService.publish.mockResolvedValue(undefined);
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         email: 'test@t.com',
         phone: '123',
@@ -2547,7 +2486,6 @@ describe('NotificationService', () => {
         id: 'n1',
         created_at: new Date(),
       });
-      mockRedisService.publish.mockResolvedValue(undefined);
       mockPrismaService.profiles.findUnique.mockResolvedValue({ phone: '123' });
       mockQueueService.sendSMS.mockResolvedValue(undefined);
 
@@ -2736,7 +2674,6 @@ describe('NotificationService', () => {
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: ConfigService, useValue: mockConfigService },
           { provide: QueueService, useValue: mockQueueService },
-          { provide: RedisService, useValue: mockRedisService },
         ],
       }).compile();
       const svc = module2.get<NotificationService>(NotificationService);
@@ -3037,7 +2974,6 @@ describe('NotificationService', () => {
             NotificationDeviceTokensService,
             { provide: PrismaService, useValue: mockPrismaService },
             { provide: QueueService, useValue: mockQueueService },
-            { provide: RedisService, useValue: mockRedisService },
             { provide: ConfigService, useValue: configWithFirebase },
           ],
         }).compile();

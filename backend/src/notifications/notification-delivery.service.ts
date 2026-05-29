@@ -192,5 +192,4 @@ export class NotificationDeliveryService {
       tenantId: notification.tenantId,
     });
   }
-
 }

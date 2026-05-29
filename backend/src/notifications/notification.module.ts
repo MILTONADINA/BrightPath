@@ -9,11 +9,10 @@ import { NotificationDeviceTokensService } from './notification-device-tokens.se
 import { NotificationController } from './notification.controller';
 import { NotificationBroadcastController } from './notification-broadcast.controller';
 import { NotificationPreferencesController } from './notification-preferences.controller';
-import { RedisModule } from '../redis/redis.module';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
-  imports: [RedisModule, PrismaModule],
+  imports: [PrismaModule],
   providers: [
     NotificationService,
     NotificationPushService,

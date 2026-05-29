@@ -14,7 +14,6 @@ import { AcademicModule } from './academic/academic.module';
 import { FinanceModule } from './finance/finance.module';
 import { CommunicationModule } from './communication/communication.module';
 import { PrismaModule } from './prisma/prisma.module';
-import { RedisModule } from './redis/redis.module';
 import { CacheModule } from './cache/cache.module';
 
 import { QueueModule } from './queues/queue.module';
@@ -116,7 +115,6 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
     CommonModule,
     SupabaseModule,
     PrismaModule,
-    RedisModule,
     // In-process cache + Postgres-native rate limiter (Render→Vercel Phase 3)
     CacheModule,
 

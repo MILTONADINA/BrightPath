@@ -37,6 +37,7 @@ import { AuthDevController } from './auth-dev.controller';
 import { AuthIdentityController } from './auth-identity.controller';
 import { AuthUsernameController } from './auth-username.controller';
 import { AuthImpersonationController } from './auth-impersonation.controller';
+import { ImpersonationService } from './impersonation.service';
 import { SupabaseStrategy } from './supabase.strategy';
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
@@ -99,6 +100,7 @@ async function buildApp(
       SupabaseGuard,
       RolesGuard,
       Reflector,
+      ImpersonationService,
       { provide: PrismaService, useValue: prismaOverride },
       {
         provide: SecurityService,

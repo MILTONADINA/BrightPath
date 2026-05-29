@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinancialController } from './financial.controller';
+import { FinancialFeeStructuresController } from './financial-fee-structures.controller';
 import { FinancialService } from './financial.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -7,6 +8,7 @@ import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
 describe('FinancialController', () => {
   let controller: FinancialController;
+  let feeStructures: FinancialFeeStructuresController;
 
   const mockFinancialService = {
     createInvoice: jest.fn(),
@@ -20,7 +22,7 @@ describe('FinancialController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [FinancialController],
+      controllers: [FinancialController, FinancialFeeStructuresController],
       providers: [
         {
           provide: FinancialService,
@@ -37,6 +39,19 @@ describe('FinancialController', () => {
       .compile();
 
     controller = module.get<FinancialController>(FinancialController);
+    feeStructures = module.get<FinancialFeeStructuresController>(
+      FinancialFeeStructuresController,
+    );
+    // Fee-structure handlers were extracted to FinancialFeeStructuresController.
+    // Bridge the parent references used by existing tests to the new controller.
+    (controller as any).createFeeStructure = (...args: any[]) =>
+      (feeStructures as any).createFeeStructure(...args);
+    (controller as any).findAllFeeStructures = (...args: any[]) =>
+      (feeStructures as any).findAllFeeStructures(...args);
+    (controller as any).updateFeeStructure = (...args: any[]) =>
+      (feeStructures as any).updateFeeStructure(...args);
+    (controller as any).deleteFeeStructure = (...args: any[]) =>
+      (feeStructures as any).deleteFeeStructure(...args);
   });
 
   afterEach(() => {

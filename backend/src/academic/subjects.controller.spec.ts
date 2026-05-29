@@ -1,14 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { SubjectsController } from './subjects.controller';
+import { SubjectsAdminController } from './subjects-admin.controller';
 import { SubjectsEnrollmentsController } from './subjects-enrollments.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 // Proxy helper: merge controllers so existing tests calling ctrl.getStudentEnrollments etc. still work
-function mergeCtrls<A, B>(a: A, b: B): A & B {
-  const merged = Object.assign(Object.create(null), a, b) as any;
-  for (const ctrl of [a, b] as any[]) {
+function mergeCtrls(...ctrls: any[]): any {
+  const merged = Object.assign(Object.create(null), ...ctrls);
+  for (const ctrl of ctrls) {
     for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
       if (key !== 'constructor' && typeof ctrl[key] === 'function') {
         merged[key] = ctrl[key].bind(ctrl);
@@ -19,11 +20,17 @@ function mergeCtrls<A, B>(a: A, b: B): A & B {
 }
 
 describe('SubjectsController', () => {
-  let controller: SubjectsController & SubjectsEnrollmentsController;
+  let controller: SubjectsController &
+    SubjectsAdminController &
+    SubjectsEnrollmentsController;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [SubjectsController, SubjectsEnrollmentsController],
+      controllers: [
+        SubjectsController,
+        SubjectsAdminController,
+        SubjectsEnrollmentsController,
+      ],
       providers: [{ provide: PrismaService, useValue: {} }],
     })
       .overrideGuard(SupabaseGuard)
@@ -34,6 +41,7 @@ describe('SubjectsController', () => {
 
     controller = mergeCtrls(
       module.get<SubjectsController>(SubjectsController),
+      module.get<SubjectsAdminController>(SubjectsAdminController),
       module.get<SubjectsEnrollmentsController>(SubjectsEnrollmentsController),
     );
   });
@@ -43,7 +51,9 @@ describe('SubjectsController', () => {
   });
 
   describe('CRUD operations', () => {
-    let ctrl: SubjectsController & SubjectsEnrollmentsController;
+    let ctrl: SubjectsController &
+      SubjectsAdminController &
+      SubjectsEnrollmentsController;
     const mockPrisma = {
       subjects: {
         findMany: jest.fn().mockResolvedValue([{ id: 's1', name: 'Math' }]),
@@ -63,7 +73,11 @@ describe('SubjectsController', () => {
 
     beforeEach(async () => {
       const mod = await Test.createTestingModule({
-        controllers: [SubjectsController, SubjectsEnrollmentsController],
+        controllers: [
+          SubjectsController,
+          SubjectsAdminController,
+          SubjectsEnrollmentsController,
+        ],
         providers: [{ provide: PrismaService, useValue: mockPrisma }],
       })
         .overrideGuard(SupabaseGuard)
@@ -73,6 +87,7 @@ describe('SubjectsController', () => {
         .compile();
       ctrl = mergeCtrls(
         mod.get<SubjectsController>(SubjectsController),
+        mod.get<SubjectsAdminController>(SubjectsAdminController),
         mod.get<SubjectsEnrollmentsController>(SubjectsEnrollmentsController),
       );
       jest.clearAllMocks();
@@ -151,7 +166,9 @@ describe('SubjectsController', () => {
 
   // ========== BRANCH COVERAGE — falsy tenant_id arms ==========
   describe('falsy tenant_id branches', () => {
-    let ctrl2: SubjectsController & SubjectsEnrollmentsController;
+    let ctrl2: SubjectsController &
+      SubjectsAdminController &
+      SubjectsEnrollmentsController;
     const mockPrisma2 = {
       subjects: {
         findMany: jest.fn().mockResolvedValue([]),
@@ -168,7 +185,11 @@ describe('SubjectsController', () => {
 
     beforeEach(async () => {
       const mod = await Test.createTestingModule({
-        controllers: [SubjectsController, SubjectsEnrollmentsController],
+        controllers: [
+          SubjectsController,
+          SubjectsAdminController,
+          SubjectsEnrollmentsController,
+        ],
         providers: [{ provide: PrismaService, useValue: mockPrisma2 }],
       })
         .overrideGuard(SupabaseGuard)
@@ -178,6 +199,7 @@ describe('SubjectsController', () => {
         .compile();
       ctrl2 = mergeCtrls(
         mod.get<SubjectsController>(SubjectsController),
+        mod.get<SubjectsAdminController>(SubjectsAdminController),
         mod.get<SubjectsEnrollmentsController>(SubjectsEnrollmentsController),
       );
     });

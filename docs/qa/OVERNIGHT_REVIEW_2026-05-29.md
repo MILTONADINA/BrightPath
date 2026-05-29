@@ -3,27 +3,24 @@
 Autonomous run focused on: redeploy marketing, then make the 726 portal pages
 fully and correctly wired + visually refined, with live Chrome screenshots.
 
-## ⚠️ ONE THING NEEDS YOUR HAND (Vercel dashboard, 2 minutes)
+## ✅ RESOLVED — backend Git CD restored and verified
 
-The **brightpath-backend** Vercel project's GitHub auto-deploy was building the
-**portal** onto the API domain (root `vercel.json` builds the portal, and the
+The **brightpath-backend** Vercel project's GitHub auto-deploy had been building
+the **portal** onto the API domain (root `vercel.json` builds the portal, and the
 backend project's Root Directory was the repo root, not `backend`). Every
 `git push` overwrote the live API with the portal SPA — the single biggest bug
 of the night, and why the app appeared "down."
 
-I restored the backend (re-aliased to a correct CLI deploy) and **disconnected
-the backend project's GitHub auto-deploy** so it can't happen again. To restore
-proper Git CD for the backend:
+**Fixed end-to-end:** you set **Root Directory = `backend`** in the dashboard, I
+reconnected Git (`vercel git connect`), then pushed a commit to verify. The
+GitHub-triggered deploy built the **NestJS backend** (not the portal) and
+auto-promoted to `brightpath-backend-delta`. Confirmed live:
+- `/api/v1/nonexistent-xyz` → NestJS JSON 404 (`{"success":false,…"NOT_FOUND"}`),
+  not the portal `index.html`.
+- `/api/v1/health` → JSON; CORS preflight → correct headers (the serverless CORS
+  fix is in the git-built deploy).
 
-1. Vercel → **brightpath-backend** → Settings → Build & Deployment → **Root
-   Directory = `backend`** → Save.
-2. Settings → Git → **Connect** the repo again.
-
-Until then the backend deploys manually with: `cd backend && vercel deploy --prod`
-(this correctly uses `backend/vercel.json`). The backend is **up and healthy now.**
-
-(I could not do step 1 via API — the Vercel CLI's OAuth token is rejected for
-project-settings PATCH with 403 `invalidToken`; it's a dashboard-only setting.)
+Backend Git CD now works correctly. No manual CLI deploys needed.
 
 ## Bugs found and fixed (all committed + pushed to `main`)
 
@@ -95,6 +92,6 @@ regression.
 - A few admin routes (announcements, calendar, audit-logs) are RBAC-gated away
   from the plain `admin` role — confirm that's intended vs a permission mapping.
 
-## Test user to clean up
-`qa-visual@brightpath.test` (tenant active, admin) was created for visual QA.
-Remove via the "Cleanup Test Users" utility when convenient.
+## ✅ Test user cleaned up
+`qa-visual@brightpath.test` (and its profile, roles, org, and empty tenant) was
+deleted — auth API confirms `404 user_not_found`. No residual QA data in prod.

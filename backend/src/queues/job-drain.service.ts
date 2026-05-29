@@ -1,0 +1,186 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { QUEUE_NAMES } from './queue.constants';
+import { QueueJob } from './processors/queue-job.interface';
+import { EmailProcessor } from './processors/email.processor';
+import { SmsProcessor } from './processors/sms.processor';
+import { ReportProcessor } from './processors/report.processor';
+import { ImportProcessor } from './processors/import.processor';
+import { JobReaperService } from './job-reaper.service';
+
+/** A claimed job_queue row (subset of columns the drain needs). */
+interface ClaimedJob {
+  id: string;
+  queue: string;
+  name: string;
+  payload: unknown;
+  attempts: number;
+  max_attempts: number;
+}
+
+/** Outcome summary returned by drain(). */
+export interface DrainResult {
+  processed: number;
+  failed: number;
+  remaining: number;
+}
+
+/**
+ * Drains the durable `job_queue` table. Claims pending+due rows with
+ * `FOR UPDATE SKIP LOCKED` (so concurrent drains never collide), dispatches
+ * each to the matching processor's existing business logic, then marks the
+ * row completed, or reschedules with backoff / fails it on error.
+ */
+@Injectable()
+export class JobDrainService {
+  private readonly logger = new Logger(JobDrainService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly reaper: JobReaperService,
+    private readonly emailProcessor: EmailProcessor,
+    private readonly smsProcessor: SmsProcessor,
+    private readonly reportProcessor: ReportProcessor,
+    private readonly importProcessor: ImportProcessor,
+  ) {}
+
+  async drain(limit = 25): Promise<DrainResult> {
+    await this.reaper.reclaimOrphaned();
+    const claimed = await this.claim(limit);
+
+    let processed = 0;
+    let failed = 0;
+
+    for (const job of claimed) {
+      try {
+        await this.dispatch(job);
+        await this.markCompleted(job.id);
+        processed++;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        const isFinal = await this.handleFailure(job, message);
+        if (isFinal) failed++;
+      }
+    }
+
+    const remaining = await this.prisma.job_queue.count({
+      where: { status: 'pending', run_after: { lte: new Date() } },
+    });
+
+    if (claimed.length > 0) {
+      this.logger.log(
+        `Drain complete: ${processed} processed, ${failed} failed, ${remaining} remaining`,
+      );
+    }
+    return { processed, failed, remaining };
+  }
+
+  /**
+   * Atomically claim up to `limit` due jobs: select with FOR UPDATE SKIP LOCKED
+   * then flip them to 'processing' (attempts+1, locked_at=now) in one tx.
+   */
+  private async claim(limit: number): Promise<ClaimedJob[]> {
+    return this.prisma.$transaction(async (tx) => {
+      const rows = await tx.$queryRaw<ClaimedJob[]>(Prisma.sql`
+        SELECT id, queue, name, payload, attempts, max_attempts
+        FROM public.job_queue
+        WHERE status = 'pending' AND run_after <= now()
+        ORDER BY run_after ASC
+        LIMIT ${limit}
+        FOR UPDATE SKIP LOCKED
+      `);
+
+      if (rows.length === 0) return [];
+
+      const ids = rows.map((r) => r.id);
+      await tx.$executeRaw(Prisma.sql`
+        UPDATE public.job_queue
+        SET status = 'processing',
+            attempts = attempts + 1,
+            locked_at = now(),
+            updated_at = now()
+        WHERE id IN (${Prisma.join(ids)})
+      `);
+
+      // Reflect the incremented attempt count for backoff math downstream.
+      return rows.map((r) => ({ ...r, attempts: r.attempts + 1 }));
+    });
+  }
+
+  /** Route a claimed job to the right processor via a BullMQ-Job-like shim. */
+  private async dispatch(job: ClaimedJob): Promise<void> {
+    const shim: QueueJob = { id: job.id, name: job.name, data: job.payload };
+    switch (job.queue) {
+      case QUEUE_NAMES.EMAIL:
+        await this.emailProcessor.process(shim);
+        return;
+      case QUEUE_NAMES.SMS:
+        await this.smsProcessor.process(shim);
+        return;
+      case QUEUE_NAMES.REPORT:
+        await this.reportProcessor.process(shim);
+        return;
+      case QUEUE_NAMES.IMPORT:
+        await this.importProcessor.process(shim);
+        return;
+      default:
+        throw new Error(`Unknown queue: ${job.queue}`);
+    }
+  }
+
+  private async markCompleted(id: string): Promise<void> {
+    await this.prisma.job_queue.update({
+      where: { id },
+      data: { status: 'completed', updated_at: new Date() },
+    });
+  }
+
+  /**
+   * Reschedule (pending + backoff) if attempts remain, else mark failed.
+   * Returns true when the job is permanently failed.
+   */
+  private async handleFailure(
+    job: ClaimedJob,
+    error: string,
+  ): Promise<boolean> {
+    if (job.attempts < job.max_attempts) {
+      await this.prisma.job_queue.update({
+        where: { id: job.id },
+        data: {
+          status: 'pending',
+          run_after: this.nextRunAfter(job.queue, job.attempts),
+          last_error: error,
+          locked_at: null,
+          updated_at: new Date(),
+        },
+      });
+      this.logger.warn(
+        `Job ${job.id} (${job.queue}) failed, retry ${job.attempts}/${job.max_attempts}: ${error}`,
+      );
+      return false;
+    }
+
+    await this.prisma.job_queue.update({
+      where: { id: job.id },
+      data: { status: 'failed', last_error: error, updated_at: new Date() },
+    });
+    this.logger.error(
+      `Job ${job.id} (${job.queue}) permanently failed after ${job.attempts} attempts: ${error}`,
+    );
+    return true;
+  }
+
+  /** email: exponential (2s * 2^(n-1)); sms: fixed 5s; else: short 2s. */
+  private nextRunAfter(queue: string, attempts: number): Date {
+    let delayMs: number;
+    if (queue === QUEUE_NAMES.EMAIL) {
+      delayMs = 2000 * Math.pow(2, Math.max(0, attempts - 1));
+    } else if (queue === QUEUE_NAMES.SMS) {
+      delayMs = 5000;
+    } else {
+      delayMs = 2000;
+    }
+    return new Date(Date.now() + delayMs);
+  }
+}

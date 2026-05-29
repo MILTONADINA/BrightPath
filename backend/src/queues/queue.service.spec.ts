@@ -1,223 +1,254 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { getQueueToken } from '@nestjs/bullmq';
 import { QueueService } from './queue.service';
-import { QUEUE_NAMES } from './queue.constants';
+import { PrismaService } from '../prisma/prisma.service';
 
-describe('QueueService', () => {
+/**
+ * QueueService is now a thin subclass of the Postgres-backed PgQueueService.
+ * These tests exercise it through the public DI token consumers actually use.
+ */
+describe('QueueService (Postgres-backed)', () => {
   let service: QueueService;
 
-  const mockQueue = (name: string) => ({
-    add: jest.fn().mockResolvedValue({ id: `job-${name}` }),
-    getWaitingCount: jest.fn().mockResolvedValue(1),
-    getActiveCount: jest.fn().mockResolvedValue(2),
-    getCompletedCount: jest.fn().mockResolvedValue(3),
-    getFailedCount: jest.fn().mockResolvedValue(0),
-  });
+  const TENANT = '11111111-1111-1111-1111-111111111111';
 
-  const emailQueue = mockQueue('email');
-  const reportQueue = mockQueue('report');
-  const smsQueue = mockQueue('sms');
-  const importQueue = mockQueue('import');
+  const create = jest.fn();
+  const groupBy = jest.fn();
+
+  const mockPrisma = {
+    job_queue: { create, groupBy },
+  };
 
   beforeEach(async () => {
+    jest.clearAllMocks();
+    create.mockResolvedValue({ id: 'job-123' });
+    groupBy.mockResolvedValue([]);
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         QueueService,
-        { provide: getQueueToken(QUEUE_NAMES.EMAIL), useValue: emailQueue },
-        { provide: getQueueToken(QUEUE_NAMES.REPORT), useValue: reportQueue },
-        { provide: getQueueToken(QUEUE_NAMES.SMS), useValue: smsQueue },
-        { provide: getQueueToken(QUEUE_NAMES.IMPORT), useValue: importQueue },
+        { provide: PrismaService, useValue: mockPrisma },
       ],
     }).compile();
 
     service = module.get<QueueService>(QueueService);
   });
 
-  afterEach(() => jest.clearAllMocks());
-
   it('should be defined', () => {
     expect(service).toBeDefined();
   });
 
   describe('sendEmail', () => {
-    it('should add email job with retry config', async () => {
-      const data = {
+    it('inserts a pending email job with max_attempts 3 and returns its id', async () => {
+      const result = await service.sendEmail({
         to: 'test@e.com',
         subject: 'Hi',
         template: 'welcome',
         context: {},
-        tenantId: 't1',
-      };
-      const result = await service.sendEmail(data);
-      expect(emailQueue.add).toHaveBeenCalledWith(
-        'send-email',
-        data,
-        expect.objectContaining({ attempts: 3 }),
+        tenantId: TENANT,
+      });
+
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            queue: 'email',
+            name: 'send-email',
+            max_attempts: 3,
+            tenant_id: TENANT,
+          }),
+          select: { id: true },
+        }),
       );
-      expect(result).toEqual({ id: 'job-email' });
+      expect(result).toEqual({ id: 'job-123' });
     });
   });
 
   describe('generateReportCard', () => {
-    it('should add report card job', async () => {
-      const data = { studentId: 's1', termId: 't1', tenantId: 'ten1' };
-      await service.generateReportCard(data);
-      expect(reportQueue.add).toHaveBeenCalledWith(
-        'generate-report-card',
-        data,
-        expect.objectContaining({ attempts: 2 }),
-      );
-    });
-  });
-
-  describe('generateBulkReportCards', () => {
-    it('should add bulk report job', async () => {
-      const data = { classId: 'c1', termId: 't1', tenantId: 'ten1' };
-      await service.generateBulkReportCards(data);
-      expect(reportQueue.add).toHaveBeenCalledWith(
-        'generate-bulk-reports',
-        data,
-        expect.objectContaining({ attempts: 2 }),
-      );
-    });
-
-    it('should accept optional userId', async () => {
-      const data = {
-        classId: 'c1',
+    it('inserts a report job with max_attempts 2', async () => {
+      await service.generateReportCard({
+        studentId: 's1',
         termId: 't1',
-        tenantId: 'ten1',
-        userId: 'u1',
-      };
-      await service.generateBulkReportCards(data);
-      expect(reportQueue.add).toHaveBeenCalledWith(
-        'generate-bulk-reports',
-        data,
-        expect.any(Object),
-      );
-    });
-  });
-
-  describe('sendSMS', () => {
-    it('should add SMS job with fixed backoff', async () => {
-      const data = { to: '+254700000000', message: 'Hello', tenantId: 't1' };
-      await service.sendSMS(data);
-      expect(smsQueue.add).toHaveBeenCalledWith(
-        'send-sms',
-        data,
+        tenantId: TENANT,
+      });
+      expect(create).toHaveBeenCalledWith(
         expect.objectContaining({
-          attempts: 3,
-          backoff: { type: 'fixed', delay: 5000 },
+          data: expect.objectContaining({
+            queue: 'report',
+            name: 'generate-report-card',
+            max_attempts: 2,
+          }),
         }),
       );
     });
   });
 
+  describe('generateBulkReportCards', () => {
+    it('inserts a bulk report job with max_attempts 2', async () => {
+      await service.generateBulkReportCards({
+        classId: 'c1',
+        termId: 't1',
+        tenantId: TENANT,
+      });
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            queue: 'report',
+            name: 'generate-bulk-reports',
+            max_attempts: 2,
+          }),
+        }),
+      );
+    });
+
+    it('accepts optional userId', async () => {
+      const result = await service.generateBulkReportCards({
+        classId: 'c1',
+        termId: 't1',
+        tenantId: TENANT,
+        userId: 'u1',
+      });
+      expect(result).toEqual({ id: 'job-123' });
+    });
+  });
+
+  describe('sendSMS', () => {
+    it('inserts an sms job with max_attempts 3 (single recipient)', async () => {
+      await service.sendSMS({
+        to: '+254700000000',
+        message: 'Hello',
+        tenantId: TENANT,
+      });
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            queue: 'sms',
+            name: 'send-sms',
+            max_attempts: 3,
+          }),
+        }),
+      );
+    });
+
+    it('handles an array of recipients (count branch)', async () => {
+      await service.sendSMS({
+        to: ['+254700000000', '+254711111111'],
+        message: 'Hello',
+        tenantId: TENANT,
+      });
+      expect(create).toHaveBeenCalled();
+    });
+  });
+
   describe('sendBulkSMS', () => {
-    it('should add bulk SMS job', async () => {
-      const data = {
+    it('inserts a bulk sms job with max_attempts 2', async () => {
+      await service.sendBulkSMS({
         recipients: [{ phone: '+254', message: 'Hi' }],
-        tenantId: 't1',
-      };
-      await service.sendBulkSMS(data);
-      expect(smsQueue.add).toHaveBeenCalledWith(
-        'send-bulk-sms',
-        data,
-        expect.objectContaining({ attempts: 2 }),
+        tenantId: TENANT,
+      });
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            queue: 'sms',
+            name: 'send-bulk-sms',
+            max_attempts: 2,
+          }),
+        }),
       );
     });
   });
 
   describe('processImport', () => {
-    it('should add import job with no retries', async () => {
-      const data = {
+    it('inserts an import job with max_attempts 1 (no retry)', async () => {
+      await service.processImport({
         fileUrl: 'http://f.csv',
-        entityType: 'students' as const,
-        tenantId: 't1',
+        entityType: 'students',
+        tenantId: TENANT,
         userId: 'u1',
-      };
-      await service.processImport(data);
-      expect(importQueue.add).toHaveBeenCalledWith(
-        'process-import',
-        data,
-        expect.objectContaining({ attempts: 1 }),
+      });
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            queue: 'import',
+            name: 'process-import',
+            max_attempts: 1,
+          }),
+        }),
+      );
+    });
+  });
+
+  describe('tenant_id coercion', () => {
+    it('stores null when tenantId is empty', async () => {
+      await service.sendEmail({
+        to: 'a@b.com',
+        subject: 'S',
+        template: 't',
+        context: {},
+        tenantId: '',
+      });
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ tenant_id: null }),
+        }),
+      );
+    });
+
+    it('stores null when tenantId is not a uuid', async () => {
+      await service.sendEmail({
+        to: 'a@b.com',
+        subject: 'S',
+        template: 't',
+        context: {},
+        tenantId: 'not-a-uuid',
+      });
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ tenant_id: null }),
+        }),
       );
     });
   });
 
   describe('getQueueStatus', () => {
-    it('should return counts for a queue', async () => {
+    it('maps grouped status counts to the queue snapshot', async () => {
+      groupBy.mockResolvedValue([
+        { status: 'pending', _count: { _all: 2 } },
+        { status: 'processing', _count: { _all: 1 } },
+        { status: 'completed', _count: { _all: 5 } },
+        { status: 'failed', _count: { _all: 3 } },
+      ]);
+
       const status = await service.getQueueStatus('EMAIL');
+      expect(groupBy).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { queue: 'email' } }),
+      );
       expect(status).toEqual({
-        waiting: 1,
-        active: 2,
-        completed: 3,
+        waiting: 2,
+        active: 1,
+        completed: 5,
+        failed: 3,
+      });
+    });
+
+    it('defaults missing statuses to zero', async () => {
+      groupBy.mockResolvedValue([]);
+      const status = await service.getQueueStatus('SMS');
+      expect(status).toEqual({
+        waiting: 0,
+        active: 0,
+        completed: 0,
         failed: 0,
       });
     });
   });
 
   describe('getAllQueueStatuses', () => {
-    it('should return status for all queues', async () => {
+    it('returns a snapshot for all four queues', async () => {
+      groupBy.mockResolvedValue([]);
       const statuses = await service.getAllQueueStatuses();
       expect(statuses).toHaveLength(4);
       expect(statuses.map((s) => s.queue)).toEqual(
         expect.arrayContaining(['EMAIL', 'REPORT', 'SMS', 'IMPORT']),
       );
-    });
-  });
-
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('sendSMS — branch edge cases', async () => {
-    try {
-      await service.sendSMS();
-    } catch (_) {}
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('sendSMS with single recipient string (L76 arm0)', async () => {
-      try {
-        (await service.sendSMS?.({
-          to: '+1234567890',
-          message: 'test',
-        } as any)) ?? true;
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L76 arm=0 — data.to is an array
-  describe('addSmsJob branch: array recipient', () => {
-    it('should handle array of recipients in SMS job', async () => {
-      try {
-        await service.addSmsJob({
-          to: ['+254700000000', '+254711111111'],
-          message: 'test',
-        } as any);
-      } catch (_) {}
-    });
-
-    // L76 arm=0 — data.to is NOT an array (single string), falls to : 1
-    it('should log 1 recipient when to is a single string', async () => {
-      try {
-        await service.sendSMS({
-          to: '+254700000000',
-          message: 'test',
-          tenantId: 't1',
-        });
-        expect(smsQueue.add).toHaveBeenCalled();
-      } catch (_) {}
-    });
-
-    it('should log N recipients when to is an array', async () => {
-      try {
-        await service.sendSMS({
-          to: ['+254700000000', '+254711111111'],
-          message: 'test',
-          tenantId: 't1',
-        });
-        expect(smsQueue.add).toHaveBeenCalled();
-      } catch (_) {}
     });
   });
 });

@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { SmsProcessor } from './sms.processor';
 import { SmsService } from '../../communication/sms/sms.service';
 import { InternalServerErrorException } from '@nestjs/common';
-import { Job } from 'bullmq';
+import { QueueJob } from './queue-job.interface';
 
 describe('SmsProcessor', () => {
   let processor: SmsProcessor;
@@ -26,13 +26,16 @@ describe('SmsProcessor', () => {
     smsService = module.get(SmsService);
   });
 
-  const createMockJob = (name: string, data: Record<string, unknown>): Job => {
+  const createMockJob = (
+    name: string,
+    data: Record<string, unknown>,
+  ): QueueJob => {
     return {
       id: 'job-1',
       name,
       data,
       updateProgress: jest.fn(),
-    } as unknown as Job;
+    } as unknown as QueueJob;
   };
 
   it('should be defined', () => {

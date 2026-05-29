@@ -1,7 +1,9 @@
-import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { InternalServerErrorException, Logger } from '@nestjs/common';
-import { Job } from 'bullmq';
-import { QUEUE_NAMES } from '../queue.constants';
+import {
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
+import { QueueJob } from './queue-job.interface';
 import { PrismaService } from '../../prisma/prisma.service';
 
 /** Job data type for import processing */
@@ -20,23 +22,22 @@ interface ImportError {
 
 /**
  * Import Queue Processor
- * Handles CSV bulk import processing
+ * Handles CSV bulk import processing. Invoked by JobDrainService with a job
+ * shim `{ name, data }` for each drained `job_queue` row of queue 'import'.
  */
-@Processor(QUEUE_NAMES.IMPORT)
-export class ImportProcessor extends WorkerHost {
+@Injectable()
+export class ImportProcessor {
   private readonly logger = new Logger(ImportProcessor.name);
 
-  constructor(private readonly prisma: PrismaService) {
-    super();
-  }
+  constructor(private readonly prisma: PrismaService) {}
 
-  async process(job: Job<ImportJobData>): Promise<unknown> {
+  async process(job: QueueJob): Promise<unknown> {
     this.logger.log(`Processing import job ${String(job.id)}: ${job.name}`);
 
     try {
       switch (job.name) {
         case 'process-import':
-          return await this.processImport(job.data, job);
+          return await this.processImport(job.data as ImportJobData, job);
         default:
           throw new InternalServerErrorException(
             `Unknown job type: ${job.name}`,
@@ -50,7 +51,7 @@ export class ImportProcessor extends WorkerHost {
 
   private async processImport(
     data: ImportJobData,
-    job: Job<ImportJobData>,
+    job: QueueJob,
   ): Promise<{ success: number; failed: number; errors: ImportError[] }> {
     this.logger.log(
       `Processing ${data.entityType} import from ${data.fileUrl}`,
@@ -107,7 +108,7 @@ export class ImportProcessor extends WorkerHost {
         errors.push({ row: i, error: errorMessage });
       }
 
-      await job.updateProgress((i / totalRows) * 100);
+      await job.updateProgress?.((i / totalRows) * 100);
     }
 
     this.logger.log(`Import complete: ${success} success, ${failed} failed`);

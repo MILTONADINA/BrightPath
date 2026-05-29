@@ -1,11 +1,10 @@
-// Pre-load .env before module evaluation to read REDIS_ENABLED
-import 'dotenv/config';
-
-import { Global, Module, DynamicModule, forwardRef } from '@nestjs/common';
-import { BullModule as NestBullModule } from '@nestjs/bullmq';
-import { ConfigModule, ConfigService } from '@nestjs/config';
+import { Global, Module, forwardRef } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { QueueService } from './queue.service';
-import { MockQueueService } from './mock-queue.service';
+import { PgQueueService } from './pg-queue.service';
+import { JobDrainService } from './job-drain.service';
+import { JobReaperService } from './job-reaper.service';
+import { JobQueueController } from './job-queue.controller';
 import { EmailProcessor } from './processors/email.processor';
 import { ReportProcessor } from './processors/report.processor';
 import { SmsProcessor } from './processors/sms.processor';
@@ -15,68 +14,43 @@ import { SmsModule } from '../communication/sms/sms.module';
 import { ReportCardsModule } from '../academic/report-cards/report-cards.module';
 import { PrismaModule } from '../prisma/prisma.module';
 
-import { QUEUE_NAMES } from './queue.constants';
-
 /**
- * Queue Module - BullMQ integration for async job processing
- * When REDIS_ENABLED=false, uses a mock queue service that logs jobs
+ * Queue Module — durable Postgres-backed job queue (no Redis/BullMQ).
+ *
+ * `QueueService` (a thin subclass of `PgQueueService`) is the canonical enqueue
+ * facade injected across the app and writes jobs to the `job_queue` table.
+ * `JobDrainService` claims and dispatches those rows to the four processors,
+ * triggered out-of-band by `JobQueueController` (POST /internal/jobs/drain).
  */
 @Global()
-@Module({})
+@Module({
+  imports: [
+    ConfigModule,
+    PrismaModule,
+    EmailModule,
+    SmsModule,
+    forwardRef(() => ReportCardsModule),
+  ],
+  controllers: [JobQueueController],
+  providers: [
+    PgQueueService,
+    QueueService,
+    JobDrainService,
+    JobReaperService,
+    EmailProcessor,
+    ReportProcessor,
+    SmsProcessor,
+    ImportProcessor,
+  ],
+  exports: [QueueService, PgQueueService, JobDrainService],
+})
 export class QueueModule {
-  static forRoot(): DynamicModule {
-    const isRedisEnabled = process.env.REDIS_ENABLED?.toLowerCase() === 'true';
-
-    if (!isRedisEnabled) {
-      // Return minimal module with mock service when Redis is disabled
-      return {
-        module: QueueModule,
-        imports: [ConfigModule, PrismaModule],
-        providers: [
-          {
-            provide: QueueService,
-            useClass: MockQueueService,
-          },
-        ],
-        exports: [QueueService],
-      };
-    }
-
-    // Full BullMQ module when Redis is enabled
-    return {
-      module: QueueModule,
-      imports: [
-        ConfigModule,
-        PrismaModule,
-        EmailModule,
-        SmsModule,
-        forwardRef(() => ReportCardsModule),
-        NestBullModule.forRootAsync({
-          imports: [ConfigModule],
-          useFactory: (configService: ConfigService) => ({
-            connection: {
-              host: configService.get<string>('REDIS_HOST', 'localhost'),
-              port: configService.get<number>('REDIS_PORT', 6379),
-              password: configService.get<string>('REDIS_PASSWORD'),
-            },
-          }),
-          inject: [ConfigService],
-        }),
-        NestBullModule.registerQueue(
-          { name: QUEUE_NAMES.EMAIL },
-          { name: QUEUE_NAMES.REPORT },
-          { name: QUEUE_NAMES.SMS },
-          { name: QUEUE_NAMES.IMPORT },
-        ),
-      ],
-      providers: [
-        QueueService,
-        EmailProcessor,
-        ReportProcessor,
-        SmsProcessor,
-        ImportProcessor,
-      ],
-      exports: [QueueService, NestBullModule],
-    };
+  /**
+   * Retained for backwards compatibility: `app.module.ts` imports the queue
+   * via `QueueModule.forRoot()`. There is no longer any Redis branching — the
+   * Postgres queue is always active — so this simply returns the module.
+   */
+  static forRoot() {
+    return { module: QueueModule };
   }
 }

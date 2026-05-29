@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ImportProcessor } from './import.processor';
 import { PrismaService } from '../../prisma/prisma.service';
 import { InternalServerErrorException } from '@nestjs/common';
-import { Job } from 'bullmq';
+import { QueueJob } from './queue-job.interface';
 
 describe('ImportProcessor', () => {
   let processor: ImportProcessor;
@@ -22,13 +22,16 @@ describe('ImportProcessor', () => {
     processor = module.get<ImportProcessor>(ImportProcessor);
   });
 
-  const createMockJob = (name: string, data: Record<string, unknown>): Job => {
+  const createMockJob = (
+    name: string,
+    data: Record<string, unknown>,
+  ): QueueJob => {
     return {
       id: 'job-1',
       name,
       data,
       updateProgress: jest.fn(),
-    } as unknown as Job;
+    } as unknown as QueueJob;
   };
 
   it('should be defined', () => {

@@ -86,7 +86,7 @@ export function UploadMaterialDialog({
     enabled: open,
   });
 
-  const _uploadMutation = useMutation({
+  const uploadMaterialMutation = useMutation({
     mutationFn: async (values: FormData) => {
       if (!selectedFile || !user || !profile) {
         throw new Error("File and user data required");

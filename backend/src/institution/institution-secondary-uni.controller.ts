@@ -3,7 +3,6 @@ import {
   Get,
   Post,
   Patch,
-  Delete,
   Body,
   Param,
   Query,
@@ -26,8 +25,6 @@ import {
   CreateUniversityApplicationDto,
   UpdateUniversityApplicationDto,
   CreateCareerAssessmentDto,
-  RegisterSubjectCombinationDto,
-  WithdrawSubjectCombinationDto,
 } from './dto/institution.dto';
 
 @ApiTags('Institution')
@@ -127,55 +124,5 @@ export class InstitutionSecondaryUniController {
     @Body() data: CreateCareerAssessmentDto,
   ) {
     return this.secondaryService.createCareerAssessment(req.user.sub, data);
-  }
-
-  @Get('secondary/course-registrations')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
-  @ApiOperation({ summary: 'Get student subject registrations' })
-  @ApiResponse({
-    status: 200,
-    description: 'Subject registrations returned successfully',
-  })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  getStudentSubjectRegistrations(
-    @Request() req: AuthenticatedRequest,
-    @Query('studentId') studentId?: string,
-  ) {
-    return this.secondaryService.getStudentSubjectRegistrations(
-      req.user.sub,
-      studentId,
-    );
-  }
-
-  @Post('secondary/course-registrations')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT)
-  @ApiOperation({ summary: 'Register for a subject combination' })
-  @ApiResponse({
-    status: 201,
-    description: 'Subject combination registered successfully',
-  })
-  @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  registerSubjectCombination(
-    @Request() req: AuthenticatedRequest,
-    @Body() data: RegisterSubjectCombinationDto,
-  ) {
-    return this.secondaryService.registerSubjectCombination(req.user.sub, data);
-  }
-
-  @Delete('secondary/course-registrations')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT)
-  @ApiOperation({ summary: 'Withdraw from a subject combination' })
-  @ApiResponse({
-    status: 200,
-    description: 'Subject combination withdrawn successfully',
-  })
-  @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  withdrawSubjectCombination(
-    @Request() req: AuthenticatedRequest,
-    @Body() data: WithdrawSubjectCombinationDto,
-  ) {
-    return this.secondaryService.withdrawSubjectCombination(req.user.sub, data);
   }
 }

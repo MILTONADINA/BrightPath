@@ -1,13 +1,16 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AssetsController } from './assets.controller';
 import { AssetsAssignmentsController } from './assets-assignments.controller';
+import { AssetCategoriesController } from './asset-categories.controller';
 import { AssetsService } from './assets.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('AssetsController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
-  let controller: AssetsController & AssetsAssignmentsController;
+  let controller: AssetsController &
+    AssetsAssignmentsController &
+    AssetCategoriesController;
 
   const mockAssetsService = {
     getCategories: jest.fn(),
@@ -27,7 +30,11 @@ describe('AssetsController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [AssetsController, AssetsAssignmentsController],
+      controllers: [
+        AssetsController,
+        AssetsAssignmentsController,
+        AssetCategoriesController,
+      ],
       providers: [{ provide: AssetsService, useValue: mockAssetsService }],
     })
       .overrideGuard(SupabaseGuard)
@@ -40,12 +47,16 @@ describe('AssetsController', () => {
     const _asgnCtrl = module.get<AssetsAssignmentsController>(
       AssetsAssignmentsController,
     );
+    const _catCtrl = module.get<AssetCategoriesController>(
+      AssetCategoriesController,
+    );
     controller = Object.assign(
       Object.create(null),
       _baseCtrl,
       _asgnCtrl,
+      _catCtrl,
     ) as any;
-    for (const ctrl of [_baseCtrl, _asgnCtrl]) {
+    for (const ctrl of [_baseCtrl, _asgnCtrl, _catCtrl]) {
       for (const key of Object.getOwnPropertyNames(
         Object.getPrototypeOf(ctrl),
       )) {

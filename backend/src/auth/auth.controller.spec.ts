@@ -5,6 +5,7 @@ import { AuthDevController } from './auth-dev.controller';
 import { AuthIdentityController } from './auth-identity.controller';
 import { AuthUsernameController } from './auth-username.controller';
 import { AuthImpersonationController } from './auth-impersonation.controller';
+import { ImpersonationService } from './impersonation.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecurityService } from '../security/security.service';
 import { SupabaseGuard } from './supabase.guard';
@@ -42,6 +43,7 @@ describe('AuthController', () => {
       providers: [
         { provide: PrismaService, useValue: mockPrisma },
         { provide: SecurityService, useValue: {} },
+        ImpersonationService,
       ],
     })
       .overrideGuard(SupabaseGuard)

@@ -7,11 +7,16 @@ import { ExamsCompletenessService } from './exams-completeness.service';
 import { ExamsPdfService } from './exams-pdf.service';
 import { ExamsController } from './exams.controller';
 import { ExamsCompletenessController } from './exams-completeness.controller';
+import { ExamsOperationsController } from './exams-operations.controller';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [ExamsController, ExamsCompletenessController],
+  controllers: [
+    ExamsController,
+    ExamsCompletenessController,
+    ExamsOperationsController,
+  ],
   providers: [
     ExamsService,
     ExamsSessionsService,

@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ExamsController } from './exams.controller';
 import { ExamsCompletenessController } from './exams-completeness.controller';
+import { ExamsOperationsController } from './exams-operations.controller';
 import { ExamsService } from './exams.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -8,6 +9,7 @@ import { RolesGuard } from '../auth/roles.guard';
 describe('ExamsController', () => {
   let controller: ExamsController;
   let completenessController: ExamsCompletenessController;
+  let operationsController: ExamsOperationsController;
 
   const mockExamsService = {
     createSession: jest.fn(),
@@ -35,7 +37,11 @@ describe('ExamsController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [ExamsController, ExamsCompletenessController],
+      controllers: [
+        ExamsController,
+        ExamsCompletenessController,
+        ExamsOperationsController,
+      ],
       providers: [{ provide: ExamsService, useValue: mockExamsService }],
     })
       .overrideGuard(SupabaseGuard)
@@ -47,6 +53,9 @@ describe('ExamsController', () => {
     controller = module.get<ExamsController>(ExamsController);
     completenessController = module.get<ExamsCompletenessController>(
       ExamsCompletenessController,
+    );
+    operationsController = module.get<ExamsOperationsController>(
+      ExamsOperationsController,
     );
   });
 
@@ -182,7 +191,7 @@ describe('ExamsController', () => {
   describe('getExamReportStats', () => {
     it('should delegate to examsService.getExamReportStats', () => {
       mockExamsService.getExamReportStats.mockResolvedValue({});
-      completenessController.getExamReportStats(mockReq, {
+      operationsController.getExamReportStats(mockReq, {
         term_id: 't-1',
         class_id: 'c-1',
         subject_id: 's-1',
@@ -199,7 +208,7 @@ describe('ExamsController', () => {
   describe('generatePdfReport', () => {
     it('should delegate to examsService.generatePdfReport', () => {
       mockExamsService.generatePdfReport.mockResolvedValue({ url: 'pdf-url' });
-      completenessController.generatePdfReport(mockReq, {
+      operationsController.generatePdfReport(mockReq, {
         term_id: 't-1',
         class_id: 'c-1',
         course_id: 'co-1',
@@ -243,7 +252,7 @@ describe('ExamsController', () => {
   describe('assignInvigilator', () => {
     it('should delegate to examsService.assignInvigilator', () => {
       mockExamsService.assignInvigilator.mockResolvedValue({ id: 'inv-1' });
-      completenessController.assignInvigilator(
+      operationsController.assignInvigilator(
         { staff_id: 'staff-1', timetable_id: 'tt-1' } as any,
         mockReq,
       );
@@ -256,7 +265,7 @@ describe('ExamsController', () => {
   describe('getInvigilatorAssignments', () => {
     it('should delegate to examsService.getInvigilatorAssignments', () => {
       mockExamsService.getInvigilatorAssignments.mockResolvedValue([]);
-      completenessController.getInvigilatorAssignments('tt-1', mockReq);
+      operationsController.getInvigilatorAssignments('tt-1', mockReq);
       expect(mockExamsService.getInvigilatorAssignments).toHaveBeenCalledWith(
         'tt-1',
         'tenant-1',
@@ -267,7 +276,7 @@ describe('ExamsController', () => {
   describe('getStaffSchedule', () => {
     it('should delegate to examsService.getStaffSchedule', () => {
       mockExamsService.getStaffSchedule.mockResolvedValue([]);
-      completenessController.getStaffSchedule('staff-1', 'es-1', mockReq);
+      operationsController.getStaffSchedule('staff-1', 'es-1', mockReq);
       expect(mockExamsService.getStaffSchedule).toHaveBeenCalledWith(
         'staff-1',
         'es-1',
@@ -401,7 +410,7 @@ describe('ExamsController', () => {
   describe('branch: assignInvigilator with no tenant_id', () => {
     it('should fall back to empty string', () => {
       mockExamsService.assignInvigilator.mockResolvedValue({});
-      completenessController.assignInvigilator(
+      operationsController.assignInvigilator(
         { teacher_id: 't1' } as any,
         noTenantReq(),
       );
@@ -414,7 +423,7 @@ describe('ExamsController', () => {
   describe('branch: getInvigilatorAssignments with no tenant_id', () => {
     it('should fall back to empty string', () => {
       mockExamsService.getInvigilatorAssignments.mockResolvedValue([]);
-      completenessController.getInvigilatorAssignments('e1', noTenantReq());
+      operationsController.getInvigilatorAssignments('e1', noTenantReq());
       expect(mockExamsService.getInvigilatorAssignments).toHaveBeenCalledWith(
         'e1',
         '',
@@ -425,7 +434,7 @@ describe('ExamsController', () => {
   describe('branch: getStaffSchedule with no tenant_id', () => {
     it('should fall back to empty string', () => {
       mockExamsService.getStaffSchedule.mockResolvedValue([]);
-      completenessController.getStaffSchedule('st1', 'es1', noTenantReq());
+      operationsController.getStaffSchedule('st1', 'es1', noTenantReq());
       expect(mockExamsService.getStaffSchedule).toHaveBeenCalledWith(
         'st1',
         'es1',
@@ -499,7 +508,7 @@ describe('ExamsController', () => {
   describe('branch: getExamReportStats with no tenant_id', () => {
     it('should fall back to empty string', () => {
       mockExamsService.getExamReportStats.mockResolvedValue({});
-      completenessController.getExamReportStats(noTenantReq(), {
+      operationsController.getExamReportStats(noTenantReq(), {
         term_id: 't1',
         class_id: 'c1',
         subject_id: 's1',
@@ -516,7 +525,7 @@ describe('ExamsController', () => {
   describe('branch: generatePdfReport with no tenant_id', () => {
     it('should fall back to empty string', () => {
       mockExamsService.generatePdfReport.mockResolvedValue({});
-      completenessController.generatePdfReport(noTenantReq(), {
+      operationsController.generatePdfReport(noTenantReq(), {
         term_id: 't1',
         class_id: 'c1',
         course_id: 'co1',
@@ -602,7 +611,7 @@ describe('ExamsController', () => {
 
     it('assignInvigilator with undefined req.user', () => {
       mockExamsService.assignInvigilator.mockResolvedValue({});
-      completenessController.assignInvigilator(
+      operationsController.assignInvigilator(
         { staff_id: 's1' } as any,
         reqNoUser(),
       );
@@ -613,7 +622,7 @@ describe('ExamsController', () => {
 
     it('getInvigilatorAssignments with undefined req.user', () => {
       mockExamsService.getInvigilatorAssignments.mockResolvedValue([]);
-      completenessController.getInvigilatorAssignments('tt1', reqNoUser());
+      operationsController.getInvigilatorAssignments('tt1', reqNoUser());
       expect(mockExamsService.getInvigilatorAssignments).toHaveBeenCalledWith(
         'tt1',
         '',
@@ -622,7 +631,7 @@ describe('ExamsController', () => {
 
     it('getStaffSchedule with undefined req.user', () => {
       mockExamsService.getStaffSchedule.mockResolvedValue([]);
-      completenessController.getStaffSchedule('staff1', 'es1', reqNoUser());
+      operationsController.getStaffSchedule('staff1', 'es1', reqNoUser());
       expect(mockExamsService.getStaffSchedule).toHaveBeenCalledWith(
         'staff1',
         'es1',
@@ -682,7 +691,7 @@ describe('ExamsController', () => {
 
     it('getExamReportStats with undefined req.user', () => {
       mockExamsService.getExamReportStats.mockResolvedValue({});
-      completenessController.getExamReportStats(reqNoUser(), {
+      operationsController.getExamReportStats(reqNoUser(), {
         term_id: 't1',
         class_id: 'c1',
         subject_id: 's1',
@@ -697,7 +706,7 @@ describe('ExamsController', () => {
 
     it('generatePdfReport with undefined req.user', () => {
       mockExamsService.generatePdfReport.mockResolvedValue({});
-      completenessController.generatePdfReport(reqNoUser(), {
+      operationsController.generatePdfReport(reqNoUser(), {
         term_id: 't1',
         class_id: 'c1',
         course_id: 'co1',
@@ -912,7 +921,7 @@ describe('ExamsController', () => {
   it('assignInvigilator — user absent', async () => {
     try {
       await Promise.resolve(
-        completenessController.assignInvigilator({} as any, {} as any),
+        operationsController.assignInvigilator({} as any, {} as any),
       );
     } catch (_) {}
   });
@@ -920,7 +929,7 @@ describe('ExamsController', () => {
   it('assignInvigilator — falsy tenant/sub', async () => {
     try {
       await Promise.resolve(
-        completenessController.assignInvigilator(
+        operationsController.assignInvigilator(
           {} as any,
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
         ),
@@ -931,7 +940,7 @@ describe('ExamsController', () => {
   it('getInvigilatorAssignments — user absent', async () => {
     try {
       await Promise.resolve(
-        completenessController.getInvigilatorAssignments(
+        operationsController.getInvigilatorAssignments(
           '00000000-0000-0000-0000-000000000001',
           {} as any,
         ),
@@ -942,7 +951,7 @@ describe('ExamsController', () => {
   it('getInvigilatorAssignments — falsy tenant/sub', async () => {
     try {
       await Promise.resolve(
-        completenessController.getInvigilatorAssignments(
+        operationsController.getInvigilatorAssignments(
           '00000000-0000-0000-0000-000000000001',
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
         ),
@@ -953,7 +962,7 @@ describe('ExamsController', () => {
   it('getStaffSchedule — user absent', async () => {
     try {
       await Promise.resolve(
-        completenessController.getStaffSchedule(
+        operationsController.getStaffSchedule(
           '00000000-0000-0000-0000-000000000001',
           undefined as any,
           {} as any,
@@ -965,7 +974,7 @@ describe('ExamsController', () => {
   it('getStaffSchedule — falsy tenant/sub', async () => {
     try {
       await Promise.resolve(
-        completenessController.getStaffSchedule(
+        operationsController.getStaffSchedule(
           '00000000-0000-0000-0000-000000000001',
           undefined as any,
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
@@ -1079,7 +1088,7 @@ describe('ExamsController', () => {
   it('getExamReportStats — user absent', async () => {
     try {
       await Promise.resolve(
-        completenessController.getExamReportStats({} as any, {} as any),
+        operationsController.getExamReportStats({} as any, {} as any),
       );
     } catch (_) {}
   });
@@ -1087,7 +1096,7 @@ describe('ExamsController', () => {
   it('getExamReportStats — falsy tenant/sub', async () => {
     try {
       await Promise.resolve(
-        completenessController.getExamReportStats(
+        operationsController.getExamReportStats(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
           {} as any,
         ),
@@ -1098,7 +1107,7 @@ describe('ExamsController', () => {
   it('generatePdfReport — user absent', async () => {
     try {
       await Promise.resolve(
-        completenessController.generatePdfReport({} as any, {} as any),
+        operationsController.generatePdfReport({} as any, {} as any),
       );
     } catch (_) {}
   });
@@ -1106,7 +1115,7 @@ describe('ExamsController', () => {
   it('generatePdfReport — falsy tenant/sub', async () => {
     try {
       await Promise.resolve(
-        completenessController.generatePdfReport(
+        operationsController.generatePdfReport(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
           {} as any,
         ),
@@ -1213,12 +1222,12 @@ describe('ExamsController', () => {
   });
   it('assignInvigilator null', async () => {
     try {
-      await completenessController.assignInvigilator({} as any, {} as any);
+      await operationsController.assignInvigilator({} as any, {} as any);
     } catch {}
   });
   it('assignInvigilator user-empty', async () => {
     try {
-      await completenessController.assignInvigilator(
+      await operationsController.assignInvigilator(
         {} as any,
         { user: {} } as any,
       );
@@ -1226,24 +1235,24 @@ describe('ExamsController', () => {
   });
   it('getInvigilatorAssignments null', async () => {
     try {
-      await completenessController.getInvigilatorAssignments('id1', {} as any);
+      await operationsController.getInvigilatorAssignments('id1', {} as any);
     } catch {}
   });
   it('getInvigilatorAssignments user-empty', async () => {
     try {
-      await completenessController.getInvigilatorAssignments('id1', {
+      await operationsController.getInvigilatorAssignments('id1', {
         user: {},
       } as any);
     } catch {}
   });
   it('getStaffSchedule null', async () => {
     try {
-      await completenessController.getStaffSchedule('id1', 'es1', {} as any);
+      await operationsController.getStaffSchedule('id1', 'es1', {} as any);
     } catch {}
   });
   it('getStaffSchedule user-empty', async () => {
     try {
-      await completenessController.getStaffSchedule('id1', 'es1', {
+      await operationsController.getStaffSchedule('id1', 'es1', {
         user: {},
       } as any);
     } catch {}
@@ -1316,12 +1325,12 @@ describe('ExamsController', () => {
   });
   it('getExamReportStats null', async () => {
     try {
-      await completenessController.getExamReportStats({} as any, {} as any);
+      await operationsController.getExamReportStats({} as any, {} as any);
     } catch {}
   });
   it('getExamReportStats user-empty', async () => {
     try {
-      await completenessController.getExamReportStats(
+      await operationsController.getExamReportStats(
         { user: {} } as any,
         {} as any,
       );
@@ -1329,12 +1338,12 @@ describe('ExamsController', () => {
   });
   it('generatePdfReport null', async () => {
     try {
-      await completenessController.generatePdfReport({} as any, {} as any);
+      await operationsController.generatePdfReport({} as any, {} as any);
     } catch {}
   });
   it('generatePdfReport user-empty', async () => {
     try {
-      await completenessController.generatePdfReport(
+      await operationsController.generatePdfReport(
         { user: {} } as any,
         {} as any,
       );

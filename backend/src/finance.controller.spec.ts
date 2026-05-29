@@ -6,6 +6,7 @@ import { FinanceInvoicesController } from './finance/finance-invoices.controller
 import { FinancePaymentsController } from './finance/finance-payments.controller';
 import { FinanceRefundsController } from './finance/finance-refunds.controller';
 import { FinanceReportsController } from './finance/finance-reports.controller';
+import { FinanceReconciliationController } from './finance/finance-reconciliation.controller';
 import { FeeStructuresService } from './finance/fee-structures.service';
 import { InvoicesService } from './finance/invoices.service';
 import { PaymentsService } from './finance/payments.service';
@@ -24,7 +25,8 @@ describe('FinanceController', () => {
     FinanceInvoicesController &
     FinancePaymentsController &
     FinanceRefundsController &
-    FinanceReportsController;
+    FinanceReportsController &
+    FinanceReconciliationController;
 
   const mockFeeService = {
     create: jest.fn(),
@@ -89,6 +91,7 @@ describe('FinanceController', () => {
         FinancePaymentsController,
         FinanceRefundsController,
         FinanceReportsController,
+        FinanceReconciliationController,
       ],
       providers: [
         { provide: FeeStructuresService, useValue: mockFeeService },
@@ -121,6 +124,9 @@ describe('FinanceController', () => {
     const reports = module.get<FinanceReportsController>(
       FinanceReportsController,
     );
+    const reconciliation = module.get<FinanceReconciliationController>(
+      FinanceReconciliationController,
+    );
     controller = Object.assign(
       Object.create(null),
       base,
@@ -129,8 +135,17 @@ describe('FinanceController', () => {
       payments,
       refunds,
       reports,
+      reconciliation,
     ) as any;
-    for (const ctrl of [base, fees, invoices, payments, refunds, reports]) {
+    for (const ctrl of [
+      base,
+      fees,
+      invoices,
+      payments,
+      refunds,
+      reports,
+      reconciliation,
+    ]) {
       for (const key of Object.getOwnPropertyNames(
         Object.getPrototypeOf(ctrl),
       )) {

@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { GradesController } from './grades.controller';
+import { GradesReadController } from './grades-read.controller';
 import { GradesService } from './grades.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -7,6 +8,7 @@ import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
 describe('GradesController', () => {
   let controller: GradesController;
+  let readController: GradesReadController;
 
   const mockGradesService = {
     create: jest.fn(),
@@ -26,7 +28,7 @@ describe('GradesController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [GradesController],
+      controllers: [GradesController, GradesReadController],
       providers: [{ provide: GradesService, useValue: mockGradesService }],
     })
       .overrideGuard(SupabaseGuard)
@@ -38,6 +40,17 @@ describe('GradesController', () => {
       .compile();
 
     controller = module.get<GradesController>(GradesController);
+    readController = module.get<GradesReadController>(GradesReadController);
+
+    // Read handlers (findAll, findByStudent, calculateAverage) moved to
+    // GradesReadController; bridge them so the existing read-handler tests
+    // continue to exercise the real moved implementations.
+    (controller as any).findAll = (...args: any[]) =>
+      (readController.findAll as any)(...args);
+    (controller as any).findByStudent = (...args: any[]) =>
+      (readController.findByStudent as any)(...args);
+    (controller as any).calculateAverage = (...args: any[]) =>
+      (readController.calculateAverage as any)(...args);
   });
 
   afterEach(() => {

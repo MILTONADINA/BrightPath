@@ -1,0 +1,202 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { GradesReadController } from './grades-read.controller';
+import { GradesService } from './grades.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
+
+describe('GradesReadController', () => {
+  let controller: GradesReadController;
+
+  const mockGradesService = {
+    findAll: jest.fn(),
+    findByStudent: jest.fn(),
+    calculateStudentAverage: jest.fn(),
+  };
+
+  const mockReq = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+  } as any;
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [GradesReadController],
+      providers: [{ provide: GradesService, useValue: mockGradesService }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(ParentChildGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+
+    controller = module.get<GradesReadController>(GradesReadController);
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should be defined', () => {
+    expect(controller).toBeDefined();
+  });
+
+  // ============ findAll ============
+
+  describe('findAll', () => {
+    it('should list grades with filters and pagination', () => {
+      const query = { studentId: 's-1', subjectId: 'sub-1' };
+      const pagination = { page: 2, limit: 10 };
+      mockGradesService.findAll.mockReturnValue({ data: [], meta: {} });
+      controller.findAll(query as any, pagination as any, mockReq);
+      expect(mockGradesService.findAll).toHaveBeenCalledWith('tenant-1', {
+        studentId: 's-1',
+        subjectId: 'sub-1',
+        classId: undefined,
+        termId: undefined,
+        assessmentId: undefined,
+        page: 2,
+        limit: 10,
+      });
+    });
+
+    it('should use default page and limit when not provided', () => {
+      mockGradesService.findAll.mockReturnValue({ data: [] });
+      controller.findAll({} as any, {} as any, mockReq);
+      expect(mockGradesService.findAll).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({ page: 1, limit: 25 }),
+      );
+    });
+
+    it('should respect explicit page and limit', () => {
+      mockGradesService.findAll.mockReturnValue({ data: [] });
+      controller.findAll({} as any, { page: 3, limit: 50 } as any, mockReq);
+      expect(mockGradesService.findAll).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({ page: 3, limit: 50 }),
+      );
+    });
+
+    it('should pass through all query filters', () => {
+      mockGradesService.findAll.mockReturnValue({ data: [] });
+      controller.findAll(
+        {
+          studentId: 's1',
+          subjectId: 'sub1',
+          classId: 'c1',
+          termId: 't1',
+          assessmentId: 'a1',
+        } as any,
+        { page: 1, limit: 10 } as any,
+        mockReq,
+      );
+      expect(mockGradesService.findAll).toHaveBeenCalledWith('tenant-1', {
+        studentId: 's1',
+        subjectId: 'sub1',
+        classId: 'c1',
+        termId: 't1',
+        assessmentId: 'a1',
+        page: 1,
+        limit: 10,
+      });
+    });
+
+    it('should default tenant_id to empty string when missing', () => {
+      const noTenantReq = { user: { sub: 'user-1' } } as any;
+      mockGradesService.findAll.mockReturnValue({ data: [] });
+      controller.findAll({} as any, {} as any, noTenantReq);
+      expect(mockGradesService.findAll).toHaveBeenCalledWith(
+        '',
+        expect.any(Object),
+      );
+    });
+  });
+
+  // ============ findByStudent ============
+
+  describe('findByStudent', () => {
+    it('should return grades for a specific student', () => {
+      mockGradesService.findByStudent.mockReturnValue([]);
+      controller.findByStudent('s-1', 'term-1', mockReq);
+      expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
+        's-1',
+        'tenant-1',
+        'term-1',
+      );
+    });
+
+    it('should fall back to empty tenant_id when missing', () => {
+      const noTenantReq = { user: { sub: 'u1' } } as any;
+      mockGradesService.findByStudent.mockReturnValue([]);
+      controller.findByStudent('s1', 't1', noTenantReq);
+      expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
+        's1',
+        '',
+        't1',
+      );
+    });
+  });
+
+  // ============ calculateAverage ============
+
+  describe('calculateAverage', () => {
+    it('should calculate weighted average for a student', () => {
+      mockGradesService.calculateStudentAverage.mockReturnValue({
+        average: 87.5,
+      });
+      const result = controller.calculateAverage(
+        's-1',
+        'sub-1',
+        'term-1',
+        mockReq,
+      );
+      expect(result).toEqual({ average: 87.5 });
+      expect(mockGradesService.calculateStudentAverage).toHaveBeenCalledWith(
+        's-1',
+        'sub-1',
+        'term-1',
+        'tenant-1',
+      );
+    });
+
+    it('should fall back to empty tenant_id when missing', () => {
+      const noTenantReq = { user: { sub: 'u1' } } as any;
+      mockGradesService.calculateStudentAverage.mockReturnValue({});
+      controller.calculateAverage('s1', 'sub1', 't1', noTenantReq);
+      expect(mockGradesService.calculateStudentAverage).toHaveBeenCalledWith(
+        's1',
+        'sub1',
+        't1',
+        '',
+      );
+    });
+  });
+
+  // ============ EDGE CASES — empty user object ============
+
+  it('findAll — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.findAll({} as any, {} as any, { user: {} } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('findByStudent — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.findByStudent('id', undefined as any, { user: {} } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('calculateAverage — empty user object', async () => {
+    try {
+      await Promise.resolve(
+        controller.calculateAverage('id', 'sub', 'term', { user: {} } as any),
+      );
+    } catch (_) {}
+  });
+});

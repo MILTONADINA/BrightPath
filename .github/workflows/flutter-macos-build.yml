@@ -52,7 +52,7 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://goyccjlekcczyyjipcqx.supabase.co' }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || 'sb_publishable_VEBWzGVt4QLRCbakgtommw_nKOsx9F0' }}
-          API_BASE_URL: ${{ secrets.API_BASE_URL || 'https://brightpath-1-8lx7.onrender.com/api/v1' }}
+          API_BASE_URL: ${{ secrets.API_BASE_URL || 'https://brightpath-backend-delta.vercel.app/api/v1' }}
         run: |
           flutter build macos --release --no-pub \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \

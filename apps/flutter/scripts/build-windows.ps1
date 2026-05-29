@@ -64,7 +64,7 @@ if (-not $anonKey) {
     $anonKey = ''
 }
 
-$apiBase = if ($env:API_BASE_URL) { $env:API_BASE_URL } else { 'https://brightpath-1-8lx7.onrender.com/api/v1' }
+$apiBase = if ($env:API_BASE_URL) { $env:API_BASE_URL } else { 'https://brightpath-backend-delta.vercel.app/api/v1' }
 $supaUrl = if ($env:SUPABASE_URL) { $env:SUPABASE_URL } else { 'https://goyccjlekcczyyjipcqx.supabase.co' }
 
 Write-Host "`nbuilding windows release..."

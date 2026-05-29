@@ -11,7 +11,10 @@ import 'auth_interceptor.dart';
 /// Never call Supabase directly for business data.
 ///
 /// Certificate pinning (Batch 11.4):
-///   - Release builds: SHA-256 SPKI pins are validated for brightpath-1-8lx7.onrender.com.
+///   - Deferred while the API is on Vercel's managed, auto-rotating Let's
+///     Encrypt certificate (see CertificatePinner). TLS chain validation still
+///     applies. Re-enabled via --dart-define=ENABLE_CERT_PINNING=true on a
+///     stable custom domain.
 ///   - Debug/profile builds: pinning is skipped so local dev servers work.
 class ApiClient {
   late final Dio _dio;
@@ -20,7 +23,7 @@ class ApiClient {
   /// Android emulator → host localhost.  Switch to production URL via env.
   static const String _devBaseUrl = 'http://10.0.2.2:3000/api/v1';
   static const String _prodBaseUrl =
-      'https://brightpath-1-8lx7.onrender.com/api/v1';
+      'https://brightpath-backend-delta.vercel.app/api/v1';
 
   static String get _baseUrl {
     // Use the compile-time env variable when set (CI / release builds).

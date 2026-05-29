@@ -1,11 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { OrganizationController } from './organization.controller';
+import { OrganizationReferenceController } from './organization-reference.controller';
 import { OrganizationService } from './organization.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('OrganizationController', () => {
   let controller: OrganizationController;
+  let reference: OrganizationReferenceController;
   let service: typeof mockService;
 
   const mockService = {
@@ -18,7 +20,7 @@ describe('OrganizationController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [OrganizationController],
+      controllers: [OrganizationController, OrganizationReferenceController],
       providers: [{ provide: OrganizationService, useValue: mockService }],
     })
       .overrideGuard(SupabaseGuard)
@@ -28,7 +30,14 @@ describe('OrganizationController', () => {
       .compile();
 
     controller = module.get<OrganizationController>(OrganizationController);
+    reference = module.get<OrganizationReferenceController>(
+      OrganizationReferenceController,
+    );
     service = mockService;
+    // getLocales/getCountryPresets moved to OrganizationReferenceController;
+    // bridge them so the existing direct-call tests exercise the real handlers.
+    (controller as any).getLocales = () => reference.getLocales();
+    (controller as any).getCountryPresets = () => reference.getCountryPresets();
   });
 
   afterEach(() => jest.clearAllMocks());

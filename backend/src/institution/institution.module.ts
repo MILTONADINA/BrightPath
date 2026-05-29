@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { InstitutionController } from './institution.controller';
 import { InstitutionPrePrimaryController } from './institution-pre-primary.controller';
 import { InstitutionPrePrimaryLogsController } from './institution-pre-primary-logs.controller';
+import { InstitutionPrePrimaryToiletLogsController } from './institution-pre-primary-toilet-logs.controller';
 import { InstitutionPrimaryController } from './institution-primary.controller';
 import { InstitutionJssController } from './institution-jss.controller';
 import { InstitutionJssCareerController } from './institution-jss-career.controller';
@@ -30,6 +31,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     InstitutionController,
     InstitutionPrePrimaryController,
     InstitutionPrePrimaryLogsController,
+    InstitutionPrePrimaryToiletLogsController,
     InstitutionPrimaryController,
     InstitutionJssController,
     InstitutionJssCareerController,

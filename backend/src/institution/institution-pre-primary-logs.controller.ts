@@ -24,7 +24,6 @@ import {
   CreateDailyReportDto,
   RecordFeedingLogDto,
   RecordNapLogDto,
-  RecordToiletLogDto,
 } from './dto/institution.dto';
 
 @ApiTags('Institution')
@@ -112,40 +111,5 @@ export class InstitutionPrePrimaryLogsController {
     @Body() data: RecordNapLogDto,
   ) {
     return this.prePrimaryService.recordNapLog(req.user.sub, data);
-  }
-
-  @Get('pre-primary/students/:studentId/toilet-logs')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
-  @ApiOperation({ summary: 'Get toilet training logs for a student' })
-  @ApiResponse({
-    status: 200,
-    description: 'Toilet logs returned successfully',
-  })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  getToiletTrainingLogs(
-    @Request() req: AuthenticatedRequest,
-    @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Query('startDate') startDate?: string,
-    @Query('endDate') endDate?: string,
-  ) {
-    return this.prePrimaryService.getToiletLogs(
-      req.user.sub,
-      studentId,
-      startDate,
-      endDate,
-    );
-  }
-
-  @Post('pre-primary/toilet-logs')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  @ApiOperation({ summary: 'Record a toilet training log' })
-  @ApiResponse({ status: 201, description: 'Toilet log recorded successfully' })
-  @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  recordToiletTrainingLog(
-    @Request() req: AuthenticatedRequest,
-    @Body() data: RecordToiletLogDto,
-  ) {
-    return this.prePrimaryService.recordToiletLog(req.user.sub, data);
   }
 }

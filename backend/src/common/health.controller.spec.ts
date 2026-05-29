@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { HealthController } from './health.controller';
 import { PrismaService } from '../prisma/prisma.service';
-import { RedisService } from '../redis/redis.service';
+import { CacheService } from '../cache/cache.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 
 describe('HealthController', () => {
@@ -23,7 +23,7 @@ describe('HealthController', () => {
       controllers: [HealthController],
       providers: [
         { provide: PrismaService, useValue: mockPrisma },
-        { provide: RedisService, useValue: mockRedis },
+        { provide: CacheService, useValue: mockRedis },
       ],
     })
       .overrideGuard(SupabaseGuard)

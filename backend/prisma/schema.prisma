@@ -5907,3 +5907,32 @@ model job_queue {
   @@index([queue, status], map: "idx_job_queue_queue_status")
   @@schema("public")
 }
+
+/// Cross-instance request idempotency store (replaces in-memory Map).
+/// Keyed by the client-supplied X-Idempotency-Key; RLS deny-all on the DB.
+model idempotency_keys {
+  key         String   @id
+  method      String
+  path        String
+  response    Json?
+  status_code Int?
+  tenant_id   String?  @db.Uuid
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  expires_at  DateTime @db.Timestamptz(6)
+
+  @@index([expires_at], map: "idx_idempotency_keys_expires_at")
+  @@schema("public")
+}
+
+/// Postgres-native fixed-window rate limiter (replaces Redis INCR counters).
+/// window_start = floor(epoch_seconds / window_seconds); RLS deny-all on the DB.
+model rate_limit {
+  identifier   String
+  window_start BigInt
+  count        Int      @default(0)
+  expires_at   DateTime @db.Timestamptz(6)
+
+  @@id([identifier, window_start])
+  @@index([expires_at], map: "idx_rate_limit_expires_at")
+  @@schema("public")
+}

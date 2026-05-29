@@ -4,7 +4,7 @@ import { SkipThrottle } from '@nestjs/throttler';
 import { SkipSubscription } from './decorators/skip-subscription.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PrismaService } from '../prisma/prisma.service';
-import { RedisService } from '../redis/redis.service';
+import { CacheService } from '../cache/cache.service';
 
 /**
  * Health Controller
@@ -17,7 +17,7 @@ import { RedisService } from '../redis/redis.service';
 export class HealthController {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly redis: RedisService,
+    private readonly cache: CacheService,
   ) {}
 
   /**
@@ -46,7 +46,9 @@ export class HealthController {
     }
 
     try {
-      checks.redis = { status: this.redis.isAvailable() ? 'up' : 'down' };
+      // Cache health. Key kept as `redis` for backwards-compatible contract;
+      // now backed by the in-process CacheService (Render→Vercel Phase 3).
+      checks.redis = { status: this.cache.isAvailable() ? 'up' : 'down' };
     } catch {
       checks.redis = { status: 'down' };
     }

@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { HealthAdminController } from './health-admin.controller';
 import { HealthAdminChecksController } from './health-admin-checks.controller';
 import { PrismaService } from '../prisma/prisma.service';
-import { RedisService } from '../redis/redis.service';
+import { CacheService } from '../cache/cache.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
@@ -28,7 +28,7 @@ describe('HealthAdminController', () => {
       controllers: [HealthAdminController, HealthAdminChecksController],
       providers: [
         { provide: PrismaService, useValue: mockPrisma },
-        { provide: RedisService, useValue: mockRedis },
+        { provide: CacheService, useValue: mockRedis },
       ],
     })
       .overrideGuard(SupabaseGuard)

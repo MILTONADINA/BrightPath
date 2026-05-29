@@ -1,17 +1,26 @@
 import { ExecutionContext, CallHandler } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { of, lastValueFrom } from 'rxjs';
 import { IdempotencyInterceptor } from './idempotency.interceptor';
+import { PrismaService } from '../../prisma/prisma.service';
 
 describe('IdempotencyInterceptor', () => {
   let interceptor: IdempotencyInterceptor;
 
+  const findFirst = jest.fn();
+  const upsert = jest.fn();
+  const prisma = {
+    idempotency_keys: { findFirst, upsert },
+  } as unknown as PrismaService;
+
   const mockExecutionContext = (
     method: string,
     headers: Record<string, string> = {},
+    path = '/api/v1/things',
   ): ExecutionContext =>
     ({
       switchToHttp: () => ({
-        getRequest: () => ({ method, headers }),
+        getRequest: () => ({ method, headers, path }),
       }),
     }) as unknown as ExecutionContext;
 
@@ -19,139 +28,146 @@ describe('IdempotencyInterceptor', () => {
     handle: () => of(response),
   });
 
+  // Let fire-and-forget store() microtasks settle before asserting on upsert.
+  const flush = () => new Promise((r) => setImmediate(r));
+
   beforeEach(() => {
-    interceptor = new IdempotencyInterceptor();
+    jest.clearAllMocks();
+    findFirst.mockResolvedValue(null); // default: cache miss
+    upsert.mockResolvedValue({});
+    interceptor = new IdempotencyInterceptor(prisma);
   });
 
   it('should be defined', () => {
     expect(interceptor).toBeDefined();
   });
 
-  describe('when request has no idempotency key', () => {
-    it('should pass through to handler', async () => {
+  describe('passthrough (no caching)', () => {
+    it('passes through when there is no idempotency key', async () => {
       const ctx = mockExecutionContext('POST', {});
-      const handler = mockCallHandler({ id: 1 });
-
-      const result = await lastValueFrom(interceptor.intercept(ctx, handler));
+      const result = await lastValueFrom(
+        interceptor.intercept(ctx, mockCallHandler({ id: 1 })),
+      );
       expect(result).toEqual({ id: 1 });
+      expect(findFirst).not.toHaveBeenCalled();
+      expect(upsert).not.toHaveBeenCalled();
+    });
+
+    it('passes through for non-mutation methods even with a key', async () => {
+      const ctx = mockExecutionContext('GET', { 'x-idempotency-key': 'k1' });
+      const result = await lastValueFrom(
+        interceptor.intercept(ctx, mockCallHandler({ data: 'g' })),
+      );
+      expect(result).toEqual({ data: 'g' });
+      expect(findFirst).not.toHaveBeenCalled();
     });
   });
 
-  describe('when request method is GET (non-mutation)', () => {
-    it('should pass through even with idempotency key', async () => {
-      const ctx = mockExecutionContext('GET', {
-        'x-idempotency-key': 'key-123',
-      });
-      const handler = mockCallHandler({ data: 'get-response' });
-
-      const result = await lastValueFrom(interceptor.intercept(ctx, handler));
-      expect(result).toEqual({ data: 'get-response' });
-    });
-  });
-
-  describe('when request is a mutation with idempotency key', () => {
+  describe('mutation with idempotency key', () => {
     it.each(['POST', 'PATCH', 'PUT', 'DELETE'])(
-      'should execute handler and cache result for %s',
+      'executes the handler and stores the result for %s (cache miss)',
       async (method) => {
         const ctx = mockExecutionContext(method, {
           'x-idempotency-key': `key-${method}`,
         });
-        const handler = mockCallHandler({ created: true });
-
-        const result = await lastValueFrom(interceptor.intercept(ctx, handler));
+        const result = await lastValueFrom(
+          interceptor.intercept(ctx, mockCallHandler({ created: true })),
+        );
+        await flush();
         expect(result).toEqual({ created: true });
+        expect(findFirst).toHaveBeenCalledWith({
+          where: { key: `key-${method}`, expires_at: { gt: expect.any(Date) } },
+          select: { response: true },
+        });
+        expect(upsert).toHaveBeenCalledTimes(1);
+        const arg = upsert.mock.calls[0][0];
+        expect(arg.where).toEqual({ key: `key-${method}` });
+        expect(arg.create).toMatchObject({
+          key: `key-${method}`,
+          method,
+          path: '/api/v1/things',
+          response: { created: true },
+        });
+        expect(arg.create.expires_at).toBeInstanceOf(Date);
       },
     );
 
-    it('should return cached response on second call with same key', async () => {
-      const key = 'duplicate-key';
+    it('returns the cached response and skips the handler on a hit', async () => {
+      findFirst.mockResolvedValueOnce({ response: { id: 'first' } });
+      const handleSpy = jest.fn().mockReturnValue(of({ id: 'second' }));
       const ctx = mockExecutionContext('POST', {
-        'x-idempotency-key': key,
+        'x-idempotency-key': 'dup',
       });
 
-      // First call
-      const handler1 = mockCallHandler({ id: 'first-response' });
-      const result1 = await lastValueFrom(interceptor.intercept(ctx, handler1));
-      expect(result1).toEqual({ id: 'first-response' });
+      const result = await lastValueFrom(
+        interceptor.intercept(ctx, { handle: handleSpy }),
+      );
 
-      // Second call with same key — handler should NOT be called
-      const handleSpy = jest
-        .fn()
-        .mockReturnValue(of({ id: 'second-response' }));
-      const handler2: CallHandler = { handle: handleSpy };
-      const result2 = await lastValueFrom(interceptor.intercept(ctx, handler2));
+      expect(result).toEqual({ id: 'first' });
+      expect(handleSpy).not.toHaveBeenCalled();
+      expect(upsert).not.toHaveBeenCalled();
+    });
 
-      expect(result2).toEqual({ id: 'first-response' });
+    it('treats a stored null response as a hit (does not re-run)', async () => {
+      findFirst.mockResolvedValueOnce({ response: null });
+      const handleSpy = jest.fn().mockReturnValue(of({ id: 'x' }));
+      const ctx = mockExecutionContext('POST', { 'x-idempotency-key': 'n' });
+
+      const result = await lastValueFrom(
+        interceptor.intercept(ctx, { handle: handleSpy }),
+      );
+
+      expect(result).toBeNull();
       expect(handleSpy).not.toHaveBeenCalled();
     });
 
-    it('should allow different keys to execute separately', async () => {
-      const ctx1 = mockExecutionContext('POST', {
-        'x-idempotency-key': 'key-a',
-      });
-      const ctx2 = mockExecutionContext('POST', {
-        'x-idempotency-key': 'key-b',
-      });
-
-      const result1 = await lastValueFrom(
-        interceptor.intercept(ctx1, mockCallHandler({ key: 'a' })),
+    it('lets different keys execute independently', async () => {
+      const r1 = await lastValueFrom(
+        interceptor.intercept(
+          mockExecutionContext('POST', { 'x-idempotency-key': 'a' }),
+          mockCallHandler({ key: 'a' }),
+        ),
       );
-      const result2 = await lastValueFrom(
-        interceptor.intercept(ctx2, mockCallHandler({ key: 'b' })),
+      const r2 = await lastValueFrom(
+        interceptor.intercept(
+          mockExecutionContext('POST', { 'x-idempotency-key': 'b' }),
+          mockCallHandler({ key: 'b' }),
+        ),
       );
+      expect(r1).toEqual({ key: 'a' });
+      expect(r2).toEqual({ key: 'b' });
+    });
 
-      expect(result1).toEqual({ key: 'a' });
-      expect(result2).toEqual({ key: 'b' });
+    it('stores Prisma.DbNull when the handler returns undefined', async () => {
+      const ctx = mockExecutionContext('DELETE', {
+        'x-idempotency-key': 'void',
+      });
+      await lastValueFrom(
+        interceptor.intercept(ctx, mockCallHandler(undefined)),
+      );
+      await flush();
+      expect(upsert.mock.calls[0][0].create.response).toBe(Prisma.DbNull);
     });
   });
 
-  describe('cache expiry / cleanup', () => {
-    it('should not return expired entries', async () => {
-      const key = 'expired-key';
-      const ctx = mockExecutionContext('POST', {
-        'x-idempotency-key': key,
-      });
-
-      // First call
-      await lastValueFrom(
-        interceptor.intercept(ctx, mockCallHandler({ old: true })),
-      );
-
-      // Simulate TTL expiry by manipulating the internal cache
-      const cacheMap = (interceptor as any).cache as Map<
-        string,
-        { response: unknown; timestamp: number }
-      >;
-      const entry = cacheMap.get(key)!;
-      entry.timestamp = Date.now() - 25 * 60 * 60 * 1000; // 25 hours ago
-
-      // Second call — should execute handler because entry is expired
-      const handler2 = mockCallHandler({ fresh: true });
-      const result = await lastValueFrom(interceptor.intercept(ctx, handler2));
-      expect(result).toEqual({ fresh: true });
-    });
-
-    it('should clean up expired entries after each execution', async () => {
-      const cacheMap = (interceptor as any).cache as Map<
-        string,
-        { response: unknown; timestamp: number }
-      >;
-
-      // Manually add an expired entry
-      cacheMap.set('stale', {
-        response: {},
-        timestamp: Date.now() - 25 * 60 * 60 * 1000,
-      });
-
-      const ctx = mockExecutionContext('POST', {
-        'x-idempotency-key': 'trigger-cleanup',
-      });
-      await lastValueFrom(
+  describe('fail-open resilience', () => {
+    it('executes the handler when the lookup query throws', async () => {
+      findFirst.mockRejectedValueOnce(new Error('db down'));
+      const ctx = mockExecutionContext('POST', { 'x-idempotency-key': 'e' });
+      const result = await lastValueFrom(
         interceptor.intercept(ctx, mockCallHandler({ ok: true })),
       );
+      expect(result).toEqual({ ok: true });
+    });
 
-      expect(cacheMap.has('stale')).toBe(false);
-      expect(cacheMap.has('trigger-cleanup')).toBe(true);
+    it('still returns the response when the store upsert throws', async () => {
+      upsert.mockRejectedValueOnce(new Error('store fail'));
+      const ctx = mockExecutionContext('POST', { 'x-idempotency-key': 's' });
+      const result = await lastValueFrom(
+        interceptor.intercept(ctx, mockCallHandler({ ok: true })),
+      );
+      await flush();
+      expect(result).toEqual({ ok: true });
     });
   });
 });

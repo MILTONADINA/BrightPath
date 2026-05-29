@@ -9,7 +9,7 @@ import { PlatformPoliciesService } from './platform-policies.service';
 import { PlatformSettingsService } from './platform-settings.service';
 import { PlatformTransfersService } from './platform-transfers.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { RedisService } from '../redis/redis.service';
+import { CacheService } from '../cache/cache.service';
 
 describe('PlatformService', () => {
   let service: PlatformService;
@@ -46,7 +46,7 @@ describe('PlatformService', () => {
           },
         },
         {
-          provide: RedisService,
+          provide: CacheService,
           useValue: {
             get: jest.fn(),
             set: jest.fn(),
@@ -884,7 +884,7 @@ describe('PlatformService', () => {
     let redis: any;
 
     beforeEach(() => {
-      redis = (service as any).system.redis;
+      redis = (service as any).system.cache;
     });
 
     it('should return config from Redis', async () => {
@@ -910,7 +910,7 @@ describe('PlatformService', () => {
 
   describe('saveMaintenanceConfig', () => {
     it('should save config to Redis', async () => {
-      const redis = (service as any).system.redis;
+      const redis = (service as any).system.cache;
       redis.set.mockResolvedValue(undefined);
 
       const result = await service.saveMaintenanceConfig({ enabled: true });
@@ -924,7 +924,7 @@ describe('PlatformService', () => {
 
   describe('getRateLimitConfigs / saveRateLimitConfigs', () => {
     it('should return rate limit configs', async () => {
-      const redis = (service as any).system.redis;
+      const redis = (service as any).system.cache;
       redis.get.mockResolvedValue([{ endpoint: '/api', limit: 100 }]);
 
       const result = await service.getRateLimitConfigs();
@@ -933,7 +933,7 @@ describe('PlatformService', () => {
     });
 
     it('should return empty array when null', async () => {
-      const redis = (service as any).system.redis;
+      const redis = (service as any).system.cache;
       redis.get.mockResolvedValue(null);
 
       const result = await service.getRateLimitConfigs();
@@ -942,7 +942,7 @@ describe('PlatformService', () => {
     });
 
     it('should save rate limit configs', async () => {
-      const redis = (service as any).system.redis;
+      const redis = (service as any).system.cache;
       redis.set.mockResolvedValue(undefined);
 
       const result = await service.saveRateLimitConfigs([{ endpoint: '/api' }]);
@@ -953,7 +953,7 @@ describe('PlatformService', () => {
 
   describe('getApiKeys / saveApiKeys', () => {
     it('should return API keys', async () => {
-      const redis = (service as any).system.redis;
+      const redis = (service as any).system.cache;
       redis.get.mockResolvedValue([{ key: 'abc' }]);
 
       const result = await service.getApiKeys();
@@ -962,7 +962,7 @@ describe('PlatformService', () => {
     });
 
     it('should return empty array when null', async () => {
-      const redis = (service as any).system.redis;
+      const redis = (service as any).system.cache;
       redis.get.mockResolvedValue(null);
 
       const result = await service.getApiKeys();
@@ -971,7 +971,7 @@ describe('PlatformService', () => {
     });
 
     it('should save API keys', async () => {
-      const redis = (service as any).system.redis;
+      const redis = (service as any).system.cache;
       redis.set.mockResolvedValue(undefined);
 
       const result = await service.saveApiKeys([]);

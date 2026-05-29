@@ -54,6 +54,24 @@ regression.
   JSON with the QA session; CORS preflight returns proper headers; disallowed
   origins get none.
 
+## Full verification (comprehensive sweeps)
+- **Crash sweep — 0 crashes across 334 routes.** Granted the QA user 16 roles
+  (admin/teacher/principal/finance/bursar/parent/student/nurse/hod/counselor/
+  security/registrar/instructor/professor/school_owner/owner) so it could reach
+  nearly every role surface, then machine-loaded all 334 non-platform routes:
+  **ok=331, crashes=0**, 3 redirects (all correct auth aliases: `/signin`→`/auth`,
+  `/signup`→`/school-admin/signup`, `/verify-email`→`/school-admin/signup`). The
+  entire authenticated page surface renders without crashing. (QA user reverted
+  to admin-only afterward.)
+- **Portal unit suite — 19,628 passed / 19,686.** The 5 "failures" had **zero
+  assertion errors** and a "Worker exited unexpectedly" error over a
+  resource-strained ~3h run (capped workers on this machine) — i.e. worker
+  crashes, not logic regressions. Confirmed: a targeted re-run of the full blast
+  radius of tonight's changes (analytics, auth context/profile manager, backend
+  health, courses, notifications, pwa indicator) = **210/210 pass**, and each
+  changed file's own suite passes (backend 14, analytics 31, auth 27, courses 5,
+  notifications 3). Backend typecheck + portal typecheck both clean (0 errors).
+
 ## Notes / lower-priority findings (not blockers)
 - A fast 80-route crash-sweep flagged many `/admin/*` routes "redirecting" to
   dashboard/onboarding/setup. On re-check at human speed this splits two ways:

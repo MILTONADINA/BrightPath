@@ -1,0 +1,136 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { AttendanceWriteController } from './attendance-write.controller';
+import { AttendanceService } from './attendance.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+describe('AttendanceWriteController', () => {
+  let controller: AttendanceWriteController;
+
+  const mockAttendanceService = {
+    createRecord: jest.fn(),
+    upsertEntry: jest.fn(),
+    bulkUpsertEntries: jest.fn(),
+    markBulkAttendance: jest.fn(),
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [AttendanceWriteController],
+      providers: [
+        {
+          provide: AttendanceService,
+          useValue: mockAttendanceService,
+        },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+
+    controller = module.get<AttendanceWriteController>(
+      AttendanceWriteController,
+    );
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+
+  it('should be defined', () => {
+    expect(controller).toBeDefined();
+  });
+
+  describe('createRecord', () => {
+    it('should delegate to service with sub and dto', async () => {
+      mockAttendanceService.createRecord.mockResolvedValue({ id: 'r1' });
+      const dto: any = { class_id: 'c1', date: '2026-04-01' };
+      const result = await controller.createRecord(req, dto);
+      expect(mockAttendanceService.createRecord).toHaveBeenCalledWith(
+        'u1',
+        dto,
+      );
+      expect(result).toEqual({ id: 'r1' });
+    });
+  });
+
+  describe('upsertEntry', () => {
+    it('should delegate with tenant_id', async () => {
+      mockAttendanceService.upsertEntry.mockResolvedValue({ id: 'e1' });
+      const dto: any = { studentId: 's1' };
+      const result = await controller.upsertEntry(dto, req);
+      expect(mockAttendanceService.upsertEntry).toHaveBeenCalledWith(dto, 't1');
+      expect(result).toEqual({ id: 'e1' });
+    });
+
+    it('should fall back to empty tenant when missing', async () => {
+      mockAttendanceService.upsertEntry.mockResolvedValue({});
+      await controller.upsertEntry({} as any, { user: { sub: 'u1' } } as any);
+      expect(mockAttendanceService.upsertEntry).toHaveBeenCalledWith({}, '');
+    });
+
+    it('should fall back to empty tenant when user undefined', async () => {
+      mockAttendanceService.upsertEntry.mockResolvedValue({});
+      await controller.upsertEntry({} as any, {} as any);
+      expect(mockAttendanceService.upsertEntry).toHaveBeenCalledWith({}, '');
+    });
+  });
+
+  describe('bulkUpsertEntries', () => {
+    it('should delegate with tenant_id', async () => {
+      mockAttendanceService.bulkUpsertEntries.mockResolvedValue([]);
+      const dtos: any = [{ studentId: 's1' }];
+      const result = await controller.bulkUpsertEntries(dtos, req);
+      expect(mockAttendanceService.bulkUpsertEntries).toHaveBeenCalledWith(
+        dtos,
+        't1',
+      );
+      expect(result).toEqual([]);
+    });
+
+    it('should fall back to empty tenant when missing', async () => {
+      mockAttendanceService.bulkUpsertEntries.mockResolvedValue([]);
+      await controller.bulkUpsertEntries(
+        [] as any,
+        { user: { sub: 'u1' } } as any,
+      );
+      expect(mockAttendanceService.bulkUpsertEntries).toHaveBeenCalledWith(
+        [],
+        '',
+      );
+    });
+
+    it('should fall back to empty tenant when user undefined', async () => {
+      mockAttendanceService.bulkUpsertEntries.mockResolvedValue([]);
+      await controller.bulkUpsertEntries([] as any, {} as any);
+      expect(mockAttendanceService.bulkUpsertEntries).toHaveBeenCalledWith(
+        [],
+        '',
+      );
+    });
+  });
+
+  describe('markBulkAttendance', () => {
+    it('should delegate with parsed date and params', async () => {
+      mockAttendanceService.markBulkAttendance.mockResolvedValue({ count: 2 });
+      const dto: any = {
+        classId: 'c1',
+        date: '2026-04-01',
+        studentIds: ['s1', 's2'],
+        status: 'present',
+      };
+      await controller.markBulkAttendance(req, dto);
+      expect(mockAttendanceService.markBulkAttendance).toHaveBeenCalledWith(
+        'u1',
+        'c1',
+        expect.any(Date),
+        ['s1', 's2'],
+        'present',
+      );
+    });
+  });
+});

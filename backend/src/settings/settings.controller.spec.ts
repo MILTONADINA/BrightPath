@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { SettingsController } from './settings.controller';
+import { SettingsAdminController } from './settings-admin.controller';
 import { SettingsIntegrationsController } from './settings-integrations.controller';
 import { SettingsService } from './settings.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -7,7 +8,9 @@ import { RolesGuard } from '../auth/roles.guard';
 
 describe('SettingsController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
-  let controller: SettingsController & SettingsIntegrationsController;
+  let controller: SettingsController &
+    SettingsAdminController &
+    SettingsIntegrationsController;
 
   const mockSettingsService = {
     findAISettings: jest.fn(),
@@ -30,7 +33,11 @@ describe('SettingsController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [SettingsController, SettingsIntegrationsController],
+      controllers: [
+        SettingsController,
+        SettingsAdminController,
+        SettingsIntegrationsController,
+      ],
       providers: [{ provide: SettingsService, useValue: mockSettingsService }],
     })
       .overrideGuard(SupabaseGuard)
@@ -40,11 +47,19 @@ describe('SettingsController', () => {
       .compile();
 
     const _baseCtrl = module.get<SettingsController>(SettingsController);
+    const _adminCtrl = module.get<SettingsAdminController>(
+      SettingsAdminController,
+    );
     const _intCtrl = module.get<SettingsIntegrationsController>(
       SettingsIntegrationsController,
     );
-    controller = Object.assign(Object.create(null), _baseCtrl, _intCtrl) as any;
-    for (const ctrl of [_baseCtrl, _intCtrl]) {
+    controller = Object.assign(
+      Object.create(null),
+      _baseCtrl,
+      _adminCtrl,
+      _intCtrl,
+    ) as any;
+    for (const ctrl of [_baseCtrl, _adminCtrl, _intCtrl]) {
       for (const key of Object.getOwnPropertyNames(
         Object.getPrototypeOf(ctrl),
       )) {

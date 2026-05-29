@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { PaymentProviderQueryService } from './payment-provider-query.service';
 import { PaymentCleanupResolverService } from './payment-cleanup-resolver.service';
@@ -24,7 +23,8 @@ export class PaymentCleanupCoreService {
     private readonly resolver: PaymentCleanupResolverService,
   ) {}
 
-  @Cron(CronExpression.EVERY_5_MINUTES)
+  // Triggered by Vercel Cron via GET /api/v1/internal/cron/payment-cleanup
+  // (every 5 minutes). Was an in-process @Cron before the serverless migration.
   async handleStalePendingPayments() {
     const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000);
 

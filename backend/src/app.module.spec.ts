@@ -105,16 +105,6 @@ describe('AppModule', () => {
     expect(hasThrottlerModule).toBe(true);
   });
 
-  it('should include ScheduleModule in imports', () => {
-    const imports = Reflect.getMetadata('imports', AppModule);
-    const hasScheduleModule = imports.some((imp: any) => {
-      if (typeof imp === 'function') return imp.name === 'ScheduleModule';
-      if (imp && imp.module) return imp.module.name === 'ScheduleModule';
-      return false;
-    });
-    expect(hasScheduleModule).toBe(true);
-  });
-
   it('should include QueueModule in imports (forRoot dynamic module)', () => {
     const imports = Reflect.getMetadata('imports', AppModule);
     const hasQueueModule = imports.some((imp: any) => {

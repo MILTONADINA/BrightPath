@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notifications/notification.service';
 import { SubscriptionStatus } from './subscription.service';
@@ -21,7 +20,8 @@ export class SubscriptionLifecycleService {
     private readonly statusService: SubscriptionStatusService,
   ) {}
 
-  @Cron(CronExpression.EVERY_HOUR)
+  // Triggered by Vercel Cron via GET /api/v1/internal/cron/subscription-lifecycle
+  // (hourly). Was an in-process @Cron before the serverless migration.
   async handleExpiration(): Promise<void> {
     this.logger.log('Running subscription expiration check…');
     const now = new Date();

@@ -63,12 +63,14 @@ regression.
     fetch is in flight) is what produced the `/onboarding` / `/setup-required`
     bounces under rapid load. Worth hardening so a *slow* profile fetch never
     bounces a real user, but it doesn't reproduce at normal speed.
-  - **Genuine RBAC gating** — `/admin/usage` and `/admin/departments` redirect to
-    `/admin/dashboard` even at human speed because the plain `admin` role lacks
-    their permission. **Please confirm the intended role→page matrix** —
-    `/admin/departments` in particular looks like core admin functionality that a
-    school admin should be able to reach. (Couldn't resolve this autonomously: it
-    depends on your intended RBAC design, not a code defect I can verify.)
+  - **Route duplication, not a real access block** — `/admin/usage` and
+    `/admin/departments` redirect for the `admin` role because those exact paths
+    aren't in the role's capability list. But the *feature* is reachable: there's
+    a separate registered `/departments` route (shared.routes.tsx) that `admin`
+    **can** access. So real admins navigating via the sidebar aren't blocked —
+    these `/admin/*` paths are alternate/duplicate routes not mapped to `admin`.
+    Low-priority cleanup: collapse the duplicate department/usage routes to one
+    canonical path so direct links don't dead-end. Not user-facing.
 - Several integration features have `useMutation`/`useQuery` hooks defined but
   never invoked (Zoom create-meeting, Teams create-channel, assign-instructor,
   platform tenant-directory query). Dead/incomplete wiring, not crashes.

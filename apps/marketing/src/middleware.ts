@@ -41,7 +41,7 @@ function buildCsp(nonce: string): string {
     `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`,
     `img-src 'self' data: https: blob:`,
     `font-src 'self' https://fonts.gstatic.com data:`,
-    `connect-src 'self' https://brightpath-1-8lx7.onrender.com https://*.onrender.com`,
+    `connect-src 'self' https://brightpath-backend-delta.vercel.app`,
     `frame-src 'self' https://www.youtube.com https://player.vimeo.com https://www.google.com`,
     `frame-ancestors 'none'`,
     `base-uri 'self'`,

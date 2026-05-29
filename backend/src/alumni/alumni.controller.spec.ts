@@ -1,11 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AlumniController } from './alumni.controller';
+import { AlumniContributionsController } from './alumni-contributions.controller';
 import { AlumniService } from './alumni.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('AlumniController', () => {
   let controller: AlumniController;
+  let contributions: AlumniContributionsController;
 
   const mockAlumniService = {
     createAlumni: jest.fn(),
@@ -21,7 +23,7 @@ describe('AlumniController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [AlumniController],
+      controllers: [AlumniController, AlumniContributionsController],
       providers: [{ provide: AlumniService, useValue: mockAlumniService }],
     })
       .overrideGuard(SupabaseGuard)
@@ -31,6 +33,17 @@ describe('AlumniController', () => {
       .compile();
 
     controller = module.get<AlumniController>(AlumniController);
+    contributions = module.get<AlumniContributionsController>(
+      AlumniContributionsController,
+    );
+    // Bridge moved handlers so existing AlumniController-targeted tests
+    // exercise the extracted AlumniContributionsController.
+    (controller as any).addContribution = (...args: unknown[]) =>
+      (contributions.addContribution as any)(...args);
+    (controller as any).findContributions = (...args: unknown[]) =>
+      (contributions.findContributions as any)(...args);
+    (controller as any).getStats = (...args: unknown[]) =>
+      (contributions.getStats as any)(...args);
   });
 
   afterEach(() => {

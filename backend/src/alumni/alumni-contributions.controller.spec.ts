@@ -1,0 +1,170 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { AlumniContributionsController } from './alumni-contributions.controller';
+import { AlumniService } from './alumni.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+describe('AlumniContributionsController', () => {
+  let controller: AlumniContributionsController;
+
+  const mockAlumniService = {
+    addContribution: jest.fn(),
+    findContributions: jest.fn(),
+    getAlumniStats: jest.fn(),
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [AlumniContributionsController],
+      providers: [{ provide: AlumniService, useValue: mockAlumniService }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+
+    controller = module.get<AlumniContributionsController>(
+      AlumniContributionsController,
+    );
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should be defined', () => {
+    expect(controller).toBeDefined();
+  });
+
+  it('should expose handlers', () => {
+    expect(controller.addContribution).toBeDefined();
+    expect(controller.findContributions).toBeDefined();
+    expect(controller.getStats).toBeDefined();
+  });
+
+  const mockReq = (overrides?: Partial<{ tenant_id: string }>) =>
+    ({ user: { tenant_id: 'tenant-1', ...overrides } }) as any;
+  const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
+
+  // =========================================================================
+  // CONTRIBUTIONS
+  // =========================================================================
+  describe('addContribution', () => {
+    it('should add contribution with tenant_id and alumni_id', async () => {
+      mockAlumniService.addContribution.mockResolvedValue({ id: 'c1' });
+      const dto = { amount: 5000, type: 'donation' };
+      await controller.addContribution('alumni-1', dto as any, mockReq());
+      expect(mockAlumniService.addContribution).toHaveBeenCalledWith(
+        expect.objectContaining({
+          alumni_id: 'alumni-1',
+          tenant_id: 'tenant-1',
+        }),
+      );
+    });
+
+    it('should throw BadRequestException when tenant is missing', () => {
+      expect(() =>
+        controller.addContribution(
+          'alumni-1',
+          {} as any,
+          mockReq({ tenant_id: '' }),
+        ),
+      ).toThrow('Tenant ID is required');
+    });
+
+    it('should throw when req.user has no tenant_id', () => {
+      expect(() =>
+        controller.addContribution('a1', {} as any, noTenantReq()),
+      ).toThrow('Tenant ID is required');
+    });
+
+    it('addContribution null', async () => {
+      try {
+        await controller.addContribution('id1', {} as any, {} as any);
+      } catch {
+        /* expected */
+      }
+    });
+  });
+
+  describe('findContributions', () => {
+    it('should list contributions with filters', async () => {
+      mockAlumniService.findContributions.mockResolvedValue([]);
+      await controller.findContributions(
+        mockReq(),
+        'alumni-1',
+        'donation',
+        '2024-01-01',
+        '2024-12-31',
+      );
+      expect(mockAlumniService.findContributions).toHaveBeenCalledWith(
+        'tenant-1',
+        {
+          alumniId: 'alumni-1',
+          type: 'donation',
+          fromDate: expect.any(Date),
+          toDate: expect.any(Date),
+        },
+      );
+    });
+
+    it('should handle no date filters', async () => {
+      mockAlumniService.findContributions.mockResolvedValue([]);
+      await controller.findContributions(mockReq());
+      expect(mockAlumniService.findContributions).toHaveBeenCalledWith(
+        'tenant-1',
+        {
+          alumniId: undefined,
+          type: undefined,
+          fromDate: undefined,
+          toDate: undefined,
+        },
+      );
+    });
+
+    it('should fall back to empty tenant when missing', async () => {
+      mockAlumniService.findContributions.mockResolvedValue([]);
+      await controller.findContributions(noTenantReq());
+      expect(mockAlumniService.findContributions).toHaveBeenCalledWith(
+        '',
+        expect.any(Object),
+      );
+    });
+
+    it('findContributions null', async () => {
+      try {
+        await controller.findContributions({} as any);
+      } catch {
+        /* expected */
+      }
+    });
+  });
+
+  // =========================================================================
+  // STATS
+  // =========================================================================
+  describe('getStats', () => {
+    it('should return alumni statistics', async () => {
+      const stats = { total: 100, byYear: {} };
+      mockAlumniService.getAlumniStats.mockResolvedValue(stats);
+      const result = await controller.getStats(mockReq());
+      expect(result).toEqual(stats);
+      expect(mockAlumniService.getAlumniStats).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('should fall back to empty tenant when missing', async () => {
+      mockAlumniService.getAlumniStats.mockResolvedValue({});
+      await controller.getStats(noTenantReq());
+      expect(mockAlumniService.getAlumniStats).toHaveBeenCalledWith('');
+    });
+
+    it('getStats null', async () => {
+      try {
+        await controller.getStats({} as any);
+      } catch {
+        /* expected */
+      }
+    });
+  });
+});

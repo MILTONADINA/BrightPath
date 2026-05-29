@@ -39,13 +39,35 @@ const Index = () => {
       <Container maxWidth="sm" disableGutters>
         {/* Header */}
         <Box sx={{ textAlign: "center", mb: 4 }}>
-          <SchoolIcon
-            sx={{ fontSize: 48, color: "text.primary", mb: 1.5 }}
-          />
-          <Typography variant="h4" component="h1" sx={{ fontWeight: 700 }}>
+          <Box
+            sx={{
+              width: 60,
+              height: 60,
+              borderRadius: "18px",
+              bgcolor: "primary.main",
+              color: "primary.contrastText",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              mb: 2,
+            }}
+          >
+            <SchoolIcon sx={{ fontSize: 32 }} />
+          </Box>
+          <Typography
+            variant="h3"
+            component="h1"
+            sx={{
+              fontFamily: '"Fraunces", Georgia, "Times New Roman", serif',
+              fontWeight: 600,
+              letterSpacing: "-0.02em",
+              fontSize: { xs: "2.25rem", sm: "2.5rem" },
+              lineHeight: 1.1,
+            }}
+          >
             BrightPath
           </Typography>
-          <Typography variant="body1" color="text.secondary" sx={{ mt: 0.5 }}>
+          <Typography variant="body1" color="text.secondary" sx={{ mt: 0.75 }}>
             School Management Platform
           </Typography>
         </Box>

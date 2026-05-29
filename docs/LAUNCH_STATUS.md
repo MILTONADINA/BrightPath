@@ -14,16 +14,19 @@
 
 | Bucket | Status |
 |---|---|
-| Code quality (lint, types, coverage, advisor) | ✅ Best-in-history |
+| Code quality (lint, types, coverage, advisor) | ✅ Best-in-history — backend 9211/9211 tests, full `tsc` clean, 0 lint; portal typecheck + lint:ci clean; deploy checklist 11/11 critical |
+| Q-10 god-files | ✅ **CLEARED — 89 → 0** across all 4 surfaces (services 46→0, controllers 39→0, portal 2→0, Flutter 2→0) |
+| Q-11 / Q-12 CSP hardening | ✅ Portal `script-src 'unsafe-inline'` removed; marketing CSP now per-request middleware nonce (`strict-dynamic`) |
 | Marketing site | ✅ Live, independent of backend |
 | Portal + Flutter data flow | 🔴 Blocked on Q-1 (Render billing — backend SUSPENDED) |
 | CI verification of pushes | 🔴 Blocked on Q-2 (GitHub Actions billing) |
-| Q-10 god-files | 🔴 87 violations open (46 svc + 39 ctrl + 2 Flutter); gate will fail on next CI run |
-| Q-3 expand-contract finish | ⏸️ Step 7 awaits Render redeploy (dual-write code must ship first) |
-| App Store / Play Store | 🔴 Unsubmitted |
-| Localization (7-language target) | 🟡 Unverified beyond English |
-| Real-device / low-end Android validation | 🟡 Unverified |
+| Q-3 expand-contract finish | ⏸️ Step 7 SQL drafted; awaits Render redeploy (dual-write code must ship first) |
+| App Store / Play Store | 🔴 Unsubmitted (needs developer accounts) |
+| Localization (7-language target) | 🟡 Unverified beyond English (needs translators — external) |
+| Real-device / low-end Android validation | 🟡 Unverified (needs device — external) |
 | First paying tenant | 🔴 None — demo tenant only |
+
+**Net:** every code-quality and security gate that can be satisfied without the backend or CI billing is now green. The remaining blockers are all external (Render bill, GitHub Actions bill, translators, app-store accounts, the HIBP dashboard toggle, a low-end test device).
 
 ---
 
@@ -60,6 +63,8 @@ Until both lift, no code path that requires the backend or CI verification can a
 | Backend coverage | **99.98 / 99.98 / 100 / 82.37** (lines/stmts/funcs/branches) | `backend-deploy.yml` (99/99/99/80) | ✅ pass |
 | Backend lint | 0 errors / 0 warnings | `backend-deploy.yml` (`--max-warnings=0`) | ✅ pass |
 | Backend build | 0 errors | `backend-deploy.yml` (`nest build`) | ✅ pass |
+| Backend unit tests (full suite) | **9211 / 9211 green** (335 suites) | `backend-deploy.yml` | ✅ pass (re-run 2026-05-28 post-Q-10) |
+| Backend `tsc --noEmit` (whole project) | 0 errors | local | ✅ pass (2026-05-28) |
 | Backend integration tests | 77 / 77 green | `backend-deploy.yml` | ✅ pass |
 | Portal lint | 0 errors / 0 warnings | `ci-comprehensive.yml` (`--max-warnings=0`) | ✅ pass |
 | Portal typecheck | 0 errors | `ci-comprehensive.yml` | ✅ pass |
@@ -68,8 +73,8 @@ Until both lift, no code path that requires the backend or CI verification can a
 | Marketing typecheck | 0 errors | local | ✅ pass |
 | Flutter analyzer | 0 issues | `flutter-ci.yml` (fatal) | ✅ pass |
 | Flutter coverage ≥ 58% | 58.43% lines | `flutter-ci.yml` | ✅ pass |
-| Flutter file size ≤ 200 | **2 violations** | `flutter-ci.yml` | 🔴 fail |
-| God-files (services ≤200, ctrl ≤150, portal ≤300, Flutter ≤200) | **87 violations** | `code-quality-gates.yml` | 🔴 fail when CI runs |
+| Flutter file size ≤ 200 | **0 violations** | `flutter-ci.yml` | ✅ pass |
+| God-files (services ≤200, ctrl ≤150, portal ≤300, Flutter ≤200) | **0 violations** (was 87/89) | `code-quality-gates.yml` | ✅ pass — verified by gate logic locally 2026-05-28 |
 | Unbounded `findMany` (no `take:`) | 0 violations | `code-quality-gates.yml` | ✅ pass |
 | TS2304 regression guard | 0 violations | `ci-comprehensive.yml` | ✅ pass |
 | Supabase advisor | **0 ERROR / 40 WARN** (all intentional/external) | `schema-validation.yml` (gate via `scripts/check-supabase-advisor.mjs`, baseline `supabase/advisor-baseline.json`) | ✅ pass |
@@ -222,21 +227,22 @@ See `docs/deployment/DOMAIN_SETUP.md`:
 
 ## 13. Path to "actually launched"
 
-In strict order:
+In strict order (✅ = done as of 2026-05-28):
 
+- ✅ **Q-10 god-files** — 89 → 0; god-files gate passes locally; full backend suite 9211/9211 green.
+- ✅ **Q-11 / Q-12 CSP hardening** — portal + marketing script-src locked down.
 1. **Pay Render bill** → backend up → smoke test → Q-3 step 7 migration → portal + Flutter functional against live API.
-2. **Pay GitHub Actions bill** → re-trigger CI on `main` → confirm 24 workflows pass on a clean push.
-3. **Knock down Q-10 god-files** (87 violations) → CI green on `main`.
-4. **Build Flutter release AAB** → install on real Galaxy A03 → walk all 4 user journeys → fix anything broken on low-end + 3G.
-5. **Google Play internal track** → invite 5 test users.
-6. **Localization audit + missing-language fills.**
-7. **Configure HIBP** in Supabase Auth (1 click).
-8. **Nuclei + ZAP scans** against live staging URL.
-9. **Onboard first paying tenant** (target: a known African school willing to pilot).
-10. **Apple Developer enrollment + TestFlight.**
-11. **Custom domain** (parallel to step 5).
+2. **Pay GitHub Actions bill** → re-trigger CI on `main` → confirm the workflows pass on a clean push (god-files gate now green).
+3. **Build Flutter release AAB** → install on real Galaxy A03 → walk all 4 user journeys → fix anything broken on low-end + 3G.
+4. **Google Play internal track** → invite 5 test users.
+5. **Localization fills** (28 M-Pesa keys × 6 langs + Flutter ha/yo/am) — needs translators.
+6. **Configure HIBP** in Supabase Auth (1 click, dashboard).
+7. **Nuclei + ZAP scans** against live staging URL.
+8. **Onboard first paying tenant** (target: a known African school willing to pilot).
+9. **Apple Developer enrollment + TestFlight.**
+10. **Custom domain** (parallel to step 4).
 
-Steps 1-3 are gated by user action (billing). Steps 4-7 are partly local-buildable. Steps 8-11 each have a single external dependency.
+Steps 1-2 are gated by user action (billing). The code is in a fully green, shippable state — every gate satisfiable without the backend or CI billing is now passing. Steps 3-10 each have a single external dependency (device, translators, accounts, dashboard toggle).
 
 ---
 

@@ -56,12 +56,19 @@ const CRITICAL = [
   },
   {
     id: 'marketing-csp-prod',
-    description: 'Marketing Vercel CSP is configured',
+    description: 'Marketing CSP is configured (middleware nonce or static header)',
     check() {
+      // Q-12: marketing CSP is now set per-request by the Next.js middleware
+      // with a strict-dynamic nonce (preferred over a static vercel.json header).
+      const mw = read('apps/marketing/src/middleware.ts') || read('apps/marketing/middleware.ts');
+      if (mw && /Content-Security-Policy/i.test(mw) && /nonce-/.test(mw)) {
+        return { passed: true, message: 'Marketing CSP via middleware nonce (strict-dynamic)' };
+      }
       const content = read('apps/marketing/vercel.json');
-      if (!content) return { passed: false, message: 'apps/marketing/vercel.json missing' };
-      if (!/Content-Security-Policy/i.test(content)) return { passed: false, message: 'No CSP header configured in apps/marketing/vercel.json' };
-      return { passed: true, message: 'Marketing CSP configured' };
+      if (content && /Content-Security-Policy/i.test(content)) {
+        return { passed: true, message: 'Marketing CSP via static vercel.json header' };
+      }
+      return { passed: false, message: 'No CSP found in apps/marketing/src/middleware.ts (nonce) or vercel.json' };
     },
   },
   {

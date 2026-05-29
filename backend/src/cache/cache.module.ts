@@ -1,0 +1,18 @@
+import { Global, Module } from '@nestjs/common';
+import { PrismaModule } from '../prisma/prisma.module';
+import { CacheService } from './cache.service';
+import { RateLimitService } from './rate-limit.service';
+
+/**
+ * CacheModule (Global) — provides the in-process CacheService and the
+ * Postgres-native RateLimitService (Render→Vercel Phase 3). Global so any
+ * consumer can inject these without importing the module, mirroring how the
+ * former Redis caching facade was reachable platform-wide.
+ */
+@Global()
+@Module({
+  imports: [PrismaModule],
+  providers: [CacheService, RateLimitService],
+  exports: [CacheService, RateLimitService],
+})
+export class CacheModule {}

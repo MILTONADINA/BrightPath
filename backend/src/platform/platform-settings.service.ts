@@ -1,14 +1,14 @@
 import { Injectable } from '@nestjs/common';
-import { RedisService } from '../redis/redis.service';
+import { CacheService } from '../cache/cache.service';
 
 @Injectable()
 export class PlatformSettingsService {
-  constructor(readonly redis: RedisService) {}
+  constructor(readonly cache: CacheService) {}
 
-  // ===== SYSTEM SETTINGS (REDIS) =====
+  // ===== SYSTEM SETTINGS (CACHE) =====
 
   async getMaintenanceConfig() {
-    const config = await this.redis.get('system:maintenance');
+    const config = await this.cache.get('system:maintenance');
     return (
       (config as Record<string, unknown>) || {
         enabled: false,
@@ -19,27 +19,27 @@ export class PlatformSettingsService {
   }
 
   async saveMaintenanceConfig(config: Record<string, unknown>) {
-    await this.redis.set('system:maintenance', config);
+    await this.cache.set('system:maintenance', config);
     return { success: true };
   }
 
   async getRateLimitConfigs() {
-    const configs = await this.redis.get('system:ratelimits');
+    const configs = await this.cache.get('system:ratelimits');
     return (configs as Array<Record<string, unknown>>) || [];
   }
 
   async saveRateLimitConfigs(configs: Array<Record<string, unknown>>) {
-    await this.redis.set('system:ratelimits', configs);
+    await this.cache.set('system:ratelimits', configs);
     return { success: true };
   }
 
   async getApiKeys() {
-    const keys = await this.redis.get('system:apikeys');
+    const keys = await this.cache.get('system:apikeys');
     return (keys as Array<Record<string, unknown>>) || [];
   }
 
   async saveApiKeys(keys: Array<Record<string, unknown>>) {
-    await this.redis.set('system:apikeys', keys);
+    await this.cache.set('system:apikeys', keys);
     return { success: true };
   }
 }

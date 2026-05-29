@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { SubscriptionStatusService } from './subscription-status.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { RedisService } from '../redis/redis.service';
+import { CacheService } from '../cache/cache.service';
 
 describe('SubscriptionStatusService', () => {
   let service: SubscriptionStatusService;
@@ -25,7 +25,7 @@ describe('SubscriptionStatusService', () => {
       providers: [
         SubscriptionStatusService,
         { provide: PrismaService, useValue: prisma },
-        { provide: RedisService, useValue: redis },
+        { provide: CacheService, useValue: redis },
       ],
     }).compile();
     service = module.get(SubscriptionStatusService);

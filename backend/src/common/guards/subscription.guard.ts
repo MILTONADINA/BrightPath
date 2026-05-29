@@ -10,10 +10,10 @@ import { Reflector } from '@nestjs/core';
 import { SKIP_SUBSCRIPTION_KEY } from '../decorators/skip-subscription.decorator';
 import { IS_PUBLIC_KEY } from '../../auth/public.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
-import { RedisService } from '../../redis/redis.service';
+import { CacheService } from '../../cache/cache.service';
 
 /**
- * Cached subscription status stored in Redis or in-memory.
+ * Cached subscription status stored in the in-process cache or in-memory.
  */
 interface CachedSubscriptionStatus {
   status: string;
@@ -34,13 +34,13 @@ interface CachedSubscriptionStatus {
  * - `@Public()` or `@SkipSubscription()` routes are always allowed
  *
  * Caching:
- * - Redis (60 s TTL) when available; falls back to in-memory Map.
+ * - In-process CacheService (60 s TTL); falls back to in-memory Map.
  */
 @Injectable()
 export class SubscriptionGuard implements CanActivate {
   private readonly logger = new Logger(SubscriptionGuard.name);
 
-  /** In-memory fallback cache when Redis is unavailable. */
+  /** In-memory fallback cache when the shared cache is unavailable. */
   private readonly memoryCache = new Map<string, CachedSubscriptionStatus>();
 
   /** Cache TTL in seconds. */
@@ -57,7 +57,7 @@ export class SubscriptionGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly prisma: PrismaService,
-    private readonly redis: RedisService,
+    private readonly cache: CacheService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -189,10 +189,10 @@ export class SubscriptionGuard implements CanActivate {
   private async getCached(
     key: string,
   ): Promise<CachedSubscriptionStatus | null> {
-    // Try Redis first
-    if (this.redis.isAvailable()) {
+    // Try the shared in-process cache first
+    if (this.cache.isAvailable()) {
       try {
-        const value = await this.redis.get<CachedSubscriptionStatus>(key);
+        const value = await this.cache.get<CachedSubscriptionStatus>(key);
         if (value) return value;
       } catch {
         // Fall through to memory cache
@@ -216,10 +216,10 @@ export class SubscriptionGuard implements CanActivate {
     key: string,
     value: CachedSubscriptionStatus,
   ): Promise<void> {
-    // Redis
-    if (this.redis.isAvailable()) {
+    // Shared in-process cache
+    if (this.cache.isAvailable()) {
       try {
-        await this.redis.set(key, value, SubscriptionGuard.CACHE_TTL_SECONDS);
+        await this.cache.set(key, value, SubscriptionGuard.CACHE_TTL_SECONDS);
         return;
       } catch {
         // Fall through to memory cache

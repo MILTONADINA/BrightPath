@@ -3,7 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { Test, TestingModule } from '@nestjs/testing';
 import { SubscriptionGuard } from './subscription.guard';
 import { PrismaService } from '../../prisma/prisma.service';
-import { RedisService } from '../../redis/redis.service';
+import { CacheService } from '../../cache/cache.service';
 import { SKIP_SUBSCRIPTION_KEY } from '../decorators/skip-subscription.decorator';
 import { IS_PUBLIC_KEY } from '../../auth/public.decorator';
 
@@ -57,7 +57,7 @@ describe('SubscriptionGuard', () => {
         SubscriptionGuard,
         Reflector,
         { provide: PrismaService, useValue: prisma },
-        { provide: RedisService, useValue: redis },
+        { provide: CacheService, useValue: redis },
       ],
     }).compile();
 
@@ -339,7 +339,7 @@ describe('SubscriptionGuard', () => {
           SubscriptionGuard,
           Reflector,
           { provide: PrismaService, useValue: freshPrisma },
-          { provide: RedisService, useValue: freshRedis },
+          { provide: CacheService, useValue: freshRedis },
         ],
       }).compile();
       const freshGuard = mod2.get<SubscriptionGuard>(SubscriptionGuard);
@@ -375,7 +375,7 @@ describe('SubscriptionGuard', () => {
           SubscriptionGuard,
           Reflector,
           { provide: PrismaService, useValue: freshPrisma },
-          { provide: RedisService, useValue: freshRedis },
+          { provide: CacheService, useValue: freshRedis },
         ],
       }).compile();
       const freshGuard = mod3.get<SubscriptionGuard>(SubscriptionGuard);

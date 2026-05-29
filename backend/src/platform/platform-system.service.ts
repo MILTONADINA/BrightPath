@@ -6,8 +6,8 @@ import { PlatformTransfersService } from './platform-transfers.service';
 
 @Injectable()
 export class PlatformSystemService {
-  // Expose redis so PlatformService spec can reach it via (service as any).system.redis
-  readonly redis: PlatformSettingsService['redis'];
+  // Expose cache so PlatformService spec can reach it via (service as any).system.cache
+  readonly cache: PlatformSettingsService['cache'];
 
   constructor(
     private readonly auditJobs: PlatformAuditJobsService,
@@ -15,7 +15,7 @@ export class PlatformSystemService {
     private readonly settings: PlatformSettingsService,
     private readonly transfers: PlatformTransfersService,
   ) {
-    this.redis = settings.redis;
+    this.cache = settings.cache;
   }
 
   // ===== AUDIT LOGS =====
@@ -42,7 +42,7 @@ export class PlatformSystemService {
     return this.auditJobs.getLiveActivityFeed(limit);
   }
 
-  // ===== SYSTEM SETTINGS (REDIS) =====
+  // ===== SYSTEM SETTINGS (CACHE) =====
   getMaintenanceConfig() {
     return this.settings.getMaintenanceConfig();
   }

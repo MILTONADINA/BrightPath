@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { RedisService } from '../redis/redis.service';
+import { CacheService } from '../cache/cache.service';
 import { SubscriptionStatusResult } from './subscription.service';
 
 @Injectable()
 export class SubscriptionStatusService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly redis: RedisService,
+    private readonly cache: CacheService,
   ) {}
 
   async checkSubscriptionStatus(
@@ -55,9 +55,9 @@ export class SubscriptionStatusService {
 
   async invalidateTenantCache(tenantId: string): Promise<void> {
     const cacheKey = `sub:status:${tenantId}`;
-    if (this.redis.isAvailable()) {
+    if (this.cache.isAvailable()) {
       try {
-        await this.redis.del(cacheKey);
+        await this.cache.del(cacheKey);
       } catch {
         // Silently ignore
       }
@@ -65,9 +65,9 @@ export class SubscriptionStatusService {
   }
 
   async invalidateSubscriptionCaches(): Promise<void> {
-    if (this.redis.isAvailable()) {
+    if (this.cache.isAvailable()) {
       try {
-        await this.redis.delPattern('sub:status:*');
+        await this.cache.delPattern('sub:status:*');
       } catch {
         // Silently ignore
       }

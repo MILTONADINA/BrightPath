@@ -1,13 +1,16 @@
 import { Module } from '@nestjs/common';
 import { SyncOfflineController } from './sync-offline.controller';
+import { SyncRecordController } from './sync-record.controller';
 import { SyncController } from './sync.controller';
 import { SyncHelperService } from './sync-helper.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Module({
-  // SyncOfflineController listed first so POST /sync/offline-pack
-  // is registered before POST /sync/:table (prevents route shadowing).
-  controllers: [SyncOfflineController, SyncController],
+  // SyncOfflineController and SyncRecordController are listed before
+  // SyncController so their more specific routes (POST /sync/offline-pack,
+  // /sync/record/:table) register before POST /sync/:table (prevents
+  // route shadowing). All three share @Controller('sync').
+  controllers: [SyncOfflineController, SyncRecordController, SyncController],
   providers: [SyncHelperService, PrismaService],
 })
 export class SyncModule {}

@@ -67,6 +67,20 @@ export class AnalyticsService {
         correlation_id: options.correlationId,
       };
 
+      // Generic (non-onboarding) events persist via the `track-analytics-event`
+      // edge function. That function is not deployed in every environment, and
+      // invoking a missing function floods the browser console with CORS/network
+      // errors and burns mobile data on low-end devices (every event = one failed
+      // fetch). So edge persistence is opt-in: set VITE_ANALYTICS_EDGE_ENABLED=true
+      // once the function is deployed. Onboarding events (handled above) always
+      // persist via the backend API regardless of this flag.
+      if (import.meta.env.VITE_ANALYTICS_EDGE_ENABLED !== 'true') {
+        if (import.meta.env.DEV) {
+          prodConsole.info(`[Analytics] ${eventName}`, properties);
+        }
+        return;
+      }
+
       try {
         supabase.functions.invoke('track-analytics-event', {
           body: eventData,

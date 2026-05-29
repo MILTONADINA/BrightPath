@@ -6,7 +6,13 @@
 
 import { useQuery } from '@tanstack/react-query';
 
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
+// Use the SAME base URL as the main API client (backend-api-client.ts), which
+// reads VITE_API_URL and already includes the /api/v1 prefix in production
+// (e.g. https://brightpath-backend-delta.vercel.app/api/v1). The old code read
+// VITE_BACKEND_URL — a var that is never set — so it fell back to the
+// portal-relative '/api/health', which 404s on the SPA and made the header
+// permanently show "Backend Offline" even when the backend was healthy.
+const API_URL = import.meta.env.VITE_API_URL;
 
 export interface HealthStatus {
     status: 'ok' | 'error';
@@ -22,7 +28,7 @@ export function useBackendHealth() {
         queryKey: ['backend-health'],
         queryFn: async (): Promise<HealthStatus> => {
             try {
-                const url = BACKEND_URL ? `${BACKEND_URL}/health` : '/api/health';
+                const url = API_URL ? `${API_URL}/health` : '/api/v1/health';
                 const response = await fetch(url);
                 if (!response.ok) throw new Error('Backend unhealthy');
                 const json = await response.json();
@@ -45,7 +51,7 @@ export function useBackendVersion() {
         queryKey: ['backend-version'],
         queryFn: async () => {
             try {
-                const url = BACKEND_URL ? `${BACKEND_URL}/version` : '/api/version';
+                const url = API_URL ? `${API_URL}/version` : '/api/v1/version';
                 const response = await fetch(url);
                 if (!response.ok) return { version: 'unknown' };
                 return response.json();

@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { prodConsole } from "@/lib/production-logger";
@@ -143,8 +143,19 @@ export function useProfileManager({
   setIsLoading,
   navigate,
 }: ProfileManagerCallbacks) {
+  // Keep the latest `user` in a ref so fetchUserData can read user_metadata
+  // fallbacks WITHOUT listing `user` in its deps. Depending on `user` made
+  // fetchUserData a brand-new function on every auth-state change; because
+  // useSessionManager's effect depends on fetchUserData AND calls setUser, that
+  // produced an infinite re-subscribe/re-fetch loop (thousands of
+  // /users/me/profile requests → ERR_INSUFFICIENT_RESOURCES, dashboard stuck
+  // on "Loading…"). Reading from a ref makes fetchUserData stable.
+  const userRef = useRef(user);
+  userRef.current = user;
+
   const fetchUserData = useCallback(
     async (userId: string, userEmail?: string) => {
+      const user = userRef.current;
       try {
         // Validate userId before making any API calls
         if (!userId || typeof userId !== 'string' || userId.trim() === '') {
@@ -252,7 +263,7 @@ export function useProfileManager({
         setIsLoading(false);
       }
     },
-    [navigate, user, setProfile, setRoles, setUser, setSession, setIsLoading]
+    [navigate, setProfile, setRoles, setUser, setSession, setIsLoading]
   );
 
   return { fetchUserData };

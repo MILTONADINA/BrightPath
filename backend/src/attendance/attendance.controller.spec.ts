@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AttendanceController } from './attendance.controller';
+import { AttendanceWriteController } from './attendance-write.controller';
 import { AttendanceStatsController } from './attendance-stats.controller';
 import { AttendanceService } from './attendance.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -8,7 +9,9 @@ import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
 describe('AttendanceController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
-  let controller: AttendanceController & AttendanceStatsController;
+  let controller: AttendanceController &
+    AttendanceWriteController &
+    AttendanceStatsController;
 
   const mockAttendanceService = {
     createRecord: jest.fn(),
@@ -22,7 +25,11 @@ describe('AttendanceController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [AttendanceController, AttendanceStatsController],
+      controllers: [
+        AttendanceController,
+        AttendanceWriteController,
+        AttendanceStatsController,
+      ],
       providers: [
         {
           provide: AttendanceService,
@@ -39,15 +46,19 @@ describe('AttendanceController', () => {
       .compile();
 
     const _baseCtrl = module.get<AttendanceController>(AttendanceController);
+    const _writeCtrl = module.get<AttendanceWriteController>(
+      AttendanceWriteController,
+    );
     const _statsCtrl = module.get<AttendanceStatsController>(
       AttendanceStatsController,
     );
     controller = Object.assign(
       Object.create(null),
       _baseCtrl,
+      _writeCtrl,
       _statsCtrl,
     ) as any;
-    for (const ctrl of [_baseCtrl, _statsCtrl]) {
+    for (const ctrl of [_baseCtrl, _writeCtrl, _statsCtrl]) {
       for (const key of Object.getOwnPropertyNames(
         Object.getPrototypeOf(ctrl),
       )) {

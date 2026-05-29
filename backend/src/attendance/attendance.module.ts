@@ -6,6 +6,7 @@ import { AttendanceMarkService } from './attendance-mark.service';
 import { AttendanceStatsService } from './attendance-stats.service';
 import { AttendanceTrendsService } from './attendance-trends.service';
 import { AttendanceController } from './attendance.controller';
+import { AttendanceWriteController } from './attendance-write.controller';
 import { AttendanceStatsController } from './attendance-stats.controller';
 import { NotificationModule } from '../notifications/notification.module';
 
@@ -19,7 +20,11 @@ import { NotificationModule } from '../notifications/notification.module';
     AttendanceStatsService,
     AttendanceTrendsService,
   ],
-  controllers: [AttendanceController, AttendanceStatsController],
+  controllers: [
+    AttendanceController,
+    AttendanceWriteController,
+    AttendanceStatsController,
+  ],
   exports: [AttendanceService],
 })
 export class AttendanceModule {}

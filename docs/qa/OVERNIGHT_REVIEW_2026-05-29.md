@@ -56,12 +56,19 @@ regression.
 
 ## Notes / lower-priority findings (not blockers)
 - A fast 80-route crash-sweep flagged many `/admin/*` routes "redirecting" to
-  dashboard/onboarding/setup. This is a **timing/rate-limit artifact** of 80
-  rapid fresh page-loads (the same routes load fine at human speed — verified on
-  several). Root cause is the auth bootstrap's fallback profile
-  (`onboarding_complete:false`) shown briefly if the profile fetch is slow/failing
-  under load. Worth hardening later so a transient profile-fetch failure never
-  bounces a real user to onboarding, but it does not reproduce in normal use.
+  dashboard/onboarding/setup. On re-check at human speed this splits two ways:
+  - **Timing artifacts** — e.g. `/admin/security` loads fine at human speed; the
+    sweep's 1.8s settle was just too short for the auth bootstrap. The bootstrap's
+    fallback profile (`onboarding_complete:false`, shown briefly while the profile
+    fetch is in flight) is what produced the `/onboarding` / `/setup-required`
+    bounces under rapid load. Worth hardening so a *slow* profile fetch never
+    bounces a real user, but it doesn't reproduce at normal speed.
+  - **Genuine RBAC gating** — `/admin/usage` and `/admin/departments` redirect to
+    `/admin/dashboard` even at human speed because the plain `admin` role lacks
+    their permission. **Please confirm the intended role→page matrix** —
+    `/admin/departments` in particular looks like core admin functionality that a
+    school admin should be able to reach. (Couldn't resolve this autonomously: it
+    depends on your intended RBAC design, not a code defect I can verify.)
 - Several integration features have `useMutation`/`useQuery` hooks defined but
   never invoked (Zoom create-meeting, Teams create-channel, assign-instructor,
   platform tenant-directory query). Dead/incomplete wiring, not crashes.

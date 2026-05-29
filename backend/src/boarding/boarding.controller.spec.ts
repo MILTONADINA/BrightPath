@@ -15,10 +15,6 @@ describe('BoardingController', () => {
     findDormitoryById: jest.fn(),
     updateDormitory: jest.fn(),
     deleteDormitory: jest.fn(),
-    createRoom: jest.fn(),
-    findAllRooms: jest.fn(),
-    updateRoom: jest.fn(),
-    deleteRoom: jest.fn(),
   };
 
   const mockReq = (
@@ -130,62 +126,6 @@ describe('BoardingController', () => {
     });
   });
 
-  // ========== ROOMS ==========
-  describe('createRoom', () => {
-    it('should call service with tenantId and data', () => {
-      const data = {
-        dormitory_id: 'd1',
-        room_number: '101',
-        capacity: 4,
-      } as any;
-      controller.createRoom(data, mockReq());
-      expect(mockBoardingService.createRoom).toHaveBeenCalledWith(
-        'tenant-1',
-        expect.anything(),
-      );
-    });
-  });
-
-  describe('findAllRooms', () => {
-    it('should call service with tenant_id and optional dormitoryId', () => {
-      controller.findAllRooms(mockReq(), 'd1');
-      expect(mockBoardingService.findAllRooms).toHaveBeenCalledWith(
-        'tenant-1',
-        'd1',
-      );
-    });
-
-    it('should pass undefined when dormitoryId not provided', () => {
-      controller.findAllRooms(mockReq());
-      expect(mockBoardingService.findAllRooms).toHaveBeenCalledWith(
-        'tenant-1',
-        undefined,
-      );
-    });
-  });
-
-  describe('updateRoom', () => {
-    it('should call service with id, tenant_id, and data', () => {
-      const data = { capacity: 6 } as any;
-      controller.updateRoom('r1', data, mockReq());
-      expect(mockBoardingService.updateRoom).toHaveBeenCalledWith(
-        'r1',
-        'tenant-1',
-        expect.anything(),
-      );
-    });
-  });
-
-  describe('deleteRoom', () => {
-    it('should call service with id and tenant_id', () => {
-      controller.deleteRoom('r1', mockReq());
-      expect(mockBoardingService.deleteRoom).toHaveBeenCalledWith(
-        'r1',
-        'tenant-1',
-      );
-    });
-  });
-
   // ========== Branch coverage ==========
   describe('branch coverage — missing tenant_id', () => {
     const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
@@ -238,32 +178,6 @@ describe('BoardingController', () => {
         '',
       );
     });
-    it('createRoom with missing tenant_id', () => {
-      controller.createRoom({} as any, reqNoTenant());
-      expect(mockBoardingService.createRoom).toHaveBeenCalledWith(
-        '',
-        expect.anything(),
-      );
-    });
-    it('findAllRooms with missing tenant_id', () => {
-      controller.findAllRooms(reqNoTenant());
-      expect(mockBoardingService.findAllRooms).toHaveBeenCalledWith(
-        '',
-        undefined,
-      );
-    });
-    it('updateRoom with missing tenant_id', () => {
-      controller.updateRoom('r1', {} as any, reqNoTenant());
-      expect(mockBoardingService.updateRoom).toHaveBeenCalledWith(
-        'r1',
-        '',
-        expect.anything(),
-      );
-    });
-    it('deleteRoom with missing tenant_id', () => {
-      controller.deleteRoom('r1', reqNoTenant());
-      expect(mockBoardingService.deleteRoom).toHaveBeenCalledWith('r1', '');
-    });
   });
 
   describe('null/empty user branch coverage', () => {
@@ -299,28 +213,6 @@ describe('BoardingController', () => {
     it('deleteDormitory — user absent', async () => {
       try {
         await Promise.resolve(controller.deleteDormitory('d1', {} as any));
-      } catch (_) {}
-    });
-    it('createRoom — user absent', async () => {
-      try {
-        await Promise.resolve(controller.createRoom({} as any, {} as any));
-      } catch (_) {}
-    });
-    it('findAllRooms — user absent', async () => {
-      try {
-        await Promise.resolve(controller.findAllRooms({} as any));
-      } catch (_) {}
-    });
-    it('updateRoom — user absent', async () => {
-      try {
-        await Promise.resolve(
-          controller.updateRoom('r1', {} as any, {} as any),
-        );
-      } catch (_) {}
-    });
-    it('deleteRoom — user absent', async () => {
-      try {
-        await Promise.resolve(controller.deleteRoom('r1', {} as any));
       } catch (_) {}
     });
   });

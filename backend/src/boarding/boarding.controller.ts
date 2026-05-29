@@ -26,12 +26,7 @@ import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import {
-  CreateDormitoryDto,
-  UpdateDormitoryDto,
-  CreateRoomDto,
-  UpdateRoomDto,
-} from './dto/boarding.dto';
+import { CreateDormitoryDto, UpdateDormitoryDto } from './dto/boarding.dto';
 
 @ApiTags('Boarding')
 @ApiBearerAuth('supabase-jwt')
@@ -111,59 +106,5 @@ export class BoardingController {
   deleteDormitory(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.boardingService.deleteDormitory(id, tenantId);
-  }
-
-  // ========== ROOMS ==========
-  @Post('rooms')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Create a new room in a dormitory' })
-  @ApiResponse({ status: 201, description: 'Room created' })
-  createRoom(@Body() data: CreateRoomDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.createRoom(
-      tenantId,
-      data as unknown as Prisma.dormitory_roomsUncheckedCreateInput,
-    );
-  }
-
-  @Get('rooms')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  @ApiOperation({ summary: 'List all rooms, optionally filtered by dormitory' })
-  @ApiQuery({ name: 'dormitoryId', required: false })
-  @ApiResponse({ status: 200, description: 'List of rooms' })
-  findAllRooms(
-    @Req() req: Request,
-    @Query('dormitoryId') dormitoryId?: string,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.findAllRooms(tenantId, dormitoryId);
-  }
-
-  @Patch('rooms/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Update a room' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Room updated' })
-  updateRoom(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() data: UpdateRoomDto,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.updateRoom(
-      id,
-      tenantId,
-      data as unknown as Prisma.dormitory_roomsUncheckedUpdateInput,
-    );
-  }
-
-  @Delete('rooms/:id')
-  @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Delete a room' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Room deleted' })
-  deleteRoom(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.deleteRoom(id, tenantId);
   }
 }

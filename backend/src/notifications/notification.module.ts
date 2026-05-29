@@ -8,6 +8,7 @@ import { NotificationTriggersService } from './notification-triggers.service';
 import { NotificationDeviceTokensService } from './notification-device-tokens.service';
 import { NotificationController } from './notification.controller';
 import { NotificationBroadcastController } from './notification-broadcast.controller';
+import { NotificationPreferencesController } from './notification-preferences.controller';
 import { RedisModule } from '../redis/redis.module';
 import { PrismaModule } from '../prisma/prisma.module';
 
@@ -22,7 +23,11 @@ import { PrismaModule } from '../prisma/prisma.module';
     NotificationTriggersService,
     NotificationDeviceTokensService,
   ],
-  controllers: [NotificationController, NotificationBroadcastController],
+  controllers: [
+    NotificationController,
+    NotificationBroadcastController,
+    NotificationPreferencesController,
+  ],
   exports: [NotificationService],
 })
 export class NotificationModule {}

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { BoardingController } from './boarding.controller';
 import { BoardingExeatMessController } from './boarding-exeat-mess.controller';
+import { BoardingMessController } from './boarding-mess.controller';
 import { BoardingAllocationsController } from './boarding-allocations.controller';
 import { BoardingService } from './boarding.service';
 import { BoardingRoomsService } from './boarding-rooms.service';
@@ -13,6 +14,7 @@ import { PrismaModule } from '../prisma/prisma.module';
   controllers: [
     BoardingController,
     BoardingExeatMessController,
+    BoardingMessController,
     BoardingAllocationsController,
   ],
   providers: [

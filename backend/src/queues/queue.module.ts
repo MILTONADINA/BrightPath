@@ -5,6 +5,7 @@ import { PgQueueService } from './pg-queue.service';
 import { JobDrainService } from './job-drain.service';
 import { JobReaperService } from './job-reaper.service';
 import { JobQueueController } from './job-queue.controller';
+import { CronSecretGuard } from '../common/guards/cron-secret.guard';
 import { EmailProcessor } from './processors/email.processor';
 import { ReportProcessor } from './processors/report.processor';
 import { SmsProcessor } from './processors/sms.processor';
@@ -37,6 +38,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     QueueService,
     JobDrainService,
     JobReaperService,
+    CronSecretGuard,
     EmailProcessor,
     ReportProcessor,
     SmsProcessor,

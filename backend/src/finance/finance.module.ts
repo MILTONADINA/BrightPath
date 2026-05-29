@@ -31,6 +31,8 @@ import { PaymentCleanupService } from './payment-cleanup.service';
 import { PaymentCleanupCoreService } from './payment-cleanup-core.service';
 import { PaymentCleanupResolverService } from './payment-cleanup-resolver.service';
 import { PaymentProviderQueryService } from './payment-provider-query.service';
+import { PaymentCleanupCronController } from './payment-cleanup-cron.controller';
+import { CronSecretGuard } from '../common/guards/cron-secret.guard';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -47,6 +49,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     FinanceRefundsWorkflowController,
     FinanceReportsController,
     FinanceReconciliationController,
+    PaymentCleanupCronController,
   ],
   providers: [
     FeeStructuresService,
@@ -69,6 +72,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     PaymentCleanupResolverService,
     PaymentProviderQueryService,
     BillingRateLimitService,
+    CronSecretGuard,
   ],
   exports: [
     FeeStructuresService,

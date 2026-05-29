@@ -45,8 +45,40 @@ class BrightPathApp extends ConsumerWidget {
         final gated = UpdateGate(child: child ?? const SizedBox.shrink());
         final withBanner = SyncStatusBanner(child: gated);
         final withPerf = PerformanceHud(child: withBanner);
-        return kDebugMode ? SyncDebugOverlay(child: withPerf) : withPerf;
+        final content =
+            kDebugMode ? SyncDebugOverlay(child: withPerf) : withPerf;
+        // ── Right-to-left support ──────────────────────────────────────────
+        // Arabic (and any future RTL locale) renders right-to-left; every
+        // other supported locale renders left-to-right. We resolve direction
+        // from the active locale rather than relying solely on the framework
+        // default so that the entire overlay stack (banners, dialogs, debug
+        // HUD) inherits a single, consistent text direction.
+        final direction = textDirectionForLocale(
+          Localizations.maybeLocaleOf(context),
+        );
+        return Directionality(
+          textDirection: direction,
+          child: content,
+        );
       },
     );
   }
+}
+
+/// Set of language codes that must render right-to-left.
+///
+/// Kept as a top-level constant so it can be unit-tested independently of the
+/// widget tree. Add future RTL locales (e.g. Persian `fa`, Urdu `ur`) here.
+const Set<String> kRtlLanguageCodes = <String>{'ar'};
+
+/// Resolves the [TextDirection] for the active [locale].
+///
+/// Returns [TextDirection.rtl] for right-to-left languages (Arabic) and
+/// [TextDirection.ltr] for everything else, including a null locale (which can
+/// occur before localizations have resolved on first frame).
+TextDirection textDirectionForLocale(Locale? locale) {
+  if (locale != null && kRtlLanguageCodes.contains(locale.languageCode)) {
+    return TextDirection.rtl;
+  }
+  return TextDirection.ltr;
 }

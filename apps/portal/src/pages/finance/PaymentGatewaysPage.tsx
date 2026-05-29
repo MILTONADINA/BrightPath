@@ -23,6 +23,15 @@ import Box from "@mui/material/Box";
 interface Gateway { id: string; provider: string; is_active: boolean; is_test_mode: boolean; created_at: string; }
 interface Transaction { id: string; amount: number; currency: string; status: string; payment_method?: string; created_at: string; }
 
+/**
+ * Providers without a secure initiate-*-payment edge function cannot process
+ * payments, so they must not be activatable from this monitoring page. Keep them
+ * visible (a tenant may have a legacy row) but lock activation behind a
+ * "Coming soon" state. Supported providers (mpesa, airtel, mtn, stripe) stay
+ * fully toggleable.
+ */
+const COMING_SOON_PROVIDERS = new Set(["flutterwave", "paystack"]);
+
 export default function PaymentGatewaysPage() {
   const { gateways, isLoading, toggleGateway } = usePaymentGateways();
   const { transactions } = usePaymentTransactions();
@@ -82,19 +91,33 @@ export default function PaymentGatewaysPage() {
             <Table>
               <TableHeader><TableRow><TableHead>Provider</TableHead><TableHead sx={{ textAlign: 'center' }}>Mode</TableHead><TableHead sx={{ textAlign: 'center' }}>Active</TableHead><TableHead>Created</TableHead><TableHead sx={{ textAlign: 'right' }}>Actions</TableHead></TableRow></TableHeader>
               <TableBody>
-                {typedGateways.map((gw) => (
+                {typedGateways.map((gw) => {
+                  const isComingSoon = COMING_SOON_PROVIDERS.has(gw.provider.toLowerCase());
+                  return (
                   <TableRow key={gw.id}>
-                    <TableCell><Badge className={providerColors[gw.provider] || ""}>{gw.provider.toUpperCase()}</Badge></TableCell>
+                    <TableCell>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Badge className={providerColors[gw.provider] || ""}>{gw.provider.toUpperCase()}</Badge>
+                        {isComingSoon && <Badge variant="outline">Coming soon</Badge>}
+                      </Box>
+                    </TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{gw.is_test_mode ? <Badge variant="outline">Test</Badge> : <Badge>Live</Badge>}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Switch checked={gw.is_active} onCheckedChange={(checked) => toggleGateway({ id: gw.id, is_active: checked })} /></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>
+                      <Switch
+                        checked={gw.is_active && !isComingSoon}
+                        disabled={isComingSoon}
+                        onCheckedChange={(checked) => { if (!isComingSoon) toggleGateway({ id: gw.id, is_active: checked }); }}
+                      />
+                    </TableCell>
                     <TableCell>{format(new Date(gw.created_at), "MMM d, yyyy")}</TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
-                      <IconButton size="small" aria-label="Settings">
+                      <IconButton size="small" aria-label="Settings" disabled={isComingSoon}>
                         <SettingsIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                       </IconButton>
                     </TableCell>
                   </TableRow>
-                ))}
+                  );
+                })}
               </TableBody>
             </Table>
           ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><PaymentIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No payment gateways</p></Box>)}

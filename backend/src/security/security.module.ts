@@ -4,6 +4,7 @@ import { SecurityMfaController } from './security-mfa.controller';
 import { SecurityService } from './security.service';
 import { SecuritySessionsService } from './security-sessions.service';
 import { SecurityMfaService } from './security-mfa.service';
+import { SecurityMfaBackupCodesService } from './security-mfa-backup-codes.service';
 import { SecurityLockoutService } from './security-lockout.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -13,6 +14,7 @@ import { PrismaService } from '../prisma/prisma.service';
     SecurityService,
     SecuritySessionsService,
     SecurityMfaService,
+    SecurityMfaBackupCodesService,
     SecurityLockoutService,
     PrismaService,
   ],

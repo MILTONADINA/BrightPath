@@ -1,11 +1,4 @@
-import { useState } from "react";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { backendApi } from "@/lib/backend-api";
-import { useToast } from "@/hooks/useToast";
-import { Analytics } from "@/lib/analytics";
-import { useAuth } from "@/contexts/AuthContext";
 import {
     Card,
     CardContent,
@@ -13,157 +6,59 @@ import {
     CardHeader,
     CardTitle,
 } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Box } from "@mui/material";
-import {
-    flutterwaveSchema,
-    paystackSchema,
-    type FlutterwaveForm,
-    type PaystackForm,
-} from "./paymentGatewaySchemas";
-import { FlutterwaveTabContent } from "./FlutterwaveTabContent";
-import { PaystackTabContent } from "./PaystackTabContent";
 
 interface AfricanPaymentGatewayProps {
     onComplete: () => void;
     correlationId?: string;
 }
 
-export function AfricanPaymentGatewayIntegration({
-    onComplete,
-    correlationId,
-}: AfricanPaymentGatewayProps) {
-    const [activeProvider, setActiveProvider] = useState<"flutterwave" | "paystack">("flutterwave");
-    const [isLoading, setIsLoading] = useState(false);
-    const [isTestingConnection, setIsTestingConnection] = useState(false);
-    const { toast } = useToast();
-    const { profile } = useAuth();
-
-    const flutterwaveForm = useForm<FlutterwaveForm>({
-        resolver: zodResolver(flutterwaveSchema),
-        defaultValues: { environment: "test" },
-    });
-
-    const paystackForm = useForm<PaystackForm>({
-        resolver: zodResolver(paystackSchema),
-        defaultValues: { environment: "test" },
-    });
-
-    const testConnection = async () => {
-        setIsTestingConnection(true);
-        try {
-            await new Promise((resolve) => setTimeout(resolve, 1500));
-            toast({
-                title: "Connection Successful",
-                description: `${activeProvider === "flutterwave" ? "Flutterwave" : "Paystack"} API credentials are valid`,
-            });
-            return true;
-        } catch (error) {
-            toast({
-                title: "Connection Failed",
-                description: error instanceof Error ? error.message : "Invalid credentials",
-                variant: "destructive",
-            });
-            return false;
-        } finally {
-            setIsTestingConnection(false);
-        }
-    };
-
-    const onSubmitFlutterwave = async (data: FlutterwaveForm) => {
-        setIsLoading(true);
-        try {
-            if (!profile?.tenant_id) throw new Error("No tenant found");
-            await backendApi.post('/integrations', {
-                tenant_id: profile.tenant_id,
-                service: "flutterwave",
-                config: {
-                    environment: data.environment,
-                    credentials: {
-                        public_key: data.publicKey,
-                        secret_key: data.secretKey,
-                        encryption_key: data.encryptionKey,
-                    },
-                },
-                is_active: true,
-            });
-            await Analytics.trackOnboardingStepCompleted("integrations_flutterwave", Date.now(), 0, correlationId ?? "");
-            toast({ title: "Flutterwave Connected", description: "Your Flutterwave integration has been configured successfully" });
-            onComplete();
-        } catch (error: unknown) {
-            const { prodConsole } = await import("@/lib/production-logger");
-            prodConsole.error("Failed to save Flutterwave integration:", error);
-            toast({ title: "Error", description: error instanceof Error ? error.message : "Failed to save integration", variant: "destructive" });
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
-    const onSubmitPaystack = async (data: PaystackForm) => {
-        setIsLoading(true);
-        try {
-            if (!profile?.tenant_id) throw new Error("No tenant found");
-            await backendApi.post("/integrations", {
-                tenant_id: profile.tenant_id,
-                service: "paystack",
-                config: { environment: data.environment, credentials: { public_key: data.publicKey, secret_key: data.secretKey } },
-                is_active: true,
-            });
-            await backendApi.post("/integrations/payment-gateways", {
-                service: "paystack",
-                config: { environment: data.environment, credentials: { public_key: data.publicKey, secret_key: data.secretKey } },
-                is_active: true,
-            });
-            await Analytics.trackOnboardingStepCompleted("integrations_paystack", Date.now(), 0, correlationId ?? "");
-            toast({ title: "Paystack Connected", description: "Your Paystack integration has been configured successfully" });
-            onComplete();
-        } catch (error: unknown) {
-            const { prodConsole } = await import("@/lib/production-logger");
-            prodConsole.error("Failed to save Paystack integration:", error);
-            toast({ title: "Error", description: error instanceof Error ? error.message : "Failed to save integration", variant: "destructive" });
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
+/**
+ * Flutterwave & Paystack are not yet available for launch.
+ *
+ * The live payment flow relies on the secure `initiate-*-payment` Supabase edge
+ * functions (M-Pesa, Airtel, MTN, Stripe). There are NO initiate-flutterwave or
+ * initiate-paystack edge functions, so allowing a school to configure these
+ * providers would let them save credentials for a gateway that can never
+ * actually process a payment. Until those edge functions exist, this step
+ * presents a "Coming soon" state instead of a credential form.
+ *
+ * `onComplete` / `correlationId` are kept in the props contract so the parent
+ * onboarding step (IntegrationsStep) can continue to render this without change
+ * once the providers are enabled.
+ */
+export function AfricanPaymentGatewayIntegration(
+    _props: AfricanPaymentGatewayProps,
+) {
     return (
         <Card>
             <CardHeader>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                     <CreditCardIcon sx={{ height: 20, width: 20 }} />
                     <CardTitle>African Payment Gateways</CardTitle>
+                    <Badge variant="secondary">Coming soon</Badge>
                 </Box>
                 <CardDescription>
-                    Accept card payments and multiple African payment methods
+                    Card and pan-African payment methods via Flutterwave and Paystack
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <Tabs value={activeProvider} onValueChange={(v) => setActiveProvider(v as 'flutterwave' | 'paystack')}>
-                    <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(2, 1fr)' }}>
-                        <TabsTrigger value="flutterwave">Flutterwave</TabsTrigger>
-                        <TabsTrigger value="paystack">Paystack</TabsTrigger>
-                    </TabsList>
-
-                    <TabsContent value="flutterwave" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        <FlutterwaveTabContent
-                            form={flutterwaveForm}
-                            onSubmit={onSubmitFlutterwave}
-                            onTestConnection={testConnection}
-                            isLoading={isLoading}
-                            isTestingConnection={isTestingConnection}
-                        />
-                    </TabsContent>
-
-                    <TabsContent value="paystack" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        <PaystackTabContent
-                            form={paystackForm}
-                            onSubmit={onSubmitPaystack}
-                            onTestConnection={testConnection}
-                            isLoading={isLoading}
-                            isTestingConnection={isTestingConnection}
-                        />
-                    </TabsContent>
-                </Tabs>
+                <Alert>
+                    <CreditCardIcon sx={{ height: 16, width: 16 }} />
+                    <AlertDescription>
+                        <Box component="p" sx={{ fontWeight: 600, mb: 0.5 }}>
+                            Flutterwave and Paystack are coming soon
+                        </Box>
+                        <Box component="p" sx={{ fontSize: "0.875rem" }}>
+                            These gateways are not yet available. In the meantime you can
+                            accept payments with M-Pesa, Airtel Money, MTN MoMo and Stripe,
+                            which are fully supported. We will enable Flutterwave and
+                            Paystack once their secure payment processing is live.
+                        </Box>
+                    </AlertDescription>
+                </Alert>
             </CardContent>
         </Card>
     );

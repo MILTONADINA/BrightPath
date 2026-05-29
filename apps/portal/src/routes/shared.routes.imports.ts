@@ -88,6 +88,7 @@ export const LocaleSettingsPage = lazyWithRetry(() => import("@/pages/settings/L
 export const TranslationsManager = lazyWithRetry(() => import("@/pages/settings/TranslationsManager"), "TranslationsManager");
 export const CountryPresetPage = lazyWithRetry(() => import("@/pages/settings/CountryPresetPage"), "CountryPresetPage");
 export const ValidationRulesPage = lazyWithRetry(() => import("@/pages/settings/ValidationRulesPage"), "ValidationRulesPage");
+export const PrivacySettingsPage = lazyWithRetry(() => import("@/pages/settings/PrivacySettingsPage"), "PrivacySettingsPage");
 
 // Security
 export const SessionManagementDashboard = lazyWithRetry(() => import("@/pages/security/SessionManagementDashboard"), "SessionManagementDashboard");

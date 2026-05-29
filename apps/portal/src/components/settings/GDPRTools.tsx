@@ -57,7 +57,11 @@ export function GDPRTools() {
 
   const deleteTenantData = useMutation({
     mutationFn: async (reason: string) => {
-      return invokeEdgeFunction<{ success: boolean }>("gdpr-delete-data", { reason });
+      // The gdpr-delete-data edge function requires confirmDelete:true and
+      // returns HTTP 400 ("Deletion not confirmed") without it. The typed
+      // confirmation gate in this dialog is the user-facing confirmation, so
+      // pass the flag explicitly.
+      return invokeEdgeFunction<{ success: boolean }>("gdpr-delete-data", { confirmDelete: true, reason });
     },
     onSuccess: () => {
       toast.success("Data deletion request submitted successfully");

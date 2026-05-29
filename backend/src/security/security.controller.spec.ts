@@ -2,10 +2,11 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { SecurityController } from './security.controller';
 import { SecurityMfaController } from './security-mfa.controller';
 import { SecurityService } from './security.service';
+import { SecurityMfaBackupCodesService } from './security-mfa-backup-codes.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
-// Mock dynamic imports used in enableMfa/verifyMfa
+// Mock dynamic imports used in enableMfa
 jest.mock('otplib', () => ({
   generateSecret: jest.fn().mockReturnValue('MOCKSECRET'),
   generateURI: jest
@@ -37,10 +38,25 @@ describe('SecurityController', () => {
     fetchAuditLogs: jest.fn(),
   };
 
+  const mockBackupCodesService = {
+    regenerate: jest
+      .fn()
+      .mockResolvedValue(Array.from({ length: 10 }, (_, i) => `code-${i}`)),
+    verifyMfa: jest.fn(),
+    consume: jest.fn(),
+    remaining: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [SecurityController, SecurityMfaController],
-      providers: [{ provide: SecurityService, useValue: mockSecurityService }],
+      providers: [
+        { provide: SecurityService, useValue: mockSecurityService },
+        {
+          provide: SecurityMfaBackupCodesService,
+          useValue: mockBackupCodesService,
+        },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -263,11 +279,14 @@ describe('SecurityController', () => {
   });
 
   describe('enableMfa', () => {
-    it('should enable MFA and return QR code and backup codes', async () => {
+    it('should enable MFA and persist + return backup codes', async () => {
       mockSecurityService.enableMFA.mockResolvedValue(undefined);
-      const result = await controller.enableMfa('user-1', {
-        method: 'totp',
-      } as any);
+      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+      const result = await controller.enableMfa(
+        'user-1',
+        { method: 'totp' } as any,
+        req,
+      );
       expect(result).toHaveProperty('secret');
       expect(result).toHaveProperty('qrCode');
       expect(result).toHaveProperty('backupCodes');
@@ -278,47 +297,90 @@ describe('SecurityController', () => {
         'totp',
         expect.any(String),
       );
+      // Codes are persisted (hashed) via the backup-codes service, scoped to tenant.
+      expect(mockBackupCodesService.regenerate).toHaveBeenCalledWith(
+        'user-1',
+        'tenant-1',
+      );
     });
 
-    it('should default method to totp when not specified', async () => {
+    it('should default method to totp and tolerate a missing tenant', async () => {
       mockSecurityService.enableMFA.mockResolvedValue(undefined);
-      await controller.enableMfa('user-1', {} as any);
+      const req = { user: { sub: 'user-1' } } as any;
+      await controller.enableMfa('user-1', {} as any, req);
       expect(mockSecurityService.enableMFA).toHaveBeenCalledWith(
         'user-1',
         'totp',
         expect.any(String),
       );
+      expect(mockBackupCodesService.regenerate).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+      );
     });
   });
 
   describe('verifyMfa', () => {
-    it('should return invalid when MFA is not enabled', async () => {
-      mockSecurityService.getMFAStatus.mockResolvedValue({ enabled: false });
+    it('should delegate verification to the backup-codes service', async () => {
+      mockBackupCodesService.verifyMfa.mockResolvedValue({
+        valid: true,
+        method: 'totp',
+      });
       const result = await controller.verifyMfa('user-1', {
         code: '123456',
       } as any);
+      expect(result).toEqual({ valid: true, method: 'totp' });
+      expect(mockBackupCodesService.verifyMfa).toHaveBeenCalledWith(
+        'user-1',
+        '123456',
+      );
+    });
+
+    it('should surface a backup-code match with remaining count', async () => {
+      mockBackupCodesService.verifyMfa.mockResolvedValue({
+        valid: true,
+        method: 'backup_code',
+        backupCodesRemaining: 9,
+      });
+      const result = await controller.verifyMfa('user-1', {
+        code: 'abcd1234',
+      } as any);
       expect(result).toEqual({
-        valid: false,
-        message: 'MFA not enabled for this user',
+        valid: true,
+        method: 'backup_code',
+        backupCodesRemaining: 9,
       });
     });
 
-    it('should return invalid when secret is not found', async () => {
-      mockSecurityService.getMFAStatus.mockResolvedValue({ enabled: true });
-      mockSecurityService.getMFASecret.mockResolvedValue(null);
+    it('should surface an invalid result', async () => {
+      mockBackupCodesService.verifyMfa.mockResolvedValue({ valid: false });
       const result = await controller.verifyMfa('user-1', {
-        code: '123456',
+        code: 'nope',
       } as any);
-      expect(result).toEqual({ valid: false, message: 'MFA secret not found' });
+      expect(result).toEqual({ valid: false });
+    });
+  });
+
+  describe('regenerateBackupCodes', () => {
+    it('should regenerate codes scoped to the tenant and return them', async () => {
+      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+      const result = await controller.regenerateBackupCodes('user-1', req);
+      expect(result).toHaveProperty('backupCodes');
+      expect(result.backupCodes).toHaveLength(10);
+      expect(result).toHaveProperty('message');
+      expect(mockBackupCodesService.regenerate).toHaveBeenCalledWith(
+        'user-1',
+        'tenant-1',
+      );
     });
 
-    it('should verify TOTP code when MFA is enabled and secret exists', async () => {
-      mockSecurityService.getMFAStatus.mockResolvedValue({ enabled: true });
-      mockSecurityService.getMFASecret.mockResolvedValue('SECRETKEY');
-      const result = await controller.verifyMfa('user-1', {
-        code: '123456',
-      } as any);
-      expect(result).toHaveProperty('valid');
+    it('should tolerate a missing tenant on the request', async () => {
+      const req = { user: { sub: 'user-1' } } as any;
+      await controller.regenerateBackupCodes('user-1', req);
+      expect(mockBackupCodesService.regenerate).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+      );
     });
   });
 

@@ -27,6 +27,7 @@ import {
   GradeLevelsManager, AcademicCalendarManager, AcademicDataManager, CourseCreditsPage, EnrollmentsManager,
   CountriesManager, SecuritySettingsPage, AccessibilitySettings, NotificationPreferencesPage,
   SessionManagement, LocaleSettingsPage, TranslationsManager, CountryPresetPage, ValidationRulesPage,
+  PrivacySettingsPage,
   SessionManagementDashboard, ImpersonationAuditDashboard, MFASettingsPage,
   ActivitiesDashboard, UsageTrackingPage, ActivityFeed,
   CalendarEventsManager,
@@ -207,6 +208,7 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/settings/translations", TranslationsManager),
   rbacRoute("/settings/country", CountryPresetPage),
   rbacRoute("/settings/validation", ValidationRulesPage),
+  rbacRoute("/settings/privacy", PrivacySettingsPage),
 
   // Security
   rbacRoute("/security/sessions", SessionManagementDashboard),

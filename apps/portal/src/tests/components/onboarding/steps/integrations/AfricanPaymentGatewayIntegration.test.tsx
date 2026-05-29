@@ -1,83 +1,19 @@
 /**
  * Tests for AfricanPaymentGatewayIntegration component
+ *
+ * Flutterwave & Paystack are hidden behind a "Coming soon" state because there
+ * are no initiate-flutterwave / initiate-paystack edge functions, so a school
+ * must not be able to configure a gateway that cannot process payments. These
+ * tests assert the disabled/coming-soon presentation rather than any credential
+ * entry or save flow.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, cleanup } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
 import { lightTheme } from '@/theme/muiTheme';
-
-// ── Auth context mock ─────────────────────────────────────────────────────────
-vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({
-    profile: { tenant_id: 'tenant-abc', school_id: 'school-1' },
-    user: { id: 'user-1' },
-  }),
-}));
-
-// ── Lib mocks ─────────────────────────────────────────────────────────────────
-vi.mock('@/lib/backend-api', () => ({
-  backendApi: { post: vi.fn().mockResolvedValue({ data: {} }) },
-}));
-
-vi.mock('@/lib/analytics', () => ({
-  Analytics: {
-    trackOnboardingStepCompleted: vi.fn().mockResolvedValue(undefined),
-  },
-}));
-
-vi.mock('@/lib/production-logger', () => ({
-  prodConsole: { error: vi.fn(), log: vi.fn(), warn: vi.fn() },
-}));
-
-vi.mock('@/hooks/useToast', () => ({
-  useToast: () => ({ toast: vi.fn() }),
-}));
-
-// ── Child tab component mocks ─────────────────────────────────────────────────
-vi.mock('@/components/onboarding/steps/integrations/FlutterwaveTabContent', () => ({
-  FlutterwaveTabContent: ({ onSubmit, onTestConnection, isLoading, isTestingConnection }: {
-    onSubmit: (data: unknown) => void;
-    onTestConnection: () => void;
-    isLoading: boolean;
-    isTestingConnection: boolean;
-  }) =>
-    React.createElement('div', { 'data-testid': 'flutterwave-tab' },
-      React.createElement('button', {
-        'data-testid': 'flw-test-btn',
-        onClick: onTestConnection,
-        disabled: isTestingConnection || isLoading,
-      }, 'Test Connection'),
-      React.createElement('button', {
-        'data-testid': 'flw-save-btn',
-        onClick: () => onSubmit({ publicKey: 'PK', secretKey: 'SK', encryptionKey: 'EK', environment: 'test' }),
-        disabled: isLoading || isTestingConnection,
-      }, 'Save Configuration'),
-    ),
-}));
-
-vi.mock('@/components/onboarding/steps/integrations/PaystackTabContent', () => ({
-  PaystackTabContent: ({ onSubmit, onTestConnection, isLoading, isTestingConnection }: {
-    onSubmit: (data: unknown) => void;
-    onTestConnection: () => void;
-    isLoading: boolean;
-    isTestingConnection: boolean;
-  }) =>
-    React.createElement('div', { 'data-testid': 'paystack-tab' },
-      React.createElement('button', {
-        'data-testid': 'ps-test-btn',
-        onClick: onTestConnection,
-        disabled: isTestingConnection || isLoading,
-      }, 'Test Paystack'),
-      React.createElement('button', {
-        'data-testid': 'ps-save-btn',
-        onClick: () => onSubmit({ publicKey: 'PK', secretKey: 'SK', environment: 'test' }),
-        disabled: isLoading || isTestingConnection,
-      }, 'Save Paystack'),
-    ),
-}));
 
 // ── UI mocks ──────────────────────────────────────────────────────────────────
 vi.mock('@/components/ui/card', () => ({
@@ -88,38 +24,14 @@ vi.mock('@/components/ui/card', () => ({
   CardTitle: ({ children }: { children: React.ReactNode }) => React.createElement('h3', {}, children),
 }));
 
-vi.mock('@/components/ui/tabs', () => ({
-  Tabs: ({ children, value, onValueChange }: {
-    children: React.ReactNode; value: string; onValueChange: (v: string) => void;
-  }) =>
-    React.createElement('div', { 'data-testid': 'tabs', 'data-value': value, onClick: () => {} }, children),
-  TabsList: ({ children }: { children: React.ReactNode }) =>
-    React.createElement('div', { 'data-testid': 'tabs-list' }, children),
-  TabsTrigger: ({ children, value, onClick }: {
-    children: React.ReactNode; value: string; onClick?: () => void;
-  }) =>
-    React.createElement('button', { 'data-testid': `tab-trigger-${value}`, onClick }, children),
-  TabsContent: ({ children, value }: { children: React.ReactNode; value: string }) =>
-    React.createElement('div', { 'data-testid': `tab-content-${value}` }, children),
+vi.mock('@/components/ui/alert', () => ({
+  Alert: ({ children }: { children: React.ReactNode }) => React.createElement('div', { 'data-testid': 'alert' }, children),
+  AlertDescription: ({ children }: { children: React.ReactNode }) => React.createElement('div', {}, children),
 }));
 
-// ── Schema / form mocks — react-hook-form is real, schema is stubbed ──────────
-vi.mock('@/components/onboarding/steps/integrations/paymentGatewaySchemas', () => {
-  const { z } = require('zod');
-  return {
-    flutterwaveSchema: z.object({
-      environment: z.string(),
-      publicKey: z.string().min(1),
-      secretKey: z.string().min(1),
-      encryptionKey: z.string().min(1),
-    }),
-    paystackSchema: z.object({
-      environment: z.string(),
-      publicKey: z.string().min(1),
-      secretKey: z.string().min(1),
-    }),
-  };
-});
+vi.mock('@/components/ui/badge', () => ({
+  Badge: ({ children }: { children: React.ReactNode }) => React.createElement('span', { 'data-testid': 'badge' }, children),
+}));
 
 import { AfricanPaymentGatewayIntegration } from '@/components/onboarding/steps/integrations/AfricanPaymentGatewayIntegration';
 
@@ -163,62 +75,28 @@ describe('AfricanPaymentGatewayIntegration', () => {
     expect(screen.getByText('African Payment Gateways')).toBeTruthy();
   });
 
-  it('renders card description', () => {
+  it('shows a "Coming soon" badge', () => {
     renderComponent();
-    expect(screen.getByText(/Accept card payments and multiple African payment methods/)).toBeTruthy();
+    expect(screen.getByTestId('badge').textContent).toMatch(/Coming soon/i);
   });
 
-  it('renders Tabs component', () => {
+  it('renders the coming-soon alert explaining Flutterwave/Paystack are unavailable', () => {
     renderComponent();
-    expect(screen.getByTestId('tabs')).toBeTruthy();
+    expect(screen.getByTestId('alert')).toBeTruthy();
+    expect(screen.getByText(/Flutterwave and Paystack are coming soon/i)).toBeTruthy();
   });
 
-  it('renders Flutterwave tab trigger', () => {
+  it('directs schools to the supported gateways instead', () => {
     renderComponent();
-    expect(screen.getByTestId('tab-trigger-flutterwave')).toBeTruthy();
-    expect(screen.getByText('Flutterwave')).toBeTruthy();
+    expect(screen.getByText(/M-Pesa, Airtel Money, MTN MoMo and Stripe/i)).toBeTruthy();
   });
 
-  it('renders Paystack tab trigger', () => {
+  it('does NOT render any credential entry or save controls', () => {
     renderComponent();
-    expect(screen.getByTestId('tab-trigger-paystack')).toBeTruthy();
-    expect(screen.getByText('Paystack')).toBeTruthy();
-  });
-
-  it('renders flutterwave tab content', () => {
-    renderComponent();
-    expect(screen.getByTestId('tab-content-flutterwave')).toBeTruthy();
-  });
-
-  it('renders paystack tab content', () => {
-    renderComponent();
-    expect(screen.getByTestId('tab-content-paystack')).toBeTruthy();
-  });
-
-  it('renders FlutterwaveTabContent within flutterwave tab', () => {
-    renderComponent();
-    expect(screen.getByTestId('flutterwave-tab')).toBeTruthy();
-  });
-
-  it('renders PaystackTabContent within paystack tab', () => {
-    renderComponent();
-    expect(screen.getByTestId('paystack-tab')).toBeTruthy();
-  });
-
-  it('Test Connection button is rendered in Flutterwave tab', () => {
-    renderComponent();
-    expect(screen.getByTestId('flw-test-btn')).toBeTruthy();
-  });
-
-  it('Save Configuration button is rendered in Flutterwave tab', () => {
-    renderComponent();
-    expect(screen.getByTestId('flw-save-btn')).toBeTruthy();
-  });
-
-  it('Test Connection button is not disabled initially', () => {
-    renderComponent();
-    const testBtn = screen.getByTestId('flw-test-btn');
-    expect(testBtn.hasAttribute('disabled')).toBe(false);
+    expect(screen.queryByText(/Save Configuration/i)).toBeNull();
+    expect(screen.queryByText(/Test Connection/i)).toBeNull();
+    expect(screen.queryByPlaceholderText(/FLWPUBK/i)).toBeNull();
+    expect(screen.queryByPlaceholderText(/pk_test/i)).toBeNull();
   });
 
   it('renders without correlationId without crashing', () => {

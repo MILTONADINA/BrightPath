@@ -21,13 +21,34 @@ import Box from "@mui/material/Box";
 
 interface NotificationPreferences { email: boolean; sms: boolean; whatsapp: boolean; push: boolean; categories: { grades: boolean; fees: boolean; attendance: boolean; announcements: boolean } }
 
+const DEFAULT_PREFS: NotificationPreferences = {
+  email: false,
+  sms: false,
+  whatsapp: false,
+  push: false,
+  categories: { grades: false, fees: false, attendance: false, announcements: false },
+};
+
 export default function NotificationPreferencesPage() {
   const { data: prefs, isLoading, } = useNotificationPreferences();
   const updatePrefs = useUpdateNotificationPreferences();
   const [localPrefs, setLocalPrefs] = useState<NotificationPreferences | null>(null);
 
   useEffect(() => {
-    if (prefs) setLocalPrefs(prefs as NotificationPreferences);
+    if (prefs) {
+      // Merge with defaults so every channel + category is always present. The
+      // API may return a partial object (or omit `categories` entirely), and the
+      // render reads localPrefs.categories.grades directly — which crashed the
+      // whole page with "Cannot read properties of undefined (reading 'grades')".
+      const p = prefs as Partial<NotificationPreferences>;
+      setLocalPrefs({
+        email: p.email ?? DEFAULT_PREFS.email,
+        sms: p.sms ?? DEFAULT_PREFS.sms,
+        whatsapp: p.whatsapp ?? DEFAULT_PREFS.whatsapp,
+        push: p.push ?? DEFAULT_PREFS.push,
+        categories: { ...DEFAULT_PREFS.categories, ...(p.categories ?? {}) },
+      });
+    }
   }, [prefs]);
 
   if (isLoading || !localPrefs) {

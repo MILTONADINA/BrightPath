@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -13,9 +13,13 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+// Mutable holder so each test can drive the hook's return value (the previous
+// test only ever exercised the loading state, so the categories-render crash
+// shipped to prod undetected).
+const hook = vi.hoisted(() => ({ data: null as unknown, isLoading: true }));
 vi.mock('@/hooks/useNotificationPreferences', () => ({
-  useNotificationPreferences: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useUpdateNotificationPreferences: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useNotificationPreferences: () => ({ data: hook.data, isLoading: hook.isLoading, error: null, refetch: vi.fn() }),
+  useUpdateNotificationPreferences: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -50,8 +54,32 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('NotificationPreferencesPage', () => {
-  it('renders without crashing', () => {
+  beforeEach(() => {
+    hook.data = null;
+    hook.isLoading = true;
+  });
+
+  it('renders the loading state without crashing', () => {
     const { container } = wrap(<NotificationPreferencesPage />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders all categories when full preferences are returned', () => {
+    hook.isLoading = false;
+    hook.data = { email: true, sms: false, whatsapp: true, push: false, categories: { grades: true, fees: false, attendance: true, announcements: false } };
+    const { getByText } = wrap(<NotificationPreferencesPage />);
+    expect(getByText('Grades')).toBeTruthy();
+    expect(getByText('Announcements')).toBeTruthy();
+  });
+
+  it('does not crash when the API omits categories (regression)', () => {
+    hook.isLoading = false;
+    // No `categories` key at all — previously crashed with
+    // "Cannot read properties of undefined (reading 'grades')".
+    hook.data = { email: true, sms: false, whatsapp: false, push: true };
+    const { getByText } = wrap(<NotificationPreferencesPage />);
+    // Categories fall back to defaults and still render.
+    expect(getByText('Grades')).toBeTruthy();
+    expect(getByText('Fees')).toBeTruthy();
   });
 });

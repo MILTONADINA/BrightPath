@@ -1,0 +1,169 @@
+import {
+  INestApplication,
+  ValidationPipe,
+  Logger,
+  BadRequestException,
+} from '@nestjs/common';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import * as express from 'express';
+import helmet from 'helmet';
+import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
+
+// Single source of truth for runtime app configuration, shared by the
+// long-running server entry (`main.ts` → app.listen, used locally and by any
+// container host) and the Vercel serverless entry (`api/index.ts` → app.init).
+// Keeping both entries identical avoids drift in security headers, CORS,
+// validation, and the global prefix between the two deployment shapes.
+
+const SWAGGER_PROD_SERVER =
+  process.env.API_PUBLIC_URL?.replace(/\/+$/, '') ||
+  'https://brightpath-1-8lx7.onrender.com';
+
+/** Apply every global pipe/interceptor/middleware to a created Nest app. */
+export function configureApp(app: INestApplication): void {
+  const logger = new Logger('AppSetup');
+
+  // Structured logging interceptor — every request logged with tenantId, userId, duration
+  app.useGlobalInterceptors(new LoggingInterceptor());
+
+  // HTTP security headers (Batch 1.1)
+  app.use(
+    helmet({
+      frameguard: { action: 'deny' },
+      noSniff: true,
+      hidePoweredBy: true,
+      dnsPrefetchControl: { allow: false },
+      ieNoOpen: true,
+      hsts: { maxAge: 31536000, includeSubDomains: true, preload: true },
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+      contentSecurityPolicy: false, // JSON API — CSP unnecessary.
+      crossOriginEmbedderPolicy: false, // Required for mobile clients
+      crossOriginOpenerPolicy: { policy: 'same-origin' },
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    }),
+  );
+
+  // API responses should not be cached by proxies/CDNs.
+  app.use(
+    (
+      _req: unknown,
+      res: { setHeader: (k: string, v: string) => void },
+      next: () => void,
+    ) => {
+      res.setHeader(
+        'Cache-Control',
+        'no-store, no-cache, must-revalidate, proxy-revalidate',
+      );
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+      res.setHeader('Surrogate-Control', 'no-store');
+      next();
+    },
+  );
+
+  // CORS — production restricts to FRONTEND_URL / MARKETING_URL only.
+  const isProduction = process.env.NODE_ENV === 'production';
+  const frontendUrl = process.env.FRONTEND_URL?.replace(/\/+$/, '');
+  app.enableCors({
+    origin: isProduction
+      ? [frontendUrl, process.env.MARKETING_URL].filter(Boolean)
+      : [
+          'http://localhost:5173',
+          'http://localhost:8080',
+          'http://127.0.0.1:5173',
+          'http://127.0.0.1:8080',
+          'http://localhost:8081',
+          'http://127.0.0.1:8081',
+          'http://localhost:3001',
+          'http://127.0.0.1:3001',
+          frontendUrl,
+        ].filter(Boolean),
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'Accept',
+      'X-Requested-With',
+      'X-BrightPath-Surface',
+      'X-Idempotency-Key',
+    ],
+  });
+
+  // Global validation pipe for DTOs
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+      exceptionFactory: (errors) => {
+        logger.error(`Validation failed for ${errors.length} fields`);
+        return new BadRequestException({
+          message: 'Validation failed',
+          errors: errors.map((e) => ({
+            field: e.property,
+            constraints: e.constraints,
+          })),
+        });
+      },
+    }),
+  );
+
+  // API versioning — all endpoints prefixed with /api/v1
+  app.setGlobalPrefix('api/v1');
+
+  // Body parsing
+  app.use(express.json({ limit: '10mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+  maybeSetupSwagger(app, logger);
+}
+
+/** Swagger is on outside production, or when SWAGGER_ENABLED=true (staging). */
+function maybeSetupSwagger(app: INestApplication, logger: Logger): void {
+  const enableSwagger =
+    process.env.NODE_ENV !== 'production' ||
+    process.env.SWAGGER_ENABLED === 'true';
+  if (!enableSwagger) return;
+
+  const swaggerConfig = new DocumentBuilder()
+    .setTitle('BrightPath API')
+    .setDescription(
+      'Multi-surface school management platform API. ' +
+        'Serves web portal (React/MUI), native apps (Flutter), and PWA. ' +
+        'All business data access goes through this API — no direct database calls from clients.',
+    )
+    .setVersion('1.0')
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        description: 'Supabase JWT token',
+      },
+      'supabase-jwt',
+    )
+    .addServer('http://localhost:3000', 'Local development')
+    .addServer(SWAGGER_PROD_SERVER, 'Production')
+    .build();
+
+  const document = SwaggerModule.createDocument(app, swaggerConfig);
+  SwaggerModule.setup('api/docs', app, document, {
+    swaggerOptions: {
+      persistAuthorization: true,
+      docExpansion: 'none',
+      filter: true,
+      tagsSorter: 'alpha',
+    },
+  });
+
+  // Export OpenAPI spec to file (for Dart SDK generation) — server entry only.
+  if (process.env.SWAGGER_EXPORT === 'true') {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const fs = require('fs') as typeof import('fs');
+    fs.writeFileSync('./openapi.json', JSON.stringify(document, null, 2));
+    logger.log('OpenAPI spec exported to openapi.json');
+  }
+
+  logger.log('Swagger docs available at /api/docs');
+}

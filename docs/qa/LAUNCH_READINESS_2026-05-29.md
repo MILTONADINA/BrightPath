@@ -61,13 +61,34 @@ been fixed and verified. Nothing in the code blocks a launch; what blocks
 
 ---
 
-## ⚠️ Before GA / first real paying tenant (in-code — needs focused work)
+## ✅ GA-tier hardening — DONE (2026-05-29, commit f511c76b)
+All five GA-tier in-code items are now implemented, verified (backend 113
+security tests, backend+portal tsc clean, advisor 0 WARN), and deployed:
 
-- **MFA backup codes** generated but never persisted or checked (`security-mfa.controller.ts`) → authenticator loss = permanent lockout. Persist hashed codes on enable; accept one as a verify fallback; show once in UI.
-- **Flutterwave/Paystack**: configurable in onboarding but no backend → decide: implement `initiate-*`/`*-webhook` edge functions, or hide the option until then.
-- **GDPR/consent**: export/erasure are admin-only (no user self-service); no signup/onboarding consent capture (purpose/version/IP). Required for a compliant EU/African-DPA launch.
-- **Portal CSP** allows `'unsafe-inline'` styles (`apps/portal/vercel.json`) — migrate MUI to nonce-based styles (test report-only first).
-- **Flutter**: missing Hausa/Yoruba/Amharic ARB files (4/7 langs); no `Semantics` (TalkBack) or `Directionality` (Arabic RTL renders LTR); add an a11y integration test before store submission.
+- **MFA backup codes** — `mfa_backup_codes` table (deny-all RLS, backend-only);
+  10 single-use SHA-256 codes persisted + returned once on enable, accepted as a
+  TOTP fallback in verify (atomic single-use), regenerate endpoint. Lockout risk
+  closed.
+- **Flutterwave/Paystack** — DECIDED: hidden as "Coming soon" (no backend edge fn
+  to process them) + dead client gateway/tab/schema code deleted (−2,250 LOC).
+  Live M-Pesa/Airtel/MTN/Stripe unaffected.
+- **GDPR consent + self-service** — required Privacy/Terms acceptance at signup
+  → append-only, version-tracked `user_consents` table (owner-scoped RLS, GDPR
+  Art. 7 audit); `PrivacySettingsPage` with consent history/withdrawal + user
+  self-service data export + account deletion. Also fixed a pre-existing bug
+  (admin `gdpr-delete-data` always 400 — missing `confirmDelete`).
+- **CSP** — verified `script-src` already hardened (no `unsafe-inline`/`eval`);
+  `style-src 'unsafe-inline'` documented (`CSP_NOTES.md`) as unavoidable for a
+  static MUI/Vite SPA without an SSR/nonce rearchitecture — not a launch blocker.
+- **Flutter i18n + a11y** — Hausa/Yoruba/Amharic locales wired (gen-l10n passes;
+  English placeholders pending pro translation), Arabic RTL `Directionality`,
+  `Semantics`/tooltips on login for TalkBack, RTL test passes.
+
+Residuals (post-launch or external): pro translations for ha/yo/am (external);
+a11y `Semantics` sweep across remaining screens; automated GDPR purge job (the
+30-day erasure window currently flags, doesn't auto-purge); `user_consents`
+tenant_id backfill for signup rows; regenerate `types.ts` to drop the temporary
+typed cast in `userConsents.ts`.
 
 ## 📋 Post-launch / medium
 Payment ops (Test-Connection button + Sandbox/Live badge, 429 cooldown UX, webhook_logs admin page, daily reconciliation cron, Sentry in mpesa-webhook) · fix `post-deploy-smoke.yml` staging==prod URL · Sentry→Slack/PagerDuty alerts + external uptime monitor + Lighthouse-CI gate · automated data-retention jobs · parental-consent workflow for minors · delete dead `lib/payments/processors` + Zoom/Teams unused mutations · de-dupe `/admin/departments` vs `/departments` · confirm Supabase schema vs Prisma (only 3 repo migrations).

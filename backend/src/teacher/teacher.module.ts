@@ -4,6 +4,7 @@ import { TeacherClassesController } from './teacher-classes.controller';
 import { TeacherAssessmentsController } from './teacher-assessments.controller';
 import { TeacherGradesController } from './teacher-grades.controller';
 import { TeacherAnalyticsController } from './teacher-analytics.controller';
+import { TeacherHomeworkController } from './teacher-homework.controller';
 import { TeacherService } from './teacher.service';
 import { TeacherClassesService } from './teacher-classes.service';
 import { TeacherAssessmentsService } from './teacher-assessments.service';
@@ -21,6 +22,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     TeacherAssessmentsController,
     TeacherGradesController,
     TeacherAnalyticsController,
+    TeacherHomeworkController,
   ],
   providers: [
     TeacherService,

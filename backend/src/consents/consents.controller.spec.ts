@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConsentsController } from './consents.controller';
+import { ConsentsService } from './consents.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 
@@ -14,7 +15,10 @@ describe('ConsentsController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ConsentsController],
-      providers: [{ provide: PrismaService, useValue: mockPrisma }],
+      providers: [
+        ConsentsService,
+        { provide: PrismaService, useValue: mockPrisma },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })

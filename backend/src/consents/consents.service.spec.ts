@@ -1,0 +1,222 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { ConsentsService } from './consents.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+describe('ConsentsService', () => {
+  let service: ConsentsService;
+
+  const mockPrisma: Record<string, jest.Mock> = {
+    $queryRaw: jest.fn(),
+    $executeRaw: jest.fn(),
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        ConsentsService,
+        { provide: PrismaService, useValue: mockPrisma },
+      ],
+    }).compile();
+
+    service = module.get<ConsentsService>(ConsentsService);
+    jest.clearAllMocks();
+  });
+
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
+
+  // =========================================================================
+  // checkConsent
+  // =========================================================================
+
+  describe('checkConsent', () => {
+    it('returns opted_in true when a consent record exists', async () => {
+      mockPrisma.$queryRaw = jest
+        .fn()
+        .mockResolvedValueOnce([{ id: 'consent-1' }]);
+
+      const result = await service.checkConsent('user-1', 'analytics');
+
+      expect(result).toEqual({ opted_in: true });
+    });
+
+    it('returns opted_in false when no consent record exists', async () => {
+      mockPrisma.$queryRaw = jest.fn().mockResolvedValueOnce([]);
+
+      const result = await service.checkConsent('user-1', 'analytics');
+
+      expect(result).toEqual({ opted_in: false });
+    });
+
+    it('returns opted_in false on database error', async () => {
+      mockPrisma.$queryRaw = jest
+        .fn()
+        .mockRejectedValueOnce(new Error('DB down'));
+
+      const result = await service.checkConsent('user-1', 'analytics');
+
+      expect(result).toEqual({ opted_in: false });
+    });
+
+    it('returns opted_in false on non-Error throw', async () => {
+      mockPrisma.$queryRaw = jest.fn().mockRejectedValueOnce('string error');
+
+      const result = await service.checkConsent('user-1', 'analytics');
+
+      expect(result).toEqual({ opted_in: false });
+    });
+  });
+
+  // =========================================================================
+  // grantConsent
+  // =========================================================================
+
+  describe('grantConsent', () => {
+    it('grants consent successfully', async () => {
+      mockPrisma.$executeRaw = jest.fn().mockResolvedValueOnce(1);
+
+      const result = await service.grantConsent(
+        'user-1',
+        'tenant-1',
+        'analytics',
+        '2.0',
+      );
+
+      expect(result).toEqual({ success: true });
+      expect(mockPrisma.$executeRaw).toHaveBeenCalled();
+    });
+
+    it('defaults to version 1.0 when not provided', async () => {
+      mockPrisma.$executeRaw = jest.fn().mockResolvedValueOnce(1);
+
+      const result = await service.grantConsent(
+        'user-1',
+        'tenant-1',
+        'marketing',
+      );
+
+      expect(result).toEqual({ success: true });
+    });
+
+    it('returns success false on database error', async () => {
+      mockPrisma.$executeRaw = jest
+        .fn()
+        .mockRejectedValueOnce(new Error('DB error'));
+
+      const result = await service.grantConsent(
+        'user-1',
+        'tenant-1',
+        'analytics',
+      );
+
+      expect(result).toEqual({ success: false });
+    });
+
+    it('returns success false on non-Error throw', async () => {
+      mockPrisma.$executeRaw = jest.fn().mockRejectedValueOnce('string error');
+
+      const result = await service.grantConsent(
+        'user-1',
+        'tenant-1',
+        'analytics',
+        '1.0',
+      );
+
+      expect(result).toEqual({ success: false });
+    });
+  });
+
+  // =========================================================================
+  // revokeConsent
+  // =========================================================================
+
+  describe('revokeConsent', () => {
+    it('revokes consent successfully', async () => {
+      mockPrisma.$executeRaw = jest.fn().mockResolvedValueOnce(1);
+
+      const result = await service.revokeConsent('user-1', 'analytics');
+
+      expect(result).toEqual({ success: true });
+    });
+
+    it('returns success false on database error', async () => {
+      mockPrisma.$executeRaw = jest
+        .fn()
+        .mockRejectedValueOnce(new Error('DB error'));
+
+      const result = await service.revokeConsent('user-1', 'analytics');
+
+      expect(result).toEqual({ success: false });
+    });
+
+    it('returns success false on non-Error throw', async () => {
+      mockPrisma.$executeRaw = jest.fn().mockRejectedValueOnce(42);
+
+      const result = await service.revokeConsent('user-1', 'analytics');
+
+      expect(result).toEqual({ success: false });
+    });
+  });
+
+  // =========================================================================
+  // batchCheckConsents
+  // =========================================================================
+
+  describe('batchCheckConsents', () => {
+    it('returns opt-in status for multiple users', async () => {
+      mockPrisma.$queryRaw = jest
+        .fn()
+        .mockResolvedValueOnce([{ user_id: 'user-1' }, { user_id: 'user-3' }]);
+
+      const result = await service.batchCheckConsents(
+        ['user-1', 'user-2', 'user-3'],
+        'analytics',
+      );
+
+      expect(result).toEqual([
+        { user_id: 'user-1', opted_in: true },
+        { user_id: 'user-2', opted_in: false },
+        { user_id: 'user-3', opted_in: true },
+      ]);
+    });
+
+    it('returns all false on database error', async () => {
+      mockPrisma.$queryRaw = jest
+        .fn()
+        .mockRejectedValueOnce(new Error('DB error'));
+
+      const result = await service.batchCheckConsents(
+        ['user-1', 'user-2'],
+        'analytics',
+      );
+
+      expect(result).toEqual([
+        { user_id: 'user-1', opted_in: false },
+        { user_id: 'user-2', opted_in: false },
+      ]);
+    });
+
+    it('returns all false on non-Error throw', async () => {
+      mockPrisma.$queryRaw = jest.fn().mockRejectedValueOnce({ code: 500 });
+
+      const result = await service.batchCheckConsents(
+        ['user-1', 'user-2'],
+        'analytics',
+      );
+
+      expect(result).toEqual([
+        { user_id: 'user-1', opted_in: false },
+        { user_id: 'user-2', opted_in: false },
+      ]);
+    });
+
+    it('handles an empty user list', async () => {
+      mockPrisma.$queryRaw = jest.fn().mockResolvedValueOnce([]);
+
+      const result = await service.batchCheckConsents([], 'analytics');
+
+      expect(result).toEqual([]);
+    });
+  });
+});

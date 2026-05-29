@@ -6,14 +6,13 @@ import {
   Query,
   UseGuards,
   Request,
-  Logger,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { PrismaService } from '../prisma/prisma.service';
+import { ConsentsService } from './consents.service';
 import {
   GrantConsentDto,
   RevokeConsentDto,
@@ -34,9 +33,7 @@ interface AuthenticatedRequest extends Request {
 @UseGuards(SupabaseGuard, RolesGuard)
 @SkipRoles() // Any authenticated user can manage their own consents
 export class ConsentsController {
-  private readonly logger = new Logger(ConsentsController.name);
-
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly consentsService: ConsentsService) {}
 
   /**
    * Check if user has opted in to a consent type
@@ -47,24 +44,7 @@ export class ConsentsController {
     @Request() req: AuthenticatedRequest,
     @Query('type') consentType: string,
   ) {
-    const userId = req.user.sub;
-
-    try {
-      const result = await this.prisma.$queryRaw<Array<{ id: string }>>`
-        SELECT id FROM data_processing_consents
-        WHERE user_id = ${userId}
-        AND consent_type = ${consentType}
-        AND revoked_at IS NULL
-        LIMIT 1
-      `;
-      return { opted_in: (result?.length || 0) > 0 };
-    } catch (error) {
-      this.logger.error(
-        'checkConsent failed',
-        (error as Error)?.message || error,
-      );
-      return { opted_in: false };
-    }
+    return this.consentsService.checkConsent(req.user.sub, consentType);
   }
 
   /**
@@ -76,22 +56,12 @@ export class ConsentsController {
     @Request() req: AuthenticatedRequest,
     @Body() data: GrantConsentDto,
   ) {
-    const userId = req.user.sub;
-    const tenantId = req.user.tenant_id || '';
-
-    try {
-      await this.prisma.$executeRaw`
-        INSERT INTO data_processing_consents (user_id, tenant_id, consent_type, consent_version, granted_at, created_at)
-        VALUES (${userId}, ${tenantId}, ${data.type}, ${data.version || '1.0'}, NOW(), NOW())
-      `;
-      return { success: true };
-    } catch (error) {
-      this.logger.error(
-        'grantConsent failed',
-        (error as Error)?.message || error,
-      );
-      return { success: false };
-    }
+    return this.consentsService.grantConsent(
+      req.user.sub,
+      req.user.tenant_id || '',
+      data.type,
+      data.version,
+    );
   }
 
   /**
@@ -103,24 +73,7 @@ export class ConsentsController {
     @Request() req: AuthenticatedRequest,
     @Body() data: RevokeConsentDto,
   ) {
-    const userId = req.user.sub;
-
-    try {
-      await this.prisma.$executeRaw`
-        UPDATE data_processing_consents
-        SET revoked_at = NOW()
-        WHERE user_id = ${userId}
-        AND consent_type = ${data.type}
-        AND revoked_at IS NULL
-      `;
-      return { success: true };
-    } catch (error) {
-      this.logger.error(
-        'revokeConsent failed',
-        (error as Error)?.message || error,
-      );
-      return { success: false };
-    }
+    return this.consentsService.revokeConsent(req.user.sub, data.type);
   }
 
   /**
@@ -133,29 +86,6 @@ export class ConsentsController {
     @Request() _req: AuthenticatedRequest,
     @Body() data: BatchCheckConsentsDto,
   ) {
-    try {
-      const consents = await this.prisma.$queryRaw<Array<{ user_id: string }>>`
-        SELECT user_id FROM data_processing_consents
-        WHERE user_id = ANY(${data.userIds})
-        AND consent_type = ${data.type}
-        AND revoked_at IS NULL
-      `;
-
-      const consentedUserIds = new Set(consents.map((c) => c.user_id));
-
-      return data.userIds.map((userId) => ({
-        user_id: userId,
-        opted_in: consentedUserIds.has(userId),
-      }));
-    } catch (error) {
-      this.logger.error(
-        'batchCheckConsents failed',
-        (error as Error)?.message || error,
-      );
-      return data.userIds.map((userId) => ({
-        user_id: userId,
-        opted_in: false,
-      }));
-    }
+    return this.consentsService.batchCheckConsents(data.userIds, data.type);
   }
 }

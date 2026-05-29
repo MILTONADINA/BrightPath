@@ -20,7 +20,10 @@ const SWAGGER_PROD_SERVER =
   'https://brightpath-1-8lx7.onrender.com';
 
 /** Apply every global pipe/interceptor/middleware to a created Nest app. */
-export function configureApp(app: INestApplication): void {
+export function configureApp(
+  app: INestApplication,
+  opts: { skipCors?: boolean } = {},
+): void {
   const logger = new Logger('AppSetup');
 
   // Structured logging interceptor — every request logged with tenantId, userId, duration
@@ -61,34 +64,39 @@ export function configureApp(app: INestApplication): void {
     },
   );
 
-  // CORS — production restricts to FRONTEND_URL / MARKETING_URL only.
-  const isProduction = process.env.NODE_ENV === 'production';
-  const frontendUrl = process.env.FRONTEND_URL?.replace(/\/+$/, '');
-  app.enableCors({
-    origin: isProduction
-      ? [frontendUrl, process.env.MARKETING_URL].filter(Boolean)
-      : [
-          'http://localhost:5173',
-          'http://localhost:8080',
-          'http://127.0.0.1:5173',
-          'http://127.0.0.1:8080',
-          'http://localhost:8081',
-          'http://127.0.0.1:8081',
-          'http://localhost:3001',
-          'http://127.0.0.1:3001',
-          frontendUrl,
-        ].filter(Boolean),
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: [
-      'Content-Type',
-      'Authorization',
-      'Accept',
-      'X-Requested-With',
-      'X-BrightPath-Surface',
-      'X-Idempotency-Key',
-    ],
-  });
+  // CORS. On serverless (Vercel) the function entry (serverless.ts) owns CORS,
+  // including the OPTIONS preflight, so it is skipped here to avoid duplicate /
+  // conflicting headers. The long-running container entry (main.ts) keeps the
+  // NestJS-managed CORS below.
+  if (!opts.skipCors) {
+    const isProduction = process.env.NODE_ENV === 'production';
+    const frontendUrl = process.env.FRONTEND_URL?.replace(/\/+$/, '');
+    app.enableCors({
+      origin: isProduction
+        ? [frontendUrl, process.env.MARKETING_URL].filter(Boolean)
+        : [
+            'http://localhost:5173',
+            'http://localhost:8080',
+            'http://127.0.0.1:5173',
+            'http://127.0.0.1:8080',
+            'http://localhost:8081',
+            'http://127.0.0.1:8081',
+            'http://localhost:3001',
+            'http://127.0.0.1:3001',
+            frontendUrl,
+          ].filter(Boolean),
+      credentials: true,
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: [
+        'Content-Type',
+        'Authorization',
+        'Accept',
+        'X-Requested-With',
+        'X-BrightPath-Surface',
+        'X-Idempotency-Key',
+      ],
+    });
+  }
 
   // Global validation pipe for DTOs
   app.useGlobalPipes(

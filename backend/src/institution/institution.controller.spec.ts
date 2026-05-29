@@ -4,6 +4,7 @@ import { InstitutionPrePrimaryController } from './institution-pre-primary.contr
 import { InstitutionPrePrimaryLogsController } from './institution-pre-primary-logs.controller';
 import { InstitutionPrimaryController } from './institution-primary.controller';
 import { InstitutionJssController } from './institution-jss.controller';
+import { InstitutionJssCareerController } from './institution-jss-career.controller';
 import { InstitutionJssClubsController } from './institution-jss-clubs.controller';
 import { InstitutionSecondaryController } from './institution-secondary.controller';
 import { InstitutionSecondaryUniController } from './institution-secondary-uni.controller';
@@ -99,6 +100,7 @@ describe('InstitutionController', () => {
         InstitutionPrePrimaryLogsController,
         InstitutionPrimaryController,
         InstitutionJssController,
+        InstitutionJssCareerController,
         InstitutionJssClubsController,
         InstitutionSecondaryController,
         InstitutionSecondaryUniController,
@@ -122,6 +124,7 @@ describe('InstitutionController', () => {
       module.get(InstitutionPrePrimaryLogsController),
       module.get(InstitutionPrimaryController),
       module.get(InstitutionJssController),
+      module.get(InstitutionJssCareerController),
       module.get(InstitutionJssClubsController),
       module.get(InstitutionSecondaryController),
       module.get(InstitutionSecondaryUniController),

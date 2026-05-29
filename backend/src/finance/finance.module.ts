@@ -16,6 +16,7 @@ import { FinanceInvoicesController } from './finance-invoices.controller';
 import { FinancePaymentsController } from './finance-payments.controller';
 import { FinanceStudentFinanceController } from './finance-student-finance.controller';
 import { FinanceRefundsController } from './finance-refunds.controller';
+import { FinanceRefundsWorkflowController } from './finance-refunds-workflow.controller';
 import { FinanceReportsController } from './finance-reports.controller';
 import { FinanceReconciliationController } from './finance-reconciliation.controller';
 
@@ -43,6 +44,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     FinancePaymentsController,
     FinanceStudentFinanceController,
     FinanceRefundsController,
+    FinanceRefundsWorkflowController,
     FinanceReportsController,
     FinanceReconciliationController,
   ],

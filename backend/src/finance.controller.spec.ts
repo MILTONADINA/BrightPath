@@ -6,6 +6,7 @@ import { FinanceInvoicesController } from './finance/finance-invoices.controller
 import { FinancePaymentsController } from './finance/finance-payments.controller';
 import { FinanceStudentFinanceController } from './finance/finance-student-finance.controller';
 import { FinanceRefundsController } from './finance/finance-refunds.controller';
+import { FinanceRefundsWorkflowController } from './finance/finance-refunds-workflow.controller';
 import { FinanceReportsController } from './finance/finance-reports.controller';
 import { FinanceReconciliationController } from './finance/finance-reconciliation.controller';
 import { FeeStructuresService } from './finance/fee-structures.service';
@@ -27,6 +28,7 @@ describe('FinanceController', () => {
     FinancePaymentsController &
     FinanceStudentFinanceController &
     FinanceRefundsController &
+    FinanceRefundsWorkflowController &
     FinanceReportsController &
     FinanceReconciliationController;
 
@@ -93,6 +95,7 @@ describe('FinanceController', () => {
         FinancePaymentsController,
         FinanceStudentFinanceController,
         FinanceRefundsController,
+        FinanceRefundsWorkflowController,
         FinanceReportsController,
         FinanceReconciliationController,
       ],
@@ -127,6 +130,9 @@ describe('FinanceController', () => {
     const refunds = module.get<FinanceRefundsController>(
       FinanceRefundsController,
     );
+    const refundsWorkflow = module.get<FinanceRefundsWorkflowController>(
+      FinanceRefundsWorkflowController,
+    );
     const reports = module.get<FinanceReportsController>(
       FinanceReportsController,
     );
@@ -141,6 +147,7 @@ describe('FinanceController', () => {
       payments,
       studentFinance,
       refunds,
+      refundsWorkflow,
       reports,
       reconciliation,
     ) as any;
@@ -151,6 +158,7 @@ describe('FinanceController', () => {
       payments,
       studentFinance,
       refunds,
+      refundsWorkflow,
       reports,
       reconciliation,
     ]) {

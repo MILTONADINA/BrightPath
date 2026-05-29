@@ -4,6 +4,7 @@ import { TeacherClassesController } from './teacher-classes.controller';
 import { TeacherAssessmentsController } from './teacher-assessments.controller';
 import { TeacherGradesController } from './teacher-grades.controller';
 import { TeacherAnalyticsController } from './teacher-analytics.controller';
+import { TeacherHomeworkController } from './teacher-homework.controller';
 import { TeacherService } from './teacher.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -60,6 +61,7 @@ describe('TeacherController', () => {
         TeacherAssessmentsController,
         TeacherGradesController,
         TeacherAnalyticsController,
+        TeacherHomeworkController,
       ],
       providers: [{ provide: TeacherService, useValue: mockTeacherService }],
     })
@@ -75,6 +77,7 @@ describe('TeacherController', () => {
       module.get(TeacherAssessmentsController),
       module.get(TeacherGradesController),
       module.get(TeacherAnalyticsController),
+      module.get(TeacherHomeworkController),
     ];
     controller = {};
     for (const ctrl of subControllers) {

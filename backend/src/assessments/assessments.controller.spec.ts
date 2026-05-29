@@ -1,11 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AssessmentsController } from './assessments.controller';
+import { AssessmentsReadController } from './assessments-read.controller';
 import { AssessmentsService } from './assessments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('AssessmentsController', () => {
   let controller: AssessmentsController;
+  let readController: AssessmentsReadController;
 
   const mockAssessmentsService = {
     create: jest.fn(),
@@ -20,7 +22,7 @@ describe('AssessmentsController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [AssessmentsController],
+      controllers: [AssessmentsController, AssessmentsReadController],
       providers: [
         { provide: AssessmentsService, useValue: mockAssessmentsService },
       ],
@@ -32,6 +34,20 @@ describe('AssessmentsController', () => {
       .compile();
 
     controller = module.get<AssessmentsController>(AssessmentsController);
+    readController = module.get<AssessmentsReadController>(
+      AssessmentsReadController,
+    );
+    // Bridge the read handlers that moved to AssessmentsReadController so the
+    // existing tests calling controller.findAll/findOne/getStatistics/findGrades
+    // continue to exercise the live read controller.
+    (controller as any).findAll = (...args: any[]) =>
+      (readController.findAll as any)(...args);
+    (controller as any).findOne = (...args: any[]) =>
+      (readController.findOne as any)(...args);
+    (controller as any).getStatistics = (...args: any[]) =>
+      (readController.getStatistics as any)(...args);
+    (controller as any).findGrades = (...args: any[]) =>
+      (readController.findGrades as any)(...args);
   });
 
   afterEach(() => {

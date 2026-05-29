@@ -38,11 +38,6 @@ vi.mock('@/components/courses/UploadMaterialFormActions', () => ({
   )
 }));
 
-// Source bug: references uploadMaterialMutation and isChecking without defining them
-// Inject globals so render doesn't throw
-(globalThis as any).uploadMaterialMutation = { mutate: vi.fn(), isPending: false };
-(globalThis as any).isChecking = false;
-
 vi.mock('@/components/ui/dialog', () => ({
   Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
   DialogContent: ({ children, ...props }: any) => <div data-testid="dialogcontent" {...props}>{children}</div>,

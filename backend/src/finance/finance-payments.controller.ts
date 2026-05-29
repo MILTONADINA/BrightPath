@@ -13,14 +13,11 @@ import { Throttle } from '@nestjs/throttler';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { PaymentsService } from './payments.service';
-import { InvoicesService } from './invoices.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreatePaymentDto } from './dto/create-payment.dto';
-import { VerifyReceiptDto } from './dto/verify-receipt.dto';
 import { ReconcileWithReceiptDto } from './dto/reconcile-with-receipt.dto';
-import { CreatePaymentPlanDto } from './dto/create-payment-plan.dto';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
 
 interface AuthenticatedRequest {
@@ -32,10 +29,7 @@ interface AuthenticatedRequest {
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinancePaymentsController {
-  constructor(
-    private readonly paymentService: PaymentsService,
-    private readonly invoiceService: InvoicesService,
-  ) {}
+  constructor(private readonly paymentService: PaymentsService) {}
 
   @Post('payments')
   @Throttle({ long: { ttl: 60000, limit: 5 } })
@@ -101,57 +95,5 @@ export class FinancePaymentsController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.paymentService.findOne(req.user.sub, id);
-  }
-
-  @Get('students/:studentId/summary')
-  @ApiOperation({ summary: 'Get financial summary for a student' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
-  async getStudentFinancialSummary(
-    @Request() req: AuthenticatedRequest,
-    @Param('studentId', ParseUUIDPipe) studentId: string,
-  ) {
-    const [invoices, payments] = await Promise.all([
-      this.invoiceService.findAll(req.user.sub, studentId),
-      this.paymentService.findAll(req.user.sub, studentId),
-    ]);
-    const totalInvoiced = invoices.reduce(
-      (sum, inv) => sum + Number(inv.total_amount || 0),
-      0,
-    );
-    const totalPaid = payments.reduce(
-      (sum, pay) => sum + Number(pay.amount || 0),
-      0,
-    );
-    return {
-      invoices,
-      payments,
-      summary: { totalInvoiced, totalPaid, balance: totalInvoiced - totalPaid },
-    };
-  }
-
-  @Post('payments/verify-receipt')
-  @ApiOperation({ summary: 'Verify receipt number uniqueness' })
-  @Roles(UserRole.ADMIN, UserRole.BURSAR)
-  async verifyReceiptUniqueness(
-    @Body() dto: VerifyReceiptDto,
-    @Request() req: AuthenticatedRequest,
-  ) {
-    const tenantId = req.user.tenant_id ?? '';
-    const isUnique = await this.paymentService.verifyReceiptUniqueness(
-      dto.receipt_number,
-      tenantId,
-    );
-    return { unique: isUnique };
-  }
-
-  @Post('payment-plans')
-  @ApiOperation({ summary: 'Create a payment plan' })
-  @Roles(UserRole.ADMIN, UserRole.BURSAR, UserRole.PARENT)
-  async createPaymentPlan(
-    @Body() dto: CreatePaymentPlanDto,
-    @Request() req: AuthenticatedRequest,
-  ) {
-    const tenantId = req.user.tenant_id ?? '';
-    return this.paymentService.createPaymentPlan(tenantId, dto);
   }
 }

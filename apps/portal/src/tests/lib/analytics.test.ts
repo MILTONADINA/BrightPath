@@ -77,6 +77,7 @@ import { Analytics, PerformanceMonitor } from '@/lib/analytics';
 describe('AnalyticsService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.unstubAllEnvs();
     perfTime = 0;
     delete sessionStore['analytics_session_id'];
     // Reset invoke mock to resolve
@@ -127,7 +128,8 @@ describe('AnalyticsService', () => {
       }));
     });
 
-    it('invokes edge function for non-onboarding events', async () => {
+    it('invokes edge function for non-onboarding events when edge persistence is enabled', async () => {
+      vi.stubEnv('VITE_ANALYTICS_EDGE_ENABLED', 'true');
       mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'u1' } } });
 
       await Analytics.trackEvent('page.viewed', { page: '/dashboard' });
@@ -140,7 +142,16 @@ describe('AnalyticsService', () => {
       }));
     });
 
+    it('does NOT invoke the edge function by default (opt-in, function not deployed everywhere)', async () => {
+      mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'u1' } } });
+
+      await Analytics.trackEvent('page.viewed', { page: '/dashboard' });
+
+      expect(mockInvoke).not.toHaveBeenCalled();
+    });
+
     it('does not throw when edge function fails', async () => {
+      vi.stubEnv('VITE_ANALYTICS_EDGE_ENABLED', 'true');
       mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'u1' } } });
       mockInvoke.mockRejectedValueOnce(new Error('Edge function not deployed'));
 

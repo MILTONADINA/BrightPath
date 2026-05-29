@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AnalyticsController } from './analytics.controller';
+import { AnalyticsOnboardingController } from './analytics-onboarding.controller';
 import { AnalyticsMetricsController } from './analytics-metrics.controller';
 import { AnalyticsEngagementController } from './analytics-engagement.controller';
 import { StatsService } from './stats.service';
@@ -21,6 +22,7 @@ import { PrismaModule } from '../prisma/prisma.module';
   imports: [PrismaModule],
   controllers: [
     AnalyticsController,
+    AnalyticsOnboardingController,
     AnalyticsMetricsController,
     AnalyticsEngagementController,
     AdvancedAnalyticsController,

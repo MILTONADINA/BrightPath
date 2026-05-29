@@ -13,7 +13,6 @@ describe('AnalyticsController', () => {
     getAttendanceTrends: jest.fn(),
     getFinancialTrends: jest.fn(),
     getAcademicPerformance: jest.fn(),
-    getOnboardingStats: jest.fn(),
   };
 
   const mockInsightsService = {
@@ -153,38 +152,6 @@ describe('AnalyticsController', () => {
     });
   });
 
-  // ========== ONBOARDING ==========
-  describe('getOnboardingStats', () => {
-    it('should return onboarding stats', async () => {
-      mockStatsService.getOnboardingStats.mockResolvedValue({});
-      await controller.getOnboardingStats(mockUser);
-      expect(mockStatsService.getOnboardingStats).toHaveBeenCalledWith(
-        'user-1',
-      );
-    });
-  });
-
-  describe('getIncompleteOnboarding', () => {
-    it('should return null', () => {
-      const result = controller.getIncompleteOnboarding(mockUser);
-      expect(result).toBeNull();
-    });
-  });
-
-  describe('createOnboardingState', () => {
-    it('should return generated onboarding state', () => {
-      const data = {
-        current_step: 'school_info',
-        completed_steps: ['welcome'],
-      };
-      const result = controller.createOnboardingState(mockUser, data as any);
-      expect(result).toHaveProperty('id');
-      expect(result).toHaveProperty('user_id', 'user-1');
-      expect(result.started_at).toBeDefined();
-      expect(result.completed_at).toBeNull();
-    });
-  });
-
   // ========== BRANCH COVERAGE PHASE-ALL ==========
   it('getDashboardStats — falsy userId', async () => {
     try {
@@ -219,12 +186,6 @@ describe('AnalyticsController', () => {
   it('getAcademicPerformance — falsy userId', async () => {
     try {
       await controller.getAcademicPerformance({ userId: '' });
-    } catch (_) {}
-  });
-
-  it('getOnboardingStats — falsy userId', async () => {
-    try {
-      await controller.getOnboardingStats({ userId: '' });
     } catch (_) {}
   });
 });

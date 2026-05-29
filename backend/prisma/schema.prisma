@@ -5885,3 +5885,25 @@ model staff_subject_assignments {
   @@index([tenant_id], map: "idx_staff_subject_assignments_tenant_id")
   @@schema("public")
 }
+
+/// Durable Postgres-backed job queue (replaces BullMQ/Redis).
+/// Touched only by the backend's BYPASSRLS Prisma role; RLS deny-all on the DB.
+model job_queue {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  queue        String
+  name         String
+  payload      Json
+  status       String    @default("pending")
+  attempts     Int       @default(0)
+  max_attempts Int       @default(3)
+  run_after    DateTime  @default(now()) @db.Timestamptz(6)
+  locked_at    DateTime? @db.Timestamptz(6)
+  last_error   String?
+  tenant_id    String?   @db.Uuid
+  created_at   DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([status, run_after], map: "idx_job_queue_status_run_after")
+  @@index([queue, status], map: "idx_job_queue_queue_status")
+  @@schema("public")
+}

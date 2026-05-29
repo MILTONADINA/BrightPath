@@ -3,7 +3,7 @@ import { EmailProcessor } from './email.processor';
 import { EmailService } from '../../communication/email/email.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { InternalServerErrorException } from '@nestjs/common';
-import { Job } from 'bullmq';
+import { QueueJob } from './queue-job.interface';
 
 describe('EmailProcessor', () => {
   let processor: EmailProcessor;
@@ -36,13 +36,16 @@ describe('EmailProcessor', () => {
     _emailService = module.get(EmailService);
   });
 
-  const createMockJob = (name: string, data: Record<string, unknown>): Job => {
+  const createMockJob = (
+    name: string,
+    data: Record<string, unknown>,
+  ): QueueJob => {
     return {
       id: 'job-1',
       name,
       data,
       updateProgress: jest.fn(),
-    } as unknown as Job;
+    } as unknown as QueueJob;
   };
 
   it('should be defined', () => {

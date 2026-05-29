@@ -1,0 +1,267 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { JobDrainService } from './job-drain.service';
+import { JobReaperService } from './job-reaper.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { EmailProcessor } from './processors/email.processor';
+import { SmsProcessor } from './processors/sms.processor';
+import { ReportProcessor } from './processors/report.processor';
+import { ImportProcessor } from './processors/import.processor';
+
+interface Row {
+  id: string;
+  queue: string;
+  name: string;
+  payload: unknown;
+  attempts: number;
+  max_attempts: number;
+}
+
+describe('JobDrainService', () => {
+  let service: JobDrainService;
+
+  const queryRaw = jest.fn();
+  const executeRaw = jest.fn();
+  const update = jest.fn();
+  const count = jest.fn();
+  const reclaimOrphaned = jest.fn(); // JobReaperService collaborator
+
+  // $transaction(cb) immediately runs cb with a tx exposing the raw helpers.
+  const transaction = jest.fn(async (cb: (tx: unknown) => Promise<unknown>) =>
+    cb({ $queryRaw: queryRaw, $executeRaw: executeRaw }),
+  );
+
+  const mockPrisma = {
+    $transaction: transaction,
+    job_queue: { update, count },
+  };
+
+  const email = { process: jest.fn() };
+  const sms = { process: jest.fn() };
+  const report = { process: jest.fn() };
+  const importP = { process: jest.fn() };
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    executeRaw.mockResolvedValue(1);
+    reclaimOrphaned.mockResolvedValue(0);
+    update.mockResolvedValue({});
+    count.mockResolvedValue(0);
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        JobDrainService,
+        { provide: JobReaperService, useValue: { reclaimOrphaned } },
+        { provide: PrismaService, useValue: mockPrisma },
+        { provide: EmailProcessor, useValue: email },
+        { provide: SmsProcessor, useValue: sms },
+        { provide: ReportProcessor, useValue: report },
+        { provide: ImportProcessor, useValue: importP },
+      ],
+    }).compile();
+
+    service = module.get<JobDrainService>(JobDrainService);
+  });
+
+  const row = (over: Partial<Row> = {}): Row => ({
+    id: 'job-1',
+    queue: 'email',
+    name: 'send-email',
+    payload: { to: 'a@b.com' },
+    attempts: 0,
+    max_attempts: 3,
+    ...over,
+  });
+
+  it('is defined', () => {
+    expect(service).toBeDefined();
+  });
+
+  it('returns zeros and skips work when nothing is pending', async () => {
+    queryRaw.mockResolvedValue([]);
+    const result = await service.drain();
+    expect(result).toEqual({ processed: 0, failed: 0, remaining: 0 });
+    expect(executeRaw).not.toHaveBeenCalled();
+    expect(email.process).not.toHaveBeenCalled();
+  });
+
+  it('claims, dispatches to email processor, and marks completed', async () => {
+    queryRaw.mockResolvedValue([row()]);
+    email.process.mockResolvedValue({ success: true });
+
+    const result = await service.drain();
+
+    // claim flips status to processing (executeRaw) inside the tx
+    expect(executeRaw).toHaveBeenCalledTimes(1);
+    // dispatched with a shim {id,name,data}
+    expect(email.process).toHaveBeenCalledWith({
+      id: 'job-1',
+      name: 'send-email',
+      data: { to: 'a@b.com' },
+    });
+    // marked completed
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'job-1' },
+      data: expect.objectContaining({ status: 'completed' }),
+    });
+    expect(result.processed).toBe(1);
+    expect(result.failed).toBe(0);
+  });
+
+  it('routes each queue to its processor', async () => {
+    queryRaw.mockResolvedValue([
+      row({ id: 's', queue: 'sms', name: 'send-sms' }),
+      row({ id: 'r', queue: 'report', name: 'generate-report-card' }),
+      row({ id: 'i', queue: 'import', name: 'process-import' }),
+    ]);
+
+    await service.drain();
+
+    expect(sms.process).toHaveBeenCalled();
+    expect(report.process).toHaveBeenCalled();
+    expect(importP.process).toHaveBeenCalled();
+  });
+
+  it('reschedules with backoff when attempts remain (non-final failure)', async () => {
+    // attempts becomes 1 after claim; max 3 → retry
+    queryRaw.mockResolvedValue([row({ attempts: 0, max_attempts: 3 })]);
+    email.process.mockRejectedValue(new Error('smtp down'));
+
+    const result = await service.drain();
+
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'job-1' },
+      data: expect.objectContaining({
+        status: 'pending',
+        last_error: 'smtp down',
+        locked_at: null,
+        run_after: expect.any(Date),
+      }),
+    });
+    expect(result.failed).toBe(0);
+  });
+
+  it('marks permanently failed when attempts are exhausted', async () => {
+    // attempts becomes 3 after claim; max 3 → final failure
+    queryRaw.mockResolvedValue([row({ attempts: 2, max_attempts: 3 })]);
+    email.process.mockRejectedValue(new Error('boom'));
+
+    const result = await service.drain();
+
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'job-1' },
+      data: expect.objectContaining({ status: 'failed', last_error: 'boom' }),
+    });
+    expect(result.failed).toBe(1);
+  });
+
+  it('coerces a non-Error throw to a string message', async () => {
+    queryRaw.mockResolvedValue([row({ attempts: 0, max_attempts: 1 })]);
+    email.process.mockRejectedValue('weird');
+
+    const result = await service.drain();
+
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'job-1' },
+      data: expect.objectContaining({ status: 'failed', last_error: 'weird' }),
+    });
+    expect(result.failed).toBe(1);
+  });
+
+  it('throws for an unknown queue (counted as failure)', async () => {
+    queryRaw.mockResolvedValue([
+      row({ queue: 'mystery', attempts: 0, max_attempts: 1 }),
+    ]);
+
+    const result = await service.drain();
+
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'job-1' },
+      data: expect.objectContaining({ status: 'failed' }),
+    });
+    expect(result.failed).toBe(1);
+  });
+
+  describe('backoff per queue', () => {
+    const captureRunAfter = async (queue: string): Promise<number> => {
+      jest.clearAllMocks();
+      executeRaw.mockResolvedValue(1);
+      count.mockResolvedValue(0);
+      queryRaw.mockResolvedValue([
+        row({ queue, name: `${queue}-job`, attempts: 0, max_attempts: 5 }),
+      ]);
+      const proc =
+        queue === 'sms' ? sms : queue === 'report' ? report : importP;
+      proc.process.mockRejectedValue(new Error('x'));
+      const before = Date.now();
+      await service.drain();
+      const call = update.mock.calls.find(
+        (c) => c[0].data.status === 'pending',
+      );
+      return (call![0].data.run_after as Date).getTime() - before;
+    };
+
+    it('uses fixed 5s for sms', async () => {
+      const delay = await captureRunAfter('sms');
+      expect(delay).toBeGreaterThanOrEqual(4500);
+      expect(delay).toBeLessThanOrEqual(6000);
+    });
+
+    it('uses short 2s for non-email/non-sms queues', async () => {
+      const delay = await captureRunAfter('report');
+      expect(delay).toBeGreaterThanOrEqual(1500);
+      expect(delay).toBeLessThanOrEqual(3000);
+    });
+
+    it('uses exponential backoff for email (attempt 2 → ~4s)', async () => {
+      jest.clearAllMocks();
+      executeRaw.mockResolvedValue(1);
+      count.mockResolvedValue(0);
+      // attempts 1 → becomes 2 after claim → 2000 * 2^(2-1) = 4000ms
+      queryRaw.mockResolvedValue([row({ attempts: 1, max_attempts: 5 })]);
+      email.process.mockRejectedValue(new Error('x'));
+      const before = Date.now();
+      await service.drain();
+      const call = update.mock.calls.find(
+        (c) => c[0].data.status === 'pending',
+      );
+      const delay = (call![0].data.run_after as Date).getTime() - before;
+      expect(delay).toBeGreaterThanOrEqual(3500);
+      expect(delay).toBeLessThanOrEqual(5000);
+    });
+  });
+
+  it('reports remaining pending count from the table', async () => {
+    queryRaw.mockResolvedValue([]);
+    count.mockResolvedValue(9);
+    const result = await service.drain();
+    expect(result.remaining).toBe(9);
+  });
+
+  it('honors a custom limit argument', async () => {
+    queryRaw.mockResolvedValue([]);
+    await service.drain(5);
+    expect(transaction).toHaveBeenCalled();
+  });
+
+  describe('orphan reaper', () => {
+    it('runs the reaper before claiming new work', async () => {
+      reclaimOrphaned.mockResolvedValue(2); // 2 orphaned rows reset
+      queryRaw.mockResolvedValue([]);
+
+      const result = await service.drain();
+
+      expect(reclaimOrphaned).toHaveBeenCalledTimes(1);
+      expect(result).toEqual({ processed: 0, failed: 0, remaining: 0 });
+    });
+
+    it('runs the reaper even on a normal drain with no orphans', async () => {
+      reclaimOrphaned.mockResolvedValue(0);
+      queryRaw.mockResolvedValue([row()]);
+      email.process.mockResolvedValue({ success: true });
+
+      await service.drain();
+
+      expect(reclaimOrphaned).toHaveBeenCalledTimes(1);
+    });
+  });
+});

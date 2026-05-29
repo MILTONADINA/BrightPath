@@ -1,7 +1,9 @@
-import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { InternalServerErrorException, Logger } from '@nestjs/common';
-import { Job } from 'bullmq';
-import { QUEUE_NAMES } from '../queue.constants';
+import {
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
+import { QueueJob } from './queue-job.interface';
 import { EmailService } from '../../communication/email/email.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -29,24 +31,21 @@ interface SendBulkEmailData {
   tenantId?: string;
 }
 
-type EmailJobData = SendEmailData | SendTemplateEmailData | SendBulkEmailData;
-
 /**
  * Email Queue Processor
- * Handles sending emails asynchronously via the EmailService
+ * Handles sending emails. Invoked by JobDrainService with a job shim
+ * `{ name, data }` for each drained `job_queue` row of queue 'email'.
  */
-@Processor(QUEUE_NAMES.EMAIL)
-export class EmailProcessor extends WorkerHost {
+@Injectable()
+export class EmailProcessor {
   private readonly logger = new Logger(EmailProcessor.name);
 
   constructor(
     private readonly emailService: EmailService,
     private readonly prisma: PrismaService,
-  ) {
-    super();
-  }
+  ) {}
 
-  async process(job: Job<EmailJobData>): Promise<unknown> {
+  async process(job: QueueJob): Promise<unknown> {
     this.logger.log(`Processing email job ${job.id}: ${job.name}`);
 
     try {

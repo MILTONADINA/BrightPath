@@ -1,7 +1,9 @@
-import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { InternalServerErrorException, Logger } from '@nestjs/common';
-import { Job } from 'bullmq';
-import { QUEUE_NAMES } from '../queue.constants';
+import {
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
+import { QueueJob } from './queue-job.interface';
 import { SmsService } from '../../communication/sms/sms.service';
 
 /** Job data types for type safety */
@@ -16,21 +18,18 @@ interface SendBulkSmsData {
   tenantId: string;
 }
 
-type SmsJobData = SendSmsData | SendBulkSmsData;
-
 /**
  * SMS Queue Processor
- * Handles SMS sending asynchronously via SmsService
+ * Handles SMS sending. Invoked by JobDrainService with a job shim
+ * `{ name, data }` for each drained `job_queue` row of queue 'sms'.
  */
-@Processor(QUEUE_NAMES.SMS)
-export class SmsProcessor extends WorkerHost {
+@Injectable()
+export class SmsProcessor {
   private readonly logger = new Logger(SmsProcessor.name);
 
-  constructor(private readonly smsService: SmsService) {
-    super();
-  }
+  constructor(private readonly smsService: SmsService) {}
 
-  async process(job: Job<SmsJobData>): Promise<unknown> {
+  async process(job: QueueJob): Promise<unknown> {
     this.logger.log(`Processing SMS job ${String(job.id)}: ${job.name}`);
 
     try {
@@ -46,7 +45,7 @@ export class SmsProcessor extends WorkerHost {
       }
     } catch (error) {
       this.logger.error(`SMS job ${String(job.id)} failed:`, error);
-      throw error; // Re-throw for BullMQ retry
+      throw error; // Re-throw so JobDrainService can retry / fail the job
     }
   }
 

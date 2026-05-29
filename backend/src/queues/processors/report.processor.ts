@@ -1,7 +1,9 @@
-import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { InternalServerErrorException, Logger } from '@nestjs/common';
-import { Job } from 'bullmq';
-import { QUEUE_NAMES } from '../queue.constants';
+import {
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
+import { QueueJob } from './queue-job.interface';
 import { ReportCardsService } from '../../academic/report-cards/report-cards.service';
 import { createClient } from '@supabase/supabase-js';
 
@@ -18,21 +20,18 @@ interface GenerateBulkReportsData {
   tenantId: string;
 }
 
-type ReportJobData = GenerateReportCardData | GenerateBulkReportsData;
-
 /**
  * Report Queue Processor
- * Handles report card generation asynchronously
- * Uploads to Supabase Storage for web-accessible URLs
+ * Handles report card generation; uploads to Supabase Storage for
+ * web-accessible URLs. Invoked by JobDrainService with a job shim
+ * `{ name, data }` for each drained `job_queue` row of queue 'report'.
  */
-@Processor(QUEUE_NAMES.REPORT)
-export class ReportProcessor extends WorkerHost {
+@Injectable()
+export class ReportProcessor {
   private readonly logger = new Logger(ReportProcessor.name);
   private readonly supabase: ReturnType<typeof createClient> | null = null;
 
   constructor(private readonly reportCardsService: ReportCardsService) {
-    super();
-
     // Initialize Supabase client for storage
     const supabaseUrl =
       process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
@@ -47,7 +46,7 @@ export class ReportProcessor extends WorkerHost {
     }
   }
 
-  async process(job: Job<ReportJobData>): Promise<unknown> {
+  async process(job: QueueJob): Promise<unknown> {
     this.logger.log(`Processing report job ${String(job.id)}: ${job.name}`);
 
     try {

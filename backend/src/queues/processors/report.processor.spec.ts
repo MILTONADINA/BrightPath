@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ReportProcessor } from './report.processor';
 import { ReportCardsService } from '../../academic/report-cards/report-cards.service';
 import { InternalServerErrorException } from '@nestjs/common';
-import { Job } from 'bullmq';
+import { QueueJob } from './queue-job.interface';
 
 // Mock createClient before importing
 jest.mock('@supabase/supabase-js', () => ({
@@ -35,13 +35,16 @@ describe('ReportProcessor', () => {
     reportCardsService = module.get(ReportCardsService);
   });
 
-  const createMockJob = (name: string, data: Record<string, unknown>): Job => {
+  const createMockJob = (
+    name: string,
+    data: Record<string, unknown>,
+  ): QueueJob => {
     return {
       id: 'job-1',
       name,
       data,
       updateProgress: jest.fn(),
-    } as unknown as Job;
+    } as unknown as QueueJob;
   };
 
   it('should be defined', () => {

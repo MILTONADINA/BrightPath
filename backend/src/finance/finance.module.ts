@@ -14,6 +14,7 @@ import { BillingRateLimitService } from './billing-rate-limit.service';
 import { FinanceFeeStructuresController } from './finance-fee-structures.controller';
 import { FinanceInvoicesController } from './finance-invoices.controller';
 import { FinancePaymentsController } from './finance-payments.controller';
+import { FinanceStudentFinanceController } from './finance-student-finance.controller';
 import { FinanceRefundsController } from './finance-refunds.controller';
 import { FinanceReportsController } from './finance-reports.controller';
 import { FinanceReconciliationController } from './finance-reconciliation.controller';
@@ -40,6 +41,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     FinanceFeeStructuresController,
     FinanceInvoicesController,
     FinancePaymentsController,
+    FinanceStudentFinanceController,
     FinanceRefundsController,
     FinanceReportsController,
     FinanceReconciliationController,

@@ -4,6 +4,7 @@ import { FinanceController } from './finance.controller';
 import { FinanceFeeStructuresController } from './finance/finance-fee-structures.controller';
 import { FinanceInvoicesController } from './finance/finance-invoices.controller';
 import { FinancePaymentsController } from './finance/finance-payments.controller';
+import { FinanceStudentFinanceController } from './finance/finance-student-finance.controller';
 import { FinanceRefundsController } from './finance/finance-refunds.controller';
 import { FinanceReportsController } from './finance/finance-reports.controller';
 import { FinanceReconciliationController } from './finance/finance-reconciliation.controller';
@@ -24,6 +25,7 @@ describe('FinanceController', () => {
     FinanceFeeStructuresController &
     FinanceInvoicesController &
     FinancePaymentsController &
+    FinanceStudentFinanceController &
     FinanceRefundsController &
     FinanceReportsController &
     FinanceReconciliationController;
@@ -89,6 +91,7 @@ describe('FinanceController', () => {
         FinanceFeeStructuresController,
         FinanceInvoicesController,
         FinancePaymentsController,
+        FinanceStudentFinanceController,
         FinanceRefundsController,
         FinanceReportsController,
         FinanceReconciliationController,
@@ -118,6 +121,9 @@ describe('FinanceController', () => {
     const payments = module.get<FinancePaymentsController>(
       FinancePaymentsController,
     );
+    const studentFinance = module.get<FinanceStudentFinanceController>(
+      FinanceStudentFinanceController,
+    );
     const refunds = module.get<FinanceRefundsController>(
       FinanceRefundsController,
     );
@@ -133,6 +139,7 @@ describe('FinanceController', () => {
       fees,
       invoices,
       payments,
+      studentFinance,
       refunds,
       reports,
       reconciliation,
@@ -142,6 +149,7 @@ describe('FinanceController', () => {
       fees,
       invoices,
       payments,
+      studentFinance,
       refunds,
       reports,
       reconciliation,

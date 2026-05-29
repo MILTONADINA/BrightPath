@@ -1,11 +1,9 @@
 import {
   Controller,
-  Get,
   Post,
   Put,
   Delete,
   Param,
-  Query,
   Body,
   UseGuards,
   UnauthorizedException,
@@ -27,8 +25,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateCalendarEventDto,
   UpdateCalendarEventDto,
-  CalendarEventsQueryDto,
-  UpcomingEventsQueryDto,
 } from './dto/calendar.dto';
 
 @ApiTags('Calendar')
@@ -77,69 +73,6 @@ export class CalendarController {
         created_by: user.sub || user.id,
       },
     });
-  }
-
-  @Get('events')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.TEACHER,
-    UserRole.HOD,
-    UserRole.PARENT,
-    UserRole.STUDENT,
-    UserRole.FINANCE,
-    UserRole.EXAM_OFFICER,
-    UserRole.OWNER,
-  )
-  @ApiOperation({
-    summary: 'List calendar events with optional date range and type filter',
-  })
-  @ApiResponse({ status: 200, description: 'Event list' })
-  async getEvents(
-    @CurrentUser() user: { id: string },
-    @Query() query: CalendarEventsQueryDto,
-  ) {
-    const tenantId = await this.getTenantId(user.id);
-
-    const start = query.startDate ? new Date(query.startDate) : new Date();
-    const end = query.endDate ? new Date(query.endDate) : new Date();
-
-    if (!query.startDate && !query.endDate) {
-      start.setDate(1);
-      end.setMonth(end.getMonth() + 1);
-      end.setDate(0);
-    }
-
-    return this.calendarService.getEvents(tenantId, start, end, {
-      type: query.type as CalendarEvent['type'],
-      userId: user.id,
-    });
-  }
-
-  @Get('events/upcoming')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.TEACHER,
-    UserRole.HOD,
-    UserRole.PARENT,
-    UserRole.STUDENT,
-    UserRole.FINANCE,
-    UserRole.EXAM_OFFICER,
-    UserRole.OWNER,
-  )
-  @ApiOperation({ summary: 'Get upcoming events' })
-  @ApiResponse({ status: 200, description: 'List of upcoming events' })
-  async getUpcomingEvents(
-    @CurrentUser() user: { id: string },
-    @Query() query: UpcomingEventsQueryDto,
-  ) {
-    const tenantId = await this.getTenantId(user.id);
-    return this.calendarService.getUpcomingEvents(
-      tenantId,
-      user.id,
-      query.limit,
-    );
   }
 
   @Put('events/:id')

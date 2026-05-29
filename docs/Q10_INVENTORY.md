@@ -6,14 +6,22 @@
 > bash scripts/q10-inventory.sh
 > ```
 
-**Total: 41 violations** as of 2026-05-28 (down from 89). **All 46 backend services are now ≤200** (full `tsc --noEmit -p backend/tsconfig.json` exits 0 — every split verified, zero cross-module breakage). Remaining: 39 backend controllers + 2 portal files.
+**Total: 0 violations — Q-10 COMPLETE (down from 89).** Verified 2026-05-28 by `scripts/q10-inventory.sh` and a full `tsc --noEmit -p backend/tsconfig.json` (exit 0). Every split was committed per-file with its module's jest suite green and the full backend tsc clean after each batch — zero cross-module breakage across 24 service + 39 controller splits.
 
-| Surface | Limit | Open | Worst |
+| Surface | Limit | Open | Result |
 |---|---|---|---|
-| Backend services | 200 | **0 ✓** (was 46) | — |
-| Backend controllers | 150 | 39 | `tvet.controller.ts` (232) |
-| Portal | 300 | 2 | `TeacherMessageComposer.tsx` (310), `StudentAssignmentSubmission.tsx` (302) |
-| Flutter | 200 | 0 ✓ | — |
+| Backend services | 200 | **0 ✓** | was 46 |
+| Backend controllers | 150 | **0 ✓** | was 39 |
+| Portal | 300 | **0 ✓** | was 2 |
+| Flutter | 200 | **0 ✓** | was 2 |
+
+### Execution model
+
+Two read-only planning workflows (24-agent service planner `wf_41fba2f8`, 39-agent controller planner `wf_67eda4fd`) produced verified per-file split plans; execution ran as disjoint-module waves of `god-file-splitter` subagents (no shared files → safe parallelism), each gated on its module's jest + scoped tsc. Every wave was independently re-verified (combined jest + full backend tsc) before per-module commits. The PreToolUse `god-files-guard.mjs` hook blocked over-limit edits throughout. A mid-campaign terminal crash left one batch half-applied; it was cleanly reverted to the last verified commit and re-run — no broken state shipped.
+
+### Controllers — COMPLETE (0 remaining)
+
+All 39 split via two patterns: **split-controller** (extract a cohesive route group — read/write, admin/public, or sub-resource — into a sibling `@Controller` sharing the prefix, route-collision-verified; 34 controllers) and **thin-handlers** (push fat handler bodies into the injected service or a focused new sub-service, leaving pure routing; 5 controllers: auth-impersonation, onboarding-invitations, billing-rate-limit, consents — the onboarding one spawned a dedicated sub-service to keep OnboardingService ≤200).
 
 ### Backend services — COMPLETE (0 remaining)
 

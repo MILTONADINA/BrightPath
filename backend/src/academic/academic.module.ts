@@ -10,6 +10,7 @@ import { AcademicGradeLevelsController } from '../academic-grade-levels.controll
 import { AcademicProgramsCoursesController } from '../academic-programs-courses.controller';
 import { AcademicCoursesController } from '../academic-courses.controller';
 import { SubjectsController } from './subjects.controller';
+import { SubjectsAdminController } from './subjects-admin.controller';
 import { SubjectsEnrollmentsController } from './subjects-enrollments.controller';
 
 @Module({
@@ -20,6 +21,7 @@ import { SubjectsEnrollmentsController } from './subjects-enrollments.controller
     AcademicProgramsCoursesController,
     AcademicCoursesController,
     SubjectsController,
+    SubjectsAdminController,
     SubjectsEnrollmentsController,
   ],
   providers: [

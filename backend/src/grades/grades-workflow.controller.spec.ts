@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { GradesWorkflowController } from './grades-workflow.controller';
+import { GradesReportsController } from './grades-reports.controller';
 import { GradesVerificationController } from './grades-verification.controller';
 import { GradesService } from './grades.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -9,7 +10,9 @@ import { DomainException } from '../common/errors/domain.exception';
 
 describe('GradesWorkflowController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
-  let controller: GradesWorkflowController & GradesVerificationController;
+  let controller: GradesWorkflowController &
+    GradesReportsController &
+    GradesVerificationController;
 
   const mockGradesService = {
     publish: jest.fn(),
@@ -30,7 +33,11 @@ describe('GradesWorkflowController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [GradesWorkflowController, GradesVerificationController],
+      controllers: [
+        GradesWorkflowController,
+        GradesReportsController,
+        GradesVerificationController,
+      ],
       providers: [{ provide: GradesService, useValue: mockGradesService }],
     })
       .overrideGuard(SupabaseGuard)
@@ -42,11 +49,18 @@ describe('GradesWorkflowController', () => {
       .compile();
 
     const base = module.get<GradesWorkflowController>(GradesWorkflowController);
+    const reports =
+      module.get<GradesReportsController>(GradesReportsController);
     const verification = module.get<GradesVerificationController>(
       GradesVerificationController,
     );
-    controller = Object.assign(Object.create(null), base, verification) as any;
-    for (const ctrl of [base, verification]) {
+    controller = Object.assign(
+      Object.create(null),
+      base,
+      reports,
+      verification,
+    ) as any;
+    for (const ctrl of [base, reports, verification]) {
       for (const key of Object.getOwnPropertyNames(
         Object.getPrototypeOf(ctrl),
       )) {

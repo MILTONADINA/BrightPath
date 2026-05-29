@@ -11,6 +11,7 @@ import { GradesGradingService } from './grades-grading.service';
 import { GradesController } from './grades.controller';
 import { GradesReadController } from './grades-read.controller';
 import { GradesWorkflowController } from './grades-workflow.controller';
+import { GradesReportsController } from './grades-reports.controller';
 import { GradesVerificationController } from './grades-verification.controller';
 import { PrismaModule } from '../prisma/prisma.module';
 import { AssessmentsController } from './assessments/assessments.controller';
@@ -21,6 +22,7 @@ import { AssessmentsController } from './assessments/assessments.controller';
     GradesController,
     GradesReadController,
     GradesWorkflowController,
+    GradesReportsController,
     GradesVerificationController,
     AssessmentsController,
   ],

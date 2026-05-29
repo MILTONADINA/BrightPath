@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { TvetController } from './tvet.controller';
+import { TvetAssessmentsController } from './tvet-assessments.controller';
 import { TvetAttachmentsController } from './tvet-attachments.controller';
 import { TvetLogbookController } from './tvet-logbook.controller';
 import { TvetIndustryController } from './tvet-industry.controller';
@@ -11,9 +12,11 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Request } from 'express';
 
 describe('TvetController', () => {
-  // Proxy-merged across 4 controllers (tvet + attachments + logbook + industry)
-  // so existing tests that call methods moved to sub-controllers still resolve.
+  // Proxy-merged across 5 controllers (tvet + assessments + attachments +
+  // logbook + industry) so existing tests that call methods moved to
+  // sub-controllers still resolve.
   let controller: TvetController &
+    TvetAssessmentsController &
     TvetAttachmentsController &
     TvetLogbookController &
     TvetIndustryController;
@@ -81,6 +84,7 @@ describe('TvetController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [
         TvetController,
+        TvetAssessmentsController,
         TvetAttachmentsController,
         TvetLogbookController,
         TvetIndustryController,
@@ -97,6 +101,9 @@ describe('TvetController', () => {
       .compile();
 
     const base = module.get<TvetController>(TvetController);
+    const assessments = module.get<TvetAssessmentsController>(
+      TvetAssessmentsController,
+    );
     const attachments = module.get<TvetAttachmentsController>(
       TvetAttachmentsController,
     );
@@ -105,11 +112,12 @@ describe('TvetController', () => {
     controller = Object.assign(
       Object.create(null),
       base,
+      assessments,
       attachments,
       logbook,
       industry,
     ) as any;
-    for (const ctrl of [base, attachments, logbook, industry]) {
+    for (const ctrl of [base, assessments, attachments, logbook, industry]) {
       for (const key of Object.getOwnPropertyNames(
         Object.getPrototypeOf(ctrl),
       )) {

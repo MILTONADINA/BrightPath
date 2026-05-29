@@ -10,8 +10,8 @@ export interface RateLimitResult {
 
 /**
  * RateLimitService — Postgres-native fixed-window rate limiter (Render→Vercel
- * Phase 3). Replaces the Redis INCR-based counter so limits are enforced
- * consistently across serverless instances without ioredis.
+ * Phase 3). Uses an atomic Postgres counter so limits are enforced consistently
+ * across serverless instances with no external cache dependency.
  *
  * Window bucketing: window_start = floor(nowEpochSec / windowSeconds). All
  * requests landing in the same bucket share one counter row, incremented via

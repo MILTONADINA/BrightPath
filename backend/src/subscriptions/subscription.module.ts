@@ -7,8 +7,6 @@ import { NotificationModule } from '../notifications/notification.module';
 
 /**
  * SubscriptionModule — subscription lifecycle management.
- *
- * Note: RedisModule is @Global so it does not need to be imported here.
  */
 @Module({
   imports: [PrismaModule, NotificationModule],

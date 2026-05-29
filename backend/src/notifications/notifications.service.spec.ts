@@ -8,7 +8,6 @@ import { NotificationRecordsService } from './notification-records.service';
 import { NotificationTriggersService } from './notification-triggers.service';
 import { NotificationDeviceTokensService } from './notification-device-tokens.service';
 import { QueueService } from '../queues/queue.service';
-import { RedisService } from '../redis/redis.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('NotificationService', () => {
@@ -17,11 +16,6 @@ describe('NotificationService', () => {
   const mockQueueService = {
     sendEmail: jest.fn(),
     sendSMS: jest.fn(),
-  };
-
-  const mockRedisService = {
-    publish: jest.fn(),
-    subscribe: jest.fn(),
   };
 
   const mockPrismaService = {
@@ -70,10 +64,6 @@ describe('NotificationService', () => {
         {
           provide: QueueService,
           useValue: mockQueueService,
-        },
-        {
-          provide: RedisService,
-          useValue: mockRedisService,
         },
         {
           provide: PrismaService,
@@ -254,7 +244,6 @@ describe('NotificationService', () => {
         id: 'notif-1',
         created_at: new Date(),
       });
-      mockRedisService.publish.mockResolvedValue(undefined);
     });
 
     it('should store notification and send via push', async () => {
@@ -277,8 +266,6 @@ describe('NotificationService', () => {
           }),
         }),
       );
-      // push => Redis publish
-      expect(mockRedisService.publish).toHaveBeenCalled();
     });
 
     it('should skip notification when preference field is disabled', async () => {
@@ -458,8 +445,6 @@ describe('NotificationService', () => {
 
       // push and sms should be filtered out; only email should be sent
       expect(mockQueueService.sendEmail).toHaveBeenCalled();
-      // redis publish should NOT be called (push was filtered)
-      expect(mockRedisService.publish).not.toHaveBeenCalled();
       expect(mockQueueService.sendSMS).not.toHaveBeenCalled();
     });
 
@@ -490,8 +475,8 @@ describe('NotificationService', () => {
         channels: ['push'],
       });
 
-      // push should NOT be suppressed
-      expect(mockRedisService.publish).toHaveBeenCalled();
+      // push should NOT be suppressed — notification is persisted and sent
+      expect(mockPrismaService.notifications.create).toHaveBeenCalled();
     });
   });
 
@@ -953,8 +938,6 @@ describe('NotificationService', () => {
         id: 'notif-1',
         created_at: new Date(),
       });
-      mockRedisService.publish.mockResolvedValue(undefined);
-
       await service.createBulkNotifications([
         { tenant_id: 't1', user_id: 'u1', title: 'A', message: 'Msg A' },
         { tenant_id: 't1', user_id: 'u2', title: 'B', message: 'Msg B' },
@@ -972,8 +955,6 @@ describe('NotificationService', () => {
         id: 'notif-1',
         created_at: new Date(),
       });
-      mockRedisService.publish.mockResolvedValue(undefined);
-
       await service.createBulkNotifications([
         { tenant_id: 't1', user_id: 'u1', title: 'A', message: 'Msg A' },
       ]);
@@ -999,8 +980,6 @@ describe('NotificationService', () => {
         id: 'notif-1',
         created_at: new Date(),
       });
-      mockRedisService.publish.mockResolvedValue(undefined);
-
       const count = await service.fanOutGradeRelease(
         't1',
         'assess-1',
@@ -1041,7 +1020,6 @@ describe('NotificationService', () => {
         id: 'notif-gp',
         created_at: new Date(),
       });
-      mockRedisService.publish.mockResolvedValue(undefined);
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         email: 'test@test.com',
       });
@@ -1071,7 +1049,6 @@ describe('NotificationService', () => {
         id: 'notif-fr',
         created_at: new Date(),
       });
-      mockRedisService.publish.mockResolvedValue(undefined);
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         email: 'test@test.com',
         phone: '+254700000000',
@@ -1102,7 +1079,6 @@ describe('NotificationService', () => {
         id: 'notif-ab',
         created_at: new Date(),
       });
-      mockRedisService.publish.mockResolvedValue(undefined);
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         phone: '+254700000001',
       });
@@ -1207,7 +1183,6 @@ describe('NotificationService', () => {
 
       // push and sms should be suppressed, email should be sent
       expect(mockQueueService.sendEmail).toHaveBeenCalled();
-      expect(mockRedisService.publish).not.toHaveBeenCalled();
     });
 
     it('should handle invalid timezone gracefully by falling back to UTC', async () => {
@@ -1255,8 +1230,6 @@ describe('NotificationService', () => {
         id: 'notif-bulk',
         created_at: new Date(),
       });
-      mockRedisService.publish.mockResolvedValue(undefined);
-
       await service.createBulkNotifications([
         {
           tenant_id: 't1',

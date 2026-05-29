@@ -85,16 +85,6 @@ describe('AppModule', () => {
     expect(hasPrismaModule).toBe(true);
   });
 
-  it('should include RedisModule in imports', () => {
-    const imports = Reflect.getMetadata('imports', AppModule);
-    const hasRedisModule = imports.some((imp: any) => {
-      if (typeof imp === 'function') return imp.name === 'RedisModule';
-      if (imp && imp.module) return imp.module.name === 'RedisModule';
-      return false;
-    });
-    expect(hasRedisModule).toBe(true);
-  });
-
   it('should include AuthModule in imports', () => {
     const imports = Reflect.getMetadata('imports', AppModule);
     const hasAuthModule = imports.some((imp: any) => {

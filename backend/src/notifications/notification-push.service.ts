@@ -1,6 +1,5 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { RedisService } from '../redis/redis.service';
 import { NotificationDeviceTokensService } from './notification-device-tokens.service';
 import * as admin from 'firebase-admin';
 
@@ -23,7 +22,6 @@ export class NotificationPushService implements OnModuleInit {
   fcmEnabled = false;
 
   constructor(
-    private readonly redisService: RedisService,
     private readonly configService: ConfigService,
     private readonly deviceTokens: NotificationDeviceTokensService,
   ) {}
@@ -56,17 +54,11 @@ export class NotificationPushService implements OnModuleInit {
         );
       }
     } else {
-      this.logger.log(
-        'Firebase credentials not configured — FCM push disabled, using Redis pub/sub only',
-      );
+      this.logger.log('FCM push disabled (no Firebase credentials)');
     }
   }
 
   async sendPushNotification(notification: Notification): Promise<void> {
-    await this.redisService.publish(`notifications:${notification.userId}`, {
-      type: 'notification',
-      data: notification,
-    });
     if (this.fcmEnabled) await this.sendFcmNotification(notification);
     this.logger.log(`Push notification sent to user ${notification.userId}`);
   }
@@ -113,7 +105,10 @@ export class NotificationPushService implements OnModuleInit {
           }
         });
         if (invalidTokens.length > 0)
-          await this.deviceTokens.removeDeviceTokens(notification.userId, invalidTokens);
+          await this.deviceTokens.removeDeviceTokens(
+            notification.userId,
+            invalidTokens,
+          );
       }
     } catch (error) {
       this.logger.error(

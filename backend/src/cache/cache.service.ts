@@ -8,14 +8,14 @@ interface CacheEntry {
 
 /**
  * CacheService — in-process, per-instance best-effort cache (Render→Vercel
- * Phase 3). Replaces RedisService for non-pub/sub caching so consumers no
- * longer depend on ioredis. Bounded LRU (insertion-order Map) + per-key TTL +
- * lazy expiry on read + a lightweight periodic sweep.
+ * Phase 3). Provides non-pub/sub caching with no external cache dependency.
+ * Bounded LRU (insertion-order Map) + per-key TTL + lazy expiry on read + a
+ * lightweight periodic sweep.
  *
- * The async method signatures intentionally mirror RedisService.get/set/del/
- * delPattern/exists so consumers swap the injected dependency with no call-site
- * changes. Being per-instance, this is purely best-effort: cache misses on a
- * cold instance are expected and safe for every current consumer.
+ * The async method signatures (get/set/del/delPattern/exists) let consumers
+ * inject this dependency with no call-site changes. Being per-instance, this is
+ * purely best-effort: cache misses on a cold instance are expected and safe for
+ * every current consumer.
  */
 @Injectable()
 export class CacheService implements OnModuleInit, OnModuleDestroy {

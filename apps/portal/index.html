@@ -5,7 +5,7 @@
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="manifest" href="/manifest.json" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#1e40af" />
+    <meta name="theme-color" content="#0A0A0A" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -16,6 +16,18 @@
     <meta name="description" content="Comprehensive school management platform for academic institutions in Africa" />
     <meta name="keywords" content="school management, education, Africa, student management, grades, attendance" />
     <title>BrightPath - Modern School Management for Africa</title>
+    <!--
+      Editorial type pairing — Fraunces (display) + Hanken Grotesk (body/UI).
+      preconnect warms the font origins; display=swap keeps first paint
+      unblocked (system fonts show instantly, web fonts swap in). The PWA
+      service worker caches these for offline use.
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Hanken+Grotesk:wght@400;500;600;700&display=swap"
+    />
   </head>
   <body>
     <!--
@@ -31,7 +43,7 @@
         position: fixed; inset: 0;
         display: flex; flex-direction: column;
         align-items: center; justify-content: center;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-family: "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         color: #0a0a0a;
         background: #ffffff;
       }

@@ -8,6 +8,7 @@ import { InstitutionJssCareerController } from './institution-jss-career.control
 import { InstitutionJssClubsController } from './institution-jss-clubs.controller';
 import { InstitutionSecondaryController } from './institution-secondary.controller';
 import { InstitutionSecondaryUniController } from './institution-secondary-uni.controller';
+import { InstitutionSecondaryCourseRegController } from './institution-secondary-course-reg.controller';
 import { PrePrimaryService } from './services/pre-primary.service';
 import { PrimaryService } from './services/primary.service';
 import { JssService } from './services/jss.service';
@@ -104,6 +105,7 @@ describe('InstitutionController', () => {
         InstitutionJssClubsController,
         InstitutionSecondaryController,
         InstitutionSecondaryUniController,
+        InstitutionSecondaryCourseRegController,
       ],
       providers: [
         { provide: PrePrimaryService, useValue: mockPrePrimaryService },
@@ -128,6 +130,7 @@ describe('InstitutionController', () => {
       module.get(InstitutionJssClubsController),
       module.get(InstitutionSecondaryController),
       module.get(InstitutionSecondaryUniController),
+      module.get(InstitutionSecondaryCourseRegController),
     ];
     controller = {};
     for (const ctrl of subControllers) {

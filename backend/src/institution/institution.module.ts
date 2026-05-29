@@ -8,6 +8,7 @@ import { InstitutionJssCareerController } from './institution-jss-career.control
 import { InstitutionJssClubsController } from './institution-jss-clubs.controller';
 import { InstitutionSecondaryController } from './institution-secondary.controller';
 import { InstitutionSecondaryUniController } from './institution-secondary-uni.controller';
+import { InstitutionSecondaryCourseRegController } from './institution-secondary-course-reg.controller';
 import { PrePrimaryService } from './services/pre-primary.service';
 import { PrePrimaryAssessmentsService } from './services/pre-primary-assessments.service';
 import { PrePrimaryMilestonesService } from './services/pre-primary-milestones.service';
@@ -34,6 +35,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     InstitutionJssClubsController,
     InstitutionSecondaryController,
     InstitutionSecondaryUniController,
+    InstitutionSecondaryCourseRegController,
   ],
   providers: [
     PrePrimaryService,

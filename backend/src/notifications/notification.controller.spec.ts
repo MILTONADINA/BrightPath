@@ -1,13 +1,16 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotificationController } from './notification.controller';
 import { NotificationBroadcastController } from './notification-broadcast.controller';
+import { NotificationPreferencesController } from './notification-preferences.controller';
 import { NotificationService } from './notification.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('NotificationController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
-  let controller: NotificationController & NotificationBroadcastController;
+  let controller: NotificationController &
+    NotificationBroadcastController &
+    NotificationPreferencesController;
   let service: typeof mockService;
 
   const mockService = {
@@ -28,7 +31,11 @@ describe('NotificationController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [NotificationController, NotificationBroadcastController],
+      controllers: [
+        NotificationController,
+        NotificationBroadcastController,
+        NotificationPreferencesController,
+      ],
       providers: [{ provide: NotificationService, useValue: mockService }],
     })
       .overrideGuard(SupabaseGuard)
@@ -43,12 +50,16 @@ describe('NotificationController', () => {
     const _bcastCtrl = module.get<NotificationBroadcastController>(
       NotificationBroadcastController,
     );
+    const _prefsCtrl = module.get<NotificationPreferencesController>(
+      NotificationPreferencesController,
+    );
     controller = Object.assign(
       Object.create(null),
       _baseCtrl,
       _bcastCtrl,
+      _prefsCtrl,
     ) as any;
-    for (const ctrl of [_baseCtrl, _bcastCtrl]) {
+    for (const ctrl of [_baseCtrl, _bcastCtrl, _prefsCtrl]) {
       for (const key of Object.getOwnPropertyNames(
         Object.getPrototypeOf(ctrl),
       )) {

@@ -159,13 +159,35 @@ function Auth() {
         sx={{ width: "100%", maxWidth: 440, p: { xs: 3, sm: 4 }, borderRadius: 3 }}
       >
         {/* Header */}
-        <Box sx={{ textAlign: "center", mb: 3 }}>
-          <SchoolIcon sx={{ fontSize: 48, color: "text.primary", mb: 1 }} />
-          <Typography variant="h5" sx={{ fontWeight: 700, mb: 0.5 }}>
-            School Portal Login
+        <Box sx={{ textAlign: "center", mb: 3.5 }}>
+          <Box
+            sx={{
+              width: 56,
+              height: 56,
+              borderRadius: "16px",
+              bgcolor: "primary.main",
+              color: "primary.contrastText",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              mb: 1.75,
+            }}
+          >
+            <SchoolIcon sx={{ fontSize: 30 }} />
+          </Box>
+          <Typography
+            variant="h4"
+            sx={{
+              fontFamily: '"Fraunces", Georgia, "Times New Roman", serif',
+              fontWeight: 600,
+              letterSpacing: "-0.015em",
+              mb: 0.5,
+            }}
+          >
+            Welcome back
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Sign in with your username or email address
+            Sign in to your BrightPath school portal
           </Typography>
         </Box>
 

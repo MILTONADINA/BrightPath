@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { OnboardingController } from './onboarding.controller';
 import { OnboardingInvitationsController } from './onboarding-invitations.controller';
 import { OnboardingService } from './onboarding.service';
+import { OnboardingInvitationAcceptanceService } from './onboarding-invitation-acceptance.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -38,6 +39,7 @@ describe('OnboardingController', () => {
       providers: [
         { provide: OnboardingService, useValue: mockService },
         { provide: PrismaService, useValue: mockPrisma },
+        OnboardingInvitationAcceptanceService,
       ],
     })
       .overrideGuard(SupabaseGuard)

@@ -23,15 +23,11 @@ import { LibraryService } from './library.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import {
-  BorrowBookDto,
-  CreateReservationDto,
-  WaiveFineDto,
-} from './dto/library.dto';
+import { BorrowBookDto, CreateReservationDto } from './dto/library.dto';
 
 /**
  * Library Circulation Controller
- * Handles borrowings, reservations, and fines.
+ * Handles borrowings and reservations.
  */
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
@@ -131,51 +127,6 @@ export class LibraryCirculationController {
     return this.libraryService.findReservations(
       req.user?.tenant_id ?? '',
       studentId,
-    );
-  }
-
-  // ========== FINES ==========
-  @Get('fines')
-  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
-  @ApiOperation({ summary: 'List library fines with optional filters' })
-  @ApiQuery({ name: 'studentId', required: false })
-  @ApiQuery({
-    name: 'status',
-    required: false,
-    enum: ['pending', 'paid', 'waived'],
-  })
-  findFines(
-    @Req() req: Request,
-    @Query('studentId') studentId?: string,
-    @Query('status') status?: 'pending' | 'paid' | 'waived',
-  ) {
-    return this.libraryService.findFines(req.user?.tenant_id ?? '', {
-      studentId,
-      status,
-    });
-  }
-
-  @Post('fines/:id/pay')
-  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
-  @ApiOperation({ summary: 'Mark a fine as paid' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  payFine(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.libraryService.payFine(id, req.user?.tenant_id ?? '');
-  }
-
-  @Post('fines/:id/waive')
-  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
-  @ApiOperation({ summary: 'Waive a fine' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  waiveFine(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() data: WaiveFineDto,
-    @Req() req: Request,
-  ) {
-    return this.libraryService.waiveFine(
-      id,
-      req.user?.tenant_id ?? '',
-      data.reason,
     );
   }
 }

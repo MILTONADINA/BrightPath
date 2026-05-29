@@ -7,6 +7,7 @@ import { InstitutionJssController } from './institution-jss.controller';
 import { InstitutionJssCareerController } from './institution-jss-career.controller';
 import { InstitutionJssClubsController } from './institution-jss-clubs.controller';
 import { InstitutionSecondaryController } from './institution-secondary.controller';
+import { InstitutionSecondaryPrefectController } from './institution-secondary-prefect.controller';
 import { InstitutionSecondaryUniController } from './institution-secondary-uni.controller';
 import { InstitutionSecondaryCourseRegController } from './institution-secondary-course-reg.controller';
 import { PrePrimaryService } from './services/pre-primary.service';
@@ -104,6 +105,7 @@ describe('InstitutionController', () => {
         InstitutionJssCareerController,
         InstitutionJssClubsController,
         InstitutionSecondaryController,
+        InstitutionSecondaryPrefectController,
         InstitutionSecondaryUniController,
         InstitutionSecondaryCourseRegController,
       ],
@@ -129,6 +131,7 @@ describe('InstitutionController', () => {
       module.get(InstitutionJssCareerController),
       module.get(InstitutionJssClubsController),
       module.get(InstitutionSecondaryController),
+      module.get(InstitutionSecondaryPrefectController),
       module.get(InstitutionSecondaryUniController),
       module.get(InstitutionSecondaryCourseRegController),
     ];

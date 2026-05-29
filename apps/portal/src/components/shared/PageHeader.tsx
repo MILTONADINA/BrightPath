@@ -45,7 +45,7 @@ export const PageHeader = React.memo(function PageHeader({ title, description, b
 
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: { sm: 'space-between' }, gap: { xs: 2.5, sm: 2 } }}>
         <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Typography variant="h4" sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem', md: '1.875rem' }, fontWeight: 700, letterSpacing: '-0.025em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</Typography>
+          <Typography variant="h3" component="h1" sx={{ fontSize: { xs: '1.5rem', sm: '1.625rem', md: '1.875rem' }, lineHeight: 1.15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</Typography>
           {description && (
             <Typography sx={{ fontSize: { xs: '1rem', sm: '0.875rem', md: '1rem' }, color: 'text.secondary', mt: 0.5 }}>{description}</Typography>
           )}

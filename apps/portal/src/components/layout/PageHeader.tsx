@@ -26,7 +26,7 @@ export function PageHeader({
 
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { sm: 'flex-start' }, justifyContent: { sm: 'space-between' }, gap: { xs: 2.5, sm: 2 } }}>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 0.5 }, minWidth: 0, flex: 1 }}>
-          <Box component="h1" sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 600, letterSpacing: '-0.025em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</Box>
+          <Box component="h1" sx={{ fontFamily: '"Fraunces", Georgia, "Times New Roman", serif', fontSize: { xs: '1.5rem', sm: '1.625rem', md: '1.875rem' }, fontWeight: 600, letterSpacing: '-0.014em', lineHeight: 1.15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</Box>
           {subtitle && (
             <Box component="p" sx={{ fontSize: { xs: '1.125rem', sm: '0.875rem' }, color: 'text.secondary' }}>{subtitle}</Box>
           )}

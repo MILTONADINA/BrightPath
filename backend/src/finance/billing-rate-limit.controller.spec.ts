@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BillingRateLimitController } from './billing-rate-limit.controller';
+import { BillingRateLimitService } from './billing-rate-limit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -18,7 +19,10 @@ describe('BillingRateLimitController', () => {
     };
     const module: TestingModule = await Test.createTestingModule({
       controllers: [BillingRateLimitController],
-      providers: [{ provide: PrismaService, useValue: prisma }],
+      providers: [
+        BillingRateLimitService,
+        { provide: PrismaService, useValue: prisma },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })

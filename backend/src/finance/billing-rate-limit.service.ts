@@ -1,0 +1,107 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { CheckRateLimitDto, RecordUsageDto } from './dto/billing.dto';
+
+/**
+ * Billing Rate Limit Service (extracted from BillingRateLimitController)
+ * Owns the usage-metering business logic: reads/writes the usage_counters
+ * table via raw Prisma SQL and applies the per-operation limits map.
+ */
+@Injectable()
+export class BillingRateLimitService {
+  private readonly logger = new Logger(BillingRateLimitService.name);
+
+  private readonly limits: Record<string, number> = {
+    bulk_import: 1000,
+    invite_send: 100,
+    export: 50,
+    message_send: 500,
+  };
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  async checkRateLimit(tenantId: string | undefined, data: CheckRateLimitDto) {
+    if (!tenantId) return { allowed: true };
+
+    const limit = this.limits[data.operation] || 100;
+
+    try {
+      const result = await this.prisma.$queryRaw<
+        Array<{ current_value: number }>
+      >`
+        SELECT current_value FROM usage_counters
+        WHERE tenant_id = ${tenantId}
+        AND counter_key = ${data.operation}
+        AND period_end >= NOW()
+        LIMIT 1
+      `;
+      const currentUsage = result?.[0]?.current_value ?? 0;
+      const available = limit - currentUsage;
+
+      if (currentUsage + data.count <= limit)
+        return { allowed: true, available, limit };
+
+      return {
+        allowed: false,
+        available: Math.max(0, available),
+        limit,
+        reason: `Quota exceeded for ${data.operation}. Limit: ${limit} per month.`,
+      };
+    } catch (error) {
+      this.logger.error(
+        'checkRateLimit failed',
+        (error as Error)?.message || error,
+      );
+      return { allowed: true, limit };
+    }
+  }
+
+  async recordUsage(tenantId: string | undefined, data: RecordUsageDto) {
+    if (!tenantId) return { success: false, error: 'No tenant ID' };
+
+    try {
+      await this.prisma.$executeRaw`
+        INSERT INTO usage_counters (tenant_id, counter_key, current_value, period_start, period_end)
+        VALUES (${tenantId}, ${data.operation}, ${data.count},
+                date_trunc('month', NOW()), (date_trunc('month', NOW()) + INTERVAL '1 month - 1 day'))
+        ON CONFLICT (tenant_id, counter_key, period_start)
+        DO UPDATE SET current_value = usage_counters.current_value + ${data.count}
+      `;
+      return { success: true };
+    } catch (error) {
+      this.logger.error(
+        'recordUsage failed',
+        (error as Error)?.message || error,
+      );
+      return { success: true, note: 'Usage tracking not configured' };
+    }
+  }
+
+  async getUsageStats(tenantId: string | undefined, operation?: string) {
+    if (!tenantId)
+      return { current: 0, limit: null, percent_used: 0, unlimited: true };
+
+    const limit = operation ? this.limits[operation] || null : null;
+
+    try {
+      const result = await this.prisma.$queryRaw<
+        Array<{ current_value: number }>
+      >`
+        SELECT current_value FROM usage_counters
+        WHERE tenant_id = ${tenantId}
+        AND counter_key = ${operation}
+        AND period_end >= NOW()
+        LIMIT 1
+      `;
+      const current = result?.[0]?.current_value ?? 0;
+      const percentUsed = limit ? Math.round((current / limit) * 100) : 0;
+      return { current, limit, percent_used: percentUsed, unlimited: !limit };
+    } catch (error) {
+      this.logger.error(
+        'getUsageStats failed',
+        (error as Error)?.message || error,
+      );
+      return { current: 0, limit, percent_used: 0, unlimited: !limit };
+    }
+  }
+}

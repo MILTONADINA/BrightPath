@@ -10,6 +10,7 @@ import { PaymentsWriteService } from './payments-write.service';
 import { FinanceController } from '../finance.controller';
 import { BillingController } from './billing.controller';
 import { BillingRateLimitController } from './billing-rate-limit.controller';
+import { BillingRateLimitService } from './billing-rate-limit.service';
 import { FinanceFeeStructuresController } from './finance-fee-structures.controller';
 import { FinanceInvoicesController } from './finance-invoices.controller';
 import { FinancePaymentsController } from './finance-payments.controller';
@@ -63,6 +64,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     PaymentCleanupCoreService,
     PaymentCleanupResolverService,
     PaymentProviderQueryService,
+    BillingRateLimitService,
   ],
   exports: [
     FeeStructuresService,

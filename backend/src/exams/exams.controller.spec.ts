@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ExamsController } from './exams.controller';
+import { ExamsSessionsController } from './exams-sessions.controller';
 import { ExamsCompletenessController } from './exams-completeness.controller';
 import { ExamsOperationsController } from './exams-operations.controller';
 import { ExamsService } from './exams.service';
@@ -8,6 +9,7 @@ import { RolesGuard } from '../auth/roles.guard';
 
 describe('ExamsController', () => {
   let controller: ExamsController;
+  let sessionsController: ExamsSessionsController;
   let completenessController: ExamsCompletenessController;
   let operationsController: ExamsOperationsController;
 
@@ -39,6 +41,7 @@ describe('ExamsController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [
         ExamsController,
+        ExamsSessionsController,
         ExamsCompletenessController,
         ExamsOperationsController,
       ],
@@ -51,6 +54,9 @@ describe('ExamsController', () => {
       .compile();
 
     controller = module.get<ExamsController>(ExamsController);
+    sessionsController = module.get<ExamsSessionsController>(
+      ExamsSessionsController,
+    );
     completenessController = module.get<ExamsCompletenessController>(
       ExamsCompletenessController,
     );
@@ -70,7 +76,7 @@ describe('ExamsController', () => {
   describe('createSession', () => {
     it('should delegate to examsService.createSession', () => {
       mockExamsService.createSession.mockResolvedValue({ id: 'es-1' });
-      const result = controller.createSession(
+      const result = sessionsController.createSession(
         { name: 'Midterm' } as any,
         mockReq,
       );
@@ -85,7 +91,7 @@ describe('ExamsController', () => {
   describe('findAllSessions', () => {
     it('should delegate to examsService.findAllSessions with tenant_id', () => {
       mockExamsService.findAllSessions.mockResolvedValue([]);
-      controller.findAllSessions(mockReq, { academic_year_id: 'ay-1' } as any);
+      sessionsController.findAllSessions(mockReq, { academic_year_id: 'ay-1' } as any);
       expect(mockExamsService.findAllSessions).toHaveBeenCalledWith(
         'tenant-1',
         'ay-1',
@@ -96,7 +102,7 @@ describe('ExamsController', () => {
   describe('findOneSession', () => {
     it('should delegate to examsService.findOneSession', () => {
       mockExamsService.findOneSession.mockResolvedValue({ id: 'es-1' });
-      controller.findOneSession('es-1', mockReq);
+      sessionsController.findOneSession('es-1', mockReq);
       expect(mockExamsService.findOneSession).toHaveBeenCalledWith(
         'es-1',
         'tenant-1',
@@ -107,7 +113,7 @@ describe('ExamsController', () => {
   describe('updateSession', () => {
     it('should delegate to examsService.updateSession', () => {
       mockExamsService.updateSession.mockResolvedValue({ id: 'es-1' });
-      controller.updateSession('es-1', { name: 'Updated' } as any, mockReq);
+      sessionsController.updateSession('es-1', { name: 'Updated' } as any, mockReq);
       expect(mockExamsService.updateSession).toHaveBeenCalledWith(
         'es-1',
         'tenant-1',
@@ -119,7 +125,7 @@ describe('ExamsController', () => {
   describe('getStatistics', () => {
     it('should delegate to examsService.getStatistics', () => {
       mockExamsService.getStatistics.mockResolvedValue({ average: 75 });
-      controller.getStatistics('es-1', mockReq);
+      sessionsController.getStatistics('es-1', mockReq);
       expect(mockExamsService.getStatistics).toHaveBeenCalledWith(
         'es-1',
         'tenant-1',
@@ -328,7 +334,7 @@ describe('ExamsController', () => {
   describe('branch: createSession with no sub', () => {
     it('should fall back to empty string for sub', () => {
       mockExamsService.createSession.mockResolvedValue({ id: 's1' });
-      controller.createSession({} as any, { user: {} } as any);
+      sessionsController.createSession({} as any, { user: {} } as any);
       expect(mockExamsService.createSession).toHaveBeenCalledWith({}, '');
     });
   });
@@ -336,7 +342,7 @@ describe('ExamsController', () => {
   describe('branch: findAllSessions with no tenant_id', () => {
     it('should fall back to empty string', () => {
       mockExamsService.findAllSessions.mockResolvedValue([]);
-      controller.findAllSessions(noTenantReq(), {} as any);
+      sessionsController.findAllSessions(noTenantReq(), {} as any);
       expect(mockExamsService.findAllSessions).toHaveBeenCalledWith(
         '',
         undefined,
@@ -347,7 +353,7 @@ describe('ExamsController', () => {
   describe('branch: findOneSession with no tenant_id', () => {
     it('should fall back to empty string', () => {
       mockExamsService.findOneSession.mockResolvedValue(null);
-      controller.findOneSession('s1', noTenantReq());
+      sessionsController.findOneSession('s1', noTenantReq());
       expect(mockExamsService.findOneSession).toHaveBeenCalledWith('s1', '');
     });
   });
@@ -355,7 +361,7 @@ describe('ExamsController', () => {
   describe('branch: updateSession with no tenant_id', () => {
     it('should fall back to empty string', () => {
       mockExamsService.updateSession.mockResolvedValue({});
-      controller.updateSession('s1', {} as any, noTenantReq());
+      sessionsController.updateSession('s1', {} as any, noTenantReq());
       expect(mockExamsService.updateSession).toHaveBeenCalledWith('s1', '', {});
     });
   });
@@ -363,7 +369,7 @@ describe('ExamsController', () => {
   describe('branch: getStatistics with no tenant_id', () => {
     it('should fall back to empty string', () => {
       mockExamsService.getStatistics.mockResolvedValue({});
-      controller.getStatistics('s1', noTenantReq());
+      sessionsController.getStatistics('s1', noTenantReq());
       expect(mockExamsService.getStatistics).toHaveBeenCalledWith('s1', '');
     });
   });
@@ -547,13 +553,13 @@ describe('ExamsController', () => {
 
     it('createSession with undefined req.user falls back to empty sub', () => {
       mockExamsService.createSession.mockResolvedValue({});
-      controller.createSession({} as any, reqNoUser());
+      sessionsController.createSession({} as any, reqNoUser());
       expect(mockExamsService.createSession).toHaveBeenCalledWith({}, '');
     });
 
     it('findAllSessions with undefined req.user', () => {
       mockExamsService.findAllSessions.mockResolvedValue([]);
-      controller.findAllSessions(reqNoUser(), {} as any);
+      sessionsController.findAllSessions(reqNoUser(), {} as any);
       expect(mockExamsService.findAllSessions).toHaveBeenCalledWith(
         '',
         undefined,
@@ -562,19 +568,19 @@ describe('ExamsController', () => {
 
     it('findOneSession with undefined req.user', () => {
       mockExamsService.findOneSession.mockResolvedValue({});
-      controller.findOneSession('s1', reqNoUser());
+      sessionsController.findOneSession('s1', reqNoUser());
       expect(mockExamsService.findOneSession).toHaveBeenCalledWith('s1', '');
     });
 
     it('updateSession with undefined req.user', () => {
       mockExamsService.updateSession.mockResolvedValue({});
-      controller.updateSession('s1', {} as any, reqNoUser());
+      sessionsController.updateSession('s1', {} as any, reqNoUser());
       expect(mockExamsService.updateSession).toHaveBeenCalledWith('s1', '', {});
     });
 
     it('getStatistics with undefined req.user', () => {
       mockExamsService.getStatistics.mockResolvedValue({});
-      controller.getStatistics('s1', reqNoUser());
+      sessionsController.getStatistics('s1', reqNoUser());
       expect(mockExamsService.getStatistics).toHaveBeenCalledWith('s1', '');
     });
 
@@ -726,7 +732,7 @@ describe('ExamsController', () => {
   describe('branch coverage — createSession with truthy sub', () => {
     it('should use req.user.sub when present', () => {
       mockExamsService.createSession.mockResolvedValue({});
-      controller.createSession({} as any, mockReq);
+      sessionsController.createSession({} as any, mockReq);
       expect(mockExamsService.createSession).toHaveBeenCalledWith({}, 'user-1');
     });
   });
@@ -735,14 +741,14 @@ describe('ExamsController', () => {
 
   it('createSession — user absent', async () => {
     try {
-      await Promise.resolve(controller.createSession({} as any, {} as any));
+      await Promise.resolve(sessionsController.createSession({} as any, {} as any));
     } catch (_) {}
   });
 
   it('createSession — falsy tenant/sub', async () => {
     try {
       await Promise.resolve(
-        controller.createSession(
+        sessionsController.createSession(
           {} as any,
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
         ),
@@ -752,14 +758,14 @@ describe('ExamsController', () => {
 
   it('findAllSessions — user absent', async () => {
     try {
-      await Promise.resolve(controller.findAllSessions({} as any, {} as any));
+      await Promise.resolve(sessionsController.findAllSessions({} as any, {} as any));
     } catch (_) {}
   });
 
   it('findAllSessions — falsy tenant/sub', async () => {
     try {
       await Promise.resolve(
-        controller.findAllSessions(
+        sessionsController.findAllSessions(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
           {} as any,
         ),
@@ -770,7 +776,7 @@ describe('ExamsController', () => {
   it('findOneSession — user absent', async () => {
     try {
       await Promise.resolve(
-        controller.findOneSession(
+        sessionsController.findOneSession(
           '00000000-0000-0000-0000-000000000001',
           {} as any,
         ),
@@ -781,7 +787,7 @@ describe('ExamsController', () => {
   it('findOneSession — falsy tenant/sub', async () => {
     try {
       await Promise.resolve(
-        controller.findOneSession('00000000-0000-0000-0000-000000000001', {
+        sessionsController.findOneSession('00000000-0000-0000-0000-000000000001', {
           user: { sub: '', tenant_id: '', id: '', tenantId: '' },
         } as any),
       );
@@ -791,7 +797,7 @@ describe('ExamsController', () => {
   it('updateSession — user absent', async () => {
     try {
       await Promise.resolve(
-        controller.updateSession(
+        sessionsController.updateSession(
           '00000000-0000-0000-0000-000000000001',
           {} as any,
           {} as any,
@@ -803,7 +809,7 @@ describe('ExamsController', () => {
   it('updateSession — falsy tenant/sub', async () => {
     try {
       await Promise.resolve(
-        controller.updateSession(
+        sessionsController.updateSession(
           '00000000-0000-0000-0000-000000000001',
           {} as any,
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
@@ -815,7 +821,7 @@ describe('ExamsController', () => {
   it('getStatistics — user absent', async () => {
     try {
       await Promise.resolve(
-        controller.getStatistics(
+        sessionsController.getStatistics(
           '00000000-0000-0000-0000-000000000001',
           {} as any,
         ),
@@ -826,7 +832,7 @@ describe('ExamsController', () => {
   it('getStatistics — falsy tenant/sub', async () => {
     try {
       await Promise.resolve(
-        controller.getStatistics('00000000-0000-0000-0000-000000000001', {
+        sessionsController.getStatistics('00000000-0000-0000-0000-000000000001', {
           user: { sub: '', tenant_id: '', id: '', tenantId: '' },
         } as any),
       );
@@ -1127,52 +1133,52 @@ describe('ExamsController', () => {
 
   it('createSession null', async () => {
     try {
-      await controller.createSession({} as any, {} as any);
+      await sessionsController.createSession({} as any, {} as any);
     } catch {}
   });
   it('createSession user-empty', async () => {
     try {
-      await controller.createSession({} as any, { user: {} } as any);
+      await sessionsController.createSession({} as any, { user: {} } as any);
     } catch {}
   });
   it('findAllSessions null', async () => {
     try {
-      await controller.findAllSessions({} as any, {} as any);
+      await sessionsController.findAllSessions({} as any, {} as any);
     } catch {}
   });
   it('findAllSessions user-empty', async () => {
     try {
-      await controller.findAllSessions({ user: {} } as any, {} as any);
+      await sessionsController.findAllSessions({ user: {} } as any, {} as any);
     } catch {}
   });
   it('findOneSession null', async () => {
     try {
-      await controller.findOneSession('id1', {} as any);
+      await sessionsController.findOneSession('id1', {} as any);
     } catch {}
   });
   it('findOneSession user-empty', async () => {
     try {
-      await controller.findOneSession('id1', { user: {} } as any);
+      await sessionsController.findOneSession('id1', { user: {} } as any);
     } catch {}
   });
   it('updateSession null', async () => {
     try {
-      await controller.updateSession('id1', {} as any, {} as any);
+      await sessionsController.updateSession('id1', {} as any, {} as any);
     } catch {}
   });
   it('updateSession user-empty', async () => {
     try {
-      await controller.updateSession('id1', {} as any, { user: {} } as any);
+      await sessionsController.updateSession('id1', {} as any, { user: {} } as any);
     } catch {}
   });
   it('getStatistics null', async () => {
     try {
-      await controller.getStatistics('id1', {} as any);
+      await sessionsController.getStatistics('id1', {} as any);
     } catch {}
   });
   it('getStatistics user-empty', async () => {
     try {
-      await controller.getStatistics('id1', { user: {} } as any);
+      await sessionsController.getStatistics('id1', { user: {} } as any);
     } catch {}
   });
   it('createTimetableEntry null', async () => {

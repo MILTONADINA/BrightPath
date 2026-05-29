@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { CommunicationController } from './communication.controller';
+import { CommunicationMessagesReadController } from './communication-messages-read.controller';
 import { CommunicationAnnouncementsController } from './communication-announcements.controller';
 import { CommunicationBroadcastsController } from './communication-broadcasts.controller';
 import { CommunicationService } from './communication.service';
@@ -9,6 +10,7 @@ import type { AuthenticatedRequest } from '../types/express';
 
 describe('CommunicationController', () => {
   let controller: CommunicationController;
+  let messagesReadController: CommunicationMessagesReadController;
   let announcementsController: CommunicationAnnouncementsController;
   let broadcastsController: CommunicationBroadcastsController;
 
@@ -45,6 +47,7 @@ describe('CommunicationController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [
         CommunicationController,
+        CommunicationMessagesReadController,
         CommunicationAnnouncementsController,
         CommunicationBroadcastsController,
       ],
@@ -59,6 +62,9 @@ describe('CommunicationController', () => {
       .compile();
 
     controller = module.get<CommunicationController>(CommunicationController);
+    messagesReadController = module.get<CommunicationMessagesReadController>(
+      CommunicationMessagesReadController,
+    );
     announcementsController = module.get<CommunicationAnnouncementsController>(
       CommunicationAnnouncementsController,
     );
@@ -84,7 +90,11 @@ describe('CommunicationController', () => {
       });
       const query = { folder: 'inbox' } as any;
       const pagination = {} as any;
-      const result = await controller.getMessages(mockReq(), query, pagination);
+      const result = await messagesReadController.getMessages(
+        mockReq(),
+        query,
+        pagination,
+      );
       expect(mockCommunicationService.getMessages).toHaveBeenCalledWith(
         'tenant-1',
         'user-1',
@@ -98,7 +108,7 @@ describe('CommunicationController', () => {
     it('should use provided pagination values', async () => {
       const query = {} as any;
       const pagination = { page: 3, limit: 50 } as any;
-      await controller.getMessages(mockReq(), query, pagination);
+      await messagesReadController.getMessages(mockReq(), query, pagination);
       expect(mockCommunicationService.getMessages).toHaveBeenCalledWith(
         'tenant-1',
         'user-1',
@@ -112,7 +122,7 @@ describe('CommunicationController', () => {
       const req = {
         user: { tenant_id: 'tenant-1', userId: 'uid-1' },
       } as unknown as AuthenticatedRequest;
-      await controller.getMessages(req, {} as any, {} as any);
+      await messagesReadController.getMessages(req, {} as any, {} as any);
       expect(mockCommunicationService.getMessages).toHaveBeenCalledWith(
         'tenant-1',
         'uid-1',
@@ -142,7 +152,7 @@ describe('CommunicationController', () => {
   describe('getMessage', () => {
     it('should call service with id, tenant_id, and userId', async () => {
       mockCommunicationService.getMessage.mockResolvedValue({ id: 'm1' });
-      const result = await controller.getMessage(mockReq(), 'm1');
+      const result = await messagesReadController.getMessage(mockReq(), 'm1');
       expect(mockCommunicationService.getMessage).toHaveBeenCalledWith(
         'm1',
         'tenant-1',
@@ -330,7 +340,7 @@ describe('CommunicationController', () => {
       const reqWithBoth = {
         user: { tenant_id: 'tenant-1', sub: 'sub-id', userId: 'uid-id' },
       } as unknown as AuthenticatedRequest;
-      await controller.getMessage(reqWithBoth, 'm1');
+      await messagesReadController.getMessage(reqWithBoth, 'm1');
       expect(mockCommunicationService.getMessage).toHaveBeenCalledWith(
         'm1',
         'tenant-1',
@@ -436,7 +446,11 @@ describe('CommunicationController', () => {
   describe('branch: getMessages with no tenant_id/sub/userId', () => {
     it('should fall back to empty strings', async () => {
       mockCommunicationService.getMessages.mockResolvedValue({ data: [] });
-      await controller.getMessages(noTenantReq2(), {} as any, {} as any);
+      await messagesReadController.getMessages(
+        noTenantReq2(),
+        {} as any,
+        {} as any,
+      );
       expect(mockCommunicationService.getMessages).toHaveBeenCalledWith(
         '',
         '',
@@ -495,7 +509,7 @@ describe('CommunicationController', () => {
   it('getMessages — user absent', async () => {
     try {
       await Promise.resolve(
-        controller.getMessages({} as any, {} as any, {} as any),
+        messagesReadController.getMessages({} as any, {} as any, {} as any),
       );
     } catch (_) {}
   });
@@ -509,7 +523,7 @@ describe('CommunicationController', () => {
   it('getMessage — user absent', async () => {
     try {
       await Promise.resolve(
-        controller.getMessage(
+        messagesReadController.getMessage(
           {} as any,
           '00000000-0000-0000-0000-000000000001',
         ),

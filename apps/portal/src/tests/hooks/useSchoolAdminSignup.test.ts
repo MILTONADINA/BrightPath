@@ -59,6 +59,11 @@ vi.mock('@/lib/constants/countryMappings', () => ({
   getCurrencyForCountry: vi.fn().mockReturnValue('KES'),
 }));
 
+const mockRecordConsents = vi.fn().mockResolvedValue(undefined);
+vi.mock('@/lib/api/userConsents', () => ({
+  recordConsents: (...args: unknown[]) => mockRecordConsents(...args),
+}));
+
 vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
@@ -81,7 +86,7 @@ describe('useSchoolAdminSignup', () => {
     const { result } = renderHook(() => useSchoolAdminSignup());
 
     expect(result.current.formData).toEqual({
-      fullName: '', email: '', password: '', schoolName: '', schoolLevel: '', country: '',
+      fullName: '', email: '', password: '', schoolName: '', schoolLevel: '', country: '', acceptedTerms: false,
     });
     expect(result.current.setupType).toBe('standalone');
     expect(result.current.isLoading).toBe(false);
@@ -241,6 +246,7 @@ describe('useSchoolAdminSignup', () => {
           schoolName: 'Test Academy',
           schoolLevel: 'secondary',
           country: 'KE',
+          acceptedTerms: true,
         });
       });
 
@@ -252,6 +258,7 @@ describe('useSchoolAdminSignup', () => {
       });
 
       expect(supabase.auth.signUp).toHaveBeenCalled();
+      expect(mockRecordConsents).toHaveBeenCalled();
       expect(mockInitializeTenant).toHaveBeenCalledWith(expect.objectContaining({
         p_school_name: 'Test Academy',
         p_country_code: 'KE',
@@ -275,6 +282,7 @@ describe('useSchoolAdminSignup', () => {
           schoolName: 'Education Group',
           schoolLevel: 'secondary',
           country: 'KE',
+          acceptedTerms: true,
         });
       });
 
@@ -307,6 +315,7 @@ describe('useSchoolAdminSignup', () => {
           schoolName: 'School',
           schoolLevel: 'secondary',
           country: 'KE',
+          acceptedTerms: true,
         });
       });
 
@@ -343,6 +352,7 @@ describe('useSchoolAdminSignup', () => {
           schoolName: 'School',
           schoolLevel: 'secondary',
           country: 'KE',
+          acceptedTerms: true,
         });
       });
 

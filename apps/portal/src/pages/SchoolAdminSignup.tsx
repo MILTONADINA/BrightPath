@@ -1,4 +1,3 @@
-import SchoolIcon from "@mui/icons-material/School";
 import CircularProgress from "@mui/material/CircularProgress";
 import { CleanupTestUsers } from "@/components/admin/CleanupTestUsers";
 import Box from "@mui/material/Box";
@@ -17,6 +16,8 @@ import Link from "@mui/material/Link";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { useSchoolAdminSignup } from "./hooks/useSchoolAdminSignup";
 import { SignupSocialButtons } from "./SignupSocialButtons";
+import { SignupHeader } from "./SignupHeader";
+import { SignupConsentCheckbox } from "./SignupConsentCheckbox";
 import { SCHOOL_LEVELS, COUNTRIES } from "./SignupSocialButtons.constants";
 
 function SchoolAdminSignup() {
@@ -57,38 +58,7 @@ function SchoolAdminSignup() {
           border: '1px solid rgba(0,0,0,0.08)',
         }}
       >
-        {/* Header */}
-        <Box sx={{ textAlign: "center", mb: 3.5 }}>
-          <Box
-            sx={{
-              width: 56,
-              height: 56,
-              borderRadius: "16px",
-              bgcolor: "primary.main",
-              color: "primary.contrastText",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              mb: 1.75,
-            }}
-          >
-            <SchoolIcon sx={{ fontSize: 30 }} />
-          </Box>
-          <Typography
-            variant="h4"
-            sx={{
-              fontFamily: '"Fraunces", Georgia, "Times New Roman", serif',
-              fontWeight: 600,
-              letterSpacing: "-0.015em",
-              mb: 0.5,
-            }}
-          >
-            Welcome to BrightPath
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Set up your school in 2 minutes
-          </Typography>
-        </Box>
+        <SignupHeader />
 
         <Box component="form" onSubmit={handleSignup} noValidate>
           {/* Setup Type Radio */}
@@ -253,6 +223,15 @@ function SchoolAdminSignup() {
             </TextField>
           </Box>
 
+          {/* GDPR consent — required before account creation */}
+          <SignupConsentCheckbox
+            checked={formData.acceptedTerms}
+            onChange={(checked) =>
+              setFormData({ ...formData, acceptedTerms: checked })
+            }
+            error={errors.acceptedTerms}
+          />
+
           {/* Submit Button */}
           <Button
             type="submit"
@@ -295,15 +274,6 @@ function SchoolAdminSignup() {
             >
               Sign in
             </Link>
-          </Typography>
-
-          {/* Terms */}
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            sx={{ textAlign: "center", display: "block", mt: 1.5 }}
-          >
-            By creating an account, you agree to our Terms of Service
           </Typography>
         </Box>
       </Paper>

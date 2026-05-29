@@ -5,6 +5,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useInitializeTenant, useInitializeGroupTenant } from "@/hooks/useSetup";
 import { supabase } from "@/integrations/supabase/client";
 import { getCurrencyForCountry } from "@/lib/constants/countryMappings";
+import { recordConsents } from "@/lib/api/userConsents";
+import { CONSENT_DEFINITIONS } from "@/lib/constants/consents";
 import type { SignupFormData, SetupType } from "./schema";
 import { validateSignupForm, getFriendlyErrorMessage } from "./schema";
 
@@ -34,6 +36,7 @@ export function useSchoolAdminSignup() {
     schoolName: "",
     schoolLevel: "",
     country: "",
+    acceptedTerms: false,
   });
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -156,6 +159,28 @@ export function useSchoolAdminSignup() {
           p_email: normalizedEmail,
           p_user_id: authData.user.id,
         });
+      }
+
+      // GDPR: record acceptance of the Privacy Policy + Terms. The form cannot
+      // submit without acceptedTerms === true (enforced by validateForm), so
+      // every successful signup has consented. Append one immutable row per
+      // required document. Best-effort: a consent-write failure must not roll
+      // back an otherwise-successful account creation, but it is logged so the
+      // gap is visible. tenant_id is left null here — it is captured at signup
+      // time before the owner's tenant id is reliably resolvable on the client.
+      try {
+        await recordConsents(
+          CONSENT_DEFINITIONS.map((definition) => ({
+            userId: authData.user.id,
+            tenantId: null,
+            purpose: definition.purpose,
+            version: definition.version,
+            accepted: true,
+          }))
+        );
+      } catch (consentError) {
+        const { prodConsole: consentLog } = await import("@/lib/production-logger");
+        consentLog.error("Failed to persist signup consents:", consentError);
       }
 
       await refreshUserData();

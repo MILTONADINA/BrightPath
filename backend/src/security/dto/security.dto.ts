@@ -51,8 +51,61 @@ export class EnableMfaDto {
 }
 
 export class VerifyMfaDto {
-  @ApiProperty({ description: 'TOTP code to verify' })
+  @ApiProperty({
+    description:
+      'TOTP code from the authenticator app, OR a single-use backup recovery code',
+  })
   @IsString()
-  @MaxLength(10)
+  @MaxLength(20)
   code!: string;
+}
+
+export class EnableMfaResponseDto {
+  @ApiProperty({ description: 'TOTP shared secret (Base32)' })
+  secret!: string;
+
+  @ApiProperty({ description: 'otpauth QR code as a data URL' })
+  qrCode!: string;
+
+  @ApiProperty({
+    description:
+      'Single-use recovery codes, shown ONCE. The user must save these — they ' +
+      'cannot be retrieved again. Only their hashes are stored server-side.',
+    type: [String],
+  })
+  backupCodes!: string[];
+
+  @ApiProperty({ description: 'Human-readable setup instructions' })
+  message!: string;
+}
+
+export class VerifyMfaResponseDto {
+  @ApiProperty({ description: 'Whether the supplied code was accepted' })
+  valid!: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Set to "backup_code" when a recovery code (not TOTP) matched',
+  })
+  method?: string;
+
+  @ApiPropertyOptional({
+    description: 'Remaining unused backup codes after a backup-code match',
+  })
+  backupCodesRemaining?: number;
+
+  @ApiPropertyOptional({ description: 'Diagnostic message when not valid' })
+  message?: string;
+}
+
+export class RegenerateBackupCodesResponseDto {
+  @ApiProperty({
+    description:
+      'A fresh set of single-use recovery codes. All previous codes are ' +
+      'invalidated. Shown ONCE — only hashes are stored server-side.',
+    type: [String],
+  })
+  backupCodes!: string[];
+
+  @ApiProperty({ description: 'Human-readable instructions' })
+  message!: string;
 }

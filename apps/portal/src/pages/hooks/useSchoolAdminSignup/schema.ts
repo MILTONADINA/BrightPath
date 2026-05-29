@@ -11,6 +11,8 @@ export interface SignupFormData {
   schoolName: string;
   schoolLevel: string;
   country: string;
+  /** GDPR: user must accept the Privacy Policy + Terms before account creation. */
+  acceptedTerms: boolean;
 }
 
 export type SetupType = "standalone" | "group";
@@ -41,6 +43,11 @@ export const signupSchema = z.object({
     .min(2, "School/organization name must be at least 2 characters"),
   country: z.string().min(1, "Please select a country"),
   schoolLevel: z.string().min(1, "Please select a school level"),
+  acceptedTerms: z.literal(true, {
+    errorMap: () => ({
+      message: "You must accept the Privacy Policy and Terms of Service",
+    }),
+  }),
 });
 
 export function validateSignupForm(

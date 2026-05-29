@@ -102,47 +102,6 @@ export class StudentsProfileController {
     );
   }
 
-  @Get('by-profile/:profileId')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
-  @ApiOperation({ summary: 'Get student record by user profile ID' })
-  getByProfile(
-    @Param('profileId', ParseUUIDPipe) profileId: string,
-    @Request() req: AuthenticatedRequest,
-  ) {
-    return this.studentsService.getByProfile(
-      profileId,
-      req.user?.tenant_id ?? '',
-    );
-  }
-
-  @Get('by-profile/:profileId/with-enrollments')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
-  @ApiOperation({
-    summary: 'Get student record with enrollments by profile ID',
-  })
-  getByProfileWithEnrollments(
-    @Param('profileId', ParseUUIDPipe) profileId: string,
-    @Request() req: AuthenticatedRequest,
-  ) {
-    return this.studentsService.getByProfileWithEnrollments(
-      profileId,
-      req.user?.tenant_id ?? '',
-    );
-  }
-
-  @Get('by-profile/:profileId/id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
-  @ApiOperation({ summary: 'Get student ID by profile ID' })
-  getStudentIdByProfile(
-    @Param('profileId', ParseUUIDPipe) profileId: string,
-    @Request() req: AuthenticatedRequest,
-  ) {
-    return this.studentsService.getStudentIdByProfile(
-      profileId,
-      req.user?.tenant_id ?? '',
-    );
-  }
-
   @Post('bulk-import')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Bulk import students' })

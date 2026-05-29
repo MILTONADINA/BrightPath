@@ -6,6 +6,7 @@ import { StudentsMutationsService } from './students-mutations.service';
 import { StudentsProfileService } from './students-profile.service';
 import { StudentsController } from './students.controller';
 import { StudentsProfileController } from './students-profile.controller';
+import { StudentsByProfileController } from './students-by-profile.controller';
 
 @Module({
   providers: [
@@ -15,7 +16,11 @@ import { StudentsProfileController } from './students-profile.controller';
     StudentsMutationsService,
     StudentsProfileService,
   ],
-  controllers: [StudentsController, StudentsProfileController],
+  controllers: [
+    StudentsController,
+    StudentsProfileController,
+    StudentsByProfileController,
+  ],
   exports: [StudentsService],
 })
 export class StudentsModule {}

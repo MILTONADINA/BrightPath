@@ -1,0 +1,63 @@
+import {
+  Controller,
+  Get,
+  Param,
+  Request,
+  UseGuards,
+  ParseUUIDPipe,
+} from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { StudentsService } from './students.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+
+@ApiTags('Students')
+@ApiBearerAuth('supabase-jwt')
+@Controller('students')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class StudentsByProfileController {
+  constructor(private readonly studentsService: StudentsService) {}
+
+  @Get('by-profile/:profileId')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
+  @ApiOperation({ summary: 'Get student record by user profile ID' })
+  getByProfile(
+    @Param('profileId', ParseUUIDPipe) profileId: string,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    return this.studentsService.getByProfile(
+      profileId,
+      req.user?.tenant_id ?? '',
+    );
+  }
+
+  @Get('by-profile/:profileId/with-enrollments')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
+  @ApiOperation({
+    summary: 'Get student record with enrollments by profile ID',
+  })
+  getByProfileWithEnrollments(
+    @Param('profileId', ParseUUIDPipe) profileId: string,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    return this.studentsService.getByProfileWithEnrollments(
+      profileId,
+      req.user?.tenant_id ?? '',
+    );
+  }
+
+  @Get('by-profile/:profileId/id')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
+  @ApiOperation({ summary: 'Get student ID by profile ID' })
+  getStudentIdByProfile(
+    @Param('profileId', ParseUUIDPipe) profileId: string,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    return this.studentsService.getStudentIdByProfile(
+      profileId,
+      req.user?.tenant_id ?? '',
+    );
+  }
+}

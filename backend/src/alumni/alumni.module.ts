@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AlumniController } from './alumni.controller';
+import { AlumniContributionsController } from './alumni-contributions.controller';
 import { AlumniEventsController } from './alumni-events.controller';
 import { AlumniEmploymentController } from './alumni-employment.controller';
 import { AlumniService } from './alumni.service';
@@ -11,6 +12,7 @@ import { PrismaModule } from '../prisma/prisma.module';
   imports: [PrismaModule],
   controllers: [
     AlumniController,
+    AlumniContributionsController,
     AlumniEventsController,
     AlumniEmploymentController,
   ],

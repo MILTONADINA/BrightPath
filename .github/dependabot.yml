@@ -37,6 +37,12 @@ updates:
       # Ignore major version updates (require manual review)
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # meilisearch 0.57/0.58 ship a broken package.json (no `types` field and
+      # no "types" condition in `exports`) — TS/eslint can't resolve its types,
+      # so the backend search module fails `lint:ci` on no-unsafe-* rules.
+      # Pinned to 0.56; ignore newer until upstream restores type declarations.
+      - dependency-name: "meilisearch"
+        versions: [">=0.57.0"]
 
   # Enable version updates for GitHub Actions
   - package-ecosystem: "github-actions"

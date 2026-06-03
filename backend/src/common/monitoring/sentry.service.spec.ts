@@ -313,7 +313,7 @@ describe('SentryService', () => {
       const origDsn = process.env.SENTRY_DSN;
       const origEnv = process.env.NODE_ENV;
       try {
-        process.env.SENTRY_DSN = '***REMOVED***';
+        process.env.SENTRY_DSN = 'https://examplekey@o123.ingest.sentry.io/456';
         process.env.NODE_ENV = 'production';
 
         const svc = new SentryService();
@@ -363,7 +363,7 @@ describe('SentryService', () => {
       const origDsn = process.env.SENTRY_DSN;
       const origEnv = process.env.NODE_ENV;
       try {
-        process.env.SENTRY_DSN = '***REMOVED***';
+        process.env.SENTRY_DSN = 'https://examplekey@o123.ingest.sentry.io/456';
         process.env.NODE_ENV = 'staging';
 
         const svc = new SentryService();
@@ -392,7 +392,7 @@ describe('SentryService', () => {
       const origDsn = process.env.SENTRY_DSN;
       const origEnv = process.env.NODE_ENV;
       try {
-        process.env.SENTRY_DSN = '***REMOVED***';
+        process.env.SENTRY_DSN = 'https://examplekey@o123.ingest.sentry.io/456';
         delete process.env.NODE_ENV;
 
         const svc = new SentryService();
@@ -418,7 +418,7 @@ describe('SentryService', () => {
 
       const origDsn = process.env.SENTRY_DSN;
       try {
-        process.env.SENTRY_DSN = '***REMOVED***';
+        process.env.SENTRY_DSN = 'https://examplekey@o123.ingest.sentry.io/456';
         const svc = new SentryService();
         await svc.init();
         expect(svc.isInitialised).toBe(false);

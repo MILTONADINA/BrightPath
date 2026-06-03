@@ -35,7 +35,7 @@ jobs:
 
       - name: Cache node_modules
         if: success()
-        uses: actions/cache@v3
+        uses: actions/cache@v4
         with:
           path: |
             node_modules
@@ -254,6 +254,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+          cache: 'pnpm'
       - run: pnpm install
       - name: Run pnpm audit
         run: |

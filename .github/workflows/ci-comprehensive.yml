@@ -96,30 +96,19 @@ jobs:
       - name: Run ESLint (allowing intentional warnings)
         run: pnpm --filter @brightpath/portal lint:ci
 
-  # Job 4: Unit & Integration Tests — sharded across 16 parallel runners.
-  # Portal has 2,238 test files (~22k tests). A single-runner sweep takes
-  # 2-5 hours on GitHub's 2-vCPU runners even with 8 GB heap.
+  # Job 4: Unit tests — portal (~2,236 files), sharded 16 ways (~140 files each).
   #
-  # Progression:
-  #   - 4 shards: vitest orchestrator OOM'd at ~file 555 of 559 (leaks
-  #     per-file state into a shared in-memory module graph; climbs to
-  #     8 GB by the end of the shard, crashes with "Ineffective
-  #     mark-compacts near heap limit"; FATAL buffered by Node so it
-  #     looked like silence until the process exited).
-  #   - 8 shards: same OOM, just at ~file 278 of ~280 — the leak scales
-  #     with module-graph size, not with test count alone.
-  #   - 16 shards (current): ~140 files per shard. May still OOM on
-  #     heavier shards; `--logHeapUsage` emits per-file heap so the
-  #     next CI run makes the bottleneck visible in logs.
-  #
-  # If 16 still OOMs on Linux, candidates:
-  #   - drop to `pool: 'forks'` with `isolate: false` in vitest config
-  #     (trades isolation for bounded orchestrator cache);
-  #   - refactor whichever test file has the biggest import closure
-  #     (candidates: anything that imports the whole MUI icon set,
-  #     recharts, or the full Supabase generated types);
-  #   - upgrade vitest (4.1.2 → latest — there are recent memory-leak
-  #     fixes in the 4.x line).
+  # History: this job used to FATAL-OOM ("Ineffective mark-compacts near heap
+  # limit"). The root cause was NOT a general orchestrator leak — it was exactly
+  # 3 test files with INFINITE RENDER LOOPS: their `vi.mock` factories returned a
+  # fresh object/array on every call, which the component consumed in a
+  # `useEffect(..., [thatValue])`; the always-changing reference re-fired the
+  # effect → setState → re-render → loop → unbounded memory. (In prod react-query
+  # memoizes `data`, so it never loops.) A 128-way discovery proved only 3 of 128
+  # batches OOM'd — the other 125 ran fine. Those 3 files are fixed with
+  # `vi.hoisted` stable mock refs. With them gone a full 140-file shard runs at
+  # ~7-9 GB, comfortable under the 12 GB cap below on the 16 GB ubuntu-latest
+  # runners.
   test:
     needs: setup
     runs-on: ubuntu-latest
@@ -138,11 +127,14 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install
       - name: Run tests (shard ${{ matrix.shard }}/16)
-        run: pnpm --filter @brightpath/portal test -- --shard=${{ matrix.shard }}/16 --logHeapUsage
+        # Invoke vitest via `exec`, NOT the pnpm `test` script with `-- --shard`:
+        # the script form forwards a literal `--` that vitest treats as a filename
+        # filter, silently disabling sharding so every shard runs the whole suite.
+        run: pnpm --filter @brightpath/portal exec vitest run --no-coverage --shard=${{ matrix.shard }}/16 --logHeapUsage
         env:
           CI: true
           NODE_ENV: test
-          NODE_OPTIONS: --max-old-space-size=8192
+          NODE_OPTIONS: --max-old-space-size=12288
           VITE_SUPABASE_URL: http://localhost:54321
           VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing
           VITE_STORAGE_ENCRYPTION_KEY: dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc=
@@ -157,49 +149,13 @@ jobs:
           path: apps/portal/test-results/
           retention-days: 30
 
-  # Job 5: Test Coverage (advisory — not included in all-checks-passed gate).
-  # 16-way shard to match the `test` job. Coverage collection roughly
-  # doubles per-file memory cost, so splitting smaller matters even more
-  # here than in the plain test matrix.
-  coverage:
-    needs: setup
-    runs-on: ubuntu-latest
-    timeout-minutes: 75
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v6
-        # version read from packageManager in package.json
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: 'pnpm'
-      - run: pnpm install
-      - name: Run tests with coverage (shard ${{ matrix.shard }}/16)
-        run: pnpm --filter @brightpath/portal test:coverage -- --shard=${{ matrix.shard }}/16 --logHeapUsage
-        env:
-          CI: true
-          NODE_ENV: test
-          # Coverage collection roughly doubles memory vs. plain test runs.
-          NODE_OPTIONS: --max-old-space-size=8192
-          VITE_SUPABASE_URL: http://localhost:54321
-          VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing
-          VITE_STORAGE_ENCRYPTION_KEY: dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc=
-          VITE_ENABLE_PWA: false
-          VITE_SANDBOX: 1
-      - name: Upload coverage to Codecov (shard ${{ matrix.shard }}/16)
-        uses: codecov/codecov-action@v6
-        if: always()
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          fail_ci_if_error: false
-          # Codecov merges reports from matrix shards automatically when each
-          # upload carries a distinct flag. Without flags, later shards
-          # overwrite earlier ones and the merged report shows only the last.
-          flags: portal-shard-${{ matrix.shard }}
+  # NOTE: a 16-way sharded portal coverage job used to live here but was removed.
+  # It was advisory (never part of all-checks-passed) and the heaviest part of the
+  # pipeline; once sharding works each shard exercises only ~1/16 of the code, so
+  # per-shard vitest thresholds can't be met (coverage must be merged across
+  # shards). The `test` matrix above runs every portal test for the pass/fail
+  # gate. Portal coverage can return later as a single non-sharded job with
+  # thresholds disabled per-shard if a CI coverage number is wanted again.
 
   # Job 6: Build verification
   build:

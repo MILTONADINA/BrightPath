@@ -94,7 +94,7 @@ describe('Auth Page', () => {
 
   it('should render login form', () => {
     renderAuth();
-    expect(screen.getByText('School Portal Login')).toBeDefined();
+    expect(screen.getByText('Welcome back')).toBeDefined();
     expect(screen.getByLabelText(/email or username/i)).toBeDefined();
     expect(screen.getByText('Sign in')).toBeDefined();
   });

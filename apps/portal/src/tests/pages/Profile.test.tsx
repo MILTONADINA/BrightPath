@@ -25,8 +25,12 @@ vi.mock('react-router-dom', () => ({
   Link: ({ children, ...p }: any) => <a {...p}>{children}</a>,
 }));
 
-vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({
+// Stable, memoized auth value — mirrors react-context behaviour where `user`
+// and `profile` keep the SAME reference across renders. Returning fresh object
+// literals here would make the component's `useEffect(..., [profile, user])`
+// fire every render → setState → re-render → infinite loop.
+const { authValue } = vi.hoisted(() => ({
+  authValue: {
     user: { id: 'u1' },
     profile: {
       id: 'p1',
@@ -37,7 +41,11 @@ vi.mock('@/contexts/AuthContext', () => ({
       phone: '+254712345678',
       created_at: '2024-01-15T00:00:00Z',
     },
-  }),
+  },
+}));
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => authValue,
 }));
 
 vi.mock('@/hooks/useToast', () => ({

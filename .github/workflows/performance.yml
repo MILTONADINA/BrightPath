@@ -1,8 +1,16 @@
 name: Performance Tests
 on:
   pull_request:
+    paths:
+      - 'apps/portal/**'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
   push:
     branches: [main]
+    paths:
+      - 'apps/portal/**'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
 
 jobs:
   lighthouse:

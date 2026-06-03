@@ -3,8 +3,18 @@ name: Bundle Size Check
 on:
   pull_request:
     branches: [main, develop]
+    paths:
+      - 'apps/portal/**'
+      - 'apps/marketing/**'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
   push:
     branches: [main]
+    paths:
+      - 'apps/portal/**'
+      - 'apps/marketing/**'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
 
 jobs:
   bundle-size:

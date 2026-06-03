@@ -17,6 +17,7 @@ import { loginWithUsernameOrEmail } from "@/lib/auth/usernameAuth";
 import { prodConsole } from "@/lib/production-logger";
 import { useAuthRedirect } from "@/hooks/useAuthRedirect";
 import { PasswordResetForm, RedirectMessage } from "./PasswordResetForm";
+import { AuthFooterLinks } from "./AuthFooterLinks";
 
 function Auth() {
   const { user, showRedirectMessage } = useAuthRedirect();
@@ -279,30 +280,8 @@ function Auth() {
           </Button>
         </Box>
 
-        {/* Footer info */}
-        <Box sx={{ mt: 2.5, textAlign: "center" }}>
-          <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 0.5 }}>
-            Staff, students, and parents are added by school administrators.
-          </Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-            Contact your IT department if you need access.
-          </Typography>
-        </Box>
-
-        <Box sx={{ mt: 1.5, textAlign: "center" }}>
-          <Link
-            component="button"
-            type="button"
-            variant="caption"
-            color="text.disabled"
-            onClick={() => navigate("/resume-signup")}
-            sx={{
-              "&:hover": { color: "text.secondary" },
-            }}
-          >
-            Started signing up? Resume your registration
-          </Link>
-        </Box>
+        {/* Footer help text + resume link (extracted to keep this file ≤300) */}
+        <AuthFooterLinks />
       </Paper>
     </Box>
   );

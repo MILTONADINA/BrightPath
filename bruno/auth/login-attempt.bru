@@ -1,0 +1,21 @@
+meta {
+  name: Login - Invalid Credentials
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+}
+
+body:json {
+  {
+    "email": "nonexistent@test.com",
+    "password": "wrongpassword"
+  }
+}
+
+assert {
+  res.status: in [400, 401]
+}

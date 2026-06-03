@@ -1,0 +1,125 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  Query,
+  UseGuards,
+  Request,
+  ParseUUIDPipe,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { StudentsService } from './students.service';
+import { CreateStudentDto } from './dto/create-student.dto';
+import { UpdateStudentStatusDto } from './dto/update-student-status.dto';
+import { UpdateStudentDto } from './dto/update-student.dto';
+import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
+
+@ApiTags('Students')
+@ApiBearerAuth('supabase-jwt')
+@Controller('students')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class StudentsController {
+  constructor(private readonly studentsService: StudentsService) {}
+
+  @Post()
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Create a new student' })
+  @ApiResponse({ status: 201, description: 'Student created successfully' })
+  @ApiResponse({ status: 400, description: 'Invalid input data' })
+  create(
+    @Body() data: CreateStudentDto,
+    @Request() req: { user: { sub: string } },
+  ) {
+    return this.studentsService.create(data, req.user.sub);
+  }
+
+  @Get()
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'List all students with optional filters' })
+  @ApiResponse({ status: 200, description: 'Paginated list of students' })
+  findAll(
+    @Request() req: { user: { sub: string } },
+    @Query() pagination: PaginationQueryDto,
+    @Query('search') search?: string,
+    @Query('status') status?: string,
+    @Query('class_id') class_id?: string,
+  ) {
+    return this.studentsService.findAll({
+      userId: req.user.sub,
+      search,
+      status,
+      classId: class_id,
+      page: pagination.page ?? 1,
+      limit: pagination.limit ?? 25,
+    });
+  }
+
+  @Get('stats')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Get student statistics' })
+  getStats(@Request() req: { user: { sub: string } }) {
+    return this.studentsService.getStats(req.user.sub);
+  }
+
+  @Get(':id')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
+  @UseGuards(ParentChildGuard)
+  @ApiOperation({ summary: 'Get a student by ID' })
+  @ApiResponse({ status: 200, description: 'Student details returned' })
+  @ApiResponse({
+    status: 403,
+    description: 'Parent not linked to this student',
+  })
+  @ApiResponse({ status: 404, description: 'Student not found' })
+  findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: { user: { sub: string } },
+  ) {
+    return this.studentsService.findOne(id, req.user.sub);
+  }
+
+  @Patch(':id')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Update a student record' })
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: UpdateStudentDto,
+    @Request() req: { user: { sub: string } },
+  ) {
+    return this.studentsService.update(id, data, req.user.sub);
+  }
+
+  @Patch(':id/status')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Update a student status' })
+  updateStatus(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateStudentStatusDto,
+    @Request() req: { user: { sub: string } },
+  ) {
+    return this.studentsService.updateStatus(id, dto.status, req.user.sub);
+  }
+
+  @Delete(':id')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Delete a student record' })
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: { user: { sub: string } },
+  ) {
+    return this.studentsService.remove(id, req.user.sub);
+  }
+}

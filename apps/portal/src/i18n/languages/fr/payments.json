@@ -1,0 +1,63 @@
+{
+  "title": "Gestion des paiements",
+  "methods": {
+    "mpesa": "M-Pesa",
+    "airtel_money": "Airtel Money",
+    "mtn_momo": "MTN Mobile Money",
+    "flutterwave": "Flutterwave",
+    "paystack": "Paystack",
+    "stripe": "Carte de crédit/débit",
+    "bank_transfer": "Virement bancaire",
+    "cash": "Espèces"
+  },
+  "status": {
+    "pending": "En attente",
+    "completed": "Terminé",
+    "failed": "Échoué",
+    "refunded": "Remboursé"
+  },
+  "total_revenue": "Revenu total",
+  "transactions": "Transactions",
+  "success_rate": "Taux de réussite",
+  "payment_details": "Détails du paiement",
+  "amount": "Montant",
+  "date": "Date",
+  "reference": "Référence",
+  "gateway": "Passerelle de paiement",
+  "process_payment": "Traiter le paiement",
+  "refund": "Rembourser",
+  "receipt": "Reçu",
+  "invoice": "Facture",
+  "mpesa": {
+    "dialog_title": "Paiement M-Pesa",
+    "dialog_description": "Payez votre facture avec M-Pesa. Vous recevrez une invite STK Push sur votre téléphone.",
+    "waiting_confirmation": "En attente de la confirmation du paiement...",
+    "phone_registration_hint": "Assurez-vous que votre numéro de téléphone est enregistré auprès de M-Pesa. Vous recevrez une invite pour saisir votre code PIN M-Pesa.",
+    "phone_label": "Numéro de téléphone",
+    "amount_label": "Montant (KES)",
+    "close": "Fermer",
+    "done": "Terminé",
+    "try_again": "Réessayer",
+    "cancel": "Annuler",
+    "sending": "Envoi...",
+    "send_prompt": "Envoyer l'invite M-Pesa",
+    "error": {
+      "timeout_title": "Délai de paiement dépassé",
+      "timeout_description": "La demande de paiement a expiré. Veuillez vérifier l'invite M-Pesa sur votre téléphone ou réessayer.",
+      "timeout_description_retry": "Votre demande de paiement a expiré. Veuillez vérifier l'invite de paiement sur votre téléphone ou réessayer.",
+      "invalid_phone_title": "Numéro de téléphone invalide",
+      "invalid_phone_description": "Veuillez saisir un numéro de téléphone valide (par ex. 0712345678 ou 254712345678)",
+      "invalid_phone_format": "Format de numéro de téléphone invalide. Veuillez saisir un numéro valide.",
+      "invalid_amount_title": "Montant invalide",
+      "invalid_amount_description": "Veuillez saisir un montant de paiement valide supérieur à 0",
+      "invalid_amount_format": "Montant invalide. Veuillez saisir un montant valide.",
+      "initiation_failed": "Échec de l'initiation du paiement",
+      "insufficient_funds_title": "Fonds insuffisants",
+      "insufficient_funds_description": "Le paiement a échoué car votre compte M-Pesa ne dispose pas de fonds suffisants. Veuillez recharger et réessayer.",
+      "service_unavailable_title": "Service M-Pesa indisponible",
+      "service_unavailable_description": "M-Pesa est temporairement indisponible. Veuillez réessayer dans quelques minutes ou payer directement au bureau de l'école.",
+      "generic_title": "Échec du paiement",
+      "generic_description": "Nous n'avons pas pu traiter votre paiement. Veuillez réessayer ou contacter l'assistance si le problème persiste."
+    }
+  }
+}

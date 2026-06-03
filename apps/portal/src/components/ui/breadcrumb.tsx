@@ -1,0 +1,62 @@
+/**
+ * Breadcrumb Component
+ * Migrated from Chakra UI to MUI
+ */
+
+import MuiBreadcrumbs from "@mui/material/Breadcrumbs";
+import MuiLink from "@mui/material/Link";
+import Typography from "@mui/material/Typography";
+import * as React from "react";
+
+export interface BreadcrumbProps {
+  children: React.ReactNode;
+  className?: string;
+  separator?: React.ReactNode;
+}
+
+export const Breadcrumb = ({ children, className, separator = "/", ...props }: BreadcrumbProps) => (
+  <MuiBreadcrumbs separator={separator} className={className} {...props}>
+    {children}
+  </MuiBreadcrumbs>
+);
+
+export const BreadcrumbList = Breadcrumb;
+
+export const BreadcrumbItem = ({ children, className }: { children: React.ReactNode; className?: string }) => (
+  <span className={className}>{children}</span>
+);
+
+export const BreadcrumbLink = ({ 
+  children, 
+  href, 
+  className,
+  asChild,
+  ...props 
+}: { 
+  children: React.ReactNode; 
+  href?: string;
+  className?: string;
+  asChild?: boolean;
+}) => {
+  if (asChild && React.isValidElement(children)) {
+    return children;
+  }
+  
+  return (
+    <MuiLink href={href} underline="hover" color="inherit" className={className} {...props}>
+      {children}
+    </MuiLink>
+  );
+};
+
+export const BreadcrumbPage = ({ children, className }: { children: React.ReactNode; className?: string }) => (
+  <Typography color="text.primary" className={className}>
+    {children}
+  </Typography>
+);
+
+export const BreadcrumbCurrentLink = BreadcrumbPage;
+
+export const BreadcrumbSeparator = ({ children, className }: { children?: React.ReactNode; className?: string }) => (
+  <span className={className}>{children || "/"}</span>
+);

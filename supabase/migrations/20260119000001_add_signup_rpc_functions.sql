@@ -1,0 +1,131 @@
+-- Migration: Create initialize_tenant_for_signup RPC function
+-- Purpose: Create tenant, organization, school, profile, and user role in one transaction for standalone signup
+-- Called by: backend OrganizationService.initializeOrganization
+
+-- ============================================================================
+-- INITIALIZE TENANT FOR STANDALONE SIGNUP (creates tenant + school + profile + role)
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION public.initialize_tenant_for_signup(
+  p_school_name TEXT,
+  p_country_code TEXT,
+  p_currency TEXT,
+  p_school_type TEXT,
+  p_full_name TEXT,
+  p_email TEXT
+)
+RETURNS TABLE(tenant_id UUID, organization_id UUID, message TEXT)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_tenant_id UUID;
+  v_org_id UUID;
+  v_school_id UUID;
+  v_user_id UUID;
+BEGIN
+  -- Get the authenticated user ID
+  v_user_id := (SELECT auth.uid());
+  
+  IF v_user_id IS NULL THEN
+    RETURN QUERY SELECT NULL::UUID, NULL::UUID, 'Not authenticated'::TEXT;
+    RETURN;
+  END IF;
+
+  -- 1. Create the tenant
+  INSERT INTO public.tenants (name, country_code, currency, status)
+  VALUES (p_school_name, p_country_code, p_currency, 'active')
+  RETURNING id INTO v_tenant_id;
+
+  -- 2. Create the organization (for group functionality)
+  INSERT INTO public.organizations (tenant_id, name, type, is_active)
+  VALUES (v_tenant_id, p_school_name, COALESCE(p_school_type, 'secondary'), true)
+  RETURNING id INTO v_org_id;
+
+  -- 3. Create the school (linked to organization and tenant)
+  INSERT INTO public.schools (tenant_id, organization_id, name, status)
+  VALUES (v_tenant_id, v_org_id, p_school_name, 'active')
+  RETURNING id INTO v_school_id;
+
+  -- 4. Create or update the user's profile
+  INSERT INTO public.profiles (id, tenant_id, school_id, full_name, email, status, onboarding_complete)
+  VALUES (v_user_id, v_tenant_id, v_school_id, p_full_name, p_email, 'active', false)
+  ON CONFLICT (id) DO UPDATE SET
+    tenant_id = v_tenant_id,
+    school_id = v_school_id,
+    full_name = COALESCE(p_full_name, public.profiles.full_name),
+    email = COALESCE(p_email, public.profiles.email);
+
+  -- 5. Assign admin role to the user
+  INSERT INTO public.user_roles (user_id, tenant_id, role)
+  VALUES (v_user_id, v_tenant_id, 'admin')
+  ON CONFLICT (user_id, tenant_id, role) DO NOTHING;
+
+  -- Return success
+  RETURN QUERY SELECT v_tenant_id, v_org_id, 'Success'::TEXT;
+END;
+$$;
+
+-- Grant execute to authenticated users
+GRANT EXECUTE ON FUNCTION public.initialize_tenant_for_signup(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT) TO authenticated;
+
+-- ============================================================================
+-- INITIALIZE TENANT FOR GROUP SIGNUP (creates org/network structure)
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION public.initialize_tenant_for_group_signup(
+  p_org_name TEXT,
+  p_country_code TEXT,
+  p_currency TEXT,
+  p_full_name TEXT,
+  p_email TEXT
+)
+RETURNS TABLE(tenant_id UUID, organization_id UUID, message TEXT)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_tenant_id UUID;
+  v_org_id UUID;
+  v_user_id UUID;
+BEGIN
+  -- Get the authenticated user ID
+  v_user_id := (SELECT auth.uid());
+  
+  IF v_user_id IS NULL THEN
+    RETURN QUERY SELECT NULL::UUID, NULL::UUID, 'Not authenticated'::TEXT;
+    RETURN;
+  END IF;
+
+  -- 1. Create the tenant (group/network level)
+  INSERT INTO public.tenants (name, country_code, currency, status)
+  VALUES (p_org_name, p_country_code, p_currency, 'active')
+  RETURNING id INTO v_tenant_id;
+
+  -- 2. Create the organization (group/network entity)
+  INSERT INTO public.organizations (tenant_id, name, type, is_active)
+  VALUES (v_tenant_id, p_org_name, 'group', true)
+  RETURNING id INTO v_org_id;
+
+  -- 3. Create or update the user's profile
+  INSERT INTO public.profiles (id, tenant_id, full_name, email, status, onboarding_complete)
+  VALUES (v_user_id, v_tenant_id, p_full_name, p_email, 'active', false)
+  ON CONFLICT (id) DO UPDATE SET
+    tenant_id = v_tenant_id,
+    full_name = COALESCE(p_full_name, public.profiles.full_name),
+    email = COALESCE(p_email, public.profiles.email);
+
+  -- 4. Assign owner role to the user
+  INSERT INTO public.user_roles (user_id, tenant_id, role)
+  VALUES (v_user_id, v_tenant_id, 'owner')
+  ON CONFLICT (user_id, tenant_id, role) DO NOTHING;
+
+  -- Return success
+  RETURN QUERY SELECT v_tenant_id, v_org_id, 'Success'::TEXT;
+END;
+$$;
+
+-- Grant execute to authenticated users
+GRANT EXECUTE ON FUNCTION public.initialize_tenant_for_group_signup(TEXT, TEXT, TEXT, TEXT, TEXT) TO authenticated;

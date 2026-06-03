@@ -1,0 +1,147 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { backendApi } from "@/lib/backend-api";
+import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
+
+export interface GradeLevel {
+    id: string;
+    name: string;
+    code: string;
+    level: number;
+    education_level: string;
+    tenant_id: string;
+    organization_id?: string;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface CreateGradeLevelInput {
+    name: string;
+    code: string;
+    level: number;
+    education_level: string;
+    organization_id?: string;
+}
+
+export type UpdateGradeLevelInput = Partial<CreateGradeLevelInput>;
+
+export function useGradeLevels() {
+    const queryClient = useQueryClient();
+    const { profile } = useAuth();
+
+    const query = useQuery({
+        queryKey: ['grade-levels'],
+        queryFn: async () => {
+            const response = await backendApi.get<GradeLevel[]>('/academic/grade-levels');
+            return response.data;
+        },
+    });
+
+    const useGradeLevel = (id: string) => {
+        return useQuery({
+            queryKey: ['grade-levels', id],
+            queryFn: async () => {
+                const response = await backendApi.get<GradeLevel>(`/academic/grade-levels/${id}`);
+                return response.data;
+            },
+            enabled: !!id,
+        });
+    };
+
+    const createMutation = useMutation({
+        mutationFn: async (data: CreateGradeLevelInput) => {
+            if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+            await requirePermission(profile.id, "create", "grade_levels");
+
+            const response = await backendApi.post<GradeLevel>('/academic/grade-levels', data);
+
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "grade_level.created",
+                entityType: "grade_level",
+                entityId: response.data.id,
+                details: { name: data.name, level: data.level },
+            });
+
+            return response.data;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['grade-levels'] });
+            toast.success('Grade level created successfully');
+        },
+        onError: (error: Error) => {
+            toast.error(`Failed to create grade level: ${error.message}`);
+        },
+    });
+
+    const updateMutation = useMutation({
+        mutationFn: async ({ id, data }: { id: string; data: UpdateGradeLevelInput }) => {
+            if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+            await requirePermission(profile.id, "update", "grade_levels", id);
+
+            const response = await backendApi.patch<GradeLevel>(`/academic/grade-levels/${id}`, data);
+
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "grade_level.updated",
+                entityType: "grade_level",
+                entityId: id,
+                details: { updates: Object.keys(data) },
+            });
+
+            return response.data;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['grade-levels'] });
+            toast.success('Grade level updated successfully');
+        },
+        onError: (error: Error) => {
+            toast.error(`Failed to update grade level: ${error.message}`);
+        },
+    });
+
+    const deleteMutation = useMutation({
+        mutationFn: async (id: string) => {
+            if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+            await requirePermission(profile.id, "delete", "grade_levels", id);
+
+            await backendApi.delete(`/academic/grade-levels/${id}`);
+
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "grade_level.deleted",
+                entityType: "grade_level",
+                entityId: id,
+                details: { deleted: true },
+            });
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['grade-levels'] });
+            toast.success('Grade level deleted successfully');
+        },
+        onError: (error: Error) => {
+            toast.error(`Failed to delete grade level: ${error.message}`);
+        },
+    });
+
+    return {
+        gradeLevels: Array.isArray(query.data) ? query.data : [],
+        isLoading: query.isLoading,
+        error: query.error,
+        useGradeLevel,
+        createGradeLevel: createMutation.mutate,
+        updateGradeLevel: updateMutation.mutate,
+        deleteGradeLevel: deleteMutation.mutate,
+        isCreating: createMutation.isPending,
+        isUpdating: updateMutation.isPending,
+        isDeleting: deleteMutation.isPending,
+    };
+}

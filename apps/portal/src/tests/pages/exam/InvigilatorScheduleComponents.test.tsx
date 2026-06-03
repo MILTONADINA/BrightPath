@@ -1,0 +1,141 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom');
+  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+});
+
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+
+vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() } }));
+
+vi.mock('@/hooks/queries/useAdvancedFeatures', () => ({
+  useInvigilatorAssignments: () => ({ data: [], isLoading: false }),
+  useAssignInvigilator: () => ({ mutateAsync: vi.fn().mockResolvedValue({}), isPending: false }),
+}));
+
+vi.mock('@/components/shared/Selectors', () => ({
+  StaffSelector: (props: any) => <div data-testid="staffselector" {...props} />,
+}));
+
+vi.mock('@/components/ui/card', () => ({
+  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
+  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
+  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
+  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
+}));
+
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>,
+}));
+
+vi.mock('@/components/ui/badge', () => ({
+  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>,
+}));
+
+vi.mock('@/components/ui/dialog', () => ({
+  Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
+  DialogContent: ({ children, ...props }: any) => <div data-testid="dialogcontent" {...props}>{children}</div>,
+  DialogDescription: ({ children, ...props }: any) => <div data-testid="dialogdescription" {...props}>{children}</div>,
+  DialogFooter: ({ children, ...props }: any) => <div data-testid="dialogfooter" {...props}>{children}</div>,
+  DialogHeader: ({ children, ...props }: any) => <div data-testid="dialogheader" {...props}>{children}</div>,
+  DialogTitle: ({ children, ...props }: any) => <div data-testid="dialogtitle" {...props}>{children}</div>,
+}));
+
+vi.mock('@/components/ui/label', () => ({
+  Label: ({ children, ...props }: any) => <label data-testid="label" {...props}>{children}</label>,
+}));
+
+vi.mock('@/components/ui/input', () => ({
+  Input: (props: any) => <input data-testid="input" {...props} />,
+}));
+
+import {
+  MyInvigilationSchedule,
+  AllInvigilationAssignments,
+  UnassignedExams,
+  AssignInvigilatorDialog,
+} from '@/pages/exam/InvigilatorScheduleComponents';
+
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const wrap = (ui: React.ReactElement) => render(
+  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+);
+
+const mockEntry = {
+  id: 'e1',
+  exam_date: '2025-03-10',
+  start_time: '09:00',
+  end_time: '11:00',
+  venue: 'Hall A',
+  subjects: { name: 'Mathematics' },
+  grade_levels: { name: 'Form 3' },
+  invigilator_assignments: [],
+};
+
+const mockAssignment = {
+  id: 'inv1',
+  exam_timetable_entry: mockEntry,
+  staff: { users: { profiles: { full_name: 'John Doe' } } },
+  role: 'invigilator' as const,
+  room: 'Room 1',
+};
+
+describe('MyInvigilationSchedule', () => {
+  it('renders empty state when no schedule', () => {
+    const { getByTestId } = wrap(<MyInvigilationSchedule schedule={[]} />);
+    expect(getByTestId('card')).toBeTruthy();
+  });
+
+  it('renders assignments', () => {
+    const { getByTestId } = wrap(<MyInvigilationSchedule schedule={[mockAssignment as any]} />);
+    expect(getByTestId('card')).toBeTruthy();
+  });
+});
+
+describe('AllInvigilationAssignments', () => {
+  it('renders without crashing', () => {
+    const { container } = wrap(<AllInvigilationAssignments timetable={[mockEntry as any]} />);
+    expect(container).toBeTruthy();
+  });
+
+  it('renders empty list', () => {
+    const { container } = wrap(<AllInvigilationAssignments timetable={[]} />);
+    expect(container).toBeTruthy();
+  });
+});
+
+describe('UnassignedExams', () => {
+  it('renders all assigned message when all have invigilators', () => {
+    const assigned = { ...mockEntry, invigilator_assignments: [mockAssignment as any] };
+    const { getByTestId } = wrap(<UnassignedExams timetable={[assigned as any]} onAssign={vi.fn()} />);
+    expect(getByTestId('card')).toBeTruthy();
+  });
+
+  it('renders unassigned exam cards', () => {
+    const { getAllByTestId } = wrap(<UnassignedExams timetable={[mockEntry as any]} onAssign={vi.fn()} />);
+    expect(getAllByTestId('card').length).toBeGreaterThan(0);
+  });
+});
+
+describe('AssignInvigilatorDialog', () => {
+  it('renders nothing when closed', () => {
+    const { container } = wrap(
+      <AssignInvigilatorDialog open={false} onOpenChange={vi.fn()} examEntry={null} />
+    );
+    expect(container.querySelector('[data-testid="dialog"]')).toBeNull();
+  });
+
+  it('renders dialog when open', () => {
+    const { getByTestId } = wrap(
+      <AssignInvigilatorDialog open={true} onOpenChange={vi.fn()} examEntry={mockEntry as any} />
+    );
+    expect(getByTestId('dialog')).toBeTruthy();
+  });
+});

@@ -1,0 +1,158 @@
+/**
+ * Finance Dashboard
+ * Comprehensive finance dashboard for fee management and collections
+ * Matches specification: Metrics, recent invoices, and quick actions
+ */
+
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import DescriptionIcon from "@mui/icons-material/Description";
+import { useNavigate } from "react-router-dom";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { DataTable } from "@/components/table/DataTable";
+import { useAuth } from "@/contexts/AuthContext";
+import { useRecentInvoices, useRecentPayments, useFinanceStats } from "@/hooks/useFinance";
+import { formatCurrency } from "@/lib/utils";
+import { format } from "date-fns";
+import Box from "@mui/material/Box";
+import { FinanceMetricsCards } from "./FinanceMetricsCards";
+import { RecentPaymentsCard } from "./RecentPaymentsCard";
+import { FinanceQuickActions } from "./FinanceQuickActions";
+
+interface InvoiceRow {
+  id: string;
+  invoice_number: string;
+  student_name: string;
+  total_amount: number;
+  paid_amount: number;
+  balance: number;
+  due_date: string | null;
+  status: string;
+}
+
+export default function FinanceDashboard() {
+  const navigate = useNavigate();
+  useAuth();
+
+  const { data: feeStats, isLoading: statsLoading, error: statsError } = useFinanceStats();
+  const { data: recentInvoicesData, isLoading: invoicesLoading, error: invoicesError } = useRecentInvoices(10);
+  const { data: recentPaymentsData, isLoading: paymentsLoading, error: paymentsError } = useRecentPayments(10);
+
+  const safeInvoicesData = Array.isArray(recentInvoicesData) ? recentInvoicesData : [];
+  const recentInvoices: InvoiceRow[] = safeInvoicesData.map((inv) => {
+    const totalAmount = inv.total_amount || 0;
+    const paidAmount = inv.paid_amount || 0;
+    return {
+      id: inv.id,
+      invoice_number: inv.invoice_number,
+      student_name: inv.students?.profiles?.full_name || "Unknown",
+      total_amount: totalAmount,
+      paid_amount: paidAmount,
+      balance: totalAmount - paidAmount,
+      due_date: inv.due_date || "",
+      status: inv.status,
+    };
+  }) || [];
+
+  const isLoading = statsLoading || invoicesLoading || paymentsLoading;
+
+  if (isLoading) {
+    return (
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
+        <LoadingSpinner />
+      </Box>
+    );
+  }
+
+  if (statsError) {
+    return (
+      <ErrorState
+        error={statsError as Error}
+        title="Failed to load dashboard"
+        message="We couldn't load the finance dashboard data. Please try again."
+        retry={() => window.location.reload()}
+      />
+    );
+  }
+
+  const collectionRate = feeStats && feeStats.totalInvoiced > 0
+    ? (feeStats.totalCollected / feeStats.totalInvoiced) * 100
+    : 0;
+
+  const invoiceColumns = [
+    {
+      accessorKey: "invoice_number",
+      header: "Invoice #",
+      cell: ({ row }: { row: { original: InvoiceRow } }) => (
+        <Button variant="link" sx={{ height: 'auto', p: 0, fontFamily: 'monospace', fontSize: '0.875rem' }} onClick={() => navigate(`/finance/invoices`)}>
+          {row.original.invoice_number}
+        </Button>
+      ),
+    },
+    { accessorKey: "student_name", header: "Student" },
+    { accessorKey: "total_amount", header: "Amount", cell: ({ row }: { row: { original: InvoiceRow } }) => formatCurrency(row.original.total_amount) },
+    { accessorKey: "paid_amount", header: "Paid", cell: ({ row }: { row: { original: InvoiceRow } }) => formatCurrency(row.original.paid_amount) },
+    { accessorKey: "balance", header: "Balance", cell: ({ row }: { row: { original: InvoiceRow } }) => formatCurrency(row.original.balance) },
+    { accessorKey: "due_date", header: "Due Date", cell: ({ row }: { row: { original: InvoiceRow } }) => row.original.due_date ? format(new Date(row.original.due_date), "MMM d, yyyy") : "N/A" },
+    {
+      accessorKey: "status",
+      header: "Status",
+      cell: ({ row }: { row: { original: InvoiceRow } }) => {
+        const status = row.original.status;
+        const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = { paid: "default", partial: "secondary", overdue: "destructive", pending: "outline" };
+        const colors: Record<string, string> = { paid: "text-green-600", partial: "text-yellow-600", overdue: "text-red-600", pending: "text-gray-600" };
+        return <Badge variant={variants[status] || "outline"} className={colors[status]}>{status.charAt(0).toUpperCase() + status.slice(1)}</Badge>;
+      },
+    },
+  ];
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <PageHeader title="Finance Dashboard" description="Fee management and collections overview" />
+
+      <FinanceMetricsCards
+        totalCollected={feeStats?.totalCollected || 0}
+        totalPending={feeStats?.totalPending || 0}
+        pendingCount={feeStats?.pendingCount || 0}
+        collectionRate={collectionRate}
+        totalInvoiced={feeStats?.totalInvoiced || 0}
+      />
+
+      {/* Recent Invoices Table */}
+      <Card>
+        <CardHeader>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div>
+              <CardTitle>Recent Invoices</CardTitle>
+              <CardDescription>Latest invoices and their payment status</CardDescription>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => navigate("/finance/invoices")}>
+              View All <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
+            </Button>
+          </Box>
+        </CardHeader>
+        <CardContent>
+          {invoicesError ? (
+            <ErrorState error={invoicesError} title="Failed to load invoices" message="Unable to load recent invoices. Please try again." sx={{ minHeight: '200px' }} />
+          ) : recentInvoices && recentInvoices.length > 0 ? (
+            <DataTable columns={invoiceColumns} data={recentInvoices} searchable={false} />
+          ) : (
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+              <DescriptionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+              <p>No invoices yet</p>
+              <Button variant="outline" sx={{ mt: 2 }} onClick={() => navigate("/finance/invoices?action=create")}>Create Your First Invoice</Button>
+            </Box>
+          )}
+        </CardContent>
+      </Card>
+
+      <RecentPaymentsCard payments={recentPaymentsData} error={paymentsError} onViewAll={() => navigate("/finance/payments")} />
+
+      <FinanceQuickActions onNavigate={navigate} />
+    </Box>
+  );
+}

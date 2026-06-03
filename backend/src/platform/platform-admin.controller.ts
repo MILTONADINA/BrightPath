@@ -1,0 +1,109 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  Req,
+  ParseUUIDPipe,
+} from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { Request } from 'express';
+import { PlatformService } from './platform.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { ReviewTransferRequestDto } from './dto/review-transfer-request.dto';
+import {
+  UpdateSupportTicketDto,
+  UpdateScheduledJobDto,
+} from './dto/update-tenant.dto';
+
+@ApiTags('Platform Admin')
+@ApiBearerAuth('supabase-jwt')
+@Controller('platform')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class PlatformAdminController {
+  constructor(private readonly platformService: PlatformService) {}
+
+  @Get('support-tickets')
+  @ApiOperation({ summary: 'List support tickets' })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  async getSupportTickets(@Query('status') status?: string) {
+    return this.platformService.getSupportTickets(status);
+  }
+
+  @Patch('support-tickets/:id')
+  @ApiOperation({ summary: 'Update a support ticket' })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  updateSupportTicket(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: UpdateSupportTicketDto,
+  ) {
+    return this.platformService.updateSupportTicket(
+      id,
+      data as unknown as Record<string, unknown>,
+    );
+  }
+
+  @Get('audit-logs')
+  @ApiOperation({ summary: 'Get platform audit logs' })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  async getAuditLogs(@Query('limit') limit = 100) {
+    return this.platformService.getAuditLogs(limit);
+  }
+
+  @Get('audit-logs/security')
+  @ApiOperation({ summary: 'Get security audit logs' })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  async getSecurityAuditLogs(@Query('limit') limit = 100) {
+    return this.platformService.getSecurityAuditLogs(limit);
+  }
+
+  @Get('scheduled-jobs')
+  @ApiOperation({ summary: 'List scheduled jobs' })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  async getScheduledJobs() {
+    return this.platformService.getScheduledJobs();
+  }
+
+  @Patch('scheduled-jobs/:id')
+  @ApiOperation({ summary: 'Update a scheduled job' })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  updateScheduledJob(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: UpdateScheduledJobDto,
+  ) {
+    return this.platformService.updateScheduledJob(
+      id,
+      data as unknown as Record<string, unknown>,
+    );
+  }
+
+  @Get('transfer-requests')
+  @ApiOperation({ summary: 'List principal transfer requests' })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  async getTransferRequests() {
+    return this.platformService.getTransferRequests();
+  }
+
+  @Post('transfer-requests/:id/review')
+  @ApiOperation({ summary: 'Review a transfer request' })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  async reviewTransferRequest(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ReviewTransferRequestDto,
+    @Req() req: Request,
+  ) {
+    const reviewerId = req.user?.sub ?? '';
+    return this.platformService.reviewTransferRequest(
+      id,
+      dto.action,
+      reviewerId,
+      dto.reason,
+    );
+  }
+}

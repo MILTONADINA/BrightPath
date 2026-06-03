@@ -1,0 +1,56 @@
+name: Post-Deploy Smoke Tests
+on:
+  workflow_run:
+    workflows: ["Deploy Production", "Deploy Staging"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment (production or staging)'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - production
+          - staging
+
+jobs:
+  smoke:
+    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve target URL
+        id: target
+        run: |
+          env="${{ github.event.inputs.environment || 'production' }}"
+          case "$env" in
+            production) echo "api=https://brightpath-backend-delta.vercel.app" >> $GITHUB_OUTPUT ;;
+            staging)    echo "api=https://brightpath-backend-delta.vercel.app" >> $GITHUB_OUTPUT ;;
+          esac
+
+      - name: Health endpoint responds 200
+        run: |
+          status=$(curl -s -o /tmp/health.json -w "%{http_code}" "${{ steps.target.outputs.api }}/api/v1/health")
+          echo "Status: $status"
+          cat /tmp/health.json
+          [ "$status" = "200" ]
+
+      - name: Health response shape contains status:ok
+        run: |
+          grep -q '"status":"ok"' /tmp/health.json
+
+      - name: Auth endpoint rejects missing token (401)
+        run: |
+          status=$(curl -s -o /dev/null -w "%{http_code}" \
+            "${{ steps.target.outputs.api }}/api/v1/users/me")
+          echo "Status: $status"
+          [ "$status" = "401" ] || [ "$status" = "403" ]
+
+      - name: CORS headers present on OPTIONS preflight
+        run: |
+          headers=$(curl -s -I -X OPTIONS \
+            -H "Origin: https://bright-path-ten.vercel.app" \
+            -H "Access-Control-Request-Method: GET" \
+            "${{ steps.target.outputs.api }}/api/v1/health")
+          echo "$headers"
+          echo "$headers" | grep -qi "access-control-allow-origin"

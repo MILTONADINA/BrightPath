@@ -1,0 +1,135 @@
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+
+@Injectable()
+export class TermsService {
+  constructor(private prisma: PrismaService) {}
+
+  async create(data: Prisma.termsUncheckedCreateInput) {
+    // Validate academic year exists and get boundaries
+    const academicYear = await this.prisma.academic_years.findFirst({
+      where: { id: data.academic_year_id, tenant_id: data.tenant_id },
+    });
+    if (!academicYear) {
+      throw new NotFoundException('Academic year not found');
+    }
+
+    // Validate term dates within academic year
+    if (data.start_date && data.end_date) {
+      const termStart = new Date(data.start_date);
+      const termEnd = new Date(data.end_date);
+      const yearStart = new Date(academicYear.start_date);
+      const yearEnd = new Date(academicYear.end_date);
+
+      if (termStart >= termEnd) {
+        throw new BadRequestException(
+          'Term start date must be before end date',
+        );
+      }
+
+      if (termStart < yearStart || termEnd > yearEnd) {
+        throw new BadRequestException(
+          `Term dates must be within academic year (${academicYear.start_date.toISOString().split('T')[0]} to ${academicYear.end_date.toISOString().split('T')[0]})`,
+        );
+      }
+
+      // Check for overlapping terms
+      const overlapping = await this.prisma.terms.findFirst({
+        where: {
+          academic_year_id: data.academic_year_id,
+          tenant_id: data.tenant_id,
+          AND: [
+            { start_date: { lte: termEnd } },
+            { end_date: { gte: termStart } },
+          ],
+        },
+      });
+
+      if (overlapping) {
+        throw new ConflictException(
+          `Term overlaps with existing term: ${overlapping.name}`,
+        );
+      }
+    }
+
+    return this.prisma.terms.create({ data });
+  }
+
+  async findAll(userId: string, academicYearId?: string) {
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+
+    if (!user?.tenant_id) {
+      throw new BadRequestException(
+        'User not found or not associated with a tenant',
+      );
+    }
+
+    const where: Prisma.termsWhereInput = { tenant_id: user.tenant_id };
+    if (academicYearId) {
+      where.academic_year_id = academicYearId;
+    }
+
+    return this.prisma.terms.findMany({
+      where,
+      orderBy: { start_date: 'asc' },
+      take: 100,
+    });
+  }
+
+  async findOne(id: string, tenantId: string) {
+    const term = await this.prisma.terms.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!term) {
+      throw new NotFoundException('Term not found');
+    }
+    return term;
+  }
+
+  async update(id: string, tenantId: string, data: Prisma.termsUpdateInput) {
+    const existing = await this.findOne(id, tenantId);
+
+    // If dates are being updated, validate overlap (excluding self)
+    const newStart = data.start_date
+      ? new Date(data.start_date as string)
+      : existing.start_date;
+    const newEnd = data.end_date
+      ? new Date(data.end_date as string)
+      : existing.end_date;
+
+    if (newStart >= newEnd) {
+      throw new BadRequestException('Term start date must be before end date');
+    }
+
+    const overlapping = await this.prisma.terms.findFirst({
+      where: {
+        academic_year_id: existing.academic_year_id,
+        tenant_id: tenantId,
+        id: { not: id },
+        AND: [{ start_date: { lte: newEnd } }, { end_date: { gte: newStart } }],
+      },
+    });
+
+    if (overlapping) {
+      throw new ConflictException(
+        `Term overlaps with existing term: ${overlapping.name}`,
+      );
+    }
+
+    return this.prisma.terms.update({ where: { id }, data });
+  }
+
+  async remove(id: string, tenantId: string) {
+    await this.findOne(id, tenantId);
+    return this.prisma.terms.deleteMany({ where: { id, tenant_id: tenantId } });
+  }
+}

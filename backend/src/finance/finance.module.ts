@@ -1,0 +1,85 @@
+import { Module } from '@nestjs/common';
+import { FeeStructuresService } from './fee-structures.service';
+import { InvoicesService } from './invoices.service';
+import { InvoicesQueryService } from './invoices-query.service';
+import { InvoicesAnalyticsService } from './invoices-analytics.service';
+import { PaymentsService } from './payments.service';
+import { PaymentsQueryService } from './payments-query.service';
+import { PaymentsPlansService } from './payments-plans.service';
+import { PaymentsWriteService } from './payments-write.service';
+import { FinanceController } from '../finance.controller';
+import { BillingController } from './billing.controller';
+import { BillingRateLimitController } from './billing-rate-limit.controller';
+import { BillingRateLimitService } from './billing-rate-limit.service';
+import { FinanceFeeStructuresController } from './finance-fee-structures.controller';
+import { FinanceInvoicesController } from './finance-invoices.controller';
+import { FinancePaymentsController } from './finance-payments.controller';
+import { FinanceStudentFinanceController } from './finance-student-finance.controller';
+import { FinanceRefundsController } from './finance-refunds.controller';
+import { FinanceRefundsWorkflowController } from './finance-refunds-workflow.controller';
+import { FinanceReportsController } from './finance-reports.controller';
+import { FinanceReconciliationController } from './finance-reconciliation.controller';
+
+import { ReconciliationService } from './reconciliation.service';
+import { ReconciliationEngineService } from './reconciliation-engine.service';
+import { ReconciliationMatchingService } from './reconciliation-matching.service';
+import { ReconciliationCreditService } from './reconciliation-credit.service';
+import { RefundsService } from './refunds.service';
+import { RefundsQueryService } from './refunds-query.service';
+import { RefundsWorkflowService } from './refunds-workflow.service';
+import { PaymentCleanupService } from './payment-cleanup.service';
+import { PaymentCleanupCoreService } from './payment-cleanup-core.service';
+import { PaymentCleanupResolverService } from './payment-cleanup-resolver.service';
+import { PaymentProviderQueryService } from './payment-provider-query.service';
+import { PaymentCleanupCronController } from './payment-cleanup-cron.controller';
+import { CronSecretGuard } from '../common/guards/cron-secret.guard';
+import { PrismaModule } from '../prisma/prisma.module';
+
+@Module({
+  imports: [PrismaModule],
+  controllers: [
+    FinanceController,
+    BillingController,
+    BillingRateLimitController,
+    FinanceFeeStructuresController,
+    FinanceInvoicesController,
+    FinancePaymentsController,
+    FinanceStudentFinanceController,
+    FinanceRefundsController,
+    FinanceRefundsWorkflowController,
+    FinanceReportsController,
+    FinanceReconciliationController,
+    PaymentCleanupCronController,
+  ],
+  providers: [
+    FeeStructuresService,
+    InvoicesService,
+    InvoicesQueryService,
+    InvoicesAnalyticsService,
+    PaymentsService,
+    PaymentsQueryService,
+    PaymentsPlansService,
+    PaymentsWriteService,
+    ReconciliationService,
+    ReconciliationEngineService,
+    ReconciliationMatchingService,
+    ReconciliationCreditService,
+    RefundsService,
+    RefundsQueryService,
+    RefundsWorkflowService,
+    PaymentCleanupService,
+    PaymentCleanupCoreService,
+    PaymentCleanupResolverService,
+    PaymentProviderQueryService,
+    BillingRateLimitService,
+    CronSecretGuard,
+  ],
+  exports: [
+    FeeStructuresService,
+    InvoicesService,
+    PaymentsService,
+    ReconciliationService,
+    RefundsService,
+  ],
+})
+export class FinanceModule {}

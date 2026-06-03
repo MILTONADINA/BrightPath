@@ -1,0 +1,112 @@
+import { Controller, Get, Query, HttpCode, HttpStatus } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
+import { ConfigService } from '@nestjs/config';
+import {
+  normalizePlatform,
+  getVersionConfig,
+  compareSemver,
+} from './app-version.helpers';
+
+// ---------------------------------------------------------------------------
+// Response DTO (also used as Swagger schema)
+// ---------------------------------------------------------------------------
+
+export class VersionCheckResponseDto {
+  /** Latest released version for this platform */
+  currentVersion!: string;
+
+  /** Lowest version still allowed to connect — older clients must update */
+  minimumVersion!: string;
+
+  /** Store / download URL for the update */
+  updateUrl!: string;
+
+  /**
+   * Convenience flag — true when the client's supplied `currentVersion` is
+   * below `minimumVersion`.  Computed server-side so the client doesn't need
+   * to re-implement semver comparison.
+   */
+  isForceUpdate!: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Controller
+// ---------------------------------------------------------------------------
+
+/**
+ * App version check endpoint consumed by the Flutter native app on launch.
+ *
+ * Returns the current published version and the minimum allowed version.
+ * Version values are read from environment variables so they can be changed
+ * via a deploy / config update without a code change.
+ *
+ * Version format: MAJOR.MINOR.PATCH (no build metadata)
+ *
+ * Environment variables (per platform):
+ *   APP_VERSION_ANDROID_CURRENT   (default: "1.0.0")
+ *   APP_VERSION_ANDROID_MINIMUM   (default: "1.0.0")
+ *   APP_VERSION_IOS_CURRENT       (default: "1.0.0")
+ *   APP_VERSION_IOS_MINIMUM       (default: "1.0.0")
+ *   APP_VERSION_WINDOWS_CURRENT   (default: "1.0.0")
+ *   APP_VERSION_WINDOWS_MINIMUM   (default: "1.0.0")
+ *   APP_STORE_URL_ANDROID         (default: Google Play URL)
+ *   APP_STORE_URL_IOS             (default: App Store URL)
+ *   APP_STORE_URL_WINDOWS         (default: Microsoft Store URL)
+ */
+@ApiTags('App')
+@Controller('app')
+export class AppVersionController {
+  constructor(private readonly config: ConfigService) {}
+
+  @Get('version-check')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Check app version',
+    description:
+      'Called by the Flutter native app on launch to determine if an update ' +
+      'is available or required.  Does NOT require authentication — this must ' +
+      'be callable before the user logs in.',
+  })
+  @ApiQuery({
+    name: 'platform',
+    required: true,
+    enum: ['android', 'ios', 'windows', 'macos', 'unknown'],
+    description: 'Target platform of the calling app',
+  })
+  @ApiQuery({
+    name: 'currentVersion',
+    required: true,
+    example: '1.2.3',
+    description: 'Semantic version string of the installed app',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Version info for the requesting platform',
+    type: VersionCheckResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid platform or version string supplied',
+  })
+  versionCheck(
+    @Query('platform') platform: string,
+    @Query('currentVersion') currentVersion: string,
+  ): VersionCheckResponseDto {
+    const p = normalizePlatform(platform);
+    const {
+      currentVersion: serverCurrent,
+      minimumVersion: serverMinimum,
+      updateUrl,
+    } = getVersionConfig(this.config, p);
+
+    const isForceUpdate =
+      compareSemver(currentVersion ?? '0.0.0', serverMinimum) < 0;
+
+    return {
+      currentVersion: serverCurrent,
+      minimumVersion: serverMinimum,
+      updateUrl,
+      isForceUpdate,
+    };
+  }
+}

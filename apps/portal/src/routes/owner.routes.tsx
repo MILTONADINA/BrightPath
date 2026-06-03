@@ -1,0 +1,37 @@
+/**
+ * Owner and organization route definitions.
+ * Includes /owner/*, /org/* routes.
+ */
+
+import { RouteObject } from "react-router-dom";
+import { lazyWithRetry } from "@/utils/lazyWithRetry";
+import { rbacRoute } from "./route-helpers";
+
+// Owner lazy imports
+const OwnerConsole = lazyWithRetry(() => import("@/pages/owner/NetworkDashboard"), "OwnerConsole");
+const OwnerDashboard = lazyWithRetry(() => import("@/pages/owner/OwnerDashboard"), "OwnerDashboard");
+const OwnerSchools = lazyWithRetry(() => import("@/pages/owner/SchoolsDirectory"), "OwnerSchools");
+const AssignPrincipals = lazyWithRetry(() => import("@/pages/owner/AssignPrincipals"), "AssignPrincipals");
+const TransferRequests = lazyWithRetry(() => import("@/pages/owner/TransferRequests"), "TransferRequests");
+const OwnerBilling = lazyWithRetry(() => import("@/pages/owner/OrganizationBilling"), "OwnerBilling");
+const OwnerSettings = lazyWithRetry(() => import("@/pages/owner/OrganizationSettings"), "OwnerSettings");
+
+// Org Admin
+const OrgAdminDashboard = lazyWithRetry(() => import("@/pages/org/OrgAdminDashboard"), "OrgAdminDashboard");
+const NetworkAnalyticsDashboard = lazyWithRetry(() => import("@/pages/org/NetworkAnalyticsDashboard"), "NetworkAnalyticsDashboard");
+
+export const ownerRoutes: RouteObject[] = [
+  // Owner Routes
+  rbacRoute("/owner/console", OwnerConsole),
+  rbacRoute("/owner/dashboard", OwnerDashboard),
+  rbacRoute("/owner/schools", OwnerSchools),
+  rbacRoute("/owner/assign-principals", AssignPrincipals),
+  rbacRoute("/owner/transfer-requests", TransferRequests),
+  rbacRoute("/owner/billing", OwnerBilling),
+  rbacRoute("/owner/settings", OwnerSettings),
+
+  // Org Admin Routes
+  rbacRoute("/org", OrgAdminDashboard),
+  rbacRoute("/org/dashboard", OrgAdminDashboard),
+  rbacRoute("/org/network-analytics", NetworkAnalyticsDashboard),
+];

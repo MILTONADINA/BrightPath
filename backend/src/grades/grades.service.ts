@@ -1,0 +1,194 @@
+import { Injectable } from '@nestjs/common';
+import { GradesCrudService } from './grades-crud.service';
+import { GradesReadsService } from './grades-reads.service';
+import { GradesTranscriptService } from './grades-transcript.service';
+import { GradesAssessmentsService } from './grades-assessments.service';
+import { GradesAssessmentsWorkflowService } from './grades-assessments-workflow.service';
+import { GradesReportsService } from './grades-reports.service';
+import { GradesGradingService } from './grades-grading.service';
+import { CreateGradeDto } from './dto/create-grade.dto';
+import { UpdateGradeDto } from './dto/update-grade.dto';
+import { SetupGradingSystemsDto } from './dto/setup-grading-systems.dto';
+import { CreateAssessmentDto } from './dto/create-assessment.dto';
+import { UpdateAssessmentDto } from './dto/update-assessment.dto';
+
+/**
+ * GradesService — thin facade that delegates to focused sub-services.
+ * Controllers continue injecting this class; public API is unchanged.
+ */
+@Injectable()
+export class GradesService {
+  constructor(
+    private readonly crud: GradesCrudService,
+    private readonly reads: GradesReadsService,
+    private readonly transcript: GradesTranscriptService,
+    private readonly assessments: GradesAssessmentsService,
+    private readonly assessmentsWorkflow: GradesAssessmentsWorkflowService,
+    private readonly reports: GradesReportsService,
+    private readonly grading: GradesGradingService,
+  ) {}
+
+  // ---- CRUD ----
+  create(dto: CreateGradeDto, userId: string) {
+    return this.crud.create(dto, userId);
+  }
+  createBulk(grades: CreateGradeDto[], userId: string) {
+    return this.grading.createBulk(grades, userId);
+  }
+  setupGradingSystems(
+    dto: SetupGradingSystemsDto,
+    tenantId: string,
+    userId: string,
+  ) {
+    return this.grading.setupGradingSystems(dto, tenantId, userId);
+  }
+  findAll(
+    tenantId: string,
+    filters?: {
+      studentId?: string;
+      subjectId?: string;
+      classId?: string;
+      termId?: string;
+      assessmentId?: string;
+      page?: number;
+      limit?: number;
+    },
+  ) {
+    return this.reads.findAll(tenantId, filters);
+  }
+  findByStudent(studentId: string, tenantId: string, termId?: string) {
+    return this.reads.findByStudent(studentId, tenantId, termId);
+  }
+  calculateStudentAverage(
+    studentId: string,
+    subjectId: string,
+    termId: string,
+    tenantId: string,
+  ) {
+    return this.grading.calculateStudentAverage(
+      studentId,
+      subjectId,
+      termId,
+      tenantId,
+    );
+  }
+  update(id: string, tenantId: string, dto: UpdateGradeDto) {
+    return this.crud.update(id, tenantId, dto);
+  }
+  publish(id: string, tenantId: string, userId: string) {
+    return this.crud.publish(id, tenantId, userId);
+  }
+  publishBulk(ids: string[], tenantId: string, userId: string) {
+    return this.crud.publishBulk(ids, tenantId, userId);
+  }
+  remove(id: string, tenantId: string) {
+    return this.crud.remove(id, tenantId);
+  }
+  upsert(dto: CreateGradeDto, userId: string) {
+    return this.crud.upsert(dto, userId);
+  }
+  bulkUpsert(dtos: CreateGradeDto[], userId: string) {
+    return this.crud.bulkUpsert(dtos, userId);
+  }
+  getGradeStatistics(
+    tenantId: string,
+    classId: string,
+    subjectId: string,
+    assessmentId: string,
+  ) {
+    return this.reads.getGradeStatistics(
+      tenantId,
+      classId,
+      subjectId,
+      assessmentId,
+    );
+  }
+
+  // ---- ASSESSMENTS ----
+  createAssessment(data: CreateAssessmentDto, userId: string) {
+    return this.assessments.createAssessment(data, userId);
+  }
+  findAllAssessments(
+    tenantId: string,
+    filters?: { termId?: string; classId?: string; subjectId?: string },
+  ) {
+    return this.assessments.findAllAssessments(tenantId, filters);
+  }
+  findAssessmentById(id: string, tenantId: string) {
+    return this.assessments.findAssessmentById(id, tenantId);
+  }
+  updateAssessment(id: string, tenantId: string, data: UpdateAssessmentDto) {
+    return this.assessments.updateAssessment(id, tenantId, data);
+  }
+  deleteAssessment(id: string, tenantId: string) {
+    return this.assessments.deleteAssessment(id, tenantId);
+  }
+  getAssessmentStatistics(id: string, tenantId: string) {
+    return this.assessments.getAssessmentStatistics(id, tenantId);
+  }
+  updateAssessmentStatus(id: string, tenantId: string, status: string) {
+    return this.assessmentsWorkflow.updateAssessmentStatus(
+      id,
+      tenantId,
+      status,
+    );
+  }
+  getAssessmentGrades(id: string, tenantId: string) {
+    return this.assessments.getAssessmentGrades(id, tenantId);
+  }
+  getAssessmentDetailWithStats(id: string, tenantId: string) {
+    return this.assessments.getAssessmentDetailWithStats(id, tenantId);
+  }
+  verifyAssessmentAsHOD(
+    id: string,
+    approved: boolean,
+    notes: string,
+    userId: string,
+    tenantId: string,
+  ) {
+    return this.assessmentsWorkflow.verifyAssessmentAsHOD(
+      id,
+      approved,
+      notes,
+      userId,
+      tenantId,
+    );
+  }
+  verifyAssessmentAsExamOfficer(
+    id: string,
+    approved: boolean,
+    notes: string,
+    userId: string,
+    tenantId: string,
+  ) {
+    return this.assessmentsWorkflow.verifyAssessmentAsExamOfficer(
+      id,
+      approved,
+      notes,
+      userId,
+      tenantId,
+    );
+  }
+  releaseGrades(id: string, tenantId: string) {
+    return this.assessmentsWorkflow.releaseGrades(id, tenantId);
+  }
+  rejectAssessment(id: string, reason: string, tenantId: string) {
+    return this.assessmentsWorkflow.rejectAssessment(id, reason, tenantId);
+  }
+  importGrades(
+    id: string,
+    grades: { student_id: string; score: number }[],
+    tenantId: string,
+    userId: string,
+  ) {
+    return this.assessments.importGrades(id, grades, tenantId, userId);
+  }
+
+  // ---- REPORTS ----
+  generateReportCard(studentId: string, termId: string, tenantId: string) {
+    return this.reports.generateReportCard(studentId, termId, tenantId);
+  }
+  generateTranscript(studentId: string, tenantId: string) {
+    return this.transcript.generateTranscript(studentId, tenantId);
+  }
+}

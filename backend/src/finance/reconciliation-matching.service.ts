@@ -1,0 +1,179 @@
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+
+export interface ReconciliationResult {
+  payment_id: string;
+  matched_invoices: string[];
+  status: 'matched' | 'partial' | 'overpayment' | 'no_match' | 'flagged';
+  confidence: number;
+  notes: string;
+}
+
+interface InvoiceCandidate {
+  id: string;
+  total_amount: Prisma.Decimal;
+  currency: string | null;
+}
+
+@Injectable()
+export class ReconciliationMatchingService {
+  private readonly logger = new Logger(ReconciliationMatchingService.name);
+
+  constructor(private prisma: PrismaService) {}
+
+  async findCandidateInvoicesTx(
+    tx: Prisma.TransactionClient,
+    payment: { student_id: string | null; status: string; tenant_id: string },
+  ): Promise<InvoiceCandidate[]> {
+    if (!payment.student_id) return [];
+
+    return tx.invoices.findMany({
+      where: {
+        student_id: payment.student_id,
+        status: { in: ['pending', 'partially_paid'] },
+        tenant_id: payment.tenant_id,
+      },
+      orderBy: { due_date: 'asc' },
+      take: 500,
+    });
+  }
+
+  async tryMultipleInvoiceMatch(
+    payment: { id: string; amount: Prisma.Decimal; currency: string | null },
+    candidates: InvoiceCandidate[],
+    tenantId: string,
+    applyFn: (
+      paymentId: string,
+      invoiceId: string,
+      amount: number,
+      tenantId: string,
+    ) => Promise<void>,
+  ): Promise<ReconciliationResult | null> {
+    const remainingAmount = Number(payment.amount);
+    const matchedInvoices: string[] = [];
+
+    let tempRemaining = remainingAmount;
+    const toMatch: { invoice: InvoiceCandidate; amountToApply: number }[] = [];
+
+    for (const invoice of candidates) {
+      if (tempRemaining <= 0) break;
+      const invAmount = Number(invoice.total_amount);
+      const amountToApply = Math.min(tempRemaining, invAmount);
+      toMatch.push({ invoice, amountToApply });
+      tempRemaining -= amountToApply;
+    }
+
+    if (Math.abs(tempRemaining) < 0.01) {
+      for (const { invoice, amountToApply } of toMatch) {
+        await applyFn(payment.id, invoice.id, amountToApply, tenantId);
+        matchedInvoices.push(invoice.id);
+      }
+
+      return {
+        payment_id: payment.id,
+        matched_invoices: matchedInvoices,
+        status: 'matched',
+        confidence: 95,
+        notes: `Payment matched across ${matchedInvoices.length} invoices`,
+      };
+    }
+
+    return null;
+  }
+
+  async tryPartialMatch(
+    payment: { id: string; amount: Prisma.Decimal; currency: string | null },
+    candidates: InvoiceCandidate[],
+    tenantId: string,
+    applyFn: (
+      paymentId: string,
+      invoiceId: string,
+      amount: number,
+      tenantId: string,
+    ) => Promise<void>,
+  ): Promise<ReconciliationResult | null> {
+    const paymentAmount = Number(payment.amount);
+    const matchingInvoice = candidates.find(
+      (inv) => Number(inv.total_amount) > paymentAmount,
+    );
+
+    if (matchingInvoice) {
+      await applyFn(payment.id, matchingInvoice.id, paymentAmount, tenantId);
+      return {
+        payment_id: payment.id,
+        matched_invoices: [matchingInvoice.id],
+        status: 'partial',
+        confidence: 85,
+        notes: `Partial payment of ${payment.currency || 'USD'} ${paymentAmount.toFixed(2)} applied to invoice`,
+      };
+    }
+
+    return null;
+  }
+
+  async applyPaymentToInvoice(
+    paymentId: string,
+    invoiceId: string,
+    amount: number,
+    tenantId: string,
+  ): Promise<void> {
+    if (!tenantId) throw new ForbiddenException('Tenant context required');
+
+    await this.prisma.$transaction(async (tx) => {
+      const payment = await tx.payments.findFirst({
+        where: { id: paymentId, tenant_id: tenantId },
+      });
+      if (!payment)
+        throw new NotFoundException(`Payment ${paymentId} not found`);
+
+      const invoiceRecord = await tx.invoices.findFirst({
+        where: { id: invoiceId, tenant_id: tenantId },
+      });
+      if (!invoiceRecord)
+        throw new NotFoundException(`Invoice ${invoiceId} not found`);
+
+      await tx.payments.update({
+        where: { id: paymentId },
+        data: { invoice_id: invoiceId },
+      });
+
+      const totalPaid = (Number(invoiceRecord.amount_paid) || 0) + amount;
+      const totalAmount = Number(invoiceRecord.total_amount);
+      const newStatus =
+        Math.abs(totalPaid - totalAmount) < 0.01 ? 'paid' : 'partially_paid';
+
+      await tx.invoices.update({
+        where: { id: invoiceId },
+        data: { amount_paid: totalPaid, status: newStatus },
+      });
+    });
+  }
+
+  async getHistory(tenantId: string, limit: number) {
+    if (!tenantId) return [];
+
+    return this.prisma.payments.findMany({
+      where: {
+        tenant_id: tenantId,
+        status: 'completed',
+        invoices: { isNot: null },
+      },
+      take: limit,
+      orderBy: { updated_at: 'desc' },
+      include: {
+        invoices: true,
+        students: { select: { first_name: true, last_name: true } },
+      },
+    });
+  }
+
+  getLogger(): Logger {
+    return this.logger;
+  }
+}

@@ -1,0 +1,287 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import * as financialApi from "@/lib/api/financial";
+import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
+
+// Re-export types from API
+export type {
+  SubscriptionPlan,
+  OrganizationInstitution,
+  SubscriptionAddon,
+} from "@/lib/api/financial";
+
+// Subscription Plans
+export function useSubscriptionPlans() {
+  return useQuery({
+    queryKey: ["subscription-plans"],
+    queryFn: async () => {
+      return financialApi.fetchSubscriptionPlans();
+    },
+  });
+}
+
+export function useCreateSubscriptionPlan() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (plan: Partial<financialApi.SubscriptionPlan>) => {
+      if (!profile?.id) throw new Error("Not authenticated");
+
+      // Authorization check
+      await requirePermission(profile.id, "create", "subscription_plans");
+
+      const result = await financialApi.createSubscriptionPlan(plan);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "subscription_plan.created",
+        entityType: "subscription_plan",
+        entityId: result?.id,
+        details: { name: plan.name, price: plan.price },
+      });
+
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["subscription-plans"] });
+      toast.success("Subscription plan created successfully");
+    },
+    onError: (error: unknown) => {
+      const message = error instanceof Error ? error.message : 'Failed to create plan';
+      toast.error(`Failed to create plan: ${message}`);
+    },
+  });
+}
+
+export function useUpdateSubscriptionPlan() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async ({ id, ...updates }: { id: string } & Partial<financialApi.SubscriptionPlan>) => {
+      if (!profile?.id) throw new Error("Not authenticated");
+
+      // Authorization check
+      await requirePermission(profile.id, "update", "subscription_plans", id);
+
+      const result = await financialApi.updateSubscriptionPlan(id, updates);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "subscription_plan.updated",
+        entityType: "subscription_plan",
+        entityId: id,
+        details: { updates },
+      });
+
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["subscription-plans"] });
+      toast.success("Plan updated successfully");
+    },
+    onError: (error: unknown) => {
+      const message = error instanceof Error ? error.message : 'Failed to update plan';
+      toast.error(`Failed to update plan: ${message}`);
+    },
+  });
+}
+
+export function useDeleteSubscriptionPlan() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (planId: string) => {
+      if (!profile?.id) throw new Error("Not authenticated");
+
+      // Authorization check
+      await requirePermission(profile.id, "delete", "subscription_plans", planId);
+
+      const result = await financialApi.deleteSubscriptionPlan(planId);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "subscription_plan.deleted",
+        entityType: "subscription_plan",
+        entityId: planId,
+        details: { deleted: true },
+      });
+
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["subscription-plans"] });
+      toast.success("Plan deleted successfully");
+    },
+    onError: (error: unknown) => {
+      const message = error instanceof Error ? error.message : 'Failed to delete plan';
+      toast.error(`Failed to delete plan: ${message}`);
+    },
+  });
+}
+
+// Organization Institutions
+export function useOrganizationInstitutions(organizationId?: string) {
+  return useQuery({
+    queryKey: ["organization-institutions", organizationId],
+    queryFn: async () => {
+      if (!organizationId) return [];
+      return financialApi.fetchOrganizationInstitutions(organizationId);
+    },
+    enabled: !!organizationId,
+  });
+}
+
+export function useAssignInstitutionToOrg() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async ({ organizationId, tenantId, notes }: { organizationId: string; tenantId: string; notes?: string }) => {
+      if (!profile?.id) throw new Error("Not authenticated");
+
+      // Authorization check
+      await requirePermission(profile.id, "create", "organization_institutions");
+
+      const result = await financialApi.assignInstitutionToOrg(organizationId, tenantId, notes);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "organization.institution_assigned",
+        entityType: "organization_institution",
+        entityId: result?.id,
+        details: { organizationId, tenantId },
+      });
+
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["organization-institutions"] });
+      toast.success("Institution assigned successfully");
+    },
+    onError: (error: unknown) => {
+      const message = error instanceof Error ? error.message : 'Failed to assign institution';
+      toast.error(`Failed to assign institution: ${message}`);
+    },
+  });
+}
+
+export function useRemoveInstitutionFromOrg() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (assignmentId: string) => {
+      if (!profile?.id) throw new Error("Not authenticated");
+
+      // Authorization check
+      await requirePermission(profile.id, "delete", "organization_institutions", assignmentId);
+
+      const result = await financialApi.removeInstitutionFromOrg(assignmentId);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "organization.institution_removed",
+        entityType: "organization_institution",
+        entityId: assignmentId,
+        details: { removed: true },
+      });
+
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["organization-institutions"] });
+      toast.success("Institution removed successfully");
+    },
+    onError: (error: unknown) => {
+      const message = error instanceof Error ? error.message : 'Failed to remove institution';
+      toast.error(`Failed to remove institution: ${message}`);
+    },
+  });
+}
+
+// Subscription Add-ons
+export function useSubscriptionAddons() {
+  return useQuery({
+    queryKey: ["subscription-addons"],
+    queryFn: async () => {
+      return financialApi.fetchSubscriptionAddons();
+    },
+  });
+}
+
+export function useCreateAddon() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (addon: Partial<financialApi.SubscriptionAddon>) => {
+      if (!profile?.id) throw new Error("Not authenticated");
+
+      // Authorization check
+      await requirePermission(profile.id, "create", "subscription_addons");
+
+      const result = await financialApi.createSubscriptionAddon(addon);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "subscription_addon.created",
+        entityType: "subscription_addon",
+        entityId: result?.id,
+        details: { name: addon.name },
+      });
+
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["subscription-addons"] });
+      toast.success("Add-on created successfully");
+    },
+    onError: (error: unknown) => {
+      const message = error instanceof Error ? error.message : 'Failed to create add-on';
+      toast.error(`Failed to create add-on: ${message}`);
+    },
+  });
+}
+
+// Available tenants for assignment
+export function useAvailableTenants(organizationId?: string) {
+  return useQuery({
+    queryKey: ["available-tenants", organizationId],
+    queryFn: async () => {
+      if (!organizationId) return [];
+      return financialApi.fetchAvailableTenantsForOrg(organizationId);
+    },
+    enabled: !!organizationId,
+  });
+}
+
+// Get current user's organization
+export function useUserOrganization() {
+  const { user } = useAuth();
+  
+  return useQuery({
+    queryKey: ["user-organization", user?.id],
+    queryFn: async () => {
+      if (!user?.id) return null;
+      return financialApi.fetchUserOrganization(user.id);
+    },
+    enabled: !!user?.id,
+  });
+}

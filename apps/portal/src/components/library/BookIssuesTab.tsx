@@ -1,0 +1,120 @@
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import ErrorIcon from "@mui/icons-material/Error";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/contexts/AuthContext";
+import { format } from "date-fns";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { fetchLibraryTransactions, type LibraryTransactionWithDetails } from "@/lib/api/library";
+import { Box } from "@mui/material";
+
+export function BookIssuesTab() {
+  const { profile } = useAuth();
+
+  const { data: transactions, isLoading, isError, error } = useQuery({
+    queryKey: ["library-transactions", profile?.tenant_id],
+    queryFn: () => fetchLibraryTransactions(),
+    enabled: !!profile?.tenant_id
+  });
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case "issued":
+        return <Badge variant="default">Issued</Badge>;
+      case "returned":
+        return <Badge variant="secondary">Returned</Badge>;
+      case "overdue":
+        return <Badge variant="destructive">Overdue</Badge>;
+      default:
+        return <Badge variant="outline">{status}</Badge>;
+    }
+  };
+
+  if (isError) {
+    return (
+      <Card>
+        <CardContent sx={{ pt: 3 }}>
+          <Alert variant="destructive">
+            <ErrorIcon sx={{ height: 16, width: 16 }} />
+            <AlertTitle>Error</AlertTitle>
+            <AlertDescription>
+              {error instanceof Error ? error.message : "Failed to load library transactions."}
+            </AlertDescription>
+          </Alert>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <MenuBookIcon sx={{ height: 20, width: 20 }} />
+          Book Issues & Returns
+        </CardTitle>
+        <CardDescription>
+          Track all book borrowing and return transactions
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {isLoading ? (
+          <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+            Loading transactions...
+          </Box>
+        ) : !transactions || transactions.length === 0 ? (
+          <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+            No book transactions found
+          </Box>
+        ) : (
+          <Box sx={{ borderRadius: 1, border: 1, borderColor: 'divider' }}>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Book Title</TableHead>
+                  <TableHead>Student</TableHead>
+                  <TableHead>Admission No.</TableHead>
+                  <TableHead>Issue Date</TableHead>
+                  <TableHead>Due Date</TableHead>
+                  <TableHead>Return Date</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Type</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {transactions.map((transaction: LibraryTransactionWithDetails) => (
+                  <TableRow key={transaction.id}>
+                    <TableCell sx={{ fontWeight: 500 }}>
+                      {transaction.library_books?.title || 'N/A'}
+                    </TableCell>
+                    <TableCell>{transaction.student_name}</TableCell>
+                    <TableCell>{transaction.students?.admission_number || 'N/A'}</TableCell>
+                    <TableCell>
+                      {transaction.issue_date
+                        ? format(new Date(transaction.issue_date), "MMM d, yyyy")
+                        : 'N/A'}
+                    </TableCell>
+                    <TableCell>
+                      {transaction.due_date
+                        ? format(new Date(transaction.due_date), "MMM d, yyyy")
+                        : 'N/A'}
+                    </TableCell>
+                    <TableCell>
+                      {transaction.return_date
+                        ? format(new Date(transaction.return_date), "MMM d, yyyy")
+                        : '-'}
+                    </TableCell>
+                    <TableCell>{getStatusBadge(transaction.status)}</TableCell>
+                    <TableCell sx={{ textTransform: 'capitalize' }}>{transaction.transaction_type}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Box>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

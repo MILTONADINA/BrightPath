@@ -1,0 +1,311 @@
+/**
+ * Tests for main.ts bootstrap function.
+ * Mocks NestFactory and verifies the bootstrap sequence.
+ */
+
+// Mock all external dependencies before imports
+const mockApp = {
+  enableShutdownHooks: jest.fn(),
+  useGlobalInterceptors: jest.fn(),
+  use: jest.fn(),
+  enableCors: jest.fn(),
+  useGlobalPipes: jest.fn(),
+  setGlobalPrefix: jest.fn(),
+  listen: jest.fn().mockResolvedValue(undefined),
+  getUrl: jest.fn().mockResolvedValue('http://localhost:3000'),
+};
+
+jest.mock('@nestjs/core', () => ({
+  NestFactory: {
+    create: jest.fn().mockResolvedValue(mockApp),
+  },
+}));
+
+jest.mock('@nestjs/swagger', () => ({
+  DocumentBuilder: jest.fn().mockReturnValue({
+    setTitle: jest.fn().mockReturnThis(),
+    setDescription: jest.fn().mockReturnThis(),
+    setVersion: jest.fn().mockReturnThis(),
+    addBearerAuth: jest.fn().mockReturnThis(),
+    addServer: jest.fn().mockReturnThis(),
+    build: jest.fn().mockReturnValue({}),
+  }),
+  SwaggerModule: {
+    createDocument: jest.fn().mockReturnValue({ openapi: '3.0.0' }),
+    setup: jest.fn(),
+  },
+}));
+
+jest.mock('./app.module', () => ({
+  AppModule: class MockAppModule {},
+}));
+
+jest.mock('./common/monitoring/sentry.service', () => ({
+  SentryService: jest.fn().mockImplementation(() => ({
+    init: jest.fn().mockResolvedValue(undefined),
+  })),
+}));
+
+jest.mock('./common/interceptors/logging.interceptor', () => ({
+  LoggingInterceptor: jest.fn(),
+}));
+
+jest.mock('helmet', () => jest.fn(() => jest.fn()));
+
+jest.mock('express', () => ({
+  json: jest.fn(() => jest.fn()),
+  urlencoded: jest.fn(() => jest.fn()),
+}));
+
+jest.mock('fs', () => ({
+  writeFileSync: jest.fn(),
+}));
+
+jest.mock('nest-winston', () => ({
+  WINSTON_MODULE_NEST_PROVIDER: 'WINSTON_MODULE_NEST_PROVIDER',
+}));
+
+import { NestFactory } from '@nestjs/core';
+
+describe('main.ts bootstrap', () => {
+  const originalEnv = process.env;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    process.env = { ...originalEnv };
+    // Default to non-production
+    delete process.env.NODE_ENV;
+    delete process.env.SWAGGER_ENABLED;
+    delete process.env.SWAGGER_EXPORT;
+    delete process.env.PORT;
+    delete process.env.FRONTEND_URL;
+    delete process.env.MARKETING_URL;
+  });
+
+  afterAll(() => {
+    process.env = originalEnv;
+  });
+
+  it('should call NestFactory.create with AppModule', async () => {
+    // Re-require to trigger bootstrap
+    jest.isolateModules(() => {
+      require('./main');
+    });
+    // Allow microtask queue to flush
+    await new Promise((r) => setTimeout(r, 100));
+
+    expect(NestFactory.create).toHaveBeenCalled();
+  });
+
+  it('should enable shutdown hooks', async () => {
+    jest.isolateModules(() => {
+      require('./main');
+    });
+    await new Promise((r) => setTimeout(r, 100));
+
+    expect(mockApp.enableShutdownHooks).toHaveBeenCalled();
+  });
+
+  it('should set global prefix to api/v1', async () => {
+    jest.isolateModules(() => {
+      require('./main');
+    });
+    await new Promise((r) => setTimeout(r, 100));
+
+    expect(mockApp.setGlobalPrefix).toHaveBeenCalledWith('api/v1');
+  });
+
+  it('should enable CORS', async () => {
+    jest.isolateModules(() => {
+      require('./main');
+    });
+    await new Promise((r) => setTimeout(r, 100));
+
+    expect(mockApp.enableCors).toHaveBeenCalled();
+  });
+
+  it('should use global validation pipes', async () => {
+    jest.isolateModules(() => {
+      require('./main');
+    });
+    await new Promise((r) => setTimeout(r, 100));
+
+    expect(mockApp.useGlobalPipes).toHaveBeenCalled();
+  });
+
+  it('should listen on default port 3000', async () => {
+    jest.isolateModules(() => {
+      require('./main');
+    });
+    await new Promise((r) => setTimeout(r, 100));
+
+    expect(mockApp.listen).toHaveBeenCalledWith(3000, '0.0.0.0');
+  });
+
+  it('should listen on PORT from env', async () => {
+    process.env.PORT = '4000';
+    jest.isolateModules(() => {
+      require('./main');
+    });
+    await new Promise((r) => setTimeout(r, 100));
+
+    expect(mockApp.listen).toHaveBeenCalledWith('4000', '0.0.0.0');
+  });
+
+  it('should use helmet middleware', async () => {
+    jest.isolateModules(() => {
+      require('./main');
+    });
+    await new Promise((r) => setTimeout(r, 100));
+
+    // helmet() is called via app.use()
+    expect(mockApp.use).toHaveBeenCalled();
+  });
+
+  it('should setup Swagger in non-production', async () => {
+    const { SwaggerModule } = require('@nestjs/swagger');
+    jest.isolateModules(() => {
+      require('./main');
+    });
+    await new Promise((r) => setTimeout(r, 100));
+
+    expect(SwaggerModule.setup).toHaveBeenCalled();
+  });
+
+  it('should skip Swagger in production unless SWAGGER_ENABLED=true', async () => {
+    process.env.NODE_ENV = 'production';
+    const { SwaggerModule } = require('@nestjs/swagger');
+    SwaggerModule.setup.mockClear();
+    SwaggerModule.createDocument.mockClear();
+
+    jest.isolateModules(() => {
+      require('./main');
+    });
+    await new Promise((r) => setTimeout(r, 100));
+
+    expect(SwaggerModule.setup).not.toHaveBeenCalled();
+  });
+
+  it('should enable Swagger in production when SWAGGER_ENABLED=true', async () => {
+    process.env.NODE_ENV = 'production';
+    process.env.SWAGGER_ENABLED = 'true';
+    const { SwaggerModule } = require('@nestjs/swagger');
+    SwaggerModule.setup.mockClear();
+
+    jest.isolateModules(() => {
+      require('./main');
+    });
+    await new Promise((r) => setTimeout(r, 100));
+
+    expect(SwaggerModule.setup).toHaveBeenCalled();
+  });
+
+  it('should export OpenAPI spec when SWAGGER_EXPORT=true', async () => {
+    process.env.SWAGGER_EXPORT = 'true';
+    const fs = require('fs');
+
+    jest.isolateModules(() => {
+      require('./main');
+    });
+    await new Promise((r) => setTimeout(r, 100));
+
+    expect(fs.writeFileSync).toHaveBeenCalledWith(
+      './openapi.json',
+      expect.any(String),
+    );
+  });
+
+  it('should restrict CORS origins in production', async () => {
+    process.env.NODE_ENV = 'production';
+    process.env.FRONTEND_URL = 'https://portal.example.com/';
+    process.env.MARKETING_URL = 'https://www.example.com';
+
+    jest.isolateModules(() => {
+      require('./main');
+    });
+    await new Promise((r) => setTimeout(r, 100));
+
+    const corsCall = mockApp.enableCors.mock.calls[0][0];
+    // Should strip trailing slash from FRONTEND_URL
+    expect(corsCall.origin).toEqual(
+      expect.arrayContaining([
+        'https://portal.example.com',
+        'https://www.example.com',
+      ]),
+    );
+  });
+
+  it('should use global interceptors', async () => {
+    jest.isolateModules(() => {
+      require('./main');
+    });
+    await new Promise((r) => setTimeout(r, 100));
+
+    expect(mockApp.useGlobalInterceptors).toHaveBeenCalled();
+  });
+
+  // ==========================================================================
+  // Coverage: cache-control middleware callback (lines 53-57)
+  // ==========================================================================
+  it('should register cache-control middleware that sets security headers', async () => {
+    jest.isolateModules(() => {
+      require('./main');
+    });
+    await new Promise((r) => setTimeout(r, 100));
+
+    // Find the middleware callback among app.use calls
+    const useCalls = mockApp.use.mock.calls;
+    const middlewareFn = useCalls.find(
+      (call: unknown[]) => typeof call[0] === 'function' && call[0].length >= 2,
+    );
+    expect(middlewareFn).toBeDefined();
+
+    if (middlewareFn) {
+      const mockRes = { setHeader: jest.fn() };
+      const mockNext = jest.fn();
+      middlewareFn[0]({}, mockRes, mockNext);
+      expect(mockRes.setHeader).toHaveBeenCalledWith(
+        'Cache-Control',
+        expect.any(String),
+      );
+      expect(mockRes.setHeader).toHaveBeenCalledWith('Pragma', 'no-cache');
+      expect(mockRes.setHeader).toHaveBeenCalledWith('Expires', '0');
+      expect(mockRes.setHeader).toHaveBeenCalledWith(
+        'Surrogate-Control',
+        'no-store',
+      );
+      expect(mockNext).toHaveBeenCalled();
+    }
+  });
+
+  // ==========================================================================
+  // Coverage: validation pipe exceptionFactory (lines 96-103)
+  // ==========================================================================
+  it('should configure validation pipe with exceptionFactory', async () => {
+    jest.isolateModules(() => {
+      require('./main');
+    });
+    await new Promise((r) => setTimeout(r, 100));
+
+    // Extract the ValidationPipe config
+    const pipeCall = mockApp.useGlobalPipes.mock.calls[0];
+    expect(pipeCall).toBeDefined();
+
+    // The pipe instance should have exceptionFactory
+    const pipe = pipeCall[0];
+    if (pipe && pipe.exceptionFactory) {
+      const mockErrors = [
+        {
+          property: 'email',
+          constraints: { isEmail: 'email must be an email' },
+        },
+        {
+          property: 'name',
+          constraints: { isNotEmpty: 'name must not be empty' },
+        },
+      ];
+      const result = pipe.exceptionFactory(mockErrors);
+      expect(result.constructor.name).toBe('BadRequestException');
+    }
+  });
+});

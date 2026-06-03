@@ -1,0 +1,275 @@
+/**
+ * Settings API — Integration settings (SMS, M-Pesa, WhatsApp, Email, SSO, Payment Gateways, AI detailed)
+ */
+
+import { backendApi } from '../backendApi';
+
+// ============================================================================
+// SMS
+// ============================================================================
+
+export interface SmsSettings {
+  id: string;
+  tenant_id: string;
+  provider: string;
+  api_key_encrypted?: string | null;
+  sender_id?: string | null;
+  is_active?: boolean;
+  daily_limit?: number | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface UpsertSmsSettingsPayload {
+  provider: string;
+  api_key?: string;
+  sender_id?: string;
+  is_active?: boolean;
+  daily_limit?: number;
+}
+
+export async function fetchSmsSettings(): Promise<SmsSettings | null> {
+  const { data } = await backendApi.get<SmsSettings | null>('/settings/integrations/sms');
+  return data;
+}
+
+export async function upsertSmsSettings(
+  input: UpsertSmsSettingsPayload
+): Promise<SmsSettings> {
+  const { data } = await backendApi.post<SmsSettings>('/settings/integrations/sms', input);
+  return data;
+}
+
+// ============================================================================
+// MPESA
+// ============================================================================
+
+export interface MpesaSettings {
+  id: string;
+  tenant_id: string;
+  consumer_key: string;
+  consumer_secret: string;
+  passkey?: string | null;
+  environment?: string | null;
+  shortcode?: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface UpsertMpesaSettingsPayload {
+  consumer_key: string;
+  consumer_secret: string;
+  passkey?: string;
+  environment?: string;
+  shortcode?: string;
+}
+
+export async function fetchMpesaSettings(): Promise<MpesaSettings | null> {
+  const { data } = await backendApi.get<MpesaSettings | null>('/settings/integrations/mpesa');
+  return data;
+}
+
+export async function upsertMpesaSettings(
+  input: UpsertMpesaSettingsPayload
+): Promise<MpesaSettings> {
+  const { data } = await backendApi.post<MpesaSettings>('/settings/integrations/mpesa', input);
+  return data;
+}
+
+// ============================================================================
+// WHATSAPP
+// ============================================================================
+
+export interface WhatsappSettings {
+  id: string;
+  tenant_id: string;
+  provider?: string | null;
+  api_key_encrypted?: string | null;
+  phone_number_id?: string | null;
+  business_account_id?: string | null;
+  is_active?: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface UpsertWhatsappSettingsPayload {
+  provider?: string;
+  api_key?: string;
+  phone_number_id?: string;
+  business_account_id?: string;
+  is_active?: boolean;
+}
+
+export async function fetchWhatsappSettings(): Promise<WhatsappSettings | null> {
+  const { data } = await backendApi.get<WhatsappSettings | null>('/settings/integrations/whatsapp');
+  return data;
+}
+
+export async function upsertWhatsappSettings(
+  input: UpsertWhatsappSettingsPayload
+): Promise<WhatsappSettings> {
+  const { data } = await backendApi.post<WhatsappSettings>('/settings/integrations/whatsapp', input);
+  return data;
+}
+
+// ============================================================================
+// EMAIL
+// ============================================================================
+
+export interface EmailSettings {
+  id?: string;
+  tenant_id: string;
+  provider: string;
+  smtp_host?: string;
+  smtp_port?: number;
+  smtp_username?: string;
+  smtp_password?: string;
+  from_email?: string;
+  from_name?: string;
+  use_tls?: boolean;
+  use_ssl?: boolean;
+  is_enabled: boolean;
+}
+
+export async function fetchEmailSettings(): Promise<EmailSettings | null> {
+  try {
+    const { data } = await backendApi.get<EmailSettings | null>('/settings/integrations/email');
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function upsertEmailSettings(
+  input: Partial<EmailSettings>
+): Promise<EmailSettings> {
+  const { data } = await backendApi.post<EmailSettings>('/settings/integrations/email', input);
+  return data;
+}
+
+export async function testEmailConnection(
+  config: Record<string, unknown>
+): Promise<{ success: boolean; message?: string }> {
+  const { data } = await backendApi.post<{ success: boolean; message?: string }>(
+    '/settings/integrations/email/test',
+    config
+  );
+  return data;
+}
+
+// ============================================================================
+// SSO
+// ============================================================================
+
+export interface SsoSettings {
+  id?: string;
+  tenant_id: string;
+  provider_type: 'oauth' | 'saml';
+  provider?: string;
+  client_id?: string;
+  client_secret?: string;
+  redirect_uri?: string;
+  entity_id?: string;
+  sso_url?: string;
+  certificate?: string;
+  attribute_mapping?: Record<string, unknown>;
+  is_enabled: boolean;
+  updated_at?: string;
+}
+
+export async function fetchSsoSettings(): Promise<SsoSettings | null> {
+  try {
+    const { data } = await backendApi.get<SsoSettings | null>('/settings/integrations/sso');
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function upsertSsoSettings(
+  input: Partial<SsoSettings>
+): Promise<SsoSettings> {
+  const { data } = await backendApi.post<SsoSettings>('/settings/integrations/sso', input);
+  return data;
+}
+
+// ============================================================================
+// PAYMENT GATEWAYS
+// ============================================================================
+
+export interface PaymentGatewayConfig {
+  id?: string;
+  tenant_id?: string;
+  provider: string;
+  config?: Record<string, unknown>;
+  is_active?: boolean;
+  is_test_mode?: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export async function fetchPaymentGateway(
+  provider: string
+): Promise<PaymentGatewayConfig | null> {
+  try {
+    const { data } = await backendApi.get<PaymentGatewayConfig | null>(
+      '/settings/integrations/payment-gateways',
+      { params: { provider } }
+    );
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function upsertPaymentGateway(
+  input: Partial<PaymentGatewayConfig>
+): Promise<PaymentGatewayConfig> {
+  const { data } = await backendApi.post<PaymentGatewayConfig>(
+    '/settings/integrations/payment-gateways',
+    input
+  );
+  return data;
+}
+
+// ============================================================================
+// AI SETTINGS (Detailed)
+// ============================================================================
+
+export interface AISettingsDetailed {
+  id?: string;
+  tenant_id?: string;
+  summaries_enabled?: boolean;
+  templates_enabled?: boolean;
+  heuristics_enabled?: boolean;
+  ocr_enabled?: boolean;
+  speech_enabled?: boolean;
+  study_aids_enabled?: boolean;
+  student_privacy_mode?: boolean;
+  default_tts_language?: string;
+  default_stt_language?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export async function fetchAISettingsDetailed(): Promise<AISettingsDetailed | null> {
+  try {
+    const { data } = await backendApi.get<AISettingsDetailed | null>('/settings/ai/detailed');
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function upsertAISettingsDetailed(
+  input: Partial<AISettingsDetailed>
+): Promise<AISettingsDetailed> {
+  const { data } = await backendApi.post<AISettingsDetailed>('/settings/ai/detailed', input);
+  return data;
+}
+
+export async function updateAISettingsDetailed(
+  updates: Partial<AISettingsDetailed>
+): Promise<void> {
+  await backendApi.patch('/settings/ai/detailed', updates);
+}

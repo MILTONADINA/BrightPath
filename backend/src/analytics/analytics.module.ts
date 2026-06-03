@@ -1,0 +1,45 @@
+import { Module } from '@nestjs/common';
+import { AnalyticsController } from './analytics.controller';
+import { AnalyticsOnboardingController } from './analytics-onboarding.controller';
+import { AnalyticsMetricsController } from './analytics-metrics.controller';
+import { AnalyticsEngagementController } from './analytics-engagement.controller';
+import { StatsService } from './stats.service';
+import { StatsDashboardService } from './stats-dashboard.service';
+import { StatsMetricsService } from './stats-metrics.service';
+import { StatsTenantAnalyticsService } from './stats-tenant-analytics.service';
+import { StatsTrendsService } from './stats-trends.service';
+import { StatsClassService } from './stats-class.service';
+import { AdvancedAnalyticsController } from './advanced-analytics.controller';
+import { AdvancedAnalyticsService } from './advanced-analytics.service';
+import { AdvancedPerformanceService } from './advanced-performance.service';
+import { AdvancedClassComparisonService } from './advanced-class-comparison.service';
+import { AdvancedEngagementService } from './advanced-engagement.service';
+import { InsightsService } from './insights.service';
+import { InsightsGeminiService } from './insights-gemini.service';
+import { PrismaModule } from '../prisma/prisma.module';
+
+@Module({
+  imports: [PrismaModule],
+  controllers: [
+    AnalyticsController,
+    AnalyticsOnboardingController,
+    AnalyticsMetricsController,
+    AnalyticsEngagementController,
+    AdvancedAnalyticsController,
+  ],
+  providers: [
+    StatsService,
+    StatsDashboardService,
+    StatsMetricsService,
+    StatsTenantAnalyticsService,
+    StatsTrendsService,
+    StatsClassService,
+    AdvancedAnalyticsService,
+    AdvancedPerformanceService,
+    AdvancedClassComparisonService,
+    AdvancedEngagementService,
+    InsightsService,
+    InsightsGeminiService,
+  ],
+})
+export class AnalyticsModule {}

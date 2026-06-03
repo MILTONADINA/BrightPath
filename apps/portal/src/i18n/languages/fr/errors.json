@@ -1,0 +1,16 @@
+{
+  "generic": "Une erreur s'est produite. Veuillez réessayer.",
+  "network": "Erreur réseau. Veuillez vérifier votre connexion.",
+  "timeout": "Délai d'attente dépassé. Veuillez réessayer.",
+  "unauthorized": "Vous n'êtes pas autorisé à effectuer cette action.",
+  "not_found": "La ressource demandée n'a pas été trouvée.",
+  "validation": "Veuillez vérifier vos données et réessayer.",
+  "server_error": "Erreur serveur. Veuillez réessayer plus tard.",
+  "offline": "Vous êtes actuellement hors ligne. Les modifications seront synchronisées lorsque vous vous reconnecterez.",
+  "required_field": "Ce champ est requis",
+  "invalid_email": "Veuillez saisir une adresse e-mail valide",
+  "invalid_phone": "Veuillez saisir un numéro de téléphone valide",
+  "password_too_short": "Le mot de passe doit contenir au moins 8 caractères",
+  "passwords_dont_match": "Les mots de passe ne correspondent pas",
+  "session_expired": "Votre session a expiré. Veuillez vous reconnecter."
+}

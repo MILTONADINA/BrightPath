@@ -1,0 +1,93 @@
+import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { AdvancedAnalyticsService } from './advanced-analytics.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { CurrentUser } from '../auth/current-user.decorator';
+
+interface AuthenticatedUser {
+  sub: string;
+  tenant_id?: string;
+}
+
+@ApiTags('Advanced Analytics')
+@ApiBearerAuth('supabase-jwt')
+@Controller('analytics/advanced')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class AdvancedAnalyticsController {
+  constructor(private readonly analyticsService: AdvancedAnalyticsService) {}
+
+  @Get('performance-trends')
+  @ApiOperation({ summary: 'Get student performance trends' })
+  @ApiResponse({ status: 200, description: 'Performance trend data returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
+  async getPerformanceTrends(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('studentId') studentId?: string,
+    @Query('termId') termId?: string,
+  ) {
+    return this.analyticsService.getPerformanceTrends(
+      user.sub,
+      studentId,
+      termId,
+    );
+  }
+
+  @Get('students-at-risk')
+  @ApiOperation({ summary: 'Identify students at risk' })
+  @ApiResponse({ status: 200, description: 'At-risk student list returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.HOD,
+    UserRole.COUNSELOR,
+  )
+  async getStudentsAtRisk(@CurrentUser() user: AuthenticatedUser) {
+    return this.analyticsService.getStudentsAtRisk(user.sub);
+  }
+
+  @Get('student-engagement')
+  @ApiOperation({ summary: 'Get student engagement metrics' })
+  @ApiResponse({ status: 200, description: 'Engagement metrics returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
+  async getStudentEngagement(@CurrentUser() user: AuthenticatedUser) {
+    return this.analyticsService.getStudentEngagement(user.sub);
+  }
+
+  @Get('overview')
+  @ApiOperation({ summary: 'Get advanced analytics overview' })
+  @ApiResponse({ status: 200, description: 'Analytics overview returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
+  async getAdvancedAnalytics(@CurrentUser() user: AuthenticatedUser) {
+    return this.analyticsService.getAdvancedAnalytics(user.sub);
+  }
+
+  @Get('class-performance')
+  @ApiOperation({ summary: 'Compare class performance across academic year' })
+  @ApiResponse({
+    status: 200,
+    description: 'Class performance comparison returned',
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
+  async getClassPerformanceComparison(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('academicYearId') academicYearId: string,
+  ) {
+    return this.analyticsService.getClassPerformanceComparison(
+      user.sub,
+      academicYearId,
+    );
+  }
+}

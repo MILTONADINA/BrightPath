@@ -1,0 +1,94 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+
+@Injectable()
+export class LibraryBooksService {
+  constructor(private prisma: PrismaService) {}
+
+  async createBook(data: Prisma.library_booksUncheckedCreateInput) {
+    return this.prisma.library_books.create({ data });
+  }
+
+  async findAllBooks(
+    tenantId: string,
+    filters?: { category?: string; available?: boolean; search?: string },
+  ) {
+    const where: Prisma.library_booksWhereInput = { tenant_id: tenantId };
+
+    if (filters?.category) where.category = filters.category;
+    if (filters?.available !== undefined) {
+      where.available_copies = filters.available ? { gt: 0 } : { equals: 0 };
+    }
+    if (filters?.search) {
+      where.OR = [
+        { title: { contains: filters.search, mode: 'insensitive' } },
+        { author: { contains: filters.search, mode: 'insensitive' } },
+        { isbn: { contains: filters.search, mode: 'insensitive' } },
+      ];
+    }
+
+    return this.prisma.library_books.findMany({
+      where,
+      orderBy: { title: 'asc' },
+      take: 100,
+    });
+  }
+
+  async findBookById(id: string, tenantId: string) {
+    const book = await this.prisma.library_books.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!book) throw new NotFoundException('Book not found');
+    return book;
+  }
+
+  async updateBook(
+    id: string,
+    tenantId: string,
+    data: Prisma.library_booksUncheckedUpdateInput,
+  ) {
+    await this.findBookById(id, tenantId);
+    return this.prisma.library_books.update({
+      where: { id },
+      data: { ...data, updated_at: new Date() },
+    });
+  }
+
+  async deleteBook(id: string, tenantId: string) {
+    await this.findBookById(id, tenantId);
+    return this.prisma.library_books.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
+  }
+
+  async getLibraryStats(tenantId: string) {
+    const [totalBooks, totalBorrowed, overdueBorrowings, pendingFines] =
+      await Promise.all([
+        this.prisma.library_books.count({ where: { tenant_id: tenantId } }),
+        this.prisma.library_borrowings.count({
+          where: { tenant_id: tenantId, returned_date: null },
+        }),
+        this.prisma.library_borrowings.count({
+          where: {
+            tenant_id: tenantId,
+            returned_date: null,
+            due_date: { lt: new Date() },
+          },
+        }),
+        this.prisma.library_fines.aggregate({
+          where: { tenant_id: tenantId, status: 'pending' },
+          _sum: { amount: true },
+          _count: true,
+        }),
+      ]);
+
+    return {
+      totalBooks,
+      totalBorrowed,
+      overdueBorrowings,
+      pendingFinesCount: pendingFines._count,
+      pendingFinesAmount: pendingFines._sum.amount ?? 0,
+    };
+  }
+}

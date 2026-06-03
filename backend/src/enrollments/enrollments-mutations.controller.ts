@@ -1,0 +1,126 @@
+import {
+  Controller,
+  Post,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  UseGuards,
+  Req,
+  ParseUUIDPipe,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { Request } from 'express';
+import { EnrollmentsService } from './enrollments.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
+import { WithdrawEnrollmentDto } from './dto/withdraw-enrollment.dto';
+import { TransferEnrollmentDto } from './dto/transfer-enrollment.dto';
+import { UpdateEnrollmentDto } from './dto/bulk-enroll.dto';
+
+@ApiTags('Enrollments')
+@ApiBearerAuth('supabase-jwt')
+@Controller('enrollments')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class EnrollmentsMutationsController {
+  constructor(private readonly enrollmentsService: EnrollmentsService) {}
+
+  @Post()
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Create a new enrollment' })
+  @ApiResponse({ status: 201, description: 'Enrollment created successfully' })
+  @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
+  async create(@Body() body: CreateEnrollmentDto, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.enrollmentsService.create({ ...body, tenant_id: tenantId });
+  }
+
+  @Patch(':id')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Update an enrollment' })
+  @ApiResponse({ status: 200, description: 'Enrollment updated successfully' })
+  @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Enrollment not found' })
+  async update(
+    @Req() req: Request,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateEnrollmentDto,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.enrollmentsService.update(tenantId, id, dto);
+  }
+
+  @Post(':id/withdraw')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Withdraw an enrollment' })
+  @ApiResponse({
+    status: 201,
+    description: 'Enrollment withdrawn successfully',
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
+  @ApiResponse({ status: 404, description: 'Enrollment not found' })
+  async withdraw(
+    @Req() req: Request,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: WithdrawEnrollmentDto,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.enrollmentsService.withdraw(tenantId, id, dto.reason);
+  }
+
+  @Post(':id/transfer')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Transfer an enrollment to another class' })
+  @ApiResponse({ status: 201, description: 'Transfer completed successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
+  @ApiResponse({ status: 404, description: 'Enrollment not found' })
+  async transfer(
+    @Req() req: Request,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: TransferEnrollmentDto,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.enrollmentsService.transfer(
+      tenantId,
+      id,
+      dto.newClassSectionId,
+      dto.newGradeLevelId,
+    );
+  }
+
+  @Post(':id/complete')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Mark an enrollment as complete' })
+  @ApiResponse({ status: 201, description: 'Enrollment marked as complete' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
+  @ApiResponse({ status: 404, description: 'Enrollment not found' })
+  async complete(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.enrollmentsService.complete(tenantId, id);
+  }
+
+  @Delete(':id')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Delete an enrollment' })
+  @ApiResponse({ status: 200, description: 'Enrollment deleted successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
+  @ApiResponse({ status: 404, description: 'Enrollment not found' })
+  async delete(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.enrollmentsService.delete(tenantId, id);
+  }
+}

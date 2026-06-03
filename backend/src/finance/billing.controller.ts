@@ -1,0 +1,127 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Query,
+  UseGuards,
+  Request,
+  Logger,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
+import { PrismaService } from '../prisma/prisma.service';
+import { IncrementUsageDto } from './dto/billing.dto';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+
+/**
+ * Billing Controller
+ * Handles usage tracking endpoints.
+ */
+@ApiTags('Finance - Billing')
+@ApiBearerAuth('supabase-jwt')
+@Controller('billing')
+@SkipSubscription()
+@UseGuards(SupabaseGuard, RolesGuard)
+export class BillingController {
+  private readonly logger = new Logger(BillingController.name);
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  @Get('usage/current')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  @ApiOperation({ summary: 'Get current usage for a feature' })
+  @ApiResponse({ status: 200, description: 'Current usage value returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async getCurrentUsage(
+    @Request() req: AuthenticatedRequest,
+    @Query('featureKey') featureKey?: string,
+  ) {
+    const effectiveTenantId = req.user.tenant_id;
+    if (!effectiveTenantId || !featureKey) return { current_value: 0 };
+
+    try {
+      const result = await this.prisma.$queryRaw<
+        Array<{ current_value: number }>
+      >`
+        SELECT current_value FROM usage_counters
+        WHERE tenant_id = ${effectiveTenantId}
+        AND counter_key = ${featureKey}
+        ORDER BY period_start DESC
+        LIMIT 1
+      `;
+      return { current_value: result?.[0]?.current_value ?? 0 };
+    } catch (error) {
+      this.logger.error(
+        'getCurrentUsage failed',
+        (error as Error)?.message || error,
+      );
+      return { current_value: 0 };
+    }
+  }
+
+  @Post('usage/increment')
+  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @ApiOperation({ summary: 'Increment a usage counter for a feature' })
+  @ApiResponse({ status: 201, description: 'Usage counter incremented' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async incrementUsage(
+    @Request() req: AuthenticatedRequest,
+    @Body() data: IncrementUsageDto,
+  ) {
+    const effectiveTenantId = data.tenantId || req.user.tenant_id;
+    if (!effectiveTenantId) return { success: false, error: 'No tenant ID' };
+
+    try {
+      await this.prisma.$executeRaw`
+        INSERT INTO usage_counters (tenant_id, counter_key, current_value, period_start, period_end)
+        VALUES (${effectiveTenantId}, ${data.featureKey}, ${data.increment},
+                date_trunc('month', NOW()), (date_trunc('month', NOW()) + INTERVAL '1 month - 1 day'))
+        ON CONFLICT (tenant_id, counter_key, period_start)
+        DO UPDATE SET current_value = usage_counters.current_value + ${data.increment}
+      `;
+      return { success: true };
+    } catch (error) {
+      this.logger.error(
+        'incrementUsage failed',
+        (error as Error)?.message || error,
+      );
+      return { success: true, note: 'Usage tracking not configured' };
+    }
+  }
+
+  @Get('usage/summary')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  @ApiOperation({ summary: 'Get usage summary for the current tenant' })
+  @ApiResponse({ status: 200, description: 'Usage summary returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async getUsageSummary(@Request() req: AuthenticatedRequest) {
+    const effectiveTenantId = req.user.tenant_id;
+    if (!effectiveTenantId) return [];
+
+    try {
+      const counters = await this.prisma.$queryRaw<
+        Array<{ counter_key: string; current_value: number }>
+      >`
+        SELECT counter_key, current_value FROM usage_counters
+        WHERE tenant_id = ${effectiveTenantId}
+        AND period_end >= NOW()
+      `;
+      return counters;
+    } catch (error) {
+      this.logger.error(
+        'getUsageSummary failed',
+        (error as Error)?.message || error,
+      );
+      return [];
+    }
+  }
+}

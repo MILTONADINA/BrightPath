@@ -1,0 +1,191 @@
+/**
+// DIRECT FETCH: This file uses native fetch() intentionally — see docs/TECH_DEBT.md ARCH-1
+ * M-Pesa/Integrations API Service - Backend-First Architecture
+ *
+ * All endpoints are authenticated via JWT - tenant context is derived from token.
+ */
+
+import { backendApi } from './backendApi';
+
+// ============================================================================
+// TYPES
+// ============================================================================
+
+export interface MpesaSettings {
+  id: string;
+  shortcode: string;
+  consumer_key: string;
+  consumer_secret: string;
+  passkey: string;
+  environment: 'sandbox' | 'production';
+  is_enabled: boolean;
+}
+
+export interface MpesaFormData {
+  shortcode: string;
+  consumer_key: string;
+  consumer_secret: string;
+  passkey: string;
+  is_sandbox: boolean;
+  is_enabled: boolean;
+}
+
+// ============================================================================
+// M-PESA SETTINGS
+// ============================================================================
+
+export async function fetchMpesaSettings(_tenantId?: string): Promise<MpesaSettings | null> {
+  const { data } = await backendApi.get<MpesaSettings | null>('/integrations/mpesa');
+  return data;
+}
+
+export async function saveMpesaSettings(
+  _tenantId: string,
+  formData: MpesaFormData,
+  existingId?: string
+): Promise<void> {
+  const payload = {
+    shortcode: formData.shortcode.trim(),
+    consumer_key: formData.consumer_key.trim(),
+    consumer_secret: formData.consumer_secret.trim(),
+    passkey: formData.passkey.trim(),
+    environment: formData.is_sandbox ? 'sandbox' : 'production',
+    is_enabled: formData.is_enabled,
+  };
+
+  if (existingId) {
+    await backendApi.patch(`/integrations/mpesa/${existingId}`, payload);
+  } else {
+    await backendApi.post('/integrations/mpesa', payload);
+  }
+}
+
+export async function testMpesaConnection(params: {
+  shortcode: string;
+  consumer_key: string;
+  consumer_secret: string;
+  is_sandbox: boolean;
+}): Promise<{ success: boolean; error?: string }> {
+  const { data } = await backendApi.post<{ success: boolean; error?: string }>(
+    '/integrations/mpesa/test',
+    params
+  );
+  return data;
+}
+
+// ============================================================================
+// BANK ACCOUNT SETTINGS
+// ============================================================================
+
+export interface BankAccountSettings {
+  id?: string;
+  tenant_id?: string;
+  bank_name: string;
+  account_name: string;
+  account_number: string;
+  swift_code?: string;
+  branch_name?: string;
+  payment_instructions?: string;
+  currency: string;
+  country_code: string;
+  is_active: boolean;
+  is_default: boolean;
+}
+
+export async function fetchBankAccountSettings(
+  _tenantId?: string
+): Promise<BankAccountSettings | null> {
+  const { data } = await backendApi.get<BankAccountSettings | null>(
+    '/integrations/bank-accounts/default'
+  );
+  return data;
+}
+
+export async function saveBankAccountSettings(
+  settings: Omit<BankAccountSettings, 'id'>
+): Promise<void> {
+  await backendApi.post('/integrations/bank-accounts', settings);
+}
+
+// ============================================================================
+// COUNTRY CONFIG
+// ============================================================================
+
+export interface CountryIntegrationConfig {
+  id: string;
+  name: string;
+  payment_gateways?: Array<{
+    provider: string;
+    name: string;
+    is_active: boolean;
+    config?: unknown;
+  }>;
+}
+
+export async function fetchCountryIntegrationConfig(tenantId: string): Promise<CountryIntegrationConfig | null> {
+  const { data } = await backendApi.get<CountryIntegrationConfig | null>(
+    `/integrations/country-config/${tenantId}`
+  );
+  return data;
+}
+
+// ============================================================================
+// GOOGLE CLASSROOM
+// ============================================================================
+
+export interface ClassroomIntegration {
+  id: string;
+  provider: 'google_classroom';
+  access_token: string;
+  refresh_token: string;
+  expires_at: string;
+  last_sync_at: string | null;
+  tenant_id: string;
+}
+
+export interface ClassroomCourse {
+  id: string;
+  name: string;
+  section: string;
+  descriptionHeading?: string;
+  courseState: string;
+  enrollmentCode: string;
+}
+
+export async function fetchGoogleClassroomIntegration(): Promise<ClassroomIntegration | null> {
+  const { data } = await backendApi.get<ClassroomIntegration | null>(
+    '/integrations/google-classroom'
+  );
+  return data;
+}
+
+export async function syncClassroomCourses(courses: ClassroomCourse[], _tenantId: string): Promise<void> {
+  await backendApi.post('/integrations/google-classroom/sync', { courses });
+}
+
+export async function fetchGoogleCourses(accessToken: string): Promise<ClassroomCourse[]> {
+  const response = await fetch('https://classroom.googleapis.com/v1/courses', {
+    headers: {
+      'Authorization': `Bearer ${accessToken}`,
+    },
+  });
+
+  if (!response.ok) throw new Error('Failed to fetch courses');
+
+  const data = await response.json();
+  return data.courses || [];
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function fetchGoogleGrades(accessToken: string): Promise<any[]> {
+  const response = await fetch('https://classroom.googleapis.com/v1/courses/-/courseWork', {
+    headers: {
+      'Authorization': `Bearer ${accessToken}`,
+    },
+  });
+
+  if (!response.ok) throw new Error('Failed to fetch assignments');
+
+  const data = await response.json();
+  return data.courseWork || [];
+}

@@ -1,0 +1,177 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { AnalyticsMetricsController } from './analytics-metrics.controller';
+import { AnalyticsEngagementController } from './analytics-engagement.controller';
+import { StatsService } from './stats.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+describe('AnalyticsMetricsController', () => {
+  // Proxy merging all sub-controllers so existing tests pass unchanged
+  let controller: AnalyticsMetricsController & AnalyticsEngagementController;
+
+  const mockStatsService = {
+    getDashboardStats: jest.fn(),
+    getRecentSignups: jest.fn(),
+    fetchValidationRules: jest.fn(),
+    calculateRealTimeUsage: jest.fn(),
+    fetchSystemHealthMetrics: jest.fn(),
+    fetchPerformanceMetrics: jest.fn(),
+    getNetworkAnalytics: jest.fn(),
+    getStudentEnrollmentStats: jest.fn(),
+    getOnboardingFunnelData: jest.fn(),
+    getAttendanceByClass: jest.fn(),
+    getRevenueByPaymentMethod: jest.fn(),
+    getTopPerformers: jest.fn(),
+    fetchEngagementMetrics: jest.fn(),
+    trackOnboardingEvent: jest.fn(),
+    getClassComparisons: jest.fn(),
+  };
+
+  const mockUser = { userId: 'user-1', tenant_id: 'tenant-1' };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [AnalyticsMetricsController, AnalyticsEngagementController],
+      providers: [{ provide: StatsService, useValue: mockStatsService }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+
+    const base = module.get<AnalyticsMetricsController>(
+      AnalyticsMetricsController,
+    );
+    const engagement = module.get<AnalyticsEngagementController>(
+      AnalyticsEngagementController,
+    );
+    controller = Object.assign(Object.create(null), base, engagement) as any;
+    for (const ctrl of [base, engagement]) {
+      for (const key of Object.getOwnPropertyNames(
+        Object.getPrototypeOf(ctrl),
+      )) {
+        if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
+          (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
+        }
+      }
+    }
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should be defined', () => {
+    expect(controller).toBeDefined();
+  });
+
+  it('getSchoolStats should call getDashboardStats', async () => {
+    mockStatsService.getDashboardStats.mockResolvedValue({ students: 100 });
+    await controller.getSchoolStats(mockUser);
+    expect(mockStatsService.getDashboardStats).toHaveBeenCalledWith('user-1');
+  });
+
+  it('getRecentSignups should default to 30 days', async () => {
+    mockStatsService.getRecentSignups.mockResolvedValue([]);
+    await controller.getRecentSignups(mockUser);
+    expect(mockStatsService.getRecentSignups).toHaveBeenCalledWith(
+      'user-1',
+      30,
+    );
+  });
+
+  it('getRecentSignups should pass custom days', async () => {
+    mockStatsService.getRecentSignups.mockResolvedValue([]);
+    await controller.getRecentSignups(mockUser, 7);
+    expect(mockStatsService.getRecentSignups).toHaveBeenCalledWith('user-1', 7);
+  });
+
+  it('fetchValidationRules should call service', async () => {
+    mockStatsService.fetchValidationRules.mockResolvedValue({});
+    await controller.fetchValidationRules(mockUser);
+    expect(mockStatsService.fetchValidationRules).toHaveBeenCalledWith(
+      'user-1',
+    );
+  });
+
+  it('calculateRealTimeUsage should call service', async () => {
+    mockStatsService.calculateRealTimeUsage.mockResolvedValue({});
+    await controller.calculateRealTimeUsage(mockUser);
+    expect(mockStatsService.calculateRealTimeUsage).toHaveBeenCalledWith(
+      'user-1',
+    );
+  });
+
+  it('fetchSystemHealthMetrics should call service', async () => {
+    mockStatsService.fetchSystemHealthMetrics.mockResolvedValue({
+      status: 'ok',
+    });
+    await controller.fetchSystemHealthMetrics();
+    expect(mockStatsService.fetchSystemHealthMetrics).toHaveBeenCalled();
+  });
+
+  it('fetchPerformanceMetrics should call service', async () => {
+    mockStatsService.fetchPerformanceMetrics.mockResolvedValue({});
+    await controller.fetchPerformanceMetrics();
+    expect(mockStatsService.fetchPerformanceMetrics).toHaveBeenCalled();
+  });
+
+  it('getNetworkAnalytics should call service', async () => {
+    mockStatsService.getNetworkAnalytics.mockResolvedValue({});
+    await controller.getNetworkAnalytics();
+    expect(mockStatsService.getNetworkAnalytics).toHaveBeenCalled();
+  });
+
+  it('getStudentEnrollmentStats should call service', async () => {
+    mockStatsService.getStudentEnrollmentStats.mockResolvedValue({});
+    await controller.getStudentEnrollmentStats();
+    expect(mockStatsService.getStudentEnrollmentStats).toHaveBeenCalled();
+  });
+
+  it('getOnboardingFunnelData should call service', async () => {
+    mockStatsService.getOnboardingFunnelData.mockResolvedValue({});
+    await controller.getOnboardingFunnelData();
+    expect(mockStatsService.getOnboardingFunnelData).toHaveBeenCalled();
+  });
+
+  it('getAttendanceByClass should call service with tenant_id', async () => {
+    mockStatsService.getAttendanceByClass.mockResolvedValue([]);
+    await controller.getAttendanceByClass(mockUser);
+    expect(mockStatsService.getAttendanceByClass).toHaveBeenCalledWith(
+      'tenant-1',
+    );
+  });
+
+  it('getRevenueByPaymentMethod should call service', async () => {
+    mockStatsService.getRevenueByPaymentMethod.mockResolvedValue([]);
+    await controller.getRevenueByPaymentMethod(mockUser);
+    expect(mockStatsService.getRevenueByPaymentMethod).toHaveBeenCalledWith(
+      'tenant-1',
+    );
+  });
+
+  it('getTopPerformers should call service', async () => {
+    mockStatsService.getTopPerformers.mockResolvedValue([]);
+    await controller.getTopPerformers(mockUser);
+    expect(mockStatsService.getTopPerformers).toHaveBeenCalledWith('tenant-1');
+  });
+
+  it('fetchEngagementMetrics should call service', async () => {
+    mockStatsService.fetchEngagementMetrics.mockResolvedValue({});
+    await controller.fetchEngagementMetrics();
+    expect(mockStatsService.fetchEngagementMetrics).toHaveBeenCalled();
+  });
+
+  it('trackOnboardingEvent should call service', () => {
+    mockStatsService.trackOnboardingEvent.mockReturnValue({ tracked: true });
+    controller.trackOnboardingEvent({ event: 'step_1' } as any);
+    expect(mockStatsService.trackOnboardingEvent).toHaveBeenCalled();
+  });
+
+  it('getClassComparisons should call service', async () => {
+    mockStatsService.getClassComparisons.mockResolvedValue([]);
+    await controller.getClassComparisons(mockUser);
+    expect(mockStatsService.getClassComparisons).toHaveBeenCalledWith('user-1');
+  });
+});

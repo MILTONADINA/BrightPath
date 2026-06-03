@@ -1,0 +1,109 @@
+import { Controller, Get, Query, UseGuards, Req } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ExamsService } from './exams.service';
+import { Request } from 'express';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { CompletenessQueryDto, MissingGradesQueryDto } from './dto/exams.dto';
+
+@ApiTags('Exams')
+@ApiBearerAuth('supabase-jwt')
+@Controller('exams')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class ExamsCompletenessController {
+  constructor(private readonly examsService: ExamsService) {}
+
+  // ============ GRADE COMPLETENESS ============
+
+  @Get('completeness/terms')
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.EXAM_OFFICER,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+  )
+  @ApiOperation({ summary: 'Get available terms for completeness check' })
+  getTerms(@Req() req: Request) {
+    return this.examsService.getTerms(req.user?.tenant_id ?? '');
+  }
+
+  @Get('completeness/classes')
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.EXAM_OFFICER,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+  )
+  @ApiOperation({ summary: 'Get available classes for completeness check' })
+  getClasses(@Req() req: Request) {
+    return this.examsService.getClasses(req.user?.tenant_id ?? '');
+  }
+
+  @Get('completeness/subjects')
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.EXAM_OFFICER,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+  )
+  @ApiOperation({ summary: 'Get available subjects for completeness check' })
+  getSubjects(@Req() req: Request) {
+    return this.examsService.getSubjects(req.user?.tenant_id ?? '');
+  }
+
+  @Get('completeness/class-sections')
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.EXAM_OFFICER,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+  )
+  @ApiOperation({ summary: 'Get class sections for completeness check' })
+  getClassSections(@Req() req: Request) {
+    return this.examsService.getClassSections(req.user?.tenant_id ?? '');
+  }
+
+  @Get('completeness/data')
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.EXAM_OFFICER,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+  )
+  @ApiOperation({ summary: 'Get grade completeness data for a term' })
+  getGradeCompleteness(
+    @Req() req: Request,
+    @Query() query: CompletenessQueryDto,
+  ) {
+    return this.examsService.getGradeCompleteness(
+      req.user?.tenant_id ?? '',
+      query.term_id,
+    );
+  }
+
+  @Get('completeness/missing')
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.EXAM_OFFICER,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+  )
+  @ApiOperation({
+    summary: 'Get list of missing grades for an assessment/subject/class',
+  })
+  getMissingGrades(@Req() req: Request, @Query() query: MissingGradesQueryDto) {
+    return this.examsService.getMissingGrades(
+      req.user?.tenant_id ?? '',
+      query.assessment_id,
+      query.subject_id,
+      query.class_section_id,
+    );
+  }
+}

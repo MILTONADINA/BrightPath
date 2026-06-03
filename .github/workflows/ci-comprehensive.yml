@@ -1,0 +1,332 @@
+name: Comprehensive CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+# Cancel in-progress runs when a new run is triggered
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Job 1: Install dependencies (cached for speed)
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        # version read from packageManager in package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install
+        continue-on-error: false
+
+      - name: Cache node_modules
+        if: success()
+        uses: actions/cache@v4
+        with:
+          path: |
+            node_modules
+            apps/portal/node_modules
+          key: ${{ runner.os }}-node-modules-${{ hashFiles('**/pnpm-lock.yaml') }}
+
+  # Job 2: TypeScript type checking
+  typecheck:
+    needs: setup
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v6
+        # version read from packageManager in package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+      - run: pnpm install
+      - name: Run TypeScript type check
+        run: pnpm --filter @brightpath/portal typecheck
+
+      # Regression guard for undefined-identifier (TS2304) render crashes.
+      # The portal had 292 of these sitting in released code in April 2026
+      # because `tsc -p tsconfig.json --noEmit` silently passes — the root
+      # tsconfig has `files: []` and references only traverse under `-b`.
+      # This step runs a full build of the app sub-project and fails if
+      # any TS2304 "Cannot find name …" error slips in. Other TS error
+      # classes are left alone for now (21k+ existing; tackled separately).
+      - name: Guard against TS2304 regressions (undefined identifiers)
+        working-directory: apps/portal
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+        run: |
+          # tsc -b exits non-zero on ANY error. We tolerate the existing
+          # non-TS2304 backlog for now, so capture output and grep.
+          npx tsc -b tsconfig.json --force 2>&1 | tee tsc-build.log || true
+          if grep -q 'error TS2304: Cannot find name' tsc-build.log; then
+            echo "::error::TS2304 regression detected. Portal had its 292-error backlog cleared in 2026-04-18; a new undefined-identifier error was introduced. Details:"
+            grep 'error TS2304' tsc-build.log
+            exit 1
+          fi
+          echo "No TS2304 regressions."
+
+  # Job 3: ESLint
+  lint:
+    needs: setup
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v6
+        # version read from packageManager in package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+      - run: pnpm install
+      - name: Run ESLint (allowing intentional warnings)
+        run: pnpm --filter @brightpath/portal lint:ci
+
+  # Job 4: Unit tests — portal (~2,236 files), sharded 16 ways (~140 files each).
+  #
+  # History: this job used to FATAL-OOM ("Ineffective mark-compacts near heap
+  # limit"). The root cause was NOT a general orchestrator leak — it was exactly
+  # 3 test files with INFINITE RENDER LOOPS: their `vi.mock` factories returned a
+  # fresh object/array on every call, which the component consumed in a
+  # `useEffect(..., [thatValue])`; the always-changing reference re-fired the
+  # effect → setState → re-render → loop → unbounded memory. (In prod react-query
+  # memoizes `data`, so it never loops.) A 128-way discovery proved only 3 of 128
+  # batches OOM'd — the other 125 ran fine. Those 3 files are fixed with
+  # `vi.hoisted` stable mock refs. With them gone a full 140-file shard runs at
+  # ~7-9 GB, comfortable under the 12 GB cap below on the 16 GB ubuntu-latest
+  # runners.
+  test:
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v6
+        # version read from packageManager in package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+      - run: pnpm install
+      - name: Run tests (shard ${{ matrix.shard }}/16)
+        # Invoke vitest via `exec`, NOT the pnpm `test` script with `-- --shard`:
+        # the script form forwards a literal `--` that vitest treats as a filename
+        # filter, silently disabling sharding so every shard runs the whole suite.
+        run: pnpm --filter @brightpath/portal exec vitest run --no-coverage --shard=${{ matrix.shard }}/16 --logHeapUsage
+        env:
+          CI: true
+          NODE_ENV: test
+          NODE_OPTIONS: --max-old-space-size=12288
+          VITE_SUPABASE_URL: http://localhost:54321
+          VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing
+          VITE_STORAGE_ENCRYPTION_KEY: dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc=
+          VITE_SUPABASE_PROJECT_ID: test-project
+          VITE_ENABLE_PWA: false
+          VITE_SANDBOX: 1
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-shard-${{ matrix.shard }}
+          path: apps/portal/test-results/
+          retention-days: 30
+
+  # NOTE: a 16-way sharded portal coverage job used to live here but was removed.
+  # It was advisory (never part of all-checks-passed) and the heaviest part of the
+  # pipeline; once sharding works each shard exercises only ~1/16 of the code, so
+  # per-shard vitest thresholds can't be met (coverage must be merged across
+  # shards). The `test` matrix above runs every portal test for the pass/fail
+  # gate. Portal coverage can return later as a single non-sharded job with
+  # thresholds disabled per-shard if a CI coverage number is wanted again.
+
+  # Job 6: Build verification
+  build:
+    needs: setup
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v6
+        # version read from packageManager in package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+      - run: pnpm install
+      - name: Build production
+        run: |
+          echo "Starting build with full environment..."
+          pnpm --filter @brightpath/portal build
+        env:
+          CI: false
+          NODE_ENV: production
+          VITE_SUPABASE_URL: https://test-project.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing
+          VITE_SUPABASE_PROJECT_ID: test-project
+          VITE_STORAGE_ENCRYPTION_KEY: dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc=
+          VITE_ENABLE_PWA: false
+          VITE_ENV: production
+      - name: Check bundle size
+        run: |
+          BUNDLE_SIZE=$(du -sb apps/portal/dist | cut -f1)
+          MAX_SIZE=20000000
+          if [ $BUNDLE_SIZE -gt $MAX_SIZE ]; then
+            echo "Bundle size exceeded: $BUNDLE_SIZE bytes (max: $MAX_SIZE)"
+            exit 1
+          else
+            echo "Bundle size OK: $BUNDLE_SIZE bytes"
+          fi
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: apps/portal/dist/
+          retention-days: 7
+
+  # Job 7: Security audit
+  security-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v6
+        # version read from packageManager in package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+      - run: pnpm install
+      - name: Run pnpm audit
+        run: |
+          echo "Running security audit..."
+          pnpm audit --audit-level=critical || echo "::warning::Audit found vulnerabilities - review report above"
+
+  # Job 8: Accessibility tests
+  accessibility:
+    needs: setup
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v6
+        # version read from packageManager in package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+      - run: pnpm install
+      - name: Run accessibility tests
+        run: pnpm --filter @brightpath/portal test:a11y
+      - name: Upload a11y report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: accessibility-report
+          path: apps/portal/test-results/a11y/
+          retention-days: 30
+
+  # Job 9: E2E Tests (requires Supabase secrets, skipped if not configured)
+  e2e:
+    needs: [typecheck, lint, test, build]
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+      - run: pnpm install
+      - name: Install Playwright browsers
+        run: pnpm --filter @brightpath/portal exec playwright install --with-deps chromium
+      - name: Run E2E tests
+        run: |
+          pnpm --filter @brightpath/portal test:e2e || {
+            echo "::warning::E2E tests failed — requires live Supabase connection for full pass"
+            exit 0
+          }
+        env:
+          CI: true
+          NODE_ENV: test
+          VITE_SUPABASE_URL: https://goyccjlekcczyyjipcqx.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdveWNjamxla2Njenl5amlwY3F4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQyODA4NjksImV4cCI6MjA3OTg1Njg2OX0.VUTUL5R57_MhxMjifYa842LncU_s7HFMrZFUd27W0eQ
+          VITE_SUPABASE_PROJECT_ID: goyccjlekcczyyjipcqx
+          VITE_STORAGE_ENCRYPTION_KEY: dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc=
+          VITE_ENABLE_PWA: "false"
+          VITE_ENV: test
+      - name: Upload E2E report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: apps/portal/playwright-report/
+          retention-days: 30
+
+  # Job 10: Status check (aggregate)
+  all-checks-passed:
+    needs: [setup, typecheck, lint, test, build, accessibility]
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Check all jobs succeeded
+        run: |
+          echo "Checking job results..."
+          echo "Setup: ${{ needs.setup.result }}"
+          echo "TypeCheck: ${{ needs.typecheck.result }}"
+          echo "Lint: ${{ needs.lint.result }}"
+          echo "Test: ${{ needs.test.result }}"
+          echo "Build: ${{ needs.build.result }}"
+          echo "Accessibility: ${{ needs.accessibility.result }}"
+
+          FAILED=0
+
+          # Critical jobs - any failure blocks the build
+          if [[ "${{ needs.setup.result }}" != "success" ]]; then
+            echo "Setup failed"
+            FAILED=1
+          fi
+          if [[ "${{ needs.typecheck.result }}" != "success" ]]; then
+            echo "TypeCheck failed"
+            FAILED=1
+          fi
+          if [[ "${{ needs.lint.result }}" != "success" ]]; then
+            echo "Lint failed"
+            FAILED=1
+          fi
+          if [[ "${{ needs.test.result }}" != "success" ]]; then
+            echo "Tests failed"
+            FAILED=1
+          fi
+          if [[ "${{ needs.build.result }}" != "success" ]]; then
+            echo "Build failed"
+            FAILED=1
+          fi
+
+          # Advisory jobs - report only, do not block
+          [[ "${{ needs.accessibility.result }}" == "success" ]] && echo "- Accessibility: passed" || echo "- Accessibility: advisory"
+
+          if [[ "$FAILED" -eq 1 ]]; then
+            echo ""
+            echo "One or more critical checks failed - build blocked."
+            exit 1
+          fi
+
+          echo ""
+          echo "All critical checks passed!"

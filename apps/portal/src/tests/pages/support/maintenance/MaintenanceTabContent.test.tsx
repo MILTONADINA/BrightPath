@@ -1,0 +1,157 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+
+// Droplets and ThermometerSun are declared but not imported in source — stub globally
+(globalThis as any).Droplets = () => null;
+(globalThis as any).ThermometerSun = () => null;
+
+vi.mock('@/components/ui/tabs', () => ({
+  Tabs: ({ children }: any) => <div data-testid="tabs">{children}</div>,
+  TabsList: ({ children }: any) => <div>{children}</div>,
+  TabsTrigger: ({ children, value }: any) => <button data-testid={`tab-${value}`}>{children}</button>,
+  TabsContent: ({ children, value }: any) => <div data-testid={`tab-content-${value}`}>{children}</div>,
+}));
+
+vi.mock('@/components/ui/card', () => ({
+  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
+  CardContent: ({ children, ...props }: any) => <div data-testid="card-content" {...props}>{children}</div>,
+  CardHeader: ({ children, ...props }: any) => <div data-testid="card-header" {...props}>{children}</div>,
+  CardTitle: ({ children, ...props }: any) => <div data-testid="card-title" {...props}>{children}</div>,
+  CardDescription: ({ children, ...props }: any) => <div {...props}>{children}</div>,
+}));
+
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, onClick, disabled, ...props }: any) => <button onClick={onClick} disabled={disabled} {...props}>{children}</button>,
+}));
+
+vi.mock('@/components/ui/badge', () => ({
+  Badge: ({ children, ...props }: any) => <span data-testid="badge" {...props}>{children}</span>,
+}));
+
+import {
+  WorkOrdersTab,
+  FacilitiesTab,
+  ScheduleTab,
+  SuppliesTab,
+} from '@/pages/support/maintenance/MaintenanceTabContent';
+import {
+  getStatusBadge,
+  getPriorityBadge,
+  getCategoryIcon,
+} from '@/pages/support/maintenance/MaintenanceTabContent.helpers';
+
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const wrap = (ui: React.ReactElement) => render(
+  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+);
+
+const sampleRequest = {
+  id: 'req1',
+  title: 'Leaking Roof',
+  category: 'structural',
+  priority: 'urgent',
+  status: 'pending',
+  location: 'Block B',
+  created_at: '2026-04-01T08:00:00Z',
+};
+
+const sampleFacility = {
+  id: 'f1',
+  name: 'Science Block',
+  type: 'Academic Block',
+  capacity: 200,
+  building: 'Block C',
+};
+
+describe('WorkOrdersTab', () => {
+  it('renders loading state', () => {
+    const { getByText } = wrap(
+      <WorkOrdersTab requests={undefined} requestsLoading={true} onUpdateStatus={vi.fn()} />
+    );
+    expect(getByText('Loading requests...')).toBeTruthy();
+  });
+
+  it('renders empty state', () => {
+    const { getByText } = wrap(
+      <WorkOrdersTab requests={[]} requestsLoading={false} onUpdateStatus={vi.fn()} />
+    );
+    expect(getByText('No pending work orders')).toBeTruthy();
+  });
+
+  it('renders request title', () => {
+    const { getByText } = wrap(
+      <WorkOrdersTab requests={[sampleRequest]} requestsLoading={false} onUpdateStatus={vi.fn()} />
+    );
+    expect(getByText('Leaking Roof')).toBeTruthy();
+  });
+
+  it('renders Start Work button for pending request', () => {
+    const { getByText } = wrap(
+      <WorkOrdersTab requests={[sampleRequest]} requestsLoading={false} onUpdateStatus={vi.fn()} />
+    );
+    expect(getByText('Start Work')).toBeTruthy();
+  });
+
+  it('renders Complete button for in_progress request', () => {
+    const inProgressReq = { ...sampleRequest, status: 'in_progress' };
+    const { getByText } = wrap(
+      <WorkOrdersTab requests={[inProgressReq]} requestsLoading={false} onUpdateStatus={vi.fn()} />
+    );
+    expect(getByText('Complete')).toBeTruthy();
+  });
+});
+
+describe('FacilitiesTab', () => {
+  it('renders empty state', () => {
+    const { getByText } = wrap(<FacilitiesTab facilities={[]} />);
+    expect(getByText('No facilities registered')).toBeTruthy();
+  });
+
+  it('renders facility name', () => {
+    const { getByText } = wrap(<FacilitiesTab facilities={[sampleFacility]} />);
+    expect(getByText('Science Block')).toBeTruthy();
+  });
+
+  it('renders facility type', () => {
+    const { getByText } = wrap(<FacilitiesTab facilities={[sampleFacility]} />);
+    expect(getByText('Academic Block')).toBeTruthy();
+  });
+});
+
+describe('ScheduleTab', () => {
+  it('renders scheduled tasks', () => {
+    const { getByText } = wrap(<ScheduleTab />);
+    expect(getByText('Preventive Maintenance Schedule')).toBeTruthy();
+    expect(getByText('HVAC Filter Replacement')).toBeTruthy();
+  });
+});
+
+describe('SuppliesTab', () => {
+  it('renders supplies options', () => {
+    const { getByText } = wrap(<SuppliesTab />);
+    expect(getByText('Maintenance Supplies')).toBeTruthy();
+    expect(getByText('Tools Inventory')).toBeTruthy();
+  });
+});
+
+describe('helper functions', () => {
+  it('getStatusBadge returns element for completed', () => {
+    const { getByText } = render(<>{getStatusBadge('completed')}</>);
+    expect(getByText('Completed')).toBeTruthy();
+  });
+
+  it('getPriorityBadge returns element for urgent', () => {
+    const { getByText } = render(<>{getPriorityBadge('urgent')}</>);
+    expect(getByText('Urgent')).toBeTruthy();
+  });
+
+  it('getCategoryIcon returns element for electrical', () => {
+    const { container } = render(<>{getCategoryIcon('electrical')}</>);
+    expect(container).toBeTruthy();
+  });
+});

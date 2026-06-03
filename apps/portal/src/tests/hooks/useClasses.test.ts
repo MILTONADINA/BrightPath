@@ -1,0 +1,106 @@
+import { describe, it, expect, vi } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import React from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('@/lib/backend-api', () => ({
+  backendApi: {
+    get: vi.fn().mockResolvedValue({ data: [] }),
+    post: vi.fn().mockResolvedValue({ data: { id: 'cls-1', name: 'Grade 1A', created_at: '', updated_at: '' } }),
+    patch: vi.fn().mockResolvedValue({ data: { id: 'cls-1', name: 'Grade 1A Updated', created_at: '', updated_at: '' } }),
+    delete: vi.fn().mockResolvedValue({}),
+  },
+}));
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({
+    profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },
+    user: { id: 'u1' },
+    tenantId: 't1',
+    roles: [{ role: 'admin' }],
+    hasRole: () => true,
+  }),
+}));
+
+vi.mock('@/lib/authorization/checkPermissions', () => ({
+  requirePermission: vi.fn().mockResolvedValue(true),
+}));
+
+vi.mock('@/lib/audit/auditLogger', () => ({
+  logAuditEvent: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn() },
+}));
+
+import { useClasses } from '@/hooks/useClasses';
+
+const wrapper = ({ children }: { children: React.ReactNode }) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return React.createElement(QueryClientProvider, { client: qc }, children);
+};
+
+describe('useClasses', () => {
+  it('returns all expected properties', () => {
+    const { result } = renderHook(() => useClasses(), { wrapper });
+    expect(result.current).toBeDefined();
+    expect(result.current).toHaveProperty('classes');
+    expect(result.current).toHaveProperty('isLoading');
+    expect(result.current).toHaveProperty('error');
+    expect(result.current).toHaveProperty('useClass');
+    expect(result.current).toHaveProperty('createClass');
+    expect(result.current).toHaveProperty('updateClass');
+    expect(result.current).toHaveProperty('deleteClass');
+    expect(result.current).toHaveProperty('isCreating');
+    expect(result.current).toHaveProperty('isUpdating');
+    expect(result.current).toHaveProperty('isDeleting');
+  });
+
+  it('classes defaults to empty array', () => {
+    const { result } = renderHook(() => useClasses(), { wrapper });
+    expect(Array.isArray(result.current.classes)).toBe(true);
+  });
+
+  it('createClass is a function', () => {
+    const { result } = renderHook(() => useClasses(), { wrapper });
+    expect(typeof result.current.createClass).toBe('function');
+  });
+
+  it('updateClass is a function', () => {
+    const { result } = renderHook(() => useClasses(), { wrapper });
+    expect(typeof result.current.updateClass).toBe('function');
+  });
+
+  it('deleteClass is a function', () => {
+    const { result } = renderHook(() => useClasses(), { wrapper });
+    expect(typeof result.current.deleteClass).toBe('function');
+  });
+
+  it('isLoading is boolean', () => {
+    const { result } = renderHook(() => useClasses(), { wrapper });
+    expect(typeof result.current.isLoading).toBe('boolean');
+  });
+
+  it('isCreating starts as false', () => {
+    const { result } = renderHook(() => useClasses(), { wrapper });
+    expect(result.current.isCreating).toBe(false);
+  });
+
+  it('isUpdating starts as false', () => {
+    const { result } = renderHook(() => useClasses(), { wrapper });
+    expect(result.current.isUpdating).toBe(false);
+  });
+
+  it('isDeleting starts as false', () => {
+    const { result } = renderHook(() => useClasses(), { wrapper });
+    expect(result.current.isDeleting).toBe(false);
+  });
+
+  it('useClass is a function (inner hook factory)', () => {
+    const { result } = renderHook(() => useClasses(), { wrapper });
+    expect(typeof result.current.useClass).toBe('function');
+  });
+});

@@ -1,0 +1,183 @@
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { useCreateStaff, useUpdateStaff, useDepartments } from "@/hooks/queries/useStaff";
+import { useAvailableCourses, useAvailableClasses } from "@/hooks/useTeacherCourses";
+import { prodConsole } from "@/lib/production-logger";
+import type { StaffMember } from "@/types/common";
+import { Box } from "@mui/material";
+
+import { StaffPersonalInfoSection } from "./StaffPersonalInfoSection";
+import { StaffEmploymentSection } from "./StaffEmploymentSection";
+import { StaffTeachingAssignmentSection } from "./StaffTeachingAssignmentSection";
+
+interface CreateStaffDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  staff?: StaffMember | null;
+}
+
+export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDialogProps) {
+  const createMutation = useCreateStaff();
+  const updateMutation = useUpdateStaff();
+  const { data: departments } = useDepartments();
+  const { data: availableCourses } = useAvailableCourses();
+  const { data: availableClasses } = useAvailableClasses();
+
+  const [formData, setFormData] = useState({
+    employee_id: "",
+    role: "teacher",
+    department_id: "",
+    hire_date: "",
+    salary: "",
+    qualifications: "",
+    designation: "",
+    employee_type: "teaching" as "teaching" | "administrative" | "support",
+    full_name: "",
+    email: "",
+    phone: "",
+    date_of_birth: "",
+    address: "",
+    emergency_contact_name: "",
+    emergency_contact_phone: "",
+  });
+
+  const [selectedCourses, setSelectedCourses] = useState<string[]>([]);
+  const [selectedClasses, setSelectedClasses] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (staff) {
+      setFormData({
+        employee_id: staff.employee_number || "",
+        role: "teacher",
+        department_id: staff.department_id || "",
+        hire_date: staff.hire_date || "",
+        salary: "",
+        qualifications: staff.qualification || "",
+        designation: staff.designation || "",
+        employee_type: staff.employee_type || "teaching",
+        full_name: staff.profiles?.full_name || "",
+        email: staff.profiles?.email || "",
+        phone: staff.profiles?.phone || "",
+        date_of_birth: "",
+        address: "",
+        emergency_contact_name: "",
+        emergency_contact_phone: "",
+      });
+    } else {
+      setFormData({
+        employee_id: "",
+        role: "teacher",
+        department_id: "",
+        hire_date: "",
+        salary: "",
+        qualifications: "",
+        designation: "",
+        employee_type: "teaching",
+        full_name: "",
+        email: "",
+        phone: "",
+        date_of_birth: "",
+        address: "",
+        emergency_contact_name: "",
+        emergency_contact_phone: "",
+      });
+    }
+  }, [staff, open]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    const staffData = {
+      employee_number: formData.employee_id,
+      department: formData.department_id || null,
+      hire_date: formData.hire_date || null,
+      qualification: formData.qualifications || null,
+    };
+
+    const profileData = {
+      full_name: formData.full_name,
+      email: formData.email,
+      phone: formData.phone || null,
+      date_of_birth: formData.date_of_birth || null,
+      address: formData.address || null,
+      emergency_contact_name: formData.emergency_contact_name || null,
+      emergency_contact_phone: formData.emergency_contact_phone || null,
+    };
+
+    try {
+      if (staff) {
+        await updateMutation.mutateAsync({
+          id: staff.id,
+          staff: staffData,
+          profile: {
+            ...profileData,
+            phone: profileData.phone || undefined,
+          },
+        });
+      } else {
+        await createMutation.mutateAsync({
+          full_name: formData.full_name,
+          email: formData.email,
+          phone: formData.phone || "",
+          department_id: formData.department_id && formData.department_id !== "" ? formData.department_id : null,
+          hire_date: formData.hire_date || new Date().toISOString().split('T')[0],
+          designation: formData.designation || undefined,
+        });
+      }
+      onOpenChange(false);
+    } catch (error) {
+      prodConsole.error("Failed to save staff:", error);
+    }
+  };
+
+  const updateFormData = (patch: Partial<typeof formData>) => {
+    setFormData((prev) => ({ ...prev, ...patch }));
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent sx={{ maxWidth: '4xl', maxHeight: '90vh', overflowY: 'auto' }}>
+        <DialogHeader>
+          <DialogTitle>{staff ? "Edit Staff Member" : "Add Staff Member"}</DialogTitle>
+          <DialogDescription>
+            {staff ? "Update staff member information" : "Add a new staff member to your school"}
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 2 }}>
+            <StaffPersonalInfoSection formData={formData} onChange={updateFormData} />
+            <StaffEmploymentSection formData={formData} onChange={updateFormData} departments={departments} />
+
+            {formData.role === "teacher" && (
+              <StaffTeachingAssignmentSection
+                availableCourses={availableCourses}
+                availableClasses={availableClasses}
+                selectedCourses={selectedCourses}
+                setSelectedCourses={setSelectedCourses}
+                selectedClasses={selectedClasses}
+                setSelectedClasses={setSelectedClasses}
+              />
+            )}
+          </Box>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
+              {(createMutation.isPending || updateMutation.isPending) && "Saving..."}
+              {!createMutation.isPending && !updateMutation.isPending && (staff ? "Update Staff" : "Add Staff")}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

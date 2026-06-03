@@ -1,0 +1,162 @@
+/**
+ * Subject Catalog Management Page
+ * Complete implementation with dialogs for subjects and option groups
+ */
+
+import { useState, useMemo } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import LayersIcon from "@mui/icons-material/Layers";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+    useSubjects,
+    useCreateSubject,
+    useUpdateSubject,
+    useDeleteSubject,
+    useOptionGroups,
+    SubjectWithUI,
+    CreateSubjectUIInput,
+} from "@/hooks/useSubjectCatalog";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { PageHeader } from "@/components/shared/PageHeader";
+import Box from "@mui/material/Box";
+import { SubjectsTable } from "./SubjectsTable";
+import { SubjectFormDialog, DeleteSubjectDialog } from "./SubjectFormDialog";
+
+export default function SubjectCatalog() {
+    const [subjectDialogOpen, setSubjectDialogOpen] = useState(false);
+    const [editingSubject, setEditingSubject] = useState<SubjectWithUI | null>(null);
+    const [deleteSubjectId, setDeleteSubjectId] = useState<string | null>(null);
+    const [subjectForm, setSubjectForm] = useState<CreateSubjectUIInput>({
+        subject_code: "", name: "", is_core: true, description: "",
+    });
+
+    const { data: subjects, isLoading: subjectsLoading } = useSubjects();
+    const { data: optionGroups } = useOptionGroups();
+    const createSubjectMutation = useCreateSubject();
+    const updateSubjectMutation = useUpdateSubject();
+    const deleteSubjectMutation = useDeleteSubject();
+
+    const coreSubjects = useMemo(() => subjects?.filter((s) => s.is_core) || [], [subjects]);
+    const optionalSubjects = useMemo(() => subjects?.filter((s) => !s.is_core) || [], [subjects]);
+
+    const handleOpenSubjectDialog = (subject?: SubjectWithUI) => {
+        if (subject) {
+            setEditingSubject(subject);
+            setSubjectForm({ subject_code: subject.subject_code || subject.code, name: subject.name, is_core: subject.is_core, description: subject.description || "" });
+        } else {
+            setEditingSubject(null);
+            setSubjectForm({ subject_code: "", name: "", is_core: true, description: "" });
+        }
+        setSubjectDialogOpen(true);
+    };
+
+    const handleSubmitSubject = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (editingSubject) {
+            await updateSubjectMutation.mutateAsync({ id: editingSubject.id, data: subjectForm });
+        } else {
+            await createSubjectMutation.mutateAsync(subjectForm);
+        }
+        setSubjectDialogOpen(false);
+    };
+
+    const handleDeleteSubject = async () => {
+        if (deleteSubjectId) {
+            await deleteSubjectMutation.mutateAsync(deleteSubjectId);
+            setDeleteSubjectId(null);
+        }
+    };
+
+    if (subjectsLoading) {
+        return <LoadingSpinner size="lg" text="Loading subjects..." />;
+    }
+
+    return (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <PageHeader
+                title="Subject Catalog"
+                description="Institution-level subject definitions"
+                action={
+                    <Button onClick={() => handleOpenSubjectDialog()}>
+                        <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
+                        Add Subject
+                    </Button>
+                }
+            />
+
+            <Tabs defaultValue="all" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <TabsList>
+                    <TabsTrigger value="all">All Subjects ({subjects?.length || 0})</TabsTrigger>
+                    <TabsTrigger value="core">Core ({coreSubjects.length})</TabsTrigger>
+                    <TabsTrigger value="elective">Electives ({optionalSubjects.length})</TabsTrigger>
+                    <TabsTrigger value="categories">Categories ({optionGroups?.length || 0})</TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="all">
+                    <SubjectsTable subjects={subjects || []} onEdit={handleOpenSubjectDialog} onDelete={(id) => setDeleteSubjectId(id)} />
+                </TabsContent>
+                <TabsContent value="core">
+                    <SubjectsTable subjects={coreSubjects} onEdit={handleOpenSubjectDialog} onDelete={(id) => setDeleteSubjectId(id)} />
+                </TabsContent>
+                <TabsContent value="elective">
+                    <SubjectsTable subjects={optionalSubjects} onEdit={handleOpenSubjectDialog} onDelete={(id) => setDeleteSubjectId(id)} />
+                </TabsContent>
+                <TabsContent value="categories">
+                    <Card>
+                        <CardHeader>
+                            <div><CardTitle>Subject Categories</CardTitle><CardDescription>Overview of subjects by category</CardDescription></div>
+                        </CardHeader>
+                        <CardContent>
+                            {optionGroups?.length === 0 ? (
+                                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                                    <LayersIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+                                    <p>No subjects created yet</p>
+                                </Box>
+                            ) : (
+                                <Table>
+                                    <TableHeader><TableRow><TableHead>Category</TableHead><TableHead>Number of Subjects</TableHead></TableRow></TableHeader>
+                                    <TableBody>
+                                        {optionGroups?.map((group) => (
+                                            <TableRow key={group.id}>
+                                                <TableCell sx={{ fontWeight: 500, textTransform: 'capitalize' }}>{group.category}</TableCell>
+                                                <TableCell><Badge variant="secondary">{group.subjects_count}</Badge></TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            )}
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+            </Tabs>
+
+            <SubjectFormDialog
+                open={subjectDialogOpen}
+                onOpenChange={setSubjectDialogOpen}
+                editingSubject={editingSubject}
+                formData={subjectForm}
+                onFormDataChange={setSubjectForm}
+                onSubmit={handleSubmitSubject}
+                isSubmitting={createSubjectMutation.isPending || updateSubjectMutation.isPending}
+            />
+
+            <DeleteSubjectDialog
+                open={!!deleteSubjectId}
+                onOpenChange={() => setDeleteSubjectId(null)}
+                onDelete={handleDeleteSubject}
+                isPending={deleteSubjectMutation.isPending}
+            />
+        </Box>
+    );
+}

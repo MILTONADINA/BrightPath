@@ -1,0 +1,162 @@
+import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import DirectionsBusIcon from "@mui/icons-material/DirectionsBus";
+import WarningIcon from "@mui/icons-material/Warning";
+import Route from "@mui/icons-material/Route";
+import Fuel from "@mui/icons-material/LocalGasStation";
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  useTransportOfficerStats,
+  useVehicles,
+  useTransportRoutes,
+  useTransportTrips,
+  useFuelLogs,
+  useScheduleTrip,
+  useUpdateTripStatus,
+} from "@/hooks/useTransport";
+import Box from "@mui/material/Box";
+import { TransportTabContent } from "./TransportTabContent";
+import { ScheduleTripDialog } from "./ScheduleTripDialog";
+
+export default function TransportOfficerDashboard() {
+  const [activeTab, setActiveTab] = useState("fleet");
+  const [isTripDialogOpen, setIsTripDialogOpen] = useState(false);
+  const [newTrip, setNewTrip] = useState({
+    vehicle_id: "",
+    route_id: "",
+    trip_date: "",
+    purpose: "",
+    status: "scheduled" as const,
+  });
+
+  const { data: stats, isLoading: statsLoading } = useTransportOfficerStats();
+  const { data: vehicles, isLoading: vehiclesLoading } = useVehicles();
+  const { data: routes } = useTransportRoutes();
+  const { data: trips } = useTransportTrips(20);
+  const { data: fuelLogs } = useFuelLogs(15);
+
+  const scheduleTripMutation = useScheduleTrip();
+  const updateTripStatusMutation = useUpdateTripStatus();
+
+  const handleScheduleTrip = () => {
+    scheduleTripMutation.mutate(newTrip, {
+      onSuccess: () => {
+        setIsTripDialogOpen(false);
+        setNewTrip({ vehicle_id: "", route_id: "", trip_date: "", purpose: "", status: "scheduled" });
+      },
+    });
+  };
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case "completed":
+        return <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Completed</Badge>;
+      case "in_progress":
+        return <Badge sx={{ bgcolor: 'primary.light', color: 'primary.main' }}>In Progress</Badge>;
+      case "scheduled":
+        return <Badge sx={{ bgcolor: 'warning.light', color: 'warning.main' }}>Scheduled</Badge>;
+      case "cancelled":
+        return <Badge sx={{ bgcolor: 'error.light', color: 'error.main' }}>Cancelled</Badge>;
+      default:
+        return <Badge variant="secondary">{status}</Badge>;
+    }
+  };
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES" }).format(amount);
+  };
+
+  const statCards = [
+    { label: "Total Vehicles", value: stats?.totalVehicles || 0, icon: DirectionsBusIcon, color: "text-blue-600" },
+    { label: "Active Routes", value: stats?.activeRoutes || 0, icon: Route, color: "text-green-600" },
+    { label: "Trips Today", value: stats?.todayTrips || 0, icon: CalendarTodayIcon, color: "text-purple-600" },
+    { label: "Service Due", value: stats?.needsService || 0, icon: WarningIcon, color: "text-orange-600" },
+  ];
+
+  return (
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
+      {/* Header */}
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div>
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Transport Officer Dashboard</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>Fleet management, route planning, and trip scheduling</Box>
+        </div>
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <Button variant="outline">
+            <Fuel sx={{ mr: 1, height: 16, width: 16 }} />Fuel Log
+          </Button>
+          <Button onClick={() => setIsTripDialogOpen(true)}>
+            <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />Schedule Trip
+          </Button>
+        </Box>
+      </Box>
+
+      {/* Service Alert */}
+      {stats?.needsService && stats.needsService > 0 && (
+        <Card className="border-orange-200" sx={{ bgcolor: 'warning.light' }}>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'warning.main' }}>
+              <WarningIcon sx={{ height: 20, width: 20 }} />
+              {stats.needsService} Vehicle{stats.needsService > 1 ? "s" : ""} Need Service
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Button size="sm" variant="outline" sx={{ bgcolor: 'background.paper' }}>View Details</Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Stats Grid */}
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' }, display: 'grid', gap: 2 }}>
+        {statCards.map((stat) => (
+          <Card key={stat.label}>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
+              <stat.icon className={`h-4 w-4 ${stat.color}`} />
+            </CardHeader>
+            <CardContent>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{statsLoading ? "..." : stat.value}</Box>
+            </CardContent>
+          </Card>
+        ))}
+      </Box>
+
+      {/* Main Content */}
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList>
+          <TabsTrigger value="fleet">Fleet</TabsTrigger>
+          <TabsTrigger value="routes">Routes</TabsTrigger>
+          <TabsTrigger value="trips">Trips</TabsTrigger>
+          <TabsTrigger value="fuel">Fuel Logs</TabsTrigger>
+        </TabsList>
+
+        <TransportTabContent
+          vehicles={vehicles}
+          vehiclesLoading={vehiclesLoading}
+          routes={routes}
+          trips={trips}
+          fuelLogs={fuelLogs}
+          getStatusBadge={getStatusBadge}
+          formatCurrency={formatCurrency}
+          onUpdateTripStatus={(tripId, status) => updateTripStatusMutation.mutate({ tripId, status })}
+        />
+      </Tabs>
+
+      <ScheduleTripDialog
+        open={isTripDialogOpen}
+        onOpenChange={setIsTripDialogOpen}
+        newTrip={newTrip}
+        setNewTrip={setNewTrip}
+        vehicles={vehicles}
+        routes={routes}
+        onSchedule={handleScheduleTrip}
+        isPending={scheduleTripMutation.isPending}
+      />
+    </Box>
+  );
+}

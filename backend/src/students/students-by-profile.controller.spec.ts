@@ -1,0 +1,102 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { StudentsByProfileController } from './students-by-profile.controller';
+import { StudentsService } from './students.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+describe('StudentsByProfileController', () => {
+  let controller: StudentsByProfileController;
+
+  const mockStudentsService = {
+    getByProfile: jest.fn(),
+    getByProfileWithEnrollments: jest.fn(),
+    getStudentIdByProfile: jest.fn(),
+  };
+
+  const mockReq = (sub = 'user-1', tenantId = 'tenant-1') =>
+    ({ user: { sub, tenant_id: tenantId } }) as any;
+
+  const noTenantReq = { user: { sub: 'u1' } } as any;
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [StudentsByProfileController],
+      providers: [{ provide: StudentsService, useValue: mockStudentsService }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+
+    controller = module.get<StudentsByProfileController>(
+      StudentsByProfileController,
+    );
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should be defined', () => {
+    expect(controller).toBeDefined();
+  });
+
+  describe('getByProfile', () => {
+    it('should call service with profileId and tenant_id', () => {
+      mockStudentsService.getByProfile.mockResolvedValue({ id: 's1' });
+      controller.getByProfile('profile-1', mockReq());
+      expect(mockStudentsService.getByProfile).toHaveBeenCalledWith(
+        'profile-1',
+        'tenant-1',
+      );
+    });
+
+    it('should fall back to empty string when no tenant_id', async () => {
+      mockStudentsService.getByProfile.mockResolvedValue(null);
+      await controller.getByProfile('p1', noTenantReq);
+      expect(mockStudentsService.getByProfile).toHaveBeenCalledWith('p1', '');
+    });
+  });
+
+  describe('getByProfileWithEnrollments', () => {
+    it('should call service with profileId and tenant_id', () => {
+      mockStudentsService.getByProfileWithEnrollments.mockResolvedValue({
+        id: 's1',
+        enrollments: [],
+      });
+      controller.getByProfileWithEnrollments('profile-1', mockReq());
+      expect(
+        mockStudentsService.getByProfileWithEnrollments,
+      ).toHaveBeenCalledWith('profile-1', 'tenant-1');
+    });
+
+    it('should fall back to empty string when no tenant_id', async () => {
+      mockStudentsService.getByProfileWithEnrollments.mockResolvedValue(null);
+      await controller.getByProfileWithEnrollments('p1', noTenantReq);
+      expect(
+        mockStudentsService.getByProfileWithEnrollments,
+      ).toHaveBeenCalledWith('p1', '');
+    });
+  });
+
+  describe('getStudentIdByProfile', () => {
+    it('should call service with profileId and tenant_id', () => {
+      mockStudentsService.getStudentIdByProfile.mockResolvedValue({ id: 's1' });
+      controller.getStudentIdByProfile('profile-1', mockReq());
+      expect(mockStudentsService.getStudentIdByProfile).toHaveBeenCalledWith(
+        'profile-1',
+        'tenant-1',
+      );
+    });
+
+    it('should fall back to empty string when no tenant_id', async () => {
+      mockStudentsService.getStudentIdByProfile.mockResolvedValue(null);
+      await controller.getStudentIdByProfile('p1', noTenantReq);
+      expect(mockStudentsService.getStudentIdByProfile).toHaveBeenCalledWith(
+        'p1',
+        '',
+      );
+    });
+  });
+});

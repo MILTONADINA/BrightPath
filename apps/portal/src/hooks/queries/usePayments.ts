@@ -1,0 +1,156 @@
+/**
+ * React Query Hooks for Payments - with authorization
+ */
+
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import * as financialApi from '@/lib/api/financial';
+import { useAuth } from '@/contexts/AuthContext';
+import { requirePermission } from '@/lib/authorization/checkPermissions';
+import { logAuditEvent } from '@/lib/audit/auditLogger';
+
+// Queries
+export function usePaymentPlans(studentId?: string) {
+  return useQuery({ queryKey: ['payment-plans', studentId], queryFn: () => financialApi.fetchPaymentPlans(studentId) });
+}
+
+export function usePayments(filters?: { studentId?: string; startDate?: string; endDate?: string }) {
+  return useQuery({ queryKey: ['payments', filters], queryFn: () => financialApi.fetchPayments(filters) });
+}
+
+export function useOverduePayments() {
+  return useQuery({ queryKey: ['overdue-payments'], queryFn: financialApi.fetchOverduePayments });
+}
+
+export function usePaymentStats(startDate?: Date, endDate?: Date) {
+  return useQuery({ queryKey: ['payment-stats', startDate, endDate], queryFn: () => financialApi.getPaymentStats(startDate?.toISOString(), endDate?.toISOString()) });
+}
+
+// Mutations
+export function useRecordPayment() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (payment: Parameters<typeof financialApi.recordPayment>[0]) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      await requirePermission(profile.id, "create", "payments");
+      const result = await financialApi.recordPayment(payment);
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "payment.recorded", entityType: "payment", entityId: result?.id, details: { amount: payment.amount, studentId: payment.student_id } });
+      return result;
+    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['payments'] }); queryClient.invalidateQueries({ queryKey: ['invoices'] }); toast.success('Payment recorded'); },
+    onError: (error: Error) => { toast.error(error.message || 'Failed to record payment'); },
+  });
+}
+
+export function useRefundPayment() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async ({ paymentId, reason }: { paymentId: string; reason: string }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      await requirePermission(profile.id, "update", "payments", paymentId);
+      const result = await financialApi.refundPayment(paymentId, reason);
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "payment.refunded", entityType: "payment", entityId: paymentId, details: { reason } });
+      return result;
+    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['payments'] }); toast.success('Payment refunded'); },
+    onError: (error: Error) => { toast.error(error.message || 'Failed to refund'); },
+  });
+}
+
+// ============================================================================
+// REFUNDS
+// ============================================================================
+
+export function useRefunds() {
+    return useQuery({
+        queryKey: ['refunds'],
+        queryFn: financialApi.fetchRefunds,
+        staleTime: 5 * 60 * 1000,
+    });
+}
+
+export function useApproveRefund() {
+    const queryClient = useQueryClient();
+    const { profile } = useAuth(); // Assuming profile has necessary ID, or we fetch user insidefn
+
+    return useMutation({
+        mutationFn: async (refundId: string) => {
+            if (!profile?.id) throw new Error("Not authenticated");
+            // Check permission if needed
+            // await requirePermission(profile.id, "approve", "refunds"); // Add permission check if 'refunds' resource exists
+            
+            await financialApi.approveRefund(refundId, profile.id);
+            
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "refund.approved",
+                entityType: "refund",
+                entityId: refundId,
+                details: { approved: true }
+            });
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['refunds'] });
+            toast.success('Refund approved');
+        },
+        onError: (error: Error) => {
+            toast.error(error.message || 'Failed to approve refund');
+        },
+    });
+}
+
+export function useRejectRefund() {
+    const queryClient = useQueryClient();
+    const { profile } = useAuth();
+
+    return useMutation({
+        mutationFn: async (refundId: string) => {
+            if (!profile?.id) throw new Error("Not authenticated");
+            // Check permission
+            // await requirePermission(profile.id, "reject", "refunds");
+            
+            await financialApi.rejectRefund(refundId);
+            
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "refund.rejected",
+                entityType: "refund",
+                entityId: refundId,
+                details: { rejected: true }
+            });
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['refunds'] });
+            toast.success('Refund rejected');
+        },
+        onError: (error: Error) => {
+            toast.error(error.message || 'Failed to reject refund');
+        },
+    });
+}
+
+// ============================================================================
+// TENANT PAYMENTS
+// ============================================================================
+
+export function useTenantPayments() {
+    return useQuery({
+        queryKey: ['tenant-payments'],
+        queryFn: financialApi.fetchTenantPayments, // ensure this fn exists on financialApi export
+        staleTime: 5 * 60 * 1000,
+    });
+}
+
+export function usePaymentHistory(filters?: { method?: string; status?: string }) {
+    return useQuery({
+        queryKey: ['payment-history', filters],
+        queryFn: () => financialApi.fetchPaymentHistory(filters),
+        staleTime: 5 * 60 * 1000,
+    });
+}

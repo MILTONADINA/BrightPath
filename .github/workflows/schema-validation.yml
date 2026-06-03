@@ -1,0 +1,78 @@
+name: Schema Validation
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/**'
+      - 'apps/portal/src/lib/api/**'
+      - 'apps/portal/src/integrations/supabase/types.ts'
+  push:
+    branches: [main, develop]
+    paths:
+      - 'supabase/migrations/**'
+      - 'apps/portal/src/lib/api/**'
+
+  workflow_dispatch:
+jobs:
+  validate-schema:
+    name: Validate DB Schema Consistency
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        # version read from packageManager in package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: Validate schema consistency
+        run: pnpm --filter @brightpath/portal db:validate
+
+      - name: Check types.ts is up to date
+        if: github.event_name == 'pull_request'
+        run: |
+          echo "Reminder: If you modified migrations, ensure types.ts is regenerated"
+          echo "Run: pnpm --filter @brightpath/portal db:types"
+
+  advisor-gate:
+    name: Supabase advisor regression gate
+    runs-on: ubuntu-latest
+    # Only runs when SUPABASE_ACCESS_TOKEN is configured. Skipped on
+    # forks / unconfigured runners so contributors don't see false
+    # failures.
+    if: ${{ vars.SUPABASE_PROJECT_REF != '' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v2
+        with:
+          version: latest
+
+      - name: Link project
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          supabase link --project-ref "${{ vars.SUPABASE_PROJECT_REF }}"
+
+      - name: Run advisor gate
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: node scripts/check-supabase-advisor.mjs

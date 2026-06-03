@@ -1,0 +1,99 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { CreateStudentDto } from './dto/create-student.dto';
+import { StudentsCoreService } from './students-core.service';
+import { StudentsMutationsService } from './students-mutations.service';
+import { StudentsProfileService } from './students-profile.service';
+
+interface FindAllOptions {
+  userId: string;
+  search?: string;
+  status?: string;
+  classId?: string;
+  page?: number;
+  limit?: number;
+}
+
+@Injectable()
+export class StudentsService {
+  constructor(
+    private readonly coreSvc: StudentsCoreService,
+    private readonly mutationsSvc: StudentsMutationsService,
+    private readonly profileSvc: StudentsProfileService,
+  ) {}
+
+  create(data: CreateStudentDto, userId: string) {
+    return this.mutationsSvc.create(data, userId);
+  }
+
+  findAll(options?: FindAllOptions) {
+    return this.coreSvc.findAll(options);
+  }
+
+  findOne(id: string, userId: string) {
+    return this.coreSvc.findOne(id, userId);
+  }
+
+  update(id: string, data: Prisma.studentsUpdateInput, userId: string) {
+    return this.coreSvc.update(id, data, userId);
+  }
+
+  updateStatus(id: string, status: string, userId: string) {
+    return this.coreSvc.updateStatus(id, status, userId);
+  }
+
+  remove(id: string, userId: string) {
+    return this.coreSvc.remove(id, userId);
+  }
+
+  getStats(userId: string) {
+    return this.coreSvc.getStats(userId);
+  }
+
+  bulkImport(students: unknown[], tenantId: string, userId: string) {
+    return this.mutationsSvc.bulkImport(students, tenantId, userId);
+  }
+
+  getCertificates(studentId: string, tenantId: string) {
+    return this.profileSvc.getCertificates(studentId, tenantId);
+  }
+
+  getAchievements(studentId: string, tenantId: string) {
+    return this.profileSvc.getAchievements(studentId, tenantId);
+  }
+
+  getCounselingSessions(
+    tenantId: string,
+    studentId?: string,
+    counselorId?: string,
+  ) {
+    return this.profileSvc.getCounselingSessions(
+      tenantId,
+      studentId,
+      counselorId,
+    );
+  }
+
+  createCounselingSession(
+    data: Omit<Prisma.counseling_sessionsUncheckedCreateInput, 'tenant_id'>,
+    userId: string,
+  ) {
+    return this.profileSvc.createCounselingSession(data, userId);
+  }
+
+  getCoursesCount(studentId: string, tenantId: string) {
+    return this.profileSvc.getCoursesCount(studentId, tenantId);
+  }
+
+  getByProfile(profileId: string, tenantId: string) {
+    return this.profileSvc.getByProfile(profileId, tenantId);
+  }
+
+  getByProfileWithEnrollments(profileId: string, tenantId: string) {
+    return this.profileSvc.getByProfileWithEnrollments(profileId, tenantId);
+  }
+
+  getStudentIdByProfile(profileId: string, tenantId: string) {
+    return this.profileSvc.getStudentIdByProfile(profileId, tenantId);
+  }
+}

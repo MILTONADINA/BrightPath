@@ -1,0 +1,31 @@
+{
+  "title": "Gudanar da Biya",
+  "methods": {
+    "mpesa": "M-Pesa",
+    "airtel_money": "Airtel Money",
+    "mtn_momo": "MTN Mobile Money",
+    "flutterwave": "Flutterwave",
+    "paystack": "Paystack",
+    "stripe": "Katin Bashi",
+    "bank_transfer": "Canja wurin Banki",
+    "cash": "Tsabar Kudi"
+  },
+  "status": {
+    "pending": "Ana Jira",
+    "completed": "An Kammala",
+    "failed": "Ya Gaza",
+    "refunded": "An Mayar"
+  },
+  "total_revenue": "Jimlar Samun Kuɗi",
+  "transactions": "Ma'amaloli",
+  "success_rate": "Adadin Nasara",
+  "payment_details": "Bayanan Biya",
+  "amount": "Adadi",
+  "date": "Kwanan wata",
+  "reference": "Magana",
+  "gateway": "Ƙofar Biya",
+  "process_payment": "Aiwatar da Biya",
+  "refund": "Mayar",
+  "receipt": "Rasiti",
+  "invoice": "Kashafi"
+}

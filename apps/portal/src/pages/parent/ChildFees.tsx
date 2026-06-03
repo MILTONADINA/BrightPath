@@ -1,0 +1,196 @@
+import { useState } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import ErrorIcon from "@mui/icons-material/Error";
+import ReceiptIcon from "@mui/icons-material/Receipt";
+import { useQuery } from "@tanstack/react-query";
+import { studentPortalService } from "@/lib/api/student-portal";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useAuth } from "@/contexts/AuthContext";
+import { useChildrenForParent } from "@/hooks/useStudents";
+import { formatCurrency } from "@/lib/utils";
+import Box from "@mui/material/Box";
+import { InvoicesTable, PaymentHistoryTable } from "./ChildFeesComponents";
+
+const ChildFees = () => {
+  const { profile } = useAuth();
+  const [selectedChildId, setSelectedChildId] = useState<string>("");
+
+  const { data: childrenData, isLoading: childrenLoading } = useChildrenForParent(profile?.id || "");
+
+  type StudentWithProfile = {
+    id: string;
+    admission_number?: string | null;
+    profiles?: {
+      id?: string;
+      full_name?: string | null;
+    } | null;
+    enrollments?: Array<{
+      id?: string;
+      class_id?: string | null;
+      classes?: {
+        name?: string | null;
+      } | null;
+    }> | null;
+  };
+
+  const children = childrenData?.map((s: StudentWithProfile) => ({
+    id: s.id,
+    name: s.profiles?.full_name || "Unknown",
+    admissionNumber: s.admission_number || "",
+    class: s.enrollments?.[0]?.classes?.name || "Not assigned",
+    profileId: s.profiles?.id || "",
+  })) || [];
+
+  if (children.length === 1 && !selectedChildId) {
+    setSelectedChildId(children[0].id);
+  }
+
+  const { data: invoices, isLoading: invoicesLoading } = useQuery({
+    queryKey: ["child-invoices", selectedChildId, profile?.tenant_id],
+    queryFn: async () => {
+      if (!selectedChildId || !profile?.tenant_id) return [];
+      return studentPortalService.getChildInvoices(selectedChildId, profile.tenant_id);
+    },
+    enabled: !!selectedChildId && !!profile?.tenant_id,
+  });
+
+  const { data: payments, isLoading: paymentsLoading } = useQuery({
+    queryKey: ["child-payments", selectedChildId, profile?.tenant_id, invoices],
+    queryFn: async () => {
+      if (!selectedChildId || !profile?.tenant_id || !invoices) return [];
+      const invoiceIds = invoices.map(inv => inv.id);
+      return studentPortalService.getChildPayments(profile.tenant_id, invoiceIds);
+    },
+    enabled: !!selectedChildId && !!profile?.tenant_id && !!invoices,
+  });
+
+  const selectedChild = children.find(c => c.id === selectedChildId);
+
+  const totalOwed = invoices?.reduce((sum, inv) => {
+    const total = Number(inv.total_amount || 0);
+    const paid = Number(inv.paid_amount || 0);
+    return sum + (total - paid);
+  }, 0) || 0;
+
+  const totalPaid = invoices?.reduce((sum, inv) => sum + Number(inv.paid_amount || 0), 0) || 0;
+  const totalInvoiced = invoices?.reduce((sum, inv) => sum + Number(inv.total_amount || 0), 0) || 0;
+
+  if (childrenLoading) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Skeleton sx={{ height: 32, width: 256 }} />
+        <Skeleton sx={{ height: 128, width: '100%' }} />
+      </Box>
+    );
+  }
+
+  if (children.length === 0) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <div>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Fees & Payments</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
+            View statements, pay fees, and access receipts
+          </Box>
+        </div>
+        <Alert>
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
+          <AlertDescription>
+            No children found. Please contact the school administrator to link your child's account.
+          </AlertDescription>
+        </Alert>
+      </Box>
+    );
+  }
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Fees & Payments</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
+            View statements, pay fees, and access receipts
+          </Box>
+        </div>
+      </Box>
+
+      {children.length > 1 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Select Child</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Select value={selectedChildId} onValueChange={setSelectedChildId}>
+              <SelectTrigger>
+                <SelectValue placeholder="Choose a child" />
+              </SelectTrigger>
+              <SelectContent>
+                {children.map((child) => (
+                  <SelectItem key={child.id} value={child.id}>
+                    {child.name} ({child.class})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </CardContent>
+        </Card>
+      )}
+
+      {!selectedChildId ? (
+        <Alert>
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
+          <AlertDescription>
+            Please select a child to view their fees.
+          </AlertDescription>
+        </Alert>
+      ) : (
+        <>
+          {/* Financial Summary Cards */}
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' }, display: 'grid', gap: 2 }}>
+            <Card>
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Outstanding Balance</CardTitle>
+                <DescriptionIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+              </CardHeader>
+              <CardContent>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatCurrency(totalOwed)}</Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Amount due</Box>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Paid</CardTitle>
+                <CheckCircleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+              </CardHeader>
+              <CardContent>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatCurrency(totalPaid)}</Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Payments received</Box>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Invoiced</CardTitle>
+                <ReceiptIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+              </CardHeader>
+              <CardContent>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatCurrency(totalInvoiced)}</Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{selectedChild?.name}</Box>
+              </CardContent>
+            </Card>
+          </Box>
+
+          <InvoicesTable invoices={invoices} isLoading={invoicesLoading} childName={selectedChild?.name} />
+          <PaymentHistoryTable payments={payments} isLoading={paymentsLoading} />
+        </>
+      )}
+    </Box>
+  );
+};
+
+export default ChildFees;

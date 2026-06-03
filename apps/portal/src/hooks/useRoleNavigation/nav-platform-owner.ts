@@ -1,0 +1,91 @@
+/**
+ * Navigation items for platform-admin, vendor, and owner roles
+ */
+
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import BusinessIcon from "@mui/icons-material/Business";
+import DashboardIcon from "@mui/icons-material/Dashboard";
+import DescriptionIcon from "@mui/icons-material/Description";
+import InventoryIcon from "@mui/icons-material/Inventory";
+import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
+import SchoolIcon from "@mui/icons-material/School";
+import SettingsIcon from "@mui/icons-material/Settings";
+import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
+import TimelineIcon from "@mui/icons-material/Timeline";
+import ToggleOnIcon from "@mui/icons-material/ToggleOn";
+import TuneIcon from "@mui/icons-material/Tune";
+
+import type { AddItemFn, CanAccessRouteFn } from "./types";
+
+export function addPlatformOwnerNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {
+  // Platform Admin / Vendor
+  if (canAccessRoute("/platform-admin")) {
+    addItem({
+      label: "Platform",
+      href: "/platform-admin/dashboard",
+      icon: DashboardIcon,
+    });
+    addItem({
+      label: "Tenants",
+      href: "/platform-admin/tenants",
+      icon: BusinessIcon,
+    });
+    addItem({
+      label: "Subscriptions",
+      href: "/platform-admin/subscriptions",
+      icon: InventoryIcon,
+    });
+    addItem({
+      label: "Transfers",
+      href: "/platform-admin/transfers",
+      icon: ManageAccountsIcon,
+    });
+    addItem({
+      label: "Presets",
+      href: "/platform-admin/presets",
+      icon: TuneIcon,
+    });
+    addItem({
+      label: "Feature Flags",
+      href: "/platform-admin/feature-flags",
+      icon: ToggleOnIcon,
+    });
+    addItem({
+      label: "Deployments",
+      href: "/platform-admin/deployments",
+      icon: TimelineIcon,
+    });
+    addItem({
+      label: "Audit Logs",
+      href: "/platform-admin/audit-logs",
+      icon: DescriptionIcon,
+    });
+    addItem({
+      label: "Payment Settings",
+      href: "/platform-admin/payment-settings",
+      icon: AttachMoneyIcon,
+    });
+  }
+
+  // Owner
+  if (canAccessRoute("/owner/dashboard")) {
+    addItem({
+      label: "Owner",
+      href: "/owner/dashboard",
+      icon: DashboardIcon,
+    });
+    addItem({ label: "Schools", href: "/owner/schools", icon: SchoolIcon });
+    addItem({
+      label: "Assign Principals",
+      href: "/owner/assign-principals",
+      icon: ManageAccountsIcon,
+    });
+    addItem({
+      label: "Transfers",
+      href: "/owner/transfer-requests",
+      icon: SwapHorizIcon,
+    });
+    addItem({ label: "Billing", href: "/owner/billing", icon: AttachMoneyIcon });
+    addItem({ label: "Settings", href: "/owner/settings", icon: SettingsIcon });
+  }
+}

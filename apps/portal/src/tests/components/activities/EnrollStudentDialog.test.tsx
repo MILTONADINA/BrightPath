@@ -1,0 +1,237 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom');
+  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+});
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, isLoading: false }),
+}));
+
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
+}));
+
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+vi.mock('@/hooks/useActivities', () => ({
+  useEnrollInActivity: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useActivityParticipation: () => ({ data: [] }),
+}));
+
+vi.mock('@/hooks/useStudents', () => ({
+  useStudents: () => ({
+    data: [
+      { id: 'st1', first_name: 'Alice', last_name: 'Johnson', admission_number: 'ADM001' },
+      { id: 'st2', first_name: 'Bob', last_name: 'Smith', admission_number: 'ADM002' },
+    ],
+    isLoading: false,
+  }),
+}));
+
+vi.mock('@/components/ui/dialog', () => ({
+  Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
+  DialogContent: ({ children }: any) => <div>{children}</div>,
+  DialogHeader: ({ children }: any) => <div>{children}</div>,
+  DialogTitle: ({ children, ...props }: any) => <div data-testid="dialog-title" {...props}>{children}</div>,
+  DialogDescription: ({ children }: any) => <div data-testid="dialog-desc">{children}</div>,
+  DialogFooter: ({ children }: any) => <div>{children}</div>,
+}));
+
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, onClick, disabled, ...props }: any) => (
+    <button onClick={onClick} disabled={disabled} {...props}>{children}</button>
+  ),
+}));
+
+vi.mock('@/components/ui/input', () => ({
+  Input: (props: any) => <input {...props} />,
+}));
+
+vi.mock('@/components/ui/label', () => ({
+  Label: ({ children }: any) => <label>{children}</label>,
+}));
+
+vi.mock('@/components/ui/textarea', () => ({
+  Textarea: (props: any) => <textarea {...props} />,
+}));
+
+vi.mock('@/components/ui/select', () => ({
+  Select: ({ children }: any) => <div>{children}</div>,
+  SelectContent: ({ children }: any) => <div>{children}</div>,
+  SelectItem: ({ children, value }: any) => <div data-value={value}>{children}</div>,
+  SelectTrigger: ({ children }: any) => <div>{children}</div>,
+  SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
+}));
+
+vi.mock('@/components/ui/scroll-area', () => ({
+  ScrollArea: ({ children }: any) => <div>{children}</div>,
+}));
+
+vi.mock('@/components/ui/checkbox', () => ({
+  Checkbox: ({ checked, onCheckedChange }: any) => (
+    <input type="checkbox" checked={checked} onChange={() => onCheckedChange?.(!checked)} readOnly={!onCheckedChange} />
+  ),
+}));
+
+vi.mock('@/components/ui/badge', () => ({
+  Badge: ({ children, variant }: any) => <span data-variant={variant}>{children}</span>,
+}));
+
+import { EnrollStudentDialog } from '@/components/activities/EnrollStudentDialog';
+
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const wrap = (ui: React.ReactElement) =>
+  render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
+
+describe('EnrollStudentDialog', () => {
+  it('renders nothing when closed', () => {
+    const { container } = wrap(
+      <EnrollStudentDialog
+        open={false}
+        onOpenChange={vi.fn()}
+        activityId="a1"
+        activityName="Chess Club"
+      />
+    );
+    expect(container.querySelector('[data-testid="dialog"]')).toBeNull();
+  });
+
+  it('shows Enroll Students title', () => {
+    wrap(
+      <EnrollStudentDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        activityId="a1"
+        activityName="Chess Club"
+      />
+    );
+    expect(screen.getByTestId('dialog-title')).toHaveTextContent('Enroll Students');
+  });
+
+  it('shows activity name in description', () => {
+    wrap(
+      <EnrollStudentDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        activityId="a1"
+        activityName="Chess Club"
+      />
+    );
+    expect(screen.getByTestId('dialog-desc')).toHaveTextContent('Chess Club');
+  });
+
+  it('shows student list', () => {
+    wrap(
+      <EnrollStudentDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        activityId="a1"
+        activityName="Chess Club"
+      />
+    );
+    expect(screen.getByText('Alice Johnson')).toBeInTheDocument();
+    expect(screen.getByText('Bob Smith')).toBeInTheDocument();
+  });
+
+  it('shows search input', () => {
+    wrap(
+      <EnrollStudentDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        activityId="a1"
+        activityName="Chess Club"
+      />
+    );
+    expect(screen.getByPlaceholderText(/Search by name/)).toBeInTheDocument();
+  });
+
+  it('shows Select Students label', () => {
+    wrap(
+      <EnrollStudentDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        activityId="a1"
+        activityName="Chess Club"
+      />
+    );
+    expect(screen.getByText('Select Students')).toBeInTheDocument();
+  });
+
+  it('shows Cancel button', () => {
+    wrap(
+      <EnrollStudentDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        activityId="a1"
+        activityName="Chess Club"
+      />
+    );
+    expect(screen.getByText('Cancel')).toBeInTheDocument();
+  });
+
+  it('shows Enroll button', () => {
+    wrap(
+      <EnrollStudentDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        activityId="a1"
+        activityName="Chess Club"
+      />
+    );
+    expect(screen.getAllByText(/Enroll/).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('shows role selection', () => {
+    wrap(
+      <EnrollStudentDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        activityId="a1"
+        activityName="Chess Club"
+      />
+    );
+    expect(screen.getByText('Role (Optional)')).toBeInTheDocument();
+  });
+
+  it('shows notes field', () => {
+    wrap(
+      <EnrollStudentDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        activityId="a1"
+        activityName="Chess Club"
+      />
+    );
+    expect(screen.getByText('Notes (Optional)')).toBeInTheDocument();
+  });
+
+  it('shows Select All button when students exist', () => {
+    wrap(
+      <EnrollStudentDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        activityId="a1"
+        activityName="Chess Club"
+      />
+    );
+    expect(screen.getByText('Select All')).toBeInTheDocument();
+  });
+
+  it('renders admission numbers', () => {
+    wrap(
+      <EnrollStudentDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        activityId="a1"
+        activityName="Chess Club"
+      />
+    );
+    expect(screen.getByText('ADM001')).toBeInTheDocument();
+  });
+});

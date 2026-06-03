@@ -1,0 +1,144 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+
+@Injectable()
+export class TransportFleetService {
+  constructor(private prisma: PrismaService) {}
+
+  // ========== VEHICLES ==========
+  async createVehicle(data: Prisma.transport_vehiclesUncheckedCreateInput) {
+    return this.prisma.transport_vehicles.create({ data });
+  }
+
+  async findAllVehicles(
+    tenantId: string,
+    filters?: { status?: string; search?: string },
+  ) {
+    const where: Prisma.transport_vehiclesWhereInput = { tenant_id: tenantId };
+
+    if (filters?.status) where.status = filters.status;
+    if (filters?.search) {
+      where.OR = [
+        {
+          vehicle_registration: {
+            contains: filters.search,
+            mode: 'insensitive',
+          },
+        },
+        { make: { contains: filters.search, mode: 'insensitive' } },
+        { model: { contains: filters.search, mode: 'insensitive' } },
+      ];
+    }
+
+    return this.prisma.transport_vehicles.findMany({
+      where,
+      include: {
+        driver_vehicle_assignments: {
+          where: { end_date: null },
+          include: { transport_drivers: true },
+        },
+      },
+      orderBy: { vehicle_registration: 'asc' },
+      take: 100,
+    });
+  }
+
+  async findVehicleById(id: string, tenantId: string) {
+    const vehicle = await this.prisma.transport_vehicles.findFirst({
+      where: { id, tenant_id: tenantId },
+      include: {
+        driver_vehicle_assignments: {
+          include: { transport_drivers: true },
+        },
+      },
+    });
+    if (!vehicle) throw new NotFoundException('Vehicle not found');
+    return vehicle;
+  }
+
+  async updateVehicle(
+    id: string,
+    tenantId: string,
+    data: Prisma.transport_vehiclesUncheckedUpdateInput,
+  ) {
+    await this.findVehicleById(id, tenantId);
+    return this.prisma.transport_vehicles.update({
+      where: { id },
+      data: { ...data, updated_at: new Date() },
+    });
+  }
+
+  async deleteVehicle(id: string, tenantId: string) {
+    await this.findVehicleById(id, tenantId);
+    return this.prisma.transport_vehicles.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
+  }
+
+  // ========== DRIVERS ==========
+  async createDriver(data: Prisma.transport_driversUncheckedCreateInput) {
+    return this.prisma.transport_drivers.create({ data });
+  }
+
+  async findAllDrivers(
+    tenantId: string,
+    filters?: { status?: string; search?: string },
+  ) {
+    const where: Prisma.transport_driversWhereInput = { tenant_id: tenantId };
+
+    if (filters?.status) where.status = filters.status;
+    if (filters?.search) {
+      where.OR = [
+        { first_name: { contains: filters.search, mode: 'insensitive' } },
+        { last_name: { contains: filters.search, mode: 'insensitive' } },
+        { phone: { contains: filters.search, mode: 'insensitive' } },
+        { license_number: { contains: filters.search, mode: 'insensitive' } },
+      ];
+    }
+
+    return this.prisma.transport_drivers.findMany({
+      where,
+      include: {
+        driver_vehicle_assignments: {
+          where: { end_date: null },
+          include: { transport_vehicles: true },
+        },
+      },
+      orderBy: { first_name: 'asc' },
+      take: 100,
+    });
+  }
+
+  async findDriverById(id: string, tenantId: string) {
+    const driver = await this.prisma.transport_drivers.findFirst({
+      where: { id, tenant_id: tenantId },
+      include: {
+        driver_vehicle_assignments: {
+          include: { transport_vehicles: true },
+        },
+      },
+    });
+    if (!driver) throw new NotFoundException('Driver not found');
+    return driver;
+  }
+
+  async updateDriver(
+    id: string,
+    tenantId: string,
+    data: Prisma.transport_driversUncheckedUpdateInput,
+  ) {
+    await this.findDriverById(id, tenantId);
+    return this.prisma.transport_drivers.update({
+      where: { id },
+      data: { ...data, updated_at: new Date() },
+    });
+  }
+
+  async deleteDriver(id: string, tenantId: string) {
+    await this.findDriverById(id, tenantId);
+    return this.prisma.transport_drivers.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
+  }
+}

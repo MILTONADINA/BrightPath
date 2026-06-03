@@ -1,0 +1,95 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  UseGuards,
+  Req,
+  ParseUUIDPipe,
+} from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { Request } from 'express';
+import { EntitlementsService } from './entitlements.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { SubscribeToPlanDto } from './dto/subscribe-to-plan.dto';
+
+@ApiTags('Entitlements')
+@ApiBearerAuth('supabase-jwt')
+@Controller('entitlements')
+@SkipSubscription()
+@UseGuards(SupabaseGuard, RolesGuard)
+@Roles(UserRole.ADMIN, UserRole.OWNER)
+export class EntitlementsSubscriptionController {
+  constructor(private readonly entitlementsService: EntitlementsService) {}
+
+  /**
+   * Get all active plans from catalog
+   */
+  @Get('plans')
+  @ApiOperation({ summary: 'Get all active plans from catalog' })
+  async getActivePlans(): Promise<unknown[]> {
+    return await this.entitlementsService.getActivePlans();
+  }
+
+  /**
+   * Get features for a specific plan
+   */
+  @Get('plans/:planId/features')
+  @ApiOperation({ summary: 'Get features for a specific plan' })
+  async getPlanFeatures(
+    @Param('planId', ParseUUIDPipe) planId: string,
+  ): Promise<unknown[]> {
+    return await this.entitlementsService.getPlanFeatures(planId);
+  }
+
+  /**
+   * Get current tenant's subscription
+   */
+  @Get('subscription')
+  @ApiOperation({ summary: 'Get current tenant subscription' })
+  async getTenantSubscription(@Req() req: Request) {
+    const tenantId = req.user?.tenant_id;
+    if (!tenantId) {
+      return null;
+    }
+    return await this.entitlementsService.getTenantSubscription(tenantId);
+  }
+
+  /**
+   * Subscribe the current tenant to a plan (or update subscription)
+   */
+  @Post('subscription')
+  @ApiOperation({ summary: 'Subscribe tenant to a plan' })
+  async subscribeToPlan(
+    @Req() req: Request,
+    @Body() dto: SubscribeToPlanDto,
+  ): Promise<unknown> {
+    const tenantId = req.user?.tenant_id;
+    if (!tenantId) {
+      return { success: false };
+    }
+    return await this.entitlementsService.subscribeToPlan(
+      tenantId,
+      dto.planId,
+      dto.startTrial ?? true,
+    );
+  }
+
+  /**
+   * Cancel the current tenant's subscription at period end
+   */
+  @Post('subscription/cancel')
+  @ApiOperation({ summary: 'Cancel tenant subscription at period end' })
+  async cancelSubscription(@Req() req: Request): Promise<{ success: boolean }> {
+    const tenantId = req.user?.tenant_id;
+    if (!tenantId) {
+      return { success: false };
+    }
+    await this.entitlementsService.cancelSubscription(tenantId);
+    return { success: true };
+  }
+}

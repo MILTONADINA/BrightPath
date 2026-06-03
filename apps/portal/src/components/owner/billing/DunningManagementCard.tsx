@@ -1,0 +1,186 @@
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import MailIcon from "@mui/icons-material/Mail";
+import NotificationsIcon from "@mui/icons-material/Notifications";
+import PhoneIcon from "@mui/icons-material/Phone";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { Separator } from "@/components/ui/separator";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Box } from "@mui/material";
+
+export function DunningManagementCard() {
+  const [settings, setSettings] = useState({
+    enabled: true,
+    firstReminderDays: 7,
+    secondReminderDays: 14,
+    finalNoticeDays: 21,
+    autoSuspendDays: 30,
+    emailEnabled: true,
+    smsEnabled: true,
+    inAppEnabled: true,
+  });
+
+  const handleSave = () => {
+    toast.success("Dunning settings saved");
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Dunning Management</CardTitle>
+        <CardDescription>
+          Configure automatic payment reminder schedules
+        </CardDescription>
+      </CardHeader>
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+            <Label>Enable Dunning</Label>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+              Automatically send payment reminders
+            </Box>
+          </Box>
+          <Switch
+            checked={settings.enabled}
+            onCheckedChange={(checked) =>
+              setSettings({ ...settings, enabled: checked })
+            }
+          />
+        </Box>
+
+        <Separator />
+
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box component="h4" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Reminder Schedule</Box>
+          
+          <Box sx={{ display: 'grid', gap: 2 }}>
+            <Box sx={{ display: 'grid', gap: 1 }}>
+              <Label htmlFor="first-reminder">
+                <CalendarTodayIcon sx={{ display: 'inline', mr: 1, height: 16, width: 16 }} />
+                First Reminder (days after due)
+              </Label>
+              <Input
+                id="first-reminder"
+                type="number"
+                value={settings.firstReminderDays}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    firstReminderDays: parseInt(e.target.value),
+                  })
+                }
+              />
+            </Box>
+
+            <Box sx={{ display: 'grid', gap: 1 }}>
+              <Label htmlFor="second-reminder">
+                <CalendarTodayIcon sx={{ display: 'inline', mr: 1, height: 16, width: 16 }} />
+                Second Reminder (days after due)
+              </Label>
+              <Input
+                id="second-reminder"
+                type="number"
+                value={settings.secondReminderDays}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    secondReminderDays: parseInt(e.target.value),
+                  })
+                }
+              />
+            </Box>
+
+            <Box sx={{ display: 'grid', gap: 1 }}>
+              <Label htmlFor="final-notice">
+                <CalendarTodayIcon sx={{ display: 'inline', mr: 1, height: 16, width: 16 }} />
+                Final Notice (days after due)
+              </Label>
+              <Input
+                id="final-notice"
+                type="number"
+                value={settings.finalNoticeDays}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    finalNoticeDays: parseInt(e.target.value),
+                  })
+                }
+              />
+            </Box>
+
+            <Box sx={{ display: 'grid', gap: 1 }}>
+              <Label htmlFor="auto-suspend">
+                <CalendarTodayIcon sx={{ display: 'inline', mr: 1, height: 16, width: 16 }} />
+                Auto-Suspend (days after due)
+              </Label>
+              <Input
+                id="auto-suspend"
+                type="number"
+                value={settings.autoSuspendDays}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    autoSuspendDays: parseInt(e.target.value),
+                  })
+                }
+              />
+            </Box>
+          </Box>
+        </Box>
+
+        <Separator />
+
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box component="h4" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Notification Channels</Box>
+          
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <MailIcon sx={{ height: 16, width: 16 }} />
+              <Label>Email Reminders</Label>
+            </Box>
+            <Switch
+              checked={settings.emailEnabled}
+              onCheckedChange={(checked) =>
+                setSettings({ ...settings, emailEnabled: checked })
+              }
+            />
+          </Box>
+
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <PhoneIcon sx={{ height: 16, width: 16 }} />
+              <Label>SMS Reminders</Label>
+            </Box>
+            <Switch
+              checked={settings.smsEnabled}
+              onCheckedChange={(checked) =>
+                setSettings({ ...settings, smsEnabled: checked })
+              }
+            />
+          </Box>
+
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <NotificationsIcon sx={{ height: 16, width: 16 }} />
+              <Label>In-App Notifications</Label>
+            </Box>
+            <Switch
+              checked={settings.inAppEnabled}
+              onCheckedChange={(checked) =>
+                setSettings({ ...settings, inAppEnabled: checked })
+              }
+            />
+          </Box>
+        </Box>
+
+        <Button onClick={handleSave} sx={{ width: '100%' }}>
+          Save Dunning Settings
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}

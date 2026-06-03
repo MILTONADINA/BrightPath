@@ -1,0 +1,183 @@
+import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import BookmarkIcon from "@mui/icons-material/Bookmark";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import ErrorIcon from "@mui/icons-material/Error";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
+import { format, addDays } from "date-fns";
+import {
+  useLibraryBooks, useLibraryStats, useLibraryBorrowings, useOverdueBooks,
+  useBorrowBook, useReturnBook, LibraryBook,
+} from "@/hooks/queries/useLibrary";
+import Box from "@mui/material/Box";
+
+import { CatalogTab } from "./CatalogTab";
+import { CirculationTab, OverdueTab } from "./CirculationTab";
+
+export default function LibrarianDashboard() {
+  const [activeTab, setActiveTab] = useState("catalog");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [isIssueDialogOpen, setIsIssueDialogOpen] = useState(false);
+  const [selectedBook, setSelectedBook] = useState<LibraryBook | null>(null);
+  const [borrowerInfo, setBorrowerInfo] = useState({ studentId: "", dueInDays: "14" });
+
+  const { data: stats, isLoading: statsLoading } = useLibraryStats();
+  const { data: catalog, isLoading: catalogLoading } = useLibraryBooks({ search: searchTerm || undefined });
+  const { data: recentLoans } = useLibraryBorrowings({ status: 'active' });
+  const { data: overdueLoans } = useOverdueBooks();
+  const borrowBookMutation = useBorrowBook();
+  const returnBookMutation = useReturnBook();
+
+  const handleIssueBook = (book: LibraryBook) => {
+    setSelectedBook(book);
+    setIsIssueDialogOpen(true);
+  };
+
+  const handleConfirmIssue = () => {
+    if (!selectedBook) return;
+    const dueDate = addDays(new Date(), parseInt(borrowerInfo.dueInDays));
+    borrowBookMutation.mutate({
+      book_id: selectedBook.id,
+      student_id: borrowerInfo.studentId,
+      due_date: dueDate.toISOString(),
+    }, {
+      onSuccess: () => {
+        setIsIssueDialogOpen(false);
+        setSelectedBook(null);
+        setBorrowerInfo({ studentId: "", dueInDays: "14" });
+      },
+    });
+  };
+
+  const statCards = [
+    { label: "Total Books", value: stats?.totalBooks || 0, icon: MenuBookIcon, color: "text-blue-600" },
+    { label: "Active Loans", value: stats?.activeLoans || stats?.totalBorrowed || 0, icon: BookmarkIcon, color: "text-green-600" },
+    { label: "Overdue Items", value: stats?.overdueItems || stats?.overdueBorrowings || 0, icon: ErrorIcon, color: "text-red-600" },
+    { label: "Active Borrowers", value: stats?.activeBorrowers || 0, icon: PeopleIcon, color: "text-purple-600" },
+  ];
+
+  return (
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div>
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Librarian Dashboard</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>Catalog management, book circulation, and lending operations</Box>
+        </div>
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <Button variant="outline"><BarChartIcon sx={{ mr: 1, height: 16, width: 16 }} />Reports</Button>
+          <Button><AddIcon sx={{ mr: 1, height: 16, width: 16 }} />Add Book</Button>
+        </Box>
+      </Box>
+
+      {(stats?.overdueItems || stats?.overdueBorrowings) && (stats?.overdueItems || stats?.overdueBorrowings || 0) > 0 && (
+        <Card className="border-red-200" sx={{ bgcolor: 'error.light' }}>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'error.main' }}>
+              <ErrorIcon sx={{ height: 20, width: 20 }} />
+              {stats?.overdueItems || stats?.overdueBorrowings} Overdue Item{(stats?.overdueItems || stats?.overdueBorrowings || 0) > 1 ? "s" : ""}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Button size="sm" variant="outline" sx={{ bgcolor: 'background.paper' }} onClick={() => setActiveTab("overdue")}>View Overdue Items</Button>
+          </CardContent>
+        </Card>
+      )}
+
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' }, display: 'grid', gap: 2 }}>
+        {statCards.map((stat) => (
+          <Card key={stat.label}>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
+              <stat.icon className={`h-4 w-4 ${stat.color}`} />
+            </CardHeader>
+            <CardContent>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
+                {statsLoading ? "..." : (typeof stat.value === 'number' ? stat.value.toLocaleString() : stat.value)}
+              </Box>
+            </CardContent>
+          </Card>
+        ))}
+      </Box>
+
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList>
+          <TabsTrigger value="catalog">Catalog</TabsTrigger>
+          <TabsTrigger value="circulation">Circulation</TabsTrigger>
+          <TabsTrigger value="overdue">Overdue</TabsTrigger>
+          <TabsTrigger value="reports">Reports</TabsTrigger>
+        </TabsList>
+        <TabsContent value="catalog" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <CatalogTab catalog={catalog} catalogLoading={catalogLoading} searchTerm={searchTerm} onSearchTermChange={setSearchTerm} onIssueBook={handleIssueBook} />
+        </TabsContent>
+        <TabsContent value="circulation">
+          <CirculationTab recentLoans={recentLoans} onReturn={(id) => returnBookMutation.mutate(id)} />
+        </TabsContent>
+        <TabsContent value="overdue">
+          <OverdueTab overdueLoans={overdueLoans} onReturn={(id) => returnBookMutation.mutate(id)} />
+        </TabsContent>
+        <TabsContent value="reports">
+          <Card>
+            <CardHeader><CardTitle>Library Reports</CardTitle><CardDescription>Generate usage and inventory reports</CardDescription></CardHeader>
+            <CardContent>
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' }, display: 'grid', gap: 2 }}>
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}><BarChartIcon sx={{ height: 24, width: 24, mb: 1 }} />Circulation Report</Button>
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}><MenuBookIcon sx={{ height: 24, width: 24, mb: 1 }} />Inventory Report</Button>
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}><PeopleIcon sx={{ height: 24, width: 24, mb: 1 }} />Borrower Activity</Button>
+              </Box>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      <Dialog open={isIssueDialogOpen} onOpenChange={setIsIssueDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Issue Book</DialogTitle>
+            <DialogDescription>{selectedBook?.title} by {selectedBook?.author}</DialogDescription>
+          </DialogHeader>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <div>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Student ID / Admission Number</label>
+              <Input value={borrowerInfo.studentId} onChange={(e) => setBorrowerInfo({ ...borrowerInfo, studentId: e.target.value })} placeholder="Enter student ID" sx={{ mt: 0.5 }} />
+            </div>
+            <div>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Loan Period</label>
+              <Select value={borrowerInfo.dueInDays} onValueChange={(value) => setBorrowerInfo({ ...borrowerInfo, dueInDays: value })}>
+                <SelectTrigger sx={{ mt: 0.5 }}><SelectValue placeholder="Select loan period" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="7">7 days</SelectItem>
+                  <SelectItem value="14">14 days (Standard)</SelectItem>
+                  <SelectItem value="21">21 days</SelectItem>
+                  <SelectItem value="30">30 days</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+              <CalendarTodayIcon sx={{ display: 'inline', height: 16, width: 16, mr: 0.5 }} />
+              Due date: {format(addDays(new Date(), parseInt(borrowerInfo.dueInDays)), "PPP")}
+            </Box>
+          </Box>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsIssueDialogOpen(false)}>Cancel</Button>
+            <Button onClick={handleConfirmIssue} disabled={borrowBookMutation.isPending || !borrowerInfo.studentId}>
+              {borrowBookMutation.isPending ? "Issuing..." : "Issue Book"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </Box>
+  );
+}

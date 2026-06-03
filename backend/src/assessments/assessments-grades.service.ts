@@ -1,0 +1,145 @@
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { UpdateAssessmentDto } from './dto/update-assessment.dto';
+import { Prisma } from '@prisma/client';
+
+/**
+ * AssessmentsGradesService — update/delete/status/grade methods split from AssessmentsService.
+ */
+@Injectable()
+export class AssessmentsGradesService {
+  constructor(private prisma: PrismaService) {}
+
+  async getStatistics(assessmentId: string, tenantId: string) {
+    const grades = await this.prisma.grades.findMany({
+      where: { assessment_id: assessmentId, tenant_id: tenantId },
+      select: { marks_obtained: true, max_marks: true },
+      take: 500,
+    });
+
+    if (grades.length === 0) {
+      return {
+        count: 0,
+        average: 0,
+        failRate: 0,
+        passRate: 0,
+        highest: 0,
+        lowest: 0,
+      };
+    }
+
+    const marks = grades.map((g) => Number(g.marks_obtained));
+    const total = marks.reduce((a, b) => a + b, 0);
+    const average = total / grades.length;
+    const max = Math.max(...marks);
+    const min = Math.min(...marks);
+
+    const passed = grades.filter(
+      (g) =>
+        (g.max_marks && g.max_marks > 0
+          ? Number(g.marks_obtained) / g.max_marks
+          : 0) >= 0.5,
+    ).length;
+    const passRate = (passed / grades.length) * 100;
+
+    return {
+      count: grades.length,
+      average: Math.round(average * 100) / 100,
+      passRate: Math.round(passRate),
+      failRate: 100 - Math.round(passRate),
+      highest: max,
+      lowest: min,
+    };
+  }
+
+  async findGrades(assessmentId: string, tenantId: string) {
+    return this.prisma.grades.findMany({
+      where: { assessment_id: assessmentId, tenant_id: tenantId },
+      include: {
+        students: {
+          select: { admission_number: true, first_name: true, last_name: true },
+        },
+      },
+      orderBy: { created_at: 'asc' },
+      take: 100,
+    });
+  }
+
+  async update(id: string, tenantId: string, updateDto: UpdateAssessmentDto) {
+    const assessment = await this.prisma.assessments.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!assessment)
+      throw new NotFoundException(`Assessment with ID ${id} not found`);
+
+    if (assessment.status === 'released' || assessment.status === 'verified') {
+      throw new BadRequestException(
+        'Cannot update a released or verified assessment',
+      );
+    }
+
+    return this.prisma.assessments.update({
+      where: { id },
+      data: {
+        name: updateDto.name,
+        description: updateDto.description,
+        type: updateDto.type,
+        subject_id: updateDto.subject_id,
+        class_section_id: updateDto.class_section_id,
+        max_marks: updateDto.total_marks,
+        weight: updateDto.weight,
+        due_date: updateDto.due_date ? new Date(updateDto.due_date) : undefined,
+        status: updateDto.status,
+        updated_at: new Date(),
+      },
+    });
+  }
+
+  async updateStatus(
+    id: string,
+    tenantId: string,
+    status: string,
+    _userId: string,
+  ) {
+    const assessment = await this.prisma.assessments.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!assessment)
+      throw new NotFoundException(`Assessment with ID ${id} not found`);
+
+    const updateData: Prisma.assessmentsUpdateInput = {
+      status,
+      updated_at: new Date(),
+    };
+    if (status === 'verified' || status === 'released') {
+      updateData.workflow_status = status;
+    }
+
+    return this.prisma.assessments.update({ where: { id }, data: updateData });
+  }
+
+  async delete(id: string, tenantId: string) {
+    const assessment = await this.prisma.assessments.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!assessment)
+      throw new NotFoundException(`Assessment with ID ${id} not found`);
+
+    const gradesCount = await this.prisma.grades.count({
+      where: { assessment_id: id },
+    });
+    if (gradesCount > 0) {
+      throw new BadRequestException(
+        `Cannot delete assessment with ${gradesCount} grades. Delete grades first.`,
+      );
+    }
+
+    return this.prisma.assessments.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
+  }
+}

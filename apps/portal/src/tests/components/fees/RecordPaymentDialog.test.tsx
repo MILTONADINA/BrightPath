@@ -1,0 +1,171 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom');
+  return { ...actual, useNavigate: () => vi.fn() };
+});
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', currency: 'KES' }, roles: [], hasRole: () => true }),
+}));
+
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
+}));
+
+vi.mock('sonner', () => ({
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
+}));
+
+vi.mock('@/hooks/useFees', () => ({
+  useRecordPayment: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useSendReceiptEmail: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useFees: () => ({}),
+}));
+
+vi.mock('@/hooks/useSMS', () => ({
+  useSMS: () => ({ sendSMSAsync: vi.fn() }),
+}));
+
+vi.mock('@/lib/api/financial', () => ({
+  fetchInvoiceStudentProfile: vi.fn().mockResolvedValue(null),
+}));
+
+vi.mock('@/lib/utils', () => ({
+  formatCurrency: (amount: number, currency: string) => `${currency} ${amount}`,
+  cn: (...args: any[]) => args.filter(Boolean).join(' '),
+}));
+
+vi.mock('@/lib/config', () => ({
+  getConfig: () => ({
+    payment: {
+      mpesa: { enabled: true },
+      stripe: { enabled: false },
+      card: { enabled: false },
+      airtelMoney: { enabled: true },
+      bankTransfer: { enabled: true, manualVerification: false },
+      mtnMobileMoney: { enabled: true },
+    },
+  }),
+}));
+
+vi.mock('@/components/ui/dialog', () => ({
+  Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
+  DialogContent: ({ children }: any) => <div>{children}</div>,
+  DialogHeader: ({ children }: any) => <div>{children}</div>,
+  DialogTitle: ({ children }: any) => <h2>{children}</h2>,
+  DialogDescription: ({ children }: any) => <p>{children}</p>,
+  DialogFooter: ({ children }: any) => <div>{children}</div>,
+}));
+
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, onClick, disabled, type, variant }: any) => (
+    <button type={type} onClick={onClick} disabled={disabled} data-variant={variant}>{children}</button>
+  ),
+}));
+
+vi.mock('@/components/ui/separator', () => ({
+  Separator: () => <hr />,
+}));
+
+vi.mock('@/components/fees/RecordPaymentForm', () => ({
+  RecordPaymentForm: ({ invoice, balance }: any) => (
+    <div data-testid="record-payment-form">
+      <span>Invoice: {invoice.invoice_number}</span>
+      <span>Balance: {balance}</span>
+    </div>
+  ),
+}));
+
+vi.mock('@/components/fees/ReceiptOptions', () => ({
+  ReceiptOptions: () => <div data-testid="receipt-options">Receipt Options</div>,
+}));
+
+vi.mock('@mui/material', () => ({
+  Box: ({ children, component, ...props }: any) => {
+    const Tag = component || 'div';
+    return <Tag {...props}>{children}</Tag>;
+  },
+}));
+
+import { RecordPaymentDialog } from '@/components/fees/RecordPaymentDialog';
+
+const makeQc = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+const wrap = (ui: React.ReactElement) =>
+  render(
+    <QueryClientProvider client={makeQc()}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>
+  );
+
+const mockInvoice = {
+  id: 'inv-1',
+  invoice_number: 'INV-2024-001',
+  total_amount: 10000,
+  paid_amount: 2000,
+  status: 'partially_paid',
+  due_date: '2024-03-31',
+};
+
+describe('RecordPaymentDialog', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('renders without crashing when open', () => {
+    const { container } = wrap(
+      <RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />
+    );
+    expect(container).toBeTruthy();
+  });
+
+  it('does not render when closed', () => {
+    wrap(<RecordPaymentDialog open={false} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    expect(screen.queryByTestId('dialog')).not.toBeInTheDocument();
+  });
+
+  it('shows Record Payment title', () => {
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    expect(screen.getAllByText('Record Payment').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('shows invoice number in description', () => {
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    expect(screen.getAllByText(/INV-2024-001/).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('renders RecordPaymentForm', () => {
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    expect(screen.getByTestId('record-payment-form')).toBeInTheDocument();
+  });
+
+  it('renders ReceiptOptions', () => {
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    expect(screen.getByTestId('receipt-options')).toBeInTheDocument();
+  });
+
+  it('shows Cancel button', () => {
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    expect(screen.getByText('Cancel')).toBeInTheDocument();
+  });
+
+  it('shows Record Payment submit button', () => {
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    expect(screen.getAllByText('Record Payment').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('passes invoice to RecordPaymentForm', () => {
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    expect(screen.getByText('Invoice: INV-2024-001')).toBeInTheDocument();
+  });
+
+  it('passes balance to RecordPaymentForm', () => {
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    expect(screen.getByText('Balance: 8000')).toBeInTheDocument();
+  });
+});

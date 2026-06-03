@@ -1,0 +1,91 @@
+name: Code Quality Gates
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  god-files:
+    name: God-file line limits
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Backend services ≤200 lines
+        run: |
+          over=$(find backend/src -name "*.service.ts" -not -name "*.spec.ts" \
+            -exec wc -l {} \; | awk '$1 > 200 {print}' || true)
+          if [ -n "$over" ]; then echo "Services over 200:"; echo "$over"; exit 1; fi
+
+      - name: Backend controllers ≤150 lines
+        run: |
+          over=$(find backend/src -name "*.controller.ts" -not -name "*.spec.ts" \
+            -exec wc -l {} \; | awk '$1 > 150 {print}' || true)
+          if [ -n "$over" ]; then echo "Controllers over 150:"; echo "$over"; exit 1; fi
+
+      - name: Portal files ≤300 lines
+        run: |
+          # Skip: generated types, data constants, role definitions, test fixtures/mocks.
+          skip_list="types/database.types.ts|integrations/supabase/types.ts|lib/rbac/roles.ts|lib/rbac-constants.ts|lib/i18n-error-messages.ts|lib/constants/countries.ts|types/database.ts|types/common.ts|types/models/index.ts|lib/features/featureRegistry.ts|lib/features/planMatrix.ts|lib/error-messages.ts|lib/templates/csv-templates.ts"
+          over=$(find apps/portal/src \( -name "*.ts" -o -name "*.tsx" \) \
+            ! -name "*.test.*" ! -name "*.spec.*" \
+            ! -path "*/tests/*" \
+            -exec wc -l {} \; \
+            | awk '$1 > 300 {print}' \
+            | grep -Ev "$skip_list" || true)
+          if [ -n "$over" ]; then echo "Portal files over 300:"; echo "$over"; exit 1; fi
+
+      - name: Flutter lib ≤200 lines
+        run: |
+          over=$(find apps/flutter/lib -name "*.dart" \
+            ! -name "*.g.dart" ! -name "*.freezed.dart" \
+            ! -path "apps/flutter/lib/l10n/app_localizations*" \
+            -exec wc -l {} \; | awk '$1 > 200 {print}' || true)
+          if [ -n "$over" ]; then echo "Flutter lib files over 200:"; echo "$over"; exit 1; fi
+
+  unbounded-queries:
+    name: No unbounded Prisma queries
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan for findMany without take (multiline-aware)
+        run: |
+          python3 <<'PY'
+          import os, re, sys
+
+          def find_matching_brace(s, start):
+              depth = 1
+              i = start + 1
+              while i < len(s) and depth > 0:
+                  c = s[i]
+                  if c == '{': depth += 1
+                  elif c == '}': depth -= 1
+                  i += 1
+              return i - 1 if depth == 0 else -1
+
+          violations = []
+          for root, dirs, files in os.walk('backend/src'):
+              for f in files:
+                  if not f.endswith('.ts') or f.endswith('.spec.ts') or f.endswith('.test.ts'):
+                      continue
+                  p = os.path.join(root, f)
+                  with open(p, encoding='utf-8') as fh:
+                      content = fh.read()
+                  for m in re.finditer(r'\.findMany\(\s*\{', content):
+                      brace_start = m.end() - 1
+                      brace_end = find_matching_brace(content, brace_start)
+                      if brace_end == -1:
+                          continue
+                      body = content[brace_start:brace_end + 1]
+                      # Match `take:` or shorthand `take,` / `take }` (property shorthand)
+                      if not re.search(r'\btake\b\s*[:,}]', body):
+                          line_no = content[:m.start()].count('\n') + 1
+                          violations.append(f"{p}:{line_no}")
+
+          if violations:
+              print("Unbounded findMany queries (no `take:` in call body):")
+              for v in violations:
+                  print(f"  {v}")
+              sys.exit(1)
+          print("OK: zero unbounded findMany queries.")
+          PY

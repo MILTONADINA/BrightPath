@@ -1,0 +1,148 @@
+/**
+ * Hook for assignment submissions data fetching, grading, and return mutations
+ */
+
+import { useState, useMemo } from "react";
+import {
+  useAssignment,
+  useAssignmentSubmissions as useAssignmentSubmissionsQuery,
+  useGradeSubmission,
+  useReturnSubmission,
+  useBulkDownloadSubmissions,
+} from "@/hooks/useAssignments";
+import type { SubmissionWithDetails } from "@/hooks/useAssignments";
+import type { SubmissionStatus } from "@/types/database";
+
+export function useAssignmentSubmissionsData(assignmentId: string) {
+  const [statusFilter, setStatusFilter] = useState<SubmissionStatus | "all">("all");
+  const [selectedSubmission, setSelectedSubmission] =
+    useState<SubmissionWithDetails | null>(null);
+  const [gradeDialogOpen, setGradeDialogOpen] = useState(false);
+  const [gradeScore, setGradeScore] = useState<number>(0);
+  const [gradeGrade, setGradeGrade] = useState<string>("");
+  const [gradeFeedback, setGradeFeedback] = useState<string>("");
+  const [returnDialogOpen, setReturnDialogOpen] = useState(false);
+  const [returnFeedback, setReturnFeedback] = useState<string>("");
+
+  // Fetch assignment and submissions
+  const { data: assignment, isLoading: loadingAssignment, error: assignmentError } = useAssignment(
+    assignmentId || ""
+  );
+  const { data: submissions, isLoading: loadingSubmissions, error: submissionsError } =
+    useAssignmentSubmissionsQuery(assignmentId || "");
+
+  // Mutations
+  const gradeSubmission = useGradeSubmission();
+  const returnSubmission = useReturnSubmission();
+  const bulkDownload = useBulkDownloadSubmissions();
+
+  const isLoading = loadingAssignment || loadingSubmissions;
+  const error = assignmentError || submissionsError;
+
+  // Filter submissions
+  const filteredSubmissions = useMemo(
+    () =>
+      submissions?.filter((s) => {
+        if (statusFilter === "all") return true;
+        return s.status === statusFilter;
+      }),
+    [submissions, statusFilter]
+  );
+
+  // Calculate stats
+  const stats = useMemo(
+    () => ({
+      total: submissions?.length || 0,
+      submitted:
+        submissions?.filter(
+          (s) => s.status === "submitted" || s.status === "late"
+        ).length || 0,
+      graded: submissions?.filter((s) => s.status === "graded").length || 0,
+      returned: submissions?.filter((s) => s.status === "returned").length || 0,
+      notSubmitted:
+        submissions?.filter(
+          (s) => s.status === "not_started" || s.status === "in_progress"
+        ).length || 0,
+    }),
+    [submissions]
+  );
+
+  const openGradeDialog = (submission: SubmissionWithDetails) => {
+    setSelectedSubmission(submission);
+    setGradeScore(submission.score || 0);
+    setGradeGrade(submission.grade || "");
+    setGradeFeedback(submission.feedback || "");
+    setGradeDialogOpen(true);
+  };
+
+  const openReturnDialog = (submission: SubmissionWithDetails) => {
+    setSelectedSubmission(submission);
+    setReturnFeedback("");
+    setReturnDialogOpen(true);
+  };
+
+  const handleGrade = async () => {
+    if (!selectedSubmission) return;
+
+    await gradeSubmission.mutateAsync({
+      submission_id: selectedSubmission.id,
+      score: gradeScore,
+      grade: gradeGrade || undefined,
+      feedback: gradeFeedback || undefined,
+      return_to_student: true,
+    });
+
+    setGradeDialogOpen(false);
+    setSelectedSubmission(null);
+  };
+
+  const handleReturn = async () => {
+    if (!selectedSubmission) return;
+
+    await returnSubmission.mutateAsync({
+      submissionId: selectedSubmission.id,
+      feedback: returnFeedback || undefined,
+    });
+
+    setReturnDialogOpen(false);
+    setSelectedSubmission(null);
+  };
+
+  const downloadAllSubmissions = () => {
+    if (!assignmentId) return;
+    bulkDownload.mutate(assignmentId);
+  };
+
+  return {
+    assignment,
+    isLoading,
+    error,
+    filteredSubmissions,
+    stats,
+    statusFilter,
+    setStatusFilter,
+    // Grade dialog
+    gradeDialogOpen,
+    setGradeDialogOpen,
+    selectedSubmission,
+    gradeScore,
+    setGradeScore,
+    gradeGrade,
+    setGradeGrade,
+    gradeFeedback,
+    setGradeFeedback,
+    openGradeDialog,
+    handleGrade,
+    gradeSubmission,
+    // Return dialog
+    returnDialogOpen,
+    setReturnDialogOpen,
+    returnFeedback,
+    setReturnFeedback,
+    openReturnDialog,
+    handleReturn,
+    returnSubmission,
+    // Bulk actions
+    downloadAllSubmissions,
+  };
+}

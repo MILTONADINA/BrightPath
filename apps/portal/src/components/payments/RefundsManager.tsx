@@ -1,0 +1,131 @@
+import { useState } from 'react';
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { useRefunds, useApproveRefund, useRejectRefund } from '@/hooks/queries/usePayments';
+import { useToast } from '@/hooks/useToast';
+import { Box } from "@mui/material";
+
+
+export function RefundsManager() {
+    useState(false);
+    useToast();
+
+    const { data: refunds, isLoading } = useRefunds();
+    const approveMutation = useApproveRefund();
+    const rejectMutation = useRejectRefund();
+
+    const approveRefund = {
+        mutate: (id: string) => approveMutation.mutate(id),
+        isPending: approveMutation.isPending
+    };
+
+    const rejectRefund = {
+        mutate: (id: string) => rejectMutation.mutate(id),
+        isPending: rejectMutation.isPending
+    };
+
+    const getStatusBadge = (status: string) => {
+        const variants: Record<string, { variant: 'secondary' | 'default' | 'destructive' | 'outline'; icon: typeof AccessTimeIcon; label: string }> = {
+            pending: { variant: 'secondary', icon: AccessTimeIcon, label: 'Pending' },
+            approved: { variant: 'default', icon: CheckCircleIcon, label: 'Approved' },
+            processing: { variant: 'default', icon: AccessTimeIcon, label: 'Processing' },
+            completed: { variant: 'default', icon: CheckCircleIcon, label: 'Completed' },
+            rejected: { variant: 'destructive', icon: CancelIcon, label: 'Rejected' },
+        };
+
+        const config = variants[status] || variants.pending;
+        const Icon = config.icon;
+
+        return (
+            <Badge variant={config.variant} sx={{ gap: 0.5 }}>
+                <Icon sx={{ height: 12, width: 12 }} />
+                {config.label}
+            </Badge>
+        );
+    };
+
+    return (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Refund Management</CardTitle>
+                    <CardDescription>Process and track refund requests</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    {isLoading ? (
+                        <Box sx={{ textAlign: 'center', py: 4 }}>
+                            <Box sx={{ animation: 'spin 1s linear infinite', height: 32, width: 32, border: 4, borderColor: 'primary.main', borderTopColor: 'transparent', borderRadius: '50%', mx: 'auto' }} />
+                            <Box component="p" sx={{ mt: 2, color: 'text.secondary' }}>Loading refunds...</Box>
+                        </Box>
+                    ) : refunds && refunds.length > 0 ? (
+                        <Box sx={{ overflowX: 'auto' }}>
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Student</TableHead>
+                                        <TableHead>Payment Ref</TableHead>
+                                        <TableHead>Amount</TableHead>
+                                        <TableHead>Reason</TableHead>
+                                        <TableHead>Status</TableHead>
+                                        <TableHead>Date</TableHead>
+                                        <TableHead>Actions</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {refunds.map((refund) => (
+                                        <TableRow key={refund.id}>
+                                            <TableCell sx={{ fontWeight: 500 }}>{refund.student.full_name}</TableCell>
+                                            <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{refund.payment.reference}</TableCell>
+                                            <TableCell>
+                                                {refund.currency} {refund.amount.toFixed(2)}
+                                            </TableCell>
+                                            <TableCell sx={{ maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{refund.reason || '-'}</TableCell>
+                                            <TableCell>{getStatusBadge(refund.status)}</TableCell>
+                                            <TableCell>{new Date(refund.created_at).toLocaleDateString()}</TableCell>
+                                            <TableCell>
+                                                {refund.status === 'pending' && (
+                                                    <Box sx={{ display: 'flex', gap: 1 }}>
+                                                        <Button
+                                                            size="sm"
+                                                            variant="default"
+                                                            onClick={() => approveRefund.mutate(refund.id)}
+                                                            disabled={approveRefund.isPending}
+                                                        >
+                                                            <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
+                                                            Approve
+                                                        </Button>
+                                                        <Button
+                                                            size="sm"
+                                                            variant="destructive"
+                                                            onClick={() => rejectRefund.mutate(refund.id)}
+                                                            disabled={rejectRefund.isPending}
+                                                        >
+                                                            <CancelIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
+                                                            Reject
+                                                        </Button>
+                                                    </Box>
+                                                )}
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </Box>
+                    ) : (
+                        <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                            <AttachMoneyIcon sx={{ height: 48, width: 48, mx: 'auto', opacity: 0.5, mb: 2 }} />
+                            <p>No refund requests</p>
+                        </Box>
+                    )}
+                </CardContent>
+            </Card>
+        </Box>
+    );
+}

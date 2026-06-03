@@ -1,0 +1,233 @@
+// Edge Function: Initiate MTN Mobile Money Payment
+import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const ALLOWED_ORIGINS = [
+  "https://bright-path-ten.vercel.app",
+  "https://marketing-plum-sigma.vercel.app",
+  "http://localhost:8080",
+  "http://localhost:3000",
+];
+
+const corsHeaders = (origin?: string | null) => {
+  const allowed =
+    origin && ALLOWED_ORIGINS.some((o) => origin.startsWith(o))
+      ? origin
+      : ALLOWED_ORIGINS[0];
+  return {
+    "Access-Control-Allow-Origin": allowed,
+    "Access-Control-Allow-Headers":
+      "authorization, x-client-info, apikey, content-type, x-idempotency-key",
+    "Access-Control-Allow-Methods": "POST, GET, OPTIONS, PUT, DELETE, PATCH",
+  };
+};
+
+interface MtnRequest {
+  phone_number: string;
+  amount: number;
+  invoice_id: string;
+  reference?: string;
+}
+
+serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+  }
+
+  try {
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: "Missing authorization header" }),
+        {
+          status: 401,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // --- Verify JWT token ---
+    const supabaseUrlAuth = Deno.env.get("SUPABASE_URL")!;
+    const supabaseKeyAuth = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabaseClient = createClient(supabaseUrlAuth, supabaseKeyAuth);
+
+    const token = authHeader.replace('Bearer ', '');
+    const { data: { user }, error: authError } = await supabaseClient.auth.getUser(token);
+    if (authError || !user) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        {
+          status: 401,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // Get user's tenant_id from profile
+    const { data: userProfile } = await supabaseClient
+      .from('profiles')
+      .select('tenant_id')
+      .eq('id', user.id)
+      .single();
+
+    const userTenantId = userProfile?.tenant_id;
+
+    const body: MtnRequest = await req.json();
+    const { phone_number, amount, invoice_id, reference } = body;
+
+    if (!phone_number || !amount || !invoice_id) {
+      return new Response(
+        JSON.stringify({ error: "Missing required fields" }),
+        {
+          status: 400,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // --- 2-minute cooldown: prevent duplicate payment initiation ---
+    const cooldownClient = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+    );
+
+    const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+    const { data: recentPending } = await cooldownClient
+      .from('payments')
+      .select('id, created_at')
+      .eq('invoice_id', invoice_id)
+      .eq('status', 'pending')
+      .gte('created_at', twoMinutesAgo)
+      .limit(1)
+      .maybeSingle();
+
+    if (recentPending) {
+      return new Response(
+        JSON.stringify({
+          error: "A payment for this invoice was initiated recently. Please wait 2 minutes before trying again.",
+        }),
+        {
+          status: 429,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    const mtnApiKey = Deno.env.get("MTN_API_KEY");
+    const mtnUserId = Deno.env.get("MTN_USER_ID");
+    const mtnCallbackUrl = Deno.env.get("MTN_CALLBACK_URL");
+    const environment = Deno.env.get("MTN_ENVIRONMENT") || "sandbox";
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    const formattedPhone = formatMtnPhone(phone_number);
+
+    if (!mtnApiKey || !mtnUserId) {
+      // Simulation mode
+      const mockTxnId = `mtn_sim_${Date.now()}`;
+
+      await supabase.from("payments").insert({
+        invoice_id,
+        amount,
+        payment_method: "mtn_mobile_money",
+        transaction_reference: mockTxnId,
+        status: "pending",
+        tenant_id: userTenantId,
+        metadata: { phone_number: formattedPhone, simulation: true },
+      });
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          simulation: true,
+          transaction_id: mockTxnId,
+          message: "MTN Mobile Money payment simulated",
+        }),
+        {
+          status: 200,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // Production: MTN MoMo API
+    const baseUrl =
+      environment === "production"
+        ? "https://proxy.momoapi.mtn.com"
+        : "https://sandbox.momodeveloper.mtn.com";
+
+    const externalId = `TXN${Date.now()}`;
+
+    const response = await fetch(`${baseUrl}/collection/v1_0/requesttopay`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${mtnApiKey}`,
+        "X-Reference-Id": externalId,
+        "X-Target-Environment": environment,
+        "Ocp-Apim-Subscription-Key": mtnApiKey,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        amount: String(Math.round(amount)),
+        currency: "UGX", // MTN Uganda default
+        externalId,
+        payer: {
+          partyIdType: "MSISDN",
+          partyId: formattedPhone,
+        },
+        payerMessage: reference || `School Fee Payment`,
+        payeeNote: `Invoice ${invoice_id.substring(0, 8)}`,
+      }),
+    });
+
+    if (!response.ok && response.status !== 202) {
+      const errorData = await response.text();
+      throw new Error(`MTN API error: ${errorData}`);
+    }
+
+    await supabase.from("payments").insert({
+      invoice_id,
+      amount,
+      payment_method: "mtn_mobile_money",
+      transaction_reference: externalId,
+      status: "pending",
+      tenant_id: userTenantId,
+      metadata: { phone_number: formattedPhone },
+    });
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        transaction_id: externalId,
+        message: "Payment request sent to phone",
+      }),
+      {
+        status: 200,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      }
+    );
+  } catch (error) {
+    console.error("MTN payment error:", error);
+    return new Response(
+      JSON.stringify({
+        error: "Payment initiation failed",
+      }),
+      {
+        status: 500,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      }
+    );
+  }
+});
+
+function formatMtnPhone(phone: string): string {
+  let cleaned = phone.replace(/\D/g, "");
+  if (cleaned.startsWith("0")) {
+    cleaned = "256" + cleaned.substring(1); // Uganda code
+  } else if (!cleaned.startsWith("256")) {
+    cleaned = "256" + cleaned;
+  }
+  return cleaned;
+}

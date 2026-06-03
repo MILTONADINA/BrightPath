@@ -1,0 +1,285 @@
+/**
+ * Student Portal Service - Core & Academic
+ *
+ * Student profile, grades, invoices, timetable, and course materials.
+ */
+
+import { backendApi } from '../backendApi';
+import { prodConsole } from "@/lib/production-logger";
+
+// ============= INTERFACES =============
+
+export interface StudentProfileData {
+  id: string;
+  admission_number: string;
+  student_enrollments: {
+    id: string;
+    class_section_id: string;
+    class_sections: {
+      id: string;
+      name: string;
+      grade_levels: {
+        name: string;
+      };
+    };
+  }[];
+}
+
+export interface StudentGrade {
+  id: string;
+  score: number | null;
+  grade?: string;
+  subjects: {
+    id: string;
+    name: string;
+    code: string;
+  } | null;
+  assessments: {
+    id: string;
+    name: string;
+    total_marks: number;
+    date?: string;
+  } | null;
+}
+
+export interface DetailedGrade {
+  id: string;
+  marks_obtained: number;
+  grade: string;
+  remarks: string | null;
+  created_at: string;
+  subjects: {
+    id: string;
+    name: string;
+    code: string;
+  };
+  assessments: {
+    id: string;
+    name: string;
+    type: string;
+    max_marks: number;
+    due_date: string;
+    is_published: boolean;
+    term_id: string;
+    terms: {
+      id: string;
+      name: string;
+    };
+  };
+}
+
+export interface StudentInvoice {
+  id: string;
+  invoice_number: string;
+  total_amount: number;
+  paid_amount: number;
+  status: string;
+  due_date: string;
+  created_at: string;
+  description: string | null;
+  terms: {
+    name: string;
+  } | null;
+  academic_years: {
+    name: string;
+  } | null;
+}
+
+export interface CourseMaterial {
+  id: string;
+  file_name: string;
+  file_type: string;
+  file_size: number;
+  file_url?: string;
+  storage_path?: string;
+  description?: string;
+  created_at: string;
+  course?: {
+    id: string;
+    name: string;
+    code: string;
+  } | null;
+  profiles?: {
+    full_name: string;
+  } | null;
+}
+
+export interface LibraryTransaction {
+  id: string;
+  book_id: string;
+  student_id: string;
+  issue_date: string;
+  due_date: string;
+  return_date?: string | null;
+  status: string;
+  fine_amount?: number | null;
+  book?: unknown;
+}
+
+export type AttendanceStatus = "present" | "absent" | "late" | "excused" | "holiday";
+
+export interface AttendanceRecord {
+  id: string;
+  date: string;
+  status: AttendanceStatus;
+  check_in_time?: string;
+  check_out_time?: string;
+  notes?: string;
+}
+
+// ============= BACKEND-FIRST SERVICE =============
+
+export const studentPortalService = {
+  /**
+   * Get student profile by user ID
+   */
+  async getStudentProfile(userId: string): Promise<StudentProfileData | null> {
+    const { data } = await backendApi.get<StudentProfileData | null>(
+      `/students/profile/${userId}/enrollments`
+    );
+    return data;
+  },
+
+  /**
+   * Get courses count for a student
+   */
+  async getCoursesCount(studentId: string, _tenantId: string): Promise<number> {
+    const { data } = await backendApi.get<{ count: number }>(
+      `/students/${studentId}/courses/count`
+    );
+    return data.count;
+  },
+
+  /**
+   * Get recent grades for a student
+   */
+  async getRecentGrades(studentId: string): Promise<StudentGrade[]> {
+    const { data } = await backendApi.get<StudentGrade[]>(
+      `/grades/student/${studentId}`,
+      { params: { limit: 5 } }
+    );
+    return data;
+  },
+
+  /**
+   * Get detailed grades for a student, optionally filtered by term
+   */
+  async getStudentGrades(studentId: string, termId?: string): Promise<DetailedGrade[]> {
+    const { data } = await backendApi.get<DetailedGrade[]>(
+      `/grades/student/${studentId}`,
+      { params: termId && termId !== "all" ? { termId } : undefined }
+    );
+    return data;
+  },
+
+  /**
+   * Get student invoices
+   */
+  async getStudentInvoices(studentId: string, _tenantId: string): Promise<StudentInvoice[]> {
+    const { data } = await backendApi.get<StudentInvoice[]>(
+      `/finance/students/${studentId}/invoices`
+    );
+    return data;
+  },
+
+  /**
+   * Get terms for a tenant
+   */
+  async getTerms(_tenantId: string): Promise<{ id: string; name: string; is_current: boolean }[]> {
+    const { data } = await backendApi.get<{ id: string; name: string; is_current: boolean }[]>(
+      '/academic/terms'
+    );
+    return data;
+  },
+
+  /**
+   * Get payments for invoices
+   */
+  async getStudentPayments(invoiceIds: string[], _tenantId: string): Promise<Record<string, unknown>[]> {
+    if (invoiceIds.length === 0) return [];
+    const { data } = await backendApi.get<Record<string, unknown>[]>(
+      '/finance/payments/by-invoices',
+      { params: { invoiceIds: invoiceIds.join(',') } }
+    );
+    return data;
+  },
+
+  /**
+   * Get timetable entries for class sections
+   */
+  async getLegacyTimetableEntries(classIds: string[]): Promise<unknown[]> {
+    if (classIds.length === 0) return [];
+    const { data } = await backendApi.get<unknown[]>(
+      '/timetable/by-classes',
+      { params: { classIds: classIds.join(',') } }
+    );
+    return data;
+  },
+
+  /**
+   * Get course materials
+   */
+  async getCourseMaterials(courseIds: string[], _tenantId: string): Promise<CourseMaterial[]> {
+    if (courseIds.length === 0) return [];
+    const { data } = await backendApi.get<CourseMaterial[]>(
+      '/academic/materials/by-courses',
+      { params: { courseIds: courseIds.join(',') } }
+    );
+    return data;
+  },
+
+  /**
+   * Get signed URL for file download via the backend files API.
+   */
+  async getSignedUrl(fileId: string): Promise<string | null> {
+    try {
+      const { data } = await backendApi.get<{ signedUrl?: string }>(`/files/${fileId}`);
+      return data?.signedUrl ?? null;
+    } catch (error) {
+      prodConsole.error("Failed to get signed URL from backend:", error);
+      return null;
+    }
+  },
+
+  /**
+   * Get borrowed books for a student
+   */
+  async getBorrowedBooks(studentId: string, _tenantId: string): Promise<LibraryTransaction[]> {
+    const { data } = await backendApi.get<LibraryTransaction[]>(
+      `/library/borrowings/student/${studentId}`
+    );
+    return data;
+  },
+
+  /**
+   * Get book details by ID
+   */
+  async getBookDetails(bookId: string) {
+    const { data } = await backendApi.get(`/library/books/${bookId}`);
+    return data;
+  },
+
+  /**
+   * Get attendance records for a student
+   */
+  async getAttendanceRecords(
+    studentId: string,
+    _tenantId: string,
+    startDate: string,
+    endDate: string
+  ): Promise<AttendanceRecord[]> {
+    const { data } = await backendApi.get<AttendanceRecord[]>(
+      `/attendance/student/${studentId}/records`,
+      { params: { fromDate: startDate, toDate: endDate } }
+    );
+    return data;
+  },
+
+  /**
+   * Get student with enrollments
+   */
+  async getStudentWithEnrollments(profileId: string) {
+    const { data } = await backendApi.get(`/students/profile/${profileId}/enrollments`);
+    return data;
+  },
+};

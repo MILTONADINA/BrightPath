@@ -1,0 +1,146 @@
+/**
+ * Lazy-loaded page imports for shared routes.
+ * Extracted from shared.routes.tsx to keep it under 300 lines.
+ */
+
+import { lazyWithRetry } from "@/utils/lazyWithRetry";
+
+// Dashboard & monitoring
+export const DashboardPage = lazyWithRetry(() => import("@/pages/Dashboard"), "DashboardPage");
+export { default as MonitoringDashboardDirect } from "@/pages/MonitoringDashboard";
+export const MessageDetailPage = lazyWithRetry(() => import("@/components/communication/MessageDetailPage").then(module => ({ default: module.MessageDetailPage })), "MessageDetailPage");
+
+// Shared pages
+export const Students = lazyWithRetry(() => import("@/pages/Students"), "Students");
+export const Staff = lazyWithRetry(() => import("@/pages/Staff"), "Staff");
+export const Departments = lazyWithRetry(() => import("@/pages/Departments"), "Departments");
+export const Settings = lazyWithRetry(() => import("@/pages/Settings"), "Settings");
+export const Reports = lazyWithRetry(() => import("@/pages/Reports"), "Reports");
+export const Analytics = lazyWithRetry(() => import("@/pages/Analytics"), "Analytics");
+export const LibraryPage = lazyWithRetry(() => import("@/pages/Library"), "LibraryPage");
+export const Communication = lazyWithRetry(() => import("@/pages/Communication"), "Communication");
+export const HouseholdsPage = lazyWithRetry(() => import("@/pages/HouseholdsPage"), "HouseholdsPage");
+export const CommunicationHub = lazyWithRetry(() => import("@/pages/CommunicationHub"), "CommunicationHub");
+export const StudentDetails = lazyWithRetry(() => import("@/pages/StudentDetails"), "StudentDetails");
+export const Calendar = lazyWithRetry(() => import("@/pages/Calendar"), "Calendar");
+export const ClassesManagement = lazyWithRetry(() => import("@/pages/admin/ClassesManagement"), "ClassesManagement");
+
+// Library
+export const LibraryDashboard = lazyWithRetry(() => import("@/pages/library/LibraryDashboard"), "LibraryDashboard");
+export const OverdueBooks = lazyWithRetry(() => import("@/pages/library/OverdueBooks"), "OverdueBooks");
+export const BorrowingHistory = lazyWithRetry(() => import("@/pages/library/BorrowingHistory"), "BorrowingHistory");
+
+// Scheduling
+export const ClassTimetable = lazyWithRetry(() => import("@/pages/scheduling/ClassTimetable"), "ClassTimetable");
+export const TimetableViewer = lazyWithRetry(() => import("@/pages/scheduling/TimetableViewer"), "TimetableViewer");
+export const TimetableGeneratorPage = lazyWithRetry(() => import("@/pages/scheduling/TimetableGeneratorPage"), "TimetableGeneratorPage");
+export const ScheduleCreator = lazyWithRetry(() => import("@/pages/scheduling/ScheduleCreator"), "ScheduleCreator");
+export const AdvancedScheduling = lazyWithRetry(() => import("@/pages/scheduling/AdvancedScheduling"), "AdvancedScheduling");
+
+// Communication
+export const AnnouncementsPage = lazyWithRetry(() => import("@/pages/communication/AnnouncementsPage"), "AnnouncementsPage");
+export const SMSBroadcast = lazyWithRetry(() => import("@/pages/communication/SMSBroadcast"), "SMSBroadcast");
+
+// Messaging
+export const InboxMessages = lazyWithRetry(() => import("@/pages/messaging/InboxMessages"), "InboxMessages");
+export const BroadcastLogsDashboard = lazyWithRetry(() => import("@/pages/messaging/BroadcastLogsDashboard"), "BroadcastLogsDashboard");
+export const CommunicationTemplatesManager = lazyWithRetry(() => import("@/pages/messaging/CommunicationTemplatesManager"), "CommunicationTemplatesManager");
+export const SMSMessagingCenter = lazyWithRetry(() => import("@/pages/messaging/SMSMessagingCenter"), "SMSMessagingCenter");
+export const WhatsAppMessagingPage = lazyWithRetry(() => import("@/pages/messaging/WhatsAppMessagingPage"), "WhatsAppMessagingPage");
+export const DeliveryTrackingPage = lazyWithRetry(() => import("@/pages/messaging/DeliveryTrackingPage"), "DeliveryTrackingPage");
+export const MessagingChannelsPage = lazyWithRetry(() => import("@/pages/messaging/MessagingChannelsPage"), "MessagingChannelsPage");
+export const ConversationsPage = lazyWithRetry(() => import("@/pages/messaging/ConversationsPage"), "ConversationsPage");
+
+// Notifications
+export const NotificationCenter = lazyWithRetry(() => import("@/pages/platform/NotificationCenter"), "NotificationCenter");
+
+// Grades
+export const ReportCardGenerator = lazyWithRetry(() => import("@/pages/grades/ReportCardGenerator"), "ReportCardGenerator");
+export const ClassGradeEntry = lazyWithRetry(() => import("@/pages/grades/GradeEntry"), "ClassGradeEntry");
+export const RubricsManager = lazyWithRetry(() => import("@/pages/grades/RubricsManager"), "RubricsManager");
+export const ReportCardsGenerator = lazyWithRetry(() => import("@/pages/grades/ReportCardsGenerator"), "ReportCardsGenerator");
+export const GradesManager = lazyWithRetry(() => import("@/pages/grades/GradesManager"), "GradesManager");
+export const AssessmentDetail = lazyWithRetry(() => import("@/pages/grades/AssessmentDetail"), "AssessmentDetail");
+
+// Grading
+export const GradeVerificationPage = lazyWithRetry(() => import("@/pages/grading/GradeVerificationPage"), "GradeVerificationPage");
+export const GradeScaleSnapshotPage = lazyWithRetry(() => import("@/pages/grading/GradeScaleSnapshotPage"), "GradeScaleSnapshotPage");
+
+// Attendance
+export const AttendanceTracker = lazyWithRetry(() => import("@/pages/attendance/AttendanceTracker"), "AttendanceTracker");
+export const AttendanceStatsDashboard = lazyWithRetry(() => import("@/pages/attendance/AttendanceStatsDashboard"), "AttendanceStatsDashboard");
+export const MarkAttendance = lazyWithRetry(() => import("@/pages/MarkAttendance"), "MarkAttendance");
+
+// Academic
+export const GradeLevelsManager = lazyWithRetry(() => import("@/pages/academic/GradeLevelsManager"), "GradeLevelsManager");
+export const AcademicCalendarManager = lazyWithRetry(() => import("@/pages/academic/AcademicCalendarManager"), "AcademicCalendarManager");
+export const AcademicDataManager = lazyWithRetry(() => import("@/pages/academic/AcademicDataManager"), "AcademicDataManager");
+export const CourseCreditsPage = lazyWithRetry(() => import("@/pages/academic/CourseCreditsPage"), "CourseCreditsPage");
+export const EnrollmentsManager = lazyWithRetry(() => import("@/pages/academic/EnrollmentsManager"), "EnrollmentsManager");
+
+// Settings
+export const CountriesManager = lazyWithRetry(() => import("@/pages/settings/CountriesManager"), "CountriesManager");
+export const SecuritySettingsPage = lazyWithRetry(() => import("@/pages/settings/SecuritySettingsPage"), "SecuritySettingsPage");
+export const AccessibilitySettings = lazyWithRetry(() => import("@/pages/settings/AccessibilitySettings"), "AccessibilitySettings");
+export const NotificationPreferencesPage = lazyWithRetry(() => import("@/pages/settings/NotificationPreferencesPage"), "NotificationPreferencesPage");
+export const SessionManagement = lazyWithRetry(() => import("@/pages/settings/SessionManagement"), "SessionManagement");
+export const LocaleSettingsPage = lazyWithRetry(() => import("@/pages/settings/LocaleSettingsPage"), "LocaleSettingsPage");
+export const TranslationsManager = lazyWithRetry(() => import("@/pages/settings/TranslationsManager"), "TranslationsManager");
+export const CountryPresetPage = lazyWithRetry(() => import("@/pages/settings/CountryPresetPage"), "CountryPresetPage");
+export const ValidationRulesPage = lazyWithRetry(() => import("@/pages/settings/ValidationRulesPage"), "ValidationRulesPage");
+export const PrivacySettingsPage = lazyWithRetry(() => import("@/pages/settings/PrivacySettingsPage"), "PrivacySettingsPage");
+
+// Security
+export const SessionManagementDashboard = lazyWithRetry(() => import("@/pages/security/SessionManagementDashboard"), "SessionManagementDashboard");
+export const ImpersonationAuditDashboard = lazyWithRetry(() => import("@/pages/security/ImpersonationAuditDashboard"), "ImpersonationAuditDashboard");
+export const MFASettingsPage = lazyWithRetry(() => import("@/pages/security/MFASettingsPage"), "MFASettingsPage");
+
+// Activities
+export const ActivitiesDashboard = lazyWithRetry(() => import("@/pages/activities/ActivitiesDashboard"), "ActivitiesDashboard");
+export const UsageTrackingPage = lazyWithRetry(() => import("@/pages/analytics/UsageTrackingPage"), "UsageTrackingPage");
+export const ActivityFeed = lazyWithRetry(() => import("@/pages/admin/ActivityFeed"), "ActivityFeed");
+
+// Calendar
+export const CalendarEventsManager = lazyWithRetry(() => import("@/pages/calendar/CalendarEventsManager"), "CalendarEventsManager");
+
+// Transport
+export const TransportDashboard = lazyWithRetry(() => import("@/pages/transport/TransportDashboard"), "TransportDashboard");
+export const TransportFleet = lazyWithRetry(() => import("@/pages/transport/TransportFleet"), "TransportFleet");
+export const TransportRouteManagement = lazyWithRetry(() => import("@/pages/transport/TransportRouteManagement"), "TransportRouteManagement");
+
+// Health
+export const MedicalRecordsPage = lazyWithRetry(() => import("@/pages/health/MedicalRecordsPage"), "MedicalRecordsPage");
+export const ClinicVisitsPage = lazyWithRetry(() => import("@/pages/health/ClinicVisitsPage"), "ClinicVisitsPage");
+
+// Reports
+export const ReportTemplatesManager = lazyWithRetry(() => import("@/pages/reports/ReportTemplatesManager"), "ReportTemplatesManager");
+
+// Alumni
+export const AlumniDonations = lazyWithRetry(() => import("@/pages/alumni/AlumniDonations"), "AlumniDonations");
+export const AlumniManager = lazyWithRetry(() => import("@/pages/alumni/AlumniManager"), "AlumniManager");
+
+// LMS
+export const AssignmentSubmissions = lazyWithRetry(() => import("@/pages/lms/AssignmentSubmissions"), "AssignmentSubmissions");
+export const AssignmentsDashboard = lazyWithRetry(() => import("@/pages/lms/AssignmentsDashboard"), "AssignmentsDashboard");
+export const DiscussionForums = lazyWithRetry(() => import("@/pages/lms/DiscussionForums"), "DiscussionForums");
+
+// Events
+export const EventAttendeesPage = lazyWithRetry(() => import("@/pages/events/EventAttendeesPage"), "EventAttendeesPage");
+
+// Boarding
+export const DormitoryManagement = lazyWithRetry(() => import("@/pages/boarding/DormitoryManagement"), "DormitoryManagement");
+export const BoardingDashboard = lazyWithRetry(() => import("@/pages/boarding/BoardingDashboard"), "BoardingDashboard");
+
+// Curriculum
+export const SubjectCatalogManager = lazyWithRetry(() => import("@/pages/curriculum/SubjectCatalogManager"), "SubjectCatalogManager");
+export const CourseMaterialsPage = lazyWithRetry(() => import("@/pages/curriculum/CourseMaterialsPage"), "CourseMaterialsPage");
+
+// Resources
+export const SharedResourcesDashboard = lazyWithRetry(() => import("@/pages/resources/SharedResourcesDashboard"), "SharedResourcesDashboard");
+
+// Staff
+export const StaffLeaveManagement = lazyWithRetry(() => import("@/pages/staff/LeaveManagement").then(module => ({ default: module.StaffLeaveManagementPage })), "StaffLeaveManagement");
+
+// Advanced Features
+export const HouseManagement = lazyWithRetry(() => import("@/components/house/HouseManagement").then(module => ({ default: module.HouseManagementPage })), "HouseManagement");
+export const ClinicManagement = lazyWithRetry(() => import("@/components/health/ClinicManagement").then(module => ({ default: module.ClinicManagementPage })), "ClinicManagement");

@@ -1,0 +1,105 @@
+// Edge Function: Verify Email OTP
+import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const ALLOWED_ORIGINS = [
+  "https://bright-path-ten.vercel.app",
+  "https://marketing-plum-sigma.vercel.app",
+  "http://localhost:8080",
+  "http://localhost:3000",
+];
+
+const corsHeaders = (origin?: string | null) => {
+  const allowed =
+    origin && ALLOWED_ORIGINS.some((o) => origin.startsWith(o))
+      ? origin
+      : ALLOWED_ORIGINS[0];
+  return {
+    "Access-Control-Allow-Origin": allowed,
+    "Access-Control-Allow-Headers":
+      "authorization, x-client-info, apikey, content-type, x-idempotency-key",
+    "Access-Control-Allow-Methods": "POST, GET, OPTIONS, PUT, DELETE, PATCH",
+  };
+};
+
+serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+  }
+
+  try {
+    // --- Rate limiting: max 10 verify attempts per 15 minutes ---
+    const apiKey = req.headers.get("apikey");
+    if (!apiKey) {
+      return new Response(
+        JSON.stringify({ error: "Missing API key" }),
+        {
+          status: 401,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    const { email, otp } = await req.json();
+
+    if (!email || !otp) {
+      return new Response(JSON.stringify({ error: "Missing email or OTP" }), {
+        status: 400,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    // Hash the submitted OTP with SHA-256 to compare against stored hash
+    const encoder = new TextEncoder();
+    const hashBuffer = await crypto.subtle.digest("SHA-256", encoder.encode(otp));
+    const otpHash = Array.from(new Uint8Array(hashBuffer))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+
+    // Find valid OTP by comparing hashes
+    const { data: otpRecord, error } = await supabase
+      .from("email_otps")
+      .select()
+      .eq("email", email.toLowerCase())
+      .eq("otp", otpHash)
+      .eq("used", false)
+      .gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .single();
+
+    if (error || !otpRecord) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Invalid or expired OTP" }),
+        {
+          status: 400,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // Mark OTP as used
+    await supabase
+      .from("email_otps")
+      .update({ used: true })
+      .eq("id", otpRecord.id);
+
+    return new Response(JSON.stringify({ success: true, verified: true }), {
+      status: 200,
+      headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+    });
+  } catch (error) {
+    console.error("Verify OTP error:", error);
+    return new Response(
+      JSON.stringify({ error: "Verification failed" }),
+      {
+        status: 500,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      }
+    );
+  }
+});

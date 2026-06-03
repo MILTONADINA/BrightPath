@@ -1,0 +1,160 @@
+import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { useTerms, useCreateTerm, useUpdateTerm, useDeleteTerm, useAcademicYears } from "@/hooks/useAcademicData";
+import { Term, TermFormData } from "@/types/database";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { toast } from "sonner";
+import { Box } from "@mui/material";
+import { TermFormDialog } from "./TermFormDialog";
+import { TermsTable } from "./TermsTable";
+
+export function TermsTab() {
+  const { data: allTerms, isLoading } = useTerms();
+  const { data: academicYears } = useAcademicYears();
+  const createMutation = useCreateTerm();
+  const updateMutation = useUpdateTerm();
+  const deleteMutation = useDeleteTerm();
+
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingTerm, setEditingTerm] = useState<Term | null>(null);
+  const [formData, setFormData] = useState<TermFormData>({
+    academic_year_id: "",
+    name: "",
+    number: 1,
+    start_date: "",
+    end_date: "",
+    is_current: false,
+  });
+  const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
+
+  const handleCreate = () => {
+    setEditingTerm(null);
+    setFormData({
+      academic_year_id: "",
+      name: "",
+      number: 1,
+      start_date: "",
+      end_date: "",
+      is_current: false,
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleEdit = (term: Term) => {
+    setEditingTerm(term);
+    setFormData({
+      academic_year_id: term.academic_year_id,
+      name: term.name,
+      number: term.number,
+      start_date: term.start_date,
+      end_date: term.end_date,
+      is_current: term.is_current ?? false,
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (formData.start_date && formData.end_date) {
+      const startDate = new Date(formData.start_date);
+      const endDate = new Date(formData.end_date);
+      if (endDate <= startDate) {
+        toast.error("End date must be after start date");
+        return;
+      }
+    }
+
+    if (allTerms && formData.academic_year_id) {
+      const overlappingTerm = allTerms.find((term) => {
+        if (editingTerm && term.id === editingTerm.id) return false;
+        if (term.academic_year_id !== formData.academic_year_id) return false;
+        const termStart = new Date(term.start_date);
+        const termEnd = new Date(term.end_date);
+        const newStart = new Date(formData.start_date);
+        const newEnd = new Date(formData.end_date);
+        return (
+          (newStart >= termStart && newStart <= termEnd) ||
+          (newEnd >= termStart && newEnd <= termEnd) ||
+          (newStart <= termStart && newEnd >= termEnd)
+        );
+      });
+      if (overlappingTerm) {
+        toast.error(`This term overlaps with "${overlappingTerm.name}". Please adjust the dates.`);
+        return;
+      }
+    }
+
+    if (editingTerm) {
+      await updateMutation.mutateAsync({ id: editingTerm.id, data: formData });
+    } else {
+      await createMutation.mutateAsync(formData);
+    }
+    setIsDialogOpen(false);
+  };
+
+  const handleDelete = async (id: string) => {
+    setDeleteConfirmation({ open: true, id });
+  };
+
+  const confirmDelete = async () => {
+    if (deleteConfirmation.id) {
+      await deleteMutation.mutateAsync(deleteConfirmation.id);
+    }
+  };
+
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
+
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: { sm: 1 } }}>
+            <div>
+              <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Terms</CardTitle>
+            </div>
+            <Button onClick={handleCreate} disabled={!academicYears || academicYears.length === 0} sx={{ width: { sm: 'auto' }, height: { md: 36 } }}>
+              <AddIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
+              Create
+            </Button>
+          </Box>
+        </CardHeader>
+        <CardContent>
+          <TermsTable
+            terms={allTerms}
+            academicYears={academicYears}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+            onCreate={handleCreate}
+          />
+        </CardContent>
+      </Card>
+
+      <TermFormDialog
+        open={isDialogOpen}
+        onOpenChange={setIsDialogOpen}
+        editingTerm={!!editingTerm}
+        formData={formData}
+        setFormData={setFormData}
+        onSubmit={handleSubmit}
+        academicYears={academicYears}
+        isPending={createMutation.isPending || updateMutation.isPending}
+      />
+
+      <ConfirmationDialog
+        open={deleteConfirmation.open}
+        onOpenChange={(open) => setDeleteConfirmation({ open, id: deleteConfirmation.id })}
+        title="Delete Term"
+        description="Are you sure you want to delete this term? This will affect enrollments and assessments. This action cannot be undone."
+        confirmText="Delete"
+        cancelText="Cancel"
+        variant="destructive"
+        onConfirm={confirmDelete}
+      />
+    </>
+  );
+}

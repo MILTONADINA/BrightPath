@@ -1,0 +1,344 @@
+// Edge Function: Create User Invitation with Email & SMS Support
+import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const ALLOWED_ORIGINS = [
+  "https://bright-path-ten.vercel.app",
+  "https://marketing-plum-sigma.vercel.app",
+  "http://localhost:8080",
+  "http://localhost:3000",
+];
+
+const corsHeaders = (origin?: string | null) => {
+  const allowed =
+    origin && ALLOWED_ORIGINS.some((o) => origin.startsWith(o))
+      ? origin
+      : ALLOWED_ORIGINS[0];
+  return {
+    "Access-Control-Allow-Origin": allowed,
+    "Access-Control-Allow-Headers":
+      "authorization, x-client-info, apikey, content-type, x-idempotency-key",
+    "Access-Control-Allow-Methods": "POST, GET, OPTIONS, PUT, DELETE, PATCH",
+  };
+};
+
+interface CreateInvitationRequest {
+  email: string;
+  role: string;
+  username?: string;
+  display_name?: string;
+  temp_password?: string;
+  phone?: string;
+  channel?: "email" | "sms" | "whatsapp";
+  tenant_id?: string;
+  metadata?: Record<string, unknown>;
+  expires_in_hours?: number;
+}
+
+// Email sending function using Resend
+async function sendInvitationEmail(
+  email: string,
+  displayName: string,
+  role: string,
+  invitationUrl: string,
+  tempPassword: string,
+  expiresInHours: number
+) {
+  const resendApiKey = Deno.env.get("RESEND_API_KEY");
+  if (!resendApiKey) {
+    console.warn("RESEND_API_KEY not configured - skipping email");
+    return { success: false, error: "Email service not configured" };
+  }
+
+  const schoolName = Deno.env.get("SCHOOL_NAME") || "BrightPath";
+  const fromEmail = Deno.env.get("FROM_EMAIL") || `noreply@${Deno.env.get("DOMAIN") || "brightpath.edu"}`;
+
+  try {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${resendApiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: `${schoolName} <${fromEmail}>`,
+        to: [email],
+        subject: `Welcome to ${schoolName}!`,
+        html: `
+          <!DOCTYPE html>
+          <html>
+            <head>
+              <meta charset="utf-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            </head>
+            <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+              <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
+                <h1 style="color: white; margin: 0;">Welcome to ${schoolName}!</h1>
+              </div>
+              
+              <div style="background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px;">
+                <p style="font-size: 16px;">Hello ${displayName},</p>
+                
+                <p style="font-size: 16px;">You've been invited to join <strong>${schoolName}</strong> as a <strong>${role}</strong>.</p>
+                
+                <div style="background: white; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #667eea;">
+                  <h3 style="margin-top: 0; color: #667eea;">Your Login Credentials</h3>
+                  <p style="margin: 10px 0;"><strong>Email:</strong> ${email}</p>
+                  <p style="margin: 10px 0;"><strong>Temporary Password:</strong> <code style="background: #f0f0f0; padding: 4px 8px; border-radius: 4px; font-size: 14px;">${tempPassword}</code></p>
+                </div>
+                
+                <div style="text-align: center; margin: 30px 0;">
+                  <a href="${invitationUrl}" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-size: 16px; font-weight: bold; display: inline-block;">Accept Invitation</a>
+                </div>
+                
+                <p style="font-size: 14px; color: #666;">This invitation expires in ${expiresInHours} hours.</p>
+                
+                <p style="font-size: 14px; color: #666; margin-top: 30px;">
+                  <strong>Important:</strong> Please change your password after your first login for security.
+                </p>
+              </div>
+              
+              <div style="text-align: center; margin-top: 20px; padding: 20px; font-size: 12px; color: #999;">
+                <p>If you didn't expect this invitation, please ignore this email.</p>
+                <p>&copy; ${new Date().getFullYear()} ${schoolName}. All rights reserved.</p>
+              </div>
+            </body>
+          </html>
+        `,
+      }),
+    });
+
+    if (!response.ok) {
+      const error = await response.text();
+      console.error("Resend API error:", error);
+      return { success: false, error: `Email failed: ${error}` };
+    }
+
+    return { success: true };
+  } catch (error) {
+    console.error("Email sending error:", error);
+    return { success: false, error: "Failed to send email" };
+  }
+}
+
+// SMS sending function using Africa's Talking
+async function sendInvitationSMS(
+  phone: string,
+  displayName: string,
+  invitationUrl: string,
+  tempPassword: string
+) {
+  const apiKey = Deno.env.get("AFRICAS_TALKING_API_KEY");
+  const username = Deno.env.get("AFRICAS_TALKING_USERNAME");
+
+  if (!apiKey || !username) {
+    console.warn("Africa's Talking not configured - skipping SMS");
+    return { success: false, error: "SMS service not configured" };
+  }
+
+  const schoolName = Deno.env.get("SCHOOL_NAME") || "BrightPath";
+  const message = `Welcome to ${schoolName}! Login: ${invitationUrl} Password: ${tempPassword}. Change password after first login.`;
+
+  try {
+    const response = await fetch("https://api.africastalking.com/version1/messaging", {
+      method: "POST",
+      headers: {
+        "apiKey": apiKey,
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+      },
+      body: JSON.stringify({
+        username: username,
+        to: [phone],
+        message: message,
+      }),
+    });
+
+    if (!response.ok) {
+      const error = await response.text();
+      console.error("Africa's Talking API error:", error);
+      return { success: false, error: `SMS failed: ${error}` };
+    }
+
+    const result = await response.json();
+    return { success: true, data: result };
+  } catch (error) {
+    console.error("SMS sending error:", error);
+    return { success: false, error: "Failed to send SMS" };
+  }
+}
+
+serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+  }
+
+  try {
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: "Missing authorization header" }),
+        {
+          status: 401,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = createClient(supabaseUrl, supabaseServiceKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
+
+    // Get inviter's profile
+    const { data: inviterProfile } = await supabase
+      .from("profiles")
+      .select("tenant_id, role")
+      .eq("id", user.id)
+      .single();
+
+    const body: CreateInvitationRequest = await req.json();
+    const { 
+      email, 
+      role, 
+      display_name,
+      temp_password,
+      phone,
+      channel = "email",
+      tenant_id, 
+      metadata, 
+      expires_in_hours = 168 // 7 days default
+    } = body;
+
+    if (!email || !role) {
+      return new Response(
+        JSON.stringify({ error: "Missing required fields: email, role" }),
+        {
+          status: 400,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    const targetTenantId = tenant_id || inviterProfile?.tenant_id;
+    if (!targetTenantId) {
+      return new Response(JSON.stringify({ error: "No tenant context" }), {
+        status: 400,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
+
+    // Check for existing pending invitation
+    const { data: existing } = await supabase
+      .from("invitations")
+      .select("id")
+      .eq("email", email.toLowerCase())
+      .eq("tenant_id", targetTenantId)
+      .eq("status", "pending")
+      .single();
+
+    if (existing) {
+      return new Response(
+        JSON.stringify({ error: "Invitation already exists for this email" }),
+        {
+          status: 409,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // Generate invitation token
+    const token = crypto.randomUUID() + crypto.randomUUID().replace(/-/g, "");
+    const expiresAt = new Date(Date.now() + expires_in_hours * 60 * 60 * 1000);
+
+    // Create invitation
+    const { data: invitation, error: inviteError } = await supabase
+      .from("invitations")
+      .insert({
+        email: email.toLowerCase(),
+        role,
+        tenant_id: targetTenantId,
+        invited_by: user.id,
+        token,
+        expires_at: expiresAt.toISOString(),
+        status: "pending",
+        metadata: {
+          ...metadata,
+          temp_password,
+          channel,
+        },
+      })
+      .select()
+      .single();
+
+    if (inviteError) {
+      throw new Error(`Failed to create invitation: ${inviteError.message}`);
+    }
+
+    const invitationUrl = `${
+      Deno.env.get("FRONTEND_URL") || "https://app.brightpath.edu"
+    }/accept-invitation?token=${token}`;
+
+    // Send invitation via selected channel
+    let sendResult = { success: false, error: "No channel selected" };
+    
+    if (channel === "email") {
+      sendResult = await sendInvitationEmail(
+        email,
+        display_name || email.split("@")[0],
+        role,
+        invitationUrl,
+        temp_password || "Please contact admin",
+        expires_in_hours
+      );
+    } else if (channel === "sms" && phone) {
+      sendResult = await sendInvitationSMS(
+        phone,
+        display_name || "User",
+        invitationUrl,
+        temp_password || "Please contact admin"
+      );
+    } else if (channel === "whatsapp") {
+      // WhatsApp support can be added here using Twilio or similar
+      sendResult = { success: false, error: "WhatsApp not yet implemented" };
+    }
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        invitation_id: invitation.id,
+        invitation_url: invitationUrl,
+        expires_at: expiresAt.toISOString(),
+        notification_sent: sendResult.success,
+        notification_error: sendResult.error,
+      }),
+      {
+        status: 200,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      }
+    );
+  } catch (error) {
+    console.error("Create invitation error:", error);
+    return new Response(
+      JSON.stringify({
+        error: "Failed to create invitation",
+      }),
+      {
+        status: 500,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      }
+    );
+  }
+});

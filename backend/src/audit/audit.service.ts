@@ -1,0 +1,85 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+
+export interface AuditLogParams {
+  tenantId: string;
+  userId: string;
+  action: 'CREATE' | 'UPDATE' | 'DELETE';
+  resourceType: string;
+  resourceId: string;
+  changes?: Record<string, unknown>;
+  ipAddress?: string;
+  userAgent?: string;
+}
+
+@Injectable()
+export class AuditService {
+  private readonly logger = new Logger(AuditService.name);
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  log(params: AuditLogParams): void {
+    // Structured log for Loki/Grafana visibility
+    this.logger.log(
+      JSON.stringify({
+        message: 'AUDIT',
+        action: params.action,
+        resource: params.resourceType,
+        resourceId: params.resourceId,
+        tenantId: params.tenantId,
+        userId: params.userId,
+      }),
+    );
+
+    // Fire-and-forget DB persist — NEVER blocks the main operation
+    this.prisma.audit_logs
+      .create({
+        data: {
+          tenant_id: params.tenantId,
+          user_id: params.userId,
+          action: params.action,
+          resource_type: params.resourceType,
+          resource_id: params.resourceId,
+          changes: (params.changes ?? {}) as Prisma.InputJsonValue,
+          ip_address: params.ipAddress,
+          user_agent: params.userAgent,
+          status: 'success',
+        },
+      })
+      .catch((err: Error) => {
+        this.logger.warn(`Audit log failed: ${err.message}`);
+      });
+  }
+
+  async findAll(params: {
+    tenantId: string;
+    resourceType?: string;
+    resourceId?: string;
+    userId?: string;
+    page?: number;
+    limit?: number;
+  }) {
+    const where: Prisma.audit_logsWhereInput = {
+      tenant_id: params.tenantId,
+    };
+    if (params.resourceType) where.resource_type = params.resourceType;
+    if (params.resourceId) where.resource_id = params.resourceId;
+    if (params.userId) where.user_id = params.userId;
+
+    const page = params.page ?? 1;
+    const limit = Math.min(params.limit ?? 50, 100);
+
+    const [data, total] = await Promise.all([
+      this.prisma.audit_logs.findMany({
+        where,
+        orderBy: { created_at: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.audit_logs.count({ where }),
+    ]);
+
+    return { data, meta: { total, page, limit } };
+  }
+}

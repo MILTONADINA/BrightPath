@@ -1,0 +1,121 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { Notification } from './notification-push.service';
+
+@Injectable()
+export class NotificationRecordsService {
+  private readonly logger = new Logger(NotificationRecordsService.name);
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  async getUserNotifications(
+    userId: string,
+    tenantId: string,
+    options: { limit?: number; unreadOnly?: boolean } = {},
+  ): Promise<Notification[]> {
+    const whereClause: Prisma.notificationsWhereInput = {
+      recipient_id: userId,
+      tenant_id: tenantId,
+      deleted_at: null,
+    };
+    if (options.unreadOnly) whereClause.status = { not: 'read' };
+    const notifications = await this.prisma.notifications.findMany({
+      where: whereClause,
+      orderBy: { created_at: 'desc' },
+      take: options.limit || 50,
+    });
+    return notifications.map((n) => ({
+      id: n.id,
+      tenantId: n.tenant_id || '',
+      userId: n.recipient_id,
+      title: n.subject || '',
+      message: n.body,
+      type: (n.type as Notification['type']) || 'info',
+      channels: ((n.metadata as Record<string, unknown>)?.original_channels || [
+        n.channel,
+      ]) as ('push' | 'email' | 'sms')[],
+      data: n.metadata as Record<string, unknown>,
+      read: n.status === 'read',
+      createdAt: n.created_at,
+    }));
+  }
+
+  async markAsRead(
+    notificationId: string,
+    userId: string,
+    tenantId: string,
+  ): Promise<void> {
+    const existing = await this.prisma.notifications.findFirst({
+      where: {
+        id: notificationId,
+        recipient_id: userId,
+        tenant_id: tenantId,
+        deleted_at: null,
+      },
+    });
+    if (!existing) {
+      this.logger.warn(
+        `Notification ${notificationId} not found for user ${userId}`,
+      );
+      return;
+    }
+    await this.prisma.notifications.update({
+      where: { id: notificationId },
+      data: { status: 'read' },
+    });
+    this.logger.log(
+      `Notification ${notificationId} marked as read by ${userId}`,
+    );
+  }
+
+  async markAllAsRead(userId: string, tenantId: string): Promise<void> {
+    await this.prisma.notifications.updateMany({
+      where: {
+        recipient_id: userId,
+        tenant_id: tenantId,
+        status: { not: 'read' },
+        deleted_at: null,
+      },
+      data: { status: 'read' },
+    });
+    this.logger.log(`All notifications marked as read for user ${userId}`);
+  }
+
+  async getUnreadCount(userId: string, tenantId: string): Promise<number> {
+    return this.prisma.notifications.count({
+      where: {
+        recipient_id: userId,
+        tenant_id: tenantId,
+        status: { not: 'read' },
+        deleted_at: null,
+      },
+    });
+  }
+
+  async deleteNotification(
+    notificationId: string,
+    userId: string,
+    tenantId: string,
+  ): Promise<void> {
+    const existing = await this.prisma.notifications.findFirst({
+      where: {
+        id: notificationId,
+        recipient_id: userId,
+        tenant_id: tenantId,
+        deleted_at: null,
+      },
+    });
+    if (!existing) {
+      this.logger.warn(
+        `Notification ${notificationId} not found for user ${userId}`,
+      );
+      return;
+    }
+    await this.prisma.notifications.update({
+      where: { id: notificationId },
+      data: { deleted_at: new Date() },
+    });
+    this.logger.log(`Notification ${notificationId} soft-deleted by ${userId}`);
+  }
+}

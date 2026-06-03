@@ -1,0 +1,230 @@
+import { backendApi } from '../backendApi';
+import type { StudentPayment } from './dashboard';
+
+// ============================================================================
+// STUDENT GRADES PAGE
+// ============================================================================
+
+/**
+ * Fetch student ID by profile ID
+ */
+export async function fetchStudentIdByProfile(
+  profileId: string
+): Promise<{ id: string } | null> {
+  const { data } = await backendApi.get<{ id: string } | null>(
+    `/students/by-profile/${profileId}/id`
+  );
+  return data;
+}
+
+/**
+ * Fetch terms for student
+ */
+export async function fetchTermsForStudent(_tenantId?: string) {
+  const { data } = await backendApi.get('/academic/terms');
+  return data;
+}
+
+export interface GradeWithFullDetails {
+  id: string;
+  marks_obtained: number;
+  grade: string;
+  remarks: string | null;
+  created_at: string;
+  assessments: {
+    id: string;
+    name: string;
+    type: string;
+    max_marks: number;
+    due_date: string | null;
+    is_published: boolean;
+    terms: { id: string; name: string } | null;
+  } | null;
+  subjects: { id: string; name: string; code: string } | null;
+}
+
+/**
+ * Fetch student grades with details
+ */
+export async function fetchStudentGradesWithDetails(
+  studentId: string,
+  termId?: string
+): Promise<GradeWithFullDetails[]> {
+  const { data } = await backendApi.get<GradeWithFullDetails[]>(
+    `/grades/student/${studentId}/detailed`,
+    { params: { termId } }
+  );
+  return data;
+}
+
+// ============================================================================
+// STUDENT FEES PAGE
+// ============================================================================
+
+export interface StudentInvoice {
+  id: string;
+  invoice_number: string;
+  total_amount: number;
+  paid_amount: number;
+  status: string;
+  due_date: string;
+  created_at: string;
+  description?: string;
+  terms?: { name: string } | null;
+  academic_years?: { name: string } | null;
+  invoice_items?: {
+    id?: string;
+    description: string;
+    amount: number;
+  }[];
+  payments?: StudentPayment[];
+}
+
+/**
+ * Fetch student invoices
+ */
+export async function fetchStudentInvoices(
+  studentId: string,
+  _tenantId?: string
+): Promise<StudentInvoice[]> {
+  const { data } = await backendApi.get<StudentInvoice[]>(
+    `/finance/students/${studentId}/invoices`
+  );
+  return data;
+}
+
+/**
+ * Fetch payments for invoices
+ */
+export async function fetchPaymentsForInvoices(
+  invoiceIds: string[],
+  _tenantId?: string
+): Promise<StudentPayment[]> {
+  const { data } = await backendApi.get<StudentPayment[]>('/finance/payments/by-invoices', {
+    params: { invoiceIds: invoiceIds.join(',') },
+  });
+  return data;
+}
+
+// ============================================================================
+// REMAINING STUDENT PAGES - BATCH API
+// ============================================================================
+
+/**
+ * Fetch student attendance records with date range
+ */
+export async function fetchStudentAttendanceRecords(
+  studentId: string,
+  _tenantId: string,
+  fromDate: string,
+  toDate: string
+) {
+  const { data } = await backendApi.get(`/attendance/student/${studentId}/records`, {
+    params: { fromDate, toDate },
+  });
+  return data;
+}
+
+/**
+ * Fetch student timetable by class
+ */
+export async function fetchStudentTimetableByClass(classId: string) {
+  const { data } = await backendApi.get(`/timetable/class/${classId}`);
+  return data;
+}
+
+/**
+ * Fetch student announcements with filters
+ */
+export async function fetchStudentAnnouncementsWithFilters(
+  _tenantId?: string,
+  options?: { classId?: string; limit?: number }
+) {
+  const { data } = await backendApi.get('/communication/announcements', {
+    params: { classId: options?.classId, limit: options?.limit },
+  });
+  return data;
+}
+
+/**
+ * Fetch student assignments with status
+ */
+export async function fetchStudentAssignmentsWithStatus(studentId: string, classId: string) {
+  const { data } = await backendApi.get(`/assignments/class/${classId}`, {
+    params: { studentId },
+  });
+  return data;
+}
+
+/**
+ * Fetch assignment detail
+ */
+export async function fetchAssignmentDetail(assignmentId: string) {
+  const { data } = await backendApi.get(`/assignments/${assignmentId}`);
+  return data;
+}
+
+/**
+ * Fetch library books for student
+ */
+export async function fetchLibraryBooksForStudent(_tenantId?: string, search?: string) {
+  const { data } = await backendApi.get('/library/books', {
+    params: { available: true, search },
+  });
+  return data;
+}
+
+/**
+ * Fetch student book loans detailed
+ */
+export async function fetchStudentBookLoansDetailed(studentId: string) {
+  const { data } = await backendApi.get(`/library/borrowings/student/${studentId}`);
+  return data;
+}
+
+/**
+ * Fetch student learning materials
+ */
+export async function fetchStudentLearningMaterials(classId: string) {
+  const { data } = await backendApi.get('/academic/materials', {
+    params: { classId },
+  });
+  return data;
+}
+
+// ============================================================================
+// STUDENT COMMUNICATIONS/ANNOUNCEMENTS PAGE
+// ============================================================================
+
+/**
+ * Fetch school announcements
+ */
+export async function fetchStudentSchoolAnnouncements(_tenantId?: string, limit = 50) {
+  const { data } = await backendApi.get('/communication/announcements', {
+    params: { type: 'announcement', limit },
+  });
+  return data;
+}
+
+export interface StudentMessage {
+  id: string;
+  subject: string;
+  body: string;
+  created_at: string;
+  read_at?: string;
+  sender?: { full_name: string } | null;
+}
+
+/**
+ * Fetch messages for a recipient
+ */
+export async function fetchStudentMessages(
+  profileId: string,
+  _tenantId?: string,
+  limit = 50
+): Promise<StudentMessage[]> {
+  const { data } = await backendApi.get<StudentMessage[]>('/communication/messages/inbox', {
+    params: { recipientId: profileId, limit },
+  });
+  return data;
+}

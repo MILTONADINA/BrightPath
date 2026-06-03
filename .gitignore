@@ -1,0 +1,98 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Testing
+coverage/
+*.lcov
+.nyc_output
+test-results/
+
+# k6 load test results (large JSON files)
+k6/results/
+!k6/results/.gitkeep
+playwright-report/
+reports/
+
+# Production
+dist/
+build/
+
+# Logs
+*.log
+*_debug.log
+*_output.log
+
+# Environment — NEVER commit secrets
+.env.local
+.env.*.local
+# .env.production at root is excluded; portal's is committed (non-secret config only)
+!apps/portal/.env.production
+.env.*.production
+*.env.bak
+backend/.env
+backend/.env.bak
+backend/.env.development
+backend/.env.local
+backend/.env.production
+server/.env
+# .env at root is committed with safe defaults only (no secrets)
+
+# IDE
+.vscode/
+.idea/
+.cursor/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary / Output files
+*.tmp
+temp_*
+*.backup
+*.current
+build_output.txt
+build_errors*.txt
+tsc_errors.txt
+check_output.txt
+lint-output.txt
+lint-output.json
+lint_*.txt
+lint-errors.json
+test-*.txt
+test-results*.txt
+verification_report*.md
+
+# One-off scripts (should be in scripts/ if needed)
+migrate-*.ps1
+replace-*.ps1
+verify_*.cjs
+_*.mjs
+_*.js
+
+# Package locks — project uses pnpm, ignore npm lock files
+package-lock.json
+.auth/
+
+# Flutter generated files
+*.g.dart
+*.freezed.dart
+apps/flutter/build/
+apps/flutter/.dart_tool/
+
+# Firebase config (contains project-specific keys)
+**/google-services.json
+**/GoogleService-Info.plist
+
+# Android signing
+key.properties
+*.jks
+*.keystore
+.claude/worktrees/
+.claude/scheduled_tasks.lock
+.vercel

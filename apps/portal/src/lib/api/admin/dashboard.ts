@@ -1,0 +1,250 @@
+/**
+ * Admin API - Dashboard, Users, Settings & Integrations
+ */
+
+import { backendApi } from '../backendApi';
+
+// ============================================================================
+// TYPES
+// ============================================================================
+
+export interface AdminStats {
+    totalStudents: number;
+    totalStaff: number;
+    activeClasses: number;
+    pendingEnrollments: number;
+}
+
+export interface UserProfile {
+    id: string;
+    full_name: string;
+    email?: string;
+    phone?: string;
+    role?: string;
+    status?: string;
+    created_at?: string;
+    roles?: Array<{ role: string }>;
+}
+
+export interface SchoolSettings {
+    id: string;
+    name: string;
+    address?: string;
+    phone?: string;
+    email?: string;
+    logo_url?: string;
+    academic_year_start?: string;
+    academic_year_end?: string;
+    timezone?: string;
+}
+
+export interface Term {
+    id: string;
+    academic_year_id?: string;
+    name: string;
+    term_number?: number;
+    start_date: string;
+    end_date: string;
+    is_current: boolean;
+}
+
+export interface AcademicYear {
+    id: string;
+    name: string;
+    start_date: string;
+    end_date: string;
+    is_current: boolean;
+}
+
+export interface Program {
+    id: string;
+    name: string;
+    code?: string;
+    description?: string;
+    duration_years?: number;
+    department_id?: string;
+    departments?: { name: string };
+}
+
+
+export interface Integration {
+    id: string;
+    name: string;
+    type: string;
+    is_enabled: boolean;
+    config?: Record<string, unknown>;
+    last_sync?: string;
+}
+
+// ============================================================================
+// ADMIN DASHBOARD
+// ============================================================================
+
+/**
+ * Fetch admin dashboard stats
+ */
+export async function fetchAdminStats(_tenantId: string): Promise<AdminStats> {
+    const { data } = await backendApi.get('/organization/metrics');
+    return {
+        totalStudents: data.totalStudents || 0,
+        totalStaff: data.totalStaff || 0,
+        activeClasses: 0,
+        pendingEnrollments: 0,
+    };
+}
+
+// ============================================================================
+// USER & ROLE MANAGEMENT
+// ============================================================================
+
+/**
+ * Fetch users with roles
+ */
+export async function fetchUsersWithRoles(_tenantId: string): Promise<UserProfile[]> {
+    const { data } = await backendApi.get('/users/profiles');
+    return data;
+}
+
+/**
+ * Fetch tenant users with roles
+ */
+export async function fetchTenantUsersWithRoles(_tenantId: string): Promise<UserProfile[]> {
+    const { data } = await backendApi.get<UserProfile[]>('/users/profiles-with-roles');
+    return data;
+}
+
+/**
+ * Fetch all roles
+ */
+export async function fetchAllRoles() {
+    const { data } = await backendApi.get('/users/roles');
+    return data;
+}
+
+// ============================================================================
+// SCHOOL SETTINGS
+// ============================================================================
+
+/**
+ * Fetch school settings
+ */
+export async function fetchSchoolSettings(tenantId: string): Promise<SchoolSettings | null> {
+    try {
+    const { data } = await backendApi.get<SchoolSettings | null>(
+      `/organization/settings`,
+      { params: { tenantId } }
+    );
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Update school settings
+ */
+export async function updateSchoolSettings(schoolId: string, settings: Partial<SchoolSettings>) {
+    await backendApi.patch(`/organization/schools/${schoolId}`, settings);
+}
+
+/**
+ * Fetch terms for a tenant
+ */
+export async function fetchTerms(tenantId: string): Promise<Term[]> {
+    const { data } = await backendApi.get('/academic/terms', {
+        params: { tenantId }
+    });
+    return data;
+}
+
+/**
+ * Fetch academic years
+ */
+export async function fetchAcademicYears(_tenantId: string): Promise<AcademicYear[]> {
+    const { data } = await backendApi.get('/academic/years');
+    return data;
+}
+
+// ============================================================================
+// PROGRAMS MANAGEMENT
+// ============================================================================
+
+/**
+ * Fetch programs
+ */
+export async function fetchPrograms(_tenantId: string): Promise<Program[]> {
+    const { data } = await backendApi.get('/academic/programs');
+    return data;
+}
+
+/**
+ * Create program
+ */
+export async function createProgram(program: Omit<Program, 'id' | 'departments'> & { tenant_id: string }) {
+    await backendApi.post('/academic/programs', program);
+}
+
+/**
+ * Update program
+ */
+export async function updateProgram(id: string, program: Partial<Program>) {
+    await backendApi.patch(`/academic/programs/${id}`, program);
+}
+
+/**
+ * Delete program
+ */
+export async function deleteProgram(id: string) {
+    await backendApi.delete(`/academic/programs/${id}`);
+}
+
+
+// ============================================================================
+// INTEGRATIONS
+// ============================================================================
+
+/**
+ * Fetch integrations
+ */
+export async function fetchIntegrations(_tenantId?: string): Promise<Integration[]> {
+  const { data } = await backendApi.get<Integration[]>('/integrations');
+  return data;
+}
+
+/**
+ * Update integration config
+ */
+export async function updateIntegration(id: string, config: Partial<Integration>) {
+    await backendApi.patch(`/integrations/${id}`, config);
+}
+
+/**
+ * Connect a new integration
+ */
+export async function connectIntegration(tenantId: string, provider: string, config?: Record<string, unknown>) {
+    await backendApi.post('/integrations', {
+        tenant_id: tenantId,
+        provider,
+        config
+    });
+}
+
+/**
+ * Test M-Pesa connection
+ */
+export async function testMpesaConnection(config: Record<string, unknown>) {
+    const { data } = await backendApi.post('/integrations/mpesa/test', config);
+    return data;
+}
+
+/**
+ * Create API key
+ */
+export async function createApiKey(tenantId: string, name: string, permissions: string[]) {
+    const { data } = await backendApi.post('/integrations/api-keys', {
+        tenant_id: tenantId,
+        name,
+        permissions
+    });
+    return data;
+}

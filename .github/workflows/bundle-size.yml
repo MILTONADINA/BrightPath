@@ -1,0 +1,87 @@
+name: Bundle Size Check
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main]
+
+jobs:
+  bundle-size:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        # version read from packageManager in package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: Build application
+        run: pnpm --filter @brightpath/portal build
+        env:
+          VITE_SUPABASE_URL: https://test.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: test-key
+          VITE_SUPABASE_PROJECT_ID: test-project
+
+      - name: Check bundle size limits
+        run: |
+          # Get total dist size in KB
+          TOTAL_SIZE=$(du -sk apps/portal/dist | cut -f1)
+          MAX_SIZE=20000  # 20MB limit
+
+          echo "Bundle Size Report"
+          echo "===================="
+          echo "Total size: ${TOTAL_SIZE}KB"
+          echo "Limit: ${MAX_SIZE}KB"
+          echo ""
+
+          # List largest files
+          echo "Largest files:"
+          find apps/portal/dist -type f -name "*.js" -exec du -k {} \; | sort -rn | head -10
+
+          if [ "$TOTAL_SIZE" -gt "$MAX_SIZE" ]; then
+            echo ""
+            echo "Bundle size exceeds limit!"
+            exit 1
+          else
+            echo ""
+            echo "Bundle size within limit"
+          fi
+
+      - name: Comment PR with bundle size
+        # Skip the comment on dependabot PRs — GITHUB_TOKEN is read-only
+        # on bot PRs for security and createComment returns 403. The
+        # actual size gate above has already run and either passed or
+        # failed the job on its own.
+        if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
+        uses: actions/github-script@v9
+        with:
+          script: |
+            // Use dynamic import for forward-compat with github-script v9 (ESM-only).
+            const { execSync } = await import('node:child_process');
+            const size = execSync('du -sk apps/portal/dist | cut -f1').toString().trim();
+
+            try {
+              await github.rest.issues.createComment({
+                issue_number: context.issue.number,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body: `## Bundle Size Report\n\n**Total Size:** ${size} KB\n**Limit:** 20,000 KB\n\n${parseInt(size) < 20000 ? 'Within limit' : 'Exceeds limit'}`
+              });
+            } catch (err) {
+              // Forks and some automation contexts lack pull-request write
+              // permission. Don't fail the job just because we couldn't post
+              // the informational comment.
+              core.warning(`Could not post bundle-size comment: ${err.message}`);
+            }

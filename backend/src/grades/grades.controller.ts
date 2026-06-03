@@ -1,0 +1,122 @@
+import {
+  Controller,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  UseGuards,
+  Req,
+  ParseUUIDPipe,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { GradesService } from './grades.service';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { CreateGradeDto } from './dto/create-grade.dto';
+import { UpdateGradeDto } from './dto/update-grade.dto';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+
+@ApiTags('Grades')
+@ApiBearerAuth('supabase-jwt')
+@Controller('grades')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class GradesController {
+  constructor(private readonly gradesService: GradesService) {}
+
+  // ============ GRADE CRUD ============
+
+  @Post()
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+  )
+  @ApiOperation({ summary: 'Create a single grade entry' })
+  @ApiResponse({ status: 201, description: 'Grade created' })
+  create(@Body() createDto: CreateGradeDto, @Req() req: AuthenticatedRequest) {
+    return this.gradesService.create(createDto, req.user.sub);
+  }
+
+  @Post('bulk')
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+  )
+  @ApiOperation({ summary: 'Create multiple grade entries at once' })
+  @ApiResponse({ status: 201, description: 'Grades created' })
+  createBulk(
+    @Body() createDtos: CreateGradeDto[],
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.gradesService.createBulk(createDtos, req.user.sub);
+  }
+
+  @Post('upsert')
+  @Roles(UserRole.TEACHER, UserRole.ADMIN)
+  @ApiOperation({ summary: 'Create or update a grade entry (upsert)' })
+  @ApiResponse({ status: 201, description: 'Grade created or updated' })
+  upsert(@Body() createDto: CreateGradeDto, @Req() req: AuthenticatedRequest) {
+    return this.gradesService.upsert(createDto, req.user.sub);
+  }
+
+  @Post('bulk-upsert')
+  @Roles(UserRole.TEACHER, UserRole.ADMIN)
+  @ApiOperation({ summary: 'Bulk create or update grade entries' })
+  @ApiResponse({ status: 201, description: 'Grades created/updated' })
+  bulkUpsert(
+    @Body() createDtos: CreateGradeDto[],
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.gradesService.bulkUpsert(createDtos, req.user.sub);
+  }
+
+  @Patch(':id')
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+  )
+  @ApiOperation({ summary: 'Update a grade entry' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() updateDto: UpdateGradeDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    const tenantId = req.user.tenant_id || '';
+    return this.gradesService.update(id, tenantId, updateDto);
+  }
+
+  @Delete(':id')
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+  )
+  @ApiOperation({ summary: 'Delete a grade entry' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    const tenantId = req.user.tenant_id || '';
+    return this.gradesService.remove(id, tenantId);
+  }
+}

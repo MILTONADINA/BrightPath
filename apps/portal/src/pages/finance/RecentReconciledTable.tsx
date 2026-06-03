@@ -1,0 +1,72 @@
+import Box from "@mui/material/Box";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+
+interface Payment {
+  id: string;
+  receipt_number?: string;
+  payment_reference?: string;
+  amount?: number;
+  payment_date?: string;
+  students?: { profiles?: { full_name?: string }; admission_number?: string };
+  invoices?: { invoice_number?: string };
+}
+
+interface RecentReconciledTableProps {
+  payments: Payment[];
+}
+
+export function RecentReconciledTable({ payments }: RecentReconciledTableProps) {
+  if (!payments || payments.length === 0) return null;
+
+  return (
+    <div>
+      <Box component="h3" sx={{ fontWeight: 500, mb: 1.5 }}>Recently Reconciled</Box>
+      <Box sx={{ border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Payment Ref</TableHead>
+              <TableHead>Student</TableHead>
+              <TableHead>Invoice</TableHead>
+              <TableHead>Amount</TableHead>
+              <TableHead>M-Pesa Receipt</TableHead>
+              <TableHead>Paid At</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {payments.map((payment) => {
+              const displayRef = payment.receipt_number || "N/A";
+              const mpesaRef = payment.payment_reference || "N/A";
+
+              return (
+                <TableRow key={payment.id}>
+                  <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{displayRef}</TableCell>
+                  <TableCell>
+                    {payment.students?.profiles?.full_name || "N/A"}
+                    <br />
+                    <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+                      {payment.students?.admission_number || ""}
+                    </Box>
+                  </TableCell>
+                  <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{payment.invoices?.invoice_number || "N/A"}</TableCell>
+                  <TableCell>KES {(payment.amount || 0).toLocaleString()}</TableCell>
+                  <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem', color: 'success.main' }}>{mpesaRef}</TableCell>
+                  <TableCell sx={{ fontSize: '0.875rem' }}>
+                    {payment.payment_date ? new Date(payment.payment_date).toLocaleDateString() : "N/A"}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </Box>
+    </div>
+  );
+}

@@ -1,0 +1,38 @@
+import { Module } from '@nestjs/common';
+import { TvetController } from './tvet.controller';
+import { TvetAssessmentsController } from './tvet-assessments.controller';
+import { TvetAttachmentsController } from './tvet-attachments.controller';
+import { TvetLogbookController } from './tvet-logbook.controller';
+import { TvetIndustryController } from './tvet-industry.controller';
+import { TvetService } from './tvet.service';
+import { TvetCompetencyService } from './tvet-competency.service';
+import { TvetAssessmentsService } from './tvet-assessments.service';
+import { TvetAttachmentsService } from './tvet-attachments.service';
+import { TvetIndustryFacade } from './tvet-industry.facade';
+import { TvetIndustryService } from './tvet-industry.service';
+import { TvetTradesService } from './tvet-trades.service';
+import { TvetStatsService } from './tvet-stats.service';
+import { PrismaModule } from '../prisma/prisma.module';
+
+@Module({
+  imports: [PrismaModule],
+  controllers: [
+    TvetController,
+    TvetAssessmentsController,
+    TvetAttachmentsController,
+    TvetLogbookController,
+    TvetIndustryController,
+  ],
+  providers: [
+    TvetService,
+    TvetCompetencyService,
+    TvetAssessmentsService,
+    TvetAttachmentsService,
+    TvetIndustryFacade,
+    TvetIndustryService,
+    TvetTradesService,
+    TvetStatsService,
+  ],
+  exports: [TvetService],
+})
+export class TvetModule {}

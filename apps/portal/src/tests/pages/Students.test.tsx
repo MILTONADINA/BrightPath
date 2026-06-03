@@ -1,0 +1,99 @@
+/**
+ * Tests for Students page
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import React from 'react';
+
+const mockNavigate = vi.fn();
+vi.mock('react-router-dom', () => ({
+  useNavigate: () => mockNavigate,
+  useSearchParams: () => [new URLSearchParams(), vi.fn()],
+  Link: (p: any) => <a {...p} />,
+}));
+
+vi.mock('@/hooks/useStudents', () => ({
+  useStudents: () => ({ data: { data: [] }, isLoading: false, error: null }),
+  useStudentStats: () => ({ data: { total: 42, active: 38, suspended: 2, newThisMonth: 5 } }),
+  useUpdateStudentStatus: () => ({ mutateAsync: vi.fn() }),
+}));
+
+vi.mock('@/components/students/StudentDialog', () => ({
+  AddStudentDialog: ({ open }: any) => open ? <div data-testid="add-student-dialog">Add Student Dialog</div> : null,
+}));
+
+vi.mock('@/components/students/EnrollStudentDialog', () => ({
+  EnrollStudentDialog: ({ open }: any) => open ? <div data-testid="enroll-dialog">Enroll Dialog</div> : null,
+}));
+
+vi.mock('@/hooks/useExport', () => ({
+  useExport: () => ({ exportStudents: vi.fn(), exportToCSV: vi.fn() }),
+}));
+
+vi.mock('@/components/ui/FeatureGate', () => ({
+  FeatureGate: ({ children }: any) => <>{children}</>,
+}));
+
+vi.mock('@/components/students/StudentsTableSkeleton', () => ({
+  StudentsTableSkeleton: () => <div data-testid="skeleton">Loading skeleton</div>,
+}));
+
+import Students from '@/pages/Students';
+
+describe('Students page', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('renders without crash', () => {
+    render(<Students />);
+    expect(screen.getByText('Student Management')).toBeInTheDocument();
+  });
+
+  it('shows the page description', () => {
+    render(<Students />);
+    expect(screen.getByText('Manage student records, enrollments, and information')).toBeInTheDocument();
+  });
+
+  it('displays stat cards', () => {
+    render(<Students />);
+    expect(screen.getByText('Total Students')).toBeInTheDocument();
+    expect(screen.getByText('Active')).toBeInTheDocument();
+    expect(screen.getByText('Suspended')).toBeInTheDocument();
+    expect(screen.getByText('New This Month')).toBeInTheDocument();
+  });
+
+  it('displays stat values from hook', () => {
+    render(<Students />);
+    expect(screen.getByText('42')).toBeInTheDocument();
+    expect(screen.getByText('38')).toBeInTheDocument();
+    expect(screen.getByText('2')).toBeInTheDocument();
+    expect(screen.getByText('5')).toBeInTheDocument();
+  });
+
+  it('shows Add Student button', () => {
+    render(<Students />);
+    expect(screen.getByText('Add Student')).toBeInTheDocument();
+  });
+
+  it('shows Export button', () => {
+    render(<Students />);
+    expect(screen.getByText('Export')).toBeInTheDocument();
+  });
+
+  it('shows search input placeholder', () => {
+    render(<Students />);
+    expect(screen.getByPlaceholderText('Search students by name, ID, or guardian...')).toBeInTheDocument();
+  });
+
+  it('shows empty state when no students', () => {
+    render(<Students />);
+    expect(screen.getByText('No students found.')).toBeInTheDocument();
+    expect(screen.getByText('Add your first student')).toBeInTheDocument();
+  });
+
+  it('shows Filters button', () => {
+    render(<Students />);
+    expect(screen.getByText('Filters')).toBeInTheDocument();
+  });
+});

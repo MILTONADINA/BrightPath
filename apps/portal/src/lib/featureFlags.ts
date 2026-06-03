@@ -1,0 +1,157 @@
+/**
+ * Feature Flags Service
+ * Runtime toggles for Phase 1, 2, 3 features
+ * Backed by platform.feature_flags table with in-memory cache
+ */
+
+import { backendApi } from "@/lib/api/backendApi";
+
+type FeatureFlagKey =
+  // Phase 1
+  | "per_schema_isolation"
+  | "entitlements_v1"
+  | "otp_signup"
+  | "platform_console"
+  | "networks_flow"
+  | "payments_skeleton"
+  | "consents_enforcement"
+  // Phase 2
+  | "payments_webhooks"
+  | "offline_packs"
+  // Phase 3
+  | "analytics_kpis"
+  | "multilingual_packs"
+  // SG-10 feature flags
+  | "realtime-messaging"
+  | "advanced-analytics"
+  | "bulk-sms"
+  | "mobile-money-payments"
+  | "parent-portal";
+
+interface FeatureFlag {
+  key: string;
+  value: boolean;
+  conditions?: Record<string, unknown>;
+  description?: string;
+  updated_at: string;
+}
+
+class FeatureFlagsService {
+  private cache: Map<string, { value: boolean; expiresAt: number }> = new Map();
+  private cacheTTL = 60000; // 60 seconds
+
+  /**
+   * Check if a feature flag is enabled
+   * Uses in-memory cache with TTL, env var overrides
+   */
+  async isEnabled(key: FeatureFlagKey): Promise<boolean> {
+    // Env var override takes precedence (for emergency rollback)
+    const envKey = `VITE_FF_${key.toUpperCase().replace(/-/g, "_")}`;
+    const envValue = import.meta.env[envKey];
+    if (envValue !== undefined) {
+      return envValue === "true" || envValue === true;
+    }
+
+    // Check cache
+    const cached = this.cache.get(key);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.value;
+    }
+
+    // Fetch all flags from the SG-10 feature-flags endpoint (tenant-aware)
+    try {
+      const allFlags = await this.getAll();
+      const flag = allFlags.find((f) => f.key === key);
+      const enabled = flag?.value ?? false;
+
+      // Update cache
+      this.cache.set(key, {
+        value: enabled,
+        expiresAt: Date.now() + this.cacheTTL,
+      });
+
+      return enabled;
+    } catch (error) {
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error(`Error fetching feature flag ${key}:`, error);
+      return false; // Fail closed
+    }
+  }
+
+  /**
+   * Get all feature flags (for admin UI)
+   * Uses the SG-10 /feature-flags endpoint which returns tenant-aware results.
+   */
+  async getAll(): Promise<FeatureFlag[]> {
+    try {
+      const { data } = await backendApi.get<Array<{
+        key: string;
+        name: string;
+        description: string | null;
+        default_enabled: boolean;
+        enabled: boolean;
+        has_override: boolean;
+      }>>("/feature-flags");
+
+      return (data || []).map((flag) => ({
+        key: flag.key,
+        value: flag.enabled,
+        description: flag.description || undefined,
+        updated_at: new Date().toISOString(),
+      }));
+    } catch (error) {
+      // Fallback to legacy endpoint if new one is not available
+      try {
+        const { data } = await backendApi.get<Array<{
+          name: string;
+          is_enabled: boolean;
+          conditions: Record<string, unknown> | null;
+          description: string | null;
+          updated_at: string | null;
+        }>>("/platform/feature-flags");
+
+        return (data || []).map((flag) => ({
+          key: flag.name,
+          value: flag.is_enabled ?? false,
+          conditions: flag.conditions || undefined,
+          description: flag.description || undefined,
+          updated_at: flag.updated_at || new Date().toISOString(),
+        }));
+      } catch {
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.error("Error fetching feature flags:", error);
+        return [];
+      }
+    }
+  }
+
+  /**
+   * Toggle a feature flag global default (platform admin only)
+   */
+  async toggle(key: FeatureFlagKey, value: boolean): Promise<void> {
+    try {
+      await backendApi.patch(`/feature-flags/${key}`, { default_enabled: value });
+
+      // Invalidate cache
+      this.cache.delete(key);
+    } catch (error) {
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error(`Error toggling feature flag ${key}:`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * Clear cache (for testing or manual refresh)
+   */
+  clearCache(): void {
+    this.cache.clear();
+  }
+}
+
+export const featureFlags = new FeatureFlagsService();
+
+/**
+ * Hook for using feature flags in React components
+ */
+export { useFeatureFlag } from "@/hooks/useFeatureFlag";

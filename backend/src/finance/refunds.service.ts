@@ -1,0 +1,132 @@
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  Inject,
+  forwardRef,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
+import { CreateRefundDto } from './dto/create-refund.dto';
+import { RefundsQueryService } from './refunds-query.service';
+import { RefundsWorkflowService } from './refunds-workflow.service';
+
+@Injectable()
+export class RefundsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(forwardRef(() => AuditService))
+    private readonly auditService: AuditService,
+    private readonly query: RefundsQueryService,
+    private readonly workflow: RefundsWorkflowService,
+  ) {}
+
+  findAll(
+    tenantId: string,
+    filters?: { status?: string; skip?: number; take?: number },
+  ) {
+    return this.query.findAll(tenantId, filters);
+  }
+
+  findOne(id: string, tenantId: string) {
+    return this.query.findOne(id, tenantId);
+  }
+
+  /**
+   * Create a refund request for an existing payment.
+   */
+  async create(tenantId: string, requestedBy: string, dto: CreateRefundDto) {
+    return this.prisma.$transaction(async (tx) => {
+      const payment = await tx.payments.findFirst({
+        where: { id: dto.payment_id, tenant_id: tenantId, deleted_at: null },
+      });
+
+      if (!payment) throw new NotFoundException('Payment not found');
+
+      const existingRefunds = await tx.refunds.findMany({
+        where: {
+          payment_id: dto.payment_id,
+          tenant_id: tenantId,
+          status: { notIn: ['rejected'] },
+          deleted_at: null,
+        },
+        select: { amount: true },
+        take: 100,
+      });
+
+      const totalRefunded = existingRefunds.reduce(
+        (sum, r) => sum + Number(r.amount),
+        0,
+      );
+      const paymentAmount = Number(payment.amount);
+      const remaining = Math.round((paymentAmount - totalRefunded) * 100) / 100;
+
+      if (dto.amount > remaining) {
+        throw new BadRequestException(
+          `Refund amount (${dto.amount}) exceeds remaining refundable amount (${remaining}). ` +
+            `Payment: ${paymentAmount}, already refunded: ${totalRefunded}`,
+        );
+      }
+
+      return tx.refunds.create({
+        data: {
+          tenant_id: tenantId,
+          payment_id: dto.payment_id,
+          student_id: payment.student_id,
+          amount: dto.amount,
+          currency: payment.currency ?? 'KES',
+          reason: dto.reason,
+          refund_method: dto.refund_method ?? payment.payment_method,
+          status: 'pending',
+          requested_by: requestedBy,
+        },
+      });
+    });
+  }
+
+  /**
+   * Approve a pending refund.
+   */
+  approve(id: string, tenantId: string, approverId: string) {
+    return this.workflow.approve(id, tenantId, approverId);
+  }
+
+  /**
+   * Reject a pending refund.
+   */
+  reject(id: string, tenantId: string, approverId: string, reason?: string) {
+    return this.workflow.reject(id, tenantId, approverId, reason);
+  }
+
+  /**
+   * Process an approved refund.
+   */
+  process(id: string, tenantId: string, processedBy: string) {
+    return this.workflow.process(id, tenantId, processedBy);
+  }
+
+  /**
+   * Soft-delete a refund.
+   */
+  async softDelete(id: string, tenantId: string, deletedBy: string) {
+    const refund = await this.prisma.refunds.findFirst({
+      where: { id, tenant_id: tenantId, deleted_at: null },
+    });
+    if (!refund) throw new NotFoundException('Refund not found');
+
+    const updated = await this.prisma.refunds.update({
+      where: { id },
+      data: { deleted_at: new Date(), updated_at: new Date() },
+    });
+
+    this.auditService.log({
+      tenantId,
+      userId: deletedBy,
+      action: 'DELETE',
+      resourceType: 'Refund',
+      resourceId: id,
+      changes: { action: 'soft_delete' },
+    });
+    return updated;
+  }
+}

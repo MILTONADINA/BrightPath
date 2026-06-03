@@ -1,0 +1,96 @@
+import { Injectable } from '@nestjs/common';
+import { CalendarEventsService } from './calendar-events.service';
+import { CalendarAcademicService } from './calendar-academic.service';
+
+export interface CalendarEvent {
+  id: string;
+  tenantId: string;
+  title: string;
+  description?: string;
+  startDate: Date;
+  endDate: Date;
+  type: 'academic' | 'holiday' | 'exam' | 'event' | 'meeting';
+  location?: string;
+  attendees?: string[];
+  recurrence?: {
+    frequency: 'daily' | 'weekly' | 'monthly' | 'yearly';
+    interval: number;
+    endDate?: Date;
+  };
+  reminders?: Array<{
+    type: 'email' | 'push' | 'sms';
+    minutesBefore: number;
+  }>;
+  metadata?: Record<string, unknown>;
+}
+
+@Injectable()
+export class CalendarService {
+  constructor(
+    private readonly eventsService: CalendarEventsService,
+    private readonly academicService: CalendarAcademicService,
+  ) {}
+
+  createEvent(event: Omit<CalendarEvent, 'id'>) {
+    return this.eventsService.createEvent(event);
+  }
+
+  getEvents(
+    tenantId: string,
+    startDate: Date,
+    endDate: Date,
+    filters?: { type?: CalendarEvent['type']; userId?: string },
+  ) {
+    return this.eventsService.getEvents(tenantId, startDate, endDate, filters);
+  }
+
+  getUpcomingEvents(tenantId: string, userId?: string, limit?: number) {
+    return this.eventsService.getUpcomingEvents(tenantId, userId, limit);
+  }
+
+  updateEvent(
+    eventId: string,
+    tenantId: string,
+    updates: Partial<Omit<CalendarEvent, 'id' | 'tenantId'>>,
+  ) {
+    return this.eventsService.updateEvent(eventId, tenantId, updates);
+  }
+
+  deleteEvent(eventId: string, tenantId: string) {
+    return this.eventsService.deleteEvent(eventId, tenantId);
+  }
+
+  createAcademicYearCalendar(
+    tenantId: string,
+    academicYear: {
+      name: string;
+      startDate: Date;
+      endDate: Date;
+      terms: Array<{ name: string; startDate: Date; endDate: Date }>;
+      holidays: Array<{ name: string; startDate: Date; endDate: Date }>;
+    },
+  ) {
+    return this.academicService.createAcademicYearCalendar(
+      tenantId,
+      academicYear,
+    );
+  }
+
+  exportToICal(events: CalendarEvent[]) {
+    return this.academicService.exportToICal(events);
+  }
+
+  checkConflicts(
+    tenantId: string,
+    startDate: Date,
+    endDate: Date,
+    attendees: string[],
+  ) {
+    return this.academicService.checkConflicts(
+      tenantId,
+      startDate,
+      endDate,
+      attendees,
+    );
+  }
+}

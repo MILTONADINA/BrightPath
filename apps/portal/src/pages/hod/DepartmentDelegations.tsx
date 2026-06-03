@@ -1,0 +1,181 @@
+import { useState } from "react";
+import CancelIcon from "@mui/icons-material/Cancel";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
+import SecurityIcon from "@mui/icons-material/Security";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  fetchHodDepartmentId,
+  fetchDelegationsWithProfiles,
+  revokeDelegation,
+  _type } from "@/lib/api/hod";
+import { useAuth } from "@/contexts/AuthContext";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/useToast";
+import { AddDelegationDialog } from "@/components/hod/AddDelegationDialog";
+import { Badge } from "@/components/ui/badge";
+import { format } from "date-fns";
+import Box from "@mui/material/Box";
+
+type _Delegation = {
+  id: string;
+  delegate_id: string;
+  permission: string;
+  granted_at: string;
+  expires_at: string | null;
+  notes: string | null;
+  profiles: {
+    full_name: string;
+    email: string;
+  };
+};
+
+const DepartmentDelegations = () => {
+  const { user, profile } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+
+  // Get HOD's department via API
+  const { data: hodDepartment } = useQuery({
+    queryKey: ["hod-department", user?.id],
+    queryFn: () => fetchHodDepartmentId(),
+    enabled: !!user?.id && !!profile?.id,
+  });
+
+  // Fetch delegations
+  const { data: delegations, isLoading } = useQuery({
+    queryKey: ["department-delegations", hodDepartment],
+    queryFn: () => {
+      if (!hodDepartment) return [];
+      return fetchDelegationsWithProfiles(hodDepartment);
+    },
+    enabled: !!hodDepartment,
+  });
+
+  // Revoke delegation mutation
+  const revokeMutation = useMutation({
+    mutationFn: (delegationId: string) => revokeDelegation(delegationId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["department-delegations"] });
+      toast({
+        title: "Delegation revoked",
+        description: "Permission has been removed successfully.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const getPermissionLabel = (permission: string) => {
+    const labels: Record<string, string> = {
+      verify_grades: "Verify Grades",
+      approve_courses: "Approve Courses",
+      send_communications: "Send Communications",
+      view_reports: "View Reports",
+      manage_staff: "Manage Staff",
+    };
+    return labels[permission] || permission;
+  };
+
+  const isExpired = (expiresAt: string | null) => {
+    if (!expiresAt) return false;
+    return new Date(expiresAt) < new Date();
+  };
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Department Delegations</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
+            Grant and manage permissions for department staff
+          </Box>
+        </div>
+        <Button onClick={() => setIsAddDialogOpen(true)}>
+          <PersonAddIcon sx={{ mr: 1, height: 16, width: 16 }} />
+          Add Delegation
+        </Button>
+      </Box>
+
+      <Card>
+        <CardHeader>
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <SecurityIcon sx={{ height: 20, width: 20 }} />
+            Active Delegations
+          </CardTitle>
+          <CardDescription>
+            Manage permissions delegated to other staff members
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Loading...</Box>
+          ) : !delegations || delegations.length === 0 ? (
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+              No active delegations. Click "Add Delegation" to grant permissions to staff.
+            </Box>
+          ) : (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              {delegations.map((delegation) => (
+                <Box
+                  key={delegation.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', border: 1, borderColor: 'divider', borderRadius: '8px', p: 2 }}>
+                  <Box sx={{ flex: 1 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                      <div>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{delegation.profiles.full_name}</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                          {delegation.profiles.email}
+                        </Box>
+                      </div>
+                      <Badge variant="secondary">
+                        {getPermissionLabel(delegation.permission)}
+                      </Badge>
+                      {delegation.expires_at && (
+                        <Badge variant={isExpired(delegation.expires_at) ? "destructive" : "outline"}>
+                          {isExpired(delegation.expires_at)
+                            ? "Expired"
+                            : `Expires ${format(new Date(delegation.expires_at), "MMM d, yyyy")}`}
+                        </Badge>
+                      )}
+                    </Box>
+                    {delegation.notes && (
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 1 }}>
+                        {delegation.notes}
+                      </Box>
+                    )}
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
+                      Granted {format(new Date(delegation.granted_at), "MMM d, yyyy")}
+                    </Box>
+                  </Box>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => revokeMutation.mutate(delegation.id)}
+                    disabled={revokeMutation.isPending}
+                  >
+                    <CancelIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                    Revoke
+                  </Button>
+                </Box>
+              ))}
+            </Box>
+          )}
+        </CardContent>
+      </Card>
+
+      <AddDelegationDialog
+        open={isAddDialogOpen}
+        onOpenChange={setIsAddDialogOpen}
+        departmentId={hodDepartment || ""}
+      />
+    </Box>
+  );
+};
+
+export default DepartmentDelegations;

@@ -1,0 +1,128 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { AttendanceRecordsService } from './attendance-records.service';
+import { AttendanceBulkService } from './attendance-bulk.service';
+import { AttendanceMarkService } from './attendance-mark.service';
+import { AttendanceStatsService } from './attendance-stats.service';
+import { AttendanceTrendsService } from './attendance-trends.service';
+
+@Injectable()
+export class AttendanceService {
+  constructor(
+    private readonly recordsSvc: AttendanceRecordsService,
+    private readonly bulkSvc: AttendanceBulkService,
+    private readonly markSvc: AttendanceMarkService,
+    private readonly statsSvc: AttendanceStatsService,
+    private readonly trendsSvc: AttendanceTrendsService,
+  ) {}
+
+  createRecord(
+    userId: string,
+    data: Prisma.attendance_recordsUncheckedCreateInput,
+  ) {
+    return this.recordsSvc.createRecord(userId, data);
+  }
+
+  upsertEntry(
+    data: Prisma.attendance_entriesUncheckedCreateInput,
+    tenantId: string,
+  ) {
+    return this.recordsSvc.upsertEntry(data, tenantId);
+  }
+
+  validateStudentEnrollments(
+    studentIds: string[],
+    classId: string,
+    tenantId: string,
+  ) {
+    return this.bulkSvc.validateStudentEnrollments(
+      studentIds,
+      classId,
+      tenantId,
+    );
+  }
+
+  bulkUpsertEntries(
+    data: Prisma.attendance_entriesUncheckedCreateInput[],
+    tenantId: string,
+  ) {
+    return this.bulkSvc.bulkUpsertEntries(data, tenantId);
+  }
+
+  findAllRecords(
+    userId: string,
+    classId?: string,
+    date?: Date,
+    startDate?: Date,
+    endDate?: Date,
+    page = 1,
+    limit = 25,
+  ) {
+    return this.recordsSvc.findAllRecords(
+      userId,
+      classId,
+      date,
+      startDate,
+      endDate,
+      page,
+      limit,
+    );
+  }
+
+  updateRecord(
+    id: string,
+    data: Prisma.attendance_recordsUncheckedUpdateInput,
+    tenantId: string,
+  ) {
+    return this.recordsSvc.updateRecord(id, data, tenantId);
+  }
+
+  removeRecord(id: string, tenantId: string) {
+    return this.recordsSvc.removeRecord(id, tenantId);
+  }
+
+  findOneRecord(id: string, tenantId: string) {
+    return this.recordsSvc.findOneRecord(id, tenantId);
+  }
+
+  markBulkAttendance(
+    userId: string,
+    classId: string,
+    date: Date,
+    studentIds: string[],
+    status: string,
+  ) {
+    return this.markSvc.markBulkAttendance(
+      userId,
+      classId,
+      date,
+      studentIds,
+      status,
+    );
+  }
+
+  getStudentStats(
+    userId: string,
+    studentId: string,
+    startDate?: Date,
+    endDate?: Date,
+  ) {
+    return this.statsSvc.getStudentStats(userId, studentId, startDate, endDate);
+  }
+
+  getClassStats(userId: string, classId: string, date?: Date) {
+    return this.statsSvc.getClassStats(userId, classId, date);
+  }
+
+  getSchoolStats(userId: string, date?: Date) {
+    return this.statsSvc.getSchoolStats(userId, date);
+  }
+
+  getTeacherStats(userId: string, teacherId: string) {
+    return this.statsSvc.getTeacherStats(userId, teacherId);
+  }
+
+  getTrends(userId: string, days = 7) {
+    return this.trendsSvc.getTrends(userId, days);
+  }
+}

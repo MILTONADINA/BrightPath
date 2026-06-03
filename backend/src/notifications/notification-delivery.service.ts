@@ -1,0 +1,194 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { QueueService } from '../queues/queue.service';
+import {
+  Notification,
+  NotificationPushService,
+} from './notification-push.service';
+
+@Injectable()
+export class NotificationDeliveryService {
+  private readonly logger = new Logger(NotificationDeliveryService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly queueService: QueueService,
+    private readonly pushService: NotificationPushService,
+  ) {}
+
+  isInQuietHours(start: string, end: string, timezone: string): boolean {
+    let nowInTz: Date;
+    try {
+      const formatter = new Intl.DateTimeFormat('en-US', {
+        timeZone: timezone,
+        hour: 'numeric',
+        minute: 'numeric',
+        hour12: false,
+      });
+      const parts = formatter.formatToParts(new Date());
+      const hour = parseInt(
+        parts.find((p) => p.type === 'hour')?.value ?? '0',
+        10,
+      );
+      const minute = parseInt(
+        parts.find((p) => p.type === 'minute')?.value ?? '0',
+        10,
+      );
+      nowInTz = new Date(2000, 0, 1, hour, minute);
+    } catch {
+      const now = new Date();
+      nowInTz = new Date(2000, 0, 1, now.getUTCHours(), now.getUTCMinutes());
+    }
+    const [startH, startM] = start.split(':').map(Number);
+    const [endH, endM] = end.split(':').map(Number);
+    const currentMinutes = nowInTz.getHours() * 60 + nowInTz.getMinutes();
+    const startMinutes = startH * 60 + startM;
+    const endMinutes = endH * 60 + endM;
+    if (startMinutes <= endMinutes)
+      return currentMinutes >= startMinutes && currentMinutes < endMinutes;
+    return currentMinutes >= startMinutes || currentMinutes < endMinutes;
+  }
+
+  async sendNotification(
+    notification: Omit<Notification, 'id' | 'createdAt' | 'read'>,
+  ): Promise<void> {
+    const prefs = await this.prisma.notification_preferences.findUnique({
+      where: { user_id: notification.userId },
+    });
+    if (prefs) {
+      const typeMap: Record<string, string> = {
+        attendance: 'attendance_notifications',
+        absence: 'attendance_notifications',
+        warning: 'attendance_notifications',
+        grade: 'grade_notifications',
+        fee: 'fee_notifications',
+        payment: 'fee_notifications',
+        announcement: 'announcement_notifications',
+      };
+      const prefField = typeMap[notification.type ?? ''];
+      if (
+        prefField &&
+        (prefs as Record<string, unknown>)[prefField] === false
+      ) {
+        this.logger.debug(
+          `Notification skipped: ${prefField} disabled for user ${notification.userId}`,
+        );
+        return;
+      }
+      notification.channels = notification.channels.filter((ch) => {
+        if (ch === 'push' && !prefs.push_enabled) return false;
+        if (ch === 'email' && !prefs.email_enabled) return false;
+        if (ch === 'sms' && !prefs.sms_enabled) return false;
+        return true;
+      });
+      if ((prefs as Record<string, unknown>).quiet_hours_enabled) {
+        const quietStart =
+          ((prefs as Record<string, unknown>).quiet_hours_start as string) ||
+          '22:00';
+        const quietEnd =
+          ((prefs as Record<string, unknown>).quiet_hours_end as string) ||
+          '07:00';
+        const timezone =
+          ((prefs as Record<string, unknown>).timezone as string) || 'UTC';
+        if (this.isInQuietHours(quietStart, quietEnd, timezone)) {
+          this.logger.debug(
+            `Quiet hours active for user ${notification.userId}, suppressing push/SMS`,
+          );
+          notification.channels = notification.channels.filter(
+            (ch) => ch !== 'push' && ch !== 'sms',
+          );
+        }
+      }
+      if (notification.channels.length === 0) {
+        this.logger.debug(
+          `All channels disabled for user ${notification.userId}`,
+        );
+        return;
+      }
+    }
+
+    const primaryChannel = notification.channels.includes('push')
+      ? 'in_app'
+      : notification.channels[0] || 'in_app';
+    const savedNotification = await this.prisma.notifications.create({
+      data: {
+        tenant_id: notification.tenantId,
+        recipient_id: notification.userId,
+        subject: notification.title,
+        body: notification.message,
+        type: notification.type,
+        channel: primaryChannel,
+        status: 'sent',
+        metadata: {
+          ...notification.data,
+          original_channels: notification.channels,
+        },
+      },
+    });
+
+    const fullNotification: Notification = {
+      ...notification,
+      id: savedNotification.id,
+      read: false,
+      createdAt: savedNotification.created_at,
+    };
+    const promises = notification.channels.map((channel) => {
+      switch (channel) {
+        case 'push':
+          return this.pushService.sendPushNotification(fullNotification);
+        case 'email':
+          return this.sendEmailNotification(fullNotification);
+        case 'sms':
+          return this.sendSMSNotification(fullNotification);
+      }
+    });
+    await Promise.allSettled(promises);
+    this.logger.log(
+      `Notification sent: ${fullNotification.id} via ${notification.channels.join(', ')}`,
+    );
+  }
+
+  private async sendEmailNotification(
+    notification: Notification,
+  ): Promise<void> {
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: notification.userId },
+      select: { email: true },
+    });
+    if (!user?.email) {
+      this.logger.warn(
+        `Cannot send email to user ${notification.userId}: No email found`,
+      );
+      return;
+    }
+    await this.queueService.sendEmail({
+      to: user.email,
+      subject: notification.title,
+      template: 'notification',
+      context: {
+        title: notification.title,
+        message: notification.message,
+        type: notification.type,
+      },
+      tenantId: notification.tenantId,
+    });
+  }
+
+  private async sendSMSNotification(notification: Notification): Promise<void> {
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: notification.userId },
+      select: { phone: true },
+    });
+    if (!user?.phone) {
+      this.logger.warn(
+        `Cannot send SMS to user ${notification.userId}: No phone found`,
+      );
+      return;
+    }
+    await this.queueService.sendSMS({
+      to: user.phone,
+      message: `${notification.title}: ${notification.message}`,
+      tenantId: notification.tenantId,
+    });
+  }
+}

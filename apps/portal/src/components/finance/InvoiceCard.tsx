@@ -1,0 +1,183 @@
+import { Card } from "@/components/ui/card";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import DeleteIcon from "@mui/icons-material/Delete";
+import DownloadIcon from "@mui/icons-material/Download";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { format } from "date-fns";
+import { INVOICE_STATUS } from "@/lib/constants/finance";
+import { Box } from "@mui/material";
+
+interface InvoiceCardProps {
+  invoice: {
+    id: string;
+    invoice_number: string | null;
+    total_amount: number;
+    paid_amount: number | null;
+    balance: number;
+    due_date?: string;
+    status: string;
+    students?: {
+      admission_number?: string;
+      profiles?: {
+        full_name?: string | null;
+      } | null;
+    } | null;
+  };
+  onView?: (id: string) => void;
+  onDelete?: (id: string) => void;
+  onDownload?: (id: string) => void;
+  onMpesaPayment?: () => void;
+  onStripePayment?: () => void;
+}
+
+export function InvoiceCard({
+  invoice,
+  onView,
+  onDelete,
+  onDownload,
+  onMpesaPayment,
+  onStripePayment,
+}: InvoiceCardProps) {
+  const hasBalance = invoice.balance > 0 && invoice.status !== "paid" && invoice.status !== "cancelled";
+  const studentName = invoice.students?.profiles?.full_name;
+  const admissionNumber = invoice.students?.admission_number;
+
+  const getStatusBadge = (status: string) => {
+    const variants: Record<
+      string,
+      "default" | "secondary" | "destructive" | "outline"
+    > = {
+      [INVOICE_STATUS.PAID]: "default",
+      [INVOICE_STATUS.PARTIAL]: "secondary",
+      [INVOICE_STATUS.PENDING]: "outline",
+      [INVOICE_STATUS.OVERDUE]: "destructive",
+    };
+    return <Badge variant={variants[status] || "outline"}>{status}</Badge>;
+  };
+
+  return (
+    <Card sx={{ p: { sm: 2.5 }, transition: 'box-shadow 150ms', '&:hover': { boxShadow: 3 } }}>
+      <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
+        {/* Header */}
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Box component="h3" sx={{ fontWeight: 600, fontSize: { sm: '1.125rem' } }}>
+              {invoice.invoice_number}
+            </Box>
+            <Box component="p" sx={{ fontSize: { sm: '1.25rem' }, fontWeight: 700, color: 'primary.main', mt: 0.5 }}>
+              ${invoice.total_amount.toLocaleString()}
+            </Box>
+          </Box>
+          {getStatusBadge(invoice.status)}
+        </Box>
+
+        {/* Student Info */}
+        {studentName && (
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+            <Box component="p" sx={{ fontWeight: 500, fontSize: { sm: '1rem' } }}>{studentName}</Box>
+            {admissionNumber && (
+              <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
+                #{admissionNumber}
+              </Box>
+            )}
+          </Box>
+        )}
+
+        {/* Payment Details */}
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+            <Box component="span" sx={{ color: 'text.secondary' }}>Paid:</Box>
+            <Box component="span" sx={{ fontWeight: 500 }}>
+              ${(invoice.paid_amount ?? 0).toLocaleString()}
+            </Box>
+          </Box>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+            <Box component="span" sx={{ color: 'text.secondary' }}>Balance:</Box>
+            <Box
+              component="span"
+              sx={{ fontWeight: 500, color: invoice.balance > 0 ? 'error.main' : 'success.main' }}
+            >
+              ${invoice.balance.toLocaleString()}
+            </Box>
+          </Box>
+        </Box>
+
+        {/* Due Date */}
+        {invoice.due_date && (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+            <CalendarTodayIcon sx={{ height: 16, width: 16, flexShrink: 0 }} />
+            <span>Due: {format(new Date(invoice.due_date), "PP")}</span>
+          </Box>
+        )}
+
+        {/* Payment Actions */}
+        {hasBalance && (onMpesaPayment || onStripePayment) && (
+          <Box sx={{ display: 'flex', gap: 1, pt: 1, borderTop: 1, borderColor: 'divider' }}>
+            {onMpesaPayment && (
+              <Button
+                size="sm"
+                sx={{ flex: 1 }}
+                onClick={onMpesaPayment}
+              >
+                <SmartphoneIcon sx={{ height: 16, width: 16, mr: { sm: 1 } }} />
+                <Box component="span" sx={{ display: { sm: 'inline' } }}>Pay with M-Pesa</Box>
+                <Box component="span" sx={{ display: { sm: 'none' } }}>M-Pesa</Box>
+              </Button>
+            )}
+            {onStripePayment && (
+              <Button
+                size="sm"
+                variant="outline"
+                sx={{ flex: 1 }}
+                onClick={onStripePayment}
+              >
+                <CreditCardIcon sx={{ height: 16, width: 16, mr: { sm: 1 } }} />
+                <Box component="span" sx={{ display: { sm: 'inline' } }}>Pay with Card</Box>
+                <Box component="span" sx={{ display: { sm: 'none' } }}>Card</Box>
+              </Button>
+            )}
+          </Box>
+        )}
+
+        {/* Actions */}
+        <Box sx={{ display: 'flex', gap: 1, pt: 1, borderTop: 1, borderColor: 'divider' }}>
+          {onView && (
+            <Button
+              size="sm"
+              variant="outline"
+              sx={{ flex: 1 }}
+              onClick={() => onView(invoice.id)}
+            >
+              <VisibilityIcon sx={{ height: 16, width: 16, mr: { sm: 1 } }} />
+              <Box component="span" sx={{ display: { sm: 'inline' } }}>View</Box>
+            </Button>
+          )}
+          {onDownload && (
+            <Button
+              size="sm"
+              variant="outline"
+              sx={{ flex: 1 }}
+              onClick={() => onDownload(invoice.id)}
+            >
+              <DownloadIcon sx={{ height: 16, width: 16, mr: { sm: 1 } }} />
+              <Box component="span" sx={{ display: { sm: 'inline' } }}>Download</Box>
+            </Button>
+          )}
+          {onDelete && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => onDelete(invoice.id)}
+            >
+              <DeleteIcon sx={{ height: 16, width: 16 }} />
+            </Button>
+          )}
+        </Box>
+      </Box>
+    </Card>
+  );
+}

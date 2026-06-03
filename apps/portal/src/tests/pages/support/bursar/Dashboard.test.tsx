@@ -1,0 +1,133 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+
+vi.mock('@/hooks/useBursar', () => ({
+  useBursarStats: () => ({
+    data: {
+      totalExpected: 1000000,
+      totalCollected: 720000,
+      outstanding: 280000,
+      todayCollections: 45000,
+      collectionRate: 72,
+      paidInvoices: 85,
+      pendingInvoices: 12,
+    },
+    isLoading: false,
+  }),
+  useRecentPayments: () => ({
+    data: [
+      {
+        id: 'p1',
+        amount: 15000,
+        payment_method: 'mpesa',
+        reference_number: 'MP123',
+        created_at: '2026-04-01T10:00:00Z',
+        students: { first_name: 'Alice', last_name: 'Kamau', admission_number: 'ADM001' },
+      },
+    ],
+  }),
+  useOutstandingAccounts: () => ({
+    data: [
+      {
+        id: 'inv1',
+        amount: 30000,
+        paid_amount: 10000,
+        due_date: '2025-12-31',
+        students: { first_name: 'Bob', last_name: 'Osei', admission_number: 'ADM002' },
+      },
+    ],
+  }),
+  useSendPaymentReminder: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
+vi.mock('@/components/ui/card', () => ({
+  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
+  CardContent: ({ children, ...props }: any) => <div data-testid="card-content" {...props}>{children}</div>,
+  CardHeader: ({ children, ...props }: any) => <div data-testid="card-header" {...props}>{children}</div>,
+  CardTitle: ({ children, ...props }: any) => <div data-testid="card-title" {...props}>{children}</div>,
+  CardDescription: ({ children, ...props }: any) => <div {...props}>{children}</div>,
+}));
+
+vi.mock('@/components/ui/tabs', () => ({
+  Tabs: ({ children, value, onValueChange }: any) => <div data-testid="tabs" data-value={value}>{children}</div>,
+  TabsList: ({ children }: any) => <div data-testid="tabs-list">{children}</div>,
+  TabsTrigger: ({ children, value }: any) => <button data-testid={`tab-${value}`}>{children}</button>,
+  TabsContent: ({ children, value }: any) => <div data-testid={`tab-content-${value}`}>{children}</div>,
+}));
+
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, onClick, disabled, ...props }: any) => <button onClick={onClick} disabled={disabled} {...props}>{children}</button>,
+}));
+
+vi.mock('@/components/ui/badge', () => ({
+  Badge: ({ children, ...props }: any) => <span data-testid="badge" {...props}>{children}</span>,
+}));
+
+vi.mock('@/components/ui/progress', () => ({
+  Progress: ({ value, ...props }: any) => <div data-testid="progress" data-value={value} {...props} />,
+}));
+
+import BursarDashboard from '@/pages/support/bursar/Dashboard';
+
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const wrap = (ui: React.ReactElement) => render(
+  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+);
+
+describe('BursarDashboard', () => {
+  it('renders without crashing', () => {
+    const { container } = wrap(<BursarDashboard />);
+    expect(container).toBeTruthy();
+  });
+
+  it('renders the heading', () => {
+    const { getByText } = wrap(<BursarDashboard />);
+    expect(getByText('Bursar Dashboard')).toBeTruthy();
+  });
+
+  it('renders stat card labels', () => {
+    const { getByText, getAllByText } = wrap(<BursarDashboard />);
+    expect(getByText('Total Expected')).toBeTruthy();
+    expect(getByText('Collected')).toBeTruthy();
+    // "Outstanding" appears in stat card and tab trigger
+    expect(getAllByText('Outstanding').length).toBeGreaterThan(0);
+    expect(getByText("Today's Collections")).toBeTruthy();
+  });
+
+  it('renders tabs', () => {
+    const { getByTestId } = wrap(<BursarDashboard />);
+    expect(getByTestId('tab-overview')).toBeTruthy();
+    expect(getByTestId('tab-outstanding')).toBeTruthy();
+    expect(getByTestId('tab-reports')).toBeTruthy();
+  });
+
+  it('renders recent payment data', () => {
+    const { getByText } = wrap(<BursarDashboard />);
+    expect(getByText('Alice Kamau')).toBeTruthy();
+  });
+
+  it('renders outstanding account data', () => {
+    const { getByText } = wrap(<BursarDashboard />);
+    expect(getByText('Bob Osei')).toBeTruthy();
+  });
+
+  it('renders Export button', () => {
+    const { getByText } = wrap(<BursarDashboard />);
+    expect(getByText('Export')).toBeTruthy();
+  });
+
+  it('renders Record Payment button', () => {
+    const { getByText } = wrap(<BursarDashboard />);
+    expect(getByText('Record Payment')).toBeTruthy();
+  });
+
+  it('renders collection progress', () => {
+    const { getByText } = wrap(<BursarDashboard />);
+    expect(getByText('Collection Progress')).toBeTruthy();
+  });
+});

@@ -1,0 +1,60 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PaymentsQueryService } from './payments-query.service';
+import { PaymentsPlansService } from './payments-plans.service';
+import { PaymentsWriteService } from './payments-write.service';
+
+@Injectable()
+export class PaymentsService {
+  constructor(
+    private query: PaymentsQueryService,
+    private plans: PaymentsPlansService,
+    private write: PaymentsWriteService,
+  ) {}
+
+  create(userId: string, data: Prisma.paymentsUncheckedCreateInput) {
+    return this.write.create(userId, data);
+  }
+
+  reconcile(userId: string, paymentId: string, receiptNumber: string) {
+    return this.write.reconcile(userId, paymentId, receiptNumber);
+  }
+
+  // Delegated query methods
+  findAll(
+    userId: string,
+    studentId?: string,
+    status?: string,
+    method?: string,
+  ) {
+    return this.query.findAll(userId, studentId, status, method);
+  }
+  findOne(userId: string, id: string) {
+    return this.query.findOne(userId, id);
+  }
+  update(
+    userId: string,
+    id: string,
+    data: Prisma.paymentsUncheckedUpdateInput,
+  ) {
+    return this.query.update(userId, id, data);
+  }
+  findRecent(userId: string, limit: number) {
+    return this.query.findRecent(userId, limit);
+  }
+  findUnmatched(userId: string) {
+    return this.query.findUnmatched(userId);
+  }
+  getPaymentsByMethod(userId: string, startDate?: string, endDate?: string) {
+    return this.query.getPaymentsByMethod(userId, startDate, endDate);
+  }
+  verifyReceiptUniqueness(receiptNumber: string, tenantId: string) {
+    return this.query.verifyReceiptUniqueness(receiptNumber, tenantId);
+  }
+  createPaymentPlan(
+    tenantId: string,
+    data: Parameters<PaymentsPlansService['createPaymentPlan']>[1],
+  ) {
+    return this.plans.createPaymentPlan(tenantId, data);
+  }
+}

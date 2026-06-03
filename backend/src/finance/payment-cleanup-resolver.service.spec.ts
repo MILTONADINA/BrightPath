@@ -1,0 +1,206 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { PaymentCleanupResolverService } from './payment-cleanup-resolver.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+describe('PaymentCleanupResolverService', () => {
+  let service: PaymentCleanupResolverService;
+
+  const mockTx = {
+    payments: {
+      updateMany: jest.fn(),
+      update: jest.fn(),
+    },
+    invoices: {
+      update: jest.fn(),
+    },
+  };
+
+  const mockPrismaService = {
+    $transaction: jest.fn((cb: any) => cb(mockTx)),
+    payment_history: {
+      create: jest.fn().mockResolvedValue({}),
+    },
+  };
+
+  const makePayment = (overrides: Record<string, unknown> = {}) => ({
+    id: 'pay-1',
+    tenant_id: 't1',
+    payment_reference: 'ref-1',
+    payment_method: 'mpesa',
+    invoice_id: 'inv-1',
+    amount: 500,
+    ...overrides,
+  });
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        PaymentCleanupResolverService,
+        { provide: PrismaService, useValue: mockPrismaService },
+      ],
+    }).compile();
+
+    service = module.get<PaymentCleanupResolverService>(
+      PaymentCleanupResolverService,
+    );
+
+    mockTx.payments.updateMany.mockResolvedValue({ count: 1 });
+    mockTx.payments.update.mockResolvedValue({});
+    mockTx.invoices.update.mockResolvedValue({});
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
+
+  describe('applyResolutions', () => {
+    it('does nothing when all buckets are empty (no transaction)', async () => {
+      await service.applyResolutions([], [], []);
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+      expect(mockPrismaService.payment_history.create).not.toHaveBeenCalled();
+    });
+
+    it('transitions a completed payment and increments its invoice', async () => {
+      mockTx.payments.updateMany.mockResolvedValue({ count: 1 });
+
+      await service.applyResolutions(
+        [{ payment: makePayment(), metadata: { foo: 'bar' }, retryCount: 2 }],
+        [],
+        [],
+      );
+
+      expect(mockTx.payments.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'pay-1', status: 'pending' },
+          data: expect.objectContaining({ status: 'completed' }),
+        }),
+      );
+      expect(mockTx.invoices.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'inv-1' },
+          data: { amount_paid: { increment: 500 } },
+        }),
+      );
+      // logResolution runs after the transaction
+      expect(mockPrismaService.payment_history.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ new_status: 'completed' }),
+        }),
+      );
+    });
+
+    it('skips invoice increment when payment was already processed (count=0)', async () => {
+      mockTx.payments.updateMany.mockResolvedValue({ count: 0 });
+
+      await service.applyResolutions(
+        [{ payment: makePayment(), metadata: {}, retryCount: 0 }],
+        [],
+        [],
+      );
+
+      expect(mockTx.invoices.update).not.toHaveBeenCalled();
+    });
+
+    it('does not increment invoice when transitioned payment has no invoice_id', async () => {
+      mockTx.payments.updateMany.mockResolvedValue({ count: 1 });
+
+      await service.applyResolutions(
+        [
+          {
+            payment: makePayment({ invoice_id: null }),
+            metadata: {},
+            retryCount: 0,
+          },
+        ],
+        [],
+        [],
+      );
+
+      expect(mockTx.invoices.update).not.toHaveBeenCalled();
+    });
+
+    it('marks failed payments and logs the resolution', async () => {
+      await service.applyResolutions(
+        [],
+        [
+          {
+            payment: makePayment({ id: 'pay-fail', invoice_id: null }),
+            metadata: {},
+            retryCount: 1,
+          },
+        ],
+        [],
+      );
+
+      expect(mockTx.payments.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'pay-fail', status: 'pending' },
+          data: expect.objectContaining({
+            status: 'failed',
+            metadata: expect.objectContaining({ cleanup_retries: 2 }),
+          }),
+        }),
+      );
+      expect(mockPrismaService.payment_history.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ new_status: 'failed' }),
+        }),
+      );
+    });
+
+    it('increments retry count for still-pending payments without logging', async () => {
+      await service.applyResolutions(
+        [],
+        [],
+        [
+          {
+            payment: makePayment({ id: 'pay-pending', invoice_id: null }),
+            metadata: { cleanup_retries: 0 },
+            retryCount: 0,
+          },
+        ],
+      );
+
+      expect(mockTx.payments.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'pay-pending' },
+          data: expect.objectContaining({
+            metadata: expect.objectContaining({ cleanup_retries: 1 }),
+          }),
+        }),
+      );
+      // still-pending payments are not written to payment_history
+      expect(mockPrismaService.payment_history.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('logResolution', () => {
+    it('writes an auto_cleanup payment_history row', async () => {
+      await service.logResolution(
+        {
+          id: 'pay-9',
+          tenant_id: 't9',
+          payment_reference: 'ref-9',
+          payment_method: 'airtel',
+        },
+        'completed',
+        3,
+      );
+
+      expect(mockPrismaService.payment_history.create).toHaveBeenCalledWith({
+        data: {
+          tenant_id: 't9',
+          payment_id: 'pay-9',
+          action: 'auto_cleanup',
+          old_status: 'pending',
+          new_status: 'completed',
+          notes: 'Cleanup job: airtel ref=ref-9, retries=3',
+        },
+      });
+    });
+  });
+});

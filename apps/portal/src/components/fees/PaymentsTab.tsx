@@ -1,0 +1,148 @@
+import { useState } from "react";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import DownloadIcon from "@mui/icons-material/Download";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { usePayments } from "@/hooks/useFees";
+import { format } from "date-fns";
+import { useNavigate } from "react-router-dom";
+import { PaymentExportDialog } from "./PaymentExportDialog";
+import { Box } from "@mui/material";
+
+export function PaymentsTab() {
+  const { data: payments, isLoading } = usePayments();
+  const navigate = useNavigate();
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "completed":
+        return "default";
+      case "pending":
+        return "secondary";
+      case "failed":
+        return "destructive";
+      default:
+        return "secondary";
+    }
+  };
+
+  const getMethodLabel = (method: string) => {
+    switch (method) {
+      case "mpesa":
+        return "M-Pesa";
+      case "mtn_momo":
+        return "MTN MoMo";
+      case "airtel_money":
+        return "Airtel Money";
+      case "cash":
+        return "Cash";
+      case "card":
+        return "Card";
+      case "bank_transfer":
+        return "Bank Transfer";
+      default:
+        return method;
+    }
+  };
+
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: { sm: 1 } }}>
+            <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Payment History</CardTitle>
+            <Button
+              variant="outline"
+              onClick={() => setExportDialogOpen(true)}
+  sx={{ width: { sm: 'auto' }, height: { md: 36 } }}
+            >
+              <DownloadIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
+              Export
+            </Button>
+          </Box>
+        </CardHeader>
+      <CardContent>
+        {isLoading ? (
+          <div>Loading...</div>
+        ) : !payments || payments.length === 0 ? (
+          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { sm: 6 }, textAlign: 'center', px: 2 }}>
+            <CreditCardIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mb: { sm: 2 } }} />
+            <Box component="h3" sx={{ fontSize: { sm: '1.125rem' }, fontWeight: 600, mb: { sm: 1 } }}>No Payments</Box>
+            <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
+              Payments will appear here once students make payments
+            </Box>
+          </Box>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Payment Ref</TableHead>
+                <TableHead>Invoice</TableHead>
+                <TableHead>Student</TableHead>
+                <TableHead>Amount</TableHead>
+                <TableHead>Method</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Date</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {payments.map((payment) => (
+                <TableRow key={payment.id}>
+                  <TableCell sx={{ fontWeight: 500 }}>
+                    {payment.payment_reference}
+                  </TableCell>
+                  <TableCell>
+                    {payment.invoices?.invoice_number || "N/A"}
+                  </TableCell>
+                  <TableCell>
+                    {payment.invoices?.students?.id ? (
+                      <Button
+                        variant="text"
+                        onClick={() => navigate(`/students/${payment.invoices.students.id}`)}
+                        sx={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 500, textDecoration: 'underline', color: 'inherit', p: 0, minWidth: 'auto' }}
+                      >
+                        {payment.invoices.students.profiles?.full_name || "N/A"}
+                      </Button>
+                    ) : (
+                      payment.invoices?.students?.profiles?.full_name || "N/A"
+                    )}
+                  </TableCell>
+                  <TableCell sx={{ color: 'success.main', fontWeight: 500 }}>
+                    KES {payment.amount.toLocaleString()}
+                  </TableCell>
+                  <TableCell>{getMethodLabel(payment.method)}</TableCell>
+                  <TableCell>
+                    <Badge variant={getStatusColor(payment.status)}>
+                      {payment.status}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    {payment.paid_at
+                      ? format(new Date(payment.paid_at), "MMM d, yyyy HH:mm")
+                      : format(new Date(payment.created_at), "MMM d, yyyy HH:mm")}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </CardContent>
+    </Card>
+
+    <PaymentExportDialog
+      open={exportDialogOpen}
+      onOpenChange={setExportDialogOpen}
+    />
+    </>
+  );
+}

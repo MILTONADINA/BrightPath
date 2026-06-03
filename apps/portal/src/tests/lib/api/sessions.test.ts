@@ -1,0 +1,712 @@
+/**
+ * Tests for sessions.ts API service layer
+ *
+ * Mocks backendApi and tests each exported function.
+ */
+
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: {
+    get: vi.fn(),
+    post: vi.fn(),
+    patch: vi.fn(),
+    delete: vi.fn(),
+  },
+}));
+
+import { backendApi } from '@/lib/api/backendApi';
+import {
+  fetchUserSessions,
+  terminateSession,
+  terminateAllOtherSessions,
+  fetchSecurityEvents,
+  logSecurityEvent,
+  getMFAStatus,
+  enableMFA,
+  disableMFA,
+  getSecuritySettings,
+  updateSecuritySettings,
+  fetchAPIKeys,
+  createAPIKey,
+  revokeAPIKey,
+  fetchErrorLogs,
+  createErrorLog,
+  resolveErrorLog,
+  fetchMFAMethods,
+  setupMFAMethod,
+  getMFAMethodWithSecret,
+  verifyMFAMethod,
+  removeMFAMethod,
+  verifyTOTPCode,
+  generateBackupCodes,
+  fetchBackupCodesStatus,
+  validateBackupCode,
+  fetchTrustedDevices,
+  addTrustedDevice,
+  removeTrustedDevice,
+  checkTrustedDevice,
+  fetchLoginAttempts,
+  logLoginAttempt,
+  getFailedLoginCount,
+  clearLoginAttempts,
+  fetchIPWhitelist,
+  addIPToWhitelist,
+  removeIPFromWhitelist,
+  checkIPWhitelist,
+  fetchSecurityAuditEvents,
+  createSecurityAuditEvent,
+  resolveSecurityAuditEvent,
+  fetchImpersonationLogs,
+  fetchImpersonationStats,
+  endImpersonationSession,
+  logImpersonationAction,
+  getAuthSession,
+  fetchUserSessionsWithDetails,
+  fetchTenantSessionSettings,
+  deleteUserSessions,
+  signOutGlobally,
+  updateSessionActivity,
+  fetchAuditLogs,
+  createAuditLog,
+  fetchSecuritySettings,
+  getDefaultSecuritySettings,
+  fetchActiveUserSessions,
+  revokeUserSession,
+  revokeAllUserSessions,
+  fetchMFASettings,
+  setupMFASettings,
+  enableMFASettings,
+  disableMFASettings,
+} from '@/lib/api/sessions';
+
+const mockGet = vi.mocked(backendApi.get);
+const mockPost = vi.mocked(backendApi.post);
+const mockDelete = vi.mocked(backendApi.delete);
+
+describe('Sessions API', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  // ============================================================================
+  // SESSIONS
+  // ============================================================================
+
+  describe('fetchUserSessions', () => {
+    it('should get user sessions', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 's1' }] });
+      const res = await fetchUserSessions('u1');
+      expect(mockGet).toHaveBeenCalledWith('/security/sessions/u1');
+      expect(res).toEqual([{ id: 's1' }]);
+    });
+  });
+
+  describe('terminateSession', () => {
+    it('should delete session', async () => {
+      mockDelete.mockResolvedValue({ data: undefined });
+      await terminateSession('s1');
+      expect(mockDelete).toHaveBeenCalledWith('/security/sessions/s1');
+    });
+  });
+
+  describe('terminateAllOtherSessions', () => {
+    it('should terminate other sessions', async () => {
+      mockPost.mockResolvedValue({ data: undefined });
+      await terminateAllOtherSessions('u1', 'current-s');
+      expect(mockPost).toHaveBeenCalledWith('/security/sessions/u1/terminate-others', {
+        currentSessionId: 'current-s',
+      });
+    });
+  });
+
+  // ============================================================================
+  // SECURITY EVENTS
+  // ============================================================================
+
+  describe('fetchSecurityEvents', () => {
+    it('should get events with limit', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'e1' }] });
+      const res = await fetchSecurityEvents('u1', 25);
+      expect(mockGet).toHaveBeenCalledWith('/security/events/u1', { params: { limit: 25 } });
+      expect(res).toEqual([{ id: 'e1' }]);
+    });
+  });
+
+  describe('logSecurityEvent', () => {
+    it('should post security event', async () => {
+      const event = { user_id: 'u1', event_type: 'login' as const, ip_address: '127.0.0.1', user_agent: 'Chrome' };
+      mockPost.mockResolvedValue({ data: { id: 'e1', ...event } });
+      const res = await logSecurityEvent(event);
+      expect(mockPost).toHaveBeenCalledWith('/security/events', event);
+      expect(res.id).toBe('e1');
+    });
+  });
+
+  // ============================================================================
+  // MFA
+  // ============================================================================
+
+  describe('getMFAStatus', () => {
+    it('should get MFA status', async () => {
+      mockGet.mockResolvedValue({ data: { enabled: true, method: 'totp' } });
+      const res = await getMFAStatus('u1');
+      expect(mockGet).toHaveBeenCalledWith('/security/mfa/u1/status');
+      expect(res.enabled).toBe(true);
+    });
+  });
+
+  describe('enableMFA', () => {
+    it('should enable MFA', async () => {
+      mockPost.mockResolvedValue({ data: { secret: 'abc', qrCode: 'data:image/png' } });
+      const res = await enableMFA('u1', 'totp');
+      expect(mockPost).toHaveBeenCalledWith('/security/mfa/u1/enable', { method: 'totp' });
+      expect(res.secret).toBe('abc');
+    });
+  });
+
+  describe('disableMFA', () => {
+    it('should disable MFA', async () => {
+      mockPost.mockResolvedValue({ data: undefined });
+      await disableMFA('u1');
+      expect(mockPost).toHaveBeenCalledWith('/security/mfa/u1/disable');
+    });
+  });
+
+  // ============================================================================
+  // SECURITY SETTINGS
+  // ============================================================================
+
+  describe('getSecuritySettings', () => {
+    it('should get security settings', async () => {
+      mockGet.mockResolvedValue({ data: { require_mfa: true } });
+      const res = await getSecuritySettings();
+      expect(mockGet).toHaveBeenCalledWith('/security/settings');
+      expect(res.require_mfa).toBe(true);
+    });
+  });
+
+  describe('updateSecuritySettings', () => {
+    it('should post settings', async () => {
+      mockPost.mockResolvedValue({ data: { require_mfa: true } });
+      const res = await updateSecuritySettings('t1', { require_mfa: true });
+      expect(mockPost).toHaveBeenCalledWith('/security/settings', { require_mfa: true });
+      expect(res.require_mfa).toBe(true);
+    });
+  });
+
+  // ============================================================================
+  // API KEYS
+  // ============================================================================
+
+  describe('fetchAPIKeys', () => {
+    it('should get API keys', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'k1' }] });
+      const res = await fetchAPIKeys();
+      expect(mockGet).toHaveBeenCalledWith('/security/api-keys');
+      expect(res).toEqual([{ id: 'k1' }]);
+    });
+  });
+
+  describe('createAPIKey', () => {
+    it('should create API key', async () => {
+      mockPost.mockResolvedValue({ data: { key: { id: 'k1' }, secret: 'sec123' } });
+      const res = await createAPIKey({ name: 'Test Key', permissions: ['read'] });
+      expect(mockPost).toHaveBeenCalledWith('/security/api-keys', { name: 'Test Key', permissions: ['read'] });
+      expect(res.secret).toBe('sec123');
+    });
+  });
+
+  describe('revokeAPIKey', () => {
+    it('should revoke API key', async () => {
+      mockDelete.mockResolvedValue({ data: undefined });
+      await revokeAPIKey('k1');
+      expect(mockDelete).toHaveBeenCalledWith('/security/api-keys/k1');
+    });
+  });
+
+  // ============================================================================
+  // ERROR LOGS
+  // ============================================================================
+
+  describe('fetchErrorLogs', () => {
+    it('should get error logs', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'el1' }] });
+      const res = await fetchErrorLogs(undefined, 50);
+      expect(mockGet).toHaveBeenCalledWith('/security/error-logs', { params: { limit: 50 } });
+      expect(res).toEqual([{ id: 'el1' }]);
+    });
+  });
+
+  describe('createErrorLog', () => {
+    it('should create error log', async () => {
+      const log = { error_type: 'runtime', severity: 'high' as const, message: 'crash', context: {} };
+      mockPost.mockResolvedValue({ data: { id: 'el1', ...log } });
+      const res = await createErrorLog(log);
+      expect(mockPost).toHaveBeenCalledWith('/security/error-logs', log);
+      expect(res.id).toBe('el1');
+    });
+  });
+
+  describe('resolveErrorLog', () => {
+    it('should resolve error', async () => {
+      mockPost.mockResolvedValue({ data: undefined });
+      await resolveErrorLog('el1');
+      expect(mockPost).toHaveBeenCalledWith('/security/error-logs/el1/resolve');
+    });
+  });
+
+  // ============================================================================
+  // MFA METHODS
+  // ============================================================================
+
+  describe('fetchMFAMethods', () => {
+    it('should get MFA methods', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'mfa1' }] });
+      const res = await fetchMFAMethods('u1');
+      expect(mockGet).toHaveBeenCalledWith('/security/mfa/u1/methods');
+      expect(res).toEqual([{ id: 'mfa1' }]);
+    });
+  });
+
+  describe('setupMFAMethod', () => {
+    it('should setup MFA method', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'mfa1', method: 'totp' } });
+      const res = await setupMFAMethod('u1', 'totp', 'secret');
+      expect(mockPost).toHaveBeenCalledWith('/security/mfa/u1/methods', { method: 'totp', secret: 'secret' });
+      expect(res.method).toBe('totp');
+    });
+  });
+
+  describe('getMFAMethodWithSecret', () => {
+    it('should get method with secret', async () => {
+      mockGet.mockResolvedValue({ data: { id: 'mfa1', secret: 'abc' } });
+      const res = await getMFAMethodWithSecret('mfa1', 'u1');
+      expect(mockGet).toHaveBeenCalledWith('/security/mfa/u1/methods/mfa1');
+      expect(res?.secret).toBe('abc');
+    });
+  });
+
+  describe('verifyMFAMethod', () => {
+    it('should verify method', async () => {
+      mockPost.mockResolvedValue({ data: undefined });
+      await verifyMFAMethod('mfa1');
+      expect(mockPost).toHaveBeenCalledWith('/security/mfa/methods/mfa1/verify');
+    });
+  });
+
+  describe('removeMFAMethod', () => {
+    it('should remove method', async () => {
+      mockDelete.mockResolvedValue({ data: undefined });
+      await removeMFAMethod('mfa1');
+      expect(mockDelete).toHaveBeenCalledWith('/security/mfa/methods/mfa1');
+    });
+  });
+
+  describe('verifyTOTPCode', () => {
+    it('should verify TOTP code', async () => {
+      mockPost.mockResolvedValue({ data: { valid: true } });
+      const res = await verifyTOTPCode('123456', 'secret');
+      expect(mockPost).toHaveBeenCalledWith('/security/mfa/verify-totp', { code: '123456', secret: 'secret' });
+      expect(res.valid).toBe(true);
+    });
+  });
+
+  // ============================================================================
+  // BACKUP CODES
+  // ============================================================================
+
+  describe('generateBackupCodes', () => {
+    it('should generate codes', async () => {
+      mockPost.mockResolvedValue({ data: { codes: ['code1', 'code2'] } });
+      const res = await generateBackupCodes('u1');
+      expect(mockPost).toHaveBeenCalledWith('/security/mfa/u1/backup-codes');
+      expect(res).toEqual(['code1', 'code2']);
+    });
+  });
+
+  describe('fetchBackupCodesStatus', () => {
+    it('should get codes status', async () => {
+      mockGet.mockResolvedValue({ data: { total: 10, used: 2 } });
+      const res = await fetchBackupCodesStatus('u1');
+      expect(res).toEqual({ total: 10, used: 2 });
+    });
+  });
+
+  describe('validateBackupCode', () => {
+    it('should validate code', async () => {
+      mockPost.mockResolvedValue({ data: { valid: true } });
+      const res = await validateBackupCode('u1', 'code1');
+      expect(mockPost).toHaveBeenCalledWith('/security/mfa/u1/backup-codes/validate', { code: 'code1' });
+      expect(res.valid).toBe(true);
+    });
+  });
+
+  // ============================================================================
+  // TRUSTED DEVICES
+  // ============================================================================
+
+  describe('fetchTrustedDevices', () => {
+    it('should get devices', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'd1' }] });
+      const res = await fetchTrustedDevices('u1');
+      expect(mockGet).toHaveBeenCalledWith('/security/devices/u1/trusted');
+      expect(res).toEqual([{ id: 'd1' }]);
+    });
+  });
+
+  describe('addTrustedDevice', () => {
+    it('should add trusted device', async () => {
+      const deviceInfo = { device_fingerprint: 'fp1', device_name: 'Chrome', device_type: 'desktop', browser: 'Chrome', os: 'Windows', ip_address: '127.0.0.1' };
+      mockPost.mockResolvedValue({ data: { id: 'd1', ...deviceInfo } });
+      const res = await addTrustedDevice('u1', deviceInfo);
+      expect(mockPost).toHaveBeenCalledWith('/security/devices/u1/trusted', deviceInfo);
+      expect(res.id).toBe('d1');
+    });
+  });
+
+  describe('removeTrustedDevice', () => {
+    it('should remove device', async () => {
+      mockDelete.mockResolvedValue({ data: undefined });
+      await removeTrustedDevice('d1');
+      expect(mockDelete).toHaveBeenCalledWith('/security/devices/trusted/d1');
+    });
+  });
+
+  describe('checkTrustedDevice', () => {
+    it('should check device', async () => {
+      mockPost.mockResolvedValue({ data: { isTrusted: true } });
+      const res = await checkTrustedDevice('u1', 'fp1');
+      expect(mockPost).toHaveBeenCalledWith('/security/devices/u1/check', { fingerprint: 'fp1' });
+      expect(res.isTrusted).toBe(true);
+    });
+  });
+
+  // ============================================================================
+  // LOGIN ATTEMPTS
+  // ============================================================================
+
+  describe('fetchLoginAttempts', () => {
+    it('should get login attempts', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'la1' }] });
+      const res = await fetchLoginAttempts('u1', 10);
+      expect(mockGet).toHaveBeenCalledWith('/security/login-attempts/u1', { params: { limit: 10 } });
+      expect(res).toEqual([{ id: 'la1' }]);
+    });
+  });
+
+  describe('logLoginAttempt', () => {
+    it('should log attempt', async () => {
+      const attempt = { email: 'test@test.com', ip_address: '127.0.0.1', user_agent: 'Chrome', success: false, failure_reason: 'bad password' };
+      mockPost.mockResolvedValue({ data: undefined });
+      await logLoginAttempt(attempt);
+      expect(mockPost).toHaveBeenCalledWith('/security/login-attempts', attempt);
+    });
+  });
+
+  describe('getFailedLoginCount', () => {
+    it('should get failed count', async () => {
+      mockGet.mockResolvedValue({ data: { count: 3 } });
+      const res = await getFailedLoginCount('user@test.com');
+      expect(res).toBe(3);
+    });
+  });
+
+  describe('clearLoginAttempts', () => {
+    it('should clear attempts', async () => {
+      mockDelete.mockResolvedValue({ data: undefined });
+      await clearLoginAttempts('u1');
+      expect(mockDelete).toHaveBeenCalledWith('/security/login-attempts/u1');
+    });
+  });
+
+  // ============================================================================
+  // IP WHITELIST
+  // ============================================================================
+
+  describe('fetchIPWhitelist', () => {
+    it('should get whitelist', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'ip1' }] });
+      const res = await fetchIPWhitelist();
+      expect(mockGet).toHaveBeenCalledWith('/security/ip-whitelist');
+      expect(res).toEqual([{ id: 'ip1' }]);
+    });
+  });
+
+  describe('addIPToWhitelist', () => {
+    it('should add IP', async () => {
+      const entry = { tenant_id: 't1', ip_address: '10.0.0.1', is_active: true };
+      mockPost.mockResolvedValue({ data: { id: 'ip1', ...entry } });
+      const res = await addIPToWhitelist(entry);
+      expect(mockPost).toHaveBeenCalledWith('/security/ip-whitelist', entry);
+      expect(res.id).toBe('ip1');
+    });
+  });
+
+  describe('removeIPFromWhitelist', () => {
+    it('should remove IP', async () => {
+      mockDelete.mockResolvedValue({ data: undefined });
+      await removeIPFromWhitelist('ip1');
+      expect(mockDelete).toHaveBeenCalledWith('/security/ip-whitelist/ip1');
+    });
+  });
+
+  describe('checkIPWhitelist', () => {
+    it('should check IP', async () => {
+      mockPost.mockResolvedValue({ data: { isWhitelisted: true } });
+      const res = await checkIPWhitelist('10.0.0.1');
+      expect(mockPost).toHaveBeenCalledWith('/security/ip-whitelist/check', { ip: '10.0.0.1' });
+      expect(res.isWhitelisted).toBe(true);
+    });
+  });
+
+  // ============================================================================
+  // SECURITY AUDIT EVENTS
+  // ============================================================================
+
+  describe('fetchSecurityAuditEvents', () => {
+    it('should get audit events', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'sae1' }] });
+      const res = await fetchSecurityAuditEvents(50);
+      expect(mockGet).toHaveBeenCalledWith('/security/audit-events', { params: { limit: 50 } });
+      expect(res).toEqual([{ id: 'sae1' }]);
+    });
+  });
+
+  describe('createSecurityAuditEvent', () => {
+    it('should create audit event', async () => {
+      const event = { tenant_id: 't1', event_type: 'login', severity: 'low' as const, description: 'User logged in' };
+      mockPost.mockResolvedValue({ data: { id: 'sae1', ...event } });
+      const res = await createSecurityAuditEvent(event);
+      expect(mockPost).toHaveBeenCalledWith('/security/audit-events', event);
+      expect(res.id).toBe('sae1');
+    });
+  });
+
+  describe('resolveSecurityAuditEvent', () => {
+    it('should resolve event', async () => {
+      mockPost.mockResolvedValue({ data: undefined });
+      await resolveSecurityAuditEvent('sae1');
+      expect(mockPost).toHaveBeenCalledWith('/security/audit-events/sae1/resolve');
+    });
+  });
+
+  // ============================================================================
+  // IMPERSONATION
+  // ============================================================================
+
+  describe('fetchImpersonationLogs', () => {
+    it('should get logs', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'il1' }] });
+      const res = await fetchImpersonationLogs(50);
+      expect(mockGet).toHaveBeenCalledWith('/security/impersonation/logs', { params: { limit: 50 } });
+      expect(res).toEqual([{ id: 'il1' }]);
+    });
+  });
+
+  describe('fetchImpersonationStats', () => {
+    it('should get stats', async () => {
+      mockGet.mockResolvedValue({ data: { total_sessions: 10 } });
+      const res = await fetchImpersonationStats();
+      expect(mockGet).toHaveBeenCalledWith('/security/impersonation/stats');
+      expect(res.total_sessions).toBe(10);
+    });
+  });
+
+  describe('endImpersonationSession', () => {
+    it('should end session', async () => {
+      mockPost.mockResolvedValue({ data: undefined });
+      await endImpersonationSession('is1');
+      expect(mockPost).toHaveBeenCalledWith('/security/impersonation/is1/end');
+    });
+  });
+
+  describe('logImpersonationAction', () => {
+    it('should log action', async () => {
+      mockPost.mockResolvedValue({ data: undefined });
+      await logImpersonationAction('is1', 'viewed_grades');
+      expect(mockPost).toHaveBeenCalledWith('/security/impersonation/is1/log-action', { action: 'viewed_grades' });
+    });
+  });
+
+  // ============================================================================
+  // SESSION MANAGEMENT
+  // ============================================================================
+
+  describe('getAuthSession', () => {
+    it('should get auth session', async () => {
+      mockGet.mockResolvedValue({ data: { id: 'as1' } });
+      const res = await getAuthSession();
+      expect(mockGet).toHaveBeenCalledWith('/security/session/current');
+      expect(res?.id).toBe('as1');
+    });
+
+    it('should return null on error', async () => {
+      mockGet.mockRejectedValue(new Error('fail'));
+      const res = await getAuthSession();
+      expect(res).toBeNull();
+    });
+  });
+
+  describe('fetchUserSessionsWithDetails', () => {
+    it('should get sessions with details', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 's1' }] });
+      const res = await fetchUserSessionsWithDetails('u1');
+      expect(mockGet).toHaveBeenCalledWith('/security/sessions/u1/details');
+      expect(res).toEqual([{ id: 's1' }]);
+    });
+  });
+
+  describe('fetchTenantSessionSettings', () => {
+    it('should get session settings', async () => {
+      mockGet.mockResolvedValue({ data: { max_concurrent_sessions: 5 } });
+      const res = await fetchTenantSessionSettings();
+      expect(res.max_concurrent_sessions).toBe(5);
+    });
+  });
+
+  describe('deleteUserSessions', () => {
+    it('should delete sessions', async () => {
+      mockPost.mockResolvedValue({ data: undefined });
+      await deleteUserSessions('u1', ['s1', 's2']);
+      expect(mockPost).toHaveBeenCalledWith('/security/sessions/u1/delete', { sessionIds: ['s1', 's2'] });
+    });
+  });
+
+  describe('signOutGlobally', () => {
+    it('should sign out globally', async () => {
+      mockPost.mockResolvedValue({ data: undefined });
+      await signOutGlobally('u1');
+      expect(mockPost).toHaveBeenCalledWith('/security/sessions/u1/sign-out-all');
+    });
+  });
+
+  describe('updateSessionActivity', () => {
+    it('should update activity', async () => {
+      mockPost.mockResolvedValue({ data: undefined });
+      await updateSessionActivity('s1');
+      expect(mockPost).toHaveBeenCalledWith('/security/sessions/s1/activity');
+    });
+  });
+
+  // ============================================================================
+  // AUDIT LOGS (sessions module)
+  // ============================================================================
+
+  describe('fetchAuditLogs', () => {
+    it('should get audit logs', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'al1' }] });
+      const res = await fetchAuditLogs({ userId: 'u1', limit: 10 });
+      expect(mockGet).toHaveBeenCalledWith('/security/audit-logs', { params: { userId: 'u1', limit: 10 } });
+      expect(res).toEqual([{ id: 'al1' }]);
+    });
+  });
+
+  describe('createAuditLog', () => {
+    it('should create audit log', async () => {
+      const log = { tenant_id: 't1', action: 'login' };
+      mockPost.mockResolvedValue({ data: { id: 'al1', ...log } });
+      const res = await createAuditLog(log);
+      expect(mockPost).toHaveBeenCalledWith('/security/audit-logs', log);
+      expect(res.id).toBe('al1');
+    });
+  });
+
+  // ============================================================================
+  // SECURITY SETTINGS (typed)
+  // ============================================================================
+
+  describe('fetchSecuritySettings', () => {
+    it('should get typed security settings', async () => {
+      mockGet.mockResolvedValue({ data: { require_mfa: false, password_min_length: 8 } });
+      const res = await fetchSecuritySettings();
+      expect(res.password_min_length).toBe(8);
+    });
+  });
+
+  describe('getDefaultSecuritySettings', () => {
+    it('should return defaults', () => {
+      const defaults = getDefaultSecuritySettings();
+      expect(defaults.require_mfa).toBe(false);
+      expect(defaults.session_timeout_minutes).toBe(60);
+      expect(defaults.password_min_length).toBe(8);
+      expect(defaults.password_require_special).toBe(true);
+      expect(defaults.max_login_attempts).toBe(5);
+      expect(defaults.lockout_duration_minutes).toBe(15);
+      expect(defaults.ip_whitelist_enabled).toBe(false);
+    });
+  });
+
+  // ============================================================================
+  // ACTIVE SESSIONS & REVOKE
+  // ============================================================================
+
+  describe('fetchActiveUserSessions', () => {
+    it('should get active sessions', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 's1' }] });
+      const res = await fetchActiveUserSessions(50);
+      expect(mockGet).toHaveBeenCalledWith('/security/sessions/active', { params: { limit: 50 } });
+      expect(res).toEqual([{ id: 's1' }]);
+    });
+  });
+
+  describe('revokeUserSession', () => {
+    it('should revoke session', async () => {
+      mockDelete.mockResolvedValue({ data: undefined });
+      await revokeUserSession('s1');
+      expect(mockDelete).toHaveBeenCalledWith('/security/sessions/s1');
+    });
+  });
+
+  describe('revokeAllUserSessions', () => {
+    it('should revoke all sessions', async () => {
+      mockPost.mockResolvedValue({ data: undefined });
+      await revokeAllUserSessions('u1');
+      expect(mockPost).toHaveBeenCalledWith('/security/sessions/u1/revoke-all');
+    });
+  });
+
+  // ============================================================================
+  // MFA SETTINGS
+  // ============================================================================
+
+  describe('fetchMFASettings', () => {
+    it('should get MFA settings', async () => {
+      mockGet.mockResolvedValue({ data: { mfa_enabled: true } });
+      const res = await fetchMFASettings('u1');
+      expect(mockGet).toHaveBeenCalledWith('/security/mfa/u1/settings');
+      expect(res?.mfa_enabled).toBe(true);
+    });
+
+    it('should return null on error', async () => {
+      mockGet.mockRejectedValue(new Error('fail'));
+      const res = await fetchMFASettings('u1');
+      expect(res).toBeNull();
+    });
+  });
+
+  describe('setupMFASettings', () => {
+    it('should setup MFA', async () => {
+      mockPost.mockResolvedValue({ data: { secret: 'abc' } });
+      const res = await setupMFASettings('u1', 'totp');
+      expect(mockPost).toHaveBeenCalledWith('/security/mfa/u1/setup', { method: 'totp' });
+      expect(res.secret).toBe('abc');
+    });
+  });
+
+  describe('enableMFASettings', () => {
+    it('should enable MFA with code', async () => {
+      mockPost.mockResolvedValue({ data: undefined });
+      await enableMFASettings('u1', '123456');
+      expect(mockPost).toHaveBeenCalledWith('/security/mfa/u1/enable', { code: '123456' });
+    });
+  });
+
+  describe('disableMFASettings', () => {
+    it('should disable MFA', async () => {
+      mockPost.mockResolvedValue({ data: undefined });
+      await disableMFASettings('u1');
+      expect(mockPost).toHaveBeenCalledWith('/security/mfa/u1/disable');
+    });
+  });
+});

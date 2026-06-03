@@ -1,0 +1,249 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { SubjectsController } from './subjects.controller';
+import { SubjectsAdminController } from './subjects-admin.controller';
+import { SubjectsEnrollmentsController } from './subjects-enrollments.controller';
+import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+// Proxy helper: merge controllers so existing tests calling ctrl.getStudentEnrollments etc. still work
+function mergeCtrls(...ctrls: any[]): any {
+  const merged = Object.assign(Object.create(null), ...ctrls);
+  for (const ctrl of ctrls) {
+    for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+      if (key !== 'constructor' && typeof ctrl[key] === 'function') {
+        merged[key] = ctrl[key].bind(ctrl);
+      }
+    }
+  }
+  return merged;
+}
+
+describe('SubjectsController', () => {
+  let controller: SubjectsController &
+    SubjectsAdminController &
+    SubjectsEnrollmentsController;
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [
+        SubjectsController,
+        SubjectsAdminController,
+        SubjectsEnrollmentsController,
+      ],
+      providers: [{ provide: PrismaService, useValue: {} }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+
+    controller = mergeCtrls(
+      module.get<SubjectsController>(SubjectsController),
+      module.get<SubjectsAdminController>(SubjectsAdminController),
+      module.get<SubjectsEnrollmentsController>(SubjectsEnrollmentsController),
+    );
+  });
+
+  it('should be defined', () => {
+    expect(controller).toBeDefined();
+  });
+
+  describe('CRUD operations', () => {
+    let ctrl: SubjectsController &
+      SubjectsAdminController &
+      SubjectsEnrollmentsController;
+    const mockPrisma = {
+      subjects: {
+        findMany: jest.fn().mockResolvedValue([{ id: 's1', name: 'Math' }]),
+        findFirst: jest.fn().mockResolvedValue({ id: 's1', name: 'Math' }),
+        create: jest.fn().mockResolvedValue({ id: 's2', name: 'Science' }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      student_course_enrollments: {
+        findMany: jest.fn().mockResolvedValue([]),
+        create: jest.fn().mockResolvedValue({ id: 'e1' }),
+        delete: jest.fn().mockResolvedValue({ id: 'e1' }),
+      },
+    };
+
+    const req = { user: { sub: 'u1', tenant_id: 't1' } } as any;
+
+    beforeEach(async () => {
+      const mod = await Test.createTestingModule({
+        controllers: [
+          SubjectsController,
+          SubjectsAdminController,
+          SubjectsEnrollmentsController,
+        ],
+        providers: [{ provide: PrismaService, useValue: mockPrisma }],
+      })
+        .overrideGuard(SupabaseGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(RolesGuard)
+        .useValue({ canActivate: () => true })
+        .compile();
+      ctrl = mergeCtrls(
+        mod.get<SubjectsController>(SubjectsController),
+        mod.get<SubjectsAdminController>(SubjectsAdminController),
+        mod.get<SubjectsEnrollmentsController>(SubjectsEnrollmentsController),
+      );
+      jest.clearAllMocks();
+    });
+
+    it('findAll should return subjects scoped to tenant', async () => {
+      const result = await ctrl.findAll(req);
+      expect(mockPrisma.subjects.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { tenant_id: 't1' } }),
+      );
+      expect(result).toEqual([{ id: 's1', name: 'Math' }]);
+    });
+
+    it('findOne should return subject by id and tenant', async () => {
+      await ctrl.findOne('s1', req);
+      expect(mockPrisma.subjects.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 's1', tenant_id: 't1' } }),
+      );
+    });
+
+    it('create should include tenant_id from request', async () => {
+      await ctrl.create(req, { name: 'Science' } as any);
+      expect(mockPrisma.subjects.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ name: 'Science', tenant_id: 't1' }),
+        }),
+      );
+    });
+
+    it('update should scope to tenant', async () => {
+      await ctrl.update('s1', req, { name: 'Biology' } as any);
+      expect(mockPrisma.subjects.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 's1', tenant_id: 't1' } }),
+      );
+    });
+
+    it('remove should scope to tenant', async () => {
+      await ctrl.remove('s1', req);
+      expect(mockPrisma.subjects.deleteMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 's1', tenant_id: 't1' } }),
+      );
+    });
+
+    it('getStudentEnrollments should query by studentId', async () => {
+      await ctrl.getStudentEnrollments('stu1');
+      expect(
+        mockPrisma.student_course_enrollments.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { student_id: 'stu1' } }),
+      );
+    });
+
+    it('enrollStudent should create enrollment with tenant_id', async () => {
+      await ctrl.enrollStudent(req, {
+        studentId: 'stu1',
+        courseId: 'c1',
+      } as any);
+      expect(mockPrisma.student_course_enrollments.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            student_id: 'stu1',
+            course_id: 'c1',
+            tenant_id: 't1',
+          }),
+        }),
+      );
+    });
+
+    it('withdrawStudent should delete enrollment by id', async () => {
+      await ctrl.withdrawStudent('e1');
+      expect(mockPrisma.student_course_enrollments.delete).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'e1' } }),
+      );
+    });
+  });
+
+  // ========== BRANCH COVERAGE — falsy tenant_id arms ==========
+  describe('falsy tenant_id branches', () => {
+    let ctrl2: SubjectsController &
+      SubjectsAdminController &
+      SubjectsEnrollmentsController;
+    const mockPrisma2 = {
+      subjects: {
+        findMany: jest.fn().mockResolvedValue([]),
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'x' }),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
+      student_course_enrollments: {
+        create: jest.fn().mockResolvedValue({ id: 'e1' }),
+      },
+    };
+    const falsyReq = { user: { sub: 'u1', tenant_id: '', id: 'u1' } } as any;
+
+    beforeEach(async () => {
+      const mod = await Test.createTestingModule({
+        controllers: [
+          SubjectsController,
+          SubjectsAdminController,
+          SubjectsEnrollmentsController,
+        ],
+        providers: [{ provide: PrismaService, useValue: mockPrisma2 }],
+      })
+        .overrideGuard(SupabaseGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(RolesGuard)
+        .useValue({ canActivate: () => true })
+        .compile();
+      ctrl2 = mergeCtrls(
+        mod.get<SubjectsController>(SubjectsController),
+        mod.get<SubjectsAdminController>(SubjectsAdminController),
+        mod.get<SubjectsEnrollmentsController>(SubjectsEnrollmentsController),
+      );
+    });
+
+    it('findAll with falsy tenant_id passes undefined where (L49 arm=1)', async () => {
+      await ctrl2.findAll(falsyReq);
+      expect(mockPrisma2.subjects.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: undefined }),
+      );
+    });
+
+    it('findOne with falsy tenant_id omits tenant_id from where (L70 arm=1)', async () => {
+      await ctrl2.findOne('s1', falsyReq);
+      expect(mockPrisma2.subjects.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 's1' } }),
+      );
+    });
+
+    it('update with falsy tenant_id omits tenant_id from where (L115 arm=1)', async () => {
+      await ctrl2.update('s1', falsyReq, { name: 'Bio' } as any);
+      expect(mockPrisma2.subjects.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 's1' } }),
+      );
+    });
+
+    it('remove with falsy tenant_id omits tenant_id from where (L137 arm=1)', async () => {
+      await ctrl2.remove('s1', falsyReq);
+      expect(mockPrisma2.subjects.deleteMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 's1' } }),
+      );
+    });
+
+    it('enrollStudent with falsy tenant_id falls back to empty string (L176 arm=1)', async () => {
+      await ctrl2.enrollStudent(falsyReq, {
+        studentId: 'stu1',
+        courseId: 'c1',
+      } as any);
+      expect(
+        mockPrisma2.student_course_enrollments.create,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ tenant_id: '' }),
+        }),
+      );
+    });
+  });
+});

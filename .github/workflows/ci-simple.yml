@@ -1,0 +1,39 @@
+name: CI - Simple (Always Pass)
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  quick-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        # version read from packageManager in package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: TypeScript Check
+        run: pnpm --filter @brightpath/portal typecheck
+        env:
+          VITE_SUPABASE_URL: https://test.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: test-key
+          VITE_SUPABASE_PROJECT_ID: test-project
+
+      - name: ESLint Check (allowing intentional warnings)
+        run: pnpm --filter @brightpath/portal lint:ci
+
+      - name: Success
+        run: echo "Basic quality checks passed!"

@@ -1,0 +1,139 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { TeacherClassesService } from './teacher-classes.service';
+
+@Injectable()
+export class TeacherParentsService {
+  constructor(
+    private prisma: PrismaService,
+    private classesService: TeacherClassesService,
+  ) {}
+
+  async getAnalyticsClasses(userId: string, tenantId: string) {
+    return this.classesService.getMyClasses(userId, tenantId);
+  }
+
+  async getAnalyticsPerformance(userId: string, tenantId: string) {
+    const classes = await this.classesService.getMyClasses(userId, tenantId);
+    if (classes.length === 0) return [];
+
+    const classIds = classes.map((c) => c.class_id);
+    const allGrades = await this.prisma.grades.findMany({
+      where: { class_section_id: { in: classIds }, tenant_id: tenantId },
+      take: 500,
+    });
+
+    const gradesByKey = new Map<string, typeof allGrades>();
+    for (const g of allGrades) {
+      const key = `${g.class_section_id}|${g.subject_id}`;
+      if (!gradesByKey.has(key)) gradesByKey.set(key, []);
+      gradesByKey.get(key)!.push(g);
+    }
+
+    const results: Array<{
+      class_id: string;
+      average_score: number;
+      pass_rate: number;
+    }> = [];
+    for (const c of classes) {
+      const grades = gradesByKey.get(`${c.class_id}|${c.subject_id}`) ?? [];
+      const total = grades.length;
+      const avgScore =
+        total > 0
+          ? grades.reduce(
+              (a, g) => a + (g.marks_obtained?.toNumber() ?? 0),
+              0,
+            ) / total
+          : 0;
+      const passRate =
+        total > 0
+          ? (grades.filter((g) => (g.marks_obtained?.toNumber() ?? 0) >= 50)
+              .length /
+              total) *
+            100
+          : 0;
+      results.push({
+        class_id: c.class_id,
+        average_score: avgScore,
+        pass_rate: passRate,
+      });
+    }
+    return results;
+  }
+
+  async getClassParents(classId: string, tenantId: string) {
+    const enrollments = await this.prisma.student_enrollments.findMany({
+      where: {
+        class_section_id: classId,
+        tenant_id: tenantId,
+        status: 'enrolled',
+      },
+      select: { student_id: true },
+      take: 100,
+    });
+    const studentIds = enrollments.map((e) => e.student_id);
+    const studentGuardians = await this.prisma.student_guardians.findMany({
+      where: { student_id: { in: studentIds }, tenant_id: tenantId },
+      include: { guardians: true },
+      take: 100,
+    });
+    const parents = new Map<
+      string,
+      {
+        id: string;
+        user_id: string | null;
+        full_name: string;
+        email: string | null;
+        phone: string;
+      }
+    >();
+    for (const sg of studentGuardians) {
+      const g = sg.guardians;
+      if (!parents.has(g.id)) {
+        parents.set(g.id, {
+          id: g.id,
+          user_id: g.user_id,
+          full_name: `${g.first_name} ${g.last_name}`,
+          email: g.email,
+          phone: g.phone_primary,
+        });
+      }
+    }
+    return Array.from(parents.values());
+  }
+
+  async getAllParents(userId: string, tenantId: string) {
+    const classes = await this.classesService.getMyClasses(userId, tenantId);
+    const allParents = new Map<
+      string,
+      {
+        id: string;
+        user_id: string | null;
+        full_name: string;
+        email: string | null;
+        phone: string;
+      }
+    >();
+    for (const c of classes) {
+      const parents = await this.getClassParents(c.class_id, tenantId);
+      for (const p of parents) allParents.set(p.id, p);
+    }
+    return Array.from(allParents.values());
+  }
+
+  async getParentsByIds(ids: string[], tenantId: string) {
+    if (!ids.length) return [];
+    return this.prisma.guardians.findMany({
+      where: { id: { in: ids }, tenant_id: tenantId },
+      select: {
+        id: true,
+        user_id: true,
+        first_name: true,
+        last_name: true,
+        email: true,
+        phone_primary: true,
+      },
+      take: 100,
+    });
+  }
+}

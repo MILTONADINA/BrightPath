@@ -1,0 +1,182 @@
+/**
+ * Fees - invoices, payments, reconciliation
+ */
+
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import * as financialApi from '@/lib/api/financial';
+import { reconcilePayment } from '@/lib/api/finance';
+import { useAuth } from '@/contexts/AuthContext';
+import { logPaymentProcessing, logAuditEvent } from '@/lib/audit/auditLogger';
+import { requirePermission } from '@/lib/authorization/checkPermissions';
+import type { CreateInvoiceInput, RecordPaymentInput } from './types';
+
+/**
+ * Reconcile a payment with an invoice
+ */
+export function useReconcilePayment() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async ({ paymentId, invoiceId, amount }: { paymentId: string; invoiceId: string; amount: number }) => {
+            return reconcilePayment(paymentId, invoiceId, amount);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['invoices'] });
+            queryClient.invalidateQueries({ queryKey: ['payments'] });
+            queryClient.invalidateQueries({ queryKey: ['recent-invoices'] });
+            queryClient.invalidateQueries({ queryKey: ['recent-payments'] });
+            queryClient.invalidateQueries({ queryKey: ['finance-stats'] });
+        },
+    });
+}
+
+export function useCreateInvoice() {
+    const queryClient = useQueryClient();
+    const { profile, user } = useAuth();
+
+    return useMutation({
+        mutationFn: async (input: CreateInvoiceInput) => {
+            if (!profile?.id || !profile?.tenant_id || !user?.id) throw new Error("Not authenticated");
+
+            await requirePermission(profile.id, "create", "invoices");
+
+            const result = await financialApi.createInvoiceFromHook(input, user.id);
+
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "invoice.created",
+                entityType: "invoice",
+                entityId: result?.id,
+                details: { studentId: input.invoice.student_id },
+            });
+
+            return result;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['invoices'] });
+            queryClient.invalidateQueries({ queryKey: ['fee-stats'] });
+        },
+    });
+}
+
+export function useInvoice(id: string) {
+    const { profile } = useAuth();
+
+    return useQuery({
+        queryKey: ['invoice', id, profile?.tenant_id],
+        queryFn: async () => {
+            if (!id || !profile?.tenant_id) return null;
+            return financialApi.fetchInvoiceById(id, profile.tenant_id);
+        },
+        enabled: !!id && !!profile?.tenant_id,
+    });
+}
+
+export function useInvoices(filters?: { status?: string; student_id?: string }) {
+    const { profile } = useAuth();
+
+    return useQuery({
+        queryKey: ['invoices', profile?.tenant_id, filters],
+        queryFn: async () => {
+            if (!profile?.tenant_id) return [];
+            return financialApi.fetchInvoices(profile.tenant_id, filters) || [];
+        },
+        enabled: !!profile?.tenant_id,
+    });
+}
+
+export function useDeleteInvoice() {
+    const queryClient = useQueryClient();
+    const { profile } = useAuth();
+
+    return useMutation({
+        mutationFn: async (id: string) => {
+            if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+            await requirePermission(profile.id, "delete", "invoices", id);
+
+            // We use cancelInvoice as the delete action
+            const result = await financialApi.cancelInvoice(id, profile.tenant_id);
+
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "invoice.cancelled",
+                entityType: "invoice",
+                entityId: id,
+                details: { deleted: true },
+            });
+
+            return result;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['invoices'] });
+            queryClient.invalidateQueries({ queryKey: ['fee-stats'] });
+        }
+    });
+}
+
+export function usePayments(filters?: { invoice_id?: string; payment_method?: string }) {
+    const { profile } = useAuth();
+
+    return useQuery({
+        queryKey: ['payments', profile?.tenant_id, filters],
+        queryFn: async () => {
+            if (!profile?.tenant_id) return [];
+            return financialApi.fetchPayments(profile.tenant_id, filters) || [];
+        },
+        enabled: !!profile?.tenant_id,
+    });
+}
+
+export function useRecordPayment() {
+    const queryClient = useQueryClient();
+    const { profile, user } = useAuth();
+
+    return useMutation({
+        mutationFn: async (input: RecordPaymentInput) => {
+            if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+            await requirePermission(profile.id, "create", "payments");
+
+            const payment = await financialApi.recordPaymentFromHook(input, profile.tenant_id, user?.id);
+
+            if (profile && payment) {
+                await logPaymentProcessing(payment.id, input.invoice_id, input.amount, input.payment_method);
+            }
+
+            return payment;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['invoices'] });
+            queryClient.invalidateQueries({ queryKey: ['payments'] });
+            queryClient.invalidateQueries({ queryKey: ['fee-stats'] });
+        },
+    });
+}
+
+export function useSendReceiptEmail() {
+    const { profile } = useAuth();
+
+    return useMutation({
+        mutationFn: async ({ paymentId, email }: { paymentId: string; email: string }) => {
+            if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+            await requirePermission(profile.id, "create", "email_receipts");
+
+            const result = await financialApi.sendReceiptEmail(paymentId, email);
+
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "receipt.emailed",
+                entityType: "payment",
+                entityId: paymentId,
+                details: { email },
+            });
+
+            return result;
+        },
+    });
+}

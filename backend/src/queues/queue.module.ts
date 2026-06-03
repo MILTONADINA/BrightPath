@@ -1,0 +1,58 @@
+import { Global, Module, forwardRef } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { QueueService } from './queue.service';
+import { PgQueueService } from './pg-queue.service';
+import { JobDrainService } from './job-drain.service';
+import { JobReaperService } from './job-reaper.service';
+import { JobQueueController } from './job-queue.controller';
+import { CronSecretGuard } from '../common/guards/cron-secret.guard';
+import { EmailProcessor } from './processors/email.processor';
+import { ReportProcessor } from './processors/report.processor';
+import { SmsProcessor } from './processors/sms.processor';
+import { ImportProcessor } from './processors/import.processor';
+import { EmailModule } from '../communication/email/email.module';
+import { SmsModule } from '../communication/sms/sms.module';
+import { ReportCardsModule } from '../academic/report-cards/report-cards.module';
+import { PrismaModule } from '../prisma/prisma.module';
+
+/**
+ * Queue Module — durable Postgres-backed job queue (no Redis/BullMQ).
+ *
+ * `QueueService` (a thin subclass of `PgQueueService`) is the canonical enqueue
+ * facade injected across the app and writes jobs to the `job_queue` table.
+ * `JobDrainService` claims and dispatches those rows to the four processors,
+ * triggered out-of-band by `JobQueueController` (POST /internal/jobs/drain).
+ */
+@Global()
+@Module({
+  imports: [
+    ConfigModule,
+    PrismaModule,
+    EmailModule,
+    SmsModule,
+    forwardRef(() => ReportCardsModule),
+  ],
+  controllers: [JobQueueController],
+  providers: [
+    PgQueueService,
+    QueueService,
+    JobDrainService,
+    JobReaperService,
+    CronSecretGuard,
+    EmailProcessor,
+    ReportProcessor,
+    SmsProcessor,
+    ImportProcessor,
+  ],
+  exports: [QueueService, PgQueueService, JobDrainService],
+})
+export class QueueModule {
+  /**
+   * Retained for backwards compatibility: `app.module.ts` imports the queue
+   * via `QueueModule.forRoot()`. There is no longer any Redis branching — the
+   * Postgres queue is always active — so this simply returns the module.
+   */
+  static forRoot() {
+    return { module: QueueModule };
+  }
+}

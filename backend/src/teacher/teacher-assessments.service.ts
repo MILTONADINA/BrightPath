@@ -1,0 +1,131 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { TeacherClassesService } from './teacher-classes.service';
+import { TeacherGradesService } from './teacher-grades.service';
+
+@Injectable()
+export class TeacherAssessmentsService {
+  constructor(
+    private prisma: PrismaService,
+    private classesService: TeacherClassesService,
+    private gradesService: TeacherGradesService,
+  ) {}
+
+  async getTeacherAssessments(userId: string, tenantId: string) {
+    const staff = await this.classesService.getStaffRecord(userId, tenantId);
+    if (!staff) return [];
+    return this.prisma.assessments.findMany({
+      where: { tenant_id: tenantId },
+      orderBy: { created_at: 'desc' },
+      include: {
+        classes: { select: { name: true } },
+        subjects: { select: { name: true } },
+      },
+      take: 100,
+    });
+  }
+
+  async createAssessment(data: {
+    title: string;
+    type: string;
+    class_id: string;
+    subject_id: string;
+    date?: string;
+    max_marks?: number;
+    tenant_id: string;
+    term_id?: string;
+  }) {
+    return this.prisma.assessments.create({
+      data: {
+        name: data.title,
+        type: data.type,
+        class_section_id: data.class_id,
+        subject_id: data.subject_id,
+        due_date: data.date ? new Date(data.date) : null,
+        max_marks: data.max_marks ?? 100,
+        tenant_id: data.tenant_id,
+        term_id: data.term_id,
+      },
+    });
+  }
+
+  async deleteAssessment(assessmentId: string, tenantId: string) {
+    return this.prisma.assessments.deleteMany({
+      where: { id: assessmentId, tenant_id: tenantId },
+    });
+  }
+
+  async getAssessmentDetail(assessmentId: string, tenantId: string) {
+    return this.prisma.assessments.findFirst({
+      where: { id: assessmentId, tenant_id: tenantId },
+      include: {
+        classes: { select: { name: true } },
+        subjects: { select: { name: true } },
+      },
+    });
+  }
+
+  async getTermAssessments(tenantId: string) {
+    return this.prisma.assessments.findMany({
+      where: { tenant_id: tenantId },
+      select: { id: true, term_id: true, name: true, type: true },
+      take: 100,
+    });
+  }
+
+  async getClassStudentCount(classId: string, tenantId: string) {
+    return this.prisma.student_enrollments.count({
+      where: {
+        class_section_id: classId,
+        tenant_id: tenantId,
+        status: 'enrolled',
+      },
+    });
+  }
+
+  // ── Delegated to TeacherGradesService ──
+
+  getClassGrades(
+    classId: string,
+    subjectId: string,
+    tenantId: string,
+    termId?: string,
+  ) {
+    return this.gradesService.getClassGrades(
+      classId,
+      subjectId,
+      tenantId,
+      termId,
+    );
+  }
+
+  getAssessmentRoster(assessmentId: string, tenantId: string) {
+    return this.gradesService.getAssessmentRoster(assessmentId, tenantId);
+  }
+
+  saveGrades(
+    assessmentId: string,
+    grades: { student_id: string; marks: number; grade?: string }[],
+    enteredBy: string,
+    tenantId: string,
+  ) {
+    return this.gradesService.saveGrades(
+      assessmentId,
+      grades,
+      enteredBy,
+      tenantId,
+    );
+  }
+
+  getGradeStatus(classId: string, subjectId: string, tenantId: string) {
+    return this.gradesService.getGradeStatus(classId, subjectId, tenantId);
+  }
+
+  getCATs(classId: string, termId: string, tenantId: string) {
+    return this.gradesService.getCATs(classId, termId, tenantId);
+  }
+
+  getAssignmentStats(userId: string, tenantId: string) {
+    return this.gradesService.getAssignmentStats(userId, tenantId);
+  }
+}

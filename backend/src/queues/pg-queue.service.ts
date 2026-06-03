@@ -1,0 +1,194 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { QUEUE_NAMES } from './queue.constants';
+
+/** Lightweight handle returned by every enqueue method (NOT a BullMQ Job). */
+export interface JobHandle {
+  id: string;
+}
+
+/** Per-queue status snapshot. */
+export interface QueueStatus {
+  waiting: number;
+  active: number;
+  completed: number;
+  failed: number;
+}
+
+/**
+ * Postgres-backed queue facade. Drop-in replacement for the BullMQ QueueService:
+ * exposes the same enqueue/monitor surface, but every job is a durable
+ * `job_queue` row drained by JobDrainService. No Redis.
+ */
+@Injectable()
+export class PgQueueService {
+  private readonly logger = new Logger(PgQueueService.name);
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  // ==================== Email Queue ====================
+
+  async sendEmail(data: {
+    to: string | string[];
+    subject: string;
+    template: string;
+    context: Record<string, unknown>;
+    tenantId: string;
+  }): Promise<JobHandle> {
+    this.logger.log(`Adding email job: ${data.subject}`);
+    return this.enqueue(
+      QUEUE_NAMES.EMAIL,
+      'send-email',
+      data,
+      3,
+      data.tenantId,
+    );
+  }
+
+  // ==================== Report Queue ====================
+
+  async generateReportCard(data: {
+    studentId: string;
+    termId: string;
+    tenantId: string;
+  }): Promise<JobHandle> {
+    this.logger.log(`Adding report card job for student: ${data.studentId}`);
+    return this.enqueue(
+      QUEUE_NAMES.REPORT,
+      'generate-report-card',
+      data,
+      2,
+      data.tenantId,
+    );
+  }
+
+  async generateBulkReportCards(data: {
+    classId: string;
+    termId: string;
+    tenantId: string;
+    userId?: string;
+  }): Promise<JobHandle> {
+    this.logger.log(`Adding bulk report job for class: ${data.classId}`);
+    return this.enqueue(
+      QUEUE_NAMES.REPORT,
+      'generate-bulk-reports',
+      data,
+      2,
+      data.tenantId,
+    );
+  }
+
+  // ==================== SMS Queue ====================
+
+  async sendSMS(data: {
+    to: string | string[];
+    message: string;
+    tenantId: string;
+  }): Promise<JobHandle> {
+    this.logger.log(
+      `Adding SMS job to ${Array.isArray(data.to) ? data.to.length : 1} recipient(s)`,
+    );
+    return this.enqueue(QUEUE_NAMES.SMS, 'send-sms', data, 3, data.tenantId);
+  }
+
+  async sendBulkSMS(data: {
+    recipients: Array<{ phone: string; message: string }>;
+    tenantId: string;
+  }): Promise<JobHandle> {
+    this.logger.log(
+      `Adding bulk SMS job for ${data.recipients.length} recipients`,
+    );
+    return this.enqueue(
+      QUEUE_NAMES.SMS,
+      'send-bulk-sms',
+      data,
+      2,
+      data.tenantId,
+    );
+  }
+
+  // ==================== Import Queue ====================
+
+  async processImport(data: {
+    fileUrl: string;
+    entityType: 'students' | 'staff' | 'grades';
+    tenantId: string;
+    userId: string;
+  }): Promise<JobHandle> {
+    this.logger.log(`Adding import job for ${data.entityType}`);
+    // Imports are not retried (max_attempts = 1), mirroring the old BullMQ config.
+    return this.enqueue(
+      QUEUE_NAMES.IMPORT,
+      'process-import',
+      data,
+      1,
+      data.tenantId,
+    );
+  }
+
+  // ==================== Queue Monitoring ====================
+
+  async getQueueStatus(
+    queueName: keyof typeof QUEUE_NAMES,
+  ): Promise<QueueStatus> {
+    const queue = QUEUE_NAMES[queueName];
+    const rows = await this.prisma.job_queue.groupBy({
+      by: ['status'],
+      where: { queue },
+      _count: { _all: true },
+    });
+
+    const counts = new Map<string, number>(
+      rows.map((r) => [r.status, r._count._all]),
+    );
+    return {
+      waiting: counts.get('pending') ?? 0,
+      active: counts.get('processing') ?? 0,
+      completed: counts.get('completed') ?? 0,
+      failed: counts.get('failed') ?? 0,
+    };
+  }
+
+  async getAllQueueStatuses(): Promise<Array<{ queue: string } & QueueStatus>> {
+    const statuses = await Promise.all(
+      Object.keys(QUEUE_NAMES).map(async (key) => {
+        const status = await this.getQueueStatus(
+          key as keyof typeof QUEUE_NAMES,
+        );
+        return { queue: key, ...status };
+      }),
+    );
+    return statuses;
+  }
+
+  // ==================== Internal ====================
+
+  private async enqueue(
+    queue: string,
+    name: string,
+    payload: unknown,
+    maxAttempts: number,
+    tenantId?: string,
+  ): Promise<JobHandle> {
+    const row = await this.prisma.job_queue.create({
+      data: {
+        queue,
+        name,
+        payload: payload as Prisma.InputJsonValue,
+        max_attempts: maxAttempts,
+        tenant_id: this.toUuidOrNull(tenantId),
+      },
+      select: { id: true },
+    });
+    return { id: row.id };
+  }
+
+  /** tenant_id is a uuid column; coerce empty/invalid strings to null. */
+  private toUuidOrNull(value?: string): string | null {
+    if (!value) return null;
+    const uuid =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    return uuid.test(value) ? value : null;
+  }
+}

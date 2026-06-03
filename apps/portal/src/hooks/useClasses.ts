@@ -1,0 +1,164 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { backendApi } from '@/lib/backend-api';
+import { toast } from 'sonner';
+import { useAuth } from '@/contexts/AuthContext';
+import { requirePermission } from '@/lib/authorization/checkPermissions';
+import { logAuditEvent } from '@/lib/audit/auditLogger';
+
+export interface Class {
+    id: string;
+    name: string;
+    grade_level_id?: string;
+    academic_year_id?: string;
+    class_teacher_id?: string;
+    capacity?: number;
+    room_number?: string;
+    created_at: string;
+    updated_at: string;
+    grade_levels?: {
+        id: string;
+        name: string;
+        level: number;
+    };
+    academic_years?: {
+        id: string;
+        name: string;
+    };
+    staff?: {
+        id: string;
+        user_id: string;
+    };
+    _count?: {
+        student_enrollments: number;
+    };
+}
+
+export interface CreateClassInput {
+    name: string;
+    grade_level_id?: string;
+    academic_year_id?: string;
+    class_teacher_id?: string;
+    capacity?: number;
+    room_number?: string;
+}
+
+export type UpdateClassInput = Partial<CreateClassInput>;
+
+export function useClasses() {
+    const queryClient = useQueryClient();
+    const { profile } = useAuth();
+
+    const query = useQuery({
+        queryKey: ['classes'],
+        queryFn: async () => {
+            const response = await backendApi.get<Class[]>('/classes');
+            return response.data;
+        },
+    });
+
+    const useClass = (id: string) => {
+        return useQuery({
+            queryKey: ['classes', id],
+            queryFn: async () => {
+                const response = await backendApi.get<Class>(`/classes/${id}`);
+                return response.data;
+            },
+            enabled: !!id,
+        });
+    };
+
+    const createMutation = useMutation({
+        mutationFn: async (data: CreateClassInput) => {
+            if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+            await requirePermission(profile.id, "create", "classes");
+
+            const response = await backendApi.post<Class>('/classes', data);
+
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "class.created",
+                entityType: "class",
+                entityId: response.data.id,
+                details: { name: data.name },
+            });
+
+            return response.data;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['classes'] });
+            toast.success('Class created successfully');
+        },
+        onError: (error: Error) => {
+            toast.error(`Failed to create class: ${error.message}`);
+        },
+    });
+
+    const updateMutation = useMutation({
+        mutationFn: async ({ id, data }: { id: string; data: UpdateClassInput }) => {
+            if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+            await requirePermission(profile.id, "update", "classes", id);
+
+            const response = await backendApi.patch<Class>(`/classes/${id}`, data);
+
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "class.updated",
+                entityType: "class",
+                entityId: id,
+                details: { updates: Object.keys(data) },
+            });
+
+            return response.data;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['classes'] });
+            toast.success('Class updated successfully');
+        },
+        onError: (error: Error) => {
+            toast.error(`Failed to update class: ${error.message}`);
+        },
+    });
+
+    const deleteMutation = useMutation({
+        mutationFn: async (id: string) => {
+            if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+            await requirePermission(profile.id, "delete", "classes", id);
+
+            await backendApi.delete(`/classes/${id}`);
+
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "class.deleted",
+                entityType: "class",
+                entityId: id,
+                details: { deleted: true },
+            });
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['classes'] });
+            toast.success('Class deleted successfully');
+        },
+        onError: (error: Error) => {
+            toast.error(`Failed to delete class: ${error.message}`);
+        },
+    });
+
+    return {
+        classes: Array.isArray(query.data) ? query.data : [],
+        isLoading: query.isLoading,
+        error: query.error,
+        useClass,
+        createClass: createMutation.mutate,
+        updateClass: updateMutation.mutate,
+        deleteClass: deleteMutation.mutate,
+        isCreating: createMutation.isPending,
+        isUpdating: updateMutation.isPending,
+        isDeleting: deleteMutation.isPending,
+    };
+}

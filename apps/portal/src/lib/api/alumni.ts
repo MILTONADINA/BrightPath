@@ -1,0 +1,234 @@
+/**
+ * Alumni Management API Service
+ *
+ * Handles alumni tracking, events, employment, and donations.
+ * All endpoints are authenticated via JWT - tenant context is derived from token.
+ */
+
+import { backendApi } from './backendApi';
+
+// ============================================
+// Types
+// ============================================
+
+export interface Alumni {
+  id: string;
+  tenant_id: string;
+  student_id: string;
+  graduation_year: number;
+  graduation_class?: string | null;
+  degree_earned?: string | null;
+  achievements?: string | null;
+  current_occupation?: string | null;
+  current_company?: string | null;
+  current_location?: string | null;
+  linkedin_url?: string | null;
+  is_willing_to_mentor: boolean;
+  is_public_profile: boolean;
+  bio?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AlumniEmployment {
+  id: string;
+  alumni_id: string;
+  company_name: string;
+  job_title: string;
+  industry?: string | null;
+  start_date: string;
+  end_date?: string | null;
+  is_current: boolean;
+  description?: string | null;
+  created_at: string;
+}
+
+export interface AlumniDonation {
+  id: string;
+  tenant_id: string;
+  alumni_id: string;
+  amount: number;
+  currency: string;
+  donation_type: 'monetary' | 'in_kind' | 'scholarship' | 'infrastructure';
+  purpose?: string | null;
+  payment_method?: string | null;
+  payment_reference?: string | null;
+  donation_date: string;
+  is_anonymous: boolean;
+  receipt_number?: string | null;
+  thank_you_sent: boolean;
+  created_at: string;
+}
+
+export interface AlumniEvent {
+  id: string;
+  tenant_id: string;
+  title: string;
+  description?: string | null;
+  event_date: string;
+  location?: string | null;
+  event_type: 'reunion' | 'networking' | 'fundraising' | 'mentorship' | 'social' | 'other';
+  is_published: boolean;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateAlumniInput {
+  student_id: string;
+  graduation_year: number;
+  graduation_class?: string;
+  degree_earned?: string;
+  achievements?: string;
+  current_occupation?: string;
+  current_company?: string;
+  current_location?: string;
+  linkedin_url?: string;
+  is_willing_to_mentor?: boolean;
+  is_public_profile?: boolean;
+  bio?: string;
+}
+
+export type UpdateAlumniInput = Partial<CreateAlumniInput>;
+
+// ============================================
+// Alumni CRUD
+// ============================================
+
+export async function createAlumni(input: CreateAlumniInput): Promise<Alumni> {
+  const { data } = await backendApi.post<Alumni>('/alumni', input);
+  return data;
+}
+
+export async function updateAlumni(id: string, input: UpdateAlumniInput): Promise<Alumni> {
+  const { data } = await backendApi.patch<Alumni>(`/alumni/${id}`, input);
+  return data;
+}
+
+export async function fetchAlumni(params: {
+  graduationYear?: number;
+  isPublicProfile?: boolean;
+  isWillingToMentor?: boolean;
+  search?: string;
+  limit?: number;
+  offset?: number;
+} = {}) {
+  const { data } = await backendApi.get('/alumni', { params });
+  return data;
+}
+
+export async function fetchAlumniById(id: string) {
+  const { data } = await backendApi.get(`/alumni/${id}`);
+  return data;
+}
+
+// ============================================
+// Employment
+// ============================================
+
+export async function addAlumniEmployment(
+  input: Omit<AlumniEmployment, 'id' | 'created_at'>
+): Promise<AlumniEmployment> {
+  const { data } = await backendApi.post<AlumniEmployment>('/alumni/employment', input);
+  return data;
+}
+
+export async function updateAlumniEmployment(
+  id: string,
+  input: Partial<Omit<AlumniEmployment, 'id' | 'created_at'>>
+): Promise<AlumniEmployment> {
+  const { data } = await backendApi.patch<AlumniEmployment>(
+    `/alumni/employment/${id}`,
+    input
+  );
+  return data;
+}
+
+// ============================================
+// Donations
+// ============================================
+
+export async function recordAlumniDonation(
+  input: Omit<AlumniDonation, 'id' | 'created_at' | 'thank_you_sent'>
+): Promise<AlumniDonation> {
+  const { data } = await backendApi.post<AlumniDonation>('/alumni/donations', input);
+  return data;
+}
+
+export async function markThankYouSent(donationId: string): Promise<void> {
+  await backendApi.post(`/alumni/donations/${donationId}/thank-you`);
+}
+
+export async function fetchAlumniDonations(params: {
+  alumniId?: string;
+  year?: number;
+  isAnonymous?: boolean;
+} = {}) {
+  const { data } = await backendApi.get('/alumni/donations', { params });
+  return data;
+}
+
+export async function getAlumniDonationStats(year?: number): Promise<{
+  totalDonations: number;
+  totalAmount: number;
+  byType: {
+    monetary: number;
+    inKind: number;
+    scholarship: number;
+    infrastructure: number;
+  };
+}> {
+  const { data } = await backendApi.get<{
+    totalDonations: number;
+    totalAmount: number;
+    byType: {
+      monetary: number;
+      inKind: number;
+      scholarship: number;
+      infrastructure: number;
+    };
+  }>('/alumni/donations/stats', { params: { year } });
+  return data;
+}
+
+// ============================================
+// Events
+// ============================================
+
+export async function createAlumniEvent(
+  input: Omit<AlumniEvent, 'id' | 'created_at' | 'updated_at'>,
+  _createdBy?: string
+): Promise<AlumniEvent> {
+  const { data } = await backendApi.post<AlumniEvent>('/alumni/events', input);
+  return data;
+}
+
+export async function fetchAlumniEvents(params: {
+  isPublished?: boolean;
+  fromDate?: string;
+  limit?: number;
+} = {}): Promise<AlumniEvent[]> {
+  const { data } = await backendApi.get<AlumniEvent[]>('/alumni/events', { params });
+  return data;
+}
+
+// ============================================
+// Statistics
+// ============================================
+
+export async function getAlumniStatistics(): Promise<{
+  total: number;
+  recentGraduates: number;
+  mentors: number;
+  publicProfiles: number;
+  byDecade: Record<string, number>;
+}> {
+  const { data } = await backendApi.get<{
+    total: number;
+    recentGraduates: number;
+    mentors: number;
+    publicProfiles: number;
+    byDecade: Record<string, number>;
+  }>('/alumni/statistics');
+  return data;
+}

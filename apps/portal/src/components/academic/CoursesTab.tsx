@@ -1,0 +1,291 @@
+import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  useCourses,
+  useCreateCourse,
+  useUpdateCourse,
+  useDeleteCourse,
+} from "@/hooks/useAcademicData";
+import { usePrograms } from "@/hooks/useAcademicData";
+import { CourseWithRelations, CourseFormData } from "@/types/database";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { Box } from "@mui/material";
+
+export function CoursesTab() {
+  const { data: courses, isLoading } = useCourses();
+  const { data: programs } = usePrograms();
+  const createMutation = useCreateCourse();
+  const updateMutation = useUpdateCourse();
+  const deleteMutation = useDeleteCourse();
+
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingCourse, setEditingCourse] = useState<CourseWithRelations | null>(null);
+  const [formData, setFormData] = useState<CourseFormData>({
+    program_id: "",
+    code: "",
+    name: "",
+    credits: 4,
+  });
+  const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
+
+  const handleCreate = () => {
+    setEditingCourse(null);
+    setFormData({
+      program_id: "",
+      code: "",
+      name: "",
+      credits: 4,
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleEdit = (course: CourseWithRelations) => {
+    setEditingCourse(course);
+    setFormData({
+      program_id: course.program_id,
+      code: course.code,
+      name: course.name,
+      credits: course.credits || 4,
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (editingCourse) {
+      await updateMutation.mutateAsync({
+        id: editingCourse.id,
+        data: formData,
+      });
+    } else {
+      await createMutation.mutateAsync(formData);
+    }
+
+    setIsDialogOpen(false);
+  };
+
+  const handleDelete = async (id: string) => {
+    setDeleteConfirmation({ open: true, id });
+  };
+
+  const confirmDelete = async () => {
+    if (deleteConfirmation.id) {
+      await deleteMutation.mutateAsync(deleteConfirmation.id);
+    }
+  };
+
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
+
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: { sm: 1 } }}>
+            <div>
+              <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Courses / Subjects</CardTitle>
+            </div>
+            <Button onClick={handleCreate} disabled={!programs || programs.length === 0} sx={{ width: { sm: 'auto' }, height: { md: 36 } }}>
+              <AddIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
+              Add Course
+            </Button>
+          </Box>
+        </CardHeader>
+        <CardContent>
+          {!programs || programs.length === 0 ? (
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { sm: 6 }, textAlign: 'center', px: 2 }}>
+              <MenuBookIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mb: { sm: 2 } }} />
+              <Box component="h3" sx={{ fontSize: { sm: '1.125rem' }, fontWeight: 600, mb: { sm: 1 } }}>No Programs</Box>
+              <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', mb: { sm: 2 } }}>
+                Please create a program first before adding courses
+              </Box>
+            </Box>
+          ) : !courses || courses.length === 0 ? (
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { sm: 6 }, textAlign: 'center', px: 2 }}>
+              <MenuBookIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mb: { sm: 2 } }} />
+              <Box component="h3" sx={{ fontSize: { sm: '1.125rem' }, fontWeight: 600, mb: { sm: 1 } }}>No Courses</Box>
+              <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', mb: { sm: 2 } }}>
+                Create your first course (e.g., Mathematics, English, Biology)
+              </Box>
+              <Button onClick={handleCreate} sx={{ height: { md: 36 } }}>
+                <AddIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
+                Add Course
+              </Button>
+            </Box>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Code</TableHead>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Program</TableHead>
+                  <TableHead>Credits</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {courses.map((course: CourseWithRelations) => (
+                  <TableRow key={course.id}>
+                    <TableCell sx={{ fontWeight: 500 }}>{course.code}</TableCell>
+                    <TableCell>{course.name}</TableCell>
+                    <TableCell>{course.programs?.name || "N/A"}</TableCell>
+                    <TableCell>{course.credits || "N/A"}</TableCell>
+                    <TableCell sx={{ textAlign: 'right' }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: { sm: 0.5 } }}>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleEdit(course)}
+                          sx={{ height: { md: 36 }, width: { md: 36 } }}
+                        >
+                          <EditIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleDelete(course.id)}
+                          sx={{ height: { md: 36 }, width: { md: 36 } }}
+                        >
+                          <DeleteIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
+                        </Button>
+                      </Box>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Create/Edit Dialog */}
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {editingCourse ? "Edit Course" : "Add Course"}
+            </DialogTitle>
+            <DialogDescription>
+              {editingCourse
+                ? "Update the course details"
+                : "Create a new course/subject for a program"}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmit}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Label htmlFor="program_id">Program *</Label>
+                <Select
+                  value={formData.program_id}
+                  onValueChange={(value) =>
+                    setFormData({ ...formData, program_id: value })
+                  }
+                  required
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select program" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {programs?.map((program) => (
+                      <SelectItem key={program.id} value={program.id}>
+                        {program.name} ({program.level})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Label htmlFor="code">Course Code *</Label>
+                <Input
+                  id="code"
+                  placeholder="e.g., MAT101, ENG201"
+                  value={formData.code}
+                  onChange={(e) =>
+                    setFormData({ ...formData, code: e.target.value.toUpperCase() })
+                  }
+                  required
+                />
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Label htmlFor="name">Course Name *</Label>
+                <Input
+                  id="name"
+                  placeholder="e.g., Mathematics, English Language, Biology"
+                  value={formData.name}
+                  onChange={(e) =>
+                    setFormData({ ...formData, name: e.target.value })
+                  }
+                  required
+                />
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Label htmlFor="credits">Credits / Hours</Label>
+                <Input
+                  id="credits"
+                  type="number"
+                  min="1"
+                  max="20"
+                  value={formData.credits}
+                  onChange={(e) =>
+                    setFormData({ ...formData, credits: parseInt(e.target.value) })
+                  }
+                />
+              </Box>
+            </Box>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
+                {editingCourse ? "Update" : "Create"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmationDialog
+        open={deleteConfirmation.open}
+        onOpenChange={(open) => setDeleteConfirmation({ open, id: deleteConfirmation.id })}
+        title="Delete Course"
+        description="Are you sure you want to delete this course? This will affect assessments and timetables. This action cannot be undone."
+        confirmText="Delete"
+        cancelText="Cancel"
+        variant="destructive"
+        onConfirm={confirmDelete}
+      />
+    </>
+  );
+}

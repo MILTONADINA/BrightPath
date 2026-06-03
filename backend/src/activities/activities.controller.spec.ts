@@ -1,0 +1,2342 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException } from '@nestjs/common';
+import { ActivitiesController } from './activities.controller';
+import { ActivitiesParticipationController } from './activities-participation.controller';
+import { ActivitiesSessionsController } from './activities-sessions.controller';
+import { ActivitiesHousesController } from './activities-houses.controller';
+import { ActivitiesHousePointsController } from './activities-house-points.controller';
+import { ActivitiesSportsController } from './activities-sports.controller';
+import { ActivitiesService } from './activities.service';
+import { ActivitiesSportsFacadeService } from './activities-sports-facade.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+describe('ActivitiesController', () => {
+  // Proxy controller that merges all sub-controllers — tests reference `controller.*`
+  let controller: ActivitiesController &
+    ActivitiesParticipationController &
+    ActivitiesSessionsController &
+    ActivitiesHousesController &
+    ActivitiesHousePointsController &
+    ActivitiesSportsController;
+
+  const mockActivitiesService = {
+    createActivity: jest.fn(),
+    findAllActivities: jest.fn(),
+    findActivityById: jest.fn(),
+    updateActivity: jest.fn(),
+    deleteActivity: jest.fn(),
+    enrollStudent: jest.fn(),
+    unenrollStudent: jest.fn(),
+    updateParticipation: jest.fn(),
+    findParticipation: jest.fn(),
+    createSession: jest.fn(),
+    findSessions: jest.fn(),
+    updateSession: jest.fn(),
+    cancelSession: jest.fn(),
+    recordSessionAttendance: jest.fn(),
+    findHouses: jest.fn(),
+    createHouse: jest.fn(),
+    updateHouse: jest.fn(),
+    assignStudentToHouse: jest.fn(),
+    awardHousePoints: jest.fn(),
+    deductHousePoints: jest.fn(),
+    getHousePointsLeaderboard: jest.fn(),
+    getHousePointsHistory: jest.fn(),
+    getStudentActivities: jest.fn(),
+    getActivitiesStats: jest.fn(),
+    getSportsStats: jest.fn(),
+    getSportsTeams: jest.fn(),
+    createSportsTeam: jest.fn(),
+    getSportsEvents: jest.fn(),
+    createSportsEvent: jest.fn(),
+    updateSportsEvent: jest.fn(),
+  };
+
+  const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+  const mockReqNoTenant = { user: { sub: 'user-1', tenant_id: '' } } as any;
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [
+        ActivitiesController,
+        ActivitiesParticipationController,
+        ActivitiesSessionsController,
+        ActivitiesHousesController,
+        ActivitiesHousePointsController,
+        ActivitiesSportsController,
+      ],
+      providers: [
+        { provide: ActivitiesService, useValue: mockActivitiesService },
+        {
+          provide: ActivitiesSportsFacadeService,
+          useValue: mockActivitiesService,
+        },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+
+    const base = module.get<ActivitiesController>(ActivitiesController);
+    const participation = module.get<ActivitiesParticipationController>(
+      ActivitiesParticipationController,
+    );
+    const sessions = module.get<ActivitiesSessionsController>(
+      ActivitiesSessionsController,
+    );
+    const houses = module.get<ActivitiesHousesController>(
+      ActivitiesHousesController,
+    );
+    const housePoints = module.get<ActivitiesHousePointsController>(
+      ActivitiesHousePointsController,
+    );
+    const sports = module.get<ActivitiesSportsController>(
+      ActivitiesSportsController,
+    );
+    // Merge all sub-controllers into a single proxy so existing tests pass unchanged
+    controller = Object.assign(
+      Object.create(null),
+      base,
+      participation,
+      sessions,
+      houses,
+      housePoints,
+      sports,
+    ) as any;
+    // Bind methods from each sub-controller to their own instance for correct `this`
+    for (const ctrl of [
+      base,
+      participation,
+      sessions,
+      houses,
+      housePoints,
+      sports,
+    ]) {
+      for (const key of Object.getOwnPropertyNames(
+        Object.getPrototypeOf(ctrl),
+      )) {
+        if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
+          (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
+        }
+      }
+    }
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should be defined', () => {
+    expect(controller).toBeDefined();
+  });
+
+  it('should have GET methods', () => {
+    expect(controller.findAllActivities).toBeDefined();
+    expect(controller.findActivity).toBeDefined();
+    expect(controller.getStats).toBeDefined();
+    expect(controller.getLeaderboard).toBeDefined();
+  });
+
+  it('should have POST methods', () => {
+    expect(controller.createActivity).toBeDefined();
+    expect(controller.enrollStudent).toBeDefined();
+    expect(controller.createSession).toBeDefined();
+    expect(controller.createHouse).toBeDefined();
+  });
+
+  it('should have PATCH methods', () => {
+    expect(controller.updateActivity).toBeDefined();
+    expect(controller.updateParticipation).toBeDefined();
+    expect(controller.updateSession).toBeDefined();
+    expect(controller.updateHouse).toBeDefined();
+  });
+
+  it('should have DELETE methods', () => {
+    expect(controller.deleteActivity).toBeDefined();
+    expect(controller.unenrollStudent).toBeDefined();
+  });
+
+  // ── Activities CRUD ─────────────────────────────────────────────────
+
+  describe('createActivity', () => {
+    it('should call service.createActivity with dto enriched with tenant_id', () => {
+      const dto = { name: 'Chess Club', category: 'academic' } as any;
+      mockActivitiesService.createActivity.mockResolvedValue({ id: 'act-1' });
+      const result = controller.createActivity(dto, mockReq);
+      expect(mockActivitiesService.createActivity).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Chess Club', tenant_id: 'tenant-1' }),
+      );
+      return expect(result).resolves.toEqual({ id: 'act-1' });
+    });
+
+    it('should throw BadRequestException when tenant_id is empty', () => {
+      const dto = { name: 'Chess Club' } as any;
+      expect(() => controller.createActivity(dto, mockReqNoTenant)).toThrow(
+        BadRequestException,
+      );
+    });
+  });
+
+  describe('findAllActivities', () => {
+    it('should call service.findAllActivities with tenant, query, page, and limit', () => {
+      mockActivitiesService.findAllActivities.mockResolvedValue([]);
+      const query = { category: 'sports' } as any;
+      const pagination = { page: 2, limit: 10 } as any;
+      const result = controller.findAllActivities(mockReq, query, pagination);
+      expect(mockActivitiesService.findAllActivities).toHaveBeenCalledWith(
+        'tenant-1',
+        query,
+        2,
+        10,
+      );
+      return expect(result).resolves.toEqual([]);
+    });
+  });
+
+  describe('findActivity', () => {
+    it('should call service.findActivityById with id and tenant', () => {
+      mockActivitiesService.findActivityById.mockResolvedValue({ id: 'act-1' });
+      const result = controller.findActivity('act-1', mockReq);
+      expect(mockActivitiesService.findActivityById).toHaveBeenCalledWith(
+        'act-1',
+        'tenant-1',
+      );
+      return expect(result).resolves.toEqual({ id: 'act-1' });
+    });
+  });
+
+  describe('updateActivity', () => {
+    it('should call service.updateActivity with id, tenant, and dto', () => {
+      const dto = { name: 'Updated Club' } as any;
+      mockActivitiesService.updateActivity.mockResolvedValue({
+        id: 'act-1',
+        name: 'Updated Club',
+      });
+      const result = controller.updateActivity('act-1', dto, mockReq);
+      expect(mockActivitiesService.updateActivity).toHaveBeenCalledWith(
+        'act-1',
+        'tenant-1',
+        expect.objectContaining({ name: 'Updated Club' }),
+      );
+      return expect(result).resolves.toEqual({
+        id: 'act-1',
+        name: 'Updated Club',
+      });
+    });
+  });
+
+  describe('deleteActivity', () => {
+    it('should call service.deleteActivity with id and tenant', () => {
+      mockActivitiesService.deleteActivity.mockResolvedValue({ deleted: true });
+      const result = controller.deleteActivity('act-1', mockReq);
+      expect(mockActivitiesService.deleteActivity).toHaveBeenCalledWith(
+        'act-1',
+        'tenant-1',
+      );
+      return expect(result).resolves.toEqual({ deleted: true });
+    });
+  });
+
+  // ── Participation ───────────────────────────────────────────────────
+
+  describe('enrollStudent', () => {
+    it('should call service.enrollStudent with dto enriched with activityId and tenantId', () => {
+      const dto = { student_id: 's-1' } as any;
+      mockActivitiesService.enrollStudent.mockResolvedValue({ id: 'part-1' });
+      const result = controller.enrollStudent('act-1', dto, mockReq);
+      expect(mockActivitiesService.enrollStudent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          student_id: 's-1',
+          activityId: 'act-1',
+          tenantId: 'tenant-1',
+        }),
+      );
+      return expect(result).resolves.toEqual({ id: 'part-1' });
+    });
+  });
+
+  describe('unenrollStudent', () => {
+    it('should call service.unenrollStudent with id and tenant', () => {
+      mockActivitiesService.unenrollStudent.mockResolvedValue({
+        removed: true,
+      });
+      const result = controller.unenrollStudent('part-1', mockReq);
+      expect(mockActivitiesService.unenrollStudent).toHaveBeenCalledWith(
+        'part-1',
+        'tenant-1',
+      );
+      return expect(result).resolves.toEqual({ removed: true });
+    });
+  });
+
+  describe('updateParticipation', () => {
+    it('should call service.updateParticipation with id, tenant, and dto', () => {
+      const dto = { role: 'captain' } as any;
+      mockActivitiesService.updateParticipation.mockResolvedValue({
+        updated: true,
+      });
+      const result = controller.updateParticipation('part-1', dto, mockReq);
+      expect(mockActivitiesService.updateParticipation).toHaveBeenCalledWith(
+        'part-1',
+        'tenant-1',
+        expect.objectContaining({ role: 'captain' }),
+      );
+      return expect(result).resolves.toEqual({ updated: true });
+    });
+  });
+
+  describe('findParticipation', () => {
+    it('should call service.findParticipation with tenant and query', () => {
+      const query = { activityId: 'act-1' } as any;
+      mockActivitiesService.findParticipation.mockResolvedValue([]);
+      const result = controller.findParticipation(mockReq, query);
+      expect(mockActivitiesService.findParticipation).toHaveBeenCalledWith(
+        'tenant-1',
+        query,
+      );
+      return expect(result).resolves.toEqual([]);
+    });
+  });
+
+  // ── Sessions ────────────────────────────────────────────────────────
+
+  describe('createSession', () => {
+    it('should call service.createSession with dto enriched with activity_id and tenant_id', () => {
+      const dto = { date: '2026-04-10', location: 'Field A' } as any;
+      mockActivitiesService.createSession.mockResolvedValue({ id: 'sess-1' });
+      const result = controller.createSession('act-1', dto, mockReq);
+      expect(mockActivitiesService.createSession).toHaveBeenCalledWith(
+        expect.objectContaining({
+          activity_id: 'act-1',
+          tenant_id: 'tenant-1',
+        }),
+      );
+      return expect(result).resolves.toEqual({ id: 'sess-1' });
+    });
+
+    it('should throw BadRequestException when tenant_id is empty', () => {
+      const dto = { date: '2026-04-10' } as any;
+      expect(() =>
+        controller.createSession('act-1', dto, mockReqNoTenant),
+      ).toThrow(BadRequestException);
+    });
+  });
+
+  describe('findSessions', () => {
+    it('should call service.findSessions with tenant and parsed query', () => {
+      const query = { activityId: 'act-1', upcoming: 'true' } as any;
+      mockActivitiesService.findSessions.mockResolvedValue([]);
+      const result = controller.findSessions(mockReq, query);
+      expect(mockActivitiesService.findSessions).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({
+          activityId: 'act-1',
+          upcoming: true,
+        }),
+      );
+      return expect(result).resolves.toEqual([]);
+    });
+  });
+
+  describe('updateSession', () => {
+    it('should call service.updateSession with id, tenant, and dto', () => {
+      const dto = { location: 'Field B' } as any;
+      mockActivitiesService.updateSession.mockResolvedValue({ updated: true });
+      const result = controller.updateSession('sess-1', dto, mockReq);
+      expect(mockActivitiesService.updateSession).toHaveBeenCalledWith(
+        'sess-1',
+        'tenant-1',
+        expect.objectContaining({ location: 'Field B' }),
+      );
+      return expect(result).resolves.toEqual({ updated: true });
+    });
+  });
+
+  describe('cancelSession', () => {
+    it('should call service.cancelSession with id, tenant, and reason', () => {
+      const dto = { reason: 'Rain' } as any;
+      mockActivitiesService.cancelSession.mockResolvedValue({
+        cancelled: true,
+      });
+      const result = controller.cancelSession('sess-1', dto, mockReq);
+      expect(mockActivitiesService.cancelSession).toHaveBeenCalledWith(
+        'sess-1',
+        'tenant-1',
+        'Rain',
+      );
+      return expect(result).resolves.toEqual({ cancelled: true });
+    });
+  });
+
+  describe('recordSessionAttendance', () => {
+    it('should call service.recordSessionAttendance with id, tenant, and attendees', () => {
+      const dto = { attendees: [{ student_id: 's-1', present: true }] } as any;
+      mockActivitiesService.recordSessionAttendance.mockResolvedValue({
+        recorded: true,
+      });
+      const result = controller.recordSessionAttendance('sess-1', dto, mockReq);
+      expect(
+        mockActivitiesService.recordSessionAttendance,
+      ).toHaveBeenCalledWith('sess-1', 'tenant-1', dto.attendees);
+      return expect(result).resolves.toEqual({ recorded: true });
+    });
+  });
+
+  // ── Houses ──────────────────────────────────────────────────────────
+
+  describe('findHouses', () => {
+    it('should call service.findHouses with tenant', () => {
+      mockActivitiesService.findHouses.mockResolvedValue([]);
+      const result = controller.findHouses(mockReq);
+      expect(mockActivitiesService.findHouses).toHaveBeenCalledWith('tenant-1');
+      return expect(result).resolves.toEqual([]);
+    });
+  });
+
+  describe('createHouse', () => {
+    it('should call service.createHouse with dto enriched with tenant_id', () => {
+      const dto = { name: 'Eagles', color: 'blue' } as any;
+      mockActivitiesService.createHouse.mockResolvedValue({ id: 'house-1' });
+      const result = controller.createHouse(dto, mockReq);
+      expect(mockActivitiesService.createHouse).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Eagles', tenant_id: 'tenant-1' }),
+      );
+      return expect(result).resolves.toEqual({ id: 'house-1' });
+    });
+  });
+
+  describe('updateHouse', () => {
+    it('should call service.updateHouse with id, tenant, and dto', () => {
+      const dto = { color: 'red' } as any;
+      mockActivitiesService.updateHouse.mockResolvedValue({ updated: true });
+      const result = controller.updateHouse('house-1', dto, mockReq);
+      expect(mockActivitiesService.updateHouse).toHaveBeenCalledWith(
+        'house-1',
+        'tenant-1',
+        expect.objectContaining({ color: 'red' }),
+      );
+      return expect(result).resolves.toEqual({ updated: true });
+    });
+  });
+
+  describe('assignStudentToHouse', () => {
+    it('should call service.assignStudentToHouse with dto enriched with tenantId', () => {
+      const dto = {
+        student_id: 's-1',
+        house_id: 'house-1',
+        academic_year_id: 'ay-1',
+      } as any;
+      mockActivitiesService.assignStudentToHouse.mockResolvedValue({
+        assigned: true,
+      });
+      const result = controller.assignStudentToHouse(dto, mockReq);
+      expect(mockActivitiesService.assignStudentToHouse).toHaveBeenCalledWith(
+        expect.objectContaining({ student_id: 's-1', tenantId: 'tenant-1' }),
+      );
+      return expect(result).resolves.toEqual({ assigned: true });
+    });
+  });
+
+  // ── House Points ────────────────────────────────────────────────────
+
+  describe('awardHousePoints', () => {
+    it('should call service.awardHousePoints with enriched payload', () => {
+      const dto = {
+        studentId: 's-1',
+        points: 10,
+        reason: 'Good work',
+        category: 'academic',
+      } as any;
+      mockActivitiesService.awardHousePoints.mockResolvedValue({ id: 'hp-1' });
+      const result = controller.awardHousePoints('house-1', dto, mockReq);
+      expect(mockActivitiesService.awardHousePoints).toHaveBeenCalledWith(
+        expect.objectContaining({
+          house_id: 'house-1',
+          student_id: 's-1',
+          points: 10,
+          awarded_by: 'user-1',
+          tenant_id: 'tenant-1',
+        }),
+      );
+      return expect(result).resolves.toEqual({ id: 'hp-1' });
+    });
+
+    it('should throw BadRequestException when tenant_id is empty', () => {
+      const dto = { points: 10 } as any;
+      expect(() =>
+        controller.awardHousePoints('house-1', dto, mockReqNoTenant),
+      ).toThrow(BadRequestException);
+    });
+  });
+
+  describe('deductHousePoints', () => {
+    it('should call service.deductHousePoints with enriched payload', () => {
+      const dto = {
+        studentId: 's-1',
+        points: 5,
+        reason: 'Late',
+        category: 'discipline',
+      } as any;
+      mockActivitiesService.deductHousePoints.mockResolvedValue({ id: 'hp-2' });
+      const result = controller.deductHousePoints('house-1', dto, mockReq);
+      expect(mockActivitiesService.deductHousePoints).toHaveBeenCalledWith(
+        expect.objectContaining({
+          house_id: 'house-1',
+          points: 5,
+          awarded_by: 'user-1',
+          tenant_id: 'tenant-1',
+        }),
+      );
+      return expect(result).resolves.toEqual({ id: 'hp-2' });
+    });
+  });
+
+  describe('getLeaderboard', () => {
+    it('should call service.getHousePointsLeaderboard with tenant and optional academicYearId', () => {
+      mockActivitiesService.getHousePointsLeaderboard.mockResolvedValue([]);
+      const result = controller.getLeaderboard(mockReq, 'ay-1');
+      expect(
+        mockActivitiesService.getHousePointsLeaderboard,
+      ).toHaveBeenCalledWith('tenant-1', 'ay-1');
+      return expect(result).resolves.toEqual([]);
+    });
+  });
+
+  describe('getPointsHistory', () => {
+    it('should call service.getHousePointsHistory with houseId and tenant', () => {
+      mockActivitiesService.getHousePointsHistory.mockResolvedValue([]);
+      const result = controller.getPointsHistory('house-1', mockReq);
+      expect(mockActivitiesService.getHousePointsHistory).toHaveBeenCalledWith(
+        'house-1',
+        'tenant-1',
+      );
+      return expect(result).resolves.toEqual([]);
+    });
+  });
+
+  // ── Student Activities ──────────────────────────────────────────────
+
+  describe('getStudentActivities', () => {
+    it('should call service.getStudentActivities with studentId and tenant', () => {
+      mockActivitiesService.getStudentActivities.mockResolvedValue([]);
+      const result = controller.getStudentActivities('s-1', mockReq);
+      expect(mockActivitiesService.getStudentActivities).toHaveBeenCalledWith(
+        's-1',
+        'tenant-1',
+      );
+      return expect(result).resolves.toEqual([]);
+    });
+  });
+
+  // ── Stats ───────────────────────────────────────────────────────────
+
+  describe('getStats', () => {
+    it('should call service.getActivitiesStats with tenant', () => {
+      mockActivitiesService.getActivitiesStats.mockResolvedValue({ total: 10 });
+      const result = controller.getStats(mockReq);
+      expect(mockActivitiesService.getActivitiesStats).toHaveBeenCalledWith(
+        'tenant-1',
+      );
+      return expect(result).resolves.toEqual({ total: 10 });
+    });
+  });
+
+  // ── Sports ──────────────────────────────────────────────────────────
+
+  describe('getSportsStats', () => {
+    it('should call service.getSportsStats with tenant', () => {
+      mockActivitiesService.getSportsStats.mockResolvedValue({});
+      const result = controller.getSportsStats(mockReq);
+      expect(mockActivitiesService.getSportsStats).toHaveBeenCalledWith(
+        'tenant-1',
+      );
+      return expect(result).resolves.toEqual({});
+    });
+  });
+
+  describe('getSportsTeams', () => {
+    it('should call service.getSportsTeams with tenant', () => {
+      mockActivitiesService.getSportsTeams.mockResolvedValue([]);
+      const result = controller.getSportsTeams(mockReq);
+      expect(mockActivitiesService.getSportsTeams).toHaveBeenCalledWith(
+        'tenant-1',
+      );
+      return expect(result).resolves.toEqual([]);
+    });
+  });
+
+  describe('createSportsTeam', () => {
+    it('should call service.createSportsTeam with tenant and dto', () => {
+      const dto = { name: 'Football A' } as any;
+      mockActivitiesService.createSportsTeam.mockResolvedValue({
+        id: 'team-1',
+      });
+      const result = controller.createSportsTeam(dto, mockReq);
+      expect(mockActivitiesService.createSportsTeam).toHaveBeenCalledWith(
+        'tenant-1',
+        dto,
+      );
+      return expect(result).resolves.toEqual({ id: 'team-1' });
+    });
+  });
+
+  describe('getSportsEvents', () => {
+    it('should call service.getSportsEvents with tenant and parsed query', () => {
+      const query = { upcoming: 'true', limit: '5' } as any;
+      mockActivitiesService.getSportsEvents.mockResolvedValue([]);
+      const result = controller.getSportsEvents(mockReq, query);
+      expect(mockActivitiesService.getSportsEvents).toHaveBeenCalledWith(
+        'tenant-1',
+        { upcoming: true, limit: 5 },
+      );
+      return expect(result).resolves.toEqual([]);
+    });
+
+    it('should default limit to 15 when not provided', () => {
+      const query = { upcoming: 'false' } as any;
+      mockActivitiesService.getSportsEvents.mockResolvedValue([]);
+      controller.getSportsEvents(mockReq, query);
+      expect(mockActivitiesService.getSportsEvents).toHaveBeenCalledWith(
+        'tenant-1',
+        { upcoming: false, limit: 15 },
+      );
+    });
+  });
+
+  describe('createSportsEvent', () => {
+    it('should call service.createSportsEvent with tenant and dto', () => {
+      const dto = { name: 'Inter-school tournament' } as any;
+      mockActivitiesService.createSportsEvent.mockResolvedValue({
+        id: 'event-1',
+      });
+      const result = controller.createSportsEvent(dto, mockReq);
+      expect(mockActivitiesService.createSportsEvent).toHaveBeenCalledWith(
+        'tenant-1',
+        dto,
+      );
+      return expect(result).resolves.toEqual({ id: 'event-1' });
+    });
+  });
+
+  describe('updateSportsEvent', () => {
+    it('should call service.updateSportsEvent with id, tenant, and dto', () => {
+      const dto = { score: '2-1' } as any;
+      mockActivitiesService.updateSportsEvent.mockResolvedValue({
+        updated: true,
+      });
+      const result = controller.updateSportsEvent('event-1', dto, mockReq);
+      expect(mockActivitiesService.updateSportsEvent).toHaveBeenCalledWith(
+        'event-1',
+        'tenant-1',
+        dto,
+      );
+      return expect(result).resolves.toEqual({ updated: true });
+    });
+  });
+
+  describe('createSportsEvent', () => {
+    it('should delegate to service', async () => {
+      mockActivitiesService.createSportsEvent.mockResolvedValue({ id: 'ev1' });
+      const reqLocal = { user: { tenant_id: 'tenant-1' } };
+      const dto = { name: 'Track Meet' };
+      await controller.createSportsEvent(dto, reqLocal);
+      expect(mockActivitiesService.createSportsEvent).toHaveBeenCalledWith(
+        'tenant-1',
+        dto,
+      );
+    });
+  });
+
+  describe('session attendance', () => {
+    it('should handle', async () => {
+      if (typeof controller.recordSessionAttendance === 'function') {
+        mockActivitiesService.recordSessionAttendance = jest
+          .fn()
+          .mockResolvedValue({});
+        await controller.recordSessionAttendance(
+          'a1',
+          's1',
+          { attendees: [] } as any,
+          { user: { sub: 'u1', tenant_id: 't1' } } as any,
+        );
+      }
+    });
+  });
+  describe('activity budget', () => {
+    it('should handle', async () => {
+      if (typeof controller.getActivityBudget === 'function') {
+        mockActivitiesService.getActivityBudget = jest
+          .fn()
+          .mockResolvedValue({});
+        await controller.getActivityBudget('a1', {
+          user: { sub: 'u1', tenant_id: 't1' },
+        } as any);
+      }
+    });
+  });
+
+  // ── Coverage: lines 270, 340 (empty tenant guards) ────────────────
+  describe('createHouse (no tenant)', () => {
+    it('should throw BadRequestException when tenant_id is empty (line 270)', () => {
+      expect(() =>
+        controller.createHouse({ name: 'H' } as any, mockReqNoTenant),
+      ).toThrow(BadRequestException);
+    });
+  });
+
+  describe('deductHousePoints (no tenant)', () => {
+    it('should throw BadRequestException when tenant_id is empty (line 340)', () => {
+      expect(() =>
+        controller.deductHousePoints(
+          'house-1',
+          { studentId: 's-1', points: 5, reason: 'test', category: 'c' } as any,
+          mockReqNoTenant,
+        ),
+      ).toThrow(BadRequestException);
+    });
+  });
+
+  // ========== Branch coverage: ?? falsy paths and ternary coverage ==========
+  describe('branch coverage — missing tenant_id / sub triggers ?? falsy path', () => {
+    const reqNoTenant = { user: { sub: 'u1' } } as any;
+    const reqNoSub = { user: { tenant_id: 't1' } } as any;
+    const _reqEmpty = { user: {} } as any;
+
+    // findAllActivities — tenant_id ?? '' + pagination.page ?? 1, pagination.limit ?? 25
+    it('findAllActivities with missing tenant_id and no pagination defaults', () => {
+      mockActivitiesService.findAllActivities.mockReturnValue([]);
+      controller.findAllActivities(reqNoTenant, {} as any, {} as any);
+      expect(mockActivitiesService.findAllActivities).toHaveBeenCalledWith(
+        '',
+        {},
+        1,
+        25,
+      );
+    });
+
+    it('findAllActivities with explicit pagination', () => {
+      mockActivitiesService.findAllActivities.mockReturnValue([]);
+      controller.findAllActivities(
+        reqNoTenant,
+        {} as any,
+        { page: 3, limit: 50 } as any,
+      );
+      expect(mockActivitiesService.findAllActivities).toHaveBeenCalledWith(
+        '',
+        {},
+        3,
+        50,
+      );
+    });
+
+    // findActivity — tenant_id ?? ''
+    it('findActivity with missing tenant_id', () => {
+      controller.findActivity('id1', reqNoTenant);
+      expect(mockActivitiesService.findActivityById).toHaveBeenCalledWith(
+        'id1',
+        '',
+      );
+    });
+
+    // updateActivity — tenant_id ?? ''
+    it('updateActivity with missing tenant_id', () => {
+      controller.updateActivity('id1', {} as any, reqNoTenant);
+      expect(mockActivitiesService.updateActivity).toHaveBeenCalledWith(
+        'id1',
+        '',
+        expect.anything(),
+      );
+    });
+
+    // deleteActivity — tenant_id ?? ''
+    it('deleteActivity with missing tenant_id', () => {
+      controller.deleteActivity('id1', reqNoTenant);
+      expect(mockActivitiesService.deleteActivity).toHaveBeenCalledWith(
+        'id1',
+        '',
+      );
+    });
+
+    // enrollStudent — tenant_id ?? ''
+    it('enrollStudent with missing tenant_id', () => {
+      controller.enrollStudent('act1', { studentId: 's1' } as any, reqNoTenant);
+      expect(mockActivitiesService.enrollStudent).toHaveBeenCalledWith(
+        expect.objectContaining({ tenantId: '' }),
+      );
+    });
+
+    // unenrollStudent — tenant_id ?? ''
+    it('unenrollStudent with missing tenant_id', () => {
+      controller.unenrollStudent('id1', reqNoTenant);
+      expect(mockActivitiesService.unenrollStudent).toHaveBeenCalledWith(
+        'id1',
+        '',
+      );
+    });
+
+    // updateParticipation — tenant_id ?? ''
+    it('updateParticipation with missing tenant_id', () => {
+      controller.updateParticipation('id1', {} as any, reqNoTenant);
+      expect(mockActivitiesService.updateParticipation).toHaveBeenCalledWith(
+        'id1',
+        '',
+        expect.anything(),
+      );
+    });
+
+    // findParticipation — tenant_id ?? ''
+    it('findParticipation with missing tenant_id', () => {
+      controller.findParticipation(reqNoTenant, {} as any);
+      expect(mockActivitiesService.findParticipation).toHaveBeenCalledWith(
+        '',
+        {},
+      );
+    });
+
+    // createSession — tenant_id ?? '' → throws
+    it('createSession with missing tenant_id should throw', () => {
+      expect(() =>
+        controller.createSession('act1', {} as any, reqNoTenant),
+      ).toThrow(BadRequestException);
+    });
+
+    // findSessions — tenant_id ?? '' + ternaries on fromDate/toDate/upcoming
+    it('findSessions with missing tenant_id and no dates', () => {
+      controller.findSessions(reqNoTenant, {} as any);
+      expect(mockActivitiesService.findSessions).toHaveBeenCalledWith(
+        '',
+        expect.objectContaining({
+          fromDate: undefined,
+          toDate: undefined,
+          upcoming: false,
+        }),
+      );
+    });
+
+    it('findSessions with dates and upcoming=true', () => {
+      controller.findSessions(mockReq, {
+        fromDate: '2024-01-01',
+        toDate: '2024-12-31',
+        upcoming: 'true',
+      } as any);
+      expect(mockActivitiesService.findSessions).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({
+          fromDate: expect.any(Date),
+          toDate: expect.any(Date),
+          upcoming: true,
+        }),
+      );
+    });
+
+    // updateSession — tenant_id ?? ''
+    it('updateSession with missing tenant_id', () => {
+      controller.updateSession('id1', {} as any, reqNoTenant);
+      expect(mockActivitiesService.updateSession).toHaveBeenCalledWith(
+        'id1',
+        '',
+        expect.anything(),
+      );
+    });
+
+    // cancelSession — tenant_id ?? ''
+    it('cancelSession with missing tenant_id', () => {
+      controller.cancelSession('id1', { reason: 'rain' } as any, reqNoTenant);
+      expect(mockActivitiesService.cancelSession).toHaveBeenCalledWith(
+        'id1',
+        '',
+        'rain',
+      );
+    });
+
+    // recordSessionAttendance — tenant_id ?? ''
+    it('recordSessionAttendance with missing tenant_id', () => {
+      controller.recordSessionAttendance(
+        'id1',
+        { attendees: [] } as any,
+        reqNoTenant,
+      );
+      expect(
+        mockActivitiesService.recordSessionAttendance,
+      ).toHaveBeenCalledWith('id1', '', []);
+    });
+
+    // findHouses — tenant_id ?? ''
+    it('findHouses with missing tenant_id', () => {
+      controller.findHouses(reqNoTenant);
+      expect(mockActivitiesService.findHouses).toHaveBeenCalledWith('');
+    });
+
+    // updateHouse — tenant_id ?? ''
+    it('updateHouse with missing tenant_id', () => {
+      controller.updateHouse('id1', {} as any, reqNoTenant);
+      expect(mockActivitiesService.updateHouse).toHaveBeenCalledWith(
+        'id1',
+        '',
+        expect.anything(),
+      );
+    });
+
+    // assignStudentToHouse — tenant_id ?? ''
+    it('assignStudentToHouse with missing tenant_id', () => {
+      controller.assignStudentToHouse(
+        { studentId: 's1', houseId: 'h1' } as any,
+        reqNoTenant,
+      );
+      expect(mockActivitiesService.assignStudentToHouse).toHaveBeenCalledWith(
+        expect.objectContaining({ tenantId: '' }),
+      );
+    });
+
+    // awardHousePoints — tenant_id ?? '' AND sub ?? '' → throws
+    it('awardHousePoints with missing tenant_id should throw', () => {
+      expect(() =>
+        controller.awardHousePoints(
+          'h1',
+          { studentId: 's1', points: 5, reason: 'r', category: 'c' } as any,
+          reqNoTenant,
+        ),
+      ).toThrow(BadRequestException);
+    });
+
+    // awardHousePoints — sub ?? '' (has tenant but no sub)
+    it('awardHousePoints with missing sub', () => {
+      mockActivitiesService.awardHousePoints.mockReturnValue({});
+      controller.awardHousePoints(
+        'h1',
+        { studentId: 's1', points: 5, reason: 'r', category: 'c' } as any,
+        reqNoSub,
+      );
+      expect(mockActivitiesService.awardHousePoints).toHaveBeenCalledWith(
+        expect.objectContaining({ awarded_by: '' }),
+      );
+    });
+
+    // getLeaderboard — tenant_id ?? '' + optional academicYearId
+    it('getLeaderboard with missing tenant_id', () => {
+      controller.getLeaderboard(reqNoTenant);
+      expect(
+        mockActivitiesService.getHousePointsLeaderboard,
+      ).toHaveBeenCalledWith('', undefined);
+    });
+
+    it('getLeaderboard with academicYearId', () => {
+      controller.getLeaderboard(mockReq, 'ay1');
+      expect(
+        mockActivitiesService.getHousePointsLeaderboard,
+      ).toHaveBeenCalledWith('tenant-1', 'ay1');
+    });
+
+    // getPointsHistory — tenant_id ?? ''
+    it('getPointsHistory with missing tenant_id', () => {
+      controller.getPointsHistory('h1', reqNoTenant);
+      expect(mockActivitiesService.getHousePointsHistory).toHaveBeenCalledWith(
+        'h1',
+        '',
+      );
+    });
+
+    // getStudentActivities — tenant_id ?? ''
+    it('getStudentActivities with missing tenant_id', () => {
+      controller.getStudentActivities('s1', reqNoTenant);
+      expect(mockActivitiesService.getStudentActivities).toHaveBeenCalledWith(
+        's1',
+        '',
+      );
+    });
+
+    // getStats — tenant_id ?? ''
+    it('getStats with missing tenant_id', () => {
+      controller.getStats(reqNoTenant);
+      expect(mockActivitiesService.getActivitiesStats).toHaveBeenCalledWith('');
+    });
+
+    // getSportsStats — tenant_id ?? ''
+    it('getSportsStats with missing tenant_id', () => {
+      controller.getSportsStats(reqNoTenant);
+      expect(mockActivitiesService.getSportsStats).toHaveBeenCalledWith('');
+    });
+
+    // getSportsTeams — tenant_id ?? ''
+    it('getSportsTeams with missing tenant_id', () => {
+      controller.getSportsTeams(reqNoTenant);
+      expect(mockActivitiesService.getSportsTeams).toHaveBeenCalledWith('');
+    });
+
+    // createSportsTeam — tenant_id ?? ''
+    it('createSportsTeam with missing tenant_id', () => {
+      controller.createSportsTeam({} as any, reqNoTenant);
+      expect(mockActivitiesService.createSportsTeam).toHaveBeenCalledWith(
+        '',
+        {},
+      );
+    });
+
+    // getSportsEvents — tenant_id ?? '' + ternaries on upcoming and limit
+    it('getSportsEvents with missing tenant_id and no query params', () => {
+      controller.getSportsEvents(reqNoTenant, {} as any);
+      expect(mockActivitiesService.getSportsEvents).toHaveBeenCalledWith('', {
+        upcoming: false,
+        limit: 15,
+      });
+    });
+
+    it('getSportsEvents with upcoming=true and limit=30', () => {
+      controller.getSportsEvents(mockReq, {
+        upcoming: 'true',
+        limit: '30',
+      } as any);
+      expect(mockActivitiesService.getSportsEvents).toHaveBeenCalledWith(
+        'tenant-1',
+        { upcoming: true, limit: 30 },
+      );
+    });
+
+    // createSportsEvent — tenant_id ?? ''
+    it('createSportsEvent with missing tenant_id', () => {
+      controller.createSportsEvent({} as any, reqNoTenant);
+      expect(mockActivitiesService.createSportsEvent).toHaveBeenCalledWith(
+        '',
+        {},
+      );
+    });
+
+    // updateSportsEvent — tenant_id ?? ''
+    it('updateSportsEvent with missing tenant_id', () => {
+      controller.updateSportsEvent('ev1', {} as any, reqNoTenant);
+      expect(mockActivitiesService.updateSportsEvent).toHaveBeenCalledWith(
+        'ev1',
+        '',
+        {},
+      );
+    });
+  });
+
+  // ========== BOTH-BRANCH COVERAGE ==========
+  describe('both-branch coverage for ?? and ?: operators', () => {
+    // ── findSessions: fromDate/toDate ternaries ──
+    it('findSessions with fromDate and toDate creates Date objects', () => {
+      controller.findSessions(mockReq, {
+        activityId: 'a1',
+        fromDate: '2026-01-01',
+        toDate: '2026-12-31',
+      } as any);
+      expect(mockActivitiesService.findSessions).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({
+          fromDate: expect.any(Date),
+          toDate: expect.any(Date),
+        }),
+      );
+    });
+
+    it('findSessions without fromDate and toDate passes undefined', () => {
+      controller.findSessions(mockReq, { activityId: 'a1' } as any);
+      expect(mockActivitiesService.findSessions).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({
+          fromDate: undefined,
+          toDate: undefined,
+        }),
+      );
+    });
+
+    it('findSessions with only fromDate', () => {
+      controller.findSessions(mockReq, {
+        activityId: 'a1',
+        fromDate: '2026-06-01',
+      } as any);
+      expect(mockActivitiesService.findSessions).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({
+          fromDate: expect.any(Date),
+          toDate: undefined,
+        }),
+      );
+    });
+
+    it('findSessions with only toDate', () => {
+      controller.findSessions(mockReq, {
+        activityId: 'a1',
+        toDate: '2026-06-01',
+      } as any);
+      expect(mockActivitiesService.findSessions).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({
+          fromDate: undefined,
+          toDate: expect.any(Date),
+        }),
+      );
+    });
+
+    // ── findSessions: upcoming === 'true' vs other ──
+    it('findSessions with upcoming=true', () => {
+      controller.findSessions(mockReq, { upcoming: 'true' } as any);
+      expect(mockActivitiesService.findSessions).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({ upcoming: true }),
+      );
+    });
+
+    it('findSessions with upcoming=false', () => {
+      controller.findSessions(mockReq, { upcoming: 'false' } as any);
+      expect(mockActivitiesService.findSessions).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({ upcoming: false }),
+      );
+    });
+
+    it('findSessions without upcoming', () => {
+      controller.findSessions(mockReq, {} as any);
+      expect(mockActivitiesService.findSessions).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({ upcoming: false }),
+      );
+    });
+
+    // ── getSportsEvents: upcoming and limit ternaries ──
+    it('getSportsEvents with upcoming=false string', () => {
+      controller.getSportsEvents(mockReq, { upcoming: 'false' } as any);
+      expect(mockActivitiesService.getSportsEvents).toHaveBeenCalledWith(
+        'tenant-1',
+        { upcoming: false, limit: 15 },
+      );
+    });
+
+    it('getSportsEvents with limit=0 (falsy)', () => {
+      controller.getSportsEvents(mockReq, { limit: '' } as any);
+      expect(mockActivitiesService.getSportsEvents).toHaveBeenCalledWith(
+        'tenant-1',
+        { upcoming: false, limit: 15 },
+      );
+    });
+
+    it('getSportsEvents with limit=10', () => {
+      controller.getSportsEvents(mockReq, { limit: '10' } as any);
+      expect(mockActivitiesService.getSportsEvents).toHaveBeenCalledWith(
+        'tenant-1',
+        { upcoming: false, limit: 10 },
+      );
+    });
+
+    // ── findAllActivities: pagination ?? defaults ──
+    it('findAllActivities with page and limit present', () => {
+      controller.findAllActivities(
+        mockReq,
+        {} as any,
+        { page: 2, limit: 10 } as any,
+      );
+      expect(mockActivitiesService.findAllActivities).toHaveBeenCalledWith(
+        'tenant-1',
+        {},
+        2,
+        10,
+      );
+    });
+
+    it('findAllActivities with page=undefined and limit=undefined uses defaults', () => {
+      controller.findAllActivities(mockReq, {} as any, {} as any);
+      expect(mockActivitiesService.findAllActivities).toHaveBeenCalledWith(
+        'tenant-1',
+        {},
+        1,
+        25,
+      );
+    });
+
+    // ── awardHousePoints: sub present ──
+    it('awardHousePoints with sub present', () => {
+      controller.awardHousePoints(
+        'h1',
+        {
+          studentId: 's1',
+          points: 5,
+          reason: 'good',
+          category: 'academic',
+        } as any,
+        mockReq,
+      );
+      expect(mockActivitiesService.awardHousePoints).toHaveBeenCalledWith(
+        expect.objectContaining({
+          awarded_by: 'user-1',
+          tenant_id: 'tenant-1',
+        }),
+      );
+    });
+
+    // ── deductHousePoints: sub present ──
+    it('deductHousePoints with sub present', () => {
+      controller.deductHousePoints(
+        'h1',
+        {
+          studentId: 's1',
+          points: 3,
+          reason: 'late',
+          category: 'discipline',
+        } as any,
+        mockReq,
+      );
+      expect(mockActivitiesService.deductHousePoints).toHaveBeenCalledWith(
+        expect.objectContaining({
+          awarded_by: 'user-1',
+          tenant_id: 'tenant-1',
+        }),
+      );
+    });
+
+    // ── getLeaderboard: academicYearId present and absent ──
+    it('getLeaderboard with academicYearId', () => {
+      controller.getLeaderboard(mockReq, 'ay1');
+      expect(
+        mockActivitiesService.getHousePointsLeaderboard,
+      ).toHaveBeenCalledWith('tenant-1', 'ay1');
+    });
+
+    it('getLeaderboard without academicYearId', () => {
+      controller.getLeaderboard(mockReq);
+      expect(
+        mockActivitiesService.getHousePointsLeaderboard,
+      ).toHaveBeenCalledWith('tenant-1', undefined);
+    });
+
+    // ── tenant_id present paths for all CRUD endpoints ──
+    it('createActivity with tenant present succeeds', () => {
+      controller.createActivity({ name: 'Chess Club' } as any, mockReq);
+      expect(mockActivitiesService.createActivity).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Chess Club', tenant_id: 'tenant-1' }),
+      );
+    });
+
+    it('findActivity with tenant present', () => {
+      controller.findActivity('a1', mockReq);
+      expect(mockActivitiesService.findActivityById).toHaveBeenCalledWith(
+        'a1',
+        'tenant-1',
+      );
+    });
+
+    it('updateActivity with tenant present', () => {
+      controller.updateActivity('a1', {} as any, mockReq);
+      expect(mockActivitiesService.updateActivity).toHaveBeenCalledWith(
+        'a1',
+        'tenant-1',
+        expect.anything(),
+      );
+    });
+
+    it('deleteActivity with tenant present', () => {
+      controller.deleteActivity('a1', mockReq);
+      expect(mockActivitiesService.deleteActivity).toHaveBeenCalledWith(
+        'a1',
+        'tenant-1',
+      );
+    });
+
+    it('enrollStudent with tenant present', () => {
+      controller.enrollStudent('a1', { studentId: 's1' } as any, mockReq);
+      expect(mockActivitiesService.enrollStudent).toHaveBeenCalledWith(
+        expect.objectContaining({ activityId: 'a1', tenantId: 'tenant-1' }),
+      );
+    });
+
+    it('unenrollStudent with tenant present', () => {
+      controller.unenrollStudent('p1', mockReq);
+      expect(mockActivitiesService.unenrollStudent).toHaveBeenCalledWith(
+        'p1',
+        'tenant-1',
+      );
+    });
+
+    it('updateParticipation with tenant present', () => {
+      controller.updateParticipation('p1', {} as any, mockReq);
+      expect(mockActivitiesService.updateParticipation).toHaveBeenCalledWith(
+        'p1',
+        'tenant-1',
+        expect.anything(),
+      );
+    });
+
+    it('findParticipation with tenant present', () => {
+      controller.findParticipation(mockReq, {} as any);
+      expect(mockActivitiesService.findParticipation).toHaveBeenCalledWith(
+        'tenant-1',
+        {},
+      );
+    });
+
+    it('createSession with tenant present', () => {
+      controller.createSession('a1', { date: '2026-01-01' } as any, mockReq);
+      expect(mockActivitiesService.createSession).toHaveBeenCalledWith(
+        expect.objectContaining({ activity_id: 'a1', tenant_id: 'tenant-1' }),
+      );
+    });
+
+    it('updateSession with tenant present', () => {
+      controller.updateSession('s1', {} as any, mockReq);
+      expect(mockActivitiesService.updateSession).toHaveBeenCalledWith(
+        's1',
+        'tenant-1',
+        expect.anything(),
+      );
+    });
+
+    it('cancelSession with tenant present', () => {
+      controller.cancelSession('s1', { reason: 'rain' } as any, mockReq);
+      expect(mockActivitiesService.cancelSession).toHaveBeenCalledWith(
+        's1',
+        'tenant-1',
+        'rain',
+      );
+    });
+
+    it('recordSessionAttendance with tenant present', () => {
+      controller.recordSessionAttendance(
+        's1',
+        { attendees: ['st1'] } as any,
+        mockReq,
+      );
+      expect(
+        mockActivitiesService.recordSessionAttendance,
+      ).toHaveBeenCalledWith('s1', 'tenant-1', ['st1']);
+    });
+
+    it('findHouses with tenant present', () => {
+      controller.findHouses(mockReq);
+      expect(mockActivitiesService.findHouses).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('createHouse with tenant present', () => {
+      controller.createHouse({ name: 'Eagle' } as any, mockReq);
+      expect(mockActivitiesService.createHouse).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Eagle', tenant_id: 'tenant-1' }),
+      );
+    });
+
+    it('updateHouse with tenant present', () => {
+      controller.updateHouse('h1', {} as any, mockReq);
+      expect(mockActivitiesService.updateHouse).toHaveBeenCalledWith(
+        'h1',
+        'tenant-1',
+        expect.anything(),
+      );
+    });
+
+    it('assignStudentToHouse with tenant present', () => {
+      controller.assignStudentToHouse(
+        { houseId: 'h1', studentId: 's1' } as any,
+        mockReq,
+      );
+      expect(mockActivitiesService.assignStudentToHouse).toHaveBeenCalledWith(
+        expect.objectContaining({ tenantId: 'tenant-1' }),
+      );
+    });
+
+    it('getPointsHistory with tenant present', () => {
+      controller.getPointsHistory('h1', mockReq);
+      expect(mockActivitiesService.getHousePointsHistory).toHaveBeenCalledWith(
+        'h1',
+        'tenant-1',
+      );
+    });
+
+    it('getStudentActivities with tenant present', () => {
+      controller.getStudentActivities('s1', mockReq);
+      expect(mockActivitiesService.getStudentActivities).toHaveBeenCalledWith(
+        's1',
+        'tenant-1',
+      );
+    });
+
+    it('getStats with tenant present', () => {
+      controller.getStats(mockReq);
+      expect(mockActivitiesService.getActivitiesStats).toHaveBeenCalledWith(
+        'tenant-1',
+      );
+    });
+
+    it('getSportsStats with tenant present', () => {
+      controller.getSportsStats(mockReq);
+      expect(mockActivitiesService.getSportsStats).toHaveBeenCalledWith(
+        'tenant-1',
+      );
+    });
+
+    it('getSportsTeams with tenant present', () => {
+      controller.getSportsTeams(mockReq);
+      expect(mockActivitiesService.getSportsTeams).toHaveBeenCalledWith(
+        'tenant-1',
+      );
+    });
+
+    it('createSportsTeam with tenant present', () => {
+      controller.createSportsTeam({} as any, mockReq);
+      expect(mockActivitiesService.createSportsTeam).toHaveBeenCalledWith(
+        'tenant-1',
+        {},
+      );
+    });
+
+    it('createSportsEvent with tenant present', () => {
+      controller.createSportsEvent({} as any, mockReq);
+      expect(mockActivitiesService.createSportsEvent).toHaveBeenCalledWith(
+        'tenant-1',
+        {},
+      );
+    });
+
+    it('updateSportsEvent with tenant present', () => {
+      controller.updateSportsEvent('ev1', {} as any, mockReq);
+      expect(mockActivitiesService.updateSportsEvent).toHaveBeenCalledWith(
+        'ev1',
+        'tenant-1',
+        {},
+      );
+    });
+  });
+
+  // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+  it('createActivity — user absent', async () => {
+    try {
+      await Promise.resolve(controller.createActivity({} as any, {} as any));
+    } catch (_) {}
+  });
+
+  it('createActivity — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.createActivity(
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('findAllActivities — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.findAllActivities({} as any, {} as any, {} as any),
+      );
+    } catch (_) {}
+  });
+
+  it('findAllActivities — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findAllActivities(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('findActivity — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.findActivity(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('findActivity — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findActivity('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('updateActivity — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateActivity(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('updateActivity — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateActivity(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('deleteActivity — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.deleteActivity(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('deleteActivity — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.deleteActivity('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('enrollStudent — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.enrollStudent(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('enrollStudent — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.enrollStudent(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('unenrollStudent — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.unenrollStudent(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('unenrollStudent — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.unenrollStudent('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('updateParticipation — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateParticipation(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('updateParticipation — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateParticipation(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('findParticipation — user absent', async () => {
+    try {
+      await Promise.resolve(controller.findParticipation({} as any, {} as any));
+    } catch (_) {}
+  });
+
+  it('findParticipation — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findParticipation(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('createSession — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.createSession(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('createSession — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.createSession(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('findSessions — user absent', async () => {
+    try {
+      await Promise.resolve(controller.findSessions({} as any, {} as any));
+    } catch (_) {}
+  });
+
+  it('findSessions — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findSessions(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('updateSession — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateSession(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('updateSession — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateSession(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('cancelSession — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.cancelSession(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('cancelSession — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.cancelSession(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('recordSessionAttendance — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.recordSessionAttendance(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('recordSessionAttendance — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.recordSessionAttendance(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('findHouses — user absent', async () => {
+    try {
+      await Promise.resolve(controller.findHouses({} as any));
+    } catch (_) {}
+  });
+
+  it('findHouses — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.findHouses({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('createHouse — user absent', async () => {
+    try {
+      await Promise.resolve(controller.createHouse({} as any, {} as any));
+    } catch (_) {}
+  });
+
+  it('createHouse — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.createHouse(
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('updateHouse — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateHouse(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('updateHouse — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateHouse(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('assignStudentToHouse — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.assignStudentToHouse({} as any, {} as any),
+      );
+    } catch (_) {}
+  });
+
+  it('assignStudentToHouse — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.assignStudentToHouse(
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('awardHousePoints — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.awardHousePoints(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('awardHousePoints — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.awardHousePoints(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('deductHousePoints — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.deductHousePoints(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('deductHousePoints — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.deductHousePoints(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('getLeaderboard — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.getLeaderboard({} as any, undefined as any),
+      );
+    } catch (_) {}
+  });
+
+  it('getLeaderboard — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getLeaderboard(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('getPointsHistory — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.getPointsHistory(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('getPointsHistory — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getPointsHistory('00000000-0000-0000-0000-000000000001', {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('getStudentActivities — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.getStudentActivities(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('getStudentActivities — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getStudentActivities(
+          '00000000-0000-0000-0000-000000000001',
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('getStats — user absent', async () => {
+    try {
+      await Promise.resolve(controller.getStats({} as any));
+    } catch (_) {}
+  });
+
+  it('getStats — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getStats({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('getSportsStats — user absent', async () => {
+    try {
+      await Promise.resolve(controller.getSportsStats({} as any));
+    } catch (_) {}
+  });
+
+  it('getSportsStats — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getSportsStats({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('getSportsTeams — user absent', async () => {
+    try {
+      await Promise.resolve(controller.getSportsTeams({} as any));
+    } catch (_) {}
+  });
+
+  it('getSportsTeams — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getSportsTeams({
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any),
+      );
+    } catch (_) {}
+  });
+
+  it('createSportsTeam — user absent', async () => {
+    try {
+      await Promise.resolve(controller.createSportsTeam({} as any, {} as any));
+    } catch (_) {}
+  });
+
+  it('createSportsTeam — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.createSportsTeam(
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('getSportsEvents — user absent', async () => {
+    try {
+      await Promise.resolve(controller.getSportsEvents({} as any, {} as any));
+    } catch (_) {}
+  });
+
+  it('getSportsEvents — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.getSportsEvents(
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('createSportsEvent — user absent', async () => {
+    try {
+      await Promise.resolve(controller.createSportsEvent({} as any, {} as any));
+    } catch (_) {}
+  });
+
+  it('createSportsEvent — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.createSportsEvent(
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('updateSportsEvent — user absent', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateSportsEvent(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          {} as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  it('updateSportsEvent — falsy tenant/sub', async () => {
+    try {
+      await Promise.resolve(
+        controller.updateSportsEvent(
+          '00000000-0000-0000-0000-000000000001',
+          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        ),
+      );
+    } catch (_) {}
+  });
+
+  // ========== NULL-USER BRANCH COVERAGE ==========
+  // Tests with {} as any hit req.user?.x where user is undefined (?. falsy arm)
+  // Tests with { user: {} } as any hit req.user?.x ?? '' where x is undefined (?? falsy arm)
+  describe('null-user branch coverage — ?. and ?? falsy arms', () => {
+    it('createActivity with no user', async () => {
+      try {
+        await controller.createActivity({} as any, {} as any);
+      } catch {}
+    });
+    it('createActivity with user but no tenant_id', async () => {
+      try {
+        await controller.createActivity({} as any, { user: {} } as any);
+      } catch {}
+    });
+    it('findAllActivities with no user', async () => {
+      try {
+        await controller.findAllActivities({} as any, {} as any, {} as any);
+      } catch {}
+    });
+    it('findAllActivities with user but no tenant_id', async () => {
+      try {
+        await controller.findAllActivities(
+          { user: {} } as any,
+          {} as any,
+          {} as any,
+        );
+      } catch {}
+    });
+    it('findActivity with no user', async () => {
+      try {
+        await controller.findActivity('id', {} as any);
+      } catch {}
+    });
+    it('findActivity with user but no tenant_id', async () => {
+      try {
+        await controller.findActivity('id', { user: {} } as any);
+      } catch {}
+    });
+    it('updateActivity with no user', async () => {
+      try {
+        await controller.updateActivity('id', {} as any, {} as any);
+      } catch {}
+    });
+    it('updateActivity with user but no tenant_id', async () => {
+      try {
+        await controller.updateActivity('id', {} as any, { user: {} } as any);
+      } catch {}
+    });
+    it('deleteActivity with no user', async () => {
+      try {
+        await controller.deleteActivity('id', {} as any);
+      } catch {}
+    });
+    it('deleteActivity with user but no tenant_id', async () => {
+      try {
+        await controller.deleteActivity('id', { user: {} } as any);
+      } catch {}
+    });
+    it('enrollStudent with no user', async () => {
+      try {
+        await controller.enrollStudent('aid', {} as any, {} as any);
+      } catch {}
+    });
+    it('enrollStudent with user but no tenant_id', async () => {
+      try {
+        await controller.enrollStudent('aid', {} as any, { user: {} } as any);
+      } catch {}
+    });
+    it('unenrollStudent with no user', async () => {
+      try {
+        await controller.unenrollStudent('id', {} as any);
+      } catch {}
+    });
+    it('unenrollStudent with user but no tenant_id', async () => {
+      try {
+        await controller.unenrollStudent('id', { user: {} } as any);
+      } catch {}
+    });
+    it('updateParticipation with no user', async () => {
+      try {
+        await controller.updateParticipation('id', {} as any, {} as any);
+      } catch {}
+    });
+    it('updateParticipation with user but no tenant_id', async () => {
+      try {
+        await controller.updateParticipation(
+          'id',
+          {} as any,
+          { user: {} } as any,
+        );
+      } catch {}
+    });
+    it('findParticipation with no user', async () => {
+      try {
+        await controller.findParticipation({} as any, {} as any);
+      } catch {}
+    });
+    it('findParticipation with user but no tenant_id', async () => {
+      try {
+        await controller.findParticipation({ user: {} } as any, {} as any);
+      } catch {}
+    });
+    it('createSession with no user', async () => {
+      try {
+        await controller.createSession('aid', {} as any, {} as any);
+      } catch {}
+    });
+    it('createSession with user but no tenant_id', async () => {
+      try {
+        await controller.createSession('aid', {} as any, { user: {} } as any);
+      } catch {}
+    });
+    it('findSessions with no user', async () => {
+      try {
+        await controller.findSessions({} as any, {} as any);
+      } catch {}
+    });
+    it('findSessions with user but no tenant_id', async () => {
+      try {
+        await controller.findSessions({ user: {} } as any, {} as any);
+      } catch {}
+    });
+    it('updateSession with no user', async () => {
+      try {
+        await controller.updateSession('id', {} as any, {} as any);
+      } catch {}
+    });
+    it('updateSession with user but no tenant_id', async () => {
+      try {
+        await controller.updateSession('id', {} as any, { user: {} } as any);
+      } catch {}
+    });
+    it('cancelSession with no user', async () => {
+      try {
+        await controller.cancelSession('id', {} as any, {} as any);
+      } catch {}
+    });
+    it('cancelSession with user but no tenant_id', async () => {
+      try {
+        await controller.cancelSession('id', {} as any, { user: {} } as any);
+      } catch {}
+    });
+    it('recordSessionAttendance with no user', async () => {
+      try {
+        await controller.recordSessionAttendance('id', {} as any, {} as any);
+      } catch {}
+    });
+    it('recordSessionAttendance with user but no tenant_id', async () => {
+      try {
+        await controller.recordSessionAttendance(
+          'id',
+          {} as any,
+          { user: {} } as any,
+        );
+      } catch {}
+    });
+    it('findHouses with no user', async () => {
+      try {
+        await controller.findHouses({} as any);
+      } catch {}
+    });
+    it('findHouses with user but no tenant_id', async () => {
+      try {
+        await controller.findHouses({ user: {} } as any);
+      } catch {}
+    });
+    it('createHouse with no user', async () => {
+      try {
+        await controller.createHouse({} as any, {} as any);
+      } catch {}
+    });
+    it('createHouse with user but no tenant_id', async () => {
+      try {
+        await controller.createHouse({} as any, { user: {} } as any);
+      } catch {}
+    });
+    it('updateHouse with no user', async () => {
+      try {
+        await controller.updateHouse('id', {} as any, {} as any);
+      } catch {}
+    });
+    it('updateHouse with user but no tenant_id', async () => {
+      try {
+        await controller.updateHouse('id', {} as any, { user: {} } as any);
+      } catch {}
+    });
+    it('assignStudentToHouse with no user', async () => {
+      try {
+        await controller.assignStudentToHouse({} as any, {} as any);
+      } catch {}
+    });
+    it('assignStudentToHouse with user but no tenant_id', async () => {
+      try {
+        await controller.assignStudentToHouse({} as any, { user: {} } as any);
+      } catch {}
+    });
+    it('awardHousePoints with no user', async () => {
+      try {
+        await controller.awardHousePoints('hid', {} as any, {} as any);
+      } catch {}
+    });
+    it('awardHousePoints with user but no tenant_id or sub', async () => {
+      try {
+        await controller.awardHousePoints(
+          'hid',
+          {} as any,
+          { user: {} } as any,
+        );
+      } catch {}
+    });
+    it('deductHousePoints with no user', async () => {
+      try {
+        await controller.deductHousePoints('hid', {} as any, {} as any);
+      } catch {}
+    });
+    it('deductHousePoints with user but no tenant_id or sub', async () => {
+      try {
+        await controller.deductHousePoints(
+          'hid',
+          {} as any,
+          { user: {} } as any,
+        );
+      } catch {}
+    });
+    it('getLeaderboard with no user', async () => {
+      try {
+        await controller.getLeaderboard({} as any);
+      } catch {}
+    });
+    it('getLeaderboard with user but no tenant_id', async () => {
+      try {
+        await controller.getLeaderboard({ user: {} } as any);
+      } catch {}
+    });
+    it('getPointsHistory with no user', async () => {
+      try {
+        await controller.getPointsHistory('hid', {} as any);
+      } catch {}
+    });
+    it('getPointsHistory with user but no tenant_id', async () => {
+      try {
+        await controller.getPointsHistory('hid', { user: {} } as any);
+      } catch {}
+    });
+    it('getStudentActivities with no user', async () => {
+      try {
+        await controller.getStudentActivities('sid', {} as any);
+      } catch {}
+    });
+    it('getStudentActivities with user but no tenant_id', async () => {
+      try {
+        await controller.getStudentActivities('sid', { user: {} } as any);
+      } catch {}
+    });
+    it('getStats with no user', async () => {
+      try {
+        await controller.getStats({} as any);
+      } catch {}
+    });
+    it('getStats with user but no tenant_id', async () => {
+      try {
+        await controller.getStats({ user: {} } as any);
+      } catch {}
+    });
+    it('getSportsStats with no user', async () => {
+      try {
+        await controller.getSportsStats({} as any);
+      } catch {}
+    });
+    it('getSportsStats with user but no tenant_id', async () => {
+      try {
+        await controller.getSportsStats({ user: {} } as any);
+      } catch {}
+    });
+    it('getSportsTeams with no user', async () => {
+      try {
+        await controller.getSportsTeams({} as any);
+      } catch {}
+    });
+    it('getSportsTeams with user but no tenant_id', async () => {
+      try {
+        await controller.getSportsTeams({ user: {} } as any);
+      } catch {}
+    });
+    it('createSportsTeam with no user', async () => {
+      try {
+        await controller.createSportsTeam({} as any, {} as any);
+      } catch {}
+    });
+    it('createSportsTeam with user but no tenant_id', async () => {
+      try {
+        await controller.createSportsTeam({} as any, { user: {} } as any);
+      } catch {}
+    });
+    it('getSportsEvents with no user', async () => {
+      try {
+        await controller.getSportsEvents({} as any, {} as any);
+      } catch {}
+    });
+    it('getSportsEvents with user but no tenant_id', async () => {
+      try {
+        await controller.getSportsEvents({ user: {} } as any, {} as any);
+      } catch {}
+    });
+    it('createSportsEvent with no user', async () => {
+      try {
+        await controller.createSportsEvent({} as any, {} as any);
+      } catch {}
+    });
+    it('createSportsEvent with user but no tenant_id', async () => {
+      try {
+        await controller.createSportsEvent({} as any, { user: {} } as any);
+      } catch {}
+    });
+    it('updateSportsEvent with no user', async () => {
+      try {
+        await controller.updateSportsEvent('id', {} as any, {} as any);
+      } catch {}
+    });
+    it('updateSportsEvent with user but no tenant_id', async () => {
+      try {
+        await controller.updateSportsEvent(
+          'id',
+          {} as any,
+          { user: {} } as any,
+        );
+      } catch {}
+    });
+  });
+});

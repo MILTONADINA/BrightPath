@@ -1,0 +1,222 @@
+/**
+ * Disciplinary API - Hearings, Sanctions, Counseling & Stats
+ */
+
+import { backendApi } from '../backendApi';
+import type {
+  DisciplinaryHearing,
+  DisciplinarySanction,
+  CounselingSession,
+  HearingFilters,
+  SanctionFilters,
+  DisciplinaryStats,
+  StudentBehaviorSummary,
+} from './types';
+
+// ============================================================================
+// HEARINGS
+// ============================================================================
+
+type CreateHearingInput = Omit<
+  DisciplinaryHearing,
+  'id' | 'tenant_id' | 'created_at' | 'updated_at'
+>;
+
+/**
+ * Fetch disciplinary hearings.
+ */
+export async function fetchHearings(
+  filters?: HearingFilters
+): Promise<DisciplinaryHearing[]> {
+  const { data } = await backendApi.get<DisciplinaryHearing[]>(
+    '/disciplinary/hearings',
+    { params: filters }
+  );
+  return data;
+}
+
+/**
+ * Schedule a hearing.
+ */
+export async function scheduleHearing(
+  input: CreateHearingInput
+): Promise<DisciplinaryHearing> {
+  const { data } = await backendApi.post<DisciplinaryHearing>(
+    '/disciplinary/hearings',
+    input
+  );
+  return data;
+}
+
+/**
+ * Update a hearing.
+ */
+export async function updateHearing(
+  id: string,
+  input: Partial<CreateHearingInput>
+): Promise<DisciplinaryHearing> {
+  const { data } = await backendApi.patch<DisciplinaryHearing>(
+    `/disciplinary/hearings/${id}`,
+    input
+  );
+  return data;
+}
+
+/**
+ * Record hearing outcome.
+ */
+export async function recordHearingOutcome(
+  id: string,
+  decision: string,
+  notes: string,
+  sanctionRecommended?: string
+): Promise<DisciplinaryHearing> {
+  const { data } = await backendApi.post<DisciplinaryHearing>(
+    `/disciplinary/hearings/${id}/outcome`,
+    { decision, notes, sanctionRecommended }
+  );
+  return data;
+}
+
+// ============================================================================
+// SANCTIONS
+// ============================================================================
+
+type CreateSanctionInput = Omit<
+  DisciplinarySanction,
+  'id' | 'tenant_id' | 'created_at' | 'updated_at'
+>;
+
+/**
+ * Fetch sanctions.
+ */
+export async function fetchSanctions(
+  filters?: SanctionFilters
+): Promise<DisciplinarySanction[]> {
+  const { data } = await backendApi.get<DisciplinarySanction[]>(
+    '/disciplinary/sanctions',
+    { params: filters }
+  );
+  return data;
+}
+
+/**
+ * Create a sanction.
+ */
+export async function createSanction(
+  input: CreateSanctionInput
+): Promise<DisciplinarySanction> {
+  const { data } = await backendApi.post<DisciplinarySanction>(
+    '/disciplinary/sanctions',
+    input
+  );
+  return data;
+}
+
+/**
+ * Update a sanction.
+ */
+export async function updateSanction(
+  id: string,
+  input: Partial<CreateSanctionInput>
+): Promise<DisciplinarySanction> {
+  const { data } = await backendApi.patch<DisciplinarySanction>(
+    `/disciplinary/sanctions/${id}`,
+    input
+  );
+  return data;
+}
+
+/**
+ * Complete a sanction.
+ */
+export async function completeSanction(
+  id: string,
+  notes?: string
+): Promise<DisciplinarySanction> {
+  const { data } = await backendApi.post<DisciplinarySanction>(
+    `/disciplinary/sanctions/${id}/complete`,
+    { notes }
+  );
+  return data;
+}
+
+// ============================================================================
+// COUNSELING
+// ============================================================================
+
+type CreateCounselingInput = Omit<
+  CounselingSession,
+  'id' | 'tenant_id' | 'created_at' | 'updated_at'
+>;
+
+/**
+ * Create a counseling session.
+ */
+export async function createCounselingSession(
+  input: CreateCounselingInput
+): Promise<CounselingSession> {
+  const { data } = await backendApi.post<CounselingSession>(
+    '/disciplinary/counseling',
+    input
+  );
+  return data;
+}
+
+/**
+ * Fetch counseling sessions.
+ */
+export async function fetchCounselingSessions(
+  studentId?: string,
+  counselorId?: string
+): Promise<CounselingSession[]> {
+  const { data } = await backendApi.get<CounselingSession[]>(
+    '/disciplinary/counseling',
+    { params: { studentId, counselorId } }
+  );
+  return data;
+}
+
+/**
+ * Update a counseling session.
+ */
+export async function updateCounselingSession(
+  id: string,
+  input: Partial<CreateCounselingInput>
+): Promise<CounselingSession> {
+  const { data } = await backendApi.patch<CounselingSession>(
+    `/disciplinary/counseling/${id}`,
+    input
+  );
+  return data;
+}
+
+// ============================================================================
+// STATS & SUMMARIES
+// ============================================================================
+
+/**
+ * Get disciplinary statistics.
+ */
+export async function getDisciplinaryStats(
+  fromDate?: string,
+  toDate?: string
+): Promise<DisciplinaryStats> {
+  const { data } = await backendApi.get<DisciplinaryStats>(
+    '/disciplinary/stats',
+    { params: { fromDate, toDate } }
+  );
+  return data;
+}
+
+/**
+ * Get student behavior summary.
+ */
+export async function getStudentBehaviorSummary(
+  studentId: string
+): Promise<StudentBehaviorSummary> {
+  const { data } = await backendApi.get<StudentBehaviorSummary>(
+    `/disciplinary/students/${studentId}/summary`
+  );
+  return data;
+}

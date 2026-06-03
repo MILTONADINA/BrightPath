@@ -1,0 +1,134 @@
+import {
+  Injectable,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+import { CreateMessageDto } from './dto/create-message.dto';
+import { MessagesThreadService } from './messages-thread.service';
+
+/**
+ * Communication Messages Service
+ *
+ * Handles broadcast/announcement-style messages (one sender to many recipients).
+ * This is distinct from the RealTimeMessagesService (src/messages/) which handles
+ * 1:1 and group conversation-based messaging with read receipts at the conversation level.
+ */
+@Injectable()
+export class MessagesService {
+  constructor(
+    private prisma: PrismaService,
+    private threadService: MessagesThreadService,
+  ) {}
+
+  async create(data: CreateMessageDto, senderId: string) {
+    const { subject, body, recipients } = data;
+
+    const sender = await this.prisma.profiles.findUnique({
+      where: { id: senderId },
+    });
+    if (!sender?.tenant_id)
+      throw new ForbiddenException('Sender has no tenant assigned');
+
+    return this.prisma.$transaction(async (tx) => {
+      const message = await tx.messages.create({
+        data: {
+          tenant_id: sender.tenant_id!,
+          sender_id: senderId,
+          subject,
+          body,
+          sent_at: new Date(),
+        },
+      });
+
+      if (recipients && Array.isArray(recipients) && recipients.length > 0) {
+        await tx.message_recipients.createMany({
+          data: recipients.map((recipientId: string) => ({
+            message_id: message.id,
+            recipient_id: recipientId,
+          })),
+        });
+      }
+
+      return message;
+    });
+  }
+
+  async findAll(userId: string, tenantId: string, page = 1, limit = 25) {
+    const where: Prisma.messagesWhereInput = {
+      tenant_id: tenantId,
+      OR: [
+        { sender_id: userId },
+        {
+          message_recipients: {
+            some: { recipient_id: userId, deleted_at: null },
+          },
+        },
+      ],
+    };
+
+    const [data, total] = await Promise.all([
+      this.prisma.messages.findMany({
+        where,
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: { created_at: 'desc' },
+        include: {
+          users: { select: { first_name: true, last_name: true, email: true } },
+          message_recipients: {
+            include: {
+              users: {
+                select: { first_name: true, last_name: true, email: true },
+              },
+            },
+          },
+        },
+      }),
+      this.prisma.messages.count({ where }),
+    ]);
+
+    return {
+      data,
+      meta: { total, page, limit, hasMore: page * limit < total },
+    };
+  }
+
+  async findOne(id: string, tenantId: string) {
+    const where: Prisma.messagesWhereInput = { id, tenant_id: tenantId };
+
+    const message = await this.prisma.messages.findFirst({
+      where,
+      include: {
+        users: { select: { first_name: true, last_name: true, email: true } },
+        message_recipients: {
+          include: {
+            users: {
+              select: { first_name: true, last_name: true, email: true },
+            },
+          },
+        },
+      },
+    });
+
+    if (!message) {
+      throw new NotFoundException(`Message with ID ${id} not found`);
+    }
+
+    return message;
+  }
+
+  // ── Delegated to MessagesThreadService ──
+
+  markAsRead(messageId: string, userId: string, tenantId: string) {
+    return this.threadService.markAsRead(messageId, userId, tenantId);
+  }
+
+  delete(messageId: string, userId: string, tenantId: string) {
+    return this.threadService.delete(messageId, userId, tenantId);
+  }
+
+  getThread(parentMessageId: string, tenantId: string) {
+    return this.threadService.getThread(parentMessageId, tenantId);
+  }
+}

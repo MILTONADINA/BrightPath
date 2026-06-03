@@ -1,0 +1,147 @@
+
+import DeleteIcon from "@mui/icons-material/Delete";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
+import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+
+import { useCourseMaterials } from "@/hooks/useCourseMaterials";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { Box } from "@mui/material";
+
+interface CourseMaterialsTableProps {
+  searchQuery: string;
+}
+
+export function CourseMaterialsTable({
+  searchQuery,
+}: CourseMaterialsTableProps) {
+  const { data: allMaterials, isLoading } = useCourseMaterials();
+  
+  // Filter materials by search query on the client side since useCourseMaterials already handles tenant_id
+  const materials = allMaterials?.filter((material) => {
+    if (!searchQuery || !searchQuery.trim()) return true;
+    const query = searchQuery.toLowerCase().trim();
+    return material.title?.toLowerCase().includes(query) ||
+           material.description?.toLowerCase().includes(query);
+  }) || [];
+
+  const getFileIcon = (mimeType: string | null) => {
+    if (mimeType?.includes("pdf") || mimeType?.includes("application/pdf"))
+      return <DescriptionIcon sx={{ height: 16, width: 16 }} />;
+    return <InsertDriveFileIcon sx={{ height: 16, width: 16 }} />;
+  };
+
+  const formatFileSize = (bytes: number) => {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  };
+
+  if (isLoading) {
+    return <LoadingSpinner />;
+  }
+
+  if (!materials || materials.length === 0) {
+    return (
+      <Box sx={{ textAlign: 'center', py: 6 }}>
+        <Box component="p" sx={{ color: 'text.secondary' }}>No materials found</Box>
+      </Box>
+    );
+  }
+
+  return (
+    <Box sx={{ borderRadius: 1, border: 1, borderColor: 'divider', overflow: 'hidden' }}>
+      <Box sx={{ overflowX: 'auto' }}>
+        <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Title</TableHead>
+            <TableHead>Course</TableHead>
+            <TableHead>Category</TableHead>
+            <TableHead>File</TableHead>
+            <TableHead>Size</TableHead>
+            <TableHead>Uploaded By</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {materials.map((material) => (
+            <TableRow key={material.id}>
+              <TableCell sx={{ fontWeight: 500 }}>{material.title}</TableCell>
+              <TableCell>
+                <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+                  <Box component="span" sx={{ fontSize: '0.875rem' }}>{(material.courses as { name: string } | null)?.name || '-'}</Box>
+                  <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+                    {(material.courses as { code: string } | null)?.code || ''}
+                  </Box>
+                </Box>
+              </TableCell>
+              <TableCell>
+                <Badge variant="outline">{material.category || 'other'}</Badge>
+              </TableCell>
+              <TableCell>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  {getFileIcon(material.file_type)}
+                  <Box component="span" sx={{ fontSize: '0.875rem' }}>
+                    {material.file_name || material.title}
+                  </Box>
+                </Box>
+              </TableCell>
+              <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                {formatFileSize(material.file_size)}
+              </TableCell>
+              <TableCell sx={{ fontSize: '0.875rem' }}>
+                {(material.profiles as { full_name: string } | null)?.full_name || '-'}
+              </TableCell>
+              <TableCell>
+                {material.is_published ? (
+                  <Badge>Published</Badge>
+                ) : (
+                  <Badge variant="secondary">Draft</Badge>
+                )}
+              </TableCell>
+              <TableCell sx={{ textAlign: 'right' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`View ${material.title}`}
+                  >
+                    <VisibilityIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`Download ${material.title}`}
+                  >
+                    <DownloadIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`Delete ${material.title}`}
+                  >
+                    <DeleteIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
+                  </Button>
+                </Box>
+              </TableCell>
+            </TableRow>
+          )          )}
+        </TableBody>
+      </Table>
+      </Box>
+    </Box>
+  );
+}

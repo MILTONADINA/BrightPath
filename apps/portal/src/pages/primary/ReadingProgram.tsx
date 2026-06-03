@@ -1,0 +1,236 @@
+﻿import React, { useState } from 'react';
+
+import GpsFixedIcon from "@mui/icons-material/GpsFixed";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+
+import SearchIcon from "@mui/icons-material/Search";
+
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+
+import { useAuth } from '@/contexts/AuthContext';
+import { useClasses } from '@/hooks/useClasses';
+import { useReadingLevelsWithStudents } from '@/hooks/usePrimary';
+
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+import Box from "@mui/material/Box";
+
+const ReadingProgram: React.FC = () => {
+  const { PersonIcon, tenantId } = useAuth();
+  const [selectedClass, setSelectedClass] = useState<string>('all');
+  const [searchTerm, setSearchTerm] = useState('');
+
+  // Use existing hook instead of inline query
+  const { classes } = useClasses();
+
+  // Use hook instead of inline query
+  const { data: readingData, isLoading } = useReadingLevelsWithStudents(tenantId, selectedClass);
+
+  // Reading level definitions
+  const readingLevels = [
+    { level: 'Pre-emergent', color: 'bg-gray-100', description: 'Beginning reader', min: 0 },
+    { level: 'Emergent', color: 'bg-red-100', description: 'Learning letter sounds', min: 1 },
+    { level: 'Early', color: 'bg-orange-100', description: 'Simple words and sentences', min: 2 },
+    { level: 'Transitional', color: 'bg-yellow-100', description: 'Short stories', min: 3 },
+    { level: 'Fluent', color: 'bg-green-100', description: 'Reading independently', min: 4 },
+    { level: 'Advanced', color: 'bg-blue-100', description: 'Complex texts', min: 5 }
+  ];
+
+  // Filter students
+  const filteredStudents = readingData?.filter(s =>
+    `${s.first_name} ${s.last_name}`.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  // Calculate stats
+  const levelDistribution = readingLevels.map(level => ({
+    ...level,
+    count: filteredStudents?.filter(s => s.reading_level === level.level).length || 0
+  }));
+
+  const averageFluency = filteredStudents?.length
+    ? Math.round(filteredStudents.reduce((sum, s) => sum + (s.fluency_wpm || 0), 0) / filteredStudents.length)
+    : 0;
+
+  const getLevelColor = (level: string) => {
+    const found = readingLevels.find(l => l.level === level);
+    return found?.color || 'bg-gray-100';
+  };
+
+  return (
+    <>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        {/* Header */}
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
+          <div>
+            <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+              <MenuBookIcon sx={{ height: 32, width: 32, color: 'secondary.main' }} />
+              Reading Program
+            </Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
+              Track student literacy and reading progress
+            </Box>
+          </div>
+          <Button>
+            <TrendingUpIcon sx={{ mr: 1, height: 16, width: 16 }} />
+            Run Assessment
+          </Button>
+        </Box>
+
+        {/* Stats Overview */}
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
+          <Card>
+            <CardHeader sx={{ pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Students</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{filteredStudents?.length || 0}</Box>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader sx={{ pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg. Fluency</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{averageFluency} WPM</Box>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader sx={{ pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>At Grade Level</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
+                {filteredStudents?.filter(s => ['Fluent', 'Advanced'].includes(s.reading_level)).length || 0}
+              </Box>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader sx={{ pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Need Support</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>
+                {filteredStudents?.filter(s => ['Pre-emergent', 'Emergent'].includes(s.reading_level)).length || 0}
+              </Box>
+            </CardContent>
+          </Card>
+        </Box>
+
+        {/* Level Distribution */}
+        <Card>
+          <CardHeader>
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <GpsFixedIcon sx={{ height: 20, width: 20 }} />
+              Reading Level Distribution
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(6, 1fr)' }, gap: 2 }}>
+              {levelDistribution.map((level) => (
+                <div key={level.level} className={`p-4 rounded-lg ${level.color}`}>
+                  <Box component="p" sx={{ fontWeight: 500 }}>{level.level}</Box>
+                  <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{level.count}</Box>
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{level.description}</Box>
+                </div>
+              ))}
+            </Box>
+          </CardContent>
+        </Card>
+
+        {/* Filters */}
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2 }}>
+          <Box sx={{ flex: 1, position: 'relative' }}>
+            <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
+            <Input
+              placeholder="Search students..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              sx={{ pl: 5 }}
+            />
+          </Box>
+          <Select value={selectedClass} onValueChange={setSelectedClass}>
+            <SelectTrigger sx={{ width: '200px' }}>
+              <SelectValue placeholder="All Classes" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Classes</SelectItem>
+              {classes?.map(cls => (
+                <SelectItem key={cls.id} value={cls.id}>{cls.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Box>
+
+        {/* Student List */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Student Reading Progress</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {isLoading ? (
+              <Box sx={{ textAlign: 'center', py: 4 }}>Loading...</Box>
+            ) : filteredStudents?.length ? (
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                {filteredStudents.map((student) => (
+                  <Box 
+                    key={student.id} className="hover:bg-gray-50" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                      <Box sx={{ width: '40px', height: '40px', borderRadius: '9999px', bgcolor: 'gray.200', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <PersonIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
+                      </Box>
+                      <div>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{student.first_name} {student.last_name}</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                          {student.classes?.name || 'No Class'}
+                        </Box>
+                      </div>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+                      <Box sx={{ textAlign: 'right' }}>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Fluency</Box>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{student.fluency_wpm || '-'} WPM</Box>
+                      </Box>
+                      <Box sx={{ textAlign: 'right' }}>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Accuracy</Box>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{student.accuracy_percent || '-'}%</Box>
+                      </Box>
+                      <Badge className={getLevelColor(student.reading_level)}>
+                        {student.reading_level}
+                      </Badge>
+                      <Button variant="ghost" size="sm">
+                        Record Assessment
+                      </Button>
+                    </Box>
+                  </Box>
+                ))}
+              </Box>
+            ) : (
+              <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                No students found
+              </Box>
+            )}
+          </CardContent>
+        </Card>
+      </Box>
+    </>
+  );
+};
+
+// Simulated reading level generator
+function _getSimulatedReadingLevel() {
+  const levels = ['Pre-emergent', 'Emergent', 'Early', 'Transitional', 'Fluent', 'Advanced'];
+  const weights = [0.05, 0.1, 0.2, 0.3, 0.25, 0.1];
+  const random = Math.random();
+  let cumulative = 0;
+  for (let i = 0; i < levels.length; i++) {
+    cumulative += weights[i];
+    if (random < cumulative) return levels[i];
+  }
+  return levels[3];
+}
+
+export default ReadingProgram;

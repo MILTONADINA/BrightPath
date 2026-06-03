@@ -1,0 +1,96 @@
+/**
+ * Department Presets Page
+ * View available department presets by institution level
+ */
+
+import BusinessIcon from "@mui/icons-material/Business";
+import { ErrorState } from "@/components/shared/ErrorState";
+import SchoolIcon from "@mui/icons-material/School";
+import CategoryIcon from "@mui/icons-material/Category";
+import CircularProgress from "@mui/material/CircularProgress";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { useDepartmentPresets } from "@/hooks/useDepartmentPresets";
+
+import Box from "@mui/material/Box";
+
+interface DepartmentPreset { id: string; name: string; code: string; type?: string; description?: string; tags?: string[] }
+
+export default function DepartmentPresetsPage() {
+  const { data: presets, isLoading, error, } = useDepartmentPresets();
+
+  if (isLoading) {
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+  }
+
+
+  // Error state
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Failed to load"
+        message="Please try again or contact support."
+      />
+    );
+  }
+  const typedPresets = (presets || []) as DepartmentPreset[];
+  const academicPresets = typedPresets.filter(p => p.type === "academic");
+  const adminPresets = typedPresets.filter(p => p.type === "administrative");
+
+  const typeColors: Record<string, string> = { academic: "bg-blue-100 text-blue-800", administrative: "bg-purple-100 text-purple-800" };
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <PageHeader title="Department Presets" description="Standard department templates" />
+
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
+        <Card>
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total</CardTitle>
+            <BusinessIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
+          </CardHeader>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedPresets.length}</Box></CardContent>
+        </Card>
+        <Card>
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Academic</CardTitle>
+            <SchoolIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
+          </CardHeader>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{academicPresets.length}</Box></CardContent>
+        </Card>
+        <Card>
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Administrative</CardTitle>
+            <CategoryIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
+          </CardHeader>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{adminPresets.length}</Box></CardContent>
+        </Card>
+      </Box>
+
+      <Card>
+        <CardHeader><CardTitle>Presets</CardTitle><CardDescription>{typedPresets.length} department presets available</CardDescription></CardHeader>
+        <CardContent>
+          {typedPresets.length > 0 ? (
+            <Table>
+              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Code</TableHead><TableHead sx={{ textAlign: 'center' }}>Type</TableHead><TableHead>Tags</TableHead><TableHead>Description</TableHead></TableRow></TableHeader>
+              <TableBody>
+                {typedPresets.map((p) => (
+                  <TableRow key={p.id}>
+                    <TableCell sx={{ fontWeight: 500 }}>{p.name}</TableCell>
+                    <TableCell sx={{ fontFamily: 'monospace' }}>{p.code}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge className={typeColors[p.type || ""] || ""}>{p.type || "-"}</Badge></TableCell>
+                    <TableCell>{(p.tags || []).slice(0, 2).map((t) => <Badge key={t} variant="outline" sx={{ mr: 0.5 }}>{t}</Badge>)}</TableCell>
+                    <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'text.secondary' }}>{p.description || "-"}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><BusinessIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No presets available</p></Box>)}
+        </CardContent>
+      </Card>
+    </Box>
+  );
+}

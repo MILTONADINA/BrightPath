@@ -1,0 +1,47 @@
+#!/bin/sh
+# BrightPath pre-commit hook — prevents accidental secret commits
+
+# -------------------------------------------------------
+# 1. Block sensitive file names from being staged
+#
+# The root .gitignore exempts `apps/portal/.env.production` — it's
+# non-secret client config (backend URL, feature flags, PostHog host).
+# Real secrets live in the Vercel dashboard. Skip that one path.
+# -------------------------------------------------------
+BLOCKED_FILES=$(git diff --cached --name-only \
+  | grep -v -E '^apps/portal/\.env\.production$' \
+  | grep -E \
+  '\.env\.local$|\.env\.production$|\.env\.[^.]+\.local$|\.env\.[^.]+\.production$|\.env\.bak$|google-services\.json$|GoogleService-Info\.plist$|key\.properties$|\.keystore$|\.jks$' || true)
+
+if [ -n "$BLOCKED_FILES" ]; then
+  echo ""
+  echo "ERROR: Attempting to commit a sensitive file:"
+  echo "$BLOCKED_FILES" | sed 's/^/  - /'
+  echo ""
+  echo "Remove it from staging with: git restore --staged <file>"
+  exit 1
+fi
+
+# -------------------------------------------------------
+# 2. Scan staged content for common secret patterns
+# -------------------------------------------------------
+SECRETS=$(git diff --cached -- \
+  ':(exclude)*.example' \
+  ':(exclude)*.md' \
+  ':(exclude)*.txt' \
+  | grep -iE \
+    '(SUPABASE_SERVICE_ROLE_KEY|SUPABASE_JWT_SECRET)[[:space:]]*=[[:space:]]*[A-Za-z0-9+/._-]{20,}|sk_live_[A-Za-z0-9]{20,}|-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY' || true)
+
+if [ -n "$SECRETS" ]; then
+  echo ""
+  echo "ERROR: Staged changes appear to contain secrets."
+  echo "Patterns matched: SUPABASE_SERVICE_ROLE_KEY, SUPABASE_JWT_SECRET, sk_live_, or a private key block."
+  echo ""
+  echo "If this is a false positive (e.g., a placeholder in an .example file),"
+  echo "ensure the file is excluded via .gitignore or adjust the pattern above."
+  echo ""
+  echo "Review staged diff with: git diff --cached"
+  exit 1
+fi
+
+echo "pre-commit: secret scan passed."

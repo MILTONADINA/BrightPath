@@ -1,0 +1,144 @@
+/**
+ * Library Dashboard
+ * View and manage library books and borrowings
+ */
+
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import { ErrorState } from "@/components/shared/ErrorState";
+import BookIcon from "@mui/icons-material/Book";
+import HistoryIcon from "@mui/icons-material/History";
+import WarningIcon from "@mui/icons-material/Warning";
+import CircularProgress from "@mui/material/CircularProgress";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useLibraryBooks, useLibraryBorrowings, useLibraryStats } from "@/hooks/useLibrary";
+import { format } from "date-fns";
+
+import Box from "@mui/material/Box";
+
+interface Book { id: string; title: string; author: string; isbn?: string; category?: string; total_copies: number; available_copies: number; }
+interface Borrowing { id: string; borrowed_at: string; due_date: string; returned_at?: string; library_books?: { title: string } }
+
+export default function LibraryDashboard() {
+  const { data: books, isLoading: booksLoading, } = useLibraryBooks();
+  const { data: borrowings, isLoading: borrowingsLoading, error, } = useLibraryBorrowings();
+  const { data: stats, } = useLibraryStats();
+
+  const isLoading = booksLoading || borrowingsLoading;
+
+  if (isLoading) {
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+  }
+
+
+  // Error state
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Failed to load"
+        message="Please try again or contact support."
+      />
+    );
+  }
+  const typedBooks = (books || []) as Book[];
+  const typedBorrowings = (borrowings || []) as Borrowing[];
+  const typedStats = stats || { totalBooks: 0, totalBorrowed: 0, overdueBorrowings: 0, pendingFinesAmount: 0 };
+
+  const activeBorrowings = typedBorrowings.filter(b => !b.returned_at);
+  const overdue = typedBorrowings.filter(b => !b.returned_at && new Date(b.due_date) < new Date());
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <PageHeader title="Library Dashboard" description="View and manage library books and borrowings" />
+
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
+        <Card>
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Books</CardTitle>
+            <MenuBookIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
+          </CardHeader>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedStats.totalBooks || typedBooks.length}</Box></CardContent>
+        </Card>
+        <Card>
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Borrowed</CardTitle>
+            <BookIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
+          </CardHeader>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{typedStats.totalBorrowed || activeBorrowings.length}</Box></CardContent>
+        </Card>
+        <Card>
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Overdue</CardTitle>
+            <WarningIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
+          </CardHeader>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{typedStats.overdueBorrowings || overdue.length}</Box></CardContent>
+        </Card>
+        <Card>
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Fines</CardTitle>
+            <HistoryIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
+          </CardHeader>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>${(typedStats.pendingFinesAmount || 0).toFixed(2)}</Box></CardContent>
+        </Card>
+      </Box>
+
+      <Tabs defaultValue="books" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <TabsList><TabsTrigger value="books">Books</TabsTrigger><TabsTrigger value="borrowings">Borrowings</TabsTrigger></TabsList>
+
+        <TabsContent value="books">
+          <Card>
+            <CardHeader><CardTitle>Books Catalog</CardTitle><CardDescription>{typedBooks.length} books</CardDescription></CardHeader>
+            <CardContent>
+              {typedBooks.length > 0 ? (
+                <Table>
+                  <TableHeader><TableRow><TableHead>Title</TableHead><TableHead>Author</TableHead><TableHead>Category</TableHead><TableHead sx={{ textAlign: 'center' }}>Available</TableHead><TableHead sx={{ textAlign: 'center' }}>Total</TableHead></TableRow></TableHeader>
+                  <TableBody>
+                    {typedBooks.slice(0, 25).map((book) => (
+                      <TableRow key={book.id}>
+                        <TableCell sx={{ fontWeight: 500 }}>{book.title}</TableCell>
+                        <TableCell>{book.author}</TableCell>
+                        <TableCell><Badge variant="outline">{book.category || "General"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge sx={book.available_copies > 0 ? { bgcolor: 'success.light', color: 'success.dark' } : { bgcolor: 'error.light', color: 'error.dark' }}>{book.available_copies}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{book.total_copies}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><MenuBookIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No books</p></Box>)}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="borrowings">
+          <Card>
+            <CardHeader><CardTitle>Active Borrowings</CardTitle><CardDescription>{activeBorrowings.length} active</CardDescription></CardHeader>
+            <CardContent>
+              {activeBorrowings.length > 0 ? (
+                <Table>
+                  <TableHeader><TableRow><TableHead>Book</TableHead><TableHead>Borrowed</TableHead><TableHead>Due</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
+                  <TableBody>
+                    {activeBorrowings.slice(0, 20).map((b) => {
+                      const isOverdue = new Date(b.due_date) < new Date();
+                      return (
+                        <TableRow key={b.id}>
+                          <TableCell sx={{ fontWeight: 500 }}>{b.library_books?.title || "-"}</TableCell>
+                          <TableCell>{format(new Date(b.borrowed_at), "MMM d, yyyy")}</TableCell>
+                          <TableCell>{format(new Date(b.due_date), "MMM d, yyyy")}</TableCell>
+                          <TableCell sx={{ textAlign: 'center' }}><Badge sx={isOverdue ? { bgcolor: 'error.light', color: 'error.dark' } : { bgcolor: 'success.light', color: 'success.dark' }}>{isOverdue ? "Overdue" : "Active"}</Badge></TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No active borrowings</Box>)}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </Box>
+  );
+}

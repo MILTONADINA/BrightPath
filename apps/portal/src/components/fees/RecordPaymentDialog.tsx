@@ -1,0 +1,206 @@
+/**
+ * Finance Payment Recording Flow
+ * Matches specification: Invoice details, payment method selection, amount input,
+ * transaction reference, partial payment handling, receipt generation, SMS/email receipt
+ */
+
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Separator } from "@/components/ui/separator";
+import { useRecordPayment, useSendReceiptEmail } from "@/hooks/useFees";
+import { useSMS } from "@/hooks/useSMS";
+import { useAuth } from "@/contexts/AuthContext";
+import { fetchInvoiceStudentProfile } from "@/lib/api/financial";
+import { Invoice } from "@/types/common";
+import { PaymentMethod } from "./PaymentMethodSelector";
+import type { PaymentMethod as DbPaymentMethod } from "@/types/supabase-helpers";
+import { toast } from "sonner";
+import { formatCurrency } from "@/lib/utils";
+import { Box } from "@mui/material";
+import { RecordPaymentForm } from "./RecordPaymentForm";
+import { ReceiptOptions } from "./ReceiptOptions";
+
+interface RecordPaymentDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  invoice: Invoice;
+  balance: number;
+}
+
+export function RecordPaymentDialog({
+  open,
+  onOpenChange,
+  invoice,
+  balance,
+}: RecordPaymentDialogProps) {
+  const recordPaymentMutation = useRecordPayment();
+  const sendReceiptEmailMutation = useSendReceiptEmail();
+  const { sendSMSAsync } = useSMS();
+  const { profile } = useAuth();
+
+  const [formData, setFormData] = useState<{
+    amount: number;
+    method: PaymentMethod;
+    payment_reference: string;
+    phone_number?: string;
+  }>({
+    amount: balance,
+    method: "cash",
+    payment_reference: "",
+    phone_number: "",
+  });
+
+  const [generateReceipt, setGenerateReceipt] = useState(true);
+  const [sendEmailReceipt, setSendEmailReceipt] = useState(false);
+  const [sendSMSReceipt, setSendSMSReceipt] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (formData.amount <= 0) {
+      toast.error("Payment amount must be greater than zero");
+      return;
+    }
+
+    if (formData.amount > balance) {
+      toast.error(
+        `Payment amount cannot exceed balance of ${formatCurrency(
+          balance,
+          profile?.currency || "KES"
+        )}`
+      );
+      return;
+    }
+
+    const paymentRef = formData.payment_reference || `PAY-${Date.now()}`;
+
+    try {
+      const payment = await recordPaymentMutation.mutateAsync({
+        invoice_id: invoice.id,
+        amount: formData.amount,
+        method: formData.method as DbPaymentMethod,
+        payment_reference: paymentRef,
+        status: "completed",
+        paid_at: new Date().toISOString(),
+        phone_number: formData.phone_number || null,
+      });
+
+      if (generateReceipt && payment) {
+        toast.success("Payment recorded and receipt generated");
+      }
+
+      if (sendEmailReceipt && payment) {
+        try {
+          const invoiceData = await fetchInvoiceStudentProfile(invoice.id) as {
+            students?: { profiles?: { id: string } | null } | null;
+          } | null;
+
+          const parentProfileId =
+            invoiceData?.students &&
+            typeof invoiceData.students === "object" &&
+            "profiles" in invoiceData.students &&
+            invoiceData.students.profiles &&
+            typeof invoiceData.students.profiles === "object" &&
+            "id" in invoiceData.students.profiles
+              ? (invoiceData.students.profiles as { id: string }).id
+              : undefined;
+
+          if (parentProfileId) {
+            await sendReceiptEmailMutation.mutateAsync({
+              paymentId: payment.id,
+              recipientId: parentProfileId,
+            });
+          } else {
+            toast.warning("Parent profile not found. Email receipt not sent.");
+          }
+        } catch (emailError) {
+          import("@/lib/production-logger")
+            .then(({ prodConsole }) => {
+              prodConsole.error("Failed to send email receipt:", emailError);
+            })
+            .catch(() => {});
+          toast.error("Failed to send email receipt");
+        }
+      }
+
+      if (sendSMSReceipt && formData.phone_number && payment) {
+        try {
+          await sendSMSAsync({
+            tenant_id: profile?.tenant_id || "",
+            to: formData.phone_number,
+            message: `Payment Receipt: Invoice ${
+              invoice.invoice_number
+            }, Amount: ${formatCurrency(
+              formData.amount,
+              profile?.currency || "KES"
+            )}, Reference: ${paymentRef}`,
+          });
+          toast.success("SMS receipt sent");
+        } catch {
+          toast.error("Failed to send SMS receipt");
+        }
+      }
+
+      onOpenChange(false);
+      setFormData({ amount: balance, method: "cash", payment_reference: "", phone_number: "" });
+      setGenerateReceipt(true);
+      setSendEmailReceipt(false);
+      setSendSMSReceipt(false);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      toast.error(`Failed to record payment: ${errorMessage}`);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent sx={{ maxWidth: '2xl', maxHeight: '90vh', overflowY: 'auto' }}>
+        <DialogHeader>
+          <DialogTitle>Record Payment</DialogTitle>
+          <DialogDescription>
+            Record a payment for invoice {invoice.invoice_number}
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 2 }}>
+            <RecordPaymentForm
+              invoice={invoice}
+              balance={balance}
+              currency={profile?.currency || "KES"}
+              formData={formData}
+              onFormDataChange={setFormData}
+            />
+
+            <Separator />
+
+            <ReceiptOptions
+              generateReceipt={generateReceipt}
+              onGenerateReceiptChange={setGenerateReceipt}
+              sendEmailReceipt={sendEmailReceipt}
+              onSendEmailReceiptChange={setSendEmailReceipt}
+              sendSMSReceipt={sendSMSReceipt}
+              onSendSMSReceiptChange={setSendSMSReceipt}
+              hasPhoneNumber={!!formData.phone_number}
+            />
+          </Box>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={recordPaymentMutation.isPending}>
+              {recordPaymentMutation.isPending ? "Recording..." : "Record Payment"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

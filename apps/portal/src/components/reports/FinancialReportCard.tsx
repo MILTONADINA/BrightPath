@@ -1,0 +1,225 @@
+import { useState } from "react";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DownloadIcon from "@mui/icons-material/Download";
+import ErrorIcon from "@mui/icons-material/Error";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useQuery } from "@tanstack/react-query";
+import {
+  fetchAcademicYearsBySchool,
+  fetchFinancialReportByTerm,
+} from "@/lib/api/financial";
+import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
+import { exportToExcel } from "@/lib/excel-utils";
+import type { InvoiceWithStudent } from "@/types/database";
+import { Box } from "@mui/material";
+
+export function FinancialReportCard() {
+  const { profile } = useAuth();
+  const [selectedTerm, setSelectedTerm] = useState("");
+  const [reportType, setReportType] = useState("summary");
+
+  // Fetch academic years
+  const { data: terms } = useQuery({
+    queryKey: ["academic-years", profile?.school_id],
+    queryFn: () => fetchAcademicYearsBySchool(profile!.school_id!),
+    enabled: !!profile?.school_id,
+  });
+
+  // Fetch financial data
+  const { data: financialData, isLoading } = useQuery({
+    queryKey: ["financial-report", selectedTerm, profile?.school_id],
+    queryFn: () => fetchFinancialReportByTerm(selectedTerm),
+    enabled: !!selectedTerm && !!profile?.school_id,
+  });
+
+  const handleExport = async () => {
+    if (!financialData || !financialData.invoices) {
+      toast.error("No data to export");
+      return;
+    }
+
+    const exportData = financialData.invoices.map(
+      (inv: InvoiceWithStudent) => ({
+        Student: inv.students?.profiles?.full_name || "N/A",
+        "Total Amount": inv.total_amount,
+        "Paid Amount": inv.paid_amount || 0,
+        Outstanding: inv.total_amount - (inv.paid_amount || 0),
+        Status: inv.status,
+        "Due Date": inv.due_date || "N/A",
+      })
+    );
+
+    try {
+      await exportToExcel(
+        exportData,
+        `financial_report_${Date.now()}`,
+        "Financial Report"
+      );
+      toast.success("Financial report exported successfully");
+    } catch {
+      toast.error("Failed to export report");
+    }
+  };
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+      <Card>
+        <CardHeader>
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <AttachMoneyIcon sx={{ height: 20, width: 20 }} />
+            Financial Reports
+          </CardTitle>
+          <CardDescription>
+            Fee collection, outstanding balances, and payment trends
+          </CardDescription>
+        </CardHeader>
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Label htmlFor="term">Academic Year / Term</Label>
+              <Select value={selectedTerm} onValueChange={setSelectedTerm}>
+                <SelectTrigger id="term">
+                  <SelectValue placeholder="Select term" />
+                </SelectTrigger>
+                <SelectContent>
+                  {terms?.map((term) => (
+                    <SelectItem key={term.id} value={term.id}>
+                      {term.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Box>
+
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Label htmlFor="report-type">Report Type</Label>
+              <Select value={reportType} onValueChange={setReportType}>
+                <SelectTrigger id="report-type">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="summary">Summary</SelectItem>
+                  <SelectItem value="detailed">Detailed</SelectItem>
+                  <SelectItem value="overdue">Overdue Only</SelectItem>
+                </SelectContent>
+              </Select>
+            </Box>
+          </Box>
+
+          {selectedTerm && (
+            <Button
+              onClick={handleExport}
+              disabled={isLoading || !financialData}
+            >
+              <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
+              Export Report
+            </Button>
+          )}
+        </CardContent>
+      </Card>
+
+      {financialData && (
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
+          <Card>
+            <CardHeader sx={{ pb: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
+                  Total Expected
+                </CardTitle>
+                <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+              </Box>
+            </CardHeader>
+            <CardContent>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
+                {new Intl.NumberFormat("en-US", {
+                  style: "currency",
+                  currency: "USD",
+                }).format(financialData.totalExpected)}
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
+                {financialData.invoices.length} invoices
+              </Box>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader sx={{ pb: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Collected</CardTitle>
+                <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
+              </Box>
+            </CardHeader>
+            <CardContent>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>
+                {new Intl.NumberFormat("en-US", {
+                  style: "currency",
+                  currency: "USD",
+                }).format(financialData.totalCollected)}
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
+                {financialData.collectionRate}% collection rate
+              </Box>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader sx={{ pb: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
+                  Outstanding
+                </CardTitle>
+                <ErrorIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
+              </Box>
+            </CardHeader>
+            <CardContent>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>
+                {new Intl.NumberFormat("en-US", {
+                  style: "currency",
+                  currency: "USD",
+                }).format(financialData.totalOutstanding)}
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
+                {financialData.pendingCount} pending
+              </Box>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader sx={{ pb: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Overdue</CardTitle>
+                <TrendingUpIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
+              </Box>
+            </CardHeader>
+            <CardContent>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>
+                {financialData.overdueCount}
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
+                Invoices past due date
+              </Box>
+            </CardContent>
+          </Card>
+        </Box>
+      )}
+    </Box>
+  );
+}

@@ -1,0 +1,235 @@
+import { useState } from "react";
+import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
+import SearchIcon from "@mui/icons-material/Search";
+import WarningIcon from "@mui/icons-material/Warning";
+
+import { PageHeader } from "@/components/shared/PageHeader";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { useMedicalRecords, useCreateMedicalRecord, useUpdateMedicalRecord, useDeleteMedicalRecord } from "@/hooks/useMedicalRecords";
+import { useStudents } from "@/hooks/useStudents";
+import { useToast } from "@/hooks/useToast";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import Box from "@mui/material/Box";
+import { MedicalRecordFormDialog, MedicalFormData } from "./MedicalRecordFormDialog";
+
+// Type definitions
+interface MedicalRecord {
+    id: string;
+    student_id: string;
+    blood_group?: string;
+    genotype?: string;
+    known_allergies?: string;
+    current_medications?: string;
+    medical_conditions?: string;
+    emergency_medical_contact?: string;
+}
+
+export default function MedicalRecords() {
+    const { toast } = useToast();
+    const [searchTerm, setSearchTerm] = useState("");
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [selectedStudentId, setSelectedStudentId] = useState<string>("");
+    const [editingRecord, setEditingRecord] = useState<MedicalRecord | null>(null);
+
+    // Form State
+    const [formData, setFormData] = useState<MedicalFormData>({
+        blood_group: "",
+        genotype: "",
+        known_allergies: "",
+        current_medications: "",
+        medical_conditions: "",
+        emergency_medical_contact: ""
+    });
+
+    const { data: records, isLoading: recordsLoading } = useMedicalRecords();
+    const { data: students, isLoading: studentsLoading } = useStudents();
+
+    const createMutation = useCreateMedicalRecord();
+    const updateMutation = useUpdateMedicalRecord();
+    const deleteMutation = useDeleteMedicalRecord();
+
+    const handleSave = () => {
+        if (!selectedStudentId) {
+            toast({ title: "Error", description: "Please select a student", variant: "destructive" });
+            return;
+        }
+
+        if (editingRecord) {
+            updateMutation.mutate({
+                studentId: selectedStudentId,
+                data: formData
+            }, {
+                onSuccess: () => {
+                    setIsDialogOpen(false);
+                    resetForm();
+                }
+            });
+        } else {
+            createMutation.mutate({
+                student_id: selectedStudentId,
+                ...formData
+            } as Omit<MedicalRecord, 'id'>, {
+                onSuccess: () => {
+                    setIsDialogOpen(false);
+                    resetForm();
+                }
+            });
+        }
+    };
+
+    const handleDelete = (studentId: string) => {
+        if (confirm("Are you sure you want to delete this medical record?")) {
+            deleteMutation.mutate(studentId);
+        }
+    };
+
+    const resetForm = () => {
+        setFormData({
+            blood_group: "",
+            genotype: "",
+            known_allergies: "",
+            current_medications: "",
+            medical_conditions: "",
+            emergency_medical_contact: ""
+        });
+        setEditingRecord(null);
+        setSelectedStudentId("");
+    };
+
+    const filteredRecords = records?.filter(record => {
+        const student = students?.find(s => s.id === record.student_id);
+        const searchLower = searchTerm.toLowerCase();
+        return (
+            student?.profiles?.full_name?.toLowerCase().includes(searchLower) ||
+            record.medical_conditions?.toLowerCase().includes(searchLower) ||
+            record.known_allergies?.toLowerCase().includes(searchLower)
+        );
+    });
+
+    if (recordsLoading || studentsLoading) return <LoadingSpinner />;
+
+    return (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <PageHeader
+                title="Student Medical Records"
+                description="Manage health information and emergency contacts"
+            />
+
+            <Card>
+                <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <CardTitle>Records Database</CardTitle>
+                    <MedicalRecordFormDialog
+                        open={isDialogOpen}
+                        onOpenChange={(open) => {
+                            setIsDialogOpen(open);
+                            if (!open) resetForm();
+                        }}
+                        editing={!!editingRecord}
+                        formData={formData}
+                        onFormDataChange={setFormData}
+                        selectedStudentId={selectedStudentId}
+                        onStudentChange={setSelectedStudentId}
+                        students={students}
+                        onSave={handleSave}
+                    />
+                </CardHeader>
+                <CardContent>
+                    <Box sx={{ mb: 2, position: 'relative' }}>
+                        <SearchIcon sx={{ position: 'absolute', left: 12, top: 12, height: 16, width: 16, color: 'text.secondary' }} />
+                        <Input
+                            placeholder="Search records..."
+                            sx={{ pl: 5 }}
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                        />
+                    </Box>
+
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Student</TableHead>
+                                <TableHead>Blood/Geno</TableHead>
+                                <TableHead>Conditions</TableHead>
+                                <TableHead>Allergies</TableHead>
+                                <TableHead>Actions</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {filteredRecords?.length === 0 ? (
+                                <TableRow>
+                                    <TableCell colSpan={5} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                                        No records found
+                                    </TableCell>
+                                </TableRow>
+                            ) : (
+                                filteredRecords?.map((record) => {
+                                    const student = students?.find(s => s.id === record.student_id);
+                                    return (
+                                        <TableRow key={record.id}>
+                                            <TableCell sx={{ fontWeight: 500 }}>
+                                                {student?.profiles?.full_name || "Unknown"}
+                                                <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{student?.admission_number}</Box>
+                                            </TableCell>
+                                            <TableCell>
+                                                <Box sx={{ display: 'flex', gap: 1 }}>
+                                                    {record.blood_group && <Badge variant="outline">{record.blood_group}</Badge>}
+                                                    {record.genotype && <Badge variant="secondary">{record.genotype}</Badge>}
+                                                </Box>
+                                            </TableCell>
+                                            <TableCell>
+                                                {record.medical_conditions ? (
+                                                    <Box component="span" sx={{ color: 'error.main', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                                        <WarningIcon sx={{ height: 12, width: 12 }} />
+                                                        {record.medical_conditions}
+                                                    </Box>
+                                                ) : (
+                                                    <Box component="span" sx={{ color: 'text.secondary' }}>-</Box>
+                                                )}
+                                            </TableCell>
+                                            <TableCell>{record.known_allergies || "-"}</TableCell>
+                                            <TableCell>
+                                                <Box sx={{ display: 'flex', gap: 1 }}>
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        onClick={() => {
+                                                            setSelectedStudentId(record.student_id);
+                                                            setEditingRecord(record);
+                                                            setFormData({
+                                                                blood_group: record.blood_group || "",
+                                                                genotype: record.genotype || "",
+                                                                known_allergies: record.known_allergies || "",
+                                                                current_medications: record.current_medications || "",
+                                                                medical_conditions: record.medical_conditions || "",
+                                                                emergency_medical_contact: record.emergency_medical_contact || ""
+                                                            });
+                                                            setIsDialogOpen(true);
+                                                        }}
+                                                    >
+                                                        <EditIcon sx={{ height: 16, width: 16 }} />
+                                                    </Button>
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        onClick={() => handleDelete(record.student_id)}
+                                                    >
+                                                        <DeleteIcon sx={{ height: 16, width: 16 }} />
+                                                    </Button>
+                                                </Box>
+                                            </TableCell>
+                                        </TableRow>
+                                    );
+                                })
+                            )}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+            </Card>
+        </Box>
+    );
+}

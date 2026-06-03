@@ -1,0 +1,167 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { Resend } from 'resend';
+import { PrismaService } from '../../prisma/prisma.service';
+import { EmailOptions, EmailResult } from './email.service';
+
+@Injectable()
+export class EmailSenderService {
+  readonly logger = new Logger(EmailSenderService.name);
+  resend: Resend | null = null;
+  readonly defaultFrom: string;
+
+  constructor(private readonly prisma: PrismaService) {
+    this.defaultFrom =
+      process.env.MAIL_FROM ||
+      process.env.EMAIL_FROM ||
+      'BrightPath <noreply@brightpath.app>';
+    this.initializeResend();
+  }
+
+  private initializeResend() {
+    const apiKey = process.env.RESEND_API_KEY;
+    if (apiKey) {
+      this.resend = new Resend(apiKey);
+      this.logger.log('Resend email client initialized');
+    } else {
+      this.logger.warn(
+        'RESEND_API_KEY not configured. Email sending will be simulated.',
+      );
+    }
+  }
+
+  async sendEmail(options: EmailOptions): Promise<EmailResult> {
+    const { to, subject, html, text, from, replyTo, attachments } = options;
+    const recipients = Array.isArray(to) ? to : [to];
+    const fromAddress = from || this.defaultFrom;
+
+    try {
+      if (this.resend) {
+        const { data, error } = await this.resend.emails.send({
+          from: fromAddress,
+          to: recipients,
+          subject,
+          html: html || undefined,
+          text: text || this.stripHtml(html || ''),
+          replyTo: replyTo || undefined,
+          attachments: attachments?.map((a) => ({
+            filename: a.filename,
+            content: a.content
+              ? Buffer.isBuffer(a.content)
+                ? a.content
+                : Buffer.from(a.content)
+              : undefined,
+            path: a.path,
+            contentType: a.contentType,
+          })),
+        });
+
+        if (error) {
+          this.logger.error(`Resend error: ${error.message}`);
+          return { success: false, error: error.message };
+        }
+
+        const messageId = data?.id || 'unknown';
+        this.logger.log(`Email sent successfully: ${messageId}`);
+        return { success: true, messageId };
+      } else {
+        const mockId = `mock-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+        this.logger.log(
+          `[SIMULATED] Email to ${recipients.join(', ')}: ${subject}`,
+        );
+        return { success: true, messageId: mockId };
+      }
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error';
+      this.logger.error(`Email send failed: ${errorMessage}`);
+      return { success: false, error: errorMessage };
+    }
+  }
+
+  async sendBulkEmail(
+    recipients: Array<{ email: string; name?: string }>,
+    subject: string,
+    html: string,
+    tenantId?: string,
+  ): Promise<{ sent: number; failed: number }> {
+    let sent = 0;
+    let failed = 0;
+
+    if (this.resend && recipients.length > 0) {
+      try {
+        const { data, error } = await this.resend.batch.send(
+          recipients.map((r) => ({
+            from: this.defaultFrom,
+            to: [r.email],
+            subject,
+            html,
+          })),
+        );
+
+        if (error) {
+          this.logger.error(`Resend batch error: ${error.message}`);
+          failed = recipients.length;
+        } else {
+          sent = data?.data?.length || recipients.length;
+          failed = recipients.length - sent;
+        }
+      } catch (error) {
+        const errorMessage =
+          error instanceof Error ? error.message : 'Unknown error';
+        this.logger.error(`Bulk email failed: ${errorMessage}`);
+        failed = recipients.length;
+      }
+    } else {
+      for (const recipient of recipients) {
+        const result = await this.sendEmail({
+          to: recipient.email,
+          subject,
+          html,
+        });
+        if (result.success) {
+          sent++;
+        } else {
+          failed++;
+        }
+      }
+    }
+
+    if (tenantId) {
+      await this.logEmail(tenantId, subject, recipients.length, sent, failed);
+    }
+
+    return { sent, failed };
+  }
+
+  async logEmail(
+    tenantId: string,
+    subject: string,
+    recipientCount: number,
+    sentCount: number,
+    failedCount: number,
+  ): Promise<void> {
+    try {
+      await this.prisma.broadcast_logs.create({
+        data: {
+          tenant_id: tenantId,
+          broadcast_type: 'email',
+          subject,
+          content: `Email notification`,
+          recipient_count: recipientCount,
+          sent_count: sentCount,
+          delivered_count: sentCount,
+          failed_count: failedCount,
+          initiated_by: '00000000-0000-0000-0000-000000000000',
+          sent_at: new Date(),
+          channels: ['email'],
+        },
+      });
+    } catch (error) {
+      this.logger.warn('Failed to log email to database:', error);
+    }
+  }
+
+  stripHtml(html: string): string {
+    return html.replace(/<[^>]*>/g, '').trim();
+  }
+}

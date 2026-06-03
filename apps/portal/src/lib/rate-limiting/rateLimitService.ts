@@ -1,0 +1,121 @@
+/**
+ * Rate Limiting Service - Backend-First Architecture
+ * Provides client-side rate limiting for various operations
+ */
+
+import { supabase } from "@/integrations/supabase/client"; // For auth only
+import { backendApi } from "@/lib/api/backendApi";
+
+export interface RateLimitCheck {
+  allowed: boolean;
+  remaining?: number;
+  limit?: number;
+  resetAt?: Date;
+  message?: string;
+}
+
+/**
+ * Check if operation is allowed under rate limits
+ */
+export async function checkRateLimit(
+  operation: 'bulk_import' | 'invite_send' | 'export' | 'message_send',
+  count: number = 1
+): Promise<RateLimitCheck> {
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      return { allowed: false, message: 'Not authenticated' };
+    }
+
+    const { data } = await backendApi.post<{
+      allowed: boolean;
+      available?: number;
+      limit?: number;
+      reason?: string;
+    }>('/billing/rate-limit/check', {
+      operation,
+      count
+    });
+
+    if (!data) {
+      return { allowed: true }; // No limit configured
+    }
+
+    return {
+      allowed: data.allowed === true,
+      remaining: data.available,
+      limit: data.limit,
+      message: data.reason
+    };
+  } catch (error) {
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Rate limit check error:', error);
+    // Fail open: allow operation if check fails
+    return { allowed: true };
+  }
+}
+
+/**
+ * Record operation usage (increments counter)
+ */
+export async function recordUsage(
+  operation: 'bulk_import' | 'invite_send' | 'export' | 'message_send',
+  count: number = 1
+): Promise<void> {
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    await backendApi.post('/billing/usage/record', {
+      operation,
+      count
+    });
+  } catch (error) {
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Failed to record usage:', error);
+    // Non-critical: don't block operation
+  }
+}
+
+/**
+ * Get current usage stats for display
+ */
+export async function getUsageStats(
+  operation: 'bulk_import' | 'invite_send' | 'export' | 'message_send'
+): Promise<{
+  current: number;
+  limit: number | null;
+  percentUsed: number;
+  unlimited: boolean;
+}> {
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      return { current: 0, limit: null, percentUsed: 0, unlimited: false };
+    }
+
+    const { data } = await backendApi.get<{
+      current: number;
+      limit: number | null;
+      percent_used: number;
+      unlimited: boolean;
+    }>('/billing/usage/stats', {
+      params: { operation }
+    });
+
+    if (!data) {
+      return { current: 0, limit: null, percentUsed: 0, unlimited: true };
+    }
+
+    return {
+      current: data.current || 0,
+      limit: data.limit || null,
+      percentUsed: data.percent_used || 0,
+      unlimited: data.unlimited || false
+    };
+  } catch (error) {
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Failed to get usage stats:', error);
+    return { current: 0, limit: null, percentUsed: 0, unlimited: false };
+  }
+}

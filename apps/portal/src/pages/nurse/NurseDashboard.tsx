@@ -1,0 +1,153 @@
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import AddIcon from "@mui/icons-material/Add";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import DescriptionIcon from "@mui/icons-material/Description";
+import PeopleIcon from "@mui/icons-material/People";
+import TimelineIcon from "@mui/icons-material/Timeline";
+import WarningIcon from "@mui/icons-material/Warning";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { useMedicalRecords } from "@/hooks/useMedicalRecords";
+import { useClinicVisits } from "@/hooks/useClinicVisits";
+import { Button } from "@/components/ui/button";
+import { useNavigate } from "react-router-dom";
+import Box from "@mui/material/Box";
+
+export default function NurseDashboard() {
+    const navigate = useNavigate();
+    // Use the existing hooks to fetch stats
+    const { data: records } = useMedicalRecords();
+    const { data: visits } = useClinicVisits();
+
+    const today = new Date().toISOString().split('T')[0];
+    const visitsTodayCount = visits?.filter(v =>
+        v.visit_date === today || v.created_at.startsWith(today)
+    ).length || 0;
+
+    const stats = {
+        totalRecords: records?.length || 0,
+        conditionsFlagged: records?.filter(r => r.medical_conditions).length || 0,
+        allergiesFlagged: records?.filter(r => r.known_allergies).length || 0,
+        visitsToday: visitsTodayCount,
+    };
+
+    return (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <PageHeader
+                title="School Clinic Dashboard"
+                description="Overview of student health and clinic activities"
+            />
+
+            {/* Stats Grid */}
+            <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
+                <Card>
+                    <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
+                            Total Medical Records
+                        </CardTitle>
+                        <DescriptionIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
+                    </CardHeader>
+                    <CardContent>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.totalRecords}</Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
+                            Active student records
+                        </Box>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
+                            Conditions Flagged
+                        </CardTitle>
+                        <TimelineIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
+                    </CardHeader>
+                    <CardContent>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.conditionsFlagged}</Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
+                            Students with reported conditions
+                        </Box>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
+                            Allergy Alerts
+                        </CardTitle>
+                        <WarningIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
+                    </CardHeader>
+                    <CardContent>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.allergiesFlagged}</Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
+                            Severe allergies noted
+                        </Box>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
+                            Visits Today
+                        </CardTitle>
+                        <PeopleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
+                    </CardHeader>
+                    <CardContent>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.visitsToday}</Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
+                            Clinic check-ins
+                        </Box>
+                    </CardContent>
+                </Card>
+            </Box>
+
+            {/* Main Content Area */}
+            <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 3 }}>
+                {/* Quick Actions */}
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Quick Actions</CardTitle>
+                    </CardHeader>
+                    <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <Button
+                            sx={{ width: '100%', justifyContent: 'flex-start' }}
+                            variant="outline"
+                            onClick={() => navigate("/nurse/visits")}
+                        >
+                            <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                            Log Clinic Visit
+                        </Button>
+                        <Button
+                            sx={{ width: '100%', justifyContent: 'flex-start' }}
+                            variant="outline"
+                            onClick={() => navigate("/nurse/records")}
+                        >
+                            <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                            Manage Medical Records
+                        </Button>
+                        <Button
+                            sx={{ width: '100%', justifyContent: 'flex-start' }}
+                            variant="outline"
+                            onClick={() => navigate("/calendar")}
+                        >
+                            <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                            View Schedule
+                        </Button>
+                    </CardContent>
+                </Card>
+
+                {/* Recent Activity */}
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Recent Clinic Visits</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                            <TimelineIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1.5, opacity: 0.2 }} />
+                            <p>No recent visits booked</p>
+                        </Box>
+                    </CardContent>
+                </Card>
+            </Box>
+        </Box>
+    );
+}

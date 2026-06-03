@@ -1,0 +1,107 @@
+/**
+ * Library API - Books, Borrowing, Reservations & Fines
+ */
+
+import { backendApi } from '../backendApi';
+
+export interface LibraryBook {
+    id: string; tenant_id: string; organization_id: string; title: string;
+    author?: string | null; isbn?: string | null; publisher?: string | null;
+    publication_year?: number | null; edition?: string | null;
+    category: 'textbook' | 'fiction' | 'non_fiction' | 'reference' | 'periodical' | 'multimedia';
+    subject?: string | null; language: string; total_copies: number; available_copies: number;
+    shelf_location?: string | null; condition: 'excellent' | 'good' | 'fair' | 'poor' | 'damaged';
+    purchase_date?: string | null; purchase_price?: number | null; is_active: boolean;
+    cover_image_url?: string | null; notes?: string | null; created_at: string; updated_at: string;
+}
+
+export interface LibraryBorrowing {
+    id: string; tenant_id: string; book_id: string; borrower_type: 'student' | 'staff';
+    borrower_id: string; borrowed_date: string; due_date: string; returned_date?: string | null;
+    status: 'borrowed' | 'returned' | 'overdue' | 'lost'; condition_at_return?: string | null;
+    fine_amount: number; fine_paid: boolean; notes?: string | null; issued_by: string;
+    returned_to?: string | null; created_at: string; updated_at: string;
+}
+
+export async function addBook(input: Omit<LibraryBook, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>): Promise<LibraryBook> {
+    const { data } = await backendApi.post('/library/books', input); return data;
+}
+
+export async function updateBook(id: string, updates: Partial<LibraryBook>): Promise<LibraryBook> {
+    const { data } = await backendApi.patch(`/library/books/${id}`, updates); return data;
+}
+
+export async function fetchBooks(params?: { search?: string; category?: string; organizationId?: string; available?: boolean }): Promise<LibraryBook[]> {
+    const { data } = await backendApi.get('/library/books', { params: { search: params?.search, category: params?.category, available: params?.available } }); return data;
+}
+
+export const searchBooks = fetchBooks;
+
+export async function fetchBookById(id: string): Promise<LibraryBook> {
+    const { data } = await backendApi.get(`/library/books/${id}`); return data;
+}
+
+export async function fetchCategories() {
+    return [
+        { id: 'textbook', name: 'Textbook' }, { id: 'fiction', name: 'Fiction' },
+        { id: 'non_fiction', name: 'Non-Fiction' }, { id: 'reference', name: 'Reference' },
+        { id: 'periodical', name: 'Periodical' }, { id: 'multimedia', name: 'Multimedia' },
+    ];
+}
+
+export async function deleteBook(id: string): Promise<void> { await backendApi.delete(`/library/books/${id}`); }
+
+export async function borrowBook(input: { book_id: string; borrower_type: 'student' | 'staff'; student_id?: string; borrower_id?: string; due_date: string; issued_by?: string; }): Promise<LibraryBorrowing> {
+    const borrowerId = input.borrower_id || input.student_id;
+    if (!borrowerId) throw new Error("Borrower ID required");
+    const { data } = await backendApi.post('/library/borrow', { bookId: input.book_id, borrowerId, borrowerType: input.borrower_type, dueDate: input.due_date }); return data;
+}
+
+export async function returnBook(borrowingId: string, _condition?: string, _returnedTo?: string): Promise<LibraryBorrowing> {
+    const { data } = await backendApi.post(`/library/return/${borrowingId}`); return data;
+}
+
+export async function renewBorrowing(borrowingId: string, days = 14): Promise<LibraryBorrowing> {
+  const { data } = await backendApi.patch<LibraryBorrowing>(`/library/borrowings/${borrowingId}/renew`, { days }); return data;
+}
+
+export async function fetchBorrowings(params?: { studentId?: string; borrowerId?: string; borrowerType?: 'student' | 'staff'; status?: LibraryBorrowing['status'] }): Promise<LibraryBorrowing[]> {
+    const borrowerId = params?.borrowerId || params?.studentId;
+    const { data } = await backendApi.get('/library/borrowings', { params: { borrowerId, status: params?.status } }); return data;
+}
+
+export const getBorrowingHistory = fetchBorrowings;
+
+export async function fetchOverdueBooks(): Promise<LibraryBorrowing[]> {
+    const { data } = await backendApi.get('/library/borrowings', { params: { status: 'overdue' } }); return data;
+}
+
+export const getOverdueBooks = fetchOverdueBooks;
+
+export async function getLibraryStats() { const { data } = await backendApi.get('/library/stats'); return data; }
+
+// ============================================================================
+// RESERVATIONS
+// ============================================================================
+
+export async function createReservation(bookId: string, studentId: string) {
+    const { data } = await backendApi.post('/library/reservations', { bookId, studentId }); return data;
+}
+
+export async function cancelReservation(reservationId: string): Promise<void> { await backendApi.delete(`/library/reservations/${reservationId}`); }
+
+export async function fetchReservations(studentId?: string) {
+    const { data } = await backendApi.get('/library/reservations', { params: { studentId } }); return data;
+}
+
+// ============================================================================
+// FINES
+// ============================================================================
+
+export async function fetchFines(params?: { studentId?: string; status?: 'pending' | 'paid' | 'waived' }) {
+    const { data } = await backendApi.get('/library/fines', { params }); return data;
+}
+
+export async function payFine(fineId: string) { const { data } = await backendApi.post(`/library/fines/${fineId}/pay`); return data; }
+
+export async function waiveFine(fineId: string, reason: string) { const { data } = await backendApi.post(`/library/fines/${fineId}/waive`, { reason }); return data; }

@@ -1,0 +1,71 @@
+{
+  "tasks": [
+    {
+      "id": "10.1",
+      "phase": 10,
+      "title": "File Upload Backend - NestJS uploads module with presigned URL endpoints",
+      "status": "pending",
+      "priority": 1,
+      "spec": "API_DESIGN_SPEC.md section 3"
+    },
+    {
+      "id": "10.2",
+      "phase": 10,
+      "title": "File Upload Flutter - image_picker + Supabase Storage upload",
+      "status": "pending",
+      "priority": 2,
+      "depends_on": "10.1"
+    },
+    {
+      "id": "10.3",
+      "phase": 10,
+      "title": "Real-Time Messaging - Supabase Realtime for web, polling+FCM for Flutter",
+      "status": "pending",
+      "priority": 3,
+      "spec": "API_DESIGN_SPEC.md section 2"
+    },
+    {
+      "id": "11.1",
+      "phase": 11,
+      "title": "Flutter Desktop Scaffold - Windows + macOS platform support",
+      "status": "pending",
+      "priority": 4
+    },
+    {
+      "id": "11.2",
+      "phase": 11,
+      "title": "Desktop-Specific Layouts - responsive layouts for desktop screens",
+      "status": "pending",
+      "priority": 5,
+      "depends_on": "11.1"
+    },
+    {
+      "id": "11.3",
+      "phase": 11,
+      "title": "Forced Update Mechanism - version check on app launch",
+      "status": "pending",
+      "priority": 6
+    },
+    {
+      "id": "11.4",
+      "phase": 11,
+      "title": "Certificate Pinning - SSL cert pinning in Dio client",
+      "status": "pending",
+      "priority": 7
+    },
+    {
+      "id": "11.5",
+      "phase": 11,
+      "title": "Cross-Surface Integration Tests - API contract tests",
+      "status": "pending",
+      "priority": 8
+    },
+    {
+      "id": "11.6",
+      "phase": 11,
+      "title": "Performance Profiling on Low-End Devices",
+      "status": "pending",
+      "priority": 9
+    }
+  ]
+}

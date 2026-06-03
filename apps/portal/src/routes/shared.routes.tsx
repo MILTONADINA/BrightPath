@@ -1,0 +1,264 @@
+/**
+ * Shared route definitions.
+ * Routes accessible to multiple roles: dashboard, settings, library,
+ * communication, messaging, scheduling, grades, attendance, academic, etc.
+ */
+
+import { Suspense } from "react";
+import { RouteObject } from "react-router-dom";
+import { rbacRoute, createRBACRoute, RoleBasedLayout } from "./route-helpers";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+
+// All lazy-loaded page imports are centralized in shared.routes.imports.ts
+import {
+  DashboardPage, MonitoringDashboardDirect, MessageDetailPage,
+  Students, Staff, Departments, Settings, Reports, Analytics,
+  LibraryPage, Communication, HouseholdsPage, CommunicationHub,
+  StudentDetails, Calendar, ClassesManagement,
+  LibraryDashboard, OverdueBooks, BorrowingHistory,
+  ClassTimetable, TimetableViewer, TimetableGeneratorPage, ScheduleCreator, AdvancedScheduling,
+  AnnouncementsPage, SMSBroadcast,
+  InboxMessages, BroadcastLogsDashboard, CommunicationTemplatesManager,
+  SMSMessagingCenter, WhatsAppMessagingPage, DeliveryTrackingPage, MessagingChannelsPage, ConversationsPage,
+  NotificationCenter,
+  ReportCardGenerator, ClassGradeEntry, RubricsManager, ReportCardsGenerator, GradesManager, AssessmentDetail,
+  GradeVerificationPage, GradeScaleSnapshotPage,
+  AttendanceTracker, AttendanceStatsDashboard,
+  GradeLevelsManager, AcademicCalendarManager, AcademicDataManager, CourseCreditsPage, EnrollmentsManager,
+  CountriesManager, SecuritySettingsPage, AccessibilitySettings, NotificationPreferencesPage,
+  SessionManagement, LocaleSettingsPage, TranslationsManager, CountryPresetPage, ValidationRulesPage,
+  PrivacySettingsPage,
+  SessionManagementDashboard, ImpersonationAuditDashboard, MFASettingsPage,
+  ActivitiesDashboard, UsageTrackingPage, ActivityFeed,
+  CalendarEventsManager,
+  TransportDashboard, TransportFleet, TransportRouteManagement,
+  MedicalRecordsPage, ClinicVisitsPage,
+  ReportTemplatesManager,
+  AlumniDonations, AlumniManager,
+  AssignmentSubmissions, AssignmentsDashboard, DiscussionForums,
+  EventAttendeesPage,
+  DormitoryManagement, BoardingDashboard,
+  SubjectCatalogManager, CourseMaterialsPage,
+  SharedResourcesDashboard,
+  StaffLeaveManagement,
+  HouseManagement, ClinicManagement,
+  MarkAttendance,
+} from "./shared.routes.imports";
+
+export const sharedRoutes: RouteObject[] = [
+  // Monitoring & Dashboard
+  {
+    path: "/monitoring",
+    element: <RoleBasedLayout />,
+    children: [
+      {
+        index: true,
+        element: createRBACRoute("/monitoring", MonitoringDashboardDirect),
+      },
+    ],
+  },
+  {
+    path: "/dashboard",
+    element: <RoleBasedLayout />,
+    children: [
+      {
+        index: true,
+        element: (
+          <Suspense fallback={<LoadingSpinner />}>
+            <DashboardPage />
+          </Suspense>
+        ),
+      },
+    ],
+  },
+  {
+    path: "/messages/:messageId",
+    element: <RoleBasedLayout />,
+    children: [
+      {
+        index: true,
+        element: (
+          <Suspense fallback={<LoadingSpinner />}>
+            <MessageDetailPage />
+          </Suspense>
+        ),
+      },
+    ],
+  },
+
+  // Shared entity routes
+  {
+    path: "/students",
+    element: <RoleBasedLayout />,
+    children: [
+      { index: true, element: createRBACRoute("/students", Students) },
+      {
+        path: ":id/details",
+        element: createRBACRoute("/students/:id/details", StudentDetails),
+      },
+    ],
+  },
+  rbacRoute("/staff", Staff),
+  rbacRoute("/classes", ClassesManagement),
+  rbacRoute("/departments", Departments),
+  rbacRoute("/settings", Settings),
+  rbacRoute("/reports", Reports),
+  rbacRoute("/analytics", Analytics),
+  {
+    path: "/communication",
+    element: <RoleBasedLayout />,
+    children: [
+      {
+        index: true,
+        element: createRBACRoute("/communication", Communication),
+      },
+      {
+        path: "hub",
+        element: createRBACRoute("/communication/hub", CommunicationHub),
+      },
+    ],
+  },
+  rbacRoute("/households", HouseholdsPage),
+  rbacRoute("/calendar", Calendar),
+
+  // Library
+  rbacRoute("/library", LibraryPage),
+  rbacRoute("/library/dashboard", LibraryDashboard),
+  rbacRoute("/library/overdue", OverdueBooks),
+  rbacRoute("/library/borrowing-history", BorrowingHistory),
+
+  // Scheduling
+  rbacRoute("/scheduling/class-timetable", ClassTimetable),
+  rbacRoute("/scheduling/timetable", TimetableViewer),
+  rbacRoute("/scheduling/generator", TimetableGeneratorPage),
+  {
+    path: "/scheduling",
+    element: <RoleBasedLayout />,
+    children: [
+      {
+        index: true,
+        element: createRBACRoute("/scheduling", ScheduleCreator),
+      },
+      {
+        path: "create",
+        element: createRBACRoute("/scheduling/create", ScheduleCreator),
+      },
+      {
+        path: "advanced",
+        element: createRBACRoute("/scheduling/advanced", AdvancedScheduling),
+      },
+    ],
+  },
+
+  // Communication
+  rbacRoute("/communication/announcements", AnnouncementsPage),
+  rbacRoute("/communication/sms-broadcast", SMSBroadcast),
+
+  // Messaging
+  rbacRoute("/messaging/inbox", InboxMessages),
+  rbacRoute("/messaging/notifications", NotificationCenter),
+  rbacRoute("/messaging/sms", SMSMessagingCenter),
+  rbacRoute("/messaging/whatsapp", WhatsAppMessagingPage),
+  rbacRoute("/messaging/broadcast-logs", BroadcastLogsDashboard),
+  rbacRoute("/messaging/templates", CommunicationTemplatesManager),
+  rbacRoute("/messaging/tracking", DeliveryTrackingPage),
+  rbacRoute("/messaging/channels", MessagingChannelsPage),
+  rbacRoute("/messaging/conversations", ConversationsPage),
+
+  // Notifications
+  rbacRoute("/notifications", NotificationCenter),
+
+  // LMS Routes
+  rbacRoute("/lms/forums", DiscussionForums),
+  rbacRoute("/lms/submissions", AssignmentSubmissions),
+  rbacRoute("/lms/assignments", AssignmentsDashboard),
+
+  // Grades
+  rbacRoute("/grades/report-card-generator", ReportCardGenerator),
+  rbacRoute("/grades/class-entry", ClassGradeEntry),
+  rbacRoute("/grades/rubrics", RubricsManager),
+  rbacRoute("/grades/report-cards", ReportCardsGenerator),
+  rbacRoute("/grades/manager", GradesManager),
+  rbacRoute("/grades/assessment/:id", AssessmentDetail),
+
+  // Grading
+  rbacRoute("/grading/rubrics", RubricsManager),
+  rbacRoute("/grading/verification", GradeVerificationPage),
+  rbacRoute("/grading/scale", GradeScaleSnapshotPage),
+
+  // Attendance
+  rbacRoute("/attendance/tracker", AttendanceTracker),
+  rbacRoute("/attendance/mark/:classId", MarkAttendance),
+  rbacRoute("/attendance/stats", AttendanceStatsDashboard),
+
+  // Academic
+  rbacRoute("/academic/grade-levels", GradeLevelsManager),
+  rbacRoute("/academic/calendar", AcademicCalendarManager),
+  rbacRoute("/academic/data", AcademicDataManager),
+  rbacRoute("/academic/credits", CourseCreditsPage),
+  rbacRoute("/academic/enrollments/:classId?", EnrollmentsManager),
+
+  // Settings
+  rbacRoute("/settings/sessions", SessionManagement),
+  rbacRoute("/settings/security", SecuritySettingsPage),
+  rbacRoute("/settings/accessibility", AccessibilitySettings),
+  rbacRoute("/settings/countries", CountriesManager),
+  rbacRoute("/settings/notifications", NotificationPreferencesPage),
+  rbacRoute("/settings/locale", LocaleSettingsPage),
+  rbacRoute("/settings/translations", TranslationsManager),
+  rbacRoute("/settings/country", CountryPresetPage),
+  rbacRoute("/settings/validation", ValidationRulesPage),
+  rbacRoute("/settings/privacy", PrivacySettingsPage),
+
+  // Security
+  rbacRoute("/security/sessions", SessionManagementDashboard),
+  rbacRoute("/security/impersonation-audit", ImpersonationAuditDashboard),
+  rbacRoute("/security/mfa", MFASettingsPage),
+
+  // Activities
+  rbacRoute("/activities/dashboard", ActivitiesDashboard),
+
+  // Analytics
+  rbacRoute("/analytics/activity-feed", ActivityFeed),
+  rbacRoute("/analytics/usage", UsageTrackingPage),
+
+  // Calendar
+  rbacRoute("/calendar/events", CalendarEventsManager),
+
+  // Transport
+  rbacRoute("/transport", TransportDashboard),
+  rbacRoute("/transport/routes", TransportRouteManagement),
+  rbacRoute("/transport/fleet", TransportFleet),
+
+  // Health
+  rbacRoute("/health/medical-records", MedicalRecordsPage),
+  rbacRoute("/health/clinic-visits", ClinicVisitsPage),
+
+  // Events
+  rbacRoute("/events/attendees", EventAttendeesPage),
+
+  // Boarding
+  rbacRoute("/boarding/dormitories", DormitoryManagement),
+  rbacRoute("/boarding", BoardingDashboard),
+
+  // Curriculum
+  rbacRoute("/curriculum/subjects", SubjectCatalogManager),
+  rbacRoute("/curriculum/materials", CourseMaterialsPage),
+
+  // Resources
+  rbacRoute("/resources/shared", SharedResourcesDashboard),
+
+  // Reports
+  rbacRoute("/reports/templates", ReportTemplatesManager),
+
+  // Alumni
+  rbacRoute("/alumni/donations", AlumniDonations),
+  rbacRoute("/alumni", AlumniManager),
+
+  // Staff
+  rbacRoute("/staff/leave", StaffLeaveManagement),
+
+  // Advanced Features
+  rbacRoute("/houses", HouseManagement),
+  rbacRoute("/clinic", ClinicManagement),
+];

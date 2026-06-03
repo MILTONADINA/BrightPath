@@ -1,0 +1,63 @@
+name: Flutter Windows Build
+on:
+  push:
+    branches: [main]
+    paths: ['apps/flutter/**']
+  pull_request:
+    paths: ['apps/flutter/**']
+
+  workflow_dispatch:
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: apps/flutter
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'master'
+          # TODO: Switch to stable when Flutter stable ships Dart 3.11+          # Features used: wildcard patterns, null-aware elements          # Track: https://github.com/flutter/flutter/releases
+          cache: true
+
+      - name: Enable Windows desktop
+        run: flutter config --enable-windows-desktop
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Generate code (Drift, Freezed, Riverpod)
+        run: dart run build_runner build --delete-conflicting-outputs || echo 'build_runner had warnings (non-fatal)'
+
+      - name: Analyze
+        run: flutter analyze
+        continue-on-error: true
+
+      - name: Test
+        run: flutter test --no-pub
+
+      # --dart-define values are baked into the binary at compile time.
+      # Without these, the app launches but every Supabase call fails
+      # because the anon-key header is empty (that's why the 4b1bb57
+      # artifact couldn't log in). The anon/publishable key is safe to
+      # embed in client bundles by design.
+      - name: Build Windows release
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://goyccjlekcczyyjipcqx.supabase.co' }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || 'sb_publishable_VEBWzGVt4QLRCbakgtommw_nKOsx9F0' }}
+          API_BASE_URL: ${{ secrets.API_BASE_URL || 'https://brightpath-backend-delta.vercel.app/api/v1' }}
+        run: |
+          flutter build windows --release --no-pub \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+            --dart-define=API_BASE_URL="$API_BASE_URL"
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: brightpath-windows-${{ github.sha }}
+          path: apps/flutter/build/windows/x64/runner/Release/
+          retention-days: 14

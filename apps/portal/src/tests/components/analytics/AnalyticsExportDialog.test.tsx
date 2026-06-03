@@ -1,0 +1,152 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, fireEvent } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom');
+  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+});
+
+vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() } }));
+
+vi.mock('@/hooks/useExport', () => ({
+  useExport: () => ({ exportToCSV: vi.fn(), exportToJSON: vi.fn() }),
+}));
+
+vi.mock('@/components/ui/FeatureGate', () => ({
+  FeatureGate: ({ children }: any) => <div data-testid="feature-gate">{children}</div>,
+}));
+
+vi.mock('@/components/ui/dialog', () => ({
+  Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
+  DialogContent: ({ children }: any) => <div data-testid="dialog-content">{children}</div>,
+  DialogHeader: ({ children }: any) => <div>{children}</div>,
+  DialogTitle: ({ children }: any) => <h2>{children}</h2>,
+  DialogDescription: ({ children }: any) => <p>{children}</p>,
+  DialogFooter: ({ children }: any) => <div>{children}</div>,
+}));
+
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, onClick, disabled, ...props }: any) => (
+    <button onClick={onClick} disabled={disabled} {...props}>{children}</button>
+  ),
+}));
+
+vi.mock('@/components/ui/label', () => ({
+  Label: ({ children, htmlFor, ...props }: any) => <label htmlFor={htmlFor} {...props}>{children}</label>,
+}));
+
+vi.mock('@/components/ui/checkbox', () => ({
+  Checkbox: ({ checked, onCheckedChange, id }: any) => (
+    <input
+      type="checkbox"
+      id={id}
+      checked={checked}
+      onChange={() => onCheckedChange(!checked)}
+      data-testid={`checkbox-${id}`}
+    />
+  ),
+}));
+
+vi.mock('@/components/ui/select', () => ({
+  Select: ({ children, value, onValueChange }: any) => (
+    <div data-testid="select" data-value={value}>{children}</div>
+  ),
+  SelectTrigger: ({ children }: any) => <div data-testid="select-trigger">{children}</div>,
+  SelectValue: ({ placeholder }: any) => <span>{placeholder || ''}</span>,
+  SelectContent: ({ children }: any) => <div>{children}</div>,
+  SelectItem: ({ children, value }: any) => <div data-value={value}>{children}</div>,
+}));
+
+import { AnalyticsExportDialog } from '@/components/analytics/AnalyticsExportDialog';
+
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const wrap = (ui: React.ReactElement) => render(
+  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+);
+
+const emptyData = {
+  overview: [],
+  academic: [],
+  attendance: [],
+  financial: [],
+  students: [],
+};
+
+describe('AnalyticsExportDialog', () => {
+  it('renders FeatureGate wrapper even when closed', () => {
+    const { getByTestId } = wrap(
+      <AnalyticsExportDialog open={false} onOpenChange={vi.fn()} analyticsData={emptyData} />
+    );
+    expect(getByTestId('feature-gate')).toBeTruthy();
+  });
+
+  it('renders dialog content when open', () => {
+    const { getByTestId } = wrap(
+      <AnalyticsExportDialog open={true} onOpenChange={vi.fn()} analyticsData={emptyData} />
+    );
+    expect(getByTestId('dialog')).toBeTruthy();
+  });
+
+  it('renders Export Analytics Report title', () => {
+    const { getByText } = wrap(
+      <AnalyticsExportDialog open={true} onOpenChange={vi.fn()} analyticsData={emptyData} />
+    );
+    expect(getByText('Export Analytics Report')).toBeTruthy();
+  });
+
+  it('renders Export Format select', () => {
+    const { getByText } = wrap(
+      <AnalyticsExportDialog open={true} onOpenChange={vi.fn()} analyticsData={emptyData} />
+    );
+    expect(getByText('Export Format')).toBeTruthy();
+  });
+
+  it('renders Select Sections label', () => {
+    const { getByText } = wrap(
+      <AnalyticsExportDialog open={true} onOpenChange={vi.fn()} analyticsData={emptyData} />
+    );
+    expect(getByText('Select Sections')).toBeTruthy();
+  });
+
+  it('renders all 5 section checkboxes', () => {
+    const { getByTestId } = wrap(
+      <AnalyticsExportDialog open={true} onOpenChange={vi.fn()} analyticsData={emptyData} />
+    );
+    expect(getByTestId('checkbox-overview')).toBeTruthy();
+    expect(getByTestId('checkbox-academic')).toBeTruthy();
+    expect(getByTestId('checkbox-attendance')).toBeTruthy();
+    expect(getByTestId('checkbox-financial')).toBeTruthy();
+    expect(getByTestId('checkbox-students')).toBeTruthy();
+  });
+
+  it('renders Export Report button', () => {
+    const { getByText } = wrap(
+      <AnalyticsExportDialog open={true} onOpenChange={vi.fn()} analyticsData={emptyData} />
+    );
+    expect(getByText('Export Report')).toBeTruthy();
+  });
+
+  it('calls onOpenChange(false) when Cancel clicked', () => {
+    const onOpenChange = vi.fn();
+    const { getByText } = wrap(
+      <AnalyticsExportDialog open={true} onOpenChange={onOpenChange} analyticsData={emptyData} />
+    );
+    fireEvent.click(getByText('Cancel'));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('toggles a section checkbox when clicked', () => {
+    const { getByTestId } = wrap(
+      <AnalyticsExportDialog open={true} onOpenChange={vi.fn()} analyticsData={emptyData} />
+    );
+    const checkbox = getByTestId('checkbox-overview') as HTMLInputElement;
+    expect(checkbox.checked).toBe(true);
+    fireEvent.click(checkbox);
+    expect(checkbox.checked).toBe(false);
+  });
+});

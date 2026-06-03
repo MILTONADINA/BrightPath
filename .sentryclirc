@@ -1,0 +1,8 @@
+[defaults]
+url=https://sentry.io/
+org=your-organization-slug
+project=schoolhub-africa
+
+[auth]
+token=# Set via SENTRY_AUTH_TOKEN environment variable
+

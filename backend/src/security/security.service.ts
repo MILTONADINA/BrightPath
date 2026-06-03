@@ -1,0 +1,135 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { SecuritySessionsService } from './security-sessions.service';
+import { SecurityMfaService } from './security-mfa.service';
+import { SecurityLockoutService } from './security-lockout.service';
+
+@Injectable()
+export class SecurityService {
+  readonly logger = new Logger(SecurityService.name);
+
+  constructor(
+    private sessions: SecuritySessionsService,
+    private mfa: SecurityMfaService,
+    private lockout: SecurityLockoutService,
+  ) {}
+
+  // ===== Sessions =====
+  executeFetchUserSessions(userId: string) {
+    return this.sessions.executeFetchUserSessions(userId);
+  }
+  executeTerminateSession(sessionId: string, userId: string) {
+    return this.sessions.executeTerminateSession(sessionId, userId);
+  }
+  executeTerminateAllOtherSessions(userId: string, currentSessionId: string) {
+    return this.sessions.executeTerminateAllOtherSessions(
+      userId,
+      currentSessionId,
+    );
+  }
+  terminateAllSessions(userId: string) {
+    return this.sessions.terminateAllSessions(userId);
+  }
+
+  // ===== Security Events =====
+  fetchSecurityEvents(userId: string, limit = 50) {
+    return this.sessions.fetchSecurityEvents(userId, limit);
+  }
+  async logSecurityEvent(
+    data: Prisma.security_audit_eventsUncheckedCreateInput,
+  ) {
+    const result = await this.sessions.logSecurityEvent(data);
+    if (data.severity === 'high' || data.severity === 'critical') {
+      this.logger.error(
+        `[SECURITY ALERT] ${data.event_type}: ${data.description || 'No description'} | user=${data.user_id || 'unknown'} tenant=${data.tenant_id || 'unknown'} ip=${data.ip_address || 'unknown'}`,
+      );
+    }
+    return result;
+  }
+  fetchAuditLogs(limit = 5) {
+    return this.sessions.fetchAuditLogs(limit);
+  }
+  fetchLoginAttempts(userId: string, limit = 20) {
+    return this.sessions.fetchLoginAttempts(userId, limit);
+  }
+  logLoginAttempt(data: Prisma.login_attemptsCreateInput) {
+    return this.sessions.logLoginAttempt(data);
+  }
+
+  // ===== Trusted Devices =====
+  fetchTrustedDevices(userId: string) {
+    return this.sessions.fetchTrustedDevices(userId);
+  }
+  addTrustedDevice(data: Prisma.trusted_devicesCreateInput) {
+    return this.sessions.addTrustedDevice(data);
+  }
+  removeTrustedDevice(deviceId: string, userId: string) {
+    return this.sessions.removeTrustedDevice(deviceId, userId);
+  }
+
+  // ===== MFA =====
+  getMFAStatus(userId: string) {
+    return this.mfa.getMFAStatus(userId);
+  }
+  getMFASecret(userId: string) {
+    return this.mfa.getMFASecret(userId);
+  }
+  enableMFA(userId: string, method: string, secret: string) {
+    return this.mfa.enableMFA(userId, method, secret);
+  }
+  disableMFA(userId: string) {
+    return this.mfa.disableMFA(userId);
+  }
+  generateBackupCodes(userId: string, codes: string[]) {
+    return this.mfa.generateBackupCodes(userId, codes);
+  }
+  verifyBackupCode(userId: string, code: string) {
+    return this.mfa.verifyBackupCode(userId, code);
+  }
+
+  // ===== Lockout =====
+  async recordLoginAttempt(
+    userId: string,
+    ip: string,
+    success: boolean,
+  ): Promise<void> {
+    try {
+      await this.lockout.recordLoginAttempt(userId, ip, success);
+    } catch (error) {
+      this.logger.error(
+        'recordLoginAttempt failed',
+        (error as Error)?.message || error,
+      );
+    }
+  }
+
+  async checkAndLockAccount(
+    userId: string,
+    ip: string,
+  ): Promise<{ locked: boolean }> {
+    try {
+      return await this.lockout.checkAndLockAccount(userId, ip);
+    } catch (error) {
+      this.logger.error(
+        'checkAndLockAccount failed',
+        (error as Error)?.message || error,
+      );
+      return { locked: false };
+    }
+  }
+
+  async adminUnlockAccount(
+    userId: string,
+    adminId: string,
+  ): Promise<{ success: boolean }> {
+    try {
+      return await this.lockout.adminUnlockAccount(userId, adminId);
+    } catch (error) {
+      this.logger.error(
+        'adminUnlockAccount failed',
+        (error as Error)?.message || error,
+      );
+      return { success: false };
+    }
+  }
+}

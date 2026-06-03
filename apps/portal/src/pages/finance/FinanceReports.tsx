@@ -1,0 +1,98 @@
+import DownloadIcon from "@mui/icons-material/Download";
+import Box from "@mui/material/Box";
+import { useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { useFinanceExport, useStatementGeneration } from "@/hooks/useFinanceExport";
+import { ReportExportDialog } from "@/components/finance/ReportExportDialog";
+import { StatementDialog } from "@/components/finance/StatementDialog";
+import { ReportCards } from "@/components/finance/ReportCards";
+
+const FinanceReports = () => {
+  const navigate = useNavigate();
+
+  const {
+    showExportDialog,
+    setShowExportDialog,
+    isExporting,
+    exportFormat,
+    setExportFormat,
+    dateRange,
+    setDateRange,
+    invoices,
+    isLoadingInvoices,
+    handleExport,
+  } = useFinanceExport();
+
+  const {
+    showStatementDialog,
+    setShowStatementDialog,
+    selectedStudent,
+    setSelectedStudent,
+    isGeneratingStatement,
+    isLoadingStatement,
+    students,
+    statementData,
+    handleGenerateStatementPDF,
+  } = useStatementGeneration();
+
+  const handleViewAnalysis = () => {
+    navigate("/finance/analytics");
+  };
+
+  return (
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+        }}
+      >
+        <Box>
+          <Box component="h1" sx={{ fontSize: "1.875rem", fontWeight: 700 }}>
+            Finance Reports
+          </Box>
+          <Box component="p" sx={{ color: "text.secondary" }}>
+            Statements, aging, and collection efficiency
+          </Box>
+        </Box>
+        <Button onClick={() => setShowExportDialog(true)}>
+          <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
+          Export Report
+        </Button>
+      </Box>
+
+      <ReportCards
+        onGenerateStatements={() => setShowStatementDialog(true)}
+        onViewAnalysis={handleViewAnalysis}
+      />
+
+      <ReportExportDialog
+        open={showExportDialog}
+        onOpenChange={setShowExportDialog}
+        exportFormat={exportFormat}
+        onExportFormatChange={setExportFormat}
+        dateRange={dateRange}
+        onDateRangeChange={setDateRange}
+        isLoadingInvoices={isLoadingInvoices}
+        invoiceCount={invoices?.length}
+        isExporting={isExporting}
+        onExport={handleExport}
+      />
+
+      <StatementDialog
+        open={showStatementDialog}
+        onOpenChange={setShowStatementDialog}
+        students={students}
+        selectedStudent={selectedStudent}
+        onStudentChange={setSelectedStudent}
+        isLoadingStatement={isLoadingStatement}
+        statementData={statementData}
+        isGeneratingStatement={isGeneratingStatement}
+        onGenerate={handleGenerateStatementPDF}
+      />
+    </Box>
+  );
+};
+
+export default FinanceReports;

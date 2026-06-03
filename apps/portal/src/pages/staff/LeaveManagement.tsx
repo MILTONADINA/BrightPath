@@ -1,0 +1,131 @@
+/**
+ * Staff Leave Management Page
+ *
+ * Complete leave request workflow and management
+ */
+
+import { useState } from 'react';
+
+import AddIcon from "@mui/icons-material/Add";
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+    useLeaveRequests,
+    useStaffLeaveBalance,
+} from '@/hooks/queries/useStaff';
+import { useAuth } from '@/contexts/AuthContext';
+import Box from "@mui/material/Box";
+import {
+    LeaveRequestsList,
+    CreateLeaveRequestDialog,
+    type LeaveRequest,
+} from './LeaveManagementComponents';
+
+export function StaffLeaveManagementPage() {
+    const [requestDialogOpen, setRequestDialogOpen] = useState(false);
+    const [setSelectedRequest] = useState<LeaveRequest | null>(null);
+    const { user } = useAuth();
+
+    const { data: allRequests } = useLeaveRequests({});
+    const { data: myRequests } = useLeaveRequests({ staffId: user?.staff_id });
+    const { data: leaveBalance } = useStaffLeaveBalance(user?.staff_id || '', new Date().getFullYear());
+
+    return (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, p: 3 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                    <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Leave Management</Box>
+                    <Box component="p" sx={{ color: 'text.secondary' }}>Manage staff leave requests and approvals</Box>
+                </div>
+                <Button onClick={() => setRequestDialogOpen(true)}>
+                    <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                    Request Leave
+                </Button>
+            </Box>
+
+            {/* Leave Balance */}
+            {leaveBalance && (
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', md: 'repeat(4, 1fr)' }, gap: 2 }}>
+                    <Card>
+                        <CardHeader sx={{ pb: 1.5 }}>
+                            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Annual Leave</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{leaveBalance.annual?.remaining || 0}</Box>
+                            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+                                {leaveBalance.annual?.taken || 0} taken of 21 days
+                            </Box>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader sx={{ pb: 1.5 }}>
+                            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Sick Leave</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{leaveBalance.sick?.remaining || 0}</Box>
+                            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+                                {leaveBalance.sick?.taken || 0} taken of 14 days
+                            </Box>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader sx={{ pb: 1.5 }}>
+                            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Maternity Leave</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{leaveBalance.maternity?.remaining || 0}</Box>
+                            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+                                {leaveBalance.maternity?.taken || 0} taken of 90 days
+                            </Box>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader sx={{ pb: 1.5 }}>
+                            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Paternity Leave</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{leaveBalance.paternity?.remaining || 0}</Box>
+                            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+                                {leaveBalance.paternity?.taken || 0} taken of 14 days
+                            </Box>
+                        </CardContent>
+                    </Card>
+                </Box>
+            )}
+
+            {/* Leave Requests Tabs */}
+            <Tabs defaultValue="my-requests">
+                <TabsList>
+                    <TabsTrigger value="my-requests">My Requests</TabsTrigger>
+                    <TabsTrigger value="pending-approval">Pending Approval</TabsTrigger>
+                    <TabsTrigger value="all-requests">All Requests</TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="my-requests">
+                    <LeaveRequestsList
+                        requests={myRequests || []}
+                        showActions={false}
+                        onSelect={setSelectedRequest}
+                    />
+                </TabsContent>
+
+                <TabsContent value="pending-approval">
+                    <LeaveRequestsList
+                        requests={allRequests?.filter(r => r.status === 'pending') || []}
+                        showActions={true}
+                    />
+                </TabsContent>
+
+                <TabsContent value="all-requests">
+                    <LeaveRequestsList
+                        requests={allRequests || []}
+                        showActions={false}
+                    />
+                </TabsContent>
+            </Tabs>
+
+            <CreateLeaveRequestDialog open={requestDialogOpen} onOpenChange={setRequestDialogOpen} />
+        </Box>
+    );
+}

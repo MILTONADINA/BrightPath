@@ -1,0 +1,110 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+
+/**
+ * MessagesThreadService — read/delete/thread operations split from MessagesService.
+ */
+@Injectable()
+export class MessagesThreadService {
+  constructor(private prisma: PrismaService) {}
+
+  async markAsRead(messageId: string, userId: string, tenantId: string) {
+    const message = await this.prisma.messages.findFirst({
+      where: { id: messageId, tenant_id: tenantId },
+    });
+    if (!message) {
+      throw new NotFoundException(`Message with ID ${messageId} not found`);
+    }
+
+    const result = await this.prisma.message_recipients.updateMany({
+      where: {
+        message_id: messageId,
+        recipient_id: userId,
+        read_at: null,
+      },
+      data: { read_at: new Date() },
+    });
+
+    return {
+      success: true,
+      alreadyRead: result.count === 0,
+      readAt: new Date().toISOString(),
+    };
+  }
+
+  async delete(messageId: string, userId: string, tenantId: string) {
+    const message = await this.prisma.messages.findFirst({
+      where: { id: messageId, tenant_id: tenantId },
+    });
+    if (!message) {
+      throw new NotFoundException(`Message with ID ${messageId} not found`);
+    }
+
+    const now = new Date();
+
+    if (message.sender_id === userId) {
+      await this.prisma.message_recipients.updateMany({
+        where: { message_id: messageId, deleted_at: null },
+        data: { deleted_at: now },
+      });
+      return { success: true, deletedFor: 'all' };
+    }
+
+    const result = await this.prisma.message_recipients.updateMany({
+      where: {
+        message_id: messageId,
+        recipient_id: userId,
+        deleted_at: null,
+      },
+      data: { deleted_at: now },
+    });
+
+    if (result.count === 0) {
+      throw new NotFoundException(
+        'Message not found or already deleted for this user',
+      );
+    }
+
+    return { success: true, deletedFor: 'self' };
+  }
+
+  async getThread(parentMessageId: string, tenantId: string) {
+    const rootMessage = await this.prisma.messages.findFirst({
+      where: { id: parentMessageId, tenant_id: tenantId },
+      include: {
+        users: { select: { first_name: true, last_name: true, email: true } },
+        message_recipients: {
+          include: {
+            users: {
+              select: { first_name: true, last_name: true, email: true },
+            },
+          },
+        },
+      },
+    });
+
+    if (!rootMessage) {
+      throw new NotFoundException(
+        `Message with ID ${parentMessageId} not found`,
+      );
+    }
+
+    const replies = await this.prisma.messages.findMany({
+      where: { parent_message_id: parentMessageId, tenant_id: tenantId },
+      include: {
+        users: { select: { first_name: true, last_name: true, email: true } },
+        message_recipients: {
+          include: {
+            users: {
+              select: { first_name: true, last_name: true, email: true },
+            },
+          },
+        },
+      },
+      orderBy: { created_at: 'asc' },
+      take: 100,
+    });
+
+    return { root: rootMessage, replies, totalReplies: replies.length };
+  }
+}

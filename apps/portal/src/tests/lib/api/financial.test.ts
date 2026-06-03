@@ -1,0 +1,988 @@
+/**
+ * Tests for financial.ts API service layer
+ *
+ * Mocks backendApi and tests each exported function.
+ */
+
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+const mockGet = vi.fn();
+const mockPost = vi.fn();
+const mockPatch = vi.fn();
+const mockDelete = vi.fn();
+
+vi.mock('@/lib/api/backend-api-client', () => ({
+  backendApi: {
+    get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+    patch: (...args: unknown[]) => mockPatch(...args),
+    delete: (...args: unknown[]) => mockDelete(...args),
+  },
+}));
+
+import {
+  createInvoice,
+  recordPayment,
+  fetchStudentInvoices,
+  fetchStudentPayments,
+  getPaymentById,
+  fetchStudentStatement,
+  fetchStudentsForStatements,
+  getStudentFinancialSummary,
+  fetchFeeStructures,
+  createFeeStructure,
+  updateFeeStructure,
+  deleteFeeStructure,
+  getFeeStats,
+  cancelInvoice,
+  updateInvoice,
+  generateReceiptPDF,
+  sendReceiptEmail,
+  fetchInvoiceForPDF,
+  generateInvoicePDFViaEdge,
+  fetchAcademicYears,
+  createInvoiceFromHook,
+  fetchInvoiceById,
+  fetchInvoices,
+  fetchPayments,
+  recordPaymentFromHook,
+  fetchInvoicesForExport,
+  fetchPaymentsForExport,
+  bulkGenerateInvoices,
+  initiateMpesaPayment,
+  fetchPaymentById,
+  updatePayment,
+  getPaymentsByInvoice,
+  createStripePaymentIntent,
+  getInvoiceTenantId,
+  createPendingPayment,
+  fetchMonthlyRevenueTrend,
+  fetchMRR,
+  fetchAvgInvoice,
+  fetchCollectionRate,
+  fetchSubscriptionInvoices,
+  fetchPaymentMethodDistribution,
+  fetchAllPlanInstances,
+  fetchAllTenants,
+  fetchSubscriptionPayments,
+  fetchBillingHistory,
+  generateSubscriptionInvoice,
+  recordSubscriptionPayment,
+  updateSubscriptionInvoice,
+  fetchOrganizationBillingContact,
+  cancelSubscriptionInvoice,
+  fetchMpesaSettings,
+  fetchStripeSettings,
+  upsertMpesaSettings,
+  upsertStripeSettings,
+  testMpesaConnection,
+  testStripeConnection,
+  fetchPaymentAnalytics,
+  fetchAllSubscriptionInvoices,
+  fetchRecentSubscriptionInvoices,
+  fetchUpcomingDueInvoices,
+  fetchBankAccounts,
+  fetchBankTransactions,
+  syncBankAccount,
+  fetchPaymentGateways,
+  configurePaymentGateway,
+  togglePaymentGateway,
+  fetchPaymentTransactions,
+  initiateMTNPayment,
+  initiateAirtelPayment,
+  fetchHouseholds,
+  createHousehold,
+  updateHousehold,
+  linkStudentToHousehold,
+} from '@/lib/api/financial';
+
+describe('Financial API Service', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  // ========== INVOICES ==========
+
+  describe('createInvoice', () => {
+    it('should post to /finance/invoices', async () => {
+      const input = {
+        student_id: 's1',
+        academic_year_id: 'ay1',
+        due_date: '2026-05-01',
+        items: [{ description: 'Tuition', quantity: 1, unit_price: 1000 }],
+      };
+      const mockResponse = { invoice: { id: 'inv1' }, items: [] };
+      mockPost.mockResolvedValue({ data: mockResponse });
+
+      const result = await createInvoice(input, 'user1');
+      expect(mockPost).toHaveBeenCalledWith('/finance/invoices', input);
+      expect(result).toEqual(mockResponse);
+    });
+  });
+
+  describe('fetchStudentInvoices', () => {
+    it('should get invoices with student_id param', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'inv1' }] });
+      const result = await fetchStudentInvoices('s1');
+      expect(mockGet).toHaveBeenCalledWith('/finance/invoices', { params: { student_id: 's1' } });
+      expect(result).toEqual([{ id: 'inv1' }]);
+    });
+  });
+
+  describe('fetchInvoiceById', () => {
+    it('should get invoice by id', async () => {
+      mockGet.mockResolvedValue({ data: { id: 'inv1' } });
+      const result = await fetchInvoiceById('inv1');
+      expect(mockGet).toHaveBeenCalledWith('/finance/invoices/inv1');
+      expect(result).toEqual({ id: 'inv1' });
+    });
+  });
+
+  describe('fetchInvoices', () => {
+    it('should get invoices with optional params', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      const params = { status: 'paid', limit: 10 };
+      await fetchInvoices(params);
+      expect(mockGet).toHaveBeenCalledWith('/finance/invoices', { params });
+    });
+
+    it('should work without params', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchInvoices();
+      expect(mockGet).toHaveBeenCalledWith('/finance/invoices', { params: undefined });
+    });
+  });
+
+  describe('createInvoiceFromHook', () => {
+    it('should post to /finance/invoices', async () => {
+      const input = {
+        student_id: 's1',
+        academic_year_id: 'ay1',
+        due_date: '2026-05-01',
+        items: [{ description: 'Books', quantity: 1, unit_price: 50 }],
+      };
+      mockPost.mockResolvedValue({ data: { id: 'inv2' } });
+      const result = await createInvoiceFromHook(input);
+      expect(mockPost).toHaveBeenCalledWith('/finance/invoices', input);
+      expect(result).toEqual({ id: 'inv2' });
+    });
+  });
+
+  describe('cancelInvoice', () => {
+    it('should patch invoice status to canceled', async () => {
+      mockPatch.mockResolvedValue({ data: {} });
+      await cancelInvoice('inv1', 'tenant1');
+      expect(mockPatch).toHaveBeenCalledWith('/finance/invoices/inv1', { status: 'canceled' });
+    });
+  });
+
+  describe('updateInvoice', () => {
+    it('should patch invoice with given input', async () => {
+      mockPatch.mockResolvedValue({ data: {} });
+      const input = { due_date: '2026-06-01', notes: 'Updated' };
+      await updateInvoice('inv1', 'tenant1', input);
+      expect(mockPatch).toHaveBeenCalledWith('/finance/invoices/inv1', input);
+    });
+  });
+
+  describe('fetchInvoicesForExport', () => {
+    it('should get invoices export with params', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchInvoicesForExport({ fromDate: '2026-01-01' });
+      expect(mockGet).toHaveBeenCalledWith('/finance/invoices/export', { params: { fromDate: '2026-01-01' } });
+    });
+  });
+
+  describe('fetchInvoiceForPDF', () => {
+    it('should get invoice PDF data', async () => {
+      mockGet.mockResolvedValue({ data: { html: '<div>' } });
+      const result = await fetchInvoiceForPDF('inv1');
+      expect(mockGet).toHaveBeenCalledWith('/finance/invoices/inv1/pdf-data');
+      expect(result).toEqual({ html: '<div>' });
+    });
+  });
+
+  describe('generateInvoicePDFViaEdge', () => {
+    it('should post and return URL', async () => {
+      mockPost.mockResolvedValue({ data: { url: 'https://pdf.url' } });
+      const result = await generateInvoicePDFViaEdge('inv1');
+      expect(mockPost).toHaveBeenCalledWith('/finance/invoices/pdf', { invoiceId: 'inv1' });
+      expect(result).toBe('https://pdf.url');
+    });
+  });
+
+  describe('bulkGenerateInvoices', () => {
+    it('should post bulk invoice input', async () => {
+      const input = {
+        studentIds: ['s1', 's2'],
+        academicYearId: 'ay1',
+        feeStructureIds: ['f1'],
+        dueDate: '2026-05-01',
+      };
+      mockPost.mockResolvedValue({ data: { created: 2, failed: 0 } });
+      const result = await bulkGenerateInvoices(input);
+      expect(mockPost).toHaveBeenCalledWith('/finance/invoices/bulk', input);
+      expect(result).toEqual({ created: 2, failed: 0 });
+    });
+  });
+
+  // ========== PAYMENTS ==========
+
+  describe('recordPayment', () => {
+    it('should post to /finance/payments', async () => {
+      const input = {
+        student_id: 's1',
+        amount: 500,
+        payment_method: 'cash' as const,
+        payment_date: '2026-04-01',
+      };
+      mockPost.mockResolvedValue({ data: { id: 'pay1' } });
+      const result = await recordPayment(input, 'user1');
+      expect(mockPost).toHaveBeenCalledWith('/finance/payments', input);
+      expect(result).toEqual({ id: 'pay1' });
+    });
+  });
+
+  describe('fetchStudentPayments', () => {
+    it('should get payments with student_id param', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'pay1' }] });
+      const result = await fetchStudentPayments('s1');
+      expect(mockGet).toHaveBeenCalledWith('/finance/payments', { params: { student_id: 's1' } });
+      expect(result).toEqual([{ id: 'pay1' }]);
+    });
+  });
+
+  describe('getPaymentById', () => {
+    it('should return payment when found', async () => {
+      mockGet.mockResolvedValue({ data: { id: 'pay1' } });
+      const result = await getPaymentById('pay1');
+      expect(mockGet).toHaveBeenCalledWith('/finance/payments/pay1');
+      expect(result).toEqual({ id: 'pay1' });
+    });
+
+    it('should return null when not found', async () => {
+      mockGet.mockRejectedValue(new Error('Not found'));
+      const result = await getPaymentById('missing');
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('fetchPaymentById', () => {
+    it('should get payment by ID', async () => {
+      mockGet.mockResolvedValue({ data: { id: 'pay1' } });
+      const result = await fetchPaymentById('pay1');
+      expect(mockGet).toHaveBeenCalledWith('/finance/payments/pay1');
+      expect(result).toEqual({ id: 'pay1' });
+    });
+  });
+
+  describe('fetchPayments', () => {
+    it('should get payments with optional params', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchPayments({ status: 'completed', limit: 5 });
+      expect(mockGet).toHaveBeenCalledWith('/finance/payments', { params: { status: 'completed', limit: 5 } });
+    });
+  });
+
+  describe('recordPaymentFromHook', () => {
+    it('should post to /finance/payments', async () => {
+      const input = {
+        student_id: 's1',
+        amount: 200,
+        payment_method: 'mpesa' as const,
+        payment_date: '2026-04-01',
+      };
+      mockPost.mockResolvedValue({ data: { id: 'pay2' } });
+      const result = await recordPaymentFromHook(input);
+      expect(mockPost).toHaveBeenCalledWith('/finance/payments', input);
+      expect(result).toEqual({ id: 'pay2' });
+    });
+  });
+
+  describe('fetchPaymentsForExport', () => {
+    it('should get payments export with params', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchPaymentsForExport({ fromDate: '2026-01-01', toDate: '2026-12-31' });
+      expect(mockGet).toHaveBeenCalledWith('/finance/payments/export', {
+        params: { fromDate: '2026-01-01', toDate: '2026-12-31' },
+      });
+    });
+  });
+
+  describe('updatePayment', () => {
+    it('should patch payment by id', async () => {
+      mockPatch.mockResolvedValue({ data: { id: 'pay1', status: 'completed' } });
+      const result = await updatePayment('pay1', { status: 'completed' });
+      expect(mockPatch).toHaveBeenCalledWith('/finance/payments/pay1', { status: 'completed' });
+      expect(result).toEqual({ id: 'pay1', status: 'completed' });
+    });
+  });
+
+  describe('getPaymentsByInvoice', () => {
+    it('should get payments for an invoice', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'pay1' }] });
+      const result = await getPaymentsByInvoice('inv1');
+      expect(mockGet).toHaveBeenCalledWith('/finance/invoices/inv1/payments');
+      expect(result).toEqual([{ id: 'pay1' }]);
+    });
+  });
+
+  // ========== STUDENT FINANCIAL DATA ==========
+
+  describe('fetchStudentStatement', () => {
+    it('should get student statement', async () => {
+      const mockData = {
+        invoices: [],
+        payments: [],
+        summary: { totalInvoiced: 1000, totalPaid: 500, totalOutstanding: 500 },
+      };
+      mockGet.mockResolvedValue({ data: mockData });
+      const result = await fetchStudentStatement('s1');
+      expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/statement');
+      expect(result).toEqual(mockData);
+    });
+  });
+
+  describe('fetchStudentsForStatements', () => {
+    it('should get students list with school_id param', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 's1', admission_number: 'A001' }] });
+      const result = await fetchStudentsForStatements('school1');
+      expect(mockGet).toHaveBeenCalledWith('/finance/students/list-for-statements', {
+        params: { school_id: 'school1' },
+      });
+      expect(result).toEqual([{ id: 's1', admission_number: 'A001' }]);
+    });
+  });
+
+  describe('getStudentFinancialSummary', () => {
+    it('should return computed summary fields', async () => {
+      mockGet.mockResolvedValue({
+        data: {
+          invoices: [{ id: 'inv1' }, { id: 'inv2' }],
+          payments: [{ id: 'pay1' }],
+          summary: { totalInvoiced: 2000, totalPaid: 800, balance: 1200 },
+        },
+      });
+      const result = await getStudentFinancialSummary('s1');
+      expect(result).toEqual({
+        totalInvoiced: 2000,
+        totalPaid: 800,
+        totalBalance: 1200,
+        invoiceCount: 2,
+        paymentCount: 1,
+      });
+    });
+  });
+
+  // ========== FEE STRUCTURES ==========
+
+  describe('fetchFeeStructures', () => {
+    it('should get fee structures with optional params', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'f1' }] });
+      const result = await fetchFeeStructures('ay1', 'gl1');
+      expect(mockGet).toHaveBeenCalledWith('/finance/fee-structures', {
+        params: { academic_year_id: 'ay1', grade_level_id: 'gl1' },
+      });
+      expect(result).toEqual([{ id: 'f1' }]);
+    });
+  });
+
+  describe('createFeeStructure', () => {
+    it('should post to /finance/fee-structures', async () => {
+      const input = {
+        academic_year_id: 'ay1',
+        name: 'Tuition',
+        category: 'tuition' as const,
+        amount: 5000,
+        billing_frequency: 'per_term' as const,
+      };
+      mockPost.mockResolvedValue({ data: { id: 'f1', ...input } });
+      const result = await createFeeStructure(input);
+      expect(mockPost).toHaveBeenCalledWith('/finance/fee-structures', input);
+      expect(result.id).toBe('f1');
+    });
+  });
+
+  describe('updateFeeStructure', () => {
+    it('should patch fee structure by id', async () => {
+      mockPatch.mockResolvedValue({ data: { id: 'f1', amount: 6000 } });
+      const result = await updateFeeStructure('f1', { amount: 6000 });
+      expect(mockPatch).toHaveBeenCalledWith('/finance/fee-structures/f1', { amount: 6000 });
+      expect(result.amount).toBe(6000);
+    });
+  });
+
+  describe('deleteFeeStructure', () => {
+    it('should delete fee structure', async () => {
+      mockDelete.mockResolvedValue({ data: {} });
+      await deleteFeeStructure('f1');
+      expect(mockDelete).toHaveBeenCalledWith('/finance/fee-structures/f1');
+    });
+  });
+
+  // ========== FEE STATS ==========
+
+  describe('getFeeStats', () => {
+    it('should return computed fee statistics', async () => {
+      mockGet.mockResolvedValue({
+        data: {
+          totalInvoiced: 10000,
+          totalCollected: 7500,
+          totalPending: 2500,
+          totalInvoices: 50,
+          paidCount: 35,
+          pendingCount: 10,
+          overdueCount: 5,
+        },
+      });
+
+      const result = await getFeeStats('tenant1');
+      expect(mockGet).toHaveBeenCalledWith('/finance/stats');
+      expect(result).toEqual({
+        totalInvoiced: 10000,
+        totalCollected: 7500,
+        totalOutstanding: 2500,
+        collectionRate: 75,
+        invoiceCount: 50,
+        paidInvoices: 35,
+        pendingInvoices: 10,
+        overdueInvoices: 5,
+      });
+    });
+
+    it('should handle zero totalInvoiced with 0 collection rate', async () => {
+      mockGet.mockResolvedValue({
+        data: {
+          totalInvoiced: 0,
+          totalCollected: 0,
+          totalPending: 0,
+          totalInvoices: 0,
+          paidCount: 0,
+          pendingCount: 0,
+          overdueCount: 0,
+        },
+      });
+
+      const result = await getFeeStats('tenant1');
+      expect(result.collectionRate).toBe(0);
+    });
+  });
+
+  // ========== PDF & EMAIL ==========
+
+  describe('generateReceiptPDF', () => {
+    it('should return PDF URL', async () => {
+      mockPost.mockResolvedValue({ data: { url: 'https://receipt.pdf' } });
+      const result = await generateReceiptPDF('pay1');
+      expect(mockPost).toHaveBeenCalledWith('/finance/receipts/pdf', { paymentId: 'pay1' });
+      expect(result).toBe('https://receipt.pdf');
+    });
+  });
+
+  describe('sendReceiptEmail', () => {
+    it('should post email request', async () => {
+      mockPost.mockResolvedValue({ data: {} });
+      await sendReceiptEmail('pay1', 'test@example.com');
+      expect(mockPost).toHaveBeenCalledWith('/finance/receipts/email', {
+        paymentId: 'pay1',
+        recipientEmail: 'test@example.com',
+      });
+    });
+  });
+
+  // ========== ACADEMIC YEARS ==========
+
+  describe('fetchAcademicYears', () => {
+    it('should get academic years', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'ay1', name: '2026' }] });
+      const result = await fetchAcademicYears();
+      expect(mockGet).toHaveBeenCalledWith('/academic/years');
+      expect(result).toEqual([{ id: 'ay1', name: '2026' }]);
+    });
+  });
+
+  // ========== M-PESA ==========
+
+  describe('initiateMpesaPayment', () => {
+    it('should post M-Pesa initiation', async () => {
+      const input = { invoiceId: 'inv1', phoneNumber: '254700000000', amount: 1000 };
+      mockPost.mockResolvedValue({
+        data: { paymentId: 'pay1', checkoutRequestId: 'cr1', status: 'initiated' },
+      });
+      const result = await initiateMpesaPayment(input);
+      expect(mockPost).toHaveBeenCalledWith('/finance/mpesa/initiate', input);
+      expect(result.status).toBe('initiated');
+    });
+  });
+
+  // ========== STRIPE ==========
+
+  describe('createStripePaymentIntent', () => {
+    it('should create Stripe payment intent', async () => {
+      mockPost.mockResolvedValue({
+        data: { clientSecret: 'cs_test', paymentIntentId: 'pi_test' },
+      });
+      const result = await createStripePaymentIntent('inv1', 5000);
+      expect(mockPost).toHaveBeenCalledWith('/finance/stripe/create-intent', {
+        invoiceId: 'inv1',
+        amount: 5000,
+      });
+      expect(result.clientSecret).toBe('cs_test');
+    });
+  });
+
+  describe('getInvoiceTenantId', () => {
+    it('should return tenant_id when found', async () => {
+      mockGet.mockResolvedValue({ data: { tenant_id: 'tenant1' } });
+      const result = await getInvoiceTenantId('inv1');
+      expect(result).toBe('tenant1');
+    });
+
+    it('should return null when not found', async () => {
+      mockGet.mockRejectedValue(new Error('Not found'));
+      const result = await getInvoiceTenantId('missing');
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('createPendingPayment', () => {
+    it('should return paymentId', async () => {
+      mockPost.mockResolvedValue({ data: { paymentId: 'pay1' } });
+      const result = await createPendingPayment({
+        invoiceId: 'inv1',
+        amount: 1000,
+        paymentIntentId: 'pi_test',
+      });
+      expect(result).toBe('pay1');
+    });
+  });
+
+  // ========== ANALYTICS ==========
+
+  describe('fetchMonthlyRevenueTrend', () => {
+    it('should get monthly revenue data', async () => {
+      mockGet.mockResolvedValue({ data: [{ month: '2026-01', revenue: 5000 }] });
+      const result = await fetchMonthlyRevenueTrend();
+      expect(mockGet).toHaveBeenCalledWith('/finance/analytics/monthly-revenue');
+      expect(result).toHaveLength(1);
+    });
+  });
+
+  describe('fetchMRR', () => {
+    it('should get MRR data', async () => {
+      mockGet.mockResolvedValue({ data: { current_mrr: 1000, previous_mrr: 900, growth_percentage: 11 } });
+      const result = await fetchMRR();
+      expect(mockGet).toHaveBeenCalledWith('/finance/analytics/mrr');
+      expect(result.current_mrr).toBe(1000);
+    });
+  });
+
+  describe('fetchAvgInvoice', () => {
+    it('should get average invoice data', async () => {
+      mockGet.mockResolvedValue({ data: { average_amount: 500, median_amount: 450, total_invoices: 100 } });
+      const result = await fetchAvgInvoice();
+      expect(mockGet).toHaveBeenCalledWith('/finance/analytics/avg-invoice');
+      expect(result.average_amount).toBe(500);
+    });
+  });
+
+  describe('fetchCollectionRate', () => {
+    it('should get collection rate', async () => {
+      mockGet.mockResolvedValue({ data: { collection_rate: 85, total_invoiced: 10000, total_collected: 8500 } });
+      const result = await fetchCollectionRate();
+      expect(mockGet).toHaveBeenCalledWith('/finance/analytics/collection-rate');
+      expect(result.collection_rate).toBe(85);
+    });
+  });
+
+  describe('fetchPaymentMethodDistribution', () => {
+    it('should get payment method distribution', async () => {
+      mockGet.mockResolvedValue({ data: [{ method: 'mpesa', count: 50, total_amount: 25000, percentage: 60 }] });
+      const result = await fetchPaymentMethodDistribution();
+      expect(mockGet).toHaveBeenCalledWith('/finance/analytics/payment-methods');
+      expect(result[0].method).toBe('mpesa');
+    });
+  });
+
+  describe('fetchPaymentAnalytics', () => {
+    it('should get payment analytics', async () => {
+      const analytics = {
+        total_collected: 50000,
+        total_pending: 10000,
+        total_overdue: 5000,
+        collection_rate: 80,
+        avg_payment_time_days: 7,
+        payment_method_breakdown: [],
+      };
+      mockGet.mockResolvedValue({ data: analytics });
+      const result = await fetchPaymentAnalytics();
+      expect(mockGet).toHaveBeenCalledWith('/finance/analytics/payments');
+      expect(result.total_collected).toBe(50000);
+    });
+  });
+
+  // ========== SUBSCRIPTION ==========
+
+  describe('fetchSubscriptionInvoices', () => {
+    it('should get subscription invoices', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      const result = await fetchSubscriptionInvoices();
+      expect(mockGet).toHaveBeenCalledWith('/finance/subscription-invoices');
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('fetchAllPlanInstances', () => {
+    it('should get all plan instances', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'p1', plan_name: 'Pro' }] });
+      const result = await fetchAllPlanInstances();
+      expect(mockGet).toHaveBeenCalledWith('/finance/plan-instances');
+      expect(result[0].plan_name).toBe('Pro');
+    });
+  });
+
+  describe('fetchAllTenants', () => {
+    it('should get all tenants', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 't1', name: 'Test School' }] });
+      const result = await fetchAllTenants();
+      expect(mockGet).toHaveBeenCalledWith('/finance/tenants');
+      expect(result[0].name).toBe('Test School');
+    });
+  });
+
+  describe('fetchSubscriptionPayments', () => {
+    it('should get payments without tenantId', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchSubscriptionPayments();
+      expect(mockGet).toHaveBeenCalledWith('/finance/subscription-payments', { params: undefined });
+    });
+
+    it('should get payments with tenantId', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchSubscriptionPayments('t1');
+      expect(mockGet).toHaveBeenCalledWith('/finance/subscription-payments', { params: { tenantId: 't1' } });
+    });
+  });
+
+  describe('fetchBillingHistory', () => {
+    it('should get billing history with tenantId', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'bh1' }] });
+      const result = await fetchBillingHistory('t1');
+      expect(mockGet).toHaveBeenCalledWith('/finance/billing-history', { params: { tenantId: 't1' } });
+      expect(result).toHaveLength(1);
+    });
+
+    it('should get billing history without tenantId', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchBillingHistory();
+      expect(mockGet).toHaveBeenCalledWith('/finance/billing-history', { params: undefined });
+    });
+  });
+
+  describe('generateSubscriptionInvoice', () => {
+    it('should generate subscription invoice for tenant', async () => {
+      mockPost.mockResolvedValue({ data: { invoiceId: 'sinv1' } });
+      const result = await generateSubscriptionInvoice('t1', {
+        amount: 500,
+        description: 'Monthly plan',
+        due_date: '2026-05-01',
+      });
+      expect(mockPost).toHaveBeenCalledWith('/finance/tenants/t1/invoices', {
+        amount: 500,
+        description: 'Monthly plan',
+        due_date: '2026-05-01',
+      });
+      expect(result.invoiceId).toBe('sinv1');
+    });
+  });
+
+  describe('recordSubscriptionPayment', () => {
+    it('should record payment for invoice', async () => {
+      mockPost.mockResolvedValue({ data: { paymentId: 'sp1' } });
+      const result = await recordSubscriptionPayment('sinv1', {
+        amount: 500,
+        method: 'card',
+      });
+      expect(mockPost).toHaveBeenCalledWith('/finance/invoices/sinv1/payments', {
+        amount: 500,
+        method: 'card',
+      });
+      expect(result.paymentId).toBe('sp1');
+    });
+  });
+
+  describe('updateSubscriptionInvoice', () => {
+    it('should patch subscription invoice', async () => {
+      mockPatch.mockResolvedValue({ data: {} });
+      await updateSubscriptionInvoice('sinv1', { amount: 600 });
+      expect(mockPatch).toHaveBeenCalledWith('/finance/invoices/sinv1', { amount: 600 });
+    });
+  });
+
+  describe('fetchOrganizationBillingContact', () => {
+    it('should return contact when found', async () => {
+      mockGet.mockResolvedValue({ data: { name: 'Jane', email: 'j@test.com' } });
+      const result = await fetchOrganizationBillingContact('org1');
+      expect(mockGet).toHaveBeenCalledWith('/finance/organizations/org1/billing-contact');
+      expect(result!.name).toBe('Jane');
+    });
+
+    it('should return null on error', async () => {
+      mockGet.mockRejectedValue(new Error('Not found'));
+      const result = await fetchOrganizationBillingContact('missing');
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('cancelSubscriptionInvoice', () => {
+    it('should post cancel request', async () => {
+      mockPost.mockResolvedValue({ data: {} });
+      await cancelSubscriptionInvoice('sinv1');
+      expect(mockPost).toHaveBeenCalledWith('/finance/invoices/sinv1/cancel');
+    });
+  });
+
+  // ========== BILLING DASHBOARD ==========
+
+  describe('fetchAllSubscriptionInvoices', () => {
+    it('should get all subscription invoices', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchAllSubscriptionInvoices();
+      expect(mockGet).toHaveBeenCalledWith('/finance/subscription-invoices/all');
+    });
+  });
+
+  describe('fetchRecentSubscriptionInvoices', () => {
+    it('should get recent invoices with default limit', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchRecentSubscriptionInvoices();
+      expect(mockGet).toHaveBeenCalledWith('/finance/subscription-invoices/recent', { params: { limit: 10 } });
+    });
+
+    it('should get recent invoices with custom limit', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchRecentSubscriptionInvoices(5);
+      expect(mockGet).toHaveBeenCalledWith('/finance/subscription-invoices/recent', { params: { limit: 5 } });
+    });
+  });
+
+  describe('fetchUpcomingDueInvoices', () => {
+    it('should get upcoming invoices with default days', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchUpcomingDueInvoices();
+      expect(mockGet).toHaveBeenCalledWith('/finance/subscription-invoices/upcoming', { params: { days: 30 } });
+    });
+  });
+
+  // ========== PAYMENT GATEWAY SETTINGS ==========
+
+  describe('fetchMpesaSettings', () => {
+    it('should return settings when found', async () => {
+      mockGet.mockResolvedValue({ data: { consumer_key: 'ck', is_enabled: true } });
+      const result = await fetchMpesaSettings();
+      expect(result!.consumer_key).toBe('ck');
+    });
+
+    it('should return null on error', async () => {
+      mockGet.mockRejectedValue(new Error('Not found'));
+      const result = await fetchMpesaSettings();
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('fetchStripeSettings', () => {
+    it('should return settings when found', async () => {
+      mockGet.mockResolvedValue({ data: { publishable_key: 'pk', is_enabled: true } });
+      const result = await fetchStripeSettings();
+      expect(result!.publishable_key).toBe('pk');
+    });
+
+    it('should return null on error', async () => {
+      mockGet.mockRejectedValue(new Error('Not found'));
+      const result = await fetchStripeSettings();
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('upsertMpesaSettings', () => {
+    it('should post M-Pesa settings', async () => {
+      mockPost.mockResolvedValue({ data: {} });
+      const settings = {
+        consumer_key: 'ck',
+        consumer_secret: 'cs',
+        business_shortcode: '123',
+        passkey: 'pk',
+        is_sandbox: true,
+        is_enabled: true,
+      };
+      await upsertMpesaSettings(settings);
+      expect(mockPost).toHaveBeenCalledWith('/finance/settings/mpesa', settings);
+    });
+  });
+
+  describe('upsertStripeSettings', () => {
+    it('should post Stripe settings', async () => {
+      mockPost.mockResolvedValue({ data: {} });
+      const settings = { publishable_key: 'pk', secret_key: 'sk', is_enabled: true };
+      await upsertStripeSettings(settings);
+      expect(mockPost).toHaveBeenCalledWith('/finance/settings/stripe', settings);
+    });
+  });
+
+  describe('testMpesaConnection', () => {
+    it('should return test result', async () => {
+      mockPost.mockResolvedValue({ data: { success: true } });
+      const result = await testMpesaConnection();
+      expect(mockPost).toHaveBeenCalledWith('/finance/settings/mpesa/test');
+      expect(result.success).toBe(true);
+    });
+  });
+
+  describe('testStripeConnection', () => {
+    it('should return test result', async () => {
+      mockPost.mockResolvedValue({ data: { success: true, message: 'Connected' } });
+      const result = await testStripeConnection();
+      expect(mockPost).toHaveBeenCalledWith('/finance/settings/stripe/test');
+      expect(result.success).toBe(true);
+    });
+  });
+
+  // ========== BANK ACCOUNTS ==========
+
+  describe('fetchBankAccounts', () => {
+    it('should get bank accounts', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'ba1', bank_name: 'KCB' }] });
+      const result = await fetchBankAccounts();
+      expect(mockGet).toHaveBeenCalledWith('/finance/bank-accounts');
+      expect(result[0].bank_name).toBe('KCB');
+    });
+  });
+
+  describe('fetchBankTransactions', () => {
+    it('should get transactions with default limit', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchBankTransactions('ba1');
+      expect(mockGet).toHaveBeenCalledWith('/finance/bank-accounts/ba1/transactions', { params: { limit: 100 } });
+    });
+
+    it('should get transactions with custom limit', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchBankTransactions('ba1', 50);
+      expect(mockGet).toHaveBeenCalledWith('/finance/bank-accounts/ba1/transactions', { params: { limit: 50 } });
+    });
+  });
+
+  describe('syncBankAccount', () => {
+    it('should post sync request', async () => {
+      mockPost.mockResolvedValue({ data: { success: true } });
+      const result = await syncBankAccount('ba1');
+      expect(mockPost).toHaveBeenCalledWith('/finance/bank-accounts/ba1/sync');
+      expect(result.success).toBe(true);
+    });
+  });
+
+  // ========== PAYMENT GATEWAYS ==========
+
+  describe('fetchPaymentGateways', () => {
+    it('should get payment gateways', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'gw1', name: 'Stripe' }] });
+      const result = await fetchPaymentGateways();
+      expect(mockGet).toHaveBeenCalledWith('/finance/payment-gateways');
+      expect(result[0].name).toBe('Stripe');
+    });
+  });
+
+  describe('configurePaymentGateway', () => {
+    it('should post gateway configuration', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'gw1', is_configured: true } });
+      const settings = { api_key: 'key' };
+      const result = await configurePaymentGateway('gw1', settings);
+      expect(mockPost).toHaveBeenCalledWith('/finance/payment-gateways/gw1/configure', settings);
+      expect(result.is_configured).toBe(true);
+    });
+  });
+
+  describe('togglePaymentGateway', () => {
+    it('should toggle gateway enabled state', async () => {
+      mockPost.mockResolvedValue({ data: {} });
+      await togglePaymentGateway('gw1', true);
+      expect(mockPost).toHaveBeenCalledWith('/finance/payment-gateways/gw1/toggle', { enabled: true });
+    });
+  });
+
+  describe('fetchPaymentTransactions', () => {
+    it('should get transactions with optional params', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchPaymentTransactions('gw1', 50);
+      expect(mockGet).toHaveBeenCalledWith('/finance/payment-transactions', {
+        params: { gatewayId: 'gw1', limit: 50 },
+      });
+    });
+  });
+
+  // ========== MOBILE MONEY ==========
+
+  describe('initiateMTNPayment', () => {
+    it('should initiate MTN payment', async () => {
+      mockPost.mockResolvedValue({ data: { success: true, transaction_id: 'mtn1', status: 'pending' } });
+      const result = await initiateMTNPayment({ phone: '256700000000', amount: 1000, reference: 'ref1' });
+      expect(mockPost).toHaveBeenCalledWith('/finance/payments/mtn/initiate', {
+        phone: '256700000000',
+        amount: 1000,
+        reference: 'ref1',
+      });
+      expect(result.success).toBe(true);
+    });
+  });
+
+  describe('initiateAirtelPayment', () => {
+    it('should initiate Airtel payment', async () => {
+      mockPost.mockResolvedValue({ data: { success: true, transaction_id: 'air1', status: 'pending' } });
+      const result = await initiateAirtelPayment({ phone: '256750000000', amount: 500, reference: 'ref2' });
+      expect(mockPost).toHaveBeenCalledWith('/finance/payments/airtel/initiate', {
+        phone: '256750000000',
+        amount: 500,
+        reference: 'ref2',
+      });
+      expect(result.success).toBe(true);
+    });
+  });
+
+  // ========== HOUSEHOLDS ==========
+
+  describe('fetchHouseholds', () => {
+    it('should get households', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'h1', name: 'Smith Family' }] });
+      const result = await fetchHouseholds();
+      expect(mockGet).toHaveBeenCalledWith('/finance/households');
+      expect(result[0].name).toBe('Smith Family');
+    });
+  });
+
+  describe('createHousehold', () => {
+    it('should create household', async () => {
+      const input = { name: 'Doe Family', primary_contact_name: 'John Doe' };
+      mockPost.mockResolvedValue({ data: { id: 'h2', ...input } });
+      const result = await createHousehold(input);
+      expect(mockPost).toHaveBeenCalledWith('/finance/households', input);
+      expect(result.name).toBe('Doe Family');
+    });
+  });
+
+  describe('updateHousehold', () => {
+    it('should update household', async () => {
+      mockPatch.mockResolvedValue({ data: { id: 'h1', name: 'Updated' } });
+      const result = await updateHousehold('h1', { name: 'Updated' });
+      expect(mockPatch).toHaveBeenCalledWith('/finance/households/h1', { name: 'Updated' });
+      expect(result.name).toBe('Updated');
+    });
+  });
+
+  describe('linkStudentToHousehold', () => {
+    it('should link student to household', async () => {
+      mockPost.mockResolvedValue({ data: {} });
+      await linkStudentToHousehold('h1', 's1');
+      expect(mockPost).toHaveBeenCalledWith('/finance/households/h1/students', { studentId: 's1' });
+    });
+  });
+});

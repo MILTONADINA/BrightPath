@@ -1,0 +1,105 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { CreateAssessmentDto } from './dto/create-assessment.dto';
+import { UpdateAssessmentDto } from './dto/update-assessment.dto';
+import { Prisma } from '@prisma/client';
+import { AssessmentsGradesService } from './assessments-grades.service';
+
+@Injectable()
+export class AssessmentsService {
+  constructor(
+    private prisma: PrismaService,
+    private gradesService: AssessmentsGradesService,
+  ) {}
+
+  async create(createDto: CreateAssessmentDto, _userId: string) {
+    return this.prisma.assessments.create({
+      data: {
+        tenant_id: createDto.tenant_id,
+        name: createDto.name,
+        description: createDto.description,
+        type: createDto.type,
+        subject_id: createDto.subject_id,
+        class_section_id: createDto.class_section_id,
+        term_id: createDto.term_id,
+        max_marks: createDto.total_marks || 100,
+        weight: createDto.weight,
+        due_date: createDto.due_date ? new Date(createDto.due_date) : null,
+        status: createDto.status || 'draft',
+      },
+      include: {
+        classes: { select: { name: true } },
+        subjects: { select: { name: true, code: true } },
+        terms: { select: { name: true, is_current: true } },
+      },
+    });
+  }
+
+  async findAll(
+    tenantId: string,
+    filters?: {
+      classId?: string;
+      termId?: string;
+      subjectId?: string;
+      status?: string;
+    },
+  ) {
+    const where: Prisma.assessmentsWhereInput = { tenant_id: tenantId };
+
+    if (filters?.classId) where.class_section_id = filters.classId;
+    if (filters?.termId) where.term_id = filters.termId;
+    if (filters?.subjectId) where.subject_id = filters.subjectId;
+    if (filters?.status) where.status = filters.status;
+
+    return this.prisma.assessments.findMany({
+      where,
+      include: {
+        classes: { select: { name: true } },
+        subjects: { select: { name: true, code: true } },
+        terms: { select: { name: true, is_current: true } },
+        _count: { select: { grades: true } },
+      },
+      orderBy: { due_date: 'desc' },
+      take: 100,
+    });
+  }
+
+  async findOne(id: string, tenantId: string) {
+    const assessment = await this.prisma.assessments.findFirst({
+      where: { id, tenant_id: tenantId },
+      include: {
+        classes: { select: { name: true, capacity: true } },
+        subjects: { select: { name: true, code: true } },
+        terms: { select: { name: true, number: true, is_current: true } },
+      },
+    });
+
+    if (!assessment) {
+      throw new NotFoundException(`Assessment with ID ${id} not found`);
+    }
+
+    return assessment;
+  }
+
+  // ── Delegated to AssessmentsGradesService ──
+
+  getStatistics(assessmentId: string, tenantId: string) {
+    return this.gradesService.getStatistics(assessmentId, tenantId);
+  }
+
+  findGrades(assessmentId: string, tenantId: string) {
+    return this.gradesService.findGrades(assessmentId, tenantId);
+  }
+
+  update(id: string, tenantId: string, updateDto: UpdateAssessmentDto) {
+    return this.gradesService.update(id, tenantId, updateDto);
+  }
+
+  updateStatus(id: string, tenantId: string, status: string, userId: string) {
+    return this.gradesService.updateStatus(id, tenantId, status, userId);
+  }
+
+  delete(id: string, tenantId: string) {
+    return this.gradesService.delete(id, tenantId);
+  }
+}

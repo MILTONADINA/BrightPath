@@ -1,0 +1,200 @@
+/**
+ * Parent Home Dashboard
+ * Comprehensive dashboard for parents with child data
+ * Matches specification: Child selector (if multiple), fee summary, academic performance, attendance, communications, events
+ */
+
+import { useState } from "react";
+import PersonIcon from "@mui/icons-material/Person";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { useAuth } from "@/contexts/AuthContext";
+import { studentPortalService } from "@/lib/api/student-portal";
+import { useChildrenForParent } from "@/hooks/useStudents";
+import { useUnreadMessages } from "@/hooks/useCommunication";
+import { useStudentAcademicPerformance } from "@/hooks/useGrades";
+import { useStudentUpcomingEvents } from "@/hooks/useCalendarEvents";
+import { useStudentFeeSummaryDashboard } from "@/hooks/useStudents";
+import { useStudentAttendanceStats } from "@/hooks/useAttendanceStats";
+import Box from "@mui/material/Box";
+import { ParentHomeStatCards } from "./ParentHomeStatCards";
+import { ParentHomeDetailSections } from "./ParentHomeDetailSections";
+
+interface ChildData {
+  id: string;
+  name: string;
+  admissionNumber: string;
+  class: string;
+  profileId: string;
+}
+
+export default function ParentHome() {
+  const navigate = useNavigate();
+  const { profile } = useAuth();
+  const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
+
+  // Get parent's children using the new hook
+  const { data: childrenData, isLoading: childrenLoading } = useChildrenForParent(profile?.id || "");
+
+  // Transform to ChildData format
+  type StudentWithProfile = {
+    id: string;
+    admission_number?: string | null;
+    profiles?: { id?: string; full_name?: string | null } | null;
+    enrollments?: Array<{ id?: string; class_id?: string | null; classes?: { name?: string | null } | null }> | null;
+  };
+  const children: ChildData[] = childrenData?.map((s: StudentWithProfile) => ({
+    id: s.id,
+    name: s.profiles?.full_name || "Unknown",
+    admissionNumber: s.admission_number || "",
+    class: s.enrollments?.[0]?.classes?.name || "Not assigned",
+    profileId: s.profiles?.id || "",
+  })) || [];
+
+  // Auto-select first child if only one
+  const selectedChild = children?.find(c => c.id === selectedChildId) || children?.[0];
+  const effectiveChildId = selectedChildId || (children && children.length > 0 ? children[0].id : null);
+
+  // Get current term for academic performance
+  const { data: currentTerm } = useQuery({
+    queryKey: ["current-term", profile?.school_id],
+    queryFn: async () => {
+      if (!profile?.tenant_id) return null;
+      const terms = await studentPortalService.getTerms(profile.tenant_id);
+      return terms.find(t => t.is_current) || null;
+    },
+    enabled: !!profile?.tenant_id,
+  });
+
+  // Disable queries if no child selected
+  const _hasChildSelected = !!effectiveChildId;
+
+  // Use new hooks for parent dashboard data (only if we have a child selected)
+  const { data: feeSummaryData } = useStudentFeeSummaryDashboard(effectiveChildId || "");
+  const { data: academicPerformance } = useStudentAcademicPerformance(effectiveChildId || "", currentTerm?.id || "");
+  const { data: attendanceStats } = useStudentAttendanceStats(effectiveChildId || "");
+  const { data: unreadMessages } = useUnreadMessages(profile?.id || "", effectiveChildId || undefined);
+  const { data: upcomingEvents } = useStudentUpcomingEvents(effectiveChildId || "", 3);
+
+  // Transform fee summary to match expected format
+  const feeSummary = feeSummaryData ? {
+    totalOwed: feeSummaryData.totalInvoiced,
+    totalPaid: feeSummaryData.totalPaid,
+    balance: feeSummaryData.totalOutstanding,
+    invoices: [],
+  } : { totalOwed: 0, totalPaid: 0, balance: 0, invoices: [] };
+
+  // Transform attendance stats
+  const attendanceSummary = attendanceStats ? {
+    present: attendanceStats.present || 0,
+    absent: attendanceStats.absent || 0,
+    late: attendanceStats.late || 0,
+    rate: attendanceStats.attendanceRate || 0,
+  } : { present: 0, absent: 0, late: 0, rate: 0 };
+
+  // Transform recent communications from unread messages
+  const recentCommunications = unreadMessages?.map(msg => ({
+    id: msg.id,
+    subject: msg.subject || "No subject",
+    channel: msg.type,
+    status: "unread",
+    created_at: msg.created_at,
+    sender_id: "",
+    profiles: { full_name: msg.sender_name },
+  })) || [];
+
+  const criticalError = !childrenLoading && !childrenData && !children;
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <PageHeader title="Parent Dashboard" description="Track your child's progress" />
+
+      {criticalError && (
+        <ErrorState
+          title="Failed to load dashboard"
+          message="We couldn't load your children's information. Please try again."
+          retry={() => window.location.reload()}
+        />
+      )}
+
+      {childrenLoading && !childrenData && (
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
+          <LoadingSpinner />
+        </Box>
+      )}
+
+      {!children || children.length === 0 ? (
+        !childrenLoading && (
+          <Card>
+            <CardContent sx={{ py: 6, textAlign: 'center' }}>
+              <PersonIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+              <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>No children linked to your account</Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                Please contact the school to link your child's account to your parent profile.
+              </Box>
+            </CardContent>
+          </Card>
+        )
+      ) : (
+        <>
+          {children.length > 1 && (
+            <Card>
+              <CardHeader><CardTitle>Select Child</CardTitle></CardHeader>
+              <CardContent>
+                <Tabs value={selectedChildId || children[0].id} onValueChange={setSelectedChildId}>
+                  <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: `repeat(${children.length}, 1fr)` }}>
+                    {children.map((child) => (
+                      <TabsTrigger key={child.id} value={child.id}>{child.name}</TabsTrigger>
+                    ))}
+                  </TabsList>
+                </Tabs>
+              </CardContent>
+            </Card>
+          )}
+
+          {selectedChild && (
+            <>
+              <Card>
+                <CardHeader>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div>
+                      <CardTitle>{selectedChild.name}</CardTitle>
+                      <CardDescription>
+                        {selectedChild.class} • Admission: {selectedChild.admissionNumber}
+                      </CardDescription>
+                    </div>
+                    <Badge variant="outline">{academicPerformance?.termName || "Current Term"}</Badge>
+                  </Box>
+                </CardHeader>
+              </Card>
+
+              <ParentHomeStatCards
+                feeSummary={feeSummary}
+                academicPerformance={academicPerformance}
+                attendanceSummary={attendanceSummary}
+                unreadCount={recentCommunications?.filter((c: { status?: string }) => c.status !== "read").length || 0}
+                onNavigate={navigate}
+              />
+
+              <ParentHomeDetailSections
+                feeSummary={feeSummary}
+                academicPerformance={academicPerformance}
+                attendanceSummary={attendanceSummary}
+                recentCommunications={recentCommunications}
+                upcomingEvents={upcomingEvents}
+                effectiveChildId={effectiveChildId}
+                onNavigate={navigate}
+              />
+            </>
+          )}
+        </>
+      )}
+    </Box>
+  );
+}

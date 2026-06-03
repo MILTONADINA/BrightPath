@@ -1,0 +1,179 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { AttendanceBulkService } from './attendance-bulk.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
+
+describe('AttendanceBulkService', () => {
+  let service: AttendanceBulkService;
+  let prisma: any;
+
+  beforeEach(async () => {
+    prisma = {
+      student_enrollments: { findMany: jest.fn() },
+      attendance_entries: {
+        findMany: jest.fn(),
+        update: jest.fn(),
+        createMany: jest.fn(),
+      },
+      $transaction: jest.fn().mockImplementation(async (cb: any) =>
+        cb({
+          attendance_entries: {
+            findMany: prisma.attendance_entries.findMany,
+            update: prisma.attendance_entries.update,
+            createMany: prisma.attendance_entries.createMany,
+          },
+        }),
+      ),
+    };
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        AttendanceBulkService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile();
+
+    service = module.get(AttendanceBulkService);
+  });
+
+  describe('validateStudentEnrollments', () => {
+    it('returns immediately for empty input', async () => {
+      await expect(
+        service.validateStudentEnrollments([], 'class-1', 'tenant-1'),
+      ).resolves.toBeUndefined();
+      expect(prisma.student_enrollments.findMany).not.toHaveBeenCalled();
+    });
+
+    it('passes when all students are enrolled', async () => {
+      prisma.student_enrollments.findMany.mockResolvedValue([
+        { student_id: 's1' },
+        { student_id: 's2' },
+      ]);
+      await expect(
+        service.validateStudentEnrollments(['s1', 's2'], 'class-1', 'tenant-1'),
+      ).resolves.toBeUndefined();
+    });
+
+    it('throws DomainException listing missing student ids', async () => {
+      prisma.student_enrollments.findMany.mockResolvedValue([
+        { student_id: 's1' },
+      ]);
+      await expect(
+        service.validateStudentEnrollments(
+          ['s1', 's2', 's3'],
+          'class-1',
+          'tenant-1',
+        ),
+      ).rejects.toThrow(DomainException);
+    });
+
+    it('queries with tenant + class scope and active enrolment status', async () => {
+      prisma.student_enrollments.findMany.mockResolvedValue([
+        { student_id: 's1' },
+      ]);
+      await service.validateStudentEnrollments(['s1'], 'class-1', 'tenant-1');
+      expect(prisma.student_enrollments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            student_id: { in: ['s1'] },
+            class_section_id: 'class-1',
+            tenant_id: 'tenant-1',
+            status: 'enrolled',
+            deleted_at: null,
+          }),
+          take: 500,
+        }),
+      );
+    });
+  });
+
+  describe('bulkUpsertEntries', () => {
+    it('returns [] when given empty data', async () => {
+      const result = await service.bulkUpsertEntries([], 'tenant-1');
+      expect(result).toEqual([]);
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('creates new entries when none exist for the keys', async () => {
+      prisma.attendance_entries.findMany
+        .mockResolvedValueOnce([]) // first call inside tx — existing
+        .mockResolvedValueOnce([{ id: 'e1' }, { id: 'e2' }]); // second — return
+      prisma.attendance_entries.createMany.mockResolvedValue({ count: 2 });
+
+      const data = [
+        {
+          attendance_record_id: 'r1',
+          student_id: 's1',
+          status: 'present',
+          tenant_id: 'tenant-1',
+        },
+        {
+          attendance_record_id: 'r1',
+          student_id: 's2',
+          status: 'present',
+          tenant_id: 'tenant-1',
+        },
+      ] as any;
+      const result = await service.bulkUpsertEntries(data, 'tenant-1');
+
+      expect(prisma.attendance_entries.createMany).toHaveBeenCalled();
+      expect(prisma.attendance_entries.update).not.toHaveBeenCalled();
+      expect(result).toHaveLength(2);
+    });
+
+    it('updates existing entries when found', async () => {
+      const existing = [
+        { id: 'e1', attendance_record_id: 'r1', student_id: 's1' },
+      ];
+      prisma.attendance_entries.findMany
+        .mockResolvedValueOnce(existing)
+        .mockResolvedValueOnce(existing);
+      prisma.attendance_entries.update.mockResolvedValue(existing[0]);
+
+      const data = [
+        {
+          attendance_record_id: 'r1',
+          student_id: 's1',
+          status: 'present',
+          tenant_id: 'tenant-1',
+        },
+      ] as any;
+      await service.bulkUpsertEntries(data, 'tenant-1');
+
+      expect(prisma.attendance_entries.update).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'e1' } }),
+      );
+      expect(prisma.attendance_entries.createMany).not.toHaveBeenCalled();
+    });
+
+    it('partitions data into update and create batches', async () => {
+      const existing = [
+        { id: 'e1', attendance_record_id: 'r1', student_id: 's1' },
+      ];
+      prisma.attendance_entries.findMany
+        .mockResolvedValueOnce(existing)
+        .mockResolvedValueOnce([]);
+      prisma.attendance_entries.update.mockResolvedValue(existing[0]);
+      prisma.attendance_entries.createMany.mockResolvedValue({ count: 1 });
+
+      const data = [
+        {
+          attendance_record_id: 'r1',
+          student_id: 's1',
+          status: 'present',
+          tenant_id: 'tenant-1',
+        },
+        {
+          attendance_record_id: 'r1',
+          student_id: 's2',
+          status: 'present',
+          tenant_id: 'tenant-1',
+        },
+      ] as any;
+      await service.bulkUpsertEntries(data, 'tenant-1');
+
+      expect(prisma.attendance_entries.update).toHaveBeenCalledTimes(1);
+      expect(prisma.attendance_entries.createMany).toHaveBeenCalledTimes(1);
+    });
+  });
+});

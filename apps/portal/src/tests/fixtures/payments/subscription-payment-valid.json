@@ -1,0 +1,12 @@
+{
+  "invoiceId": "test-subscription-invoice-001",
+  "amount": 5000,
+  "paymentMethod": "mpesa",
+  "transactionRef": "SUB1234567890",
+  "phoneNumber": "254712345678",
+  "status": "success",
+  "metadata": {
+    "subscriptionId": "sub-test-123",
+    "plan": "premium"
+  }
+}

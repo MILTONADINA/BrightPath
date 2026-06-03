@@ -1,0 +1,241 @@
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import CloudIcon from "@mui/icons-material/Cloud";
+import DownloadIcon from "@mui/icons-material/Download";
+import SaveIcon from "@mui/icons-material/Save";
+import SendIcon from "@mui/icons-material/Send";
+import UploadFileIcon from "@mui/icons-material/UploadFile";
+import WifiOffIcon from "@mui/icons-material/WifiOff";
+import { useParams, useNavigate } from "react-router-dom";
+import { DashboardLayout } from "@/components/DashboardLayout";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { GradeImportDialog } from "@/components/grades/GradeImportDialog";
+import { GradeEntryForm } from "@/components/grades/GradeEntryForm";
+import { GradeTable } from "@/components/grades/GradeTable";
+import { GradeStats } from "@/components/grades/GradeStats";
+import { useGradeEntry } from "@/hooks/useGradeEntry";
+import Box from "@mui/material/Box";
+
+const GradeEntry = () => {
+  const { assessmentId } = useParams<{ assessmentId: string }>();
+  const navigate = useNavigate();
+
+  const {
+    assessment,
+    assessmentLoading,
+    gradesLoading,
+    enrollmentsLoading,
+    enrollments,
+    existingGrades,
+    stats,
+    grades,
+    students,
+    isOnline,
+    pendingCount,
+    importDialogOpen,
+    setImportDialogOpen,
+    bulkUpsertMutation,
+    updateStatusMutation,
+    handleScoreChange,
+    handleRemarksChange,
+    handleSaveGrades,
+    handleImportSuccess,
+    handleExport,
+  } = useGradeEntry(assessmentId);
+
+  // Early return: missing assessment ID
+  if (!assessmentId) {
+    return (
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          minHeight: "100vh",
+        }}
+      >
+        <Alert>
+          <AlertDescription>
+            Assessment ID is missing. Please navigate from a valid assessment.
+          </AlertDescription>
+        </Alert>
+      </Box>
+    );
+  }
+
+  if (assessmentLoading || gradesLoading || enrollmentsLoading) {
+    return (
+      <DashboardLayout>
+        <div>Loading...</div>
+      </DashboardLayout>
+    );
+  }
+
+  if (!assessment) {
+    return (
+      <DashboardLayout>
+        <div>Assessment not found</div>
+      </DashboardLayout>
+    );
+  }
+
+  return (
+    <DashboardLayout>
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+        {/* Header */}
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
+          <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => {
+                try {
+                  navigate("/grades");
+                } catch (error) {
+                  import("@/lib/production-logger")
+                    .then(({ prodConsole }) => {
+                      prodConsole.error(
+                        "[GradeEntry] Navigation error:",
+                        error
+                      );
+                    })
+                    .catch(() => {});
+                }
+              }}
+              aria-label="Go back to grades"
+            >
+              <ArrowBackIcon
+                sx={{ height: 16, width: 16 }}
+                aria-hidden="true"
+              />
+            </Button>
+            <div>
+              <Box component="h1" sx={{ fontSize: "1.875rem", fontWeight: 700 }}>
+                {assessment.name}
+              </Box>
+              <Box component="p" sx={{ color: "text.secondary" }}>
+                {assessment.class_sections?.name} -{" "}
+                {assessment.courses?.name || "General"}
+              </Box>
+            </div>
+          </Box>
+          <Box sx={{ display: "flex", gap: 1 }}>
+            {!isOnline && (
+              <Badge
+                variant="destructive"
+                sx={{ display: "flex", alignItems: "center", gap: 0.5 }}
+              >
+                <WifiOffIcon sx={{ height: 12, width: 12 }} />
+                Offline
+              </Badge>
+            )}
+            {pendingCount > 0 && isOnline && (
+              <Badge
+                variant="secondary"
+                sx={{ display: "flex", alignItems: "center", gap: 0.5 }}
+              >
+                <CloudIcon sx={{ height: 12, width: 12 }} />
+                {pendingCount} pending
+              </Badge>
+            )}
+            <Button
+              variant="outline"
+              onClick={handleExport}
+              disabled={!existingGrades || existingGrades.length === 0}
+            >
+              <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
+              Export
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => setImportDialogOpen(true)}
+              disabled={!students.length}
+            >
+              <UploadFileIcon sx={{ mr: 1, height: 16, width: 16 }} />
+              Import
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => handleSaveGrades(false)}
+              disabled={bulkUpsertMutation.isPending}
+            >
+              <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
+              {bulkUpsertMutation.isPending ? "Saving..." : "Save Draft"}
+            </Button>
+            {assessment?.workflow_status === "draft" && (
+              <Button
+                onClick={() => handleSaveGrades(true)}
+                disabled={
+                  bulkUpsertMutation.isPending || updateStatusMutation.isPending
+                }
+              >
+                <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                {updateStatusMutation.isPending
+                  ? "Submitting..."
+                  : "Submit for Verification"}
+              </Button>
+            )}
+          </Box>
+        </Box>
+
+        {/* Workflow Status */}
+        {assessment && (
+          <GradeEntryForm
+            assessment={assessment}
+            assessmentId={assessmentId}
+          />
+        )}
+
+        {/* Offline Warning */}
+        {!isOnline && (
+          <Alert>
+            <WifiOffIcon sx={{ height: 16, width: 16 }} />
+            <AlertDescription>
+              You're currently offline. Your changes will be saved locally and
+              synced automatically when you're back online.
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {/* Assessment Info & Stats */}
+        <GradeStats
+          totalMarks={assessment.total_marks}
+          passingMarks={assessment.passing_marks}
+          average={stats?.average}
+          passed={stats?.passed}
+          failed={stats?.failed}
+        />
+
+        {/* Grade Entry Table */}
+        <GradeTable
+          enrollments={enrollments}
+          grades={grades}
+          totalMarks={assessment.total_marks || 100}
+          passingMarks={assessment.passing_marks}
+          onScoreChange={handleScoreChange}
+          onRemarksChange={handleRemarksChange}
+        />
+      </Box>
+
+      {/* Import Dialog */}
+      <GradeImportDialog
+        open={importDialogOpen}
+        onOpenChange={setImportDialogOpen}
+        assessmentId={assessmentId!}
+        totalMarks={assessment?.total_marks || 100}
+        passingMarks={assessment?.passing_marks}
+        students={students}
+        onImportSuccess={handleImportSuccess}
+      />
+    </DashboardLayout>
+  );
+};
+
+export default GradeEntry;

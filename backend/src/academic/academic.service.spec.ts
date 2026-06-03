@@ -1,0 +1,141 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { AcademicYearsService } from './academic-years.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+describe('AcademicYearsService', () => {
+  let service: AcademicYearsService;
+
+  const mockPrismaService = {
+    academic_years: {
+      findMany: jest.fn(),
+      findUnique: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn(),
+      deleteMany: jest.fn(),
+    },
+    profiles: {
+      findUnique: jest.fn(),
+    },
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        AcademicYearsService,
+        {
+          provide: PrismaService,
+          useValue: mockPrismaService,
+        },
+      ],
+    }).compile();
+
+    service = module.get<AcademicYearsService>(AcademicYearsService);
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
+
+  describe('findAll', () => {
+    it('should return all academic years for user tenant', async () => {
+      const mockUser = { tenant_id: 'tenant-1' };
+      const mockYears = [
+        {
+          id: '1',
+          name: '2024-2025',
+          is_current: false,
+          tenant_id: 'tenant-1',
+        },
+      ];
+      mockPrismaService.profiles.findUnique.mockResolvedValue(mockUser);
+      mockPrismaService.academic_years.findMany.mockResolvedValue(mockYears);
+
+      const result = await service.findAll('user-1');
+
+      expect(result).toHaveLength(1);
+      expect(mockPrismaService.profiles.findUnique).toHaveBeenCalledWith({
+        where: { id: 'user-1' },
+        select: { tenant_id: true },
+      });
+      expect(mockPrismaService.academic_years.findMany).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1' },
+        orderBy: { start_date: 'desc' },
+        take: 100,
+      });
+    });
+  });
+
+  describe('findOne', () => {
+    it('should return a single academic year', async () => {
+      const mockYear = {
+        id: '1',
+        name: '2025-2026',
+        is_current: true,
+        tenant_id: 'tenant-1',
+      };
+      mockPrismaService.academic_years.findFirst.mockResolvedValue(mockYear);
+
+      const result = await service.findOne('1', 'tenant-1');
+
+      expect(result).toEqual(mockYear);
+      expect(mockPrismaService.academic_years.findFirst).toHaveBeenCalledWith({
+        where: { id: '1', tenant_id: 'tenant-1' },
+      });
+    });
+  });
+
+  describe('create', () => {
+    it('should create an academic year', async () => {
+      const createData = {
+        name: '2026-2027',
+        start_date: new Date('2026-01-01'),
+        end_date: new Date('2026-12-31'),
+        tenant_id: 'tenant-1',
+      };
+      const mockCreated = { id: '3', ...createData };
+      mockPrismaService.academic_years.create.mockResolvedValue(mockCreated);
+
+      const result = await service.create(createData);
+
+      expect(result.name).toBe('2026-2027');
+      expect(mockPrismaService.academic_years.create).toHaveBeenCalled();
+    });
+  });
+
+  describe('update', () => {
+    it('should update an academic year', async () => {
+      const updateData = { is_current: true };
+      const mockUpdated = { id: '1', name: '2025-2026', is_current: true };
+      mockPrismaService.academic_years.update.mockResolvedValue(mockUpdated);
+
+      const result = await service.update('1', updateData);
+
+      expect(result.is_current).toBe(true);
+    });
+  });
+
+  describe('remove', () => {
+    it('should delete an academic year', async () => {
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: '1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.academic_years.deleteMany.mockResolvedValue({
+        count: 1,
+      });
+
+      const result = await service.remove('1', 'tenant-1');
+
+      expect(result.count).toBe(1);
+      expect(mockPrismaService.academic_years.deleteMany).toHaveBeenCalledWith({
+        where: { id: '1', tenant_id: 'tenant-1' },
+      });
+    });
+  });
+});

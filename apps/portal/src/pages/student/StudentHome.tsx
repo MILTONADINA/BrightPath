@@ -1,0 +1,118 @@
+/**
+ * Student Home Dashboard
+ * Comprehensive dashboard for students with real-time data
+ */
+
+import ErrorIcon from "@mui/icons-material/Error";
+import { Card, CardContent } from "@/components/ui/card";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { useAuth } from "@/contexts/AuthContext";
+import { useStudentTimetable } from "@/hooks/useTimetable";
+import { useStudentAssignments } from "@/hooks/useGrades";
+import { useStudentAnnouncements } from "@/hooks/useCommunication";
+import { useStudentFeeSummary } from "@/hooks/useFees";
+import { useStudentAttendanceStats } from "@/hooks/useAttendanceStats";
+import { format } from "date-fns";
+import { useStudentProfile, useStudentCoursesCount, useStudentRecentGrades } from "@/hooks/useStudentPortal";
+import Box from "@mui/material/Box";
+import { TimetableCard, StudentStatsCards } from "./StudentTimetableCard";
+import { GradesCard, AttendanceCard, AssignmentsAnnouncementsCards } from "./StudentGradesAttendanceCards";
+
+export default function StudentHome() {
+  const { profile } = useAuth();
+
+  const { data: studentData, isLoading: studentLoading, error: studentError } = useStudentProfile();
+
+  const studentWithEnrollments = studentData as {
+    student_enrollments?: Array<{ class_sections?: { name?: string } | null }>;
+  } | undefined;
+  const currentClass = studentWithEnrollments?.student_enrollments?.[0]?.class_sections?.name;
+
+  const today = new Date();
+  const dayOfWeekNum = today.getDay() === 0 ? 7 : today.getDay();
+  const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+  const todayDayName = dayNames[dayOfWeekNum === 7 ? 0 : dayOfWeekNum];
+
+  const { data: studentTimetable } = useStudentTimetable(studentData?.id || "");
+  type TimetableSlot = {
+    id?: string; day_of_week?: string; start_time?: string; end_time?: string;
+    subjects?: { name?: string } | null; room?: string | null; [key: string]: unknown;
+  };
+  const todaySlots = (studentTimetable || []).filter((slot: TimetableSlot) =>
+    slot.day_of_week?.toLowerCase() === todayDayName
+  ) as TimetableSlot[];
+
+  const currentTime = today.getHours() * 60 + today.getMinutes();
+  const currentPeriod = todaySlots.find((slot: TimetableSlot) => {
+    if (!slot.start_time || !slot.end_time) return false;
+    const [startHour, startMin] = slot.start_time.split(":").map(Number);
+    const [endHour, endMin] = slot.end_time.split(":").map(Number);
+    return currentTime >= startHour * 60 + startMin && currentTime <= endHour * 60 + endMin;
+  });
+
+  const nextPeriod = todaySlots.find((slot: TimetableSlot) => {
+    if (!slot.start_time) return false;
+    const [startHour, startMin] = slot.start_time.split(":").map(Number);
+    return currentTime < startHour * 60 + startMin;
+  });
+
+  const { data: coursesCount } = useStudentCoursesCount(studentData?.id);
+  const { data: recentGrades } = useStudentRecentGrades(studentData?.id);
+  const { data: attendanceStats } = useStudentAttendanceStats(studentData?.id || "");
+
+  const attendanceSummary = attendanceStats
+    ? { present: attendanceStats.present, absent: attendanceStats.absent, late: attendanceStats.late, rate: attendanceStats.attendanceRate }
+    : { present: 0, absent: 0, late: 0, rate: 0 };
+
+  const { data: assignmentsData } = useStudentAssignments(studentData?.id || "");
+  const { data: announcements } = useStudentAnnouncements(studentData?.id || "");
+  const feeSummary = useStudentFeeSummary(studentData?.id || "");
+
+  type Assignment = { status?: string; [key: string]: unknown };
+  const assignments = assignmentsData ? {
+    pending: (assignmentsData as Assignment[]).filter((a: Assignment) => a.status === "draft" || a.status === "submitted").length,
+    submitted: (assignmentsData as Assignment[]).filter((a: Assignment) => a.status === "released").length,
+  } : { pending: 0, submitted: 0 };
+
+  const outstandingFees = feeSummary?.totalOutstanding || 0;
+  const criticalError = studentError && !studentData && !studentLoading;
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <PageHeader
+        title={studentData ? `Welcome back, ${profile?.full_name || "Student"}!` : "Student Home"}
+        description={studentData ? `Today is ${format(today, "EEEE, MMMM d, yyyy")}${currentPeriod ? ` • ${currentPeriod.subjects?.name || "Class"} (${currentPeriod.start_time} - ${currentPeriod.end_time})` : ""}` : "Your academic progress and schedule"}
+      />
+
+      {criticalError && (
+        <ErrorState error={studentError} title="Failed to load dashboard" message="We couldn't load your student information. Please try again." retry={() => window.location.reload()} />
+      )}
+
+      {!studentData && !studentLoading && !criticalError && (
+        <Card>
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <ErrorIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+            <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>Student profile not found</Box>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>This account may not be linked to a student profile. Please contact your administrator.</Box>
+          </CardContent>
+        </Card>
+      )}
+
+      {studentLoading && !studentData && (
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}><LoadingSpinner /></Box>
+      )}
+
+      {studentData && (
+        <>
+          <TimetableCard currentClass={currentClass} currentPeriod={currentPeriod} nextPeriod={nextPeriod} todaySlots={todaySlots} />
+          <StudentStatsCards coursesCount={coursesCount || 0} todaySlotsCount={todaySlots.length} recentGradesCount={recentGrades?.length || 0} outstandingFees={outstandingFees} />
+          <GradesCard recentGrades={recentGrades} />
+          <AttendanceCard attendanceSummary={attendanceSummary} />
+          <AssignmentsAnnouncementsCards assignments={assignments} announcements={announcements} />
+        </>
+      )}
+    </Box>
+  );
+}

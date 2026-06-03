@@ -1,0 +1,88 @@
+# Endpoint Coverage Map
+
+> **Last Updated:** 2026-01-16
+> **Status:** ✅ All Major Endpoints Implemented
+
+> **Note:** This document is a **partial snapshot** from January 2026. The actual backend now has
+> **905+ endpoints across 72 controllers** (as of April 2026). Notable additions not reflected
+> below include the **Refund API** (7 endpoints added in Loop 10) and numerous other controllers
+> added during subsequent development loops. Do not use this map as a complete inventory —
+> refer to the Swagger/OpenAPI spec served by the backend for the authoritative endpoint list.
+
+---
+
+## Summary
+
+| Domain | Controller | Endpoints | RBAC | Status |
+|--------|------------|-----------|------|--------|
+| Students | StudentsController | 15 | ✅ | ✅ |
+| Staff | StaffController | 12 | ✅ | ✅ |
+| Grades | GradesController | 24 | ✅ | ✅ |
+| Finance | FinancialController | 16 | ✅ | ✅ |
+| Attendance | AttendanceController | 16 | ✅ | ✅ |
+| Institution | InstitutionController | ~50 | ✅ | ✅ |
+| TVET | TvetController | 12 | ✅ | ✅ |
+| University | UniversityController | 10 | ✅ | ✅ |
+
+**Total Controllers:** 50+  
+**All Protected:** SupabaseGuard + RolesGuard
+
+---
+
+## Grades Endpoints ✅
+
+| Route | Method | Roles |
+|-------|--------|-------|
+| `/grades` | GET | * |
+| `/grades` | POST | teacher, admin, hod |
+| `/grades/bulk` | POST | teacher, admin, hod |
+| `/grades/:id` | PATCH | teacher, admin, hod |
+| `/grades/:id` | DELETE | teacher, admin, hod |
+| `/grades/student/:id` | GET | * |
+| `/grades/report-card/:id` | GET | * |
+| `/grades/transcript/:id` | GET | admin, principal |
+| `/grades/statistics` | GET | * |
+| `/grades/assessments/:id/verify-hod` | POST | hod, admin |
+| `/grades/assessments/:id/verify-exam-officer` | POST | admin |
+| `/grades/assessments/:id/release` | POST | admin |
+
+---
+
+## Finance Endpoints ✅
+
+| Route | Method | Roles |
+|-------|--------|-------|
+| `/finance/fee-structures` | GET/POST | admin, bursar |
+| `/finance/fee-structures/:id` | PATCH/DELETE | admin, bursar |
+| `/finance/stats` | GET | admin, bursar, principal |
+| `/finance/invoices` | GET/POST | * |
+| `/finance/invoices/:id` | GET/PATCH | * |
+| `/finance/payments` | GET/POST | admin, bursar |
+| `/finance/payments/:id/receipt` | GET | * |
+| `/finance/mpesa/stk-push` | POST | admin, bursar, parent |
+| `/finance/mpesa/status/:id` | GET | * |
+
+---
+
+## Attendance Endpoints ✅
+
+| Route | Method | Roles |
+|-------|--------|-------|
+| `/attendance/records` | GET/POST | admin, teacher |
+| `/attendance/records/:id` | GET/PATCH/DELETE | admin, teacher |
+| `/attendance/entries` | POST | admin, teacher |
+| `/attendance/entries/bulk` | POST | admin, teacher |
+| `/attendance/records/bulk` | POST | admin, teacher |
+| `/attendance/stats/student/:id` | GET | * |
+| `/attendance/stats/class/:id` | GET | admin, teacher, principal |
+| `/attendance/stats/school` | GET | admin, principal |
+| `/attendance/trends` | GET | admin, principal |
+
+---
+
+## Security Enforcement
+
+All controllers use:
+- `@UseGuards(SupabaseGuard, RolesGuard)` at class level
+- `@Roles()` decorator for endpoint-specific access
+- Tenant isolation via RolesGuard (tenant_id from header/query/body)

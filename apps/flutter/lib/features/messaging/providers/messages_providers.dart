@@ -1,0 +1,93 @@
+import 'dart:async';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/api/api_client.dart';
+import '../../../core/auth/auth_service.dart';
+import '../models/message_models.dart';
+import '../repositories/messages_repository.dart';
+import 'conversation_messages_controller.dart';
+
+// Re-export so callers importing messages_providers.dart keep seeing
+// ConversationMessagesController and ConversationMessagesState.
+export 'conversation_messages_controller.dart'
+    show ConversationMessagesController, ConversationMessagesState;
+
+// ── Repository Provider ────────────────────────────────────────────────
+
+final messagesRepositoryProvider = Provider<MessagesRepository>((ref) {
+  return MessagesRepository(ref.read(apiClientProvider));
+});
+
+// ── Conversations List Provider ────────────────────────────────────────
+
+final conversationsProvider =
+    AsyncNotifierProvider<ConversationsNotifier, List<Conversation>>(
+  ConversationsNotifier.new,
+);
+
+class ConversationsNotifier extends AsyncNotifier<List<Conversation>> {
+  @override
+  Future<List<Conversation>> build() async {
+    final repo = ref.read(messagesRepositoryProvider);
+    return repo.listConversations();
+  }
+
+  Future<void> refresh() async {
+    state = const AsyncLoading();
+    state = await AsyncValue.guard(() async {
+      final repo = ref.read(messagesRepositoryProvider);
+      return repo.listConversations();
+    });
+  }
+}
+
+// ── Controller Provider (family) ──────────────────────────────────────
+
+final conversationMessagesProvider = Provider.autoDispose
+    .family<ConversationMessagesController, String>(
+  (ref, conversationId) {
+    final repo = ref.read(messagesRepositoryProvider);
+    final authState = ref.read(authProvider);
+
+    final controller = ConversationMessagesController(
+      repo: repo,
+      conversationId: conversationId,
+      currentUserId: authState.user?.id ?? '',
+    );
+
+    ref.onDispose(() => controller.dispose());
+
+    return controller;
+  },
+);
+
+// ── Reactive State Provider (watch this in widgets) ──────────────────
+
+final conversationMessagesStateProvider = StreamProvider.autoDispose
+    .family<ConversationMessagesState, String>(
+  (ref, conversationId) {
+    final controller = ref.watch(conversationMessagesProvider(conversationId));
+
+    // Create a stream from the controller's listener mechanism
+    final streamController =
+        StreamController<ConversationMessagesState>.broadcast();
+
+    // Emit initial state
+    streamController.add(controller.state);
+
+    // Listen for changes
+    void listener() {
+      if (!streamController.isClosed) {
+        streamController.add(controller.state);
+      }
+    }
+
+    controller.addListener(listener);
+
+    ref.onDispose(() {
+      controller.removeListener(listener);
+      streamController.close();
+    });
+
+    return streamController.stream;
+  },
+);

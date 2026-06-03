@@ -1,0 +1,81 @@
+
+
+// Import role hierarchy from single source of truth
+
+// Feature permissions map
+export const FEATURE_PERMISSIONS = {
+  // Vendor Management
+  manage_all_tenants: ["vendor"],
+  approve_principal_transfers: ["vendor"],
+  view_all_tenant_requests: ["vendor"],
+
+  // Tenant Management
+  manage_tenants: ["owner"],
+  view_tenant_settings: ["owner", "admin"],
+  request_principal_transfer: ["admin"],
+
+  // School Management
+  manage_schools: ["owner", "admin", "principal"],
+  view_schools: ["owner", "admin", "principal", "teacher", "finance", "exam_officer"],
+
+  // Academic Setup
+  manage_academic_years: ["admin", "principal"],
+  manage_programs: ["admin", "principal"],
+  manage_class_sections: ["admin", "principal"],
+  manage_courses: ["admin", "principal", "teacher"],
+  manage_terms: ["admin", "principal"],
+  view_academic_setup: ["admin", "principal", "teacher", "exam_officer"],
+
+  // Students
+  manage_students: ["admin", "principal"],
+  view_students: ["admin", "principal", "teacher", "exam_officer", "finance"],
+  view_own_student_data: ["student", "parent"],
+
+  // Staff & Departments
+  manage_staff: ["admin", "principal"],
+  manage_departments: ["admin", "principal"],
+  manage_teacher_assignments: ["admin", "principal"],
+  view_staff: ["admin", "principal", "teacher", "hod"],
+  manage_department_data: ["hod"], // HOD manages their department's data quality
+
+  // Attendance
+  mark_attendance: ["teacher", "admin"],
+  view_attendance: ["teacher", "admin", "principal"],
+  view_own_attendance: ["student", "parent"],
+
+  // Timetable
+  manage_timetable: ["admin", "principal"],
+  view_timetable: ["admin", "principal", "teacher", "student"],
+
+  // Grades & Assessments (Multi-layer verification)
+  create_assessments: ["teacher", "exam_officer", "admin"],
+  manage_assessments: ["exam_officer", "admin"],
+  enter_grades: ["teacher", "exam_officer", "admin"],
+  verify_grades_hod: ["hod"],  // HOD verifies department grades
+  verify_grades_exam: ["exam_officer"],  // Exam Officer verifies completeness
+  release_grades: ["principal"],  // Principal releases grades to students/parents
+  view_grades: ["teacher", "exam_officer", "admin", "hod", "principal"],
+  view_own_grades: ["student", "parent"],
+
+  // Fee Management
+  manage_fee_profiles: ["finance", "admin"],
+  create_invoices: ["finance", "admin"],
+  record_payments: ["finance", "admin"],
+  view_financial_data: ["finance", "admin", "principal"],
+  view_own_fees: ["student", "parent"],
+
+  // Communications
+  send_communications: ["admin", "principal", "teacher"],
+  manage_templates: ["admin"],
+  view_communications: ["admin", "principal", "teacher", "student", "parent"],
+
+  // Analytics
+  view_analytics: ["admin", "principal", "exam_officer", "finance"],
+  view_limited_analytics: ["teacher"],
+
+  // Settings
+  manage_system_settings: ["admin", "owner"],
+  manage_notification_settings: ["admin"],
+  view_settings: ["admin", "principal", "teacher"],
+};
+

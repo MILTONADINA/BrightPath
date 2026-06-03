@@ -1,0 +1,105 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  Req,
+  ParseUUIDPipe,
+  BadRequestException,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiQuery,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { Request } from 'express';
+import { BoardingService } from './boarding.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { CreateDormitoryDto, UpdateDormitoryDto } from './dto/boarding.dto';
+
+@ApiTags('Boarding')
+@ApiBearerAuth('supabase-jwt')
+@Controller('boarding')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class BoardingController {
+  constructor(private readonly boardingService: BoardingService) {}
+
+  // ========== DORMITORIES ==========
+  @Post('dormitories')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Create a new dormitory' })
+  @ApiResponse({ status: 201, description: 'Dormitory created' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  createDormitory(@Body() data: CreateDormitoryDto, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    return this.boardingService.createDormitory({
+      ...data,
+      tenant_id: tenantId,
+    });
+  }
+
+  @Get('dormitories')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @ApiOperation({ summary: 'List all dormitories with optional filters' })
+  @ApiQuery({ name: 'type', required: false })
+  @ApiQuery({ name: 'isActive', required: false, enum: ['true', 'false'] })
+  @ApiResponse({ status: 200, description: 'List of dormitories' })
+  findAllDormitories(
+    @Req() req: Request,
+    @Query('type') type?: string,
+    @Query('isActive') isActive?: string,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.boardingService.findAllDormitories(tenantId, {
+      type,
+      isActive:
+        isActive === 'true' ? true : isActive === 'false' ? false : undefined,
+    });
+  }
+
+  @Get('dormitories/:id')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Get dormitory details by ID' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Dormitory details' })
+  @ApiResponse({ status: 404, description: 'Dormitory not found' })
+  findDormitory(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.boardingService.findDormitoryById(id, tenantId);
+  }
+
+  @Patch('dormitories/:id')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Update a dormitory' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Dormitory updated' })
+  updateDormitory(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: UpdateDormitoryDto,
+    @Req() req: Request,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.boardingService.updateDormitory(id, tenantId, data);
+  }
+
+  @Delete('dormitories/:id')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Delete a dormitory' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Dormitory deleted' })
+  deleteDormitory(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.boardingService.deleteDormitory(id, tenantId);
+  }
+}

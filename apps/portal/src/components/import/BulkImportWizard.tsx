@@ -1,0 +1,98 @@
+/**
+ * 3-Step Bulk Import Wizard: Upload -> Map & Preview -> Validate & Commit
+ * Implements row-level validation, idempotency, dedup, and error CSV download
+ */
+
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { FeatureGate } from "@/components/ui/FeatureGate";
+import { useImportWizard } from "./bulk-import/useImportWizard";
+import { FileUploadStep } from "./bulk-import/FileUploadStep";
+import { FieldMappingStep } from "./bulk-import/FieldMappingStep";
+import { ImportValidationStep } from "./bulk-import/ImportValidationStep";
+
+interface BulkImportWizardProps {
+  onComplete?: () => void;
+}
+
+export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
+  const {
+    step,
+    setStep,
+    entityType,
+    setEntityType,
+    file,
+    headers,
+    rows,
+    mapping,
+    setMapping,
+    validationResult,
+    isProcessing,
+    downloadTemplate,
+    handleFileUpload,
+    handleValidate,
+    handleCommit,
+    downloadErrorsCSV,
+  } = useImportWizard(onComplete);
+
+  const stepProgress = { upload: 25, "map-preview": 50, validate: 75 };
+
+  return (
+    <FeatureGate featureKey="bulk_operations">
+      <Card sx={{ width: '100%' }}>
+        <CardHeader>
+          <CardTitle>Bulk Import</CardTitle>
+          <CardDescription>
+            Upload → Map & Preview → Validate & Commit
+          </CardDescription>
+          <Progress
+            value={stepProgress[step] + (isProcessing ? 25 : 0)}
+            sx={{ mt: 2 }}
+          />
+        </CardHeader>
+
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          {step === "upload" && (
+            <FileUploadStep
+              entityType={entityType}
+              onEntityTypeChange={setEntityType}
+              onFileUpload={handleFileUpload}
+              onDownloadTemplate={downloadTemplate}
+              isProcessing={isProcessing}
+            />
+          )}
+
+          {step === "map-preview" && (
+            <FieldMappingStep
+              entityType={entityType}
+              headers={headers}
+              rows={rows}
+              mapping={mapping}
+              onMappingChange={setMapping}
+              fileName={file?.name}
+              isProcessing={isProcessing}
+              onBack={() => setStep("upload")}
+              onValidate={handleValidate}
+            />
+          )}
+
+          {step === "validate" && validationResult && (
+            <ImportValidationStep
+              validationResult={validationResult}
+              isProcessing={isProcessing}
+              onBack={() => setStep("map-preview")}
+              onCommit={handleCommit}
+              onDownloadErrors={downloadErrorsCSV}
+            />
+          )}
+        </CardContent>
+      </Card>
+    </FeatureGate>
+  );
+}

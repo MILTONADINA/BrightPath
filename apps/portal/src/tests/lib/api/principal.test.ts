@@ -1,0 +1,223 @@
+/**
+ * Tests for lib/api/principal.ts
+ */
+
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+const mockGet = vi.fn();
+const mockPost = vi.fn();
+
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: {
+    get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+  },
+}));
+
+import {
+  fetchPendingApprovals,
+  fetchRecentCommunications,
+  fetchUpcomingEvents,
+  fetchSystemAlerts,
+  fetchOverdueFees,
+  fetchCurrentTermForRelease,
+  fetchTermAssessments,
+  fetchGradeStats,
+  fetchTotalActiveStudents,
+  publishAssessments,
+  fetchPendingAssessmentsForApproval,
+  fetchPendingLeaveRequests,
+  approveAssessment,
+  approveLeaveRequest,
+  denyLeaveRequest,
+} from '@/lib/api/principal';
+
+describe('api/principal', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGet.mockResolvedValue({ data: {} });
+    mockPost.mockResolvedValue({ data: {} });
+  });
+
+  // ---- fetchPendingApprovals ----
+
+  it('fetchPendingApprovals calls GET /principal/pending-approvals', async () => {
+    mockGet.mockResolvedValue({
+      data: { assessments: 3, expenses: 1, leaveRequests: 2 },
+    });
+    const result = await fetchPendingApprovals();
+    expect(mockGet).toHaveBeenCalledWith('/principal/pending-approvals');
+    expect(result.assessments).toBe(3);
+    expect(result.leaveRequests).toBe(2);
+  });
+
+  // ---- fetchRecentCommunications ----
+
+  it('fetchRecentCommunications calls GET /principal/recent-communications', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        { id: 'c1', subject: 'Fee Reminder', channel: 'email', status: 'sent', created_at: '2026-01-10', metadata: {} },
+      ],
+    });
+    const result = await fetchRecentCommunications();
+    expect(mockGet).toHaveBeenCalledWith('/principal/recent-communications');
+    expect(result[0].subject).toBe('Fee Reminder');
+  });
+
+  // ---- fetchUpcomingEvents ----
+
+  it('fetchUpcomingEvents calls GET /principal/upcoming-events', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        { id: 'ev1', title: 'Sports Day', start_date: '2026-02-01', end_date: '2026-02-01', event_type: 'sports' },
+      ],
+    });
+    const result = await fetchUpcomingEvents();
+    expect(mockGet).toHaveBeenCalledWith('/principal/upcoming-events');
+    expect(result[0].title).toBe('Sports Day');
+  });
+
+  // ---- fetchSystemAlerts ----
+
+  it('fetchSystemAlerts calls GET /principal/system-alerts', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        { type: 'warning', message: 'SMS integration not configured', action: '/settings/integrations' },
+      ],
+    });
+    const result = await fetchSystemAlerts();
+    expect(mockGet).toHaveBeenCalledWith('/principal/system-alerts');
+    expect(result[0].type).toBe('warning');
+  });
+
+  // ---- fetchOverdueFees ----
+
+  it('fetchOverdueFees calls GET /principal/overdue-fees and returns count and total', async () => {
+    mockGet.mockResolvedValue({
+      data: { count: 15, total: 45000 },
+    });
+    const result = await fetchOverdueFees();
+    expect(mockGet).toHaveBeenCalledWith('/principal/overdue-fees');
+    expect(result.count).toBe(15);
+    expect(result.total).toBe(45000);
+  });
+
+  // ---- fetchCurrentTermForRelease ----
+
+  it('fetchCurrentTermForRelease calls GET /principal/grade-release/current-term', async () => {
+    mockGet.mockResolvedValue({
+      data: { id: 'term1', name: 'Term 1 2026', start_date: '2026-01-10', end_date: '2026-04-05' },
+    });
+    const result = await fetchCurrentTermForRelease();
+    expect(mockGet).toHaveBeenCalledWith('/principal/grade-release/current-term');
+    expect(result?.name).toBe('Term 1 2026');
+  });
+
+  it('fetchCurrentTermForRelease returns null when no active term', async () => {
+    mockGet.mockResolvedValue({ data: null });
+    const result = await fetchCurrentTermForRelease();
+    expect(result).toBeNull();
+  });
+
+  // ---- fetchTermAssessments ----
+
+  it('fetchTermAssessments calls GET /principal/grade-release/terms/:termId/assessments', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        { id: 'a1', name: 'Mid-term Exam', type: 'exam', max_marks: 100, due_date: null, is_published: false },
+      ],
+    });
+    const result = await fetchTermAssessments('t1', 'term1');
+    expect(mockGet).toHaveBeenCalledWith('/principal/grade-release/terms/term1/assessments');
+    expect(result[0].name).toBe('Mid-term Exam');
+  });
+
+  // ---- fetchGradeStats ----
+
+  it('fetchGradeStats calls GET /principal/grade-release/terms/:termId/grade-stats', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        { assessment_id: 'a1', entered_count: 45 },
+        { assessment_id: 'a2', entered_count: 32 },
+      ],
+    });
+    const result = await fetchGradeStats('t1', 'term1');
+    expect(mockGet).toHaveBeenCalledWith('/principal/grade-release/terms/term1/grade-stats');
+    expect(result).toHaveLength(2);
+    expect(result[0].entered_count).toBe(45);
+  });
+
+  // ---- fetchTotalActiveStudents ----
+
+  it('fetchTotalActiveStudents calls GET /principal/students/active-count and returns number', async () => {
+    mockGet.mockResolvedValue({ data: { count: 320 } });
+    const result = await fetchTotalActiveStudents();
+    expect(mockGet).toHaveBeenCalledWith('/principal/students/active-count');
+    expect(result).toBe(320);
+  });
+
+  // ---- publishAssessments ----
+
+  it('publishAssessments posts to /principal/grade-release/publish with assessmentIds', async () => {
+    await publishAssessments('t1', ['a1', 'a2', 'a3']);
+    expect(mockPost).toHaveBeenCalledWith('/principal/grade-release/publish', {
+      assessmentIds: ['a1', 'a2', 'a3'],
+    });
+  });
+
+  // ---- fetchPendingAssessmentsForApproval ----
+
+  it('fetchPendingAssessmentsForApproval calls GET /principal/approvals/assessments', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        { id: 'a1', name: 'Quiz 1', type: 'quiz', max_marks: 20, due_date: null, is_published: false, created_at: '2026-01-05' },
+      ],
+    });
+    const result = await fetchPendingAssessmentsForApproval();
+    expect(mockGet).toHaveBeenCalledWith('/principal/approvals/assessments');
+    expect(result[0].name).toBe('Quiz 1');
+  });
+
+  // ---- fetchPendingLeaveRequests ----
+
+  it('fetchPendingLeaveRequests calls GET /principal/approvals/leave-requests', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        {
+          id: 'lr1',
+          start_date: '2026-01-20',
+          end_date: '2026-01-22',
+          leave_type: 'sick',
+          reason: 'Flu',
+          status: 'pending',
+          created_at: '2026-01-18',
+        },
+      ],
+    });
+    const result = await fetchPendingLeaveRequests();
+    expect(mockGet).toHaveBeenCalledWith('/principal/approvals/leave-requests');
+    expect(result[0].leave_type).toBe('sick');
+    expect(result[0].status).toBe('pending');
+  });
+
+  // ---- approveAssessment ----
+
+  it('approveAssessment posts to /principal/approvals/assessments/:id/approve', async () => {
+    await approveAssessment('a1');
+    expect(mockPost).toHaveBeenCalledWith('/principal/approvals/assessments/a1/approve');
+  });
+
+  // ---- approveLeaveRequest ----
+
+  it('approveLeaveRequest posts to /principal/approvals/leave-requests/:id/approve', async () => {
+    await approveLeaveRequest('lr1');
+    expect(mockPost).toHaveBeenCalledWith('/principal/approvals/leave-requests/lr1/approve');
+  });
+
+  // ---- denyLeaveRequest ----
+
+  it('denyLeaveRequest posts to /principal/approvals/leave-requests/:id/deny', async () => {
+    await denyLeaveRequest('lr1');
+    expect(mockPost).toHaveBeenCalledWith('/principal/approvals/leave-requests/lr1/deny');
+  });
+});

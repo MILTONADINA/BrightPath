@@ -1,0 +1,167 @@
+/**
+ * Authentication Flow (audited 2026-03-28)
+ *
+ * 1. User submits email/username + password on /auth page
+ * 2. If username, resolves to email via backendApi.get('/auth/resolve-username/:username')
+ * 3. Calls supabase.auth.signInWithPassword({ email, password })
+ * 4. Supabase returns a Session (JWT stored in Supabase's own managed storage —
+ *    NOT raw localStorage. Supabase JS SDK handles token persistence internally.)
+ * 5. onAuthStateChange fires → fetchUserData(userId) called
+ * 6. fetchUserData calls backendApi.get('/users/me/profile') and backendApi.get('/auth/roles')
+ *    — both use the JWT (no userId in URL); interceptor attaches token automatically
+ * 7. On 401 response, backend-api-client.ts refreshes the session via
+ *    supabase.auth.refreshSession() and retries the request once
+ * 8. Profile + roles are set in React state, isLoading becomes false
+ * 9. ProtectedRoute renders the dashboard
+ */
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  ReactNode,
+} from "react";
+import { User, Session } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
+import { RateLimiter } from "@/lib/rate-limiter";
+import { prodConsole } from "@/lib/production-logger";
+import { useNavigate } from "react-router-dom";
+
+import type { Profile, UserRole, TenantSetupData, AuthContextType } from "./auth-types";
+import { checkHasRole, checkHasAnyRole, checkHasPermission, getRoleHierarchyLevel } from "./auth-utils";
+import { useProfileManager } from "./useProfileManager";
+import { useSessionManager } from "./useSessionManager";
+import { signUpUser, signInUser, signOutUser } from "./auth-helpers";
+
+// Re-export types for consumers that import from AuthContext
+export type { Profile, UserRole, TenantSetupData, AuthContextType };
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [roles, setRoles] = useState<UserRole[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // useNavigate is safe here because AuthProvider is rendered inside BrowserRouter in App.tsx
+  // This is guaranteed by the component tree: BrowserRouter > ErrorBoundary > AuthProvider
+  const navigate = useNavigate();
+
+  // Rate limiter for login attempts: 5 attempts per 15 minutes
+  const loginRateLimiter = new RateLimiter("login", 5, 15 * 60 * 1000);
+
+  // Profile + roles fetching (extracted)
+  const { fetchUserData } = useProfileManager({
+    user,
+    setProfile,
+    setRoles,
+    setUser,
+    setSession,
+    setIsLoading,
+    navigate,
+  });
+
+  // Session lifecycle management (extracted)
+  const { createSafetyTimeout } = useSessionManager({
+    setUser,
+    setSession,
+    setIsLoading,
+    fetchUserData,
+  });
+
+  // Safety timeout to prevent infinite loading
+  useEffect(() => {
+    return createSafetyTimeout(isLoading);
+  }, [isLoading, createSafetyTimeout]);
+
+  const signUp = (
+    email: string,
+    password: string,
+    fullName: string,
+    tenantData: TenantSetupData
+  ) => signUpUser(email, password, fullName, tenantData);
+
+  const signIn = (identifier: string, password: string) =>
+    signInUser(identifier, password, loginRateLimiter);
+
+  const signOut = async () => {
+    await signOutUser(user?.id);
+    setUser(null);
+    setSession(null);
+    setProfile(null);
+    setRoles([]);
+    navigate("/", { replace: true });
+  };
+
+  const refreshToken = async () => {
+    try {
+      await supabase.auth.refreshSession();
+    } catch (error) {
+      prodConsole.error("Error refreshing token:", error);
+      await signOut();
+    }
+  };
+
+  // Public method to refresh user profile and roles data
+  const refreshUserData = async () => {
+    let userId = user?.id;
+
+    if (!userId) {
+      const { data: sessionData } = await supabase.auth.getSession();
+      userId = sessionData?.session?.user?.id;
+    }
+
+    if (userId) {
+      setIsLoading(true);
+      await fetchUserData(userId);
+    }
+  };
+
+  // Role/permission helpers delegating to pure functions
+  const hasRole = (role: string) => checkHasRole(roles, role);
+  const hasAnyRole = (roleList: string[]) => checkHasAnyRole(roles, roleList);
+  const hasPermission = (permission: string) => checkHasPermission(roles, permission);
+  const getRoleHierarchy = () => getRoleHierarchyLevel(roles);
+  const getCurrentTenantId = () => profile?.tenant_id ?? null;
+  // Prefer the canonical organization_id; fall back to school_id during
+  // the Q-3 transition window (backend dual-writes both columns).
+  const getCurrentOrganizationId = () =>
+    profile?.organization_id ?? profile?.school_id ?? null;
+  // Legacy alias — same value, kept until callers move to
+  // getCurrentOrganizationId.
+  const getCurrentSchoolId = getCurrentOrganizationId;
+  const getCurrentUserRoles = () => roles;
+
+  const value: AuthContextType = {
+    user,
+    session,
+    profile,
+    roles,
+    isLoading,
+    signUp,
+    signIn,
+    signOut,
+    refreshToken,
+    refreshUserData,
+    hasRole,
+    hasAnyRole,
+    hasPermission,
+    getRoleHierarchy,
+    getCurrentTenantId,
+    getCurrentSchoolId,
+    getCurrentOrganizationId,
+    getCurrentUserRoles,
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error("useAuth must be used within an AuthProvider");
+  }
+  return context;
+}

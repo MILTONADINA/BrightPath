@@ -1,0 +1,287 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { AuditService } from './audit.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+describe('AuditService', () => {
+  let service: AuditService;
+
+  const mockPrismaService = {
+    audit_logs: {
+      create: jest.fn().mockReturnValue({ catch: jest.fn() }),
+      findMany: jest.fn(),
+      count: jest.fn(),
+    },
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        AuditService,
+        { provide: PrismaService, useValue: mockPrismaService },
+      ],
+    }).compile();
+
+    service = module.get<AuditService>(AuditService);
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
+
+  describe('log', () => {
+    it('should not throw when logging an audit event', () => {
+      expect(() =>
+        service.log({
+          tenantId: 'tenant-1',
+          userId: 'user-1',
+          action: 'CREATE',
+          resourceType: 'student',
+          resourceId: 'student-1',
+        }),
+      ).not.toThrow();
+    });
+
+    it('should call prisma create with correct audit data', () => {
+      service.log({
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+        action: 'UPDATE',
+        resourceType: 'student',
+        resourceId: 'student-1',
+        changes: { name: 'New Name' },
+        ipAddress: '192.168.1.1',
+        userAgent: 'Mozilla/5.0',
+      });
+
+      expect(mockPrismaService.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          user_id: 'user-1',
+          action: 'UPDATE',
+          resource_type: 'student',
+          resource_id: 'student-1',
+          changes: { name: 'New Name' },
+          ip_address: '192.168.1.1',
+          user_agent: 'Mozilla/5.0',
+          status: 'success',
+        }),
+      });
+    });
+
+    it('should default changes to empty object when not provided', () => {
+      service.log({
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+        action: 'DELETE',
+        resourceType: 'student',
+        resourceId: 'student-1',
+      });
+
+      expect(mockPrismaService.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          changes: {},
+        }),
+      });
+    });
+
+    it('should not crash when prisma create rejects (fire-and-forget)', () => {
+      const catchFn = jest.fn();
+      mockPrismaService.audit_logs.create.mockReturnValue({
+        catch: catchFn,
+      });
+
+      expect(() =>
+        service.log({
+          tenantId: 'tenant-1',
+          userId: 'user-1',
+          action: 'CREATE',
+          resourceType: 'staff',
+          resourceId: 'staff-1',
+        }),
+      ).not.toThrow();
+
+      // Verify catch handler is registered
+      expect(catchFn).toHaveBeenCalled();
+    });
+
+    it('should handle all action types', () => {
+      for (const action of ['CREATE', 'UPDATE', 'DELETE'] as const) {
+        jest.clearAllMocks();
+        service.log({
+          tenantId: 'tenant-1',
+          userId: 'user-1',
+          action,
+          resourceType: 'test',
+          resourceId: 'test-1',
+        });
+
+        expect(mockPrismaService.audit_logs.create).toHaveBeenCalledWith({
+          data: expect.objectContaining({ action }),
+        });
+      }
+    });
+  });
+
+  // =========================================================================
+  // findAll
+  // =========================================================================
+
+  describe('findAll', () => {
+    it('should return paginated audit logs', async () => {
+      const logs = [
+        {
+          id: '1',
+          action: 'CREATE',
+          resource_type: 'student',
+          created_at: new Date(),
+        },
+        {
+          id: '2',
+          action: 'UPDATE',
+          resource_type: 'student',
+          created_at: new Date(),
+        },
+      ];
+      mockPrismaService.audit_logs.findMany.mockResolvedValue(logs);
+      mockPrismaService.audit_logs.count.mockResolvedValue(15);
+
+      const result = await service.findAll({
+        tenantId: 'tenant-1',
+        page: 1,
+        limit: 10,
+      });
+
+      expect(result.data).toEqual(logs);
+      expect(result.meta).toEqual({ total: 15, page: 1, limit: 10 });
+    });
+
+    it('should default to page 1 and limit 50', async () => {
+      mockPrismaService.audit_logs.findMany.mockResolvedValue([]);
+      mockPrismaService.audit_logs.count.mockResolvedValue(0);
+
+      const result = await service.findAll({ tenantId: 'tenant-1' });
+
+      expect(result.meta.page).toBe(1);
+      expect(result.meta.limit).toBe(50);
+      expect(mockPrismaService.audit_logs.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          skip: 0,
+          take: 50,
+        }),
+      );
+    });
+
+    it('should cap limit at 100', async () => {
+      mockPrismaService.audit_logs.findMany.mockResolvedValue([]);
+      mockPrismaService.audit_logs.count.mockResolvedValue(0);
+
+      const result = await service.findAll({
+        tenantId: 'tenant-1',
+        limit: 500,
+      });
+
+      expect(result.meta.limit).toBe(100);
+      expect(mockPrismaService.audit_logs.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 100 }),
+      );
+    });
+
+    it('should filter by resourceType when provided', async () => {
+      mockPrismaService.audit_logs.findMany.mockResolvedValue([]);
+      mockPrismaService.audit_logs.count.mockResolvedValue(0);
+
+      await service.findAll({ tenantId: 'tenant-1', resourceType: 'student' });
+
+      expect(mockPrismaService.audit_logs.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            resource_type: 'student',
+          }),
+        }),
+      );
+    });
+
+    it('should filter by resourceId when provided', async () => {
+      mockPrismaService.audit_logs.findMany.mockResolvedValue([]);
+      mockPrismaService.audit_logs.count.mockResolvedValue(0);
+
+      await service.findAll({
+        tenantId: 'tenant-1',
+        resourceType: 'student',
+        resourceId: 'student-1',
+      });
+
+      expect(mockPrismaService.audit_logs.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            resource_id: 'student-1',
+          }),
+        }),
+      );
+    });
+
+    it('should filter by userId when provided', async () => {
+      mockPrismaService.audit_logs.findMany.mockResolvedValue([]);
+      mockPrismaService.audit_logs.count.mockResolvedValue(0);
+
+      await service.findAll({ tenantId: 'tenant-1', userId: 'user-1' });
+
+      expect(mockPrismaService.audit_logs.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            user_id: 'user-1',
+          }),
+        }),
+      );
+    });
+
+    it('should order by created_at descending', async () => {
+      mockPrismaService.audit_logs.findMany.mockResolvedValue([]);
+      mockPrismaService.audit_logs.count.mockResolvedValue(0);
+
+      await service.findAll({ tenantId: 'tenant-1' });
+
+      expect(mockPrismaService.audit_logs.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          orderBy: { created_at: 'desc' },
+        }),
+      );
+    });
+
+    it('should calculate correct skip for page 3', async () => {
+      mockPrismaService.audit_logs.findMany.mockResolvedValue([]);
+      mockPrismaService.audit_logs.count.mockResolvedValue(0);
+
+      await service.findAll({ tenantId: 'tenant-1', page: 3, limit: 20 });
+
+      expect(mockPrismaService.audit_logs.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          skip: 40,
+          take: 20,
+        }),
+      );
+    });
+  });
+
+  describe('log - fire and forget', () => {
+    it('should not throw when DB persist fails', () => {
+      service['prisma'].audit_logs = {
+        create: jest.fn().mockRejectedValue(new Error('fail')),
+      };
+      expect(() =>
+        service.log({
+          tenantId: 't1',
+          userId: 'u1',
+          action: 'CREATE',
+          resourceType: 'student',
+          resourceId: 'r1',
+        }),
+      ).not.toThrow();
+    });
+  });
+});

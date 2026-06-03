@@ -1,0 +1,117 @@
+import { AppModule } from './app.module';
+
+describe('AppModule', () => {
+  it('should be defined', () => {
+    expect(AppModule).toBeDefined();
+  });
+
+  it('should be a class that can be instantiated', () => {
+    const instance = new AppModule();
+    expect(instance).toBeInstanceOf(AppModule);
+  });
+
+  it('should have Module decorator metadata', () => {
+    // Nest stores metadata via Reflect. The module should have 'imports' metadata.
+    const imports = Reflect.getMetadata('imports', AppModule);
+    expect(imports).toBeDefined();
+    expect(Array.isArray(imports)).toBe(true);
+    expect(imports.length).toBeGreaterThan(0);
+  });
+
+  it('should have controllers metadata', () => {
+    const controllers = Reflect.getMetadata('controllers', AppModule);
+    expect(controllers).toBeDefined();
+    expect(Array.isArray(controllers)).toBe(true);
+    expect(controllers.length).toBeGreaterThan(0);
+  });
+
+  it('should have providers metadata', () => {
+    const providers = Reflect.getMetadata('providers', AppModule);
+    expect(providers).toBeDefined();
+    expect(Array.isArray(providers)).toBe(true);
+    expect(providers.length).toBeGreaterThan(0);
+  });
+
+  it('should include AppService in providers', () => {
+    const providers = Reflect.getMetadata('providers', AppModule);
+    // Providers can be classes or provider objects
+    const providerNames = providers.map((p: any) =>
+      typeof p === 'function'
+        ? p.name
+        : p.provide?.name || p.provide || p.useClass?.name,
+    );
+    expect(providerNames).toContain('AppService');
+  });
+
+  it('should include AppController in controllers', () => {
+    const controllers = Reflect.getMetadata('controllers', AppModule);
+    const controllerNames = controllers.map((c: any) => c.name);
+    expect(controllerNames).toContain('AppController');
+  });
+
+  it('should include ThrottlerGuard as APP_GUARD', () => {
+    const providers = Reflect.getMetadata('providers', AppModule);
+    const guards = providers.filter(
+      (p: any) =>
+        p.provide?.toString() === 'APP_GUARD' || p.provide === 'APP_GUARD',
+    );
+    expect(guards.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('should include ResponseInterceptor as APP_INTERCEPTOR', () => {
+    const providers = Reflect.getMetadata('providers', AppModule);
+    const interceptors = providers.filter(
+      (p: any) =>
+        p.provide?.toString() === 'APP_INTERCEPTOR' ||
+        p.provide === 'APP_INTERCEPTOR',
+    );
+    expect(interceptors.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('should include ConfigModule in imports (forRoot returns global provider)', () => {
+    const imports = Reflect.getMetadata('imports', AppModule);
+    // ConfigModule.forRoot() may return a DynamicModule or be registered as a global module
+    // with an internal structure. Just verify we have many imports (50+) and the module compiles.
+    expect(imports.length).toBeGreaterThan(40);
+  });
+
+  it('should include PrismaModule in imports', () => {
+    const imports = Reflect.getMetadata('imports', AppModule);
+    const hasPrismaModule = imports.some((imp: any) => {
+      if (typeof imp === 'function') return imp.name === 'PrismaModule';
+      if (imp && imp.module) return imp.module.name === 'PrismaModule';
+      return false;
+    });
+    expect(hasPrismaModule).toBe(true);
+  });
+
+  it('should include AuthModule in imports', () => {
+    const imports = Reflect.getMetadata('imports', AppModule);
+    const hasAuthModule = imports.some((imp: any) => {
+      if (typeof imp === 'function') return imp.name === 'AuthModule';
+      if (imp && imp.module) return imp.module.name === 'AuthModule';
+      return false;
+    });
+    expect(hasAuthModule).toBe(true);
+  });
+
+  it('should include ThrottlerModule in imports', () => {
+    const imports = Reflect.getMetadata('imports', AppModule);
+    const hasThrottlerModule = imports.some((imp: any) => {
+      if (typeof imp === 'function') return imp.name === 'ThrottlerModule';
+      if (imp && imp.module) return imp.module.name === 'ThrottlerModule';
+      return false;
+    });
+    expect(hasThrottlerModule).toBe(true);
+  });
+
+  it('should include QueueModule in imports (forRoot dynamic module)', () => {
+    const imports = Reflect.getMetadata('imports', AppModule);
+    const hasQueueModule = imports.some((imp: any) => {
+      if (typeof imp === 'function') return imp.name === 'QueueModule';
+      if (imp && imp.module) return imp.module.name === 'QueueModule';
+      return false;
+    });
+    expect(hasQueueModule).toBe(true);
+  });
+});

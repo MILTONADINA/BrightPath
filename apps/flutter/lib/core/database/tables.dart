@@ -1,0 +1,128 @@
+import 'package:drift/drift.dart';
+
+// ---------------------------------------------------------------------------
+// Generic cached entity tables
+// Each table stores a JSON blob (data) alongside metadata required for
+// tenant-scoped offline access and incremental sync.
+// ---------------------------------------------------------------------------
+
+/// Cached student records fetched from the BrightPath NestJS API.
+class CachedStudents extends Table {
+  /// Server-assigned UUID — also serves as the local primary key.
+  TextColumn get id => text()();
+
+  /// Full API response serialised as a JSON string.
+  TextColumn get data => text()();
+
+  /// Tenant this record belongs to (multi-tenant isolation).
+  TextColumn get tenantId => text()();
+
+  /// Timestamp of the last successful sync from the server. Null when the
+  /// record was created locally and has not yet been pushed.
+  DateTimeColumn get syncedAt => dateTime().nullable()();
+
+  /// Set to true when the record has been mutated locally and needs to be
+  /// pushed to the server on the next sync cycle.
+  BoolColumn get locallyModified =>
+      boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Cached attendance records (sessions + marks) for offline mark-taking.
+class CachedAttendanceRecords extends Table {
+  TextColumn get id => text()();
+  TextColumn get data => text()();
+  TextColumn get tenantId => text()();
+  DateTimeColumn get syncedAt => dateTime().nullable()();
+  BoolColumn get locallyModified =>
+      boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Cached grade/assessment results for offline grade viewing and entry.
+class CachedGrades extends Table {
+  TextColumn get id => text()();
+  TextColumn get data => text()();
+  TextColumn get tenantId => text()();
+  DateTimeColumn get syncedAt => dateTime().nullable()();
+  BoolColumn get locallyModified =>
+      boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Cached timetable slots so teachers and students can view schedules offline.
+class CachedTimetableSlots extends Table {
+  TextColumn get id => text()();
+  TextColumn get data => text()();
+  TextColumn get tenantId => text()();
+  DateTimeColumn get syncedAt => dateTime().nullable()();
+  BoolColumn get locallyModified =>
+      boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Cached messages for offline inbox viewing.
+class CachedMessages extends Table {
+  TextColumn get id => text()();
+  TextColumn get data => text()();
+  TextColumn get tenantId => text()();
+  DateTimeColumn get syncedAt => dateTime().nullable()();
+  BoolColumn get locallyModified =>
+      boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+// ---------------------------------------------------------------------------
+// Sync queue
+// ---------------------------------------------------------------------------
+
+/// Persistent queue of write operations (create / update / delete) that must
+/// be flushed to the server when connectivity is restored.
+///
+/// This is the Drift-backed replacement for the FlutterSecureStorage-based
+/// [SyncQueueManager] in `lib/core/offline/sync_queue.dart`.
+/// Migration from that implementation is incremental; both can coexist until
+/// SyncQueueManager is fully retired.
+class SyncOperations extends Table {
+  /// Client-generated UUID for idempotency.
+  TextColumn get id => text()();
+
+  /// The name of the entity type being mutated (e.g. "attendance", "grade").
+  TextColumn get entityType => text()();
+
+  /// Server-side UUID of the entity being mutated.
+  TextColumn get entityId => text()();
+
+  /// One of: "create", "update", "delete".
+  TextColumn get operation => text()();
+
+  /// The full mutation payload serialised as a JSON string.
+  TextColumn get payload => text()();
+
+  /// Wall-clock time at which this operation was enqueued locally.
+  DateTimeColumn get createdAt => dateTime()
+      .withDefault(currentDateAndTime)();
+
+  /// Number of failed upload attempts. Reset to 0 on success.
+  IntColumn get retryCount => integer().withDefault(const Constant(0))();
+
+  /// One of: "pending", "processing", "failed".
+  /// "pending"    — waiting to be uploaded.
+  /// "processing" — currently being sent (in-flight guard).
+  /// "failed"     — exhausted retries; requires manual intervention or discard.
+  TextColumn get status =>
+      text().withDefault(const Constant('pending'))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

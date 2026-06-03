@@ -1,0 +1,112 @@
+import { Injectable } from '@nestjs/common';
+import { StatsDashboardService } from './stats-dashboard.service';
+import { StatsMetricsService } from './stats-metrics.service';
+import { StatsTenantAnalyticsService } from './stats-tenant-analytics.service';
+import { StatsTrendsService } from './stats-trends.service';
+import { StatsClassService } from './stats-class.service';
+
+@Injectable()
+export class StatsService {
+  constructor(
+    private readonly dashboardService: StatsDashboardService,
+    private readonly metricsService: StatsMetricsService,
+    private readonly tenantAnalyticsService: StatsTenantAnalyticsService,
+    private readonly trendsService: StatsTrendsService,
+    private readonly classService: StatsClassService,
+  ) {}
+
+  // ── Dashboard ────────────────────────────────────────────────────────
+  getTenantId(userId: string) {
+    return this.dashboardService.getTenantId(userId);
+  }
+
+  getDashboardStats(userId: string) {
+    return this.dashboardService.getDashboardStats(userId);
+  }
+
+  getAttendanceTrends(userId: string, days?: number) {
+    return this.trendsService.getAttendanceTrends(userId, days);
+  }
+
+  getFinancialTrends(userId: string, months?: number) {
+    return this.trendsService.getFinancialTrends(userId, months);
+  }
+
+  getAcademicPerformance(userId: string, termId?: string) {
+    return this.dashboardService.getAcademicPerformance(userId, termId);
+  }
+
+  getOnboardingStats(userId: string) {
+    return this.dashboardService.getOnboardingStats(userId);
+  }
+
+  getRecentSignups(userId: string, days?: number) {
+    return this.dashboardService.getRecentSignups(userId, days);
+  }
+
+  fetchValidationRules(userId: string) {
+    return this.dashboardService.fetchValidationRules(userId);
+  }
+
+  calculateRealTimeUsage(userId: string) {
+    return this.dashboardService.calculateRealTimeUsage(userId);
+  }
+
+  // ── Metrics ──────────────────────────────────────────────────────────
+  fetchSystemHealthMetrics() {
+    return this.metricsService.fetchSystemHealthMetrics();
+  }
+
+  recordSystemHealthMetric() {
+    return this.metricsService.recordSystemHealthMetric();
+  }
+
+  fetchPerformanceMetrics() {
+    return this.metricsService.fetchPerformanceMetrics();
+  }
+
+  recordPerformanceMetric() {
+    return this.metricsService.recordPerformanceMetric();
+  }
+
+  fetchLatestUsageSnapshot() {
+    return this.metricsService.fetchLatestUsageSnapshot();
+  }
+
+  getNetworkAnalytics() {
+    return this.metricsService.getNetworkAnalytics();
+  }
+
+  getAttendanceByClass(tenantId: string) {
+    return this.tenantAnalyticsService.getAttendanceByClass(tenantId);
+  }
+
+  getRevenueByPaymentMethod(tenantId: string) {
+    return this.tenantAnalyticsService.getRevenueByPaymentMethod(tenantId);
+  }
+
+  getTopPerformers(tenantId: string) {
+    return this.tenantAnalyticsService.getTopPerformers(tenantId);
+  }
+
+  fetchEngagementMetrics() {
+    return this.metricsService.fetchEngagementMetrics();
+  }
+
+  getStudentEnrollmentStats() {
+    return this.metricsService.getStudentEnrollmentStats();
+  }
+
+  getOnboardingFunnelData() {
+    return this.metricsService.getOnboardingFunnelData();
+  }
+
+  trackOnboardingEvent() {
+    return this.metricsService.trackOnboardingEvent();
+  }
+
+  // ── Class comparisons ────────────────────────────────────────────────
+  getClassComparisons(userId: string) {
+    return this.classService.getClassComparisons(userId);
+  }
+}

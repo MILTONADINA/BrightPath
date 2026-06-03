@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#0A0A0A" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="BrightPath" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="512x512" href="/icon-512.png" />
+    <meta name="description" content="Comprehensive school management platform for academic institutions in Africa" />
+    <meta name="keywords" content="school management, education, Africa, student management, grades, attendance" />
+    <title>BrightPath - Modern School Management for Africa</title>
+    <!--
+      Editorial type pairing — Fraunces (display) + Hanken Grotesk (body/UI).
+      preconnect warms the font origins; display=swap keeps first paint
+      unblocked (system fonts show instantly, web fonts swap in). The PWA
+      service worker caches these for offline use.
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Hanken+Grotesk:wght@400;500;600;700&display=swap"
+    />
+  </head>
+  <body>
+    <!--
+      Pre-rendered shell inside #root paints on first byte so users (and
+      Lighthouse) see meaningful content before React parses/mounts.
+      React's createRoot replaces this content on hydration — no flicker
+      because the colors and typography match the MUI theme.
+    -->
+    <style>
+      /* Inline to avoid blocking on external stylesheet. Kept minimal. */
+      html, body { margin: 0; padding: 0; height: 100%; background: #ffffff; }
+      .bp-shell {
+        position: fixed; inset: 0;
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        font-family: "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #0a0a0a;
+        background: #ffffff;
+      }
+      .bp-shell-mark {
+        font-size: 2rem; font-weight: 700;
+        letter-spacing: -0.02em;
+        margin: 0 0 0.5rem 0;
+      }
+      .bp-shell-tag {
+        font-size: 0.9375rem; color: #666;
+        margin: 0 0 1.5rem 0;
+      }
+      .bp-shell-bar {
+        width: 140px; height: 2px;
+        background: #eee; border-radius: 2px;
+        overflow: hidden; position: relative;
+      }
+      .bp-shell-bar::after {
+        content: ""; position: absolute; inset: 0;
+        background: #0a0a0a;
+        transform: translateX(-100%);
+        animation: bp-bar 1.1s ease-in-out infinite;
+      }
+      @keyframes bp-bar {
+        0% { transform: translateX(-100%); }
+        50% { transform: translateX(0); }
+        100% { transform: translateX(100%); }
+      }
+      @media (prefers-color-scheme: dark) {
+        html, body, .bp-shell { background: #0a0a0a; }
+        .bp-shell { color: #f5f5f5; }
+        .bp-shell-tag { color: #aaa; }
+        .bp-shell-bar { background: #222; }
+        .bp-shell-bar::after { background: #f5f5f5; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .bp-shell-bar::after { animation: none; transform: translateX(0); opacity: 0.4; }
+      }
+    </style>
+    <div id="root">
+      <div class="bp-shell" role="status" aria-live="polite">
+        <h1 class="bp-shell-mark">BrightPath</h1>
+        <p class="bp-shell-tag">Loading your school…</p>
+        <div class="bp-shell-bar" aria-hidden="true"></div>
+      </div>
+    </div>
+    <noscript>This app requires JavaScript to run. Please enable JavaScript.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

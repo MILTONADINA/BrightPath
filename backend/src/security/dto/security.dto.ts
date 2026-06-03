@@ -1,0 +1,111 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsString, IsOptional, IsUUID, MaxLength, IsIn } from 'class-validator';
+
+export class TerminateOtherSessionsDto {
+  @ApiProperty({ description: 'Current session ID to keep alive' })
+  @IsUUID('4')
+  currentSessionId!: string;
+}
+
+export class LogSecurityEventDto {
+  @ApiProperty({ description: 'Tenant ID' })
+  @IsUUID('4')
+  tenant_id!: string;
+
+  @ApiPropertyOptional({ description: 'User ID associated with the event' })
+  @IsOptional()
+  @IsUUID('4')
+  user_id?: string;
+
+  @ApiProperty({ description: 'Type of security event' })
+  @IsString()
+  @MaxLength(255)
+  event_type!: string;
+
+  @ApiPropertyOptional({
+    description: 'Severity level',
+    enum: ['low', 'medium', 'high', 'critical'],
+  })
+  @IsOptional()
+  @IsString()
+  @IsIn(['low', 'medium', 'high', 'critical'])
+  severity?: string;
+
+  @ApiProperty({ description: 'Human-readable description of the event' })
+  @IsString()
+  @MaxLength(2000)
+  description!: string;
+
+  @ApiPropertyOptional({ description: 'IP address of the request origin' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(45)
+  ip_address?: string;
+}
+
+export class EnableMfaDto {
+  @ApiProperty({ description: 'MFA method (e.g. totp, sms)', default: 'totp' })
+  @IsString()
+  @MaxLength(50)
+  method!: string;
+}
+
+export class VerifyMfaDto {
+  @ApiProperty({
+    description:
+      'TOTP code from the authenticator app, OR a single-use backup recovery code',
+  })
+  @IsString()
+  @MaxLength(20)
+  code!: string;
+}
+
+export class EnableMfaResponseDto {
+  @ApiProperty({ description: 'TOTP shared secret (Base32)' })
+  secret!: string;
+
+  @ApiProperty({ description: 'otpauth QR code as a data URL' })
+  qrCode!: string;
+
+  @ApiProperty({
+    description:
+      'Single-use recovery codes, shown ONCE. The user must save these — they ' +
+      'cannot be retrieved again. Only their hashes are stored server-side.',
+    type: [String],
+  })
+  backupCodes!: string[];
+
+  @ApiProperty({ description: 'Human-readable setup instructions' })
+  message!: string;
+}
+
+export class VerifyMfaResponseDto {
+  @ApiProperty({ description: 'Whether the supplied code was accepted' })
+  valid!: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Set to "backup_code" when a recovery code (not TOTP) matched',
+  })
+  method?: string;
+
+  @ApiPropertyOptional({
+    description: 'Remaining unused backup codes after a backup-code match',
+  })
+  backupCodesRemaining?: number;
+
+  @ApiPropertyOptional({ description: 'Diagnostic message when not valid' })
+  message?: string;
+}
+
+export class RegenerateBackupCodesResponseDto {
+  @ApiProperty({
+    description:
+      'A fresh set of single-use recovery codes. All previous codes are ' +
+      'invalidated. Shown ONCE — only hashes are stored server-side.',
+    type: [String],
+  })
+  backupCodes!: string[];
+
+  @ApiProperty({ description: 'Human-readable instructions' })
+  message!: string;
+}

@@ -1,0 +1,214 @@
+import React, { useState } from 'react';
+import AddIcon from "@mui/icons-material/Add";
+import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
+import PaletteIcon from "@mui/icons-material/Palette";
+import PeopleIcon from "@mui/icons-material/People";
+import TimelineIcon from "@mui/icons-material/Timeline";
+
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/contexts/AuthContext';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { toast } from 'sonner';
+import {
+  fetchActivityAssessments,
+  createActivityAssessment,
+  getActivityAssessmentStats,
+  fetchActiveStudents,
+  type ActivityAssessment as ActivityAssessmentType
+} from '@/lib/api/institution';
+
+import Box from "@mui/material/Box";
+import { RecordActivityDialog } from './RecordActivityDialog';
+import { ActivityCards } from './ActivityCards';
+
+const activityTypes = [
+  { value: 'all', label: 'All Activities', icon: AutoAwesomeIcon },
+  { value: 'play', label: 'Play-Based', icon: PeopleIcon },
+  { value: 'art', label: 'Art & Craft', icon: PaletteIcon },
+  { value: 'music', label: 'Music & Movement', icon: TimelineIcon },
+  { value: 'sensory', label: 'Sensory Play', icon: TimelineIcon },
+  { value: 'social', label: 'Social Skills', icon: PeopleIcon },
+  { value: 'cognitive', label: 'Cognitive', icon: AutoAwesomeIcon },
+  { value: 'language', label: 'Language', icon: TimelineIcon }
+];
+
+const ActivityAssessment: React.FC = () => {
+  const { profile } = useAuth();
+  const tenantId = profile?.tenant_id;
+  const queryClient = useQueryClient();
+  const [selectedChild, setSelectedChild] = useState<string>('all');
+  const [isRecordDialogOpen, setIsRecordDialogOpen] = useState(false);
+  const [selectedActivityType, setSelectedActivityType] = useState<string>('all');
+
+  const [newAssessment, setNewAssessment] = useState({
+    student_id: '',
+    activity_type: '' as ActivityAssessmentType['activity_type'],
+    activity_name: '',
+    engagement_level: '' as ActivityAssessmentType['engagement_level'],
+    skill_demonstrated: '',
+    observations: ''
+  });
+
+  const { data: children } = useQuery({
+    queryKey: ['preprimary-children', tenantId],
+    queryFn: () => fetchActiveStudents(tenantId!),
+    enabled: !!tenantId
+  });
+
+  const { data: assessments, isLoading: assessmentsLoading } = useQuery({
+    queryKey: ['activity-assessments', tenantId, selectedChild, selectedActivityType],
+    queryFn: () => fetchActivityAssessments(tenantId!, {
+      studentId: selectedChild !== 'all' ? selectedChild : undefined,
+      activityType: selectedActivityType !== 'all' ? selectedActivityType as ActivityAssessmentType['activity_type'] : undefined
+    }),
+    enabled: !!tenantId
+  });
+
+  const { data: stats } = useQuery({
+    queryKey: ['activity-assessment-stats', tenantId],
+    queryFn: () => getActivityAssessmentStats(tenantId!),
+    enabled: !!tenantId
+  });
+
+  const createMutation = useMutation({
+    mutationFn: () => createActivityAssessment({
+      student_id: newAssessment.student_id,
+      activity_type: newAssessment.activity_type,
+      activity_name: newAssessment.activity_name,
+      engagement_level: newAssessment.engagement_level,
+      skill_demonstrated: newAssessment.skill_demonstrated.split(',').map(s => s.trim()).filter(Boolean),
+      observations: newAssessment.observations,
+      assessment_date: new Date().toISOString().split('T')[0],
+      assessed_by: profile?.id || ''
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['activity-assessments'] });
+      queryClient.invalidateQueries({ queryKey: ['activity-assessment-stats'] });
+      toast.success('Activity assessment recorded successfully');
+      setIsRecordDialogOpen(false);
+      setNewAssessment({
+        student_id: '',
+        activity_type: '' as ActivityAssessmentType['activity_type'],
+        activity_name: '',
+        engagement_level: '' as ActivityAssessmentType['engagement_level'],
+        skill_demonstrated: '',
+        observations: ''
+      });
+    },
+    onError: () => {
+      toast.error('Failed to record assessment');
+    }
+  });
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      {/* Header */}
+      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
+        <div>
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <PaletteIcon sx={{ height: 32, width: 32, color: 'secondary.main' }} />
+            Activity-Based Assessment
+          </Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
+            Assess learning through play and activities
+          </Box>
+        </div>
+        <Button onClick={() => setIsRecordDialogOpen(true)}>
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
+          Record Activity
+        </Button>
+      </Box>
+
+      {/* Stats */}
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' }, display: 'grid', gap: 2 }}>
+        <Card>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Today's Activities</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.todayActivities || 0}</Box>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>High Engagement</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{stats?.highEngagement || 0}</Box>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Children Registered</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{children?.length || 0}</Box>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Assessments</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{assessments?.length || 0}</Box>
+          </CardContent>
+        </Card>
+      </Box>
+
+      {/* Filters */}
+      <Card>
+        <CardContent sx={{ pt: 3 }}>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2 }}>
+            <Box sx={{ flex: 1 }}>
+              <Select value={selectedChild} onValueChange={setSelectedChild}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Filter by child..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Children</SelectItem>
+                  {children?.map(child => (
+                    <SelectItem key={child.id} value={child.id}>
+                      {child.first_name} {child.last_name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Box>
+            <Select value={selectedActivityType} onValueChange={setSelectedActivityType}>
+              <SelectTrigger sx={{ width: '200px' }}>
+                <SelectValue placeholder="Activity type" />
+              </SelectTrigger>
+              <SelectContent>
+                {activityTypes.map(type => (
+                  <SelectItem key={type.value} value={type.value}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <type.icon sx={{ height: 16, width: 16 }} />
+                      {type.label}
+                    </Box>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Box>
+        </CardContent>
+      </Card>
+
+      <ActivityCards assessments={assessments} isLoading={assessmentsLoading} />
+
+      <RecordActivityDialog
+        open={isRecordDialogOpen}
+        onOpenChange={setIsRecordDialogOpen}
+        children={children}
+        activityTypes={activityTypes}
+        newAssessment={newAssessment}
+        setNewAssessment={setNewAssessment}
+        onSave={() => createMutation.mutate()}
+        isPending={createMutation.isPending}
+      />
+    </Box>
+  );
+};
+
+export default ActivityAssessment;

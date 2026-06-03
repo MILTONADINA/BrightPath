@@ -1,0 +1,170 @@
+import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import ChatIcon from "@mui/icons-material/Chat";
+import {
+  useConversations,
+  useCreateConversation,
+  useUnreadMessageCount,
+} from "@/hooks/useConversations";
+import { useAuth } from "@/contexts/AuthContext";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import Box from "@mui/material/Box";
+import { ConversationList } from "./ConversationList";
+import { MessageThread } from "./MessageThread";
+
+export default function ConversationsPage() {
+  const { profile } = useAuth();
+  const isParent = profile?.role === "parent";
+
+  const { data: conversations, isLoading } = useConversations();
+  const { data: unreadCount } = useUnreadMessageCount();
+  const createConversation = useCreateConversation();
+
+  const [selectedConversation, setSelectedConversation] = useState<string | null>(null);
+  const [isNewConversationOpen, setIsNewConversationOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [newConversation, setNewConversation] = useState({
+    subject_line: "",
+    recipient_id: "",
+    student_id: "",
+    initial_message: "",
+  });
+
+  const handleStartConversation = () => {
+    if (!newConversation.subject_line || !newConversation.initial_message) return;
+
+    createConversation.mutate(
+      {
+        teacher_id: isParent ? newConversation.recipient_id : profile?.id ?? "",
+        parent_id: isParent ? profile?.id ?? "" : newConversation.recipient_id,
+        student_id: newConversation.student_id,
+        subject_line: newConversation.subject_line,
+        initial_message: newConversation.initial_message,
+      },
+      {
+        onSuccess: (data) => {
+          setIsNewConversationOpen(false);
+          setNewConversation({
+            subject_line: "",
+            recipient_id: "",
+            student_id: "",
+            initial_message: "",
+          });
+          if (data) setSelectedConversation(data.id);
+        },
+      }
+    );
+  };
+
+  return (
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, py: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
+        <div>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Messages</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
+            {isParent
+              ? "Communicate with your child's teachers"
+              : "Communicate with parents"}
+          </Box>
+        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          {unreadCount && unreadCount > 0 && (
+            <Badge variant="destructive">{unreadCount} unread</Badge>
+          )}
+          <Dialog open={isNewConversationOpen} onOpenChange={setIsNewConversationOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
+                New Message
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Start New Conversation</DialogTitle>
+                <DialogDescription>
+                  Send a message to {isParent ? "a teacher" : "a parent"}
+                </DialogDescription>
+              </DialogHeader>
+              <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+                <Box sx={{ display: 'grid', gap: 1 }}>
+                  <Label>Subject</Label>
+                  <Input
+                    placeholder="What is this about?"
+                    value={newConversation.subject_line}
+                    onChange={(e) =>
+                      setNewConversation({ ...newConversation, subject_line: e.target.value })
+                    }
+                  />
+                </Box>
+                <Box sx={{ display: 'grid', gap: 1 }}>
+                  <Label>Message</Label>
+                  <Textarea
+                    placeholder="Type your message..."
+                    rows={4}
+                    value={newConversation.initial_message}
+                    onChange={(e) =>
+                      setNewConversation({ ...newConversation, initial_message: e.target.value })
+                    }
+                  />
+                </Box>
+              </Box>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setIsNewConversationOpen(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  onClick={handleStartConversation}
+                  disabled={createConversation.isPending || !newConversation.subject_line}
+                >
+                  Send
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </Box>
+      </Box>
+
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', md: 'repeat(3, 1fr)' }, gap: 3, height: 'calc(100vh-200px)' }}>
+        <ConversationList
+          conversations={conversations}
+          isLoading={isLoading}
+          isParent={isParent}
+          searchTerm={searchTerm}
+          onSearchChange={setSearchTerm}
+          selectedConversation={selectedConversation}
+          onSelectConversation={setSelectedConversation}
+        />
+
+        <Card sx={{ gridColumn: { md: 'span 2' } }}>
+          {selectedConversation ? (
+            <MessageThread conversationId={selectedConversation} />
+          ) : (
+            <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'text.secondary' }}>
+              <Box sx={{ textAlign: 'center' }}>
+                <ChatIcon sx={{ height: 64, width: 64, mx: 'auto', mb: 2, opacity: 0.5 }} />
+                <Box component="p" sx={{ fontSize: '1.125rem' }}>Select a conversation</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>
+                  Choose from your conversations or start a new one
+                </Box>
+              </Box>
+            </Box>
+          )}
+        </Card>
+      </Box>
+    </Box>
+  );
+}

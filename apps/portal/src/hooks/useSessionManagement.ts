@@ -1,0 +1,290 @@
+/**
+ * Session Management Hooks
+ *
+ * Provides session listing, logout all devices, and timeout configuration.
+ * Part of Phase 4.2 Security Hardening.
+ */
+
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { backendApi } from "@/lib/backend-api";
+import * as sessionsApi from "@/lib/api/sessions";
+import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
+
+// ============================================
+// Types
+// ============================================
+
+export interface Session {
+  id: string;
+  user_id: string;
+  created_at: string;
+  updated_at: string;
+  last_activity_at: string;
+  ip_address?: string;
+  user_agent?: string;
+  device_type?: "desktop" | "mobile" | "tablet" | "unknown";
+  browser?: string;
+  os?: string;
+  location?: string;
+  is_current: boolean;
+}
+
+export interface SessionSettings {
+  idle_timeout_minutes: number;
+  absolute_timeout_hours: number;
+  remember_me_days: number;
+  max_concurrent_sessions: number;
+  require_2fa_after_days: number;
+}
+
+const DEFAULT_SETTINGS: SessionSettings = {
+  idle_timeout_minutes: 30,
+  absolute_timeout_hours: 24,
+  remember_me_days: 30,
+  max_concurrent_sessions: 5,
+  require_2fa_after_days: 7,
+};
+
+// ============================================
+// Device Detection Utilities
+// ============================================
+
+function parseUserAgent(userAgent?: string): {
+  device: string;
+  browser: string;
+  os: string;
+} {
+  if (!userAgent)
+    return { device: "unknown", browser: "Unknown", os: "Unknown" };
+
+  let device = "desktop";
+  if (/mobile/i.test(userAgent)) device = "mobile";
+  else if (/tablet|ipad/i.test(userAgent)) device = "tablet";
+
+  let browser = "Unknown";
+  if (/chrome/i.test(userAgent)) browser = "Chrome";
+  else if (/firefox/i.test(userAgent)) browser = "Firefox";
+  else if (/safari/i.test(userAgent)) browser = "Safari";
+  else if (/edge/i.test(userAgent)) browser = "Edge";
+
+  let os = "Unknown";
+  if (/windows/i.test(userAgent)) os = "Windows";
+  else if (/macintosh|mac os/i.test(userAgent)) os = "macOS";
+  else if (/linux/i.test(userAgent)) os = "Linux";
+  else if (/android/i.test(userAgent)) os = "Android";
+  else if (/iphone|ipad/i.test(userAgent)) os = "iOS";
+
+  return { device, browser, os };
+}
+
+// ============================================
+// Session Hooks
+// ============================================
+
+export function useActiveSessions() {
+  const { user } = useAuth();
+
+  return useQuery({
+    queryKey: ["active-sessions", user?.id],
+    queryFn: async () => {
+      if (!user?.id) throw new Error("Not authenticated");
+
+      // Get Supabase auth sessions
+      const authData = await sessionsApi.getAuthSession();
+      const currentSession = authData?.session;
+
+      // Fetch from our custom sessions table if it exists
+      const sessions = await sessionsApi.fetchUserSessionsWithDetails(
+        user.id,
+        currentSession?.access_token
+      );
+
+      // If we have custom sessions, use those
+      if (sessions?.length) {
+        return sessions.map((s) => {
+          const parsed = parseUserAgent(s.user_agent);
+          return {
+            ...s,
+            device_type: parsed.device,
+            browser: parsed.browser,
+            os: parsed.os,
+          } as Session;
+        });
+      }
+
+      // Otherwise, return just the current session
+      if (currentSession) {
+        const parsed = parseUserAgent(navigator.userAgent);
+        return [
+          {
+            id: currentSession.access_token,
+            user_id: user.id,
+            created_at: new Date(
+              currentSession.expires_at! * 1000 - 3600000
+            ).toISOString(),
+            updated_at: new Date().toISOString(),
+            last_activity_at: new Date().toISOString(),
+            user_agent: navigator.userAgent,
+            device_type: parsed.device as Session["device_type"],
+            browser: parsed.browser,
+            os: parsed.os,
+            is_current: true,
+          },
+        ] as Session[];
+      }
+
+      return [];
+    },
+    enabled: !!user?.id,
+    refetchInterval: 60000, // Refetch every minute
+  });
+}
+
+export function useSessionSettings() {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["session-settings", profile?.tenant_id],
+    queryFn: async () => {
+      if (!profile?.tenant_id) return DEFAULT_SETTINGS;
+
+      const sessionSettings = await sessionsApi.fetchTenantSessionSettings(profile.tenant_id);
+      return (sessionSettings as SessionSettings) || DEFAULT_SETTINGS;
+    },
+    enabled: !!profile?.tenant_id,
+  });
+}
+
+export function useUpdateSessionSettings() {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (settings: Partial<SessionSettings>) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      // Authorization check
+      await requirePermission(profile.id, "update", "system_settings");
+
+      // Use backend API for session settings
+      await backendApi.patch('/auth/session-settings', settings);
+
+      // Audit log - security settings change
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "session_settings.updated",
+        entityType: "session_settings",
+        details: { settingsChanged: Object.keys(settings) },
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["session-settings"] });
+      toast.success("Session settings updated");
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to update settings: ${error.message}`);
+    },
+  });
+}
+
+export function useRevokeSession() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (sessionId: string) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      const result = await sessionsApi.terminateSession(sessionId);
+
+      // Audit log - security action
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "session.revoked",
+        entityType: "session",
+        entityId: sessionId,
+        details: { revoked: true },
+      });
+
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["active-sessions"] });
+      toast.success("Session revoked");
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to revoke session: ${error.message}`);
+    },
+  });
+}
+
+export function useLogoutAllDevices() {
+  const { user, profile } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (keepCurrent = false) => {
+      if (!user?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      // If we have a sessions table, clear all sessions
+      await sessionsApi.deleteUserSessions(user.id);
+
+      // Sign out from Supabase Auth (this invalidates all refresh tokens)
+      if (!keepCurrent) {
+        await sessionsApi.signOutGlobally();
+      }
+
+      // Audit log - security action
+      await logAuditEvent({
+        userId: user.id,
+        tenantId: profile.tenant_id,
+        action: keepCurrent ? "sessions.logout_all_other" : "sessions.logout_all",
+        entityType: "session",
+        details: { keepCurrent },
+      });
+    },
+    onSuccess: (_, keepCurrent) => {
+      queryClient.invalidateQueries({ queryKey: ["active-sessions"] });
+      if (keepCurrent) {
+        toast.success("All other devices logged out");
+      }
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to logout devices: ${error.message}`);
+    },
+  });
+}
+
+export function useRecordActivity() {
+  const { user } = useAuth();
+
+  return useMutation({
+    mutationFn: async () => {
+      if (!user?.id) return;
+
+      const authData = await sessionsApi.getAuthSession();
+      if (!authData?.session) return;
+
+      // Update last activity in sessions table
+      await sessionsApi.updateSessionActivity(authData.session.access_token);
+    },
+  });
+}
+
+export function useSessionManagement() {
+  const { data: sessions, isLoading } = useActiveSessions();
+  const revokeSession = useRevokeSession();
+  const revokeAllOtherSessions = useLogoutAllDevices();
+
+  return {
+    sessions,
+    isLoading,
+    revokeSession,
+    revokeAllOtherSessions,
+  };
+}

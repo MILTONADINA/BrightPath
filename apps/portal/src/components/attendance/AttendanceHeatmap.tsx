@@ -1,0 +1,212 @@
+import Box from "@mui/material/Box";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CircularProgress from "@mui/material/CircularProgress";
+import {
+  ATTENDANCE_STATUS_VALUES,
+  AttendanceStatus,
+} from "@/lib/constants/attendance";
+import { useAttendance, type AttendanceRecord } from "@/hooks/useAttendance";
+import { useMemo } from "react";
+
+interface AttendanceHeatmapProps {
+  studentId?: string;
+  classId?: string;
+}
+
+export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps) {
+  // Fetch real attendance data
+  const { data: attendanceRecords, isLoading } = useAttendance({
+    classId,
+  });
+
+  // Generate last 12 weeks of data from real attendance records
+  const weeks = 12;
+  const daysPerWeek = 5;
+
+  const attendanceData = useMemo(() => {
+    if (!attendanceRecords || attendanceRecords.length === 0) {
+      // Return empty data if no records
+      return [];
+    }
+
+    const data: Array<{
+      week: number;
+      day: number;
+      status: AttendanceStatus | "none";
+      date: Date;
+    }> = [];
+
+    // Create a map of dates to attendance status
+    const attendanceMap = new Map<string, AttendanceStatus>();
+    
+    attendanceRecords.forEach((record: AttendanceRecord) => {
+      const recordDate = new Date(record.date);
+      const dateKey = recordDate.toISOString().split('T')[0];
+      
+      // Find entry for the student if studentId is provided
+      if (studentId && record.attendance_entries) {
+        const entry = record.attendance_entries.find(
+          (e) => e.student_id === studentId
+        );
+        if (entry) {
+          attendanceMap.set(dateKey, entry.status as AttendanceStatus);
+        }
+      } else if (!studentId) {
+        // If no studentId, use overall class attendance (count present vs absent)
+        // For simplicity, mark as present if any student was present
+        const hasPresent = record.attendance_entries?.some(
+          (e) => e.status === 'present'
+        );
+        attendanceMap.set(dateKey, hasPresent ? 'present' : 'absent');
+      }
+    });
+
+    // Generate grid data for last 12 weeks
+    const today = new Date();
+    const startDate = new Date(today);
+    startDate.setDate(today.getDate() - (weeks * 7));
+
+    for (let week = 0; week < weeks; week++) {
+      for (let day = 0; day < daysPerWeek; day++) {
+        const date = new Date(startDate);
+        date.setDate(startDate.getDate() + (week * 7) + day);
+        
+        // Skip weekends (Saturday = 6, Sunday = 0)
+        if (date.getDay() === 0 || date.getDay() === 6) continue;
+        
+        const dateKey = date.toISOString().split('T')[0];
+        const status = attendanceMap.get(dateKey) || "none";
+
+        data.push({
+          week,
+          day,
+          status: status as AttendanceStatus | "none",
+          date,
+        });
+      }
+    }
+
+    return data;
+  }, [attendanceRecords, studentId]);
+
+  const getColorSx = (status: string) => {
+    switch (status) {
+      case ATTENDANCE_STATUS_VALUES.PRESENT:
+        return { bgcolor: 'success.main', '&:hover': { bgcolor: 'success.dark' } };
+      case ATTENDANCE_STATUS_VALUES.ABSENT:
+        return { bgcolor: 'error.main', '&:hover': { bgcolor: 'error.dark' } };
+      case ATTENDANCE_STATUS_VALUES.LATE:
+        return { bgcolor: 'warning.main', '&:hover': { bgcolor: 'warning.dark' } };
+      case "none":
+        return { bgcolor: 'action.hover', '&:hover': { bgcolor: 'action.selected' } };
+      default:
+        return { bgcolor: 'grey.300', '&:hover': { bgcolor: 'grey.400' } };
+    }
+  };
+
+  const days = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
+          Attendance Heatmap
+        </CardTitle>
+        <CardDescription>
+          Visual representation of attendance patterns over time
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {isLoading ? (
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
+            <CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite', color: 'text.secondary' }} />
+          </Box>
+        ) : (
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            {/* Legend */}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: '0.75rem' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box sx={{ height: 12, width: 12, bgcolor: 'success.main', borderRadius: 0.5 }} />
+                <Box component="span">Present</Box>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box sx={{ height: 12, width: 12, bgcolor: 'warning.main', borderRadius: 0.5 }} />
+                <Box component="span">Late</Box>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box sx={{ height: 12, width: 12, bgcolor: 'error.main', borderRadius: 0.5 }} />
+                <Box component="span">Absent</Box>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box sx={{ height: 12, width: 12, bgcolor: 'grey.300', borderRadius: 0.5 }} />
+                <Box component="span">No Data</Box>
+              </Box>
+            </Box>
+
+            {/* Heatmap Grid */}
+            <Box sx={{ overflowX: 'auto' }}>
+            <Box sx={{ display: 'inline-block', minWidth: '100%' }}>
+              <Box sx={{ display: 'flex', gap: 0.5 }}>
+                {/* Day labels */}
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mr: 1 }}>
+                  <Box sx={{ height: 16 }} /> {/* Spacer for week labels */}
+                  {days.map((day) => (
+                    <Box
+                      key={day}
+                      sx={{ height: 16, fontSize: '0.75rem', color: 'text.secondary', display: 'flex', alignItems: 'center' }}
+                    >
+                      {day}
+                    </Box>
+                  ))}
+                </Box>
+
+                {/* Weeks */}
+                {Array.from({ length: weeks }).map((_, weekIndex) => (
+                  <Box key={weekIndex} sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                    {/* Week number */}
+                    <Box sx={{ height: 16, fontSize: '0.75rem', color: 'text.secondary', textAlign: 'center' }}>
+                      W{weeks - weekIndex}
+                    </Box>
+                    {/* Days */}
+                    {Array.from({ length: daysPerWeek }).map((_, dayIndex) => {
+                      const dataPoint = attendanceData.find(
+                        (d) => d.week === weekIndex && d.day === dayIndex
+                      );
+                      return (
+                        <Box
+                          key={`week-${weekIndex}-day-${dayIndex}`}
+                          sx={{ height: 16, width: 16, borderRadius: 0.5, cursor: 'pointer', transition: 'background-color 0.2s', ...getColorSx(dataPoint?.status || "none") }}
+                          title={
+                            dataPoint
+                              ? `${dataPoint.date.toLocaleDateString()}: ${
+                                  dataPoint.status
+                                }`
+                              : "No data"
+                          }
+                        />
+                      );
+                    })}
+                  </Box>
+                ))}
+              </Box>
+            </Box>
+          </Box>
+          {attendanceData.length === 0 && !isLoading && (
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', textAlign: 'center', py: 2 }}>
+              No attendance data available for the selected period.
+            </Box>
+          )}
+        </Box>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

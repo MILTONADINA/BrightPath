@@ -1,0 +1,250 @@
+/**
+ * Teacher Attendance Page
+ * Shows today's classes and allows marking attendance
+ * Matches specification: Class selector, date selector, offline-capable
+ */
+
+import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import HowToRegIcon from "@mui/icons-material/HowToReg";
+
+import { useNavigate } from "react-router-dom";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { useAuth } from "@/contexts/AuthContext";
+import { useTeacherTimetable } from "@/hooks/useTimetable";
+import { useAttendance } from "@/hooks/useAttendance";
+import { format } from "date-fns";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import Box from "@mui/material/Box";
+
+const TeacherAttendance = () => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split("T")[0]);
+  const [selectedClassId, setSelectedClassId] = useState<string | null>(null);
+
+  // Get teacher's timetable
+  const { data: teacherTimetable, isLoading: timetableLoading } = useTeacherTimetable(user?.id || "");
+
+  // Get current day of week (0 = Sunday, 1 = Monday, etc.)
+  const selectedDateObj = new Date(selectedDate);
+  const dayOfWeek = selectedDateObj.getDay() === 0 ? 7 : selectedDateObj.getDay();
+
+  // Filter to selected date's schedule
+  type TimetableSlot = {
+    day_of_week: number;
+    class_id: string;
+    start_time: string;
+    end_time: string;
+    classes?: { name?: string } | null;
+    subjects?: { name?: string } | null;
+  };
+  const daySlots = (teacherTimetable || []).filter((slot: TimetableSlot) => slot.day_of_week === dayOfWeek);
+
+  // Get unique classes from timetable
+  const uniqueClasses = Array.from(
+    new Map(
+      daySlots.map((slot: TimetableSlot) => [
+        slot.class_id,
+        {
+          id: slot.class_id,
+          name: slot.classes?.name,
+          course: slot.subjects?.name,
+          time: `${slot.start_time} - ${slot.end_time}`,
+        },
+      ])
+    ).values()
+  );
+
+  // Get attendance sessions for selected date
+  const { data: attendanceSessions } = useAttendance({ date: selectedDate });
+
+  const isLoading = timetableLoading;
+
+  if (isLoading) {
+    return (
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
+        <LoadingSpinner />
+      </Box>
+    );
+  }
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <PageHeader
+        title="Attendance"
+        description="Mark and review attendance for your classes"
+      />
+
+      {/* Date and Class Selector */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Select Date and Class</CardTitle>
+          <CardDescription>Choose the date and class to mark attendance</CardDescription>
+        </CardHeader>
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Date</label>
+              <Input
+                type="date"
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                sx={{ minHeight: '44px' }}
+              />
+            </Box>
+            {uniqueClasses.length > 0 && (
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Class</label>
+                <Select value={selectedClassId || ""} onValueChange={setSelectedClassId}>
+                  <SelectTrigger sx={{ minHeight: '44px' }}>
+                    <SelectValue placeholder="Select a class" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {uniqueClasses.map((classItem: { id: string; name?: string;[key: string]: unknown }) => (
+                      <SelectItem key={classItem.id} value={classItem.id}>
+                        {classItem.name} - {classItem.course}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Box>
+            )}
+          </Box>
+          {selectedClassId && (
+            <Button
+              sx={{ width: '100%' }}
+              onClick={() => navigate(`/attendance/mark/${selectedClassId}?date=${selectedDate}`)}
+            >
+              <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
+              Mark Attendance for Selected Class
+            </Button>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Today's Classes */}
+      <Card>
+        <CardHeader>
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
+            Classes for {format(selectedDateObj, "EEEE, MMMM d, yyyy")}
+          </CardTitle>
+          <CardDescription>
+            {daySlots.length > 0
+              ? `${daySlots.length} class${daySlots.length === 1 ? "" : "es"} scheduled`
+              : "No classes scheduled for this date"}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {daySlots.length > 0 ? (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              {uniqueClasses.map((classItem: { id: string; name?: string;[key: string]: unknown }) => {
+                type AttendanceSession = { class_id?: string;[key: string]: unknown };
+                const session = (attendanceSessions as AttendanceSession[] | undefined)?.find(
+                  (s: AttendanceSession) => s.class_id === classItem.id
+                );
+                const isMarked = !!session;
+
+                return (
+                  <Card
+                    key={classItem.id}
+                    className={`cursor-pointer hover:bg-accent/50 transition-colors ${isMarked ? "border-success" : ""
+                      }`}
+                    onClick={() => navigate(`/attendance/mark/${classItem.id}?date=${selectedDate}`)}
+                  >
+                    <CardContent sx={{ p: 2 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <Box sx={{ flex: 1 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                            <Box component="h3" sx={{ fontWeight: 600 }}>{classItem.name}</Box>
+                            {isMarked && (
+                              <Badge variant="default" className="bg-success">
+                                <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
+                                Marked
+                              </Badge>
+                            )}
+                          </Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{classItem.course}</Box>
+                          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
+                            <AccessTimeIcon sx={{ height: 12, width: 12, display: 'inline', mr: 0.5 }} />
+                            {classItem.time}
+                          </Box>
+                        </Box>
+                        <Button
+                          variant={isMarked ? "outline" : "default"}
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/attendance/mark/${classItem.id}?date=${selectedDate}`);
+                          }}
+                        >
+                          {isMarked ? "View/Edit" : "Mark Attendance"}
+                          <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
+                        </Button>
+                      </Box>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </Box>
+          ) : (
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+              <CalendarMonthIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+              <p>No classes scheduled for {format(selectedDateObj, "MMMM d, yyyy")}</p>
+              <Box component="p" sx={{ fontSize: '0.875rem', mt: 1 }}>Select a different date or contact your administrator</Box>
+            </Box>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Quick Stats */}
+      {attendanceSessions && attendanceSessions.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Today's Summary</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                <Box sx={{ p: 1.5, borderRadius: '8px' }}>
+                  <HowToRegIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
+                </Box>
+                <div>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Sessions Marked</Box>
+                  <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{attendanceSessions.length}</Box>
+                </div>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                <Box sx={{ p: 1.5, borderRadius: '8px' }}>
+                  <CalendarTodayIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
+                </Box>
+                <div>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Classes</Box>
+                  <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{uniqueClasses.length}</Box>
+                </div>
+              </Box>
+            </Box>
+          </CardContent>
+        </Card>
+      )}
+    </Box>
+  );
+};
+
+export default TeacherAttendance;

@@ -1,0 +1,154 @@
+import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import { useAuth } from "@/contexts/AuthContext";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { backendApi } from "@/lib/backend-api";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/useToast";
+import type { PlanInstance } from "@/types/common";
+import { Box } from "@mui/material";
+
+type UpgradeRequestDialogProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  currentPlan: PlanInstance | null;
+};
+
+export function UpgradeRequestDialog({
+  open,
+  onOpenChange,
+  currentPlan,
+}: UpgradeRequestDialogProps) {
+  const { profile } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [selectedTemplate, setSelectedTemplate] = useState<string>("");
+  const [reason, setReason] = useState("");
+
+  // Fetch available plan templates
+  const { data: templates } = useQuery({
+    queryKey: ["available-templates"],
+    queryFn: async () => {
+      const response = await backendApi.get("/plan-templates", {
+        params: { status: "active", limit: 20 }
+      });
+      return response.data || [];
+    },
+  });
+
+  const submitRequest = useMutation({
+    mutationFn: async () => {
+      await backendApi.post("/upgrade-requests", {
+        organization_id: profile?.tenant_id || '',
+        requested_by: profile?.id || '',
+        current_plan_id: currentPlan?.id || null,
+        requested_template_id: selectedTemplate || null,
+        reason: reason,
+        status: "pending",
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Request submitted",
+        description: "Your upgrade request has been sent to the vendor for review",
+      });
+      queryClient.invalidateQueries({ queryKey: ["upgrade-requests"] });
+      onOpenChange(false);
+      setSelectedTemplate("");
+      setReason("");
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Request Plan Upgrade</DialogTitle>
+          <DialogDescription>
+            Submit a request to upgrade your subscription plan
+          </DialogDescription>
+        </DialogHeader>
+
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Label>Current Plan</Label>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Badge variant="outline">
+                {(currentPlan?.template_snapshot as { name?: string } | undefined)?.name || "Free"}
+              </Badge>
+            </Box>
+          </Box>
+
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Label htmlFor="new-plan">Requested Plan (Optional)</Label>
+            <Select value={selectedTemplate} onValueChange={setSelectedTemplate}>
+              <SelectTrigger id="new-plan">
+                <SelectValue placeholder="Select a plan or request custom" />
+              </SelectTrigger>
+              <SelectContent>
+                {templates?.map((template) => (
+                  <SelectItem key={template.id} value={template.id}>
+                    {template.name}
+                    {typeof template.pricing === 'object' && template.pricing !== null && 'base_monthly' in template.pricing && (
+                      <Box component="span" sx={{ color: 'text.secondary', ml: 1 }}>
+                        - KES {Number((template.pricing as Record<string, unknown>).base_monthly).toLocaleString()}/mo
+                      </Box>
+                    )}
+                  </SelectItem>
+                ))}
+                <SelectItem value="custom">Custom Plan</SelectItem>
+              </SelectContent>
+            </Select>
+          </Box>
+
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Label htmlFor="reason">Reason for Upgrade</Label>
+            <Textarea
+              id="reason"
+              placeholder="Tell us what features or capacity you need..."
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              rows={4}
+            />
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+              Describe your needs and our team will review your request
+            </Box>
+          </Box>
+
+          <Button
+            onClick={() => submitRequest.mutate()}
+            disabled={submitRequest.isPending || !reason}
+            sx={{ width: '100%' }}
+          >
+            {submitRequest.isPending && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+            Submit Request
+          </Button>
+        </Box>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -1,0 +1,106 @@
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import CircularProgress from "@mui/material/CircularProgress";
+import ReceiptIcon from "@mui/icons-material/Receipt";
+import { Badge } from "@/components/ui/badge";
+import { useInvoicePayments } from "@/hooks/useMpesa";
+import { format } from "date-fns";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+
+interface PaymentHistoryCardProps {
+  invoiceId: string;
+}
+
+export function PaymentHistoryCard({ invoiceId }: PaymentHistoryCardProps) {
+  const { data: payments, isLoading } = useInvoicePayments(invoiceId);
+
+  const getStatusBadge = (status: string) => {
+    const variants: Record<string, "default" | "secondary" | "destructive"> = {
+      completed: "default",
+      pending: "secondary",
+      failed: "destructive",
+    };
+    return <Badge variant={variants[status] || "secondary"}>{status}</Badge>;
+  };
+
+  const getMethodDisplay = (method: string) => {
+    return method === "mpesa" ? "M-Pesa" : method;
+  };
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
+          <CircularProgress sx={{  height: '1.5rem', width: '1.5rem', color: 'text.secondary' ,  animation: 'spin 1s linear infinite'  }} />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!payments || payments.length === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <ReceiptIcon sx={{ height: '1.25rem', width: '1.25rem' }} />
+            Payment History
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Typography sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>No payments recorded yet</Typography>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <ReceiptIcon sx={{ height: '1.25rem', width: '1.25rem' }} />
+          Payment History
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Date</TableHead>
+              <TableHead>Method</TableHead>
+              <TableHead>Reference</TableHead>
+              <TableHead>Amount</TableHead>
+              <TableHead>Status</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {payments.map((payment) => (
+              <TableRow key={payment.id}>
+                <TableCell>
+                  {format(new Date(payment.created_at), "MMM d, yyyy HH:mm")}
+                </TableCell>
+                <TableCell>{getMethodDisplay(payment.method)}</TableCell>
+                <TableCell>
+                  <Box component="span" sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>
+                    {payment.transaction_ref || payment.payment_reference}
+                  </Box>
+                </TableCell>
+                <TableCell sx={{ fontWeight: 500 }}>
+                  KES {Number(payment.amount).toLocaleString()}
+                </TableCell>
+                <TableCell>{getStatusBadge(payment.status)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
+  );
+}

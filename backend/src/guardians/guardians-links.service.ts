@@ -1,0 +1,105 @@
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { LinkGuardianToStudentDto } from './dto/link-guardian.dto';
+
+/**
+ * GuardiansLinksService — student-guardian link operations split from GuardiansService.
+ */
+@Injectable()
+export class GuardiansLinksService {
+  constructor(private prisma: PrismaService) {}
+
+  async linkToStudent(linkDto: LinkGuardianToStudentDto) {
+    const guardian = await this.prisma.guardians.findFirst({
+      where: { id: linkDto.guardian_id, tenant_id: linkDto.tenant_id },
+    });
+    if (!guardian) {
+      throw new NotFoundException('Guardian not found');
+    }
+
+    const student = await this.prisma.students.findFirst({
+      where: { id: linkDto.student_id, tenant_id: linkDto.tenant_id },
+    });
+    if (!student) {
+      throw new NotFoundException('Student not found');
+    }
+
+    const existingLink = await this.prisma.student_guardians.findFirst({
+      where: {
+        student_id: linkDto.student_id,
+        guardian_id: linkDto.guardian_id,
+      },
+    });
+    if (existingLink) {
+      throw new BadRequestException(
+        'Guardian is already linked to this student',
+      );
+    }
+
+    if (linkDto.is_primary_contact) {
+      await this.prisma.student_guardians.updateMany({
+        where: { student_id: linkDto.student_id, is_primary_contact: true },
+        data: { is_primary_contact: false },
+      });
+    }
+
+    return this.prisma.student_guardians.create({
+      data: { ...linkDto, updated_at: new Date() },
+    });
+  }
+
+  async unlinkFromStudent(
+    studentId: string,
+    guardianId: string,
+    tenantId: string,
+  ) {
+    const link = await this.prisma.student_guardians.findFirst({
+      where: {
+        student_id: studentId,
+        guardian_id: guardianId,
+        tenant_id: tenantId,
+      },
+    });
+    if (!link) {
+      throw new NotFoundException(
+        'Link between student and guardian not found',
+      );
+    }
+    return this.prisma.student_guardians.deleteMany({
+      where: { id: link.id, tenant_id: tenantId },
+    });
+  }
+
+  async updateStudentGuardianLink(
+    linkId: string,
+    tenantId: string,
+    updateData: Partial<LinkGuardianToStudentDto>,
+  ) {
+    const link = await this.prisma.student_guardians.findFirst({
+      where: { id: linkId, tenant_id: tenantId },
+    });
+    if (!link) {
+      throw new NotFoundException('Guardian-student link not found');
+    }
+
+    if (updateData.is_primary_contact) {
+      await this.prisma.student_guardians.updateMany({
+        where: {
+          student_id: link.student_id,
+          is_primary_contact: true,
+          id: { not: linkId },
+        },
+        data: { is_primary_contact: false },
+      });
+    }
+
+    return this.prisma.student_guardians.update({
+      where: { id: linkId },
+      data: { ...updateData, updated_at: new Date() },
+    });
+  }
+}

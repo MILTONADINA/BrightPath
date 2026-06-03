@@ -1,0 +1,31 @@
+{
+  "title": "Usimamizi wa Malipo",
+  "methods": {
+    "mpesa": "M-Pesa",
+    "airtel_money": "Airtel Money",
+    "mtn_momo": "MTN Mobile Money",
+    "flutterwave": "Flutterwave", 
+    "paystack": "Paystack",
+    "stripe": "Kadi ya Mkopo/Benki",
+    "bank_transfer": "Uhamishaji wa Benki",
+    "cash": "Taslimu"
+  },
+  "status": {
+    "pending": "Inasubiri",
+    "completed": "Imekamilika",
+    "failed": "Imeshindwa",
+    "refunded": "Imerudishwa"
+  },
+  "total_revenue": "Mapato Jumla",
+  "transactions": "Miamala",
+  "success_rate": "Kiwango cha Mafanikio",
+  "payment_details": "Maelezo ya Malipo",
+  "amount": "Kiasi",
+  "date": "Tarehe",
+  "reference": "Rejeleo",
+  "gateway": "Lango la Malipo",
+  "process_payment": "Chakata Malipo",
+  "refund": "Rudisha",
+  "receipt": "Risiti",
+  "invoice": "Ankara"
+}

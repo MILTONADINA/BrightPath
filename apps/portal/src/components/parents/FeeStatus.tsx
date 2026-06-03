@@ -1,0 +1,226 @@
+import Box from "@mui/material/Box";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import DownloadIcon from "@mui/icons-material/Download";
+import ErrorIcon from "@mui/icons-material/Error";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { useQuery } from "@tanstack/react-query";
+import { formatCurrency } from "@/lib/utils";
+import { fetchStudentInvoices, fetchStudentPayments } from "@/lib/api/parent";
+
+interface FeeStatusProps {
+  studentId: string;
+}
+
+export function FeeStatus({ studentId }: FeeStatusProps) {
+  const { data: invoices = [] } = useQuery({
+    queryKey: ["student-invoices-status", studentId],
+    queryFn: () => fetchStudentInvoices(studentId),
+    enabled: !!studentId,
+  });
+
+  const { data: payments = [] } = useQuery({
+    queryKey: ["student-payments-status", studentId],
+    queryFn: () => fetchStudentPayments(studentId),
+    enabled: !!studentId,
+  });
+
+  const totalFees = invoices.reduce((sum, inv) => sum + Number(inv.total_amount), 0);
+  const paidFees = invoices.reduce((sum, inv) => sum + Number(inv.paid_amount), 0);
+  const pendingFees = invoices.reduce((sum, inv) => sum + Number(inv.balance), 0);
+  const paymentPercentage = totalFees > 0 ? Math.round((paidFees / totalFees) * 100) : 0;
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "paid": return "default";
+      case "partial": return "secondary";
+      case "pending": return "destructive";
+      default: return "outline";
+    }
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case "paid": return <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
+      case "partial": return <ErrorIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />;
+      case "pending": return <ErrorIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
+      default: return null;
+    }
+  };
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      {/* Fee Summary */}
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' } }}>
+        <Card>
+          <CardHeader sx={{ pb: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <CreditCardIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Fees</Box>
+            </Box>
+          </CardHeader>
+          <CardContent>
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatCurrency(totalFees)}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Annual amount</Box>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader sx={{ pb: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Paid</Box>
+            </Box>
+          </CardHeader>
+          <CardContent>
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{formatCurrency(paidFees)}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{paymentPercentage}% paid</Box>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader sx={{ pb: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <ErrorIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Pending</Box>
+            </Box>
+          </CardHeader>
+          <CardContent>
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>{formatCurrency(pendingFees)}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Outstanding</Box>
+          </CardContent>
+        </Card>
+      </Box>
+
+      {/* Payment Progress */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Payment Progress</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+              <Box component="span">Overall Progress</Box>
+              <Box component="span">{paymentPercentage}%</Box>
+            </Box>
+            <Progress value={paymentPercentage} sx={{ height: 12 }} />
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'text.secondary' }}>
+              <Box component="span">{formatCurrency(paidFees)} paid</Box>
+              <Box component="span">{formatCurrency(totalFees)} total</Box>
+            </Box>
+          </Box>
+        </CardContent>
+      </Card>
+
+      {/* Fee Breakdown */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Fee Breakdown by Term</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {invoices.length === 0 ? (
+             <Box sx={{ textAlign: 'center', py: 2, color: 'text.secondary' }}>No fee records found</Box>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Invoice</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Paid</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Due Date</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {invoices.map((inv) => (
+                  <TableRow key={inv.id}>
+                    <TableCell sx={{ fontWeight: 500 }}>{inv.invoice_number}</TableCell>
+                    <TableCell>{formatCurrency(inv.total_amount)}</TableCell>
+                    <TableCell>{formatCurrency(inv.paid_amount)}</TableCell>
+                    <TableCell>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        {getStatusIcon(inv.status)}
+                        <Badge variant={getStatusColor(inv.status)}>
+                          {inv.status}
+                        </Badge>
+                      </Box>
+                    </TableCell>
+                    <TableCell>{new Date(inv.due_date).toLocaleDateString()}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Recent Payments */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Recent Payments</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            {payments.length === 0 ? (
+               <Box sx={{ textAlign: 'center', py: 2, color: 'text.secondary' }}>No recent payments</Box>
+            ) : (
+              payments.map((payment) => (
+                <Box key={payment.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                    <Box sx={{ height: 40, width: 40, borderRadius: '50%', bgcolor: 'success.light', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
+                    </Box>
+                    <Box>
+                      <Box component="p" sx={{ fontWeight: 500 }}>{formatCurrency(payment.amount)}</Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                        {payment.payment_method} • {payment.transaction_reference || "N/A"}
+                      </Box>
+                    </Box>
+                  </Box>
+                  <Box sx={{ textAlign: 'right' }}>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{new Date(payment.payment_date).toLocaleDateString()}</Box>
+                    <Badge variant="default">{payment.status}</Badge>
+                  </Box>
+                </Box>
+              ))
+            )}
+          </Box>
+        </CardContent>
+      </Card>
+
+      {/* Actions */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Quick Actions</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Box sx={{ display: 'flex', gap: 2 }}>
+            <Button>
+              <CreditCardIcon sx={{ height: 16, width: 16, mr: 1 }} />
+              Make Payment
+            </Button>
+            <Button variant="outline">
+              <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
+              Download Statement
+            </Button>
+            <Button variant="outline">
+              <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
+              Download Receipt
+            </Button>
+          </Box>
+        </CardContent>
+      </Card>
+    </Box>
+  );
+}

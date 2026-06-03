@@ -1,0 +1,247 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom');
+  return { ...actual, useNavigate: () => vi.fn() };
+});
+
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
+}));
+
+vi.mock('@/lib/utils', () => ({
+  formatCurrency: (amount: number, currency: string) => `${currency} ${amount.toLocaleString()}`,
+  cn: (...args: any[]) => args.filter(Boolean).join(' '),
+}));
+
+vi.mock('@/lib/config', () => ({
+  getConfig: () => ({
+    payment: {
+      mpesa: { enabled: true },
+      stripe: { enabled: false },
+      card: { enabled: false },
+      airtelMoney: { enabled: true },
+      bankTransfer: { enabled: true, manualVerification: false },
+      mtnMobileMoney: { enabled: true },
+    },
+  }),
+}));
+
+vi.mock('@/components/ui/card', () => ({
+  Card: ({ children }: any) => <div data-testid="card">{children}</div>,
+  CardContent: ({ children }: any) => <div>{children}</div>,
+  CardHeader: ({ children }: any) => <div>{children}</div>,
+  CardTitle: ({ children }: any) => <h3>{children}</h3>,
+}));
+
+vi.mock('@/components/ui/input', () => ({
+  Input: ({ value, onChange, id, type, placeholder, min, max, step, required }: any) => (
+    <input id={id} value={value} onChange={onChange} type={type} placeholder={placeholder} min={min} max={max} step={step} required={required} />
+  ),
+}));
+
+vi.mock('@/components/ui/label', () => ({
+  Label: ({ children, htmlFor }: any) => <label htmlFor={htmlFor}>{children}</label>,
+}));
+
+vi.mock('@/components/ui/badge', () => ({
+  Badge: ({ children, variant }: any) => <span data-testid="badge" data-variant={variant}>{children}</span>,
+}));
+
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, onClick, disabled, type, variant }: any) => (
+    <button type={type} onClick={onClick} disabled={disabled} data-variant={variant}>{children}</button>
+  ),
+}));
+
+vi.mock('@/components/ui/separator', () => ({
+  Separator: () => <hr />,
+}));
+
+vi.mock('@/components/fees/PaymentMethodSelector', () => ({
+  PaymentMethodSelector: ({ value, onValueChange }: any) => (
+    <div data-testid="payment-method-selector">
+      <select value={value} onChange={(e) => onValueChange(e.target.value)}>
+        <option value="cash">Cash</option>
+        <option value="mpesa">M-Pesa</option>
+      </select>
+    </div>
+  ),
+}));
+
+vi.mock('@/components/fees/DuplicatePaymentDetector', () => ({
+  DuplicatePaymentDetector: () => <div data-testid="duplicate-detector">Duplicate Detector</div>,
+}));
+
+vi.mock('@mui/material', () => ({
+  Box: ({ children, component, ...props }: any) => {
+    const Tag = component || 'div';
+    return <Tag {...props}>{children}</Tag>;
+  },
+}));
+
+import { RecordPaymentForm } from '@/components/fees/RecordPaymentForm';
+
+const makeQc = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+const wrap = (ui: React.ReactElement) =>
+  render(
+    <QueryClientProvider client={makeQc()}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>
+  );
+
+const mockInvoice = {
+  id: 'inv-1',
+  invoice_number: 'INV-2024-001',
+  total_amount: 10000,
+  paid_amount: 2000,
+  status: 'partially_paid',
+};
+
+const mockFormData = {
+  amount: 8000,
+  method: 'cash' as const,
+  payment_reference: '',
+  phone_number: '',
+};
+
+describe('RecordPaymentForm', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('renders without crashing', () => {
+    const { container } = wrap(
+      <RecordPaymentForm
+        invoice={mockInvoice}
+        balance={8000}
+        currency="KES"
+        formData={mockFormData}
+        onFormDataChange={vi.fn()}
+      />
+    );
+    expect(container).toBeTruthy();
+  });
+
+  it('shows Invoice Details card', () => {
+    wrap(
+      <RecordPaymentForm
+        invoice={mockInvoice}
+        balance={8000}
+        currency="KES"
+        formData={mockFormData}
+        onFormDataChange={vi.fn()}
+      />
+    );
+    expect(screen.getByText('Invoice Details')).toBeInTheDocument();
+  });
+
+  it('shows invoice number', () => {
+    wrap(
+      <RecordPaymentForm
+        invoice={mockInvoice}
+        balance={8000}
+        currency="KES"
+        formData={mockFormData}
+        onFormDataChange={vi.fn()}
+      />
+    );
+    expect(screen.getByText('INV-2024-001')).toBeInTheDocument();
+  });
+
+  it('shows Balance Due label', () => {
+    wrap(
+      <RecordPaymentForm
+        invoice={mockInvoice}
+        balance={8000}
+        currency="KES"
+        formData={mockFormData}
+        onFormDataChange={vi.fn()}
+      />
+    );
+    expect(screen.getByText('Balance Due:')).toBeInTheDocument();
+  });
+
+  it('shows Payment Amount label', () => {
+    wrap(
+      <RecordPaymentForm
+        invoice={mockInvoice}
+        balance={8000}
+        currency="KES"
+        formData={mockFormData}
+        onFormDataChange={vi.fn()}
+      />
+    );
+    expect(screen.getByText(/Payment Amount/)).toBeInTheDocument();
+  });
+
+  it('shows payment method selector', () => {
+    wrap(
+      <RecordPaymentForm
+        invoice={mockInvoice}
+        balance={8000}
+        currency="KES"
+        formData={mockFormData}
+        onFormDataChange={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId('payment-method-selector')).toBeInTheDocument();
+  });
+
+  it('shows Transaction Reference label', () => {
+    wrap(
+      <RecordPaymentForm
+        invoice={mockInvoice}
+        balance={8000}
+        currency="KES"
+        formData={mockFormData}
+        onFormDataChange={vi.fn()}
+      />
+    );
+    expect(screen.getByText('Transaction Reference')).toBeInTheDocument();
+  });
+
+  it('shows partial payment badge when amount is less than balance', () => {
+    wrap(
+      <RecordPaymentForm
+        invoice={mockInvoice}
+        balance={8000}
+        currency="KES"
+        formData={{ ...mockFormData, amount: 4000 }}
+        onFormDataChange={vi.fn()}
+      />
+    );
+    expect(screen.getByText(/Partial payment/)).toBeInTheDocument();
+  });
+
+  it('does not show partial badge when paying full amount', () => {
+    wrap(
+      <RecordPaymentForm
+        invoice={mockInvoice}
+        balance={8000}
+        currency="KES"
+        formData={{ ...mockFormData, amount: 8000 }}
+        onFormDataChange={vi.fn()}
+      />
+    );
+    expect(screen.queryByText(/Partial payment/)).not.toBeInTheDocument();
+  });
+
+  it('shows Invoice Number label', () => {
+    wrap(
+      <RecordPaymentForm
+        invoice={mockInvoice}
+        balance={8000}
+        currency="KES"
+        formData={mockFormData}
+        onFormDataChange={vi.fn()}
+      />
+    );
+    expect(screen.getByText('Invoice Number:')).toBeInTheDocument();
+  });
+});

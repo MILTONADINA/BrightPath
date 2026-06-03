@@ -1,0 +1,185 @@
+/**
+ * Academic Data Manager
+ * View and manage academic years, terms, programs, and courses
+ */
+
+import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
+import { ErrorState } from "@/components/shared/ErrorState";
+import DateRangeIcon from "@mui/icons-material/DateRange";
+import SchoolIcon from "@mui/icons-material/School";
+import BookIcon from "@mui/icons-material/Book";
+import CircularProgress from "@mui/material/CircularProgress";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useAcademicYears, useTerms, usePrograms, useCourses } from "@/hooks/useAcademicData";
+import { format } from "date-fns";
+
+import Box from "@mui/material/Box";
+
+interface Year { id: string; name: string; start_date?: string; end_date?: string; is_current?: boolean; }
+interface Term { id: string; name: string; start_date?: string; end_date?: string; is_current?: boolean; }
+interface Program { id: string; name: string; code?: string; duration?: string; }
+interface Course { id: string; name: string; code?: string; credits?: number; }
+
+export default function AcademicDataManager() {
+  const { data: years, isLoading: yearsLoading, } = useAcademicYears();
+  const { data: terms, isLoading: termsLoading, } = useTerms();
+  const { data: programs, isLoading: programsLoading, } = usePrograms();
+  const { data: courses, isLoading: coursesLoading, error, } = useCourses();
+
+  const isLoading = yearsLoading || termsLoading || programsLoading || coursesLoading;
+
+  if (isLoading) {
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+  }
+
+
+  // Error state
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Failed to load"
+        message="Please try again or contact support."
+      />
+    );
+  }
+  const typedYears = (years || []) as Year[];
+  const typedTerms = (terms || []) as Term[];
+  const typedPrograms = (programs || []) as Program[];
+  const typedCourses = (courses || []) as Course[];
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <PageHeader title="Academic Data Manager" description="View and manage academic years, terms, programs, and courses" />
+
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
+        <Card>
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Academic Years</CardTitle>
+            <CalendarMonthIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
+          </CardHeader>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedYears.length}</Box></CardContent>
+        </Card>
+        <Card>
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Terms</CardTitle>
+            <DateRangeIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
+          </CardHeader>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{typedTerms.length}</Box></CardContent>
+        </Card>
+        <Card>
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Programs</CardTitle>
+            <SchoolIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
+          </CardHeader>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedPrograms.length}</Box></CardContent>
+        </Card>
+        <Card>
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Courses</CardTitle>
+            <BookIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
+          </CardHeader>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{typedCourses.length}</Box></CardContent>
+        </Card>
+      </Box>
+
+      <Tabs defaultValue="years" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <TabsList><TabsTrigger value="years">Years</TabsTrigger><TabsTrigger value="terms">Terms</TabsTrigger><TabsTrigger value="programs">Programs</TabsTrigger><TabsTrigger value="courses">Courses</TabsTrigger></TabsList>
+
+        <TabsContent value="years">
+          <Card>
+            <CardHeader><CardTitle>Academic Years</CardTitle><CardDescription>{typedYears.length} years</CardDescription></CardHeader>
+            <CardContent>
+              {typedYears.length > 0 ? (
+                <Table>
+                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Start</TableHead><TableHead>End</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
+                  <TableBody>
+                    {typedYears.map((y) => (
+                      <TableRow key={y.id}>
+                        <TableCell sx={{ fontWeight: 500 }}>{y.name}</TableCell>
+                        <TableCell>{y.start_date ? format(new Date(y.start_date), "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{y.end_date ? format(new Date(y.end_date), "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{y.is_current ? <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Current</Badge> : <Badge variant="outline">Past</Badge>}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No years</Box>)}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="terms">
+          <Card>
+            <CardHeader><CardTitle>Terms</CardTitle><CardDescription>{typedTerms.length} terms</CardDescription></CardHeader>
+            <CardContent>
+              {typedTerms.length > 0 ? (
+                <Table>
+                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Start</TableHead><TableHead>End</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
+                  <TableBody>
+                    {typedTerms.map((t) => (
+                      <TableRow key={t.id}>
+                        <TableCell sx={{ fontWeight: 500 }}>{t.name}</TableCell>
+                        <TableCell>{t.start_date ? format(new Date(t.start_date), "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{t.end_date ? format(new Date(t.end_date), "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{t.is_current ? <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Current</Badge> : <Badge variant="outline">Past</Badge>}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No terms</Box>)}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="programs">
+          <Card>
+            <CardHeader><CardTitle>Programs</CardTitle><CardDescription>{typedPrograms.length} programs</CardDescription></CardHeader>
+            <CardContent>
+              {typedPrograms.length > 0 ? (
+                <Table>
+                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Code</TableHead><TableHead>Duration</TableHead></TableRow></TableHeader>
+                  <TableBody>
+                    {typedPrograms.map((p) => (
+                      <TableRow key={p.id}>
+                        <TableCell sx={{ fontWeight: 500 }}>{p.name}</TableCell>
+                        <TableCell><Badge variant="outline">{p.code || "-"}</Badge></TableCell>
+                        <TableCell>{p.duration || "-"}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No programs</Box>)}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="courses">
+          <Card>
+            <CardHeader><CardTitle>Courses</CardTitle><CardDescription>{typedCourses.length} courses</CardDescription></CardHeader>
+            <CardContent>
+              {typedCourses.length > 0 ? (
+                <Table>
+                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Code</TableHead><TableHead sx={{ textAlign: 'center' }}>Credits</TableHead></TableRow></TableHeader>
+                  <TableBody>
+                    {typedCourses.slice(0, 20).map((c) => (
+                      <TableRow key={c.id}>
+                        <TableCell sx={{ fontWeight: 500 }}>{c.name}</TableCell>
+                        <TableCell><Badge variant="outline">{c.code || "-"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{c.credits || "-"}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No courses</Box>)}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </Box>
+  );
+}

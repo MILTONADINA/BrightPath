@@ -1,0 +1,95 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { BackupRestoreService } from './backup-restore.service';
+import { BackupExportService } from './backup-export.service';
+
+export interface BackupStatus {
+  lastBackupAt: string | null;
+  estimatedSize: string;
+  tablesIncluded: string[];
+  tenantId: string;
+}
+
+export interface BackupExportResult {
+  exportedAt: string;
+  tenantId: string;
+  tables: Record<string, unknown[]>;
+  metadata: {
+    version: string;
+    tableCount: number;
+    totalRecords: number;
+  };
+}
+
+@Injectable()
+export class BackupService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly restoreService: BackupRestoreService,
+    private readonly exportSvc: BackupExportService,
+  ) {}
+
+  /**
+   * Get backup status for a tenant — last backup time and estimated size.
+   */
+  async getStatus(tenantId: string): Promise<BackupStatus> {
+    const tables = this.getExportableTables();
+
+    const [studentCount, staffCount, invoiceCount, gradeCount] =
+      await Promise.all([
+        this.prisma.students.count({ where: { tenant_id: tenantId } }),
+        this.prisma.staff.count({ where: { tenant_id: tenantId } }),
+        this.prisma.invoices.count({ where: { tenant_id: tenantId } }),
+        this.prisma.grades.count({ where: { tenant_id: tenantId } }),
+      ]);
+
+    const totalRecords = studentCount + staffCount + invoiceCount + gradeCount;
+    const estimatedBytes = totalRecords * 1024;
+    const estimatedSize = this.formatBytes(estimatedBytes);
+
+    const lastBackup = this.exportSvc.getLastBackup(tenantId);
+
+    return {
+      lastBackupAt: lastBackup?.toISOString() ?? null,
+      estimatedSize,
+      tablesIncluded: tables,
+      tenantId,
+    };
+  }
+
+  exportData(tenantId: string) {
+    return this.exportSvc.exportData(tenantId);
+  }
+
+  /** Delegate restore to BackupRestoreService */
+  restoreData(tenantId: string, backup: BackupExportResult) {
+    return this.restoreService.restoreData(tenantId, backup);
+  }
+
+  getExportableTables(): string[] {
+    return [
+      'students',
+      'staff',
+      'departments',
+      'class_sections',
+      'subjects',
+      'grades',
+      'assessments',
+      'invoices',
+      'payments',
+      'attendance',
+      'timetables',
+      'timetable_entries',
+      'terms',
+      'academic_years',
+    ];
+  }
+
+  formatBytes(bytes: number): string {
+    if (bytes === 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
+  }
+}

@@ -1,0 +1,241 @@
+﻿import { useState } from "react";
+
+import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import DescriptionIcon from "@mui/icons-material/Description";
+import EditIcon from "@mui/icons-material/Edit";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+
+import UploadIcon from "@mui/icons-material/Upload";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+
+import { useAuth } from "@/contexts/AuthContext";
+import { useLecturerCourses, type CourseSection } from "@/hooks/useUniversity";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+
+import Box from "@mui/material/Box";
+
+export default function LecturerDashboard() {
+  const { user, tenantId, } = useAuth();
+  const [activeTab, setActiveTab] = useState("courses");
+
+  // Use hooks instead of inline queries
+  const { data: myCourses, isLoading: coursesLoading } = useLecturerCourses(tenantId, user?.id);
+  
+  // Placeholder for upcoming classes (would need dedicated hook)
+  const upcomingClasses: unknown[] = [];
+  
+  // Placeholder for pending grades (would need dedicated hook)
+  const pendingGrades = 0;
+
+  // Calculate stats from course data
+  const totalStudents = myCourses?.reduce(
+    (acc: number, course: { current_enrollment?: number }) => acc + (course.current_enrollment || 0),
+    0
+  ) || 0;
+
+  const statCards = [
+    { label: "My Courses", value: myCourses?.length || 0, icon: MenuBookIcon, color: "text-blue-600" },
+    { label: "Total Students", value: totalStudents, icon: PeopleIcon, color: "text-green-600" },
+    { label: "Pending Grades", value: pendingGrades || 0, icon: AssignmentTurnedInIcon, color: "text-orange-600" },
+    { label: "Today's Classes", value: upcomingClasses?.length || 0, icon: CalendarTodayIcon, color: "text-purple-600" },
+  ];
+
+  return (
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
+      {/* Header */}
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div>
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Lecturer Dashboard</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
+            Welcome, {user?.email?.split("@")[0]}. Manage your courses and students.
+          </Box>
+        </div>
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <Button variant="outline">
+            <UploadIcon sx={{ mr: 1, height: 16, width: 16 }} />
+            Upload Materials
+          </Button>
+          <Button>
+            <AssignmentTurnedInIcon sx={{ mr: 1, height: 16, width: 16 }} />
+            Enter Grades
+          </Button>
+        </Box>
+      </Box>
+
+      {/* Stats Grid */}
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
+        {statCards.map((stat) => (
+          <Card key={stat.label}>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
+              <stat.icon className={`h-4 w-4 ${stat.color}`} />
+            </CardHeader>
+            <CardContent>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stat.value}</Box>
+            </CardContent>
+          </Card>
+        ))}
+      </Box>
+
+      {/* Main Content */}
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList>
+          <TabsTrigger value="courses">My Courses</TabsTrigger>
+          <TabsTrigger value="schedule">Schedule</TabsTrigger>
+          <TabsTrigger value="grades">Grades</TabsTrigger>
+          <TabsTrigger value="materials">Course Materials</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="courses" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {coursesLoading ? (
+            <Card>
+              <CardContent sx={{ py: 4, textAlign: 'center' }}>Loading courses...</CardContent>
+            </Card>
+          ) : myCourses && myCourses.length > 0 ? (
+            <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
+              {myCourses.map((section: CourseSection) => (
+                <Card key={section.id} className="hover:shadow-md transition-shadow">
+                  <CardHeader>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                      <div>
+                        <CardTitle sx={{ fontSize: '1.125rem' }}>
+                          {section.university_courses?.name || "Course"}
+                        </CardTitle>
+                        <CardDescription>
+                          {section.university_courses?.code} - Section {section.section_number}
+                        </CardDescription>
+                      </div>
+                      <Badge>{section.university_courses?.credits || 3} CR</Badge>
+                    </Box>
+                  </CardHeader>
+                  <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    {/* Enrollment Progress */}
+                    <div>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem', mb: 0.5 }}>
+                        <span>Enrollment</span>
+                        <span>
+                          {section.current_enrollment}/{section.max_enrollment}
+                        </span>
+                      </Box>
+                      <Progress
+                        value={(section.current_enrollment / section.max_enrollment) * 100}
+                        sx={{ height: 8 }}
+                      />
+                    </div>
+
+                    {/* Quick Actions */}
+                    <Box sx={{ display: 'flex', gap: 1 }}>
+                      <Button variant="outline" size="sm" sx={{ flex: 1 }}>
+                        <VisibilityIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
+                        View
+                      </Button>
+                      <Button variant="outline" size="sm" sx={{ flex: 1 }}>
+                        <PeopleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
+                        Roster
+                      </Button>
+                      <Button variant="outline" size="sm" sx={{ flex: 1 }}>
+                        <EditIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
+                        Grades
+                      </Button>
+                    </Box>
+                  </CardContent>
+                </Card>
+              ))}
+            </Box>
+          ) : (
+            <Card>
+              <CardContent sx={{ py: 6, textAlign: 'center' }}>
+                <MenuBookIcon sx={{ height: 64, width: 64, mx: 'auto', mb: 2, opacity: 0.5 }} />
+                <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 500, mb: 1 }}>No Courses Assigned</Box>
+                <Box component="p" sx={{ color: 'text.secondary' }}>
+                  You don't have any courses assigned for this semester.
+                </Box>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
+        <TabsContent value="schedule">
+          <Card>
+            <CardHeader>
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
+                Weekly Schedule
+              </CardTitle>
+              <CardDescription>Your teaching schedule for this week</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                <CalendarTodayIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
+                {/* <p>Weekly schedule view coming soon</p> */}
+              </Box>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="grades">
+          <Card>
+            <CardHeader>
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <AssignmentTurnedInIcon sx={{ height: 20, width: 20 }} />
+                Grade Entry
+              </CardTitle>
+              <CardDescription>Enter and manage student grades</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'flex', gap: 2 }}>
+                  <Button>
+                    <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                    CAT Grades
+                  </Button>
+                  <Button variant="outline">
+                    <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                    Assignment Grades
+                  </Button>
+                  <Button variant="outline">
+                    <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                    Final Exam Grades
+                  </Button>
+                </Box>
+                <Box component="p" sx={{ color: 'text.secondary' }}>
+                  Select a course from "My Courses" tab to enter grades for students.
+                </Box>
+              </Box>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="materials">
+          <Card>
+            <CardHeader>
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <UploadIcon sx={{ height: 20, width: 20 }} />
+                Course Materials
+              </CardTitle>
+              <CardDescription>Upload and manage learning materials</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Box sx={{ textAlign: 'center', py: 4 }}>
+                <UploadIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+                <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
+                  Upload lecture notes, slides, and other materials
+                </Box>
+                <Button>
+                  <UploadIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                  Upload Materials
+                </Button>
+              </Box>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </Box>
+  );
+}

@@ -1,0 +1,91 @@
+import 'reflect-metadata';
+import { NestFactory } from '@nestjs/core';
+import { ExpressAdapter } from '@nestjs/platform-express';
+import express from 'express';
+import { AppModule } from './app.module';
+import { configureApp } from './app-setup';
+import { SentryService } from './common/monitoring/sentry.service';
+
+// Vercel Fluid Compute serverless entry for the NestJS API.
+// The Nest app is bootstrapped once per warm instance (Fluid Compute reuses
+// the instance across concurrent requests), then each invocation forwards the
+// raw (req, res) to the underlying Express adapter. Shares configureApp() with
+// the long-running server entry (main.ts) so security headers / validation /
+// the /api/v1 prefix are identical across both deployment shapes.
+//
+// CORS is handled HERE (not via NestJS enableCors) because the NestJS cors
+// middleware does not reliably answer the OPTIONS preflight through Vercel's
+// serverless routing — preflights came back 204 with no Access-Control-* headers,
+// which blocked every authenticated (Authorization-bearing) request from the
+// portal/marketing origins. We therefore set the CORS headers explicitly and
+// short-circuit OPTIONS, and pass `skipCors` so configureApp does not also try.
+//
+// Note: there is no app.listen() and no enableShutdownHooks() here — the
+// platform owns the request lifecycle and graceful shutdown.
+
+const expressApp = express();
+let bootstrapPromise: Promise<void> | null = null;
+
+const ALLOWED_ORIGINS = [process.env.FRONTEND_URL, process.env.MARKETING_URL]
+  .filter((o): o is string => !!o)
+  .map((o) => o.replace(/\/+$/, ''));
+
+/** Returns the value to echo into Access-Control-Allow-Origin, or null. */
+function resolveCorsOrigin(origin?: string): string | null {
+  if (!origin) return null;
+  const normalized = origin.replace(/\/+$/, '');
+  if (ALLOWED_ORIGINS.includes(normalized)) return origin;
+  // Vercel preview deployments of the portal / marketing projects.
+  if (
+    /^https:\/\/(bright-path|marketing)[a-z0-9-]*\.vercel\.app$/.test(
+      normalized,
+    )
+  )
+    return origin;
+  // Local development servers.
+  if (/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(normalized)) return origin;
+  return null;
+}
+
+async function bootstrap(): Promise<void> {
+  await new SentryService().init();
+  const app = await NestFactory.create(
+    AppModule,
+    new ExpressAdapter(expressApp),
+  );
+  configureApp(app, { skipCors: true });
+  await app.init();
+}
+
+export default async function handler(
+  req: express.Request,
+  res: express.Response,
+): Promise<void> {
+  const allowOrigin = resolveCorsOrigin(req.headers.origin);
+  if (allowOrigin) {
+    res.setHeader('Access-Control-Allow-Origin', allowOrigin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Vary', 'Origin');
+  }
+
+  // Answer the preflight directly — fast, and guarantees the headers browsers
+  // require before sending an Authorization-bearing request.
+  if (req.method === 'OPTIONS') {
+    res.setHeader(
+      'Access-Control-Allow-Methods',
+      'GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS',
+    );
+    res.setHeader(
+      'Access-Control-Allow-Headers',
+      'Content-Type,Authorization,Accept,X-Requested-With,X-BrightPath-Surface,X-Idempotency-Key',
+    );
+    res.setHeader('Access-Control-Max-Age', '86400');
+    res.statusCode = 204;
+    res.end();
+    return;
+  }
+
+  bootstrapPromise ??= bootstrap();
+  await bootstrapPromise;
+  expressApp(req, res);
+}

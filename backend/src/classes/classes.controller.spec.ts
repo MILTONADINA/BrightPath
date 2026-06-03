@@ -1,0 +1,255 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { ClassesController } from './classes.controller';
+import { ClassesGradeLevelsController } from './classes-grade-levels.controller';
+import { ClassesService } from './classes.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+// Proxy helper: merge controllers so existing tests calling ctrl.findAllGradeLevels etc. still work
+function mergeCtrls<A, B>(a: A, b: B): A & B {
+  const merged = Object.assign(Object.create(null), a, b) as any;
+  for (const ctrl of [a, b] as any[]) {
+    for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(ctrl))) {
+      if (key !== 'constructor' && typeof ctrl[key] === 'function') {
+        merged[key] = ctrl[key].bind(ctrl);
+      }
+    }
+  }
+  return merged;
+}
+
+describe('ClassesController', () => {
+  let controller: ClassesController & ClassesGradeLevelsController;
+
+  const mockClassesService = {
+    create: jest.fn(),
+    findAll: jest.fn(),
+    findOne: jest.fn(),
+    update: jest.fn(),
+    remove: jest.fn(),
+    enroll: jest.fn(),
+    unenroll: jest.fn(),
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [ClassesController, ClassesGradeLevelsController],
+      providers: [
+        {
+          provide: ClassesService,
+          useValue: mockClassesService,
+        },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+
+    controller = mergeCtrls(
+      module.get<ClassesController>(ClassesController),
+      module.get<ClassesGradeLevelsController>(ClassesGradeLevelsController),
+    );
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should be defined', () => {
+    expect(controller).toBeDefined();
+  });
+
+  describe('endpoint delegation', () => {
+    const mockSvc = {
+      create: jest.fn().mockResolvedValue({ id: 'c1' }),
+      findAll: jest.fn().mockResolvedValue({ data: [], meta: {} }),
+      findOne: jest.fn().mockResolvedValue({ id: 'c1' }),
+      update: jest.fn().mockResolvedValue({ id: 'c1' }),
+      remove: jest.fn().mockResolvedValue({ count: 1 }),
+      getStudentCount: jest.fn().mockResolvedValue({ count: 30 }),
+      getTimetable: jest.fn().mockResolvedValue([]),
+      findAllGradeLevels: jest.fn().mockResolvedValue([]),
+      createGradeLevel: jest.fn().mockResolvedValue({ id: 'gl1' }),
+      updateGradeLevel: jest.fn().mockResolvedValue({ id: 'gl1' }),
+      removeGradeLevel: jest.fn().mockResolvedValue({ count: 1 }),
+    };
+    let ctrl: ClassesController & ClassesGradeLevelsController;
+    const req = { user: { sub: 'u1', tenant_id: 't1' } } as any;
+
+    beforeEach(async () => {
+      const mod = await Test.createTestingModule({
+        controllers: [ClassesController, ClassesGradeLevelsController],
+        providers: [{ provide: ClassesService, useValue: mockSvc }],
+      })
+        .overrideGuard(SupabaseGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(RolesGuard)
+        .useValue({ canActivate: () => true })
+        .compile();
+      ctrl = mergeCtrls(
+        mod.get<ClassesController>(ClassesController),
+        mod.get<ClassesGradeLevelsController>(ClassesGradeLevelsController),
+      );
+      jest.clearAllMocks();
+    });
+
+    it('create should pass tenant_id from request', () => {
+      ctrl.create(req, { name: 'Class A' } as any);
+      expect(mockSvc.create).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Class A', tenant_id: 't1' }),
+      );
+    });
+
+    it('findAll should delegate with userId and pagination', () => {
+      ctrl.findAll(req, {} as any, 'ay1', 'teach1');
+      expect(mockSvc.findAll).toHaveBeenCalledWith(
+        'u1',
+        expect.objectContaining({
+          academicYearId: 'ay1',
+          teacherId: 'teach1',
+        }),
+      );
+    });
+
+    it('findOne should pass id and tenant_id', () => {
+      ctrl.findOne('c1', req);
+      expect(mockSvc.findOne).toHaveBeenCalledWith('c1', 't1');
+    });
+
+    it('update should pass id, tenant_id, and data', () => {
+      ctrl.update('c1', { name: 'Updated' } as any, req);
+      expect(mockSvc.update).toHaveBeenCalledWith(
+        'c1',
+        't1',
+        expect.anything(),
+      );
+    });
+
+    it('remove should pass id and tenant_id', () => {
+      ctrl.remove('c1', req);
+      expect(mockSvc.remove).toHaveBeenCalledWith('c1', 't1');
+    });
+
+    it('getStudentCount should delegate with id and tenant_id', () => {
+      ctrl.getStudentCount('c1', req);
+      expect(mockSvc.getStudentCount).toHaveBeenCalledWith('c1', 't1');
+    });
+
+    it('getTimetable should delegate with id and tenant_id', () => {
+      ctrl.getTimetable('c1', req);
+      expect(mockSvc.getTimetable).toHaveBeenCalledWith('c1', 't1');
+    });
+
+    it('findAllGradeLevels should delegate with userId', () => {
+      ctrl.findAllGradeLevels(req);
+      expect(mockSvc.findAllGradeLevels).toHaveBeenCalledWith('u1');
+    });
+
+    it('removeGradeLevel should delegate with id and tenant_id', () => {
+      ctrl.removeGradeLevel('gl1', req);
+      expect(mockSvc.removeGradeLevel).toHaveBeenCalledWith('gl1', 't1');
+    });
+  });
+
+  describe('createGradeLevel', () => {
+    it('should call service', async () => {
+      mockClassesService.createGradeLevel = jest
+        .fn()
+        .mockResolvedValue({ id: 'gl1' });
+      const r = await controller.createGradeLevel(
+        { user: { sub: 'u1' } } as any,
+        {} as any,
+      );
+      expect(r).toBeDefined();
+    });
+  });
+  describe('updateGradeLevel', () => {
+    it('should call service', async () => {
+      mockClassesService.updateGradeLevel = jest
+        .fn()
+        .mockResolvedValue({ id: 'gl1' });
+      const r = await controller.updateGradeLevel(
+        'gl1',
+        {} as any,
+        { user: { sub: 'u1', tenant_id: 't1' } } as any,
+      );
+      expect(r).toBeDefined();
+    });
+  });
+
+  // ===== BRANCH: req.user with null tenant_id (?? '' fallback) =====
+  describe('classes controller — null tenant_id ?? fallback', () => {
+    const reqNullTenant = { user: { sub: 'u1', tenant_id: null } } as any;
+
+    it('create with null tenant_id falls back to empty string', async () => {
+      mockClassesService.create.mockResolvedValue({ id: 'c1' });
+      await controller.create(reqNullTenant, {} as any);
+      expect(mockClassesService.create).toHaveBeenCalledWith(
+        expect.objectContaining({ tenant_id: '' }),
+      );
+    });
+
+    it('findOne with null tenant_id', async () => {
+      mockClassesService.findOne = jest.fn().mockResolvedValue({ id: 'c1' });
+      await controller.findOne('c1', reqNullTenant);
+      expect(mockClassesService.findOne).toHaveBeenCalledWith('c1', '');
+    });
+
+    it('update with null tenant_id', async () => {
+      mockClassesService.update.mockResolvedValue({ id: 'c1' });
+      await controller.update('c1', {} as any, reqNullTenant);
+      expect(mockClassesService.update).toHaveBeenCalledWith(
+        'c1',
+        '',
+        expect.anything(),
+      );
+    });
+
+    it('getStudentCount with null tenant_id', async () => {
+      (mockClassesService as any).getStudentCount = jest
+        .fn()
+        .mockResolvedValue(5);
+      await controller.getStudentCount('c1', reqNullTenant);
+      expect(mockClassesService.getStudentCount).toHaveBeenCalledWith('c1', '');
+    });
+
+    it('getTimetable with null tenant_id', async () => {
+      (mockClassesService as any).getTimetable = jest
+        .fn()
+        .mockResolvedValue([]);
+      await controller.getTimetable('c1', reqNullTenant);
+      expect(mockClassesService.getTimetable).toHaveBeenCalledWith('c1', '');
+    });
+
+    it('remove with null tenant_id', async () => {
+      mockClassesService.remove.mockResolvedValue({});
+      await controller.remove('c1', reqNullTenant);
+      expect(mockClassesService.remove).toHaveBeenCalledWith('c1', '');
+    });
+
+    it('updateGradeLevel with null tenant_id', async () => {
+      (mockClassesService as any).updateGradeLevel = jest
+        .fn()
+        .mockResolvedValue({});
+      await controller.updateGradeLevel('gl1', {} as any, reqNullTenant);
+      expect(mockClassesService.updateGradeLevel).toHaveBeenCalledWith(
+        'gl1',
+        '',
+        expect.anything(),
+      );
+    });
+
+    it('removeGradeLevel with null tenant_id', async () => {
+      (mockClassesService as any).removeGradeLevel = jest
+        .fn()
+        .mockResolvedValue({});
+      await controller.removeGradeLevel('gl1', reqNullTenant);
+      expect(mockClassesService.removeGradeLevel).toHaveBeenCalledWith(
+        'gl1',
+        '',
+      );
+    });
+  });
+});

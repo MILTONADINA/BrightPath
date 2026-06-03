@@ -1,0 +1,118 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import * as financialApi from "@/lib/api/financial";
+import { useToast } from "@/hooks/useToast";
+import { useAuth } from "@/contexts/AuthContext";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
+
+// Re-export types from API
+export type { PaymentProvider, PaymentGateway, PaymentTransaction } from "@/lib/api/financial";
+
+export function usePaymentGateways() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  const { data: gateways, isLoading } = useQuery({
+    queryKey: ["payment-gateways"],
+    queryFn: async () => {
+      return financialApi.fetchPaymentGateways();
+    },
+  });
+
+  const configureGateway = useMutation({
+    mutationFn: async (params: {
+      provider: financialApi.PaymentProvider;
+      config: unknown;
+      is_test_mode?: boolean;
+    }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      // Authorization check
+      await requirePermission(profile.id, "create", "payment_gateways");
+
+      const result = await financialApi.configurePaymentGateway(params);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "payment_gateway.configured",
+        entityType: "payment_gateway",
+        entityId: result?.id,
+        details: { provider: params.provider, isTestMode: params.is_test_mode },
+      });
+
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["payment-gateways"] });
+      toast({
+        title: "Gateway Configured",
+        description: "Payment gateway has been set up",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error configuring gateway",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const toggleGateway = useMutation({
+    mutationFn: async ({ id, is_active }: { id: string; is_active: boolean }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      // Authorization check
+      await requirePermission(profile.id, "update", "payment_gateways", id);
+
+      const result = await financialApi.togglePaymentGateway(id, is_active);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: is_active ? "payment_gateway.activated" : "payment_gateway.deactivated",
+        entityType: "payment_gateway",
+        entityId: id,
+        details: { is_active },
+      });
+
+      return result;
+    },
+    onSuccess: (_, { is_active }) => {
+      queryClient.invalidateQueries({ queryKey: ["payment-gateways"] });
+      toast({
+        title: is_active ? "Gateway Activated" : "Gateway Deactivated",
+        description: `Payment gateway has been ${is_active ? "enabled" : "disabled"}`,
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error toggling gateway",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  return {
+    gateways,
+    isLoading,
+    configureGateway: configureGateway.mutate,
+    toggleGateway: toggleGateway.mutate,
+  };
+}
+
+export function usePaymentTransactions(filters?: { status?: string; invoice_id?: string }) {
+  const { data: transactions, isLoading } = useQuery({
+    queryKey: ["payment-transactions", filters],
+    queryFn: async () => {
+      return financialApi.fetchPaymentTransactions(filters);
+    },
+  });
+
+  return { transactions, isLoading };
+}

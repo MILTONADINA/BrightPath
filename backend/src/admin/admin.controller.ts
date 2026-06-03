@@ -1,0 +1,109 @@
+import {
+  Controller,
+  Get,
+  Delete,
+  Query,
+  UseGuards,
+  Logger,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { PrismaService } from '../prisma/prisma.service';
+import { CurrentUser } from '../auth/current-user.decorator';
+
+/**
+ * Admin Controller
+ * Handles admin-specific operations: import history, test data management.
+ */
+@ApiTags('Admin')
+@ApiBearerAuth('supabase-jwt')
+@Controller('admin')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class AdminController {
+  private readonly logger = new Logger(AdminController.name);
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Get import history for the current tenant.
+   * Used by admin dashboard to show import logs.
+   */
+  @Get('import-history')
+  @ApiOperation({ summary: 'Get import history for the current tenant' })
+  @ApiResponse({ status: 200, description: 'Import history logs returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
+  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PLATFORM_ADMIN)
+  async getImportHistory(
+    @CurrentUser() user: { userId: string; tenantId?: string },
+    @Query('limit') limit?: string,
+  ) {
+    try {
+      const tenantId = user.tenantId || '';
+      const take = limit ? parseInt(limit, 10) : 10;
+
+      // Query import_logs or audit_logs for import events
+      const logs = await this.prisma.audit_logs.findMany({
+        where: {
+          tenant_id: tenantId,
+          action: { contains: 'import' },
+        },
+        take: take,
+        orderBy: { created_at: 'desc' },
+      });
+      return logs;
+    } catch (error) {
+      this.logger.error(
+        'getImportHistory failed',
+        error instanceof Error ? error.message : error,
+      );
+      return [];
+    }
+  }
+
+  /**
+   * [DEV ONLY] Clean up test data for the current tenant.
+   * Only available in non-production environments.
+   */
+  @Delete('test-data/cleanup')
+  @ApiOperation({ summary: 'Clean up test data (non-production only)' })
+  @ApiResponse({ status: 200, description: 'Test data cleaned up' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
+  @Roles(UserRole.ADMIN, UserRole.PLATFORM_ADMIN)
+  async cleanupTestData(
+    @CurrentUser() user: { userId: string; tenantId?: string },
+  ) {
+    const env = process.env.NODE_ENV;
+    if (env !== 'development' && env !== 'test') {
+      return {
+        success: false,
+        error:
+          'Test data cleanup is only available in development and test environments',
+      };
+    }
+
+    const tenantId = user.tenantId || '';
+    try {
+      // Delete test data in reverse dependency order
+      await this.prisma.$transaction([
+        this.prisma.grades.deleteMany({ where: { tenant_id: tenantId } }),
+        this.prisma.attendance_entries.deleteMany({
+          where: { tenant_id: tenantId },
+        }),
+        this.prisma.invoices.deleteMany({ where: { tenant_id: tenantId } }),
+      ]);
+
+      return { success: true, message: 'Test data cleaned up' };
+    } catch (error) {
+      return { success: false, error: String(error) };
+    }
+  }
+}

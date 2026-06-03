@@ -1,0 +1,120 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { Prisma } from '@prisma/client';
+
+export interface InvoiceItemDto {
+  description: string;
+  amount: number;
+  fee_profile_id?: string;
+  quantity?: number;
+  unit_price?: number;
+}
+
+import { CreateInvoiceWithItemsDto } from './dto/create-invoice.dto';
+import { InvoicesQueryService } from './invoices-query.service';
+import { InvoicesAnalyticsService } from './invoices-analytics.service';
+
+@Injectable()
+export class InvoicesService {
+  constructor(
+    private prisma: PrismaService,
+    private queryService: InvoicesQueryService,
+    private analyticsService: InvoicesAnalyticsService,
+  ) {}
+
+  async create(userId: string, data: CreateInvoiceWithItemsDto) {
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+
+    if (!user?.tenant_id) {
+      throw new DomainException(
+        ErrorCode.TENANT_NOT_FOUND,
+        'User does not have a tenant assigned',
+      );
+    }
+
+    const { items, academic_year_id, student_id, ...invoiceData } = data;
+
+    return this.prisma.invoices.create({
+      data: {
+        ...invoiceData,
+        issue_date: new Date(invoiceData.issue_date),
+        due_date: new Date(invoiceData.due_date),
+        academic_year_id,
+        student_id,
+        created_by: userId,
+        tenant_id: user.tenant_id,
+        invoiceItems:
+          items && Array.isArray(items)
+            ? {
+                create: items.map((item) => ({
+                  tenant_id: user.tenant_id!,
+                  description: item.description,
+                  amount: item.amount,
+                  fee_structure_id: item.fee_profile_id,
+                  quantity: item.quantity || 1,
+                  unit_price: item.unit_price || item.amount,
+                })),
+              }
+            : undefined,
+      },
+      include: {
+        invoiceItems: true,
+      },
+    });
+  }
+
+  async update(
+    userId: string,
+    id: string,
+    data: Prisma.invoicesUncheckedUpdateInput,
+  ) {
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+
+    if (!user?.tenant_id) {
+      throw new DomainException(
+        ErrorCode.TENANT_NOT_FOUND,
+        'User does not have a tenant assigned',
+      );
+    }
+
+    return this.prisma.invoices.update({
+      where: { id, tenant_id: user.tenant_id },
+      data,
+      include: { invoiceItems: true },
+    });
+  }
+
+  // ── Delegated to InvoicesQueryService ──
+
+  findAll(userId: string, studentId?: string, status?: string) {
+    return this.queryService.findAll(userId, studentId, status);
+  }
+
+  findOne(userId: string, id: string) {
+    return this.queryService.findOne(userId, id);
+  }
+
+  findRecent(userId: string, limit: number) {
+    return this.queryService.findRecent(userId, limit);
+  }
+
+  findUnpaid(userId: string) {
+    return this.queryService.findUnpaid(userId);
+  }
+
+  getStats(userId: string) {
+    return this.queryService.getStats(userId);
+  }
+
+  getCollectionByGrade(userId: string) {
+    return this.analyticsService.getCollectionByGrade(userId);
+  }
+}

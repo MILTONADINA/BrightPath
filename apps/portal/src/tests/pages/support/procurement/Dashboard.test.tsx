@@ -1,0 +1,179 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+
+vi.mock('@/hooks/useProcurement', () => ({
+  useProcurementStats: () => ({
+    data: { pendingRequisitions: 5, approvedRequisitions: 12, activePOs: 3, suppliers: 24 },
+    isLoading: false,
+  }),
+  useRequisitions: () => ({
+    data: [
+      {
+        id: 'req1',
+        title: 'Science Lab Reagents',
+        category: 'lab_equipment',
+        priority: 'normal',
+        status: 'pending',
+        description: 'Required chemicals for Term 2 experiments.',
+        estimated_cost: 45000,
+        created_at: '2026-04-01T08:00:00Z',
+      },
+    ],
+    isLoading: false,
+  }),
+  usePurchaseOrders: () => ({
+    data: [
+      {
+        id: 'po1',
+        po_number: 'PO-2026-001',
+        status: 'processing',
+        total_amount: 120000,
+        order_date: '2026-04-02T00:00:00Z',
+        expected_delivery: '2026-04-15T00:00:00Z',
+        suppliers: { name: 'EduSupply Ltd' },
+      },
+    ],
+  }),
+  useSuppliers: () => ({
+    data: [
+      {
+        id: 's1',
+        name: 'EduSupply Ltd',
+        category: 'Office Supplies',
+        contact_email: 'info@edusupply.co.ke',
+        contact_phone: '+254700000000',
+        rating: 4.5,
+      },
+    ],
+  }),
+  useCreateRequisition: () => ({ mutate: vi.fn(), isPending: false }),
+  useUpdateRequisitionStatus: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
+vi.mock('@/components/ui/card', () => ({
+  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
+  CardContent: ({ children, ...props }: any) => <div data-testid="card-content" {...props}>{children}</div>,
+  CardHeader: ({ children, ...props }: any) => <div data-testid="card-header" {...props}>{children}</div>,
+  CardTitle: ({ children, ...props }: any) => <div data-testid="card-title" {...props}>{children}</div>,
+  CardDescription: ({ children, ...props }: any) => <div {...props}>{children}</div>,
+}));
+
+vi.mock('@/components/ui/tabs', () => ({
+  Tabs: ({ children, value, onValueChange }: any) => <div data-testid="tabs" data-value={value}>{children}</div>,
+  TabsList: ({ children }: any) => <div data-testid="tabs-list">{children}</div>,
+  TabsTrigger: ({ children, value }: any) => <button data-testid={`tab-${value}`}>{children}</button>,
+  TabsContent: ({ children, value }: any) => <div data-testid={`tab-content-${value}`}>{children}</div>,
+}));
+
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, onClick, disabled, ...props }: any) => <button onClick={onClick} disabled={disabled} {...props}>{children}</button>,
+}));
+
+vi.mock('@/components/ui/badge', () => ({
+  Badge: ({ children, ...props }: any) => <span data-testid="badge" {...props}>{children}</span>,
+}));
+
+vi.mock('@/components/ui/input', () => ({
+  Input: ({ value, onChange, placeholder, type, ...props }: any) => (
+    <input value={value} onChange={onChange} placeholder={placeholder} type={type} {...props} />
+  ),
+}));
+
+vi.mock('@/components/ui/textarea', () => ({
+  Textarea: ({ value, onChange, placeholder, ...props }: any) => (
+    <textarea value={value} onChange={onChange} placeholder={placeholder} {...props} />
+  ),
+}));
+
+vi.mock('@/components/ui/progress', () => ({
+  Progress: ({ value, ...props }: any) => <div data-testid="progress" data-value={value} {...props} />,
+}));
+
+vi.mock('@/components/ui/dialog', () => ({
+  Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
+  DialogContent: ({ children }: any) => <div data-testid="dialog-content">{children}</div>,
+  DialogHeader: ({ children }: any) => <div>{children}</div>,
+  DialogTitle: ({ children }: any) => <div>{children}</div>,
+  DialogDescription: ({ children }: any) => <div>{children}</div>,
+  DialogFooter: ({ children }: any) => <div>{children}</div>,
+}));
+
+vi.mock('@/components/ui/select', () => ({
+  Select: ({ children, value, onValueChange }: any) => <div data-testid="select">{children}</div>,
+  SelectContent: ({ children }: any) => <div>{children}</div>,
+  SelectItem: ({ children, value }: any) => <div data-value={value}>{children}</div>,
+  SelectTrigger: ({ children }: any) => <div>{children}</div>,
+  SelectValue: () => <span />,
+}));
+
+import ProcurementDashboard from '@/pages/support/procurement/Dashboard';
+
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const wrap = (ui: React.ReactElement) => render(
+  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+);
+
+describe('ProcurementDashboard', () => {
+  it('renders without crashing', () => {
+    const { container } = wrap(<ProcurementDashboard />);
+    expect(container).toBeTruthy();
+  });
+
+  it('renders the heading', () => {
+    const { getByText } = wrap(<ProcurementDashboard />);
+    expect(getByText('Procurement Dashboard')).toBeTruthy();
+  });
+
+  it('renders stat card labels', () => {
+    const { getByText, getAllByText } = wrap(<ProcurementDashboard />);
+    expect(getByText('Pending Requisitions')).toBeTruthy();
+    expect(getByText('Approved')).toBeTruthy();
+    expect(getByText('Active POs')).toBeTruthy();
+    // "Suppliers" appears in stat card and tab trigger
+    expect(getAllByText('Suppliers').length).toBeGreaterThan(0);
+  });
+
+  it('renders tabs', () => {
+    const { getByTestId } = wrap(<ProcurementDashboard />);
+    expect(getByTestId('tab-requisitions')).toBeTruthy();
+    expect(getByTestId('tab-orders')).toBeTruthy();
+    expect(getByTestId('tab-suppliers')).toBeTruthy();
+    expect(getByTestId('tab-analytics')).toBeTruthy();
+  });
+
+  it('renders requisition data', () => {
+    const { getByText } = wrap(<ProcurementDashboard />);
+    expect(getByText('Science Lab Reagents')).toBeTruthy();
+  });
+
+  it('renders purchase order data', () => {
+    const { getByText } = wrap(<ProcurementDashboard />);
+    expect(getByText('PO-2026-001')).toBeTruthy();
+  });
+
+  it('renders supplier data', () => {
+    const { getAllByText } = wrap(<ProcurementDashboard />);
+    // EduSupply Ltd appears in PO supplier name and suppliers tab
+    expect(getAllByText('EduSupply Ltd').length).toBeGreaterThan(0);
+  });
+
+  it('renders New Requisition button', () => {
+    const { getByText } = wrap(<ProcurementDashboard />);
+    expect(getByText('New Requisition')).toBeTruthy();
+  });
+
+  it('renders Reports button', () => {
+    const { getByText } = wrap(<ProcurementDashboard />);
+    expect(getByText('Reports')).toBeTruthy();
+  });
+
+  it('renders analytics content', () => {
+    const { getByText } = wrap(<ProcurementDashboard />);
+    expect(getByText('Monthly Spending')).toBeTruthy();
+  });
+});

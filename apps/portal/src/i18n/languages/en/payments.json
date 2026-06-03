@@ -1,0 +1,63 @@
+{
+  "title": "Payment Management",
+  "methods": {
+    "mpesa": "M-Pesa",
+    "airtel_money": "Airtel Money",
+    "mtn_momo": "MTN Mobile Money",
+    "flutterwave": "Flutterwave",
+    "paystack": "Paystack",
+    "stripe": "Credit/Debit Card",
+    "bank_transfer": "Bank Transfer",
+    "cash": "Cash"
+  },
+  "status": {
+    "pending": "Pending",
+    "completed": "Completed",
+    "failed": "Failed",
+    "refunded": "Refunded"
+  },
+  "total_revenue": "Total Revenue",
+  "transactions": "Transactions",
+  "success_rate": "Success Rate",
+  "payment_details": "Payment Details",
+  "amount": "Amount",
+  "date": "Date",
+  "reference": "Reference",
+  "gateway": "Payment Gateway",
+  "process_payment": "Process Payment",
+  "refund": "Refund",
+  "receipt": "Receipt",
+  "invoice": "Invoice",
+  "mpesa": {
+    "dialog_title": "M-Pesa Payment",
+    "dialog_description": "Pay your invoice using M-Pesa. You will receive an STK Push prompt on your phone.",
+    "waiting_confirmation": "Waiting for payment confirmation...",
+    "phone_registration_hint": "Make sure your phone number is registered with M-Pesa. You will receive a prompt to enter your M-Pesa PIN.",
+    "phone_label": "Phone Number",
+    "amount_label": "Amount (KES)",
+    "close": "Close",
+    "done": "Done",
+    "try_again": "Try Again",
+    "cancel": "Cancel",
+    "sending": "Sending...",
+    "send_prompt": "Send M-Pesa Prompt",
+    "error": {
+      "timeout_title": "Payment timed out",
+      "timeout_description": "The payment request timed out. Please check your phone for the M-Pesa prompt, or try again.",
+      "timeout_description_retry": "Your payment request timed out. Please check your phone for the payment prompt, or try again.",
+      "invalid_phone_title": "Invalid Phone Number",
+      "invalid_phone_description": "Please enter a valid phone number (e.g., 0712345678 or 254712345678)",
+      "invalid_phone_format": "Invalid phone number format. Please enter a valid phone number.",
+      "invalid_amount_title": "Invalid Amount",
+      "invalid_amount_description": "Please enter a valid payment amount greater than 0",
+      "invalid_amount_format": "Invalid amount. Please enter a valid amount.",
+      "initiation_failed": "Payment initiation failed",
+      "insufficient_funds_title": "Insufficient funds",
+      "insufficient_funds_description": "Payment failed because there aren't enough funds in your M-Pesa account. Please top up and try again.",
+      "service_unavailable_title": "M-Pesa service unavailable",
+      "service_unavailable_description": "M-Pesa is temporarily unavailable. Please try again in a few minutes, or pay directly at the school office.",
+      "generic_title": "Payment failed",
+      "generic_description": "We couldn't process your payment. Please try again or contact support if the problem persists."
+    }
+  }
+}

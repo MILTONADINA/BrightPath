@@ -1,0 +1,127 @@
+{
+  "monitors": [
+    {
+      "friendly_name": "BrightPath - Main Application",
+      "url": "https://app.brightpath.education",
+      "type": 1,
+      "interval": 60,
+      "timeout": 30,
+      "keyword_type": 1,
+      "keyword_value": "",
+      "alert_contacts": [
+        {
+          "type": 2,
+          "value": "oncall@brightpath.education"
+        },
+        {
+          "type": 3,
+          "value": "SLACK_WEBHOOK_URL"
+        }
+      ],
+      "custom_http_headers": {
+        "User-Agent": "UptimeRobot/BrightPath"
+      },
+      "custom_http_statuses": "200:200"
+    },
+    {
+      "friendly_name": "BrightPath - API Health",
+      "url": "https://app.brightpath.education/api/health",
+      "type": 1,
+      "interval": 60,
+      "timeout": 30,
+      "keyword_type": 2,
+      "keyword_value": "\"status\":\"ok\"",
+      "alert_contacts": [
+        {
+          "type": 2,
+          "value": "oncall@brightpath.education"
+        }
+      ]
+    },
+    {
+      "friendly_name": "BrightPath - Database Health",
+      "url": "https://PROJECT_REF.supabase.co/functions/v1/health",
+      "type": 1,
+      "interval": 120,
+      "timeout": 30,
+      "keyword_type": 2,
+      "keyword_value": "\"database\":\"healthy\"",
+      "alert_contacts": [
+        {
+          "type": 2,
+          "value": "oncall@brightpath.education"
+        }
+      ]
+    },
+    {
+      "friendly_name": "BrightPath - Login Page",
+      "url": "https://app.brightpath.education/login",
+      "type": 1,
+      "interval": 300,
+      "timeout": 30,
+      "keyword_type": 1,
+      "keyword_value": "Sign In",
+      "alert_contacts": [
+        {
+          "type": 3,
+          "value": "SLACK_WEBHOOK_URL"
+        }
+      ]
+    },
+    {
+      "friendly_name": "BrightPath - Staging Environment",
+      "url": "https://staging.brightpath.education",
+      "type": 1,
+      "interval": 300,
+      "timeout": 30,
+      "alert_contacts": [
+        {
+          "type": 2,
+          "value": "dev-team@brightpath.education"
+        }
+      ]
+    }
+  ],
+  "alert_contacts": [
+    {
+      "type": 2,
+      "friendly_name": "On-Call Email",
+      "value": "oncall@brightpath.education"
+    },
+    {
+      "type": 3,
+      "friendly_name": "Slack Incidents Channel",
+      "value": "SLACK_WEBHOOK_URL"
+    },
+    {
+      "type": 11,
+      "friendly_name": "PagerDuty",
+      "value": "PAGERDUTY_INTEGRATION_KEY"
+    }
+  ],
+  "settings": {
+    "check_interval": 60,
+    "confirmation_period": 2,
+    "notification_settings": {
+      "down_notification": true,
+      "up_notification": true,
+      "started_monitoring_notification": false
+    }
+  },
+  "notes": {
+    "setup_instructions": [
+      "1. Replace PROJECT_REF with your Supabase project reference",
+      "2. Replace SLACK_WEBHOOK_URL with your Slack webhook",
+      "3. Replace PAGERDUTY_INTEGRATION_KEY with your PagerDuty key",
+      "4. Import via UptimeRobot Dashboard > Settings > Import Monitors",
+      "5. Verify all monitors are green before enabling alerts"
+    ],
+    "alert_thresholds": {
+      "main_application": "Alert immediately on down",
+      "api_health": "Alert after 2 consecutive failures",
+      "database_health": "Alert after 2 consecutive failures",
+      "login_page": "Alert after 3 consecutive failures (less critical)",
+      "staging": "Alert via email only (non-critical)"
+    }
+  }
+}

@@ -1,0 +1,68 @@
+name: Flutter CI
+on:
+  push:
+    branches: [main]
+    paths: ['apps/flutter/**']
+  pull_request:
+    paths: ['apps/flutter/**']
+  workflow_dispatch:
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'master'
+          # TODO: Switch to stable when Flutter stable ships Dart 3.11+          # Features used: wildcard patterns, null-aware elements          # Track: https://github.com/flutter/flutter/releases
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Generate code (Drift, Freezed, Riverpod)
+        run: dart run build_runner build --delete-conflicting-outputs || echo 'build_runner had warnings (non-fatal)'
+
+      - name: Analyze
+        # Was wrapped in `|| echo 'non-fatal'` because of an active analyzer
+        # backlog (287 issues). Backlog cleared on 2026-05-04 (commit
+        # c1c3a771: dart fix + manual cleanup → 0 issues). Now fatal so
+        # any new lint regression fails CI.
+        run: flutter analyze --no-fatal-infos
+
+      - name: Test with coverage
+        run: flutter test --no-pub --coverage
+
+      - name: Enforce coverage floor (no-regression guard)
+        # Baseline 2026-05-04 PM2: 58.43% line coverage (was 57.17% then
+        # 57.03% earlier in the day). Late-day commits added DI-typedef
+        # refactors + unit specs for AttendanceSaveService (13 tests),
+        # UpdateChecker.check (11), GradeSaveService (11), and
+        # AuthIdentityFetcher (16) — 51 net.
+        # Floor at 58% catches regressions; raising toward 100% is a
+        # separate ongoing effort (see docs/GAP_7_VERIFICATION.md).
+        run: |
+          if ! command -v lcov >/dev/null 2>&1; then sudo apt-get update && sudo apt-get install -y lcov; fi
+          total=$(lcov --summary coverage/lcov.info 2>&1 | grep "lines" | grep -oP '\d+\.\d+(?=%)' | head -1)
+          echo "Flutter line coverage: ${total}%"
+          awk -v t="$total" 'BEGIN { if (t+0 < 58.0) { print "Coverage below 58% floor"; exit 1 } }'
+
+      - name: Enforce file-size limit (200 lines)
+        run: |
+          over=$(find lib -name "*.dart" \
+            -not -name "*.g.dart" \
+            -not -name "*.freezed.dart" \
+            -not -path "lib/l10n/app_localizations*" \
+            -exec wc -l {} \; | awk '$1 > 200 {print}' || true)
+          if [ -n "$over" ]; then
+            echo "Files over 200 lines:"
+            echo "$over"
+            exit 1
+          fi
+
+      - name: Build APK (verify compilability)
+        run: flutter build apk --debug --no-pub

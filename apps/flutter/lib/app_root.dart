@@ -1,0 +1,84 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'l10n/app_localizations.dart';
+import 'core/debug/sync_debug_overlay.dart';
+import 'core/offline/sync_status_banner.dart';
+import 'core/performance/performance_monitor.dart';
+import 'core/router/app_router.dart';
+import 'core/theme/brightpath_theme.dart';
+import 'core/update/update_dialog.dart';
+
+/// Root widget. Kept in its own file to keep main.dart focused on bootstrap.
+class BrightPathApp extends ConsumerWidget {
+  const BrightPathApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final router = ref.watch(routerProvider);
+
+    // Wrap the app with the performance HUD in debug/profile mode.
+    // In release mode PerformanceHud is a transparent passthrough.
+    return MaterialApp.router(
+      title: 'BrightPath',
+      theme: BrightPathTheme.light,
+      darkTheme: BrightPathTheme.dark,
+      themeMode: ThemeMode.system,
+      routerConfig: router,
+      debugShowCheckedModeBanner: false,
+      // ── Localization ─────────────────────────────────────────────────────
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: AppLocalizations.supportedLocales,
+      // Use system locale; falls back to English if unsupported.
+      // Layer order (innermost → outermost):
+      //   UpdateGate → blocks navigation until update check passes.
+      //   SyncStatusBanner → shown when operations permanently fail
+      //   PerformanceHud → debug-only overlay; transparent passthrough in release.
+      //   SyncDebugOverlay → debug-only
+      builder: (context, child) {
+        final gated = UpdateGate(child: child ?? const SizedBox.shrink());
+        final withBanner = SyncStatusBanner(child: gated);
+        final withPerf = PerformanceHud(child: withBanner);
+        final content =
+            kDebugMode ? SyncDebugOverlay(child: withPerf) : withPerf;
+        // ── Right-to-left support ──────────────────────────────────────────
+        // Arabic (and any future RTL locale) renders right-to-left; every
+        // other supported locale renders left-to-right. We resolve direction
+        // from the active locale rather than relying solely on the framework
+        // default so that the entire overlay stack (banners, dialogs, debug
+        // HUD) inherits a single, consistent text direction.
+        final direction = textDirectionForLocale(
+          Localizations.maybeLocaleOf(context),
+        );
+        return Directionality(
+          textDirection: direction,
+          child: content,
+        );
+      },
+    );
+  }
+}
+
+/// Set of language codes that must render right-to-left.
+///
+/// Kept as a top-level constant so it can be unit-tested independently of the
+/// widget tree. Add future RTL locales (e.g. Persian `fa`, Urdu `ur`) here.
+const Set<String> kRtlLanguageCodes = <String>{'ar'};
+
+/// Resolves the [TextDirection] for the active [locale].
+///
+/// Returns [TextDirection.rtl] for right-to-left languages (Arabic) and
+/// [TextDirection.ltr] for everything else, including a null locale (which can
+/// occur before localizations have resolved on first frame).
+TextDirection textDirectionForLocale(Locale? locale) {
+  if (locale != null && kRtlLanguageCodes.contains(locale.languageCode)) {
+    return TextDirection.rtl;
+  }
+  return TextDirection.ltr;
+}

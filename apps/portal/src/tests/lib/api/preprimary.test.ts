@@ -1,0 +1,254 @@
+/**
+ * Tests for lib/api/preprimary.ts
+ */
+
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+const mockGet = vi.fn();
+const mockPost = vi.fn();
+
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: {
+    get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+  },
+}));
+
+import {
+  fetchEcdChildren,
+  fetchFeedingLogs,
+  fetchNapLogs,
+  logMeal,
+  logNap,
+  fetchTodaysReports,
+  fetchChildReport,
+  saveDailyActivityReport,
+  sendDailyReportToParent,
+  fetchDevelopmentalMilestones,
+  fetchChildMilestoneProgress,
+  recordMilestoneProgress,
+  fetchDailyReportStats,
+  fetchECDAttendanceToday,
+  fetchECDSchedule,
+} from '@/lib/api/preprimary';
+
+describe('api/preprimary', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGet.mockResolvedValue({ data: [] });
+    mockPost.mockResolvedValue({ data: {} });
+  });
+
+  // ---- fetchEcdChildren ----
+
+  it('fetchEcdChildren calls GET /preprimary/children', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        { id: 'child1', first_name: 'Amara', last_name: 'Osei' },
+        { id: 'child2', first_name: 'Fatuma', last_name: 'Ali' },
+      ],
+    });
+    const result = await fetchEcdChildren();
+    expect(mockGet).toHaveBeenCalledWith('/preprimary/children');
+    expect(result).toHaveLength(2);
+    expect(result[0].first_name).toBe('Amara');
+  });
+
+  // ---- fetchFeedingLogs ----
+
+  it('fetchFeedingLogs calls GET /preprimary/students/:id/feeding-logs with date', async () => {
+    mockGet.mockResolvedValue({
+      data: [{ id: 'fl1', meal_type: 'lunch', ate_amount: 'all', meal_time: '12:00' }],
+    });
+    const result = await fetchFeedingLogs('child1', '2026-01-15');
+    expect(mockGet).toHaveBeenCalledWith(
+      '/preprimary/students/child1/feeding-logs',
+      { params: { date: '2026-01-15' } }
+    );
+    expect(result[0].meal_type).toBe('lunch');
+  });
+
+  // ---- fetchNapLogs ----
+
+  it('fetchNapLogs calls GET /preprimary/students/:id/nap-logs with date', async () => {
+    mockGet.mockResolvedValue({
+      data: [{ id: 'nl1', nap_start: '13:00', nap_end: '14:30', quality: 'good' }],
+    });
+    const result = await fetchNapLogs('child1', '2026-01-15');
+    expect(mockGet).toHaveBeenCalledWith(
+      '/preprimary/students/child1/nap-logs',
+      { params: { date: '2026-01-15' } }
+    );
+    expect(result[0].quality).toBe('good');
+  });
+
+  // ---- logMeal ----
+
+  it('logMeal posts to /preprimary/students/:id/feeding-logs', async () => {
+    const formData = { meal_type: 'breakfast', ate_amount: 'half', food_items: 'porridge', notes: '' };
+    await logMeal('t1', 'child1', '2026-01-15', '08:00', formData);
+    expect(mockPost).toHaveBeenCalledWith(
+      '/preprimary/students/child1/feeding-logs',
+      { date: '2026-01-15', mealTime: '08:00', ...formData }
+    );
+  });
+
+  // ---- logNap ----
+
+  it('logNap posts to /preprimary/students/:id/nap-logs', async () => {
+    const formData = { nap_start: '13:00', nap_end: '14:00', quality: 'good', notes: 'Slept well' };
+    await logNap('t1', 'child1', '2026-01-15', formData);
+    expect(mockPost).toHaveBeenCalledWith(
+      '/preprimary/students/child1/nap-logs',
+      { date: '2026-01-15', ...formData }
+    );
+  });
+
+  // ---- fetchTodaysReports ----
+
+  it('fetchTodaysReports calls GET /preprimary/daily-reports with date', async () => {
+    mockGet.mockResolvedValue({
+      data: [{ id: 'r1', student_id: 'child1', report_date: '2026-01-15', sent_to_parent: false }],
+    });
+    const result = await fetchTodaysReports('t1', '2026-01-15');
+    expect(mockGet).toHaveBeenCalledWith('/preprimary/daily-reports', {
+      params: { date: '2026-01-15' },
+    });
+    expect(result[0].sent_to_parent).toBe(false);
+  });
+
+  // ---- fetchChildReport ----
+
+  it('fetchChildReport calls GET /preprimary/students/:id/daily-report', async () => {
+    mockGet.mockResolvedValue({
+      data: { id: 'r1', student_id: 'child1', mood: 'happy', highlights: 'Great day' },
+    });
+    const result = await fetchChildReport('child1', '2026-01-15');
+    expect(mockGet).toHaveBeenCalledWith(
+      '/preprimary/students/child1/daily-report',
+      { params: { date: '2026-01-15' } }
+    );
+    expect(result?.mood).toBe('happy');
+  });
+
+  it('fetchChildReport returns null when no report exists', async () => {
+    mockGet.mockResolvedValue({ data: null });
+    const result = await fetchChildReport('child1', '2026-01-15');
+    expect(result).toBeNull();
+  });
+
+  // ---- saveDailyActivityReport ----
+
+  it('saveDailyActivityReport posts to /preprimary/students/:id/daily-report', async () => {
+    const formData = {
+      mood: 'happy',
+      highlights: 'Great art class',
+      areas_to_work_on: 'counting',
+      teacher_notes: 'Good focus',
+      meals_summary: 'Ate well',
+      nap_summary: 'Slept 1.5h',
+      bathroom_notes: '',
+    };
+    await saveDailyActivityReport('t1', 'child1', '2026-01-15', formData);
+    expect(mockPost).toHaveBeenCalledWith(
+      '/preprimary/students/child1/daily-report',
+      { date: '2026-01-15', ...formData }
+    );
+  });
+
+  // ---- sendDailyReportToParent ----
+
+  it('sendDailyReportToParent posts to /preprimary/students/:id/daily-report/send', async () => {
+    await sendDailyReportToParent('child1', '2026-01-15');
+    expect(mockPost).toHaveBeenCalledWith(
+      '/preprimary/students/child1/daily-report/send',
+      { date: '2026-01-15' }
+    );
+  });
+
+  // ---- fetchDevelopmentalMilestones ----
+
+  it('fetchDevelopmentalMilestones calls GET /preprimary/developmental-milestones', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        { id: 'm1', domain: 'cognitive', milestone_name: 'Counts to 10' },
+        { id: 'm2', domain: 'motor', milestone_name: 'Holds pencil' },
+      ],
+    });
+    const result = await fetchDevelopmentalMilestones();
+    expect(mockGet).toHaveBeenCalledWith('/preprimary/developmental-milestones');
+    expect(result).toHaveLength(2);
+    expect(result[0].domain).toBe('cognitive');
+  });
+
+  // ---- fetchChildMilestoneProgress ----
+
+  it('fetchChildMilestoneProgress calls GET /preprimary/students/:id/milestone-progress', async () => {
+    mockGet.mockResolvedValue({
+      data: [{ id: 'mp1', student_id: 'child1', milestone_id: 'm1', status: 'achieved' }],
+    });
+    const result = await fetchChildMilestoneProgress('child1');
+    expect(mockGet).toHaveBeenCalledWith('/preprimary/students/child1/milestone-progress');
+    expect(result[0].status).toBe('achieved');
+  });
+
+  // ---- recordMilestoneProgress ----
+
+  it('recordMilestoneProgress posts to /preprimary/students/:id/milestone-progress', async () => {
+    await recordMilestoneProgress({
+      tenantId: 't1',
+      studentId: 'child1',
+      milestoneId: 'm1',
+      status: 'in_progress',
+      notes: 'Getting better',
+      assessedBy: 'teacher1',
+    });
+    expect(mockPost).toHaveBeenCalledWith(
+      '/preprimary/students/child1/milestone-progress',
+      { milestoneId: 'm1', status: 'in_progress', notes: 'Getting better' }
+    );
+  });
+
+  // ---- fetchDailyReportStats ----
+
+  it('fetchDailyReportStats calls GET /preprimary/daily-reports/stats', async () => {
+    mockGet.mockResolvedValue({ data: { completed: 12 } });
+    const result = await fetchDailyReportStats('t1', '2026-01-15');
+    expect(mockGet).toHaveBeenCalledWith('/preprimary/daily-reports/stats', {
+      params: { date: '2026-01-15' },
+    });
+    expect(result.completed).toBe(12);
+  });
+
+  // ---- fetchECDAttendanceToday ----
+
+  it('fetchECDAttendanceToday calls GET /preprimary/attendance/today', async () => {
+    mockGet.mockResolvedValue({
+      data: { total: 20, present: 18, absent: 2, date: '2026-01-15' },
+    });
+    const result = await fetchECDAttendanceToday('2026-01-15');
+    expect(mockGet).toHaveBeenCalledWith('/preprimary/attendance/today', {
+      params: { date: '2026-01-15' },
+    });
+    expect(result.present).toBe(18);
+    expect(result.absent).toBe(2);
+  });
+
+  // ---- fetchECDSchedule ----
+
+  it('fetchECDSchedule calls GET /preprimary/schedule with date', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        { time: '08:00', activity: 'Morning circle', status: 'completed' },
+        { time: '09:00', activity: 'Free play', status: 'in_progress' },
+        { time: '10:00', activity: 'Snack time', status: 'upcoming' },
+      ],
+    });
+    const result = await fetchECDSchedule('2026-01-15');
+    expect(mockGet).toHaveBeenCalledWith('/preprimary/schedule', {
+      params: { date: '2026-01-15' },
+    });
+    expect(result).toHaveLength(3);
+    expect(result[0].status).toBe('completed');
+  });
+});

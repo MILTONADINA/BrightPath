@@ -1,0 +1,147 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  UseGuards,
+  BadRequestException,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { Prisma } from '@prisma/client';
+import { UsersService } from './users.service';
+import { SecurityService } from '../security/security.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { CurrentUser } from '../auth/current-user.decorator';
+import { UpdateProfileDto } from './dto/update-profile.dto';
+import { UpdateConsentsDto } from './dto/update-consents.dto';
+import { PasswordPolicy } from '../auth/password-policy';
+
+interface AuthenticatedUser {
+  sub: string;
+  tenant_id?: string;
+}
+
+const ALL_ROLES = [
+  UserRole.ADMIN,
+  UserRole.PRINCIPAL,
+  UserRole.TEACHER,
+  UserRole.PARENT,
+  UserRole.STUDENT,
+  UserRole.HOD,
+  UserRole.NURSE,
+  UserRole.COUNSELOR,
+  UserRole.FINANCE,
+  UserRole.EXAM_OFFICER,
+  UserRole.OWNER,
+];
+
+@ApiTags('Users')
+@ApiBearerAuth('supabase-jwt')
+@Controller('users')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class UsersController {
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly securityService: SecurityService,
+  ) {}
+
+  // ==================== Profile Endpoints ====================
+
+  @Get('me/profile')
+  @Roles(...ALL_ROLES)
+  @ApiOperation({ summary: 'Get current user profile' })
+  @ApiResponse({ status: 200, description: 'User profile returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async getMyProfile(@CurrentUser() user: AuthenticatedUser) {
+    return this.usersService.getProfile(user.sub);
+  }
+
+  @Patch('me/profile')
+  @Roles(...ALL_ROLES)
+  @ApiOperation({ summary: 'Update current user profile' })
+  @ApiResponse({ status: 200, description: 'Profile updated' })
+  @ApiResponse({ status: 400, description: 'Validation error' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async updateMyProfile(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() data: UpdateProfileDto,
+  ) {
+    return this.usersService.updateProfile(user.sub, data);
+  }
+
+  @Patch('me/consents')
+  @Roles(...ALL_ROLES)
+  @ApiOperation({ summary: 'Update current user consent preferences' })
+  @ApiResponse({ status: 200, description: 'Consents updated' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async updateMyConsents(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() data: UpdateConsentsDto,
+  ) {
+    return this.usersService.updateProfileConsents(
+      user.sub,
+      data.consents as Prisma.InputJsonValue,
+    );
+  }
+
+  @Post('me/onboarding-complete')
+  @Roles(...ALL_ROLES)
+  @ApiOperation({ summary: 'Mark onboarding as complete for the current user' })
+  @ApiResponse({ status: 201, description: 'Onboarding marked complete' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async markOnboardingComplete(@CurrentUser() user: AuthenticatedUser) {
+    return this.usersService.markOnboardingComplete(user.sub);
+  }
+
+  @Get('me/password-status')
+  @Roles(...ALL_ROLES)
+  @ApiOperation({ summary: 'Check if user must change their password' })
+  @ApiResponse({ status: 200, description: 'Password status returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  getPasswordStatus(@CurrentUser() _user: AuthenticatedUser) {
+    return { must_change_password: false };
+  }
+
+  @Post('me/password-changed')
+  @Roles(...ALL_ROLES)
+  @ApiOperation({ summary: 'Acknowledge password change' })
+  @ApiResponse({ status: 201, description: 'Password change acknowledged' })
+  @ApiResponse({
+    status: 400,
+    description: 'Password does not meet policy requirements',
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async markPasswordChanged(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() body: { newPassword?: string; currentSessionId?: string },
+  ) {
+    if (body?.newPassword) {
+      const result = PasswordPolicy.validate(body.newPassword);
+      if (!result.valid) {
+        throw new BadRequestException({
+          message: 'Password does not meet policy requirements',
+          errors: result.errors,
+        });
+      }
+    }
+
+    if (body?.currentSessionId) {
+      await this.securityService.executeTerminateAllOtherSessions(
+        user.sub,
+        body.currentSessionId,
+      );
+    } else {
+      await this.securityService.terminateAllSessions(user.sub);
+    }
+
+    return { success: true };
+  }
+}

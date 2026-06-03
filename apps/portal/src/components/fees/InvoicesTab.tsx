@@ -1,0 +1,290 @@
+﻿import { useState } from "react";
+import Box from "@mui/material/Box";
+import ErrorIcon from "@mui/icons-material/Error";
+import AddIcon from "@mui/icons-material/Add";
+import DeleteIcon from "@mui/icons-material/Delete";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
+import ReceiptIcon from "@mui/icons-material/Receipt";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { InvoiceExportDialog } from "./InvoiceExportDialog";
+import { ManualPaymentDialog } from "./ManualPaymentDialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useInvoices, useDeleteInvoice } from "@/hooks/useFees";
+import { format } from "date-fns";
+import { CreateInvoiceDialog } from "./InvoiceDialog";
+import { useNavigate } from "react-router-dom";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { prodConsole } from "@/lib/production-logger";
+
+// Define the shape of invoice data returned by the API
+interface InvoiceWithDetails {
+  id: string;
+  invoice_number: string;
+  total_amount: number;
+  amount_paid: number; // Corrected from paid_amount
+  status: string;
+  due_date: string;
+  students?: {
+    id: string;
+    first_name: string;
+    last_name: string;
+    admission_number: string;
+  } | null;
+  terms?: {
+    name: string;
+  } | null;
+}
+
+export function InvoicesTab() {
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [manualPaymentInvoice, setManualPaymentInvoice] = useState<InvoiceWithDetails | null>(null);
+  const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
+
+  // Fix: pass filters as object
+  const { data: invoices, isLoading, isError, error } = useInvoices({
+    status: statusFilter === "all" ? undefined : statusFilter
+  });
+  
+  const deleteMutation = useDeleteInvoice();
+  const navigate = useNavigate();
+
+  const handleDelete = async (id: string) => {
+    setDeleteConfirmation({ open: true, id });
+  };
+
+  const confirmDelete = async () => {
+    if (deleteConfirmation.id) {
+      deleteMutation.mutate(deleteConfirmation.id, {
+        onSuccess: () => {
+             setDeleteConfirmation({ open: false, id: null });
+        },
+        onError: (error) => {
+            prodConsole.error("Failed to delete invoice:", error);
+        }
+      });
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "paid":
+        return "default";
+      case "pending":
+        return "secondary";
+      case "overdue":
+        return "destructive";
+      case "cancelled":
+        return "secondary";
+      default:
+        return "secondary";
+    }
+  };
+
+  // Cast the data to our interface since the hook might return a generic type
+  const typedInvoices = invoices as unknown as InvoiceWithDetails[] | undefined;
+
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: 'space-between', gap: { xs: 2, sm: 1 } }}>
+            <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Invoices</CardTitle>
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: { xs: 1.5, sm: 1 }, width: { xs: '100%', sm: 'auto' } }}>
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger sx={{ width: { sm: '150px' }, height: { sm: 40 } }}>
+                  <SelectValue placeholder="All Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="paid">Paid</SelectItem>
+                  <SelectItem value="overdue">Overdue</SelectItem>
+                  <SelectItem value="cancelled">Cancelled</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button
+                variant="outline"
+                onClick={() => setExportDialogOpen(true)}
+                sx={{ width: { sm: 'auto' }, height: { md: 36 } }}
+              >
+                <DownloadIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
+                Export
+              </Button>
+              <Button onClick={() => setIsCreateDialogOpen(true)} sx={{ width: { sm: 'auto' }, height: { md: 36 } }}>
+                <AddIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
+                Create Invoice
+              </Button>
+            </Box>
+          </Box>
+        </CardHeader>
+        <CardContent>
+          {isError ? (
+            <Alert variant="destructive" sx={{ my: 2 }}>
+              <ErrorIcon sx={{ height: 16, width: 16 }} />
+              <AlertTitle>Error</AlertTitle>
+              <AlertDescription>
+                {error instanceof Error ? error.message : "Failed to load invoices. Please try again."}
+              </AlertDescription>
+            </Alert>
+          ) : isLoading ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>Loading...</Box>
+          ) : !typedInvoices || typedInvoices.length === 0 ? (
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { sm: 6 }, textAlign: 'center', px: 2 }}>
+              <DescriptionIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mb: { sm: 2 } }} />
+              <Box component="h3" sx={{ fontSize: { sm: '1.125rem' }, fontWeight: 600, mb: { sm: 1 } }}>No Invoices</Box>
+              <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', mb: { sm: 2 } }}>
+                Create your first invoice for a student
+              </Box>
+              <Button onClick={() => setIsCreateDialogOpen(true)} sx={{ height: { md: 36 } }}>
+                <AddIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
+                Create Invoice
+              </Button>
+            </Box>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Invoice #</TableHead>
+                  <TableHead>Student</TableHead>
+                  <TableHead>Term</TableHead>
+                  <TableHead>Total</TableHead>
+                  <TableHead>Paid</TableHead>
+                  <TableHead>Balance</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Due Date</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {typedInvoices.map((invoice) => {
+                  const balance = invoice.total_amount - (invoice.amount_paid || 0);
+                  const studentName = invoice.students 
+                    ? `${invoice.students.first_name} ${invoice.students.last_name}`.trim() 
+                    : "Unknown Student";
+                    
+                  return (
+                    <TableRow key={invoice.id}>
+                      <TableCell sx={{ fontWeight: 500 }}>{invoice.invoice_number}</TableCell>
+                      <TableCell>
+                        <Button
+                          variant="text"
+                          onClick={() => navigate(`/students/${invoice.students?.id}`)}
+                          sx={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 500, textDecoration: 'underline', color: 'inherit', p: 0, minWidth: 'auto' }}
+                        >
+                          {studentName}
+                        </Button>
+                      </TableCell>
+                      <TableCell>{invoice.terms?.name || "-"}</TableCell>
+                      <TableCell>KES {invoice.total_amount.toLocaleString()}</TableCell>
+                      <TableCell sx={{ color: 'success.main' }}>
+                        KES {(invoice.amount_paid || 0).toLocaleString()}
+                      </TableCell>
+                      <TableCell
+                        sx={{ color: balance > 0 ? 'error.main' : 'success.main', fontWeight: balance > 0 ? 500 : undefined }}
+                      >
+                        KES {balance.toLocaleString()}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={getStatusColor(invoice.status)}>
+                          {invoice.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        {invoice.due_date
+                          ? format(new Date(invoice.due_date), "MMM d, yyyy")
+                          : "N/A"}
+                      </TableCell>
+                      <TableCell sx={{ textAlign: 'right' }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: { sm: 0.5 } }}>
+                          {balance > 0 && (
+                            <Button
+                              variant="outline"
+                              size="icon"
+                              onClick={() => setManualPaymentInvoice(invoice)}
+                              title="Record Manual Payment"
+                              sx={{ height: { md: 36 }, width: { md: 36 } }}
+                            >
+                              <ReceiptIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
+                            </Button>
+                          )}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => navigate(`/fees/invoice/${invoice.id}`)}
+                            sx={{ height: { md: 36 }, width: { md: 36 } }}
+                          >
+                            <VisibilityIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleDelete(invoice.id)}
+                            sx={{ height: { md: 36 }, width: { md: 36 } }}
+                          >
+                            <DeleteIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
+                          </Button>
+                        </Box>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      <CreateInvoiceDialog
+        open={isCreateDialogOpen}
+        onOpenChange={setIsCreateDialogOpen}
+      />
+
+      <InvoiceExportDialog
+        open={exportDialogOpen}
+        onOpenChange={setExportDialogOpen}
+      />
+
+      {manualPaymentInvoice && (
+        <ManualPaymentDialog
+          open={!!manualPaymentInvoice}
+          onOpenChange={(open) => !open && setManualPaymentInvoice(null)}
+          invoiceId={manualPaymentInvoice.id}
+          invoiceNumber={manualPaymentInvoice.invoice_number}
+          outstandingAmount={manualPaymentInvoice.total_amount - (manualPaymentInvoice.paid_amount || 0)}
+        />
+      )}
+
+      <ConfirmationDialog
+        open={deleteConfirmation.open}
+        onOpenChange={(open) => setDeleteConfirmation({ open, id: deleteConfirmation.id })}
+        title="Delete Invoice"
+        description="Are you sure you want to delete this invoice? This action cannot be undone."
+        confirmText="Delete"
+        cancelText="Cancel"
+        variant="destructive"
+        onConfirm={confirmDelete}
+      />
+    </>
+  );
+}

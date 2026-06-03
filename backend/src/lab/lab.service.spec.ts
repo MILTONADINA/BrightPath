@@ -1,0 +1,519 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { LabService } from './lab.service';
+import { LabChemicalsService } from './lab-chemicals.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+describe('LabService', () => {
+  let service: LabService;
+
+  const mockPrismaService = {
+    lab_equipment: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn(),
+      count: jest.fn(),
+    },
+    lab_bookings: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      count: jest.fn(),
+    },
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        LabService,
+        LabChemicalsService,
+        { provide: PrismaService, useValue: mockPrismaService },
+      ],
+    }).compile();
+
+    service = module.get<LabService>(LabService);
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
+
+  describe('createEquipment', () => {
+    it('should create lab equipment', async () => {
+      const data = {
+        name: 'Microscope',
+        tenant_id: 'tenant-1',
+        status: 'available',
+        category: 'optical',
+      };
+      mockPrismaService.lab_equipment.create.mockResolvedValue({
+        id: 'eq-1',
+        ...data,
+      });
+
+      const result = await service.createEquipment(data as any);
+
+      expect(mockPrismaService.lab_equipment.create).toHaveBeenCalledWith({
+        data,
+      });
+      expect(result.id).toBe('eq-1');
+    });
+  });
+
+  describe('findAllEquipment', () => {
+    it('should query equipment scoped by tenant_id', async () => {
+      mockPrismaService.lab_equipment.findMany.mockResolvedValue([]);
+      mockPrismaService.lab_equipment.count.mockResolvedValue(0);
+
+      await service.findAllEquipment('tenant-1');
+
+      expect(mockPrismaService.lab_equipment.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ tenant_id: 'tenant-1' }),
+        }),
+      );
+    });
+
+    it('should filter by status', async () => {
+      mockPrismaService.lab_equipment.findMany.mockResolvedValue([]);
+
+      await service.findAllEquipment('tenant-1', { status: 'operational' });
+
+      expect(mockPrismaService.lab_equipment.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ status: 'operational' }),
+        }),
+      );
+    });
+
+    it('should filter by category', async () => {
+      mockPrismaService.lab_equipment.findMany.mockResolvedValue([]);
+
+      await service.findAllEquipment('tenant-1', { category: 'optical' });
+
+      expect(mockPrismaService.lab_equipment.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ category: 'optical' }),
+        }),
+      );
+    });
+
+    it('should filter by search term using OR on name and asset_code', async () => {
+      mockPrismaService.lab_equipment.findMany.mockResolvedValue([]);
+
+      await service.findAllEquipment('tenant-1', { search: 'micro' });
+
+      expect(mockPrismaService.lab_equipment.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            OR: [
+              { name: { contains: 'micro', mode: 'insensitive' } },
+              { asset_code: { contains: 'micro', mode: 'insensitive' } },
+            ],
+          }),
+        }),
+      );
+    });
+
+    it('should respect custom limit', async () => {
+      mockPrismaService.lab_equipment.findMany.mockResolvedValue([]);
+
+      await service.findAllEquipment('tenant-1', { limit: 10 });
+
+      expect(mockPrismaService.lab_equipment.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 10 }),
+      );
+    });
+  });
+
+  // =========================================================================
+  // findEquipmentById
+  // =========================================================================
+  describe('findEquipmentById', () => {
+    it('should return equipment with maintenance records', async () => {
+      const equipment = { id: 'eq-1', name: 'Microscope', lab_maintenance: [] };
+      mockPrismaService.lab_equipment.findFirst.mockResolvedValue(equipment);
+
+      const result = await service.findEquipmentById('eq-1', 'tenant-1');
+
+      expect(result).toEqual(equipment);
+    });
+
+    it('should throw NotFoundException when equipment not found', async () => {
+      mockPrismaService.lab_equipment.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.findEquipmentById('bad', 'tenant-1'),
+      ).rejects.toThrow('Equipment not found');
+    });
+  });
+
+  // =========================================================================
+  // updateEquipment
+  // =========================================================================
+  describe('updateEquipment', () => {
+    it('should update equipment after verifying existence', async () => {
+      mockPrismaService.lab_equipment.findFirst.mockResolvedValue({
+        id: 'eq-1',
+        lab_maintenance: [],
+      });
+      mockPrismaService.lab_equipment.update.mockResolvedValue({
+        id: 'eq-1',
+        name: 'Updated',
+      });
+
+      const result = await service.updateEquipment('eq-1', 'tenant-1', {
+        name: 'Updated',
+      } as any);
+
+      expect(result.name).toBe('Updated');
+      expect(mockPrismaService.lab_equipment.update).toHaveBeenCalledWith({
+        where: { id: 'eq-1' },
+        data: expect.objectContaining({
+          name: 'Updated',
+          updated_at: expect.any(Date),
+        }),
+      });
+    });
+
+    it('should throw NotFoundException when equipment not found', async () => {
+      mockPrismaService.lab_equipment.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateEquipment('bad', 'tenant-1', {} as any),
+      ).rejects.toThrow('Equipment not found');
+    });
+  });
+
+  describe('updateEquipmentStatus', () => {
+    it('delegates to updateEquipment with status payload', async () => {
+      mockPrismaService.lab_equipment.findFirst.mockResolvedValue({
+        id: 'eq-1',
+        tenant_id: 'tenant-1',
+      });
+      (mockPrismaService.lab_equipment as any).update = jest
+        .fn()
+        .mockResolvedValue({ id: 'eq-1', status: 'maintenance' });
+      const result = await service.updateEquipmentStatus(
+        'eq-1',
+        'tenant-1',
+        'maintenance',
+      );
+      expect(result).toEqual({ id: 'eq-1', status: 'maintenance' });
+      expect(
+        (mockPrismaService.lab_equipment as any).update,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'eq-1' },
+          data: expect.objectContaining({ status: 'maintenance' }),
+        }),
+      );
+    });
+  });
+
+  // =========================================================================
+  // deleteEquipment
+  // =========================================================================
+  describe('deleteEquipment', () => {
+    it('should delete equipment after verifying existence', async () => {
+      mockPrismaService.lab_equipment.findFirst.mockResolvedValue({
+        id: 'eq-1',
+        lab_maintenance: [],
+      });
+      (mockPrismaService.lab_equipment as any).deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
+
+      const result = await service.deleteEquipment('eq-1', 'tenant-1');
+
+      expect(result.count).toBe(1);
+    });
+
+    it('should throw NotFoundException when equipment not found', async () => {
+      mockPrismaService.lab_equipment.findFirst.mockResolvedValue(null);
+
+      await expect(service.deleteEquipment('bad', 'tenant-1')).rejects.toThrow(
+        'Equipment not found',
+      );
+    });
+  });
+
+  // =========================================================================
+  // createMaintenance
+  // =========================================================================
+  describe('createMaintenance', () => {
+    it('should create a maintenance record with equipment include', async () => {
+      const data = {
+        equipment_id: 'eq-1',
+        tenant_id: 'tenant-1',
+        description: 'Calibration',
+      };
+      const created = {
+        id: 'maint-1',
+        ...data,
+        lab_equipment: { id: 'eq-1', name: 'Microscope' },
+      };
+      (mockPrismaService as any).lab_maintenance = {
+        create: jest.fn().mockResolvedValue(created),
+        findMany: jest.fn(),
+        findFirst: jest.fn(),
+        update: jest.fn(),
+        count: jest.fn(),
+      };
+
+      const result = await service.createMaintenance(data as any);
+
+      expect(result.id).toBe('maint-1');
+      expect(result.lab_equipment.name).toBe('Microscope');
+    });
+  });
+
+  // =========================================================================
+  // findAllMaintenance
+  // =========================================================================
+  describe('findAllMaintenance', () => {
+    beforeEach(() => {
+      (mockPrismaService as any).lab_maintenance = {
+        findMany: jest.fn().mockResolvedValue([]),
+        findFirst: jest.fn(),
+        create: jest.fn(),
+        update: jest.fn(),
+        count: jest.fn(),
+      };
+    });
+
+    it('should return maintenance records for a tenant', async () => {
+      await service.findAllMaintenance('tenant-1');
+
+      expect(
+        (mockPrismaService as any).lab_maintenance.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { tenant_id: 'tenant-1' } }),
+      );
+    });
+
+    it('should filter by equipment id', async () => {
+      await service.findAllMaintenance('tenant-1', { equipmentId: 'eq-1' });
+
+      expect(
+        (mockPrismaService as any).lab_maintenance.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ equipment_id: 'eq-1' }),
+        }),
+      );
+    });
+
+    it('should filter by status', async () => {
+      await service.findAllMaintenance('tenant-1', { status: 'pending' });
+
+      expect(
+        (mockPrismaService as any).lab_maintenance.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ status: 'pending' }),
+        }),
+      );
+    });
+  });
+
+  // =========================================================================
+  // completeMaintenance
+  // =========================================================================
+  describe('completeMaintenance', () => {
+    beforeEach(() => {
+      (mockPrismaService as any).lab_maintenance = {
+        findMany: jest.fn(),
+        findFirst: jest.fn(),
+        create: jest.fn(),
+        update: jest.fn(),
+        count: jest.fn(),
+      };
+    });
+
+    it('should complete maintenance and update equipment last_maintenance', async () => {
+      (mockPrismaService as any).lab_maintenance.findFirst.mockResolvedValue({
+        id: 'maint-1',
+        equipment_id: 'eq-1',
+      });
+      (mockPrismaService as any).lab_maintenance.update.mockResolvedValue({
+        id: 'maint-1',
+        status: 'completed',
+      });
+      mockPrismaService.lab_equipment.update.mockResolvedValue({});
+
+      const result = await service.completeMaintenance('maint-1', 'tenant-1');
+
+      expect(result.status).toBe('completed');
+      expect(mockPrismaService.lab_equipment.update).toHaveBeenCalledWith({
+        where: { id: 'eq-1' },
+        data: { last_maintenance: expect.any(Date) },
+      });
+    });
+
+    it('should throw NotFoundException when maintenance record not found', async () => {
+      (mockPrismaService as any).lab_maintenance.findFirst.mockResolvedValue(
+        null,
+      );
+
+      await expect(
+        service.completeMaintenance('bad', 'tenant-1'),
+      ).rejects.toThrow('Maintenance record not found');
+    });
+  });
+
+  // =========================================================================
+  // Lab Chemicals
+  // =========================================================================
+  describe('createChemical', () => {
+    it('should create a chemical record', async () => {
+      const data = {
+        name: 'HCl',
+        tenant_id: 'tenant-1',
+        category: 'acid',
+        quantity: 50,
+      };
+      (mockPrismaService as any).lab_chemicals = {
+        create: jest.fn().mockResolvedValue({ id: 'chem-1', ...data }),
+        findMany: jest.fn(),
+        findFirst: jest.fn(),
+        update: jest.fn(),
+        count: jest.fn(),
+      };
+
+      const result = await service.createChemical(data as any);
+
+      expect(result.id).toBe('chem-1');
+    });
+  });
+
+  describe('findAllChemicals', () => {
+    beforeEach(() => {
+      (mockPrismaService as any).lab_chemicals = {
+        findMany: jest.fn().mockResolvedValue([]),
+        findFirst: jest.fn(),
+        create: jest.fn(),
+        update: jest.fn(),
+        count: jest.fn(),
+      };
+    });
+
+    it('should return chemicals for a tenant', async () => {
+      await service.findAllChemicals('tenant-1');
+
+      expect(
+        (mockPrismaService as any).lab_chemicals.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { tenant_id: 'tenant-1' } }),
+      );
+    });
+
+    it('should filter by category', async () => {
+      await service.findAllChemicals('tenant-1', { category: 'acid' });
+
+      expect(
+        (mockPrismaService as any).lab_chemicals.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ category: 'acid' }),
+        }),
+      );
+    });
+
+    it('should filter low stock chemicals', async () => {
+      await service.findAllChemicals('tenant-1', { lowStock: true });
+
+      expect(
+        (mockPrismaService as any).lab_chemicals.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            quantity: expect.anything(),
+          }),
+        }),
+      );
+    });
+  });
+
+  describe('updateChemical', () => {
+    beforeEach(() => {
+      (mockPrismaService as any).lab_chemicals = {
+        findFirst: jest.fn(),
+        update: jest.fn(),
+        findMany: jest.fn(),
+        create: jest.fn(),
+        count: jest.fn(),
+      };
+    });
+
+    it('should update chemical after verifying existence', async () => {
+      (mockPrismaService as any).lab_chemicals.findFirst.mockResolvedValue({
+        id: 'chem-1',
+      });
+      (mockPrismaService as any).lab_chemicals.update.mockResolvedValue({
+        id: 'chem-1',
+        name: 'Updated',
+      });
+
+      const result = await service.updateChemical('chem-1', 'tenant-1', {
+        name: 'Updated',
+      } as any);
+
+      expect(result.name).toBe('Updated');
+    });
+
+    it('should throw NotFoundException when chemical not found', async () => {
+      (mockPrismaService as any).lab_chemicals.findFirst.mockResolvedValue(
+        null,
+      );
+
+      await expect(
+        service.updateChemical('bad', 'tenant-1', {} as any),
+      ).rejects.toThrow('Chemical not found');
+    });
+  });
+
+  // =========================================================================
+  // getStats
+  // =========================================================================
+  describe('getStats', () => {
+    it('should return lab statistics', async () => {
+      mockPrismaService.lab_equipment.count
+        .mockResolvedValueOnce(20)
+        .mockResolvedValueOnce(18);
+      (mockPrismaService as any).lab_maintenance = {
+        count: jest.fn().mockResolvedValue(3),
+        findMany: jest.fn(),
+        findFirst: jest.fn(),
+        create: jest.fn(),
+        update: jest.fn(),
+      };
+      (mockPrismaService as any).lab_chemicals = {
+        count: jest.fn().mockResolvedValue(5),
+        findMany: jest.fn(),
+        findFirst: jest.fn(),
+        create: jest.fn(),
+        update: jest.fn(),
+      };
+
+      const result = await service.getStats('tenant-1');
+
+      expect(result.totalEquipment).toBe(20);
+      expect(result.operational).toBe(18);
+      expect(result.pendingMaintenance).toBe(3);
+      expect(result.lowStock).toBe(5);
+    });
+  });
+
+  describe('instance', () => {
+    it('should be defined', () => {
+      expect(service).toBeDefined();
+    });
+  });
+});

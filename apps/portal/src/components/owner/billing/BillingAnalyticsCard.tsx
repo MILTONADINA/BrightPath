@@ -1,0 +1,141 @@
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import DescriptionIcon from "@mui/icons-material/Description";
+import TrendingDownIcon from "@mui/icons-material/TrendingDown";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import WarningIcon from "@mui/icons-material/Warning";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from "recharts";
+import { getChartColor } from "@/lib/chart-colors";
+import { countByPredicates } from "@/lib/array-utils";
+import { BillingInvoice } from "@/types/common";
+import { Box } from "@mui/material";
+
+export function BillingAnalyticsCard({ invoices }: { invoices: BillingInvoice[] }) {
+  const totalRevenue = invoices.reduce((sum, inv) => sum + (inv.paid_amount || 0), 0);
+  const totalOutstanding = invoices
+    .filter((inv) => inv.status === "pending" || inv.status === "overdue")
+    .reduce((sum, inv) => sum + (inv.total_amount - (inv.paid_amount || 0)), 0);
+  const totalInvoices = invoices.length;
+
+  const statusCounts = countByPredicates(invoices, {
+    paid: inv => inv.status === "paid",
+    pending: inv => inv.status === "pending",
+    overdue: inv => inv.status === "overdue",
+    cancelled: inv => inv.status === "cancelled"
+  });
+
+  const statusData = [
+    { name: "Paid", value: statusCounts.paid, color: getChartColor('success') },
+    { name: "Pending", value: statusCounts.pending, color: getChartColor('warning') },
+    { name: "Overdue", value: statusCounts.overdue, color: getChartColor('error') },
+    { name: "Cancelled", value: statusCounts.cancelled, color: getChartColor('neutral') },
+  ].filter((item) => item.value > 0);
+
+  const monthlyData = invoices
+    .filter((inv) => inv.status === "paid")
+    .reduce((acc, inv) => {
+      const month = new Date(inv.billing_period_start).toLocaleDateString("en-US", { month: "short", year: "numeric" });
+      const existing = acc.find((item) => item.month === month);
+      if (existing) {
+        existing.revenue += inv.paid_amount || 0;
+      } else {
+        acc.push({ month, revenue: inv.paid_amount || 0 });
+      }
+      return acc;
+    }, [] as { month: string; revenue: number }[])
+    .slice(-6);
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      {/* Summary Cards */}
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
+        <Card>
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Revenue</CardTitle>
+            <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+          </CardHeader>
+          <CardContent>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>KES {totalRevenue.toLocaleString()}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
+              <TrendingUpIcon sx={{ display: 'inline', height: 12, width: 12, color: 'success.main' }} /> From paid invoices
+            </Box>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Outstanding</CardTitle>
+            <WarningIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
+          </CardHeader>
+          <CardContent>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>KES {totalOutstanding.toLocaleString()}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Unpaid balance</Box>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Invoices</CardTitle>
+            <DescriptionIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+          </CardHeader>
+          <CardContent>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{totalInvoices}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>All time</Box>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Overdue</CardTitle>
+            <TrendingDownIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
+          </CardHeader>
+          <CardContent>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>{statusCounts.overdue}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Requires attention</Box>
+          </CardContent>
+        </Card>
+      </Box>
+
+      {/* Charts */}
+      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
+        <Card>
+          <CardHeader>
+            <CardTitle>Revenue Trend</CardTitle>
+            <CardDescription>Monthly revenue from paid invoices</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={monthlyData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="month" />
+                <YAxis />
+                <Tooltip formatter={(value) => `KES ${Number(value).toLocaleString()}`} />
+                <Bar dataKey="revenue" fill="hsl(var(--primary))" />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Invoice Status</CardTitle>
+            <CardDescription>Distribution of invoice statuses</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={300}>
+              <PieChart>
+                <Pie data={statusData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} label>
+                  {statusData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip />
+                <Legend />
+              </PieChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      </Box>
+    </Box>
+  );
+}

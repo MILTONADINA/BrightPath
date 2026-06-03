@@ -1,0 +1,86 @@
+import { Controller, Get, Query, Res, Param, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { Response } from 'express';
+import { DataExportService } from './export.service';
+import { SupabaseService } from '../supabase/supabase.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+
+function asString(value: unknown, fallback = ''): string {
+  if (value === null || value === undefined) return fallback;
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean')
+    return String(value);
+  return fallback;
+}
+
+@ApiTags('Export')
+@ApiBearerAuth('supabase-jwt')
+@Controller('export')
+@UseGuards(SupabaseGuard, RolesGuard)
+@Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+export class ExportGradesController {
+  constructor(
+    private readonly exportService: DataExportService,
+    private readonly supabase: SupabaseService,
+  ) {}
+
+  @Get('grades/:format')
+  @ApiOperation({ summary: 'Export grades in CSV, Excel, or PDF format' })
+  async exportGrades(
+    @Param('format') format: 'csv' | 'excel' | 'pdf',
+    @Query('studentId') studentId: string,
+    @Query('termId') termId: string,
+    @Res() res: Response,
+  ) {
+    let query = this.supabase
+      .getClient()
+      .from('grades')
+      .select(
+        `
+        *,
+        assessments:assessments!grades_assessment_id_fkey(name),
+        subjects:subjects!grades_subject_id_fkey(name)
+      `,
+      );
+
+    if (studentId) {
+      query = query.eq('student_id', studentId);
+    }
+    if (termId) {
+      query = query.eq('term_id', termId);
+    }
+
+    const { data: grades, error } = await query;
+
+    if (error) {
+      res.status(500).json({ error: error.message });
+      return;
+    }
+
+    const flattenedGrades = (grades || []).map((g: Record<string, unknown>) => {
+      const subjects = g.subjects as Record<string, unknown> | undefined;
+      return {
+        subject_name: asString(subjects?.name, 'N/A'),
+        score: Number(g.marks_obtained) || 0,
+        grade: (g.grade as string) || 'N/A',
+        teacher_name: (g.teacher_name as string) || 'N/A',
+        comments: (g.remarks as string) || '',
+      };
+    });
+
+    const { data, mimeType, extension } = await this.exportService.exportGrades(
+      flattenedGrades,
+      format,
+    );
+
+    res.setHeader('Content-Type', mimeType);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename=grades-${Date.now()}.${extension}`,
+    );
+
+    res.send(data);
+  }
+}

@@ -1,0 +1,132 @@
+/**
+ * Clinic & Health Services UI Components
+ *
+ * Student health management and clinic visit recording
+ */
+
+import { useState } from 'react';
+import AssignmentIcon from "@mui/icons-material/Assignment";
+import FavoriteIcon from "@mui/icons-material/Favorite";
+import VaccinesIcon from "@mui/icons-material/Vaccines";
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { useClinicVisits } from '@/hooks/queries/useAdvancedFeatures';
+import { format } from 'date-fns';
+import { Box } from "@mui/material";
+import { RecordClinicVisitDialog } from './RecordClinicVisitDialog';
+import { RecordImmunizationDialog } from './RecordImmunizationDialog';
+
+export function ClinicManagementPage() {
+    const [visitDialogOpen, setVisitDialogOpen] = useState(false);
+    const [immunizationDialogOpen, setImmunizationDialogOpen] = useState(false);
+
+    const { data: visits } = useClinicVisits({});
+
+    return (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, p: 3 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                    <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <FavoriteIcon sx={{ height: 32, width: 32, color: 'error.main' }} />
+                        School Clinic
+                    </Box>
+                    <Box component="p" sx={{ color: 'text.secondary' }}>Health services and medical records</Box>
+                </div>
+                <Box sx={{ display: 'flex', flexDirection: 'row', gap: 1 }}>
+                    <Button variant="outline" onClick={() => setImmunizationDialogOpen(true)}>
+                        <VaccinesIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                        Record Immunization
+                    </Button>
+                    <Button onClick={() => setVisitDialogOpen(true)}>
+                        <AssignmentIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                        New Clinic Visit
+                    </Button>
+                </Box>
+            </Box>
+
+            {/* Quick Stats */}
+            <Box sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(4, 1fr)' }, gap: 2 }}>
+                <Card>
+                    <CardHeader sx={{ pb: 1.5 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Today's Visits</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
+                            {visits?.filter(v => new Date(v.visit_date).toDateString() === new Date().toDateString()).length || 0}
+                        </Box>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader sx={{ pb: 1.5 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Returned to Class</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>
+                            {visits?.filter(v => v.return_to_class).length || 0}
+                        </Box>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader sx={{ pb: 1.5 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Referrals</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>
+                            {visits?.filter(v => v.referred_to).length || 0}
+                        </Box>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader sx={{ pb: 1.5 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Total Visits (30 days)</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{visits?.length || 0}</Box>
+                    </CardContent>
+                </Card>
+            </Box>
+
+            {/* Recent Visits */}
+            <Card>
+                <CardHeader>
+                    <CardTitle>Recent Clinic Visits</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                        {visits?.slice(0, 10).map((visit) => (
+                            <Box key={visit.id} sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', p: 2, borderRadius: 2, border: 1, borderColor: 'divider' }}>
+                                <Box sx={{ flex: 1 }}>
+                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                                        <Box component="h4" sx={{ fontWeight: 600 }}>
+                                            {visit.students?.first_name} {visit.students?.last_name}
+                                        </Box>
+                                        <Badge variant={visit.return_to_class ? 'default' : 'destructive'}>
+                                            {visit.return_to_class ? 'Returned to Class' : 'Stayed in Clinic'}
+                                        </Badge>
+                                    </Box>
+                                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>
+                                        {visit.complaint}
+                                    </Box>
+                                    {visit.diagnosis && (
+                                        <Box component="p" sx={{ fontSize: '0.875rem' }}><strong>Diagnosis:</strong> {visit.diagnosis}</Box>
+                                    )}
+                                    {visit.treatment && (
+                                        <Box component="p" sx={{ fontSize: '0.875rem' }}><strong>Treatment:</strong> {visit.treatment}</Box>
+                                    )}
+                                </Box>
+                                <Box sx={{ textAlign: 'right', fontSize: '0.875rem', color: 'text.secondary' }}>
+                                    <div>{format(new Date(visit.visit_date), 'MMM dd, yyyy')}</div>
+                                    <div>{visit.visit_time}</div>
+                                </Box>
+                            </Box>
+                        ))}
+                    </Box>
+                </CardContent>
+            </Card>
+
+            <RecordClinicVisitDialog open={visitDialogOpen} onOpenChange={setVisitDialogOpen} />
+            <RecordImmunizationDialog open={immunizationDialogOpen} onOpenChange={setImmunizationDialogOpen} />
+        </Box>
+    );
+}

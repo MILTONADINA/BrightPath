@@ -1,0 +1,129 @@
+import { useState } from "react";
+import Box from "@mui/material/Box";
+import CameraAltIcon from "@mui/icons-material/CameraAlt";
+import CircularProgress from "@mui/material/CircularProgress";
+import CloseIcon from "@mui/icons-material/Close";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useFileUpload } from "@/hooks/useFileUpload";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+interface StudentPhotoUploadProps {
+  currentPhotoUrl?: string;
+  studentId: string;
+  studentName: string;
+  onPhotoUpdated?: (url: string) => void;
+}
+
+export function StudentPhotoUpload({
+  currentPhotoUrl,
+  studentId,
+  studentName,
+  onPhotoUpdated,
+}: StudentPhotoUploadProps) {
+  const [photoUrl, setPhotoUrl] = useState(currentPhotoUrl);
+  const { uploadFile, deleteFile, isUploading } = useFileUpload();
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type and size
+    if (!file.type.startsWith("image/")) {
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      return;
+    }
+
+    const url = await uploadFile(file, "student-photos", studentId);
+    if (url) {
+      setPhotoUrl(url);
+      onPhotoUpdated?.(url);
+    }
+  };
+
+  const handleRemovePhoto = async () => {
+    if (!photoUrl) return;
+
+    // Extract path from URL
+    const path = photoUrl.split("/").slice(-2).join("/");
+    const success = await deleteFile("student-photos", path);
+
+    if (success) {
+      setPhotoUrl(undefined);
+      onPhotoUpdated?.("");
+    }
+  };
+
+  const initials = studentName
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2);
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+      <Avatar sx={{ height: 128, width: 128 }}>
+        <AvatarImage src={photoUrl} alt={studentName} />
+        <AvatarFallback sx={{ fontSize: '1.5rem' }}>{initials}</AvatarFallback>
+      </Avatar>
+
+      <Box sx={{ display: 'flex', gap: 1 }}>
+        <Box sx={{ position: 'relative' }}>
+          <Input
+            id={`photo-upload-${studentId}`}
+            type="file"
+            accept="image/*"
+            onChange={handleFileChange}
+            disabled={isUploading}
+            sx={{ display: 'none' }}
+          />
+          <Label htmlFor={`photo-upload-${studentId}`}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isUploading}
+              asChild
+            >
+              <span>
+                {isUploading ? (
+                  <>
+                    <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+                    Uploading...
+                  </>
+                ) : (
+                  <>
+                    <CameraAltIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                    Upload Photo
+                  </>
+                )}
+              </span>
+            </Button>
+          </Label>
+        </Box>
+
+        {photoUrl && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleRemovePhoto}
+            disabled={isUploading}
+          >
+            <CloseIcon sx={{ mr: 1, height: 16, width: 16 }} />
+            Remove
+          </Button>
+        )}
+      </Box>
+
+      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', textAlign: 'center' }}>
+        Maximum size: 5MB. Formats: JPG, PNG, WebP
+      </Box>
+    </Box>
+  );
+}

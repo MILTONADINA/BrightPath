@@ -1,0 +1,138 @@
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+
+@Injectable()
+export class AlumniRecordsService {
+  constructor(private prisma: PrismaService) {}
+
+  // ========== ALUMNI ==========
+  async createAlumni(data: Prisma.alumniUncheckedCreateInput) {
+    return this.prisma.alumni.create({ data });
+  }
+
+  async findAllAlumni(
+    tenantId: string,
+    filters?: { graduationYear?: number; search?: string },
+  ) {
+    const where: Prisma.alumniWhereInput = { tenant_id: tenantId };
+
+    if (filters?.graduationYear) where.graduation_year = filters.graduationYear;
+    if (filters?.search) {
+      where.OR = [
+        { current_email: { contains: filters.search, mode: 'insensitive' } },
+      ];
+    }
+
+    return this.prisma.alumni.findMany({
+      where,
+      include: {
+        students: true,
+        alumni_employment: { orderBy: { start_date: 'desc' }, take: 1 },
+      },
+      orderBy: { graduation_year: 'desc' },
+      take: 100,
+    });
+  }
+
+  async findAlumniById(id: string, tenantId: string) {
+    const alumni = await this.prisma.alumni.findFirst({
+      where: { id, tenant_id: tenantId },
+      include: {
+        students: true,
+        alumni_employment: { orderBy: { start_date: 'desc' } },
+        alumni_contributions: { orderBy: { contribution_date: 'desc' } },
+        alumni_event_registrations: { include: { alumni_events: true } },
+      },
+    });
+    if (!alumni) throw new NotFoundException('Alumni not found');
+    return alumni;
+  }
+
+  async updateAlumni(
+    id: string,
+    tenantId: string,
+    data: Prisma.alumniUncheckedUpdateInput,
+  ) {
+    await this.findAlumniById(id, tenantId);
+    return this.prisma.alumni.update({
+      where: { id },
+      data: { ...data, updated_at: new Date() },
+    });
+  }
+
+  async deleteAlumni(id: string, tenantId: string) {
+    await this.findAlumniById(id, tenantId);
+    return this.prisma.alumni.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
+  }
+
+  async convertToAlumni(
+    studentId: string,
+    tenantId: string,
+    graduationYear: number,
+  ) {
+    const student = await this.prisma.students.findFirst({
+      where: { id: studentId, tenant_id: tenantId },
+    });
+    if (!student) throw new NotFoundException('Student not found');
+
+    const existing = await this.prisma.alumni.findFirst({
+      where: { student_id: studentId },
+    });
+    if (existing)
+      throw new BadRequestException('Student already converted to alumni');
+
+    return this.prisma.alumni.create({
+      data: {
+        student_id: studentId,
+        current_email: null,
+        current_phone: null,
+        graduation_year: graduationYear,
+        tenant_id: tenantId,
+      },
+    });
+  }
+
+  // ========== EMPLOYMENT ==========
+  async addEmployment(
+    tenantId: string,
+    data: Prisma.alumni_employmentUncheckedCreateInput,
+  ) {
+    const alumni = await this.prisma.alumni.findFirst({
+      where: { id: data.alumni_id, tenant_id: tenantId },
+    });
+    if (!alumni) throw new NotFoundException('Alumni not found');
+    return this.prisma.alumni_employment.create({ data });
+  }
+
+  async updateEmployment(
+    id: string,
+    tenantId: string,
+    data: Prisma.alumni_employmentUncheckedUpdateInput,
+  ) {
+    const employment = await this.prisma.alumni_employment.findFirst({
+      where: { id, alumni: { tenant_id: tenantId } },
+    });
+    if (!employment) throw new NotFoundException('Employment record not found');
+    return this.prisma.alumni_employment.update({
+      where: { id },
+      data: { ...data, updated_at: new Date() },
+    });
+  }
+
+  async deleteEmployment(id: string, tenantId: string) {
+    const employment = await this.prisma.alumni_employment.findFirst({
+      where: { id, alumni: { tenant_id: tenantId } },
+    });
+    if (!employment) throw new NotFoundException('Employment record not found');
+    return this.prisma.alumni_employment.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
+  }
+}

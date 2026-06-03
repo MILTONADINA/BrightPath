@@ -1,0 +1,90 @@
+import {
+  Controller,
+  Post,
+  Body,
+  Param,
+  UseGuards,
+  Req,
+  ParseUUIDPipe,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { GradesService } from './grades.service';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { SetupGradingSystemsDto } from './dto/setup-grading-systems.dto';
+import { PublishBulkGradesDto } from './dto/publish-bulk-grades.dto';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+
+/**
+ * Grades Workflow Controller
+ * Handles publishing, grading systems, and reports.
+ */
+@ApiTags('Grades')
+@ApiBearerAuth('supabase-jwt')
+@Controller('grades')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class GradesWorkflowController {
+  constructor(private readonly gradesService: GradesService) {}
+
+  // ============ PUBLISHING & WORKFLOW ============
+
+  @Post(':id/publish')
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+  )
+  @ApiOperation({
+    summary: 'Publish a grade (make visible to students/parents)',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  publish(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    const tenantId = req.user.tenant_id || '';
+    return this.gradesService.publish(id, tenantId, req.user.sub);
+  }
+
+  @Post('publish-bulk')
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+  )
+  @ApiOperation({ summary: 'Bulk publish multiple grades' })
+  publishBulk(
+    @Body() dto: PublishBulkGradesDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    const tenantId = req.user.tenant_id || '';
+    return this.gradesService.publishBulk(dto.ids, tenantId, req.user.sub);
+  }
+
+  // ============ GRADING SYSTEMS ============
+
+  @Post('grading-systems')
+  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({
+    summary: 'Set up grading systems for a tenant (percentage, letter, points)',
+  })
+  @ApiResponse({ status: 201, description: 'Grading systems configured' })
+  setupGradingSystems(
+    @Body() dto: SetupGradingSystemsDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    const tenantId = req.user.tenant_id || '';
+    return this.gradesService.setupGradingSystems(dto, tenantId, req.user.sub);
+  }
+}

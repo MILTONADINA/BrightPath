@@ -1,0 +1,113 @@
+import { useState } from 'react';
+import DownloadIcon from "@mui/icons-material/Download";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { OnboardingFunnel } from '@/components/analytics/OnboardingFunnel';
+import { EngagementDashboard } from '@/components/analytics/EngagementDashboard';
+import { PaymentInsights } from '@/components/analytics/PaymentInsights';
+import { format } from 'date-fns';
+import type { DateRange } from 'react-day-picker';
+import { Box } from "@mui/material";
+
+export default function AnalyticsDashboard() {
+    const [dateRange, setDateRange] = useState<{ from: Date; to: Date }>({
+        from: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
+        to: new Date(),
+    });
+
+    return (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, p: 3 }}>
+            {/* Header */}
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div>
+                    <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Analytics Dashboard</Box>
+                    <Box component="p" sx={{ color: 'text.secondary' }}>
+                        Track onboarding, user engagement, and payment performance
+                    </Box>
+                </div>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Popover>
+                        <PopoverTrigger asChild>
+                            <Button variant="outline" sx={{ width: '280px', justifyContent: 'flex-start', textAlign: 'left', fontWeight: 400 }}>
+                                <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                                {dateRange.from ? (
+                                    dateRange.to ? (
+                                        <>
+                                            {format(dateRange.from, 'LLL dd, y')} - {format(dateRange.to, 'LLL dd, y')}
+                                        </>
+                                    ) : (
+                                        format(dateRange.from, 'LLL dd, y')
+                                    )
+                                ) : (
+                                    <span>Pick a date range</span>
+                                )}
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent sx={{ width: 'auto', p: 0 }} align="end">
+                            <Calendar
+                                initialFocus
+                                mode="range"
+                                defaultMonth={dateRange.from}
+                                selected={{ from: dateRange.from, to: dateRange.to }}
+                                onSelect={(range: DateRange | undefined) => {
+                                    if (range?.from && range?.to) {
+                                        setDateRange({ from: range.from, to: range.to });
+                                    }
+                                }}
+                                numberOfMonths={2}
+                            />
+                        </PopoverContent>
+                    </Popover>
+                    <Button variant="outline">
+                        <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                        Export
+                    </Button>
+                </Box>
+            </Box>
+
+            {/* Analytics Tabs */}
+            <Tabs defaultValue="onboarding" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                <TabsList sx={{ display: 'grid', width: { lg: '600px' }, gridTemplateColumns: 'repeat(3, 1fr)' }}>
+                    <TabsTrigger value="onboarding">Onboarding</TabsTrigger>
+                    <TabsTrigger value="engagement">Engagement</TabsTrigger>
+                    <TabsTrigger value="payments">Payments</TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="onboarding" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                    <OnboardingFunnel startDate={dateRange.from} endDate={dateRange.to} />
+                </TabsContent>
+
+                <TabsContent value="engagement" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                    <EngagementDashboard days={Math.ceil((dateRange.to.getTime() - dateRange.from.getTime()) / (1000 * 60 * 60 * 24))} />
+                </TabsContent>
+
+                <TabsContent value="payments" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                    <PaymentInsights startDate={dateRange.from} endDate={dateRange.to} />
+                </TabsContent>
+            </Tabs>
+
+            {/* Quick Stats */}
+            <Card>
+                <CardHeader>
+                    <CardTitle>Quick Actions</CardTitle>
+                    <CardDescription>Common analytics tasks and reports</CardDescription>
+                </CardHeader>
+                <CardContent sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
+                    <Button variant="outline" sx={{ justifyContent: 'flex-start' }}>
+                        📊 Download Funnel Report
+                    </Button>
+                    <Button variant="outline" sx={{ justifyContent: 'flex-start' }}>
+                        📈 Download Engagement Report
+                    </Button>
+                    <Button variant="outline" sx={{ justifyContent: 'flex-start' }}>
+                        💰 Download Payment Report
+                    </Button>
+                </CardContent>
+            </Card>
+        </Box>
+    );
+}

@@ -1,0 +1,47 @@
+name: Security Scan
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 4 * * 1'  # Weekly Monday 4 AM UTC
+  workflow_dispatch:
+
+jobs:
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --audit-level=moderate || true
+      - run: cd backend && npm ci && npm audit --audit-level=moderate || true
+
+  sast-semgrep:
+    runs-on: ubuntu-latest
+    container:
+      image: returntocorp/semgrep:1.97.0
+    steps:
+      - uses: actions/checkout@v4
+      - run: semgrep scan --config=p/typescript --config=p/nodejs --config=p/jwt --config=p/secrets --config=p/owasp-top-ten backend/src/ apps/portal/src/ --json > semgrep-report.json || true
+      - uses: actions/upload-artifact@v4
+        with: { name: semgrep-report, path: semgrep-report.json }
+
+  secret-scan:
+    # Skip on dependabot PRs — dependabot's GITHUB_TOKEN is read-only and
+    # gitleaks-action fails on the pulls/:number/commits call. Main-branch
+    # scheduled scans remain the authoritative gate.
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    # Explicit permission grant so gitleaks-action can list PR commits on
+    # PRs authored by humans (even PRs created against dependabot branches).
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

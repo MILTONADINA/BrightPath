@@ -1,0 +1,186 @@
+import { useState } from "react";
+import Box from "@mui/material/Box";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useCreateEnrollment } from "@/hooks/useEnrollments";
+import { useAcademicYears, useClassSections } from "@/hooks/useAcademicData";
+import { Input } from "@/components/ui/input";
+import { useAuth } from "@/contexts/AuthContext";
+import { ClassSectionWithDetails } from "@/types/database";
+
+interface EnrollStudentDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  studentId: string;
+  studentName: string;
+}
+
+export function EnrollStudentDialog({
+  open,
+  onOpenChange,
+  studentId,
+  studentName
+}: EnrollStudentDialogProps) {
+  const createEnrollment = useCreateEnrollment();
+  const { data: academicYears } = useAcademicYears();
+  const { data: classSections } = useClassSections();
+  useAuth();
+
+  const [formData, setFormData] = useState({
+    class_section_id: "",
+    academic_year_id: "",
+    enrollment_date: new Date().toISOString().split("T")[0],
+  });
+
+  // Get current academic year
+  const currentYear = academicYears?.find((year) => year.is_current);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    // tenant_id is automatically added by useCreateEnrollment hook
+    await createEnrollment.mutateAsync({
+      student_id: studentId,
+      class_section_id: formData.class_section_id,
+      academic_year_id: formData.academic_year_id || currentYear?.id || "",
+      enrollment_date: formData.enrollment_date,
+      status: "active",
+    });
+
+    // Reset and close
+    setFormData({
+      class_section_id: "",
+      academic_year_id: "",
+      enrollment_date: new Date().toISOString().split("T")[0],
+    });
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle sx={{ fontSize: { sm: '1.25rem' }, fontWeight: 700 }}>Enroll Student</DialogTitle>
+          <DialogDescription sx={{ fontSize: { sm: '0.875rem' } }}>
+            Enroll <strong>{studentName}</strong> in a class section
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 ,  display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 }, py: { sm: 2 } }}>
+            {!academicYears || academicYears.length === 0 ? (
+              <Box sx={{ borderRadius: 1, border: 1, borderColor: 'error.main', p: 2, bgcolor: 'error.light', opacity: 0.9 }}>
+                <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'error.main' }}>
+                  No academic years found. Please create an academic year first in Academic Setup.
+                </Box>
+              </Box>
+            ) : !classSections || classSections.length === 0 ? (
+              <Box sx={{ borderRadius: 1, border: 1, borderColor: 'error.main', p: 2, bgcolor: 'error.light', opacity: 0.9 }}>
+                <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'error.main' }}>
+                  No class sections found. Please create class sections first in Academic Setup.
+                </Box>
+              </Box>
+            ) : (
+              <>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Label htmlFor="class_section_id" sx={{ fontSize: { sm: '0.875rem' } }}>Class Section *</Label>
+                  <Select
+                    value={formData.class_section_id}
+                    onValueChange={(value) =>
+                      setFormData({ ...formData, class_section_id: value })
+                    }
+                    required
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select class section" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {classSections.map((section: ClassSectionWithDetails) => (
+                        <SelectItem key={section.id} value={section.id}>
+                          {section.name} {section.programs?.name ? `(${section.programs.name})` : ""}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Box>
+
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Label htmlFor="academic_year_id">Academic Year</Label>
+                  <Select
+                    value={formData.academic_year_id || currentYear?.id || ""}
+                    onValueChange={(value) =>
+                      setFormData({ ...formData, academic_year_id: value })
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder={currentYear?.name || "Select academic year"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Array.isArray(academicYears) && academicYears.map((year) => (
+                        <SelectItem key={year.id} value={year.id}>
+                          {year.name} {year.is_current ? "(Current)" : ""}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+                    Defaults to current academic year
+                  </Box>
+                </Box>
+
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Label htmlFor="enrollment_date">Enrollment Date</Label>
+                  <Input
+                    id="enrollment_date"
+                    type="date"
+                    value={formData.enrollment_date}
+                    onChange={(e) =>
+                      setFormData({ ...formData, enrollment_date: e.target.value })
+                    }
+                  />
+                </Box>
+              </>
+            )}
+          </Box>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              sx={{ minHeight: { sm: '40px' }, fontSize: { sm: '0.875rem' }, width: { sm: 'auto' }, touchAction: 'manipulation' }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={
+                createEnrollment.isPending ||
+                !academicYears ||
+                academicYears.length === 0 ||
+                !classSections ||
+                classSections.length === 0
+              }
+              sx={{ minHeight: { sm: '40px' }, fontSize: { sm: '0.875rem' }, width: { sm: 'auto' }, touchAction: 'manipulation' }}
+            >
+              {createEnrollment.isPending ? "Enrolling..." : "Enroll Student"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

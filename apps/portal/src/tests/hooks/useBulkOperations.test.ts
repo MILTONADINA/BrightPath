@@ -1,0 +1,213 @@
+/**
+ * Tests for useBulkOperations hook
+ *
+ * Tests useBulkEnrollStudents, useBulkGenerateInvoices,
+ * useBulkUpdateGrades, useBulkPromoteStudents.
+ */
+
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
+import React from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+// ---------- mocks ----------
+
+const mockBulkEnrollWithAuth = vi.fn();
+const mockBulkPromoteWithAuth = vi.fn();
+const mockBulkGenerateInvoices = vi.fn();
+const mockBulkUpdateGrades = vi.fn();
+
+vi.mock('@/lib/api/enrollments', () => ({
+  bulkEnrollWithAuth: (...args: unknown[]) => mockBulkEnrollWithAuth(...args),
+  bulkPromoteWithAuth: (...args: unknown[]) => mockBulkPromoteWithAuth(...args),
+}));
+
+vi.mock('@/lib/api/financial', () => ({
+  bulkGenerateInvoices: (...args: unknown[]) => mockBulkGenerateInvoices(...args),
+}));
+
+vi.mock('@/lib/api/grades', () => ({
+  bulkUpdateGrades: (...args: unknown[]) => mockBulkUpdateGrades(...args),
+}));
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({
+    profile: { id: 'user1', tenant_id: 'tenant1' },
+  }),
+}));
+
+vi.mock('@/lib/authorization/checkPermissions', () => ({
+  requirePermission: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock('@/lib/audit/auditLogger', () => ({
+  logAuditEvent: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock('sonner', () => ({
+  toast: Object.assign(vi.fn(), {
+    success: vi.fn(),
+    error: vi.fn(),
+  }),
+}));
+
+import {
+  useBulkEnrollStudents,
+  useBulkGenerateInvoices,
+  useBulkUpdateGrades,
+  useBulkPromoteStudents,
+} from '@/hooks/useBulkOperations';
+import { toast } from 'sonner';
+
+function createWrapper() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return ({ children }: { children: React.ReactNode }) =>
+    React.createElement(QueryClientProvider, { client: queryClient }, children);
+}
+
+describe('useBulkOperations', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  // ========== useBulkEnrollStudents ==========
+  describe('useBulkEnrollStudents', () => {
+    it('enrolls students successfully', async () => {
+      mockBulkEnrollWithAuth.mockResolvedValueOnce({ success: 5, failed: 0 });
+
+      const { result } = renderHook(() => useBulkEnrollStudents(), { wrapper: createWrapper() });
+
+      result.current.mutate({
+        studentIds: ['s1', 's2'],
+        classSectionId: 'cs1',
+        academicYearId: 'ay1',
+      });
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(mockBulkEnrollWithAuth).toHaveBeenCalledWith(['s1', 's2'], 'cs1', 'ay1');
+    });
+
+    it('shows error toast on failure', async () => {
+      mockBulkEnrollWithAuth.mockRejectedValueOnce(new Error('Enrollment failed'));
+
+      const { result } = renderHook(() => useBulkEnrollStudents(), { wrapper: createWrapper() });
+
+      result.current.mutate({
+        studentIds: ['s1'],
+        classSectionId: 'cs1',
+        academicYearId: 'ay1',
+      });
+
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Enrollment failed'));
+    });
+  });
+
+  // ========== useBulkGenerateInvoices ==========
+  describe('useBulkGenerateInvoices', () => {
+    it('generates invoices successfully', async () => {
+      mockBulkGenerateInvoices.mockResolvedValueOnce({ created: 3, failed: 0 });
+
+      const { result } = renderHook(() => useBulkGenerateInvoices(), { wrapper: createWrapper() });
+
+      result.current.mutate({
+        studentIds: ['s1', 's2', 's3'],
+        termId: 't1',
+        feeProfileIds: ['fp1'],
+        dueDate: '2025-12-31',
+      });
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(mockBulkGenerateInvoices).toHaveBeenCalledWith({
+        studentIds: ['s1', 's2', 's3'],
+        termId: 't1',
+        feeProfileIds: ['fp1'],
+        dueDate: '2025-12-31',
+      });
+    });
+
+    it('shows error toast on failure', async () => {
+      mockBulkGenerateInvoices.mockRejectedValueOnce(new Error('Invoice gen failed'));
+
+      const { result } = renderHook(() => useBulkGenerateInvoices(), { wrapper: createWrapper() });
+
+      result.current.mutate({
+        studentIds: ['s1'],
+        termId: 't1',
+        feeProfileIds: ['fp1'],
+        dueDate: '2025-12-31',
+      });
+
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Invoice gen failed'));
+    });
+  });
+
+  // ========== useBulkUpdateGrades ==========
+  describe('useBulkUpdateGrades', () => {
+    it('updates grades successfully', async () => {
+      mockBulkUpdateGrades.mockResolvedValueOnce({
+        inserted: [{ id: 'g1' }],
+        updated: [{ id: 'g2' }],
+      });
+
+      const { result } = renderHook(() => useBulkUpdateGrades(), { wrapper: createWrapper() });
+
+      result.current.mutate({
+        grades: [
+          { assessment_id: 'a1', student_id: 's1', score: 85 },
+          { id: 'g2', assessment_id: 'a1', student_id: 's2', score: 90 },
+        ],
+      });
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('2 grades'));
+    });
+
+    it('shows error toast on failure', async () => {
+      mockBulkUpdateGrades.mockRejectedValueOnce(new Error('Grade update failed'));
+
+      const { result } = renderHook(() => useBulkUpdateGrades(), { wrapper: createWrapper() });
+
+      result.current.mutate({ grades: [] });
+
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Grade update failed'));
+    });
+  });
+
+  // ========== useBulkPromoteStudents ==========
+  describe('useBulkPromoteStudents', () => {
+    it('promotes students successfully', async () => {
+      mockBulkPromoteWithAuth.mockResolvedValueOnce({ success: 10, failed: 1 });
+
+      const { result } = renderHook(() => useBulkPromoteStudents(), { wrapper: createWrapper() });
+
+      result.current.mutate({
+        enrollmentIds: ['e1', 'e2'],
+        newClassSectionId: 'cs2',
+        newAcademicYearId: 'ay2',
+      });
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(mockBulkPromoteWithAuth).toHaveBeenCalledWith(['e1', 'e2'], 'cs2', 'ay2');
+    });
+
+    it('shows error toast on failure', async () => {
+      mockBulkPromoteWithAuth.mockRejectedValueOnce(new Error('Promotion failed'));
+
+      const { result } = renderHook(() => useBulkPromoteStudents(), { wrapper: createWrapper() });
+
+      result.current.mutate({
+        enrollmentIds: ['e1'],
+        newClassSectionId: 'cs2',
+        newAcademicYearId: 'ay2',
+      });
+
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Promotion failed'));
+    });
+  });
+});

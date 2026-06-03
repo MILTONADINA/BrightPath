@@ -1,0 +1,183 @@
+import { useState } from "react";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+import TimelineIcon from "@mui/icons-material/Timeline";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { toast } from "sonner";
+import { MONITORING_PROVIDERS, type MonitoringProvider } from "@/lib/monitoring";
+import { Box } from "@mui/material";
+
+export function MonitoringSettings() {
+  const [provider, setProvider] = useState<MonitoringProvider>("none");
+  const [dsn, setDsn] = useState("");
+  const [environment, setEnvironment] = useState("production");
+  const [enablePerformance, setEnablePerformance] = useState(true);
+  const [enableSession, setEnableSession] = useState(false);
+  const [sampleRate, setSampleRate] = useState("0.1");
+
+  const handleSave = () => {
+    // Save to system settings
+    const config = {
+      provider,
+      dsn: dsn || undefined,
+      environment,
+      enablePerformance,
+      enableSession,
+      sampleRate: parseFloat(sampleRate),
+    };
+
+    import('@/lib/production-logger').then(({ prodConsole }) => {
+      prodConsole.log('Saving monitoring config:', config);
+    });
+    
+    // In production, save to system_settings table
+    toast.success("Monitoring settings saved. Please refresh the app for changes to take effect.");
+  };
+
+  const selectedProvider = MONITORING_PROVIDERS.find((p) => p.value === provider);
+
+  return (
+    <Card>
+      <CardHeader>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <TimelineIcon sx={{ height: 20, width: 20 }} />
+          <CardTitle>Error Tracking & Monitoring</CardTitle>
+        </Box>
+        <CardDescription>
+          Configure error tracking and application monitoring. Choose a provider and enter your API credentials.
+        </CardDescription>
+      </CardHeader>
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <Label>Monitoring Provider</Label>
+          <Select value={provider} onValueChange={(v) => setProvider(v as MonitoringProvider)}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {MONITORING_PROVIDERS.map((p) => (
+                <SelectItem key={p.value} value={p.value}>
+                  {p.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {selectedProvider && 'website' in selectedProvider && (
+            <a
+              href={selectedProvider.website}
+              target="_blank"
+              rel="noopener noreferrer"
+              sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'inline-flex', alignItems: 'center', gap: 0.5, '&:hover': { color: 'text.primary' } }}
+            >
+              Visit {selectedProvider.label} <OpenInNewIcon sx={{ height: 12, width: 12 }} />
+            </a>
+          )}
+        </Box>
+
+        {provider !== "none" && (
+          <>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Label htmlFor="dsn">
+                DSN / API Key / Client Token
+              </Label>
+              <Input
+                id="dsn"
+                type="password"
+                value={dsn}
+                onChange={(e) => setDsn(e.target.value)}
+                placeholder={
+                  provider === "sentry"
+                    ? "***REMOVED***"
+                    : provider === "logrocket"
+                    ? "app-id/project-name"
+                    : provider === "datadog"
+                    ? "application-id:client-token"
+                    : "api-key"
+                }
+              />
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                {provider === "sentry" && "Find your DSN in Sentry project settings"}
+                {provider === "logrocket" && "Format: your-app-id/your-project-name"}
+                {provider === "datadog" && "Format: application-id:client-token (separated by colon)"}
+                {provider === "bugsnag" && "Your Bugsnag API key"}
+              </Box>
+            </Box>
+
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Label htmlFor="environment">Environment</Label>
+              <Input
+                id="environment"
+                value={environment}
+                onChange={(e) => setEnvironment(e.target.value)}
+                placeholder="production"
+              />
+            </Box>
+
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+                  <Label>Performance Monitoring</Label>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                    Track page load times and API performance
+                  </Box>
+                </Box>
+                <Switch
+                  checked={enablePerformance}
+                  onCheckedChange={setEnablePerformance}
+                />
+              </Box>
+
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+                  <Label>Session Replay</Label>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                    Record user sessions for debugging (may incur additional costs)
+                  </Box>
+                </Box>
+                <Switch
+                  checked={enableSession}
+                  onCheckedChange={setEnableSession}
+                />
+              </Box>
+            </Box>
+
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Label htmlFor="sampleRate">Sample Rate (0.0 - 1.0)</Label>
+              <Input
+                id="sampleRate"
+                type="number"
+                min="0"
+                max="1"
+                step="0.1"
+                value={sampleRate}
+                onChange={(e) => setSampleRate(e.target.value)}
+              />
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                Percentage of events to track (0.1 = 10%, 1.0 = 100%)
+              </Box>
+            </Box>
+          </>
+        )}
+
+        <Button onClick={handleSave}>
+          Save Monitoring Settings
+        </Button>
+
+        <Box sx={{ borderRadius: 2, bgcolor: 'grey.100', p: 2, fontSize: '0.875rem' }}>
+          <Box component="p" sx={{ fontWeight: 500, mb: 1 }}>Setup Instructions:</Box>
+          <Box component="ol" sx={{ listStyleType: 'decimal', listStylePosition: 'inside', display: 'flex', flexDirection: 'column', gap: 0.5, color: 'text.secondary' }}>
+            <li>Choose your preferred monitoring provider</li>
+            <li>Sign up for an account at their website</li>
+            <li>Create a new project and obtain your API credentials</li>
+            <li>Enter the credentials above and save</li>
+            <li>Refresh the app to activate monitoring</li>
+          </Box>
+        </Box>
+      </CardContent>
+    </Card>
+  );
+}

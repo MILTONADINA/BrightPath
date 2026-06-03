@@ -1,0 +1,178 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+
+interface FindAllOptions {
+  userId: string;
+  search?: string;
+  status?: string;
+  classId?: string;
+  page?: number;
+  limit?: number;
+}
+
+@Injectable()
+export class StudentsCoreService {
+  constructor(private prisma: PrismaService) {}
+
+  async findAll(options?: FindAllOptions) {
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: options?.userId },
+      select: { tenant_id: true },
+    });
+    if (!user?.tenant_id)
+      throw new DomainException(
+        ErrorCode.TENANT_NOT_FOUND,
+        'User tenant not found',
+      );
+
+    const { search, status, classId, page = 1, limit = 20 } = options || {};
+    const where: Prisma.studentsWhereInput = {
+      tenant_id: user.tenant_id,
+      deleted_at: null,
+    };
+
+    if (search) {
+      where.OR = [
+        { first_name: { contains: search, mode: 'insensitive' } },
+        { last_name: { contains: search, mode: 'insensitive' } },
+        { admission_number: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+    if (status) where.current_status = status;
+    if (classId) {
+      where.student_enrollments = {
+        some: { class_sections: { class_id: classId }, status: 'active' },
+      };
+    }
+
+    const [students, total] = await Promise.all([
+      this.prisma.students.findMany({
+        where,
+        include: {
+          student_enrollments: {
+            where: { status: 'active' },
+            include: { class_sections: { include: { classes: true } } },
+          },
+          student_medical_records: true,
+          student_guardians: { include: { guardians: true } },
+        },
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: { admission_number: 'asc' },
+      }),
+      this.prisma.students.count({ where }),
+    ]);
+
+    return {
+      data: students,
+      meta: { total, page, limit, hasMore: page * limit < total },
+    };
+  }
+
+  async findOne(id: string, userId: string) {
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!user?.tenant_id)
+      throw new DomainException(
+        ErrorCode.TENANT_NOT_FOUND,
+        'User tenant not found',
+      );
+
+    const student = await this.prisma.students.findFirst({
+      where: { id, tenant_id: user.tenant_id, deleted_at: null },
+      include: {
+        student_medical_records: true,
+        student_guardians: { include: { guardians: true } },
+        student_enrollments: {
+          include: { class_sections: { include: { classes: true } } },
+        },
+      },
+    });
+
+    if (!student)
+      throw new DomainException(
+        ErrorCode.STUDENT_NOT_FOUND,
+        'Student not found',
+        { studentId: id },
+      );
+    return student;
+  }
+
+  async update(id: string, data: Prisma.studentsUpdateInput, userId: string) {
+    await this.findOne(id, userId);
+    return this.prisma.students.update({
+      where: { id },
+      data: { ...data, updated_at: new Date() },
+    });
+  }
+
+  async updateStatus(id: string, status: string, userId: string) {
+    await this.findOne(id, userId);
+    return this.prisma.students.update({
+      where: { id },
+      data: { current_status: status, updated_at: new Date() },
+    });
+  }
+
+  async remove(id: string, userId: string) {
+    await this.findOne(id, userId);
+    return this.prisma.students.update({
+      where: { id },
+      data: { deleted_at: new Date(), updated_at: new Date() },
+    });
+  }
+
+  async getStats(userId: string) {
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!user?.tenant_id)
+      throw new DomainException(
+        ErrorCode.TENANT_NOT_FOUND,
+        'User tenant not found',
+      );
+
+    const [total, active, suspended, newThisMonth] = await Promise.all([
+      this.prisma.students.count({
+        where: { tenant_id: user.tenant_id, deleted_at: null },
+      }),
+      this.prisma.students.count({
+        where: {
+          tenant_id: user.tenant_id,
+          current_status: 'active',
+          deleted_at: null,
+        },
+      }),
+      this.prisma.students.count({
+        where: {
+          tenant_id: user.tenant_id,
+          current_status: 'suspended',
+          deleted_at: null,
+        },
+      }),
+      this.prisma.students.count({
+        where: {
+          tenant_id: user.tenant_id,
+          created_at: {
+            gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+          },
+          deleted_at: null,
+        },
+      }),
+    ]);
+
+    return {
+      total,
+      active,
+      suspended,
+      newThisMonth,
+      inactive: total - active - suspended,
+    };
+  }
+}

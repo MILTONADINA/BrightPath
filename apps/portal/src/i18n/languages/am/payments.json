@@ -1,0 +1,31 @@
+{
+  "title": "የክፍያ አስተዳደር",
+  "methods": {
+    "mpesa": "M-Pesa",
+    "airtel_money": "Airtel Money",
+    "mtn_momo": "MTN Mobile Money",
+    "flutterwave": "Flutterwave",
+    "paystack": "Paystack",
+    "stripe": "የክሬዲት/ዴቢት ካርድ",
+    "bank_transfer": "የባንክ ዝውውር",
+    "cash": "ጥሬ ገንዘብ"
+  },
+  "status": {
+    "pending": "በመጠባበቅ ላይ",
+    "completed": "ተጠናቅቋል",
+    "failed": "አልተሳካም",
+    "refunded": "ተመልሷል"
+  },
+  "total_revenue": "ጠቅላላ ገቢ",
+  "transactions": "ግብይቶች",
+  "success_rate": "የስኬት መጠን",
+  "payment_details": "የክፍያ ዝርዝሮች",
+  "amount": "መጠን",
+  "date": "ቀን",
+  "reference": "ማጣቀሻ",
+  "gateway": "የክፍያ መግቢያ",
+  "process_payment": "ክፍያ ያስኪዱ",
+  "refund": "መመለስ",
+  "receipt": "ደረሰኝ",
+  "invoice": "ደረሰኝ"
+}

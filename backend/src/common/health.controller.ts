@@ -6,10 +6,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { CacheService } from '../cache/cache.service';
 
-/**
- * Health Controller
- * Provides health and production validation endpoints
- */
+/** Health and production-validation endpoints. */
 @ApiTags('Health')
 @SkipThrottle()
 @SkipSubscription()

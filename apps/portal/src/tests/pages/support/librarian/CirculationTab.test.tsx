@@ -33,7 +33,7 @@ const activeLoan = {
   id: 'loan1',
   borrowed_at: '2026-04-01',
   issued_at: '2026-04-01',
-  due_date: '2026-04-30',
+  due_date: '2099-04-30',
   returned_at: null,
   book: { title: 'Things Fall Apart' },
   library_books: { title: 'Things Fall Apart' },

@@ -19,12 +19,26 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
+// Stable references mirror real react-query memoized `data`. The component runs
+// `useEffect(() => setGlobalSettings(...), [settings])`; if the mock returned a
+// fresh object each render the effect would re-fire forever (infinite loop).
+// Defining these ONCE keeps every render's reference identical, as in production.
+const commMocks = vi.hoisted(() => ({
+  settings: { require_approval: false },
+  settingsResult: { data: undefined as { require_approval: boolean } | undefined },
+  permissionsResult: { data: [] as unknown[] },
+  allowedRecipientsResult: { data: [] as unknown[] },
+  updateSettingsResult: { mutateAsync: vi.fn(), isPending: false },
+  updatePermissionResult: { mutate: vi.fn(), isPending: false },
+}));
+commMocks.settingsResult.data = commMocks.settings;
+
 vi.mock('@/hooks/useCommunicationPermissions', () => ({
-  useCommunicationSettings: () => ({ data: { require_approval: false } }),
-  useUpdateCommunicationSettings: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useCommunicationPermissions: () => ({ data: [] }),
-  useUpdateCommunicationPermission: () => ({ mutate: vi.fn(), isPending: false }),
-  useAllowedRecipients: () => ({ data: [] }),
+  useCommunicationSettings: () => commMocks.settingsResult,
+  useUpdateCommunicationSettings: () => commMocks.updateSettingsResult,
+  useCommunicationPermissions: () => commMocks.permissionsResult,
+  useUpdateCommunicationPermission: () => commMocks.updatePermissionResult,
+  useAllowedRecipients: () => commMocks.allowedRecipientsResult,
 }));
 
 vi.mock('@/lib/api/communication', () => ({

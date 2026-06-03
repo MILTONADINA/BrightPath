@@ -23,24 +23,34 @@ vi.mock('@/hooks/useBulkOperations', () => ({
   useBulkUpdateGrades: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
+// Stable references (mirror react-query's memoized `data`). Defining these
+// once and returning the SAME reference on every hook call prevents the
+// component's `useEffect(..., [enrollments, existingGrades])` from firing on
+// every render (which would cause setState -> re-render -> infinite loop).
+const stableHookData = vi.hoisted(() => ({
+  enrollments: [
+    {
+      student_id: 'stu-1',
+      students: {
+        profiles: { full_name: 'Alice Mwangi' },
+        admission_number: 'STU001',
+      },
+    },
+  ],
+  existingGrades: [] as unknown[],
+  assessments: [] as unknown[],
+}));
+
 vi.mock('@/hooks/useEnrollments', () => ({
   useClassEnrollments: () => ({
-    data: [
-      {
-        student_id: 'stu-1',
-        students: {
-          profiles: { full_name: 'Alice Mwangi' },
-          admission_number: 'STU001',
-        },
-      },
-    ],
+    data: stableHookData.enrollments,
     isLoading: false,
   }),
 }));
 
 vi.mock('@/hooks/useGrades', () => ({
-  useAssessmentGrades: () => ({ data: [], isLoading: false }),
-  useAssessments: () => ({ data: [], isLoading: false }),
+  useAssessmentGrades: () => ({ data: stableHookData.existingGrades, isLoading: false }),
+  useAssessments: () => ({ data: stableHookData.assessments, isLoading: false }),
   useDeleteAssessment: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateAssessmentStatus: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));

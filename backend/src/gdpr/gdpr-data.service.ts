@@ -88,5 +88,4 @@ export class GdprDataService {
 
     return { success: true, data: exportData };
   }
-
 }

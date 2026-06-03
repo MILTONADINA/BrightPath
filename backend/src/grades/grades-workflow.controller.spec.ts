@@ -49,8 +49,9 @@ describe('GradesWorkflowController', () => {
       .compile();
 
     const base = module.get<GradesWorkflowController>(GradesWorkflowController);
-    const reports =
-      module.get<GradesReportsController>(GradesReportsController);
+    const reports = module.get<GradesReportsController>(
+      GradesReportsController,
+    );
     const verification = module.get<GradesVerificationController>(
       GradesVerificationController,
     );

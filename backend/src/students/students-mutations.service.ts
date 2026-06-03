@@ -61,8 +61,18 @@ export class StudentsMutationsService {
       });
 
       await this.createHelpers.attachGuardian(tx, student.id, data, tenant_id);
-      await this.createHelpers.attachMedicalRecord(tx, student.id, data, tenant_id);
-      await this.createHelpers.attachEnrollment(tx, student.id, data, tenant_id);
+      await this.createHelpers.attachMedicalRecord(
+        tx,
+        student.id,
+        data,
+        tenant_id,
+      );
+      await this.createHelpers.attachEnrollment(
+        tx,
+        student.id,
+        data,
+        tenant_id,
+      );
 
       this.auditService.log({
         tenantId: tenant_id,

@@ -6,7 +6,6 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { CreateGradeDto } from './dto/create-grade.dto';
 import { UpdateGradeDto } from './dto/update-grade.dto';
 import { GradesUpsertService } from './grades-upsert.service';
-import { Prisma } from '@prisma/client';
 
 // Grade range entry from the grading_systems.grade_ranges JSON field
 export interface GradeRange {
@@ -191,5 +190,4 @@ export class GradesCrudService {
   bulkUpsert(dtos: CreateGradeDto[], userId: string) {
     return this.upsertService.bulkUpsert(dtos, userId);
   }
-
 }

@@ -175,5 +175,4 @@ export class StudentsCoreService {
       inactive: total - active - suspended,
     };
   }
-
 }

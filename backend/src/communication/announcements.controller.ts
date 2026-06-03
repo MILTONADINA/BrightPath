@@ -88,11 +88,7 @@ export class AnnouncementsController {
     @Body() data: UpdateAnnouncementDto,
     @Request() req: { user: { tenant_id?: string } },
   ) {
-    return this.announcementsService.update(
-      id,
-      data as unknown as Prisma.announcementsUpdateInput,
-      req.user.tenant_id ?? '',
-    );
+    return this.announcementsService.update(id, data, req.user.tenant_id ?? '');
   }
 
   @Delete(':id')

@@ -19,7 +19,6 @@ import {
   ApiBearerAuth,
   ApiQuery,
 } from '@nestjs/swagger';
-import { Prisma } from '@prisma/client';
 import { TermsService } from './academic/terms.service';
 import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard } from './auth/roles.guard';
@@ -40,9 +39,7 @@ export class AcademicTermsController {
   @ApiResponse({ status: 201, description: 'Term created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   createTerm(@Body() data: CreateTermDto) {
-    return this.termsService.create(
-      data as unknown as Prisma.termsUncheckedCreateInput,
-    );
+    return this.termsService.create(data);
   }
 
   @Get('terms')
@@ -107,11 +104,7 @@ export class AcademicTermsController {
     @Body() data: UpdateTermDto,
     @Request() req: Express.Request,
   ) {
-    return this.termsService.update(
-      id,
-      req.user!.tenant_id || '',
-      data as unknown as Prisma.termsUpdateInput,
-    );
+    return this.termsService.update(id, req.user!.tenant_id || '', data);
   }
 
   @Delete('terms/:id')

@@ -79,7 +79,7 @@ export class TvetLogbookController {
   ) {
     return this.tvetService.updateLogbookEntry(
       id,
-      dto as unknown as Prisma.attachment_logbooksUncheckedUpdateInput,
+      dto,
       req.user?.tenant_id ?? '',
     );
   }

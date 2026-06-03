@@ -19,7 +19,6 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
-import { Prisma } from '@prisma/client';
 import { ActivitiesService } from './activities.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -57,7 +56,7 @@ export class ActivitiesSessionsController {
       ...dto,
       activity_id: activityId,
       tenant_id: tenantId,
-    } as unknown as Prisma.activity_sessionsUncheckedCreateInput);
+    });
   }
 
   @Get('sessions/list')
@@ -89,11 +88,7 @@ export class ActivitiesSessionsController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.updateSession(
-      id,
-      tenantId,
-      dto as unknown as Prisma.activity_sessionsUncheckedUpdateInput,
-    );
+    return this.activitiesService.updateSession(id, tenantId, dto);
   }
 
   @Post('sessions/:id/cancel')

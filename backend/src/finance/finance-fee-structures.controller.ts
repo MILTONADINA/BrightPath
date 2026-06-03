@@ -75,11 +75,7 @@ export class FinanceFeeStructuresController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateFeeStructureDto,
   ) {
-    return this.feeService.update(
-      req.user.sub,
-      id,
-      data as unknown as Prisma.fee_structuresUncheckedUpdateInput,
-    );
+    return this.feeService.update(req.user.sub, id, data);
   }
 
   @Delete('fee-structures/:id')

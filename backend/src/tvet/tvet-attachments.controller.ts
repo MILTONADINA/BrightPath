@@ -85,7 +85,7 @@ export class TvetAttachmentsController {
     return this.tvetService.updateAttachment(
       id,
       req.user?.tenant_id ?? '',
-      dto as unknown as Prisma.industry_attachmentsUncheckedUpdateInput,
+      dto,
     );
   }
 

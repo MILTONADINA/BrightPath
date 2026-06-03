@@ -126,10 +126,7 @@ export class DisciplinaryService {
     return this.stats.getStudentBehaviorSummary(studentId, tenantId);
   }
 
-  getDisciplinaryStats(
-    tenantId: string,
-    dateRange?: { from: Date; to: Date },
-  ) {
+  getDisciplinaryStats(tenantId: string, dateRange?: { from: Date; to: Date }) {
     return this.stats.getDisciplinaryStats(tenantId, dateRange);
   }
 }

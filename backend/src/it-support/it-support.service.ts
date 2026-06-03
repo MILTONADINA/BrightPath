@@ -152,6 +152,7 @@ export class ItSupportService {
     const updated = await this.prisma.tenant_settings.update({
       where: { id: ticketId },
       data: {
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- cast required by the Prisma Json input type; the lint rule's analysis disagrees with the build tsc here
         settings: updateData as object,
         updated_at: new Date(),
       },

@@ -124,8 +124,7 @@ export class CalendarEventsService {
     if (updates.endDate !== undefined) updateData.end_date = updates.endDate;
     if (updates.location !== undefined) updateData.location = updates.location;
     if (updates.recurrence !== undefined) {
-      updateData.recurrence_pattern =
-        updates.recurrence as unknown as Prisma.InputJsonValue;
+      updateData.recurrence_pattern = updates.recurrence;
       updateData.is_recurring = true;
     }
 

@@ -101,11 +101,7 @@ export class TimetableController {
     @Body() dto: UpdateTimetableDto,
     @Req() req: Request,
   ) {
-    return this.timetableService.update(
-      id,
-      req.user?.tenant_id ?? '',
-      dto as unknown as Prisma.timetablesUncheckedUpdateInput,
-    );
+    return this.timetableService.update(id, req.user?.tenant_id ?? '', dto);
   }
 
   @Delete(':id')

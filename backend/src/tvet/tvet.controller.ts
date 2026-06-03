@@ -89,7 +89,7 @@ export class TvetController {
     return this.tvetService.updateCompetencyUnit(
       id,
       req.user?.tenant_id ?? '',
-      dto as unknown as Prisma.competency_unitsUncheckedUpdateInput,
+      dto,
     );
   }
 

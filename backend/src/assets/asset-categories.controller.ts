@@ -63,11 +63,7 @@ export class AssetCategoriesController {
     @Body() data: UpdateAssetCategoryDto,
     @Request() req: { user: { sub: string } },
   ) {
-    return this.assetsService.updateCategory(
-      id,
-      data as unknown as Prisma.asset_categoriesUpdateInput,
-      req.user.sub,
-    );
+    return this.assetsService.updateCategory(id, data, req.user.sub);
   }
 
   @Delete('categories/:id')

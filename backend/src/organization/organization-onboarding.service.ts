@@ -72,7 +72,7 @@ export class OrganizationOnboardingService {
     if (data.completed_steps !== undefined)
       updateData.completed_steps = data.completed_steps;
     if (data.skipped_steps !== undefined)
-      updateData.skipped_steps = data.skipped_steps as Prisma.InputJsonValue;
+      updateData.skipped_steps = data.skipped_steps;
     if (data.metadata !== undefined) {
       const existingMetadata =
         (state.metadata as Record<string, unknown>) || {};

@@ -35,7 +35,10 @@ import {
 @Controller('activities')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ActivitiesSportsController {
-  constructor(private readonly activitiesService: ActivitiesService, private readonly sportsFacade: ActivitiesSportsFacadeService) {}
+  constructor(
+    private readonly activitiesService: ActivitiesService,
+    private readonly sportsFacade: ActivitiesSportsFacadeService,
+  ) {}
 
   // ========== STUDENT ACTIVITIES ==========
 

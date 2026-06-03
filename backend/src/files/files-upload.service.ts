@@ -3,7 +3,11 @@ import { randomUUID } from 'crypto';
 import { SupabaseService } from '../supabase/supabase.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { RequestUploadUrlDto, FILE_SIZE_LIMITS, isMimeTypeAllowed } from './dto';
+import {
+  RequestUploadUrlDto,
+  FILE_SIZE_LIMITS,
+  isMimeTypeAllowed,
+} from './dto';
 
 const STORAGE_BUCKET = 'uploads';
 const UPLOAD_URL_EXPIRY_SECONDS = 600;

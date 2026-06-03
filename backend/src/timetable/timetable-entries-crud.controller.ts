@@ -99,7 +99,7 @@ export class TimetableEntriesCrudController {
     return this.timetableService.updateEntry(
       id,
       req.user?.tenant_id ?? '',
-      dto as unknown as Prisma.timetable_entriesUncheckedUpdateInput,
+      dto,
     );
   }
 

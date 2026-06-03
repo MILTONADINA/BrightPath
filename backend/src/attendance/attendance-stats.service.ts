@@ -143,5 +143,4 @@ export class AttendanceStatsService {
         totalEntries > 0 ? (presentCount / totalEntries) * 100 : 0,
     };
   }
-
 }

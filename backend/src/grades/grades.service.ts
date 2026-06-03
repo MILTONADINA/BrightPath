@@ -127,7 +127,11 @@ export class GradesService {
     return this.assessments.getAssessmentStatistics(id, tenantId);
   }
   updateAssessmentStatus(id: string, tenantId: string, status: string) {
-    return this.assessmentsWorkflow.updateAssessmentStatus(id, tenantId, status);
+    return this.assessmentsWorkflow.updateAssessmentStatus(
+      id,
+      tenantId,
+      status,
+    );
   }
   getAssessmentGrades(id: string, tenantId: string) {
     return this.assessments.getAssessmentGrades(id, tenantId);

@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { QueueService } from '../queues/queue.service';
-import { Prisma } from '@prisma/client';
 import {
   Notification,
   NotificationPushService,
@@ -123,7 +122,7 @@ export class NotificationDeliveryService {
         metadata: {
           ...notification.data,
           original_channels: notification.channels,
-        } as Prisma.InputJsonValue,
+        },
       },
     });
 

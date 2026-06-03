@@ -158,5 +158,4 @@ export class AssetsService {
       return results;
     });
   }
-
 }

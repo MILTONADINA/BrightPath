@@ -11,7 +11,6 @@ import {
   ParseUUIDPipe,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { Prisma } from '@prisma/client';
 import { InvoicesService } from './invoices.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -89,11 +88,7 @@ export class FinanceInvoicesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateInvoiceDto,
   ) {
-    return this.invoiceService.update(
-      req.user.sub,
-      id,
-      data as unknown as Prisma.invoicesUncheckedUpdateInput,
-    );
+    return this.invoiceService.update(req.user.sub, id, data);
   }
 
   @Get('stats')

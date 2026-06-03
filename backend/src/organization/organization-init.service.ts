@@ -5,7 +5,6 @@ import {
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { Prisma } from '@prisma/client';
 import { InitializeOrgDto, SetupType } from './dto/initialize-org.dto';
 import { OrganizationOnboardingService } from './organization-onboarding.service';
 
@@ -109,7 +108,7 @@ export class OrganizationInitService {
           website: dto.website,
           principal_name: dto.principalName,
           established_year: dto.establishedYear,
-          settings: newSettings as Prisma.InputJsonValue,
+          settings: newSettings,
         },
       });
     }

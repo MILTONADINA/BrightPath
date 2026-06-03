@@ -109,11 +109,7 @@ export class UsersAdminController {
     @Body() data: UpdateUserDto,
   ) {
     const tenantId = user.tenant_id ?? '';
-    return this.usersService.update(
-      tenantId,
-      id,
-      data as unknown as Prisma.profilesUpdateInput,
-    );
+    return this.usersService.update(tenantId, id, data);
   }
 
   @Delete(':id')

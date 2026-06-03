@@ -20,7 +20,6 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
-import { Prisma } from '@prisma/client';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -44,7 +43,7 @@ export class BoardingMessController {
     return this.boardingService.createMessBill({
       ...data,
       tenant_id: tenantId,
-    } as unknown as Prisma.mess_billsUncheckedCreateInput);
+    });
   }
 
   @Get('mess-bills')
@@ -76,11 +75,7 @@ export class BoardingMessController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.updateMessBill(
-      id,
-      data as unknown as Prisma.mess_billsUncheckedUpdateInput,
-      tenantId,
-    );
+    return this.boardingService.updateMessBill(id, data, tenantId);
   }
 
   @Get('stats')

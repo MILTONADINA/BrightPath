@@ -101,9 +101,7 @@ export class FinancialMpesaService {
           payment_reference: simCheckoutId,
           invoice_id: invoiceId,
           processed_by: userId,
-          notes: 'Simulation — M-Pesa credentials not configured' as
-            | string
-            | undefined,
+          notes: 'Simulation — M-Pesa credentials not configured',
         },
       });
       return {
@@ -177,9 +175,7 @@ export class FinancialMpesaService {
         payment_reference: stkResponse.CheckoutRequestID,
         invoice_id: invoiceId,
         processed_by: userId,
-        notes: `MerchantRequestID: ${stkResponse.MerchantRequestID}` as
-          | string
-          | undefined,
+        notes: `MerchantRequestID: ${stkResponse.MerchantRequestID}`,
       },
     });
 
@@ -191,5 +187,4 @@ export class FinancialMpesaService {
       message: stkResponse.CustomerMessage,
     };
   }
-
 }

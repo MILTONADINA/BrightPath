@@ -4,7 +4,7 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateFacultyDto, UpdateFacultyDto } from './dto/faculty.dto';
+import { UpdateFacultyDto } from './dto/faculty.dto';
 
 @Injectable()
 export class UniversityFacultyService {

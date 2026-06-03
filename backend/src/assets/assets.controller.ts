@@ -95,11 +95,7 @@ export class AssetsController {
     @Body() data: UpdateAssetDto,
     @Request() req: { user: { sub: string } },
   ) {
-    return this.assetsService.update(
-      id,
-      data as unknown as Prisma.assetsUpdateInput,
-      req.user.sub,
-    );
+    return this.assetsService.update(id, data, req.user.sub);
   }
 
   @Delete(':id')

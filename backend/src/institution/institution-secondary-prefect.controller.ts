@@ -20,10 +20,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SecondaryService } from './services/secondary.service';
-import {
-  AppointPrefectDto,
-  AssignPrefectDutyDto,
-} from './dto/institution.dto';
+import { AppointPrefectDto, AssignPrefectDutyDto } from './dto/institution.dto';
 
 @ApiTags('Institution')
 @ApiBearerAuth('supabase-jwt')

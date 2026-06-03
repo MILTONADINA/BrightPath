@@ -18,7 +18,6 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
-import { Prisma } from '@prisma/client';
 import { ClassesService } from './classes.service';
 
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -98,11 +97,7 @@ export class ClassesController {
     @Body() data: UpdateClassDto,
     @Req() req: Request & { user?: { sub: string; tenant_id?: string } },
   ) {
-    return this.classesService.update(
-      id,
-      req.user?.tenant_id ?? '',
-      data as unknown as Prisma.classesUncheckedUpdateInput,
-    ); // DTO→Prisma type bridge
+    return this.classesService.update(id, req.user?.tenant_id ?? '', data); // DTO→Prisma type bridge
   }
 
   @Get(':id/student-count')

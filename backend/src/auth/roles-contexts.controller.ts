@@ -14,7 +14,6 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
 import { Roles, UserRole } from './roles.decorator';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateRoleContextDto,
@@ -64,7 +63,7 @@ export class RolesContextsController {
       data: {
         ...data,
         tenant_id: req.user.tenant_id || data.tenant_id,
-      } as unknown as Prisma.user_rolesUncheckedCreateInput,
+      },
     });
   }
 
@@ -80,7 +79,7 @@ export class RolesContextsController {
   ) {
     return this.prisma.user_roles.update({
       where: { id },
-      data: data as unknown as Prisma.user_rolesUpdateInput,
+      data: data,
     });
   }
 

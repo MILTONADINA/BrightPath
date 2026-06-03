@@ -64,7 +64,7 @@ export class PaymentCleanupResolverService {
               ...metadata,
               resolved_by: 'cleanup_job',
               resolved_at: new Date().toISOString(),
-            } as unknown as Prisma.InputJsonValue,
+            },
           },
         });
 
@@ -95,7 +95,7 @@ export class PaymentCleanupResolverService {
               cleanup_retries: retryCount + 1,
               failed_reason: 'Provider confirmed failure',
               resolved_at: new Date().toISOString(),
-            } as unknown as Prisma.InputJsonValue,
+            },
           },
         });
         this.logger.log(

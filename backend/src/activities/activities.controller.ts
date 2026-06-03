@@ -105,11 +105,7 @@ export class ActivitiesController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.updateActivity(
-      id,
-      tenantId,
-      dto as unknown as Prisma.extra_curricular_activitiesUncheckedUpdateInput,
-    );
+    return this.activitiesService.updateActivity(id, tenantId, dto);
   }
 
   @Delete(':id')

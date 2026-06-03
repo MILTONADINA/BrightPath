@@ -114,5 +114,4 @@ export class IntegrationsTestService {
     }
     return { success: false, error: 'Connection failed' };
   }
-
 }

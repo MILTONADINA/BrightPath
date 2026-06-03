@@ -104,7 +104,9 @@ describe('UniversityRegistrarDashboardService', () => {
       const result = await service.getTranscriptRequests(TENANT);
 
       expect(result).toHaveLength(1);
-      expect(mockPrismaService.transcript_requests.findMany).toHaveBeenCalledWith(
+      expect(
+        mockPrismaService.transcript_requests.findMany,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { tenant_id: TENANT },
         }),

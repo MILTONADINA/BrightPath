@@ -80,11 +80,7 @@ export class ExamsSessionsController {
     @Body() dto: UpdateExamSessionDto,
     @Req() req: Request,
   ) {
-    return this.examsService.updateSession(
-      id,
-      req.user?.tenant_id ?? '',
-      dto as unknown as Prisma.exam_sessionsUncheckedUpdateInput,
-    ); // DTO→Prisma type bridge
+    return this.examsService.updateSession(id, req.user?.tenant_id ?? '', dto); // DTO→Prisma type bridge
   }
 
   @Get('sessions/:id/statistics')

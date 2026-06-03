@@ -96,11 +96,7 @@ export class AcademicProgramsCoursesController {
     @Body() data: UpdateProgramDto,
     @Request() req: Express.Request,
   ) {
-    return this.programsService.update(
-      id,
-      req.user!.tenant_id || '',
-      data as unknown as Prisma.programsUncheckedUpdateInput,
-    );
+    return this.programsService.update(id, req.user!.tenant_id || '', data);
   }
 
   @Delete('programs/:id')

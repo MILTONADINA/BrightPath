@@ -23,9 +23,7 @@ interface AuthenticatedRequest {
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceReconciliationController {
-  constructor(
-    private readonly reconciliationService: ReconciliationService,
-  ) {}
+  constructor(private readonly reconciliationService: ReconciliationService) {}
 
   @Get('reconciliation/history')
   @ApiOperation({ summary: 'Get reconciliation history' })

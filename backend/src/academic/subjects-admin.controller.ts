@@ -80,7 +80,7 @@ export class SubjectsAdminController {
     const tenantId = req.user.tenant_id;
     return this.prisma.subjects.updateMany({
       where: { id, ...(tenantId ? { tenant_id: tenantId } : {}) },
-      data: data as unknown as Prisma.subjectsUncheckedUpdateInput,
+      data: data,
     });
   }
 

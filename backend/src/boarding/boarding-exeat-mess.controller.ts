@@ -19,7 +19,6 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
-import { Prisma } from '@prisma/client';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -43,7 +42,7 @@ export class BoardingExeatMessController {
     return this.boardingService.createExeatRequest({
       ...data,
       tenant_id: tenantId,
-    } as unknown as Prisma.exeat_requestsUncheckedCreateInput);
+    });
   }
 
   @Get('exeats')

@@ -101,11 +101,7 @@ export class AcademicGradeLevelsController {
     @Body() data: UpdateGradeLevelDto,
     @Request() req: Express.Request,
   ) {
-    return this.gradeLevelsService.update(
-      id,
-      req.user!.tenant_id || '',
-      data as unknown as Prisma.grade_levelsUncheckedUpdateInput,
-    );
+    return this.gradeLevelsService.update(id, req.user!.tenant_id || '', data);
   }
 
   @Delete('grade-levels/:id')

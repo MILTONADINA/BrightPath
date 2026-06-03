@@ -19,7 +19,6 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
-import { Prisma } from '@prisma/client';
 import { ActivitiesService } from './activities.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -86,11 +85,7 @@ export class ActivitiesParticipationController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.updateParticipation(
-      id,
-      tenantId,
-      dto as unknown as Prisma.activity_participationUncheckedUpdateInput,
-    );
+    return this.activitiesService.updateParticipation(id, tenantId, dto);
   }
 
   @Get('participation/list')

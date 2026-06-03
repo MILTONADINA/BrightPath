@@ -22,8 +22,8 @@ export class TermsService {
 
     // Validate term dates within academic year
     if (data.start_date && data.end_date) {
-      const termStart = new Date(data.start_date as string);
-      const termEnd = new Date(data.end_date as string);
+      const termStart = new Date(data.start_date);
+      const termEnd = new Date(data.end_date);
       const yearStart = new Date(academicYear.start_date);
       const yearEnd = new Date(academicYear.end_date);
 

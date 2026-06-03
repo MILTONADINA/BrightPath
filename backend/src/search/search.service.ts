@@ -93,7 +93,7 @@ export class SearchService implements OnModuleInit {
       filter: options?.filter,
       attributesToRetrieve: options?.attributesToRetrieve,
     });
-    return result as SearchResult;
+    return result;
   }
 
   async multiSearch(

@@ -89,7 +89,9 @@ describe('AssessmentsReadController', () => {
 
     it('falsy tenant', async () => {
       mockAssessmentsService.findOne.mockResolvedValue({});
-      await controller.findOne('a1', { user: { sub: '', tenant_id: '' } } as any);
+      await controller.findOne('a1', {
+        user: { sub: '', tenant_id: '' },
+      } as any);
       expect(mockAssessmentsService.findOne).toHaveBeenCalledWith('a1', '');
     });
   });
@@ -124,7 +126,10 @@ describe('AssessmentsReadController', () => {
     it('should return grades for assessment', async () => {
       mockAssessmentsService.findGrades.mockResolvedValue([{ id: 'g1' }]);
       const result = await controller.findGrades('a1', req);
-      expect(mockAssessmentsService.findGrades).toHaveBeenCalledWith('a1', 't1');
+      expect(mockAssessmentsService.findGrades).toHaveBeenCalledWith(
+        'a1',
+        't1',
+      );
       expect(result).toEqual([{ id: 'g1' }]);
     });
 

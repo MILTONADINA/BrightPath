@@ -54,9 +54,9 @@ describe('DisciplinaryCounselingService', () => {
       const result = await service.createCounselingSession(data as any);
 
       expect(result.id).toBe('cs-1');
-      expect(
-        mockPrismaService.counseling_sessions.create,
-      ).toHaveBeenCalledWith({ data });
+      expect(mockPrismaService.counseling_sessions.create).toHaveBeenCalledWith(
+        { data },
+      );
     });
   });
 
@@ -191,15 +191,15 @@ describe('DisciplinaryCounselingService', () => {
       } as any);
 
       expect(result.notes).toBe('Updated');
-      expect(
-        mockPrismaService.counseling_sessions.update,
-      ).toHaveBeenCalledWith({
-        where: { id: 'cs-1' },
-        data: expect.objectContaining({
-          notes: 'Updated',
-          updated_at: expect.any(Date),
-        }),
-      });
+      expect(mockPrismaService.counseling_sessions.update).toHaveBeenCalledWith(
+        {
+          where: { id: 'cs-1' },
+          data: expect.objectContaining({
+            notes: 'Updated',
+            updated_at: expect.any(Date),
+          }),
+        },
+      );
     });
 
     it('should throw NotFoundException when session not found', async () => {

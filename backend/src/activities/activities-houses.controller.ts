@@ -79,11 +79,7 @@ export class ActivitiesHousesController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.updateHouse(
-      id,
-      tenantId,
-      dto as unknown as Prisma.housesUncheckedUpdateInput,
-    );
+    return this.activitiesService.updateHouse(id, tenantId, dto);
   }
 
   @Post('houses/assign')

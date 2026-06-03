@@ -77,7 +77,7 @@ export class ClassesGradeLevelsController {
     return this.classesService.updateGradeLevel(
       id,
       req.user?.tenant_id ?? '',
-      data as unknown as Prisma.grade_levelsUncheckedUpdateInput,
+      data,
     ); // DTO→Prisma type bridge
   }
 

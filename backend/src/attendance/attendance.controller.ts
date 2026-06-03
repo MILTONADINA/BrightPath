@@ -18,15 +18,11 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
-import { Prisma } from '@prisma/client';
 import { AttendanceService } from './attendance.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import {
-  UpdateAttendanceRecordDto,
-  AttendanceRecordsQueryDto,
-} from './dto';
+import { UpdateAttendanceRecordDto, AttendanceRecordsQueryDto } from './dto';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
 
 @ApiTags('Attendance')
@@ -81,11 +77,7 @@ export class AttendanceController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.attendanceService.updateRecord(
-      id,
-      dto as unknown as Prisma.attendance_recordsUncheckedUpdateInput,
-      tenantId,
-    );
+    return this.attendanceService.updateRecord(id, dto, tenantId);
   }
 
   @Delete('records/:id')

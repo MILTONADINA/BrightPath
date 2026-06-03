@@ -91,7 +91,9 @@ describe('ExamsController', () => {
   describe('findAllSessions', () => {
     it('should delegate to examsService.findAllSessions with tenant_id', () => {
       mockExamsService.findAllSessions.mockResolvedValue([]);
-      sessionsController.findAllSessions(mockReq, { academic_year_id: 'ay-1' } as any);
+      sessionsController.findAllSessions(mockReq, {
+        academic_year_id: 'ay-1',
+      } as any);
       expect(mockExamsService.findAllSessions).toHaveBeenCalledWith(
         'tenant-1',
         'ay-1',
@@ -113,7 +115,11 @@ describe('ExamsController', () => {
   describe('updateSession', () => {
     it('should delegate to examsService.updateSession', () => {
       mockExamsService.updateSession.mockResolvedValue({ id: 'es-1' });
-      sessionsController.updateSession('es-1', { name: 'Updated' } as any, mockReq);
+      sessionsController.updateSession(
+        'es-1',
+        { name: 'Updated' } as any,
+        mockReq,
+      );
       expect(mockExamsService.updateSession).toHaveBeenCalledWith(
         'es-1',
         'tenant-1',
@@ -741,7 +747,9 @@ describe('ExamsController', () => {
 
   it('createSession — user absent', async () => {
     try {
-      await Promise.resolve(sessionsController.createSession({} as any, {} as any));
+      await Promise.resolve(
+        sessionsController.createSession({} as any, {} as any),
+      );
     } catch (_) {}
   });
 
@@ -758,7 +766,9 @@ describe('ExamsController', () => {
 
   it('findAllSessions — user absent', async () => {
     try {
-      await Promise.resolve(sessionsController.findAllSessions({} as any, {} as any));
+      await Promise.resolve(
+        sessionsController.findAllSessions({} as any, {} as any),
+      );
     } catch (_) {}
   });
 
@@ -787,9 +797,12 @@ describe('ExamsController', () => {
   it('findOneSession — falsy tenant/sub', async () => {
     try {
       await Promise.resolve(
-        sessionsController.findOneSession('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
+        sessionsController.findOneSession(
+          '00000000-0000-0000-0000-000000000001',
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+          } as any,
+        ),
       );
     } catch (_) {}
   });
@@ -832,9 +845,12 @@ describe('ExamsController', () => {
   it('getStatistics — falsy tenant/sub', async () => {
     try {
       await Promise.resolve(
-        sessionsController.getStatistics('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
+        sessionsController.getStatistics(
+          '00000000-0000-0000-0000-000000000001',
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+          } as any,
+        ),
       );
     } catch (_) {}
   });
@@ -1168,7 +1184,11 @@ describe('ExamsController', () => {
   });
   it('updateSession user-empty', async () => {
     try {
-      await sessionsController.updateSession('id1', {} as any, { user: {} } as any);
+      await sessionsController.updateSession(
+        'id1',
+        {} as any,
+        { user: {} } as any,
+      );
     } catch {}
   });
   it('getStatistics null', async () => {

@@ -5,10 +5,7 @@ import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import {
-  CompletenessQueryDto,
-  MissingGradesQueryDto,
-} from './dto/exams.dto';
+import { CompletenessQueryDto, MissingGradesQueryDto } from './dto/exams.dto';
 
 @ApiTags('Exams')
 @ApiBearerAuth('supabase-jwt')

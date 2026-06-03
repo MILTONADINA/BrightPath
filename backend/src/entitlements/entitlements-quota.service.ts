@@ -94,7 +94,7 @@ export class EntitlementsQuotaService {
       .maybeSingle();
 
     if (existing) {
-      const existingData = existing as { id: string; count_value: number };
+      const existingData = existing;
       const { error } = await this.supabase
         .getClient()
         .from('usage_counters')

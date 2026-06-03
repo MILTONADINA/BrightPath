@@ -20,7 +20,6 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
-import { Prisma } from '@prisma/client';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -41,10 +40,7 @@ export class BoardingRoomsController {
   @ApiResponse({ status: 201, description: 'Room created' })
   createRoom(@Body() data: CreateRoomDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.createRoom(
-      tenantId,
-      data as unknown as Prisma.dormitory_roomsUncheckedCreateInput,
-    );
+    return this.boardingService.createRoom(tenantId, data);
   }
 
   @Get('rooms')
@@ -71,11 +67,7 @@ export class BoardingRoomsController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.updateRoom(
-      id,
-      tenantId,
-      data as unknown as Prisma.dormitory_roomsUncheckedUpdateInput,
-    );
+    return this.boardingService.updateRoom(id, tenantId, data);
   }
 
   @Delete('rooms/:id')

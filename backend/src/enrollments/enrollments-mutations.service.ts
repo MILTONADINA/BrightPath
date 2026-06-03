@@ -117,5 +117,4 @@ export class EnrollmentsMutationsService {
       data: { status: 'completed', completion_date: new Date() },
     });
   }
-
 }

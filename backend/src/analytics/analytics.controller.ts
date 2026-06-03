@@ -135,5 +135,4 @@ export class AnalyticsController {
   ) {
     return this.statsService.getAcademicPerformance(user.userId, termId);
   }
-
 }

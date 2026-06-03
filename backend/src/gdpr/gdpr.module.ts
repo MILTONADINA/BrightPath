@@ -8,7 +8,13 @@ import { PrismaService } from '../prisma/prisma.service';
 
 @Module({
   controllers: [GdprController],
-  providers: [GdprService, GdprConsentsService, GdprDataService, GdprErasureService, PrismaService],
+  providers: [
+    GdprService,
+    GdprConsentsService,
+    GdprDataService,
+    GdprErasureService,
+    PrismaService,
+  ],
   exports: [GdprService],
 })
 export class GdprModule {}

@@ -17,7 +17,6 @@ import {
   ApiParam,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { Prisma } from '@prisma/client';
 import { AcademicYearsService } from './academic/academic-years.service';
 import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard } from './auth/roles.guard';
@@ -41,9 +40,7 @@ export class AcademicController {
   @ApiResponse({ status: 201, description: 'Academic year created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   createYear(@Body() data: CreateAcademicYearDto) {
-    return this.yearsService.create(
-      data as unknown as Prisma.academic_yearsUncheckedCreateInput,
-    );
+    return this.yearsService.create(data);
   }
 
   @Get('years')
@@ -98,11 +95,7 @@ export class AcademicController {
     @Body() data: UpdateAcademicYearDto,
     @Request() req: Express.Request,
   ) {
-    return this.yearsService.update(
-      id,
-      req.user!.tenant_id || '',
-      data as unknown as Prisma.academic_yearsUpdateInput,
-    );
+    return this.yearsService.update(id, req.user!.tenant_id || '', data);
   }
 
   @Delete('years/:id')

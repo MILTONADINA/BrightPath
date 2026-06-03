@@ -76,7 +76,7 @@ export class StudentsProfileService {
       data: {
         ...data,
         tenant_id: user.tenant_id,
-      } as Prisma.counseling_sessionsUncheckedCreateInput,
+      },
     });
   }
 

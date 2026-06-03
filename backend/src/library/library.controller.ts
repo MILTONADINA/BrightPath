@@ -21,7 +21,6 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
-import { Prisma } from '@prisma/client';
 import { LibraryService } from './library.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -46,7 +45,7 @@ export class LibraryController {
     return this.libraryService.createBook({
       ...data,
       tenant_id: tenantId,
-    } as unknown as Prisma.library_booksUncheckedCreateInput);
+    });
   }
 
   @Get('books')
@@ -88,11 +87,7 @@ export class LibraryController {
     @Body() data: UpdateBookDto,
     @Req() req: Request,
   ) {
-    return this.libraryService.updateBook(
-      id,
-      req.user?.tenant_id ?? '',
-      data as unknown as Prisma.library_booksUncheckedUpdateInput,
-    );
+    return this.libraryService.updateBook(id, req.user?.tenant_id ?? '', data);
   }
 
   @Delete('books/:id')

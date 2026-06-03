@@ -71,7 +71,7 @@ export class AttendanceBulkService {
         if (existing) {
           toUpdate.push({
             id: existing.id,
-            status: entry.status as string | undefined,
+            status: entry.status,
             notes: entry.notes,
             arrival_time: entry.arrival_time,
           });

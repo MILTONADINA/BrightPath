@@ -34,10 +34,18 @@ function generateNonce(): string {
     .replace(/\//g, '_');
 }
 
-function buildCsp(nonce: string): string {
+function buildCsp(_nonce: string): string {
   const directives = [
     `default-src 'self'`,
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://cdn.jsdelivr.net https://www.google.com https://www.gstatic.com`,
+    // NOTE: a nonce + 'strict-dynamic' CSP only works when every page is
+    // DYNAMICALLY rendered so Next.js can stamp the per-request nonce onto its
+    // inline + chunk-loader <script> tags. The marketing pages are STATICALLY
+    // generated (SSG) for SEO/speed, so their pre-built scripts carry no matching
+    // nonce — under 'strict-dynamic' the browser then rejected Next's own inline
+    // hydration scripts AND every /_next/static chunk, breaking interactivity.
+    // For a public, no-auth static marketing site, 'self' + 'unsafe-inline' is the
+    // correct, SSG-compatible posture (same trade-off documented for the portal).
+    `script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.google.com https://www.gstatic.com`,
     `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`,
     `img-src 'self' data: https: blob:`,
     `font-src 'self' https://fonts.gstatic.com data:`,

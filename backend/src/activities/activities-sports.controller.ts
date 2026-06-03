@@ -40,8 +40,6 @@ export class ActivitiesSportsController {
     private readonly sportsFacade: ActivitiesSportsFacadeService,
   ) {}
 
-  // ========== STUDENT ACTIVITIES ==========
-
   @Get('students/:studentId')
   @Roles(
     UserRole.ADMIN,

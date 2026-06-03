@@ -26,7 +26,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'pnpm'
 
       - name: Install dependencies
@@ -52,7 +52,7 @@ jobs:
         # version read from packageManager in package.json
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'pnpm'
       - run: pnpm install
       - name: Run TypeScript type check
@@ -90,7 +90,7 @@ jobs:
         # version read from packageManager in package.json
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'pnpm'
       - run: pnpm install
       - name: Run ESLint (allowing intentional warnings)
@@ -134,7 +134,7 @@ jobs:
         # version read from packageManager in package.json
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'pnpm'
       - run: pnpm install
       - name: Run tests (shard ${{ matrix.shard }}/16)
@@ -175,7 +175,7 @@ jobs:
         # version read from packageManager in package.json
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'pnpm'
       - run: pnpm install
       - name: Run tests with coverage (shard ${{ matrix.shard }}/16)
@@ -211,7 +211,7 @@ jobs:
         # version read from packageManager in package.json
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'pnpm'
       - run: pnpm install
       - name: Build production
@@ -253,7 +253,7 @@ jobs:
         # version read from packageManager in package.json
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
       - run: pnpm install
       - name: Run pnpm audit
         run: |
@@ -270,7 +270,7 @@ jobs:
         # version read from packageManager in package.json
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'pnpm'
       - run: pnpm install
       - name: Run accessibility tests
@@ -294,7 +294,7 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'pnpm'
       - run: pnpm install
       - name: Install Playwright browsers

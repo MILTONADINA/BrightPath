@@ -2,7 +2,7 @@
   "moduleFileExtensions": ["js", "json", "ts"],
   "rootDir": ".",
   "testEnvironment": "node",
-  "setupFiles": ["<rootDir>/test/e2e-setup.ts"],
+  "setupFiles": ["<rootDir>/e2e-setup.ts"],
   "testRegex": ".e2e-spec.ts$",
   "testPathIgnorePatterns": ["/node_modules/"],
   "transform": {

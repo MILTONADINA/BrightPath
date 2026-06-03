@@ -4,8 +4,13 @@ name: E2E Tests
 on:
   push:
     branches: [main]
+    # This pipeline runs the BACKEND e2e/integration tests — scope to backend.
+    paths:
+      - 'backend/**'
   pull_request:
     branches: [main]
+    paths:
+      - 'backend/**'
   workflow_dispatch:
 
 env:

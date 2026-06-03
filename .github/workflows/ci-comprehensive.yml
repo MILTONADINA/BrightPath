@@ -3,8 +3,21 @@ name: Comprehensive CI/CD Pipeline
 on:
   push:
     branches: [main, develop]
+    # This pipeline only exercises the portal (vitest, typecheck, lint, build,
+    # a11y). Scope it to portal + shared deps so backend-only / dependency-lock /
+    # docs / workflow-config pushes don't burn its ~24 jobs of Actions minutes.
+    paths:
+      - 'apps/portal/**'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
   pull_request:
     branches: [main, develop]
+    paths:
+      - 'apps/portal/**'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
 
 # Cancel in-progress runs when a new run is triggered
 concurrency:

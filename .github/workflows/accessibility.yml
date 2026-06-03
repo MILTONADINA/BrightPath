@@ -3,8 +3,16 @@ name: Accessibility Testing
 on:
   push:
     branches: [main, develop]
+    paths:
+      - 'apps/portal/**'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
   pull_request:
     branches: [main, develop]
+    paths:
+      - 'apps/portal/**'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
 
 jobs:
   accessibility-tests:

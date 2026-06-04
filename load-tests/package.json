@@ -1,0 +1,18 @@
+{
+  "name": "brightpath-load-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "k6 load-test harness for the BrightPath API (smoke → breakpoint, 1B-user scale model)",
+  "type": "module",
+  "scripts": {
+    "tokens": "node scripts/generate-tokens.mjs",
+    "smoke": "k6 run k6/main.js -e PROFILE=smoke -e SCENARIO=health",
+    "smoke:auth": "k6 run k6/main.js -e PROFILE=smoke -e SCENARIO=mix",
+    "load": "k6 run k6/main.js -e PROFILE=load -e SCENARIO=mix",
+    "stress": "k6 run k6/main.js -e PROFILE=stress -e SCENARIO=mix",
+    "soak": "k6 run k6/main.js -e PROFILE=soak -e SCENARIO=mix",
+    "spike": "k6 run k6/main.js -e PROFILE=spike -e SCENARIO=attendance",
+    "breakpoint": "k6 run k6/main.js -e PROFILE=breakpoint -e SCENARIO=mix",
+    "attendance:load": "k6 run k6/main.js -e PROFILE=load -e SCENARIO=attendance"
+  }
+}

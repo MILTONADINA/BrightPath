@@ -49,32 +49,22 @@ export async function logAuditEvent(entry: AuditLogEntry): Promise<void> {
 
     // Get client info
     const ipAddress = entry.ip_address || null;
-    const userAgent = entry.user_agent || (typeof window !== 'undefined' ? navigator.userAgent : null);
 
-    // Prepare metadata
-    const metadata = {
-      ...normalizedEntry.metadata,
-      timestamp: new Date().toISOString(),
-      ...(typeof window !== 'undefined' && {
-        url: window.location.href,
-      }),
-    };
-
-    // Post audit log via backend API
-    await backendApi.post("/security/audit-log", {
-      tenant_id: normalizedEntry.tenant_id,
+    // Persist via the security events endpoint (POST /security/events,
+    // LogSecurityEventDto). Was POST /security/audit-log — no such route, so
+    // every resource audit 404'd. There is no resource-diff audit-write
+    // endpoint and the ValidationPipe runs forbidNonWhitelisted, so the
+    // resource context is folded into event_type + description; tenant_id and
+    // user_id are derived server-side from the JWT.
+    const resource = normalizedEntry.entity_id
+      ? `${normalizedEntry.entity_type} ${normalizedEntry.entity_id}`
+      : normalizedEntry.entity_type;
+    await backendApi.post("/security/events", {
+      event_type: normalizedEntry.action,
       user_id: userId,
-      action: normalizedEntry.action,
-      resource_type: normalizedEntry.entity_type,
-      resource_id: normalizedEntry.entity_id,
-      changes: {
-        old_values: normalizedEntry.old_values,
-        new_values: normalizedEntry.new_values,
-        metadata,
-      },
-      status: 'success',
       ip_address: ipAddress,
-      user_agent: userAgent,
+      severity: "low",
+      description: `${normalizedEntry.action} on ${resource}`,
     }).catch((err) => {
       // Log error but don't throw - audit logging should not break the app
       prodConsole.error("Failed to log audit event:", err);

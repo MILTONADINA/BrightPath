@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { invoiceStatusForPaid } from './invoice-status';
 
 @Injectable()
 export class ReconciliationCreditService {
@@ -114,8 +115,7 @@ export class ReconciliationCreditService {
           Math.round(((Number(invoice.amount_paid) || 0) + amt) * 100) / 100;
         const totalAmount =
           Math.round((Number(invoice.total_amount) || 0) * 100) / 100;
-        const status =
-          Math.abs(totalPaid - totalAmount) < 0.01 ? 'paid' : 'partially_paid';
+        const status = invoiceStatusForPaid(totalPaid, totalAmount);
         // Atomic, tenant-scoped increment (no lost update).
         await tx.invoices.updateMany({
           where: { id: invoiceId, tenant_id: tenantId },

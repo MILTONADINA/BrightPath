@@ -48,7 +48,7 @@ describe('ReconciliationMatchingService', () => {
       expect(tx.invoices.findMany).not.toHaveBeenCalled();
     });
 
-    it('queries pending and partially_paid invoices for the student', async () => {
+    it('queries all outstanding (pending/partial/overdue) invoices for the student', async () => {
       const tx = {
         invoices: { findMany: jest.fn().mockResolvedValue([]) },
       } as any;
@@ -60,7 +60,7 @@ describe('ReconciliationMatchingService', () => {
       expect(tx.invoices.findMany).toHaveBeenCalledWith({
         where: {
           student_id: 's1',
-          status: { in: ['pending', 'partially_paid'] },
+          status: { in: ['pending', 'partial', 'overdue'] },
           tenant_id: 't1',
         },
         orderBy: { due_date: 'asc' },
@@ -225,7 +225,7 @@ describe('ReconciliationMatchingService', () => {
       });
     });
 
-    it('marks invoice as partially_paid when totals do not match', async () => {
+    it('marks invoice as partial when totals do not match', async () => {
       prisma.payments.findFirst.mockResolvedValue({ id: 'p1' });
       prisma.invoices.findFirst.mockResolvedValue({
         id: 'i1',
@@ -235,7 +235,7 @@ describe('ReconciliationMatchingService', () => {
       await service.applyPaymentToInvoice('p1', 'i1', 50, 't1');
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'i1', tenant_id: 't1' },
-        data: { amount_paid: { increment: 50 }, status: 'partially_paid' },
+        data: { amount_paid: { increment: 50 }, status: 'partial' },
       });
     });
 

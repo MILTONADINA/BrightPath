@@ -1,6 +1,7 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { invoiceStatusForPaid } from '../finance/invoice-status';
 
 @Injectable()
 export class FinancialPaymentsService {
@@ -83,7 +84,7 @@ export class FinancialPaymentsService {
           where: { id: invoiceId, tenant_id: tenantId },
           data: {
             amount_paid: { increment: amount },
-            status: newPaid >= total ? 'paid' : 'partial',
+            status: invoiceStatusForPaid(newPaid, total),
           },
         });
       }

@@ -1,15 +1,21 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsOptional, IsDateString, MaxLength } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsDateString,
+  MaxLength,
+  IsIn,
+} from 'class-validator';
+import { INVOICE_STATUSES } from '../invoice-status';
 
 export class UpdateInvoiceDto {
   @ApiPropertyOptional({
     description: 'Invoice status',
     example: 'paid',
-    maxLength: 50,
+    enum: INVOICE_STATUSES,
   })
   @IsOptional()
-  @IsString()
-  @MaxLength(50)
+  @IsIn(INVOICE_STATUSES)
   status?: string;
 
   @ApiPropertyOptional({ description: 'Due date (ISO string)' })

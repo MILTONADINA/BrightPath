@@ -231,7 +231,7 @@ describe('FinancialService', () => {
           student_id: 'stu-1',
           total_amount: 55000,
           balance: 55000,
-          status: 'issued',
+          status: 'pending',
           created_by: 'user-1',
           invoiceItems: {
             create: expect.arrayContaining([

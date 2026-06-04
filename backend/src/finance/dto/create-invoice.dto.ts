@@ -8,8 +8,10 @@ import {
   ValidateNested,
   IsDateString,
   IsArray,
+  IsIn,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { INVOICE_STATUSES } from '../invoice-status';
 
 export class InvoiceItemDto {
   @ApiProperty({ description: 'Line item description', example: 'Tuition Fee' })
@@ -99,9 +101,13 @@ export class CreateInvoiceWithItemsDto {
   @IsNumber()
   total_amount?: number;
 
-  @ApiPropertyOptional({ description: 'Invoice status', example: 'pending' })
+  @ApiPropertyOptional({
+    description: 'Invoice status',
+    example: 'pending',
+    enum: INVOICE_STATUSES,
+  })
   @IsOptional()
-  @IsString()
+  @IsIn(INVOICE_STATUSES)
   status?: string;
 
   @ApiPropertyOptional({ description: 'Additional notes' })

@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
+import { invoiceStatusForPaid } from '../finance/invoice-status';
 
 // M-Pesa STK status read/reconcile path extracted from
 // FinancialMpesaService for Q-10. checkMpesaStatus queries Daraja for
@@ -158,7 +159,7 @@ export class FinancialMpesaStatusService {
                     where: { id: invoice.id },
                     data: {
                       amount_paid: newPaid,
-                      status: newPaid >= total ? 'paid' : 'partial',
+                      status: invoiceStatusForPaid(newPaid, total),
                       updated_at: new Date(),
                     },
                   });

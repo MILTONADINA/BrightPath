@@ -132,20 +132,22 @@ export class PaymentsWriteService {
       });
 
       const invoice = payment.invoices;
+      const paymentAmount =
+        Math.round((Number(payment.amount) || 0) * 100) / 100;
       const newPaidAmount =
-        Math.round(
-          ((Number(invoice.amount_paid) || 0) + (Number(payment.amount) || 0)) *
-            100,
-        ) / 100;
+        Math.round(((Number(invoice.amount_paid) || 0) + paymentAmount) * 100) /
+        100;
       const newStatus =
         newPaidAmount >=
         Math.round((Number(invoice.total_amount) || 0) * 100) / 100
           ? 'paid'
           : 'partial';
 
+      // Atomic increment avoids lost updates when multiple payments reconcile
+      // to the same invoice concurrently (read-modify-write could drop one).
       await tx.invoices.update({
         where: { id: invoice.id },
-        data: { amount_paid: newPaidAmount, status: newStatus },
+        data: { amount_paid: { increment: paymentAmount }, status: newStatus },
       });
 
       this.auditService.log({

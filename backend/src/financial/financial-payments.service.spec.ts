@@ -82,7 +82,7 @@ describe('FinancialPaymentsService', () => {
         payments: { create: jest.fn().mockResolvedValue(paymentResult) },
         invoices: {
           findFirst: jest.fn().mockResolvedValue(invoice),
-          update: jest.fn().mockResolvedValue({}),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
@@ -97,9 +97,9 @@ describe('FinancialPaymentsService', () => {
         invoice_id: 'inv-1',
       });
 
-      expect(mockTx.invoices.update).toHaveBeenCalledWith({
-        where: { id: 'inv-1' },
-        data: { amount_paid: 50000, status: 'paid' },
+      expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: 't1' },
+        data: { amount_paid: { increment: 50000 }, status: 'paid' },
       });
     });
 
@@ -110,7 +110,7 @@ describe('FinancialPaymentsService', () => {
         payments: { create: jest.fn().mockResolvedValue(paymentResult) },
         invoices: {
           findFirst: jest.fn().mockResolvedValue(invoice),
-          update: jest.fn().mockResolvedValue({}),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
@@ -125,9 +125,9 @@ describe('FinancialPaymentsService', () => {
         invoice_id: 'inv-1',
       });
 
-      expect(mockTx.invoices.update).toHaveBeenCalledWith({
-        where: { id: 'inv-1' },
-        data: { amount_paid: 10000, status: 'partial' },
+      expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: 't1' },
+        data: { amount_paid: { increment: 10000 }, status: 'partial' },
       });
     });
 
@@ -137,7 +137,7 @@ describe('FinancialPaymentsService', () => {
         payments: { create: jest.fn().mockResolvedValue(paymentResult) },
         invoices: {
           findFirst: jest.fn().mockResolvedValue(null),
-          update: jest.fn(),
+          updateMany: jest.fn(),
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
@@ -152,7 +152,7 @@ describe('FinancialPaymentsService', () => {
         invoice_id: 'inv-missing',
       });
 
-      expect(mockTx.invoices.update).not.toHaveBeenCalled();
+      expect(mockTx.invoices.updateMany).not.toHaveBeenCalled();
     });
 
     it('should fall back to 0 when invoice amounts are null', async () => {
@@ -168,7 +168,7 @@ describe('FinancialPaymentsService', () => {
             amount_paid: null,
             total_amount: null,
           }),
-          update: jest.fn().mockResolvedValue({}),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
@@ -183,10 +183,11 @@ describe('FinancialPaymentsService', () => {
         payment_date: '2024-01-01',
       });
 
+      // null total -> overpayment check skipped; newPaid(50) >= total(0) -> paid
       expect(result).toBeDefined();
-      expect(tx.invoices.update).toHaveBeenCalledWith({
-        where: { id: 'inv1' },
-        data: { amount_paid: 50, status: 'paid' },
+      expect(tx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv1', tenant_id: 't1' },
+        data: { amount_paid: { increment: 50 }, status: 'paid' },
       });
     });
   });

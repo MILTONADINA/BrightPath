@@ -128,36 +128,43 @@ export class FinancialMpesaStatusService {
             queryData.ResultCode === '0' ? 'completed' : 'failed';
 
           if (newStatus !== payment.status) {
-            await this.prisma.payments.update({
-              where: { id: payment.id },
-              data: {
-                status: newStatus,
-                notes: `Daraja result: ${queryData.ResultDesc}`,
-                updated_at: new Date(),
-              },
-            });
-
-            if (newStatus === 'completed' && payment.invoice_id) {
-              const invoice = await this.prisma.invoices.findFirst({
-                where: { id: payment.invoice_id, tenant_id: tenantId },
+            // Atomic compare-and-swap: only the call that flips 'pending' ->
+            // newStatus credits the invoice, so concurrent polls (GET path)
+            // cannot double-credit.
+            await this.prisma.$transaction(async (tx) => {
+              const flip = await tx.payments.updateMany({
+                where: { id: payment.id, status: 'pending' },
+                data: {
+                  status: newStatus,
+                  notes: `Daraja result: ${queryData.ResultDesc}`,
+                  updated_at: new Date(),
+                },
               });
-              if (invoice) {
-                const newPaid =
-                  (Number(invoice.amount_paid) || 0) + Number(payment.amount);
-                const invoiceStatus =
-                  newPaid >= (Number(invoice.total_amount) || 0)
-                    ? 'paid'
-                    : 'partial';
-                await this.prisma.invoices.update({
-                  where: { id: invoice.id },
-                  data: {
-                    amount_paid: newPaid,
-                    status: invoiceStatus,
-                    updated_at: new Date(),
-                  },
+              if (flip.count === 0) return;
+              if (newStatus === 'completed' && payment.invoice_id) {
+                const invoice = await tx.invoices.findFirst({
+                  where: { id: payment.invoice_id, tenant_id: tenantId },
                 });
+                if (invoice) {
+                  const newPaid =
+                    Math.round(
+                      ((Number(invoice.amount_paid) || 0) +
+                        Number(payment.amount)) *
+                        100,
+                    ) / 100;
+                  const total =
+                    Math.round((Number(invoice.total_amount) || 0) * 100) / 100;
+                  await tx.invoices.update({
+                    where: { id: invoice.id },
+                    data: {
+                      amount_paid: newPaid,
+                      status: newPaid >= total ? 'paid' : 'partial',
+                      updated_at: new Date(),
+                    },
+                  });
+                }
               }
-            }
+            });
 
             return {
               id: payment.id,

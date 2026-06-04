@@ -4,9 +4,15 @@ import {
     PaymentResponse,
     PaymentStatusResponse,
 } from '../payment-gateway';
-import { mtnMomoClient } from '../processors/mtn-momo';
 import { backendApi } from '@/lib/api/backendApi';
 
+/**
+ * MTN MoMo Gateway Implementation
+ *
+ * Initiation is delegated to the backend (`/payments/mtn/initiate`), which
+ * holds the MTN MoMo credentials server-side. The browser never sees MTN
+ * secrets and never calls the MTN Collections API directly.
+ */
 export class MtnMomoGateway implements PaymentGateway {
     async initiatePayment(request: PaymentRequest): Promise<PaymentResponse> {
         if (!request.phoneNumber) {
@@ -14,37 +20,34 @@ export class MtnMomoGateway implements PaymentGateway {
         }
 
         try {
-            const response = await mtnMomoClient.requestToPay({
-                amount: request.amount.toString(),
-                currency: request.currency,
-                externalId: request.reference,
-                payer: {
-                    partyIdType: 'MSISDN',
-                    partyId: request.phoneNumber,
-                },
-                payerMessage: request.description,
-                payeeNote: `Payment for ${request.reference}`,
-            });
+            const idempotencyKey = `${Date.now()}-${crypto.randomUUID()}`;
 
-            const { data: payment } = await backendApi.post<{
-                id: string;
-                [key: string]: unknown;
-            }>('/payments', {
-                student_id: request.metadata?.studentId,
-                invoice_id: request.metadata?.invoiceId,
-                amount: request.amount,
-                payment_method: 'mtn_momo',
-                payment_reference: response.referenceId,
-                phone_number: request.phoneNumber,
-                payment_date: new Date().toISOString(),
-                status: 'pending',
-            });
+            const { data } = await backendApi.post<{
+                id?: string;
+                referenceId?: string;
+                error?: string;
+            }>(
+                '/payments/mtn/initiate',
+                {
+                    invoiceId: request.metadata?.invoiceId as string | undefined,
+                    reference: request.reference,
+                    phoneNumber: request.phoneNumber,
+                    amount: request.amount,
+                    currency: request.currency,
+                    student_id: request.metadata?.studentId as string | undefined,
+                },
+                { headers: { 'idempotency-key': idempotencyKey } },
+            );
+
+            if (data?.error) {
+                throw new Error(data.error);
+            }
 
             return {
                 success: true,
-                transactionId: payment.id,
+                transactionId: data?.id || data?.referenceId || '',
                 status: 'pending',
-                providerReference: response.referenceId,
+                providerReference: data?.referenceId,
                 requiresAction: true,
                 message: 'Please approve on your phone',
             };
@@ -59,6 +62,8 @@ export class MtnMomoGateway implements PaymentGateway {
     }
 
     async checkStatus(transactionId: string): Promise<PaymentStatusResponse> {
+        // Query payment status via backend API. The backend reconciles with the
+        // MTN MoMo API server-side when the payment is still pending.
         const { data: payment } = await backendApi.get<{
             id: string;
             status: string;
@@ -68,28 +73,6 @@ export class MtnMomoGateway implements PaymentGateway {
         }>(`/payments/${transactionId}`);
 
         if (!payment) throw new Error('Payment not found');
-
-        // Query MTN MoMo API for latest status
-        if (payment.status === 'pending' && payment.payment_reference) {
-            try {
-                const mtnStatus = await mtnMomoClient.getPaymentStatus(payment.payment_reference);
-                const status = mtnMomoClient.parseStatus(mtnStatus.status);
-
-                if (status !== 'pending') {
-                    await backendApi.patch(`/payments/${transactionId}`, { status });
-                }
-
-                return {
-                    transactionId,
-                    status,
-                    amount: parseFloat(mtnStatus.amount),
-                    currency: mtnStatus.currency,
-                    providerReference: mtnStatus.financialTransactionId,
-                };
-            } catch {
-                // Return database status if API query fails
-            }
-        }
 
         return {
             transactionId,

@@ -121,7 +121,7 @@ describe('EmailTemplatesService', () => {
       const html = service.renderTemplate('welcome', {
         name: 'Test',
         schoolName: 'X',
-        // eslint-disable-next-line no-script-url
+
         loginUrl: 'javascript:alert(1)',
       });
       expect(html).not.toContain('javascript:alert(1)');

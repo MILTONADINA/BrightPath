@@ -273,18 +273,26 @@ export class CreateStudentDto {
   @IsOptional()
   academic_year_id?: string;
 
-  // === Tenant context (injected from controller) ===
-  @ApiProperty({
-    description: 'Tenant UUID',
+  // === Tenant context ===
+  // Derived server-side from the authenticated caller's profile — clients
+  // must NOT supply these. Kept optional+whitelisted only so an accidentally
+  // included value does not trip forbidNonWhitelisted; the create service
+  // ignores any client-supplied value and always uses the profile tenant.
+  @ApiPropertyOptional({
+    description:
+      'Tenant UUID — ignored if supplied; derived from authenticated user',
     example: 'e5f6a7b8-c9d0-1234-efab-345678901234',
   })
   @IsUUID()
-  tenant_id!: string;
+  @IsOptional()
+  tenant_id?: string;
 
-  @ApiProperty({
-    description: 'Organization UUID',
+  @ApiPropertyOptional({
+    description:
+      'Organization UUID — ignored if supplied; derived from authenticated user',
     example: 'f6a7b8c9-d0e1-2345-fabc-456789012345',
   })
   @IsUUID()
-  organization_id!: string;
+  @IsOptional()
+  organization_id?: string;
 }

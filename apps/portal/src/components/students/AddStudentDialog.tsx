@@ -32,6 +32,7 @@ import { useClassSections, useAcademicYears } from "@/hooks/useAcademicData";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuotaCheck, QUOTA_KEYS } from "@/hooks/useQuotaCheck";
 import { useCreateStudent } from "@/hooks/useStudents";
+import { toCreateStudentInput } from "@/lib/api/students/create-input";
 
 import { addStudentFormSchema, type AddStudentFormValues } from "./addStudentSchema";
 import { AddStudentGuardianFields, AddStudentMedicalAndEnrollmentFields } from "./AddStudentGuardianFields";
@@ -84,28 +85,12 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
 
     if (!quotaStatus.allowed) return;
 
-    const nameParts = values.full_name.trim().split(' ');
-    const firstName = nameParts[0];
-    const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
-
-    createStudent({
-      first_name: firstName,
-      last_name: lastName,
-      admission_number: values.admission_number,
-      email: values.email,
-      phone: values.phone,
-      date_of_birth: values.date_of_birth,
-      gender: values.gender,
-      enrollment_date: values.admission_date,
-      guardian_name: values.guardian_name,
-      guardian_phone: values.guardian_phone,
-      guardian_email: values.guardian_email,
-      guardian_relationship: values.guardian_relationship,
-      medical_info: values.medical_info,
-      class_section_id: values.class_section_id,
-      academic_year_id: values.academic_year_id,
-      organization_id: profile.school_id,
-    }, {
+    // Map the form to the exact CreateStudentDto whitelist. organization_id /
+    // tenant_id are derived server-side from the authenticated user, so they
+    // are intentionally not sent. Raw form keys (full_name, guardian_name,
+    // medical_info) are rejected by the backend — toCreateStudentInput drops
+    // and translates them.
+    createStudent(toCreateStudentInput(values), {
       onSuccess: () => {
         toast({ title: "Success", description: "Student added successfully" });
         form.reset();

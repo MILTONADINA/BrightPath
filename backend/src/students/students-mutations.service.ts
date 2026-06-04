@@ -17,10 +17,11 @@ export class StudentsMutationsService {
   ) {}
 
   async create(data: CreateStudentDto, userId: string) {
-    let tenant_id = data.tenant_id;
-    let organization_id = data.organization_id;
-
-    if (!tenant_id && userId) {
+    // SECURITY: tenant_id/organization_id are ALWAYS derived from the
+    // authenticated caller's profile. Any client-supplied value on the DTO is
+    // ignored so a caller can never create a student under another tenant.
+    let tenant_id = '';
+    if (userId) {
       const user = await this.prisma.profiles.findUnique({
         where: { id: userId },
       });
@@ -32,18 +33,16 @@ export class StudentsMutationsService {
         'Tenant ID is required to create student',
       );
 
-    if (!organization_id) {
-      const org = await this.prisma.organizations.findFirst({
-        where: { tenant_id },
-        select: { id: true },
-      });
-      if (!org)
-        throw new DomainException(
-          ErrorCode.RESOURCE_NOT_FOUND,
-          'Organization ID is required and could not be resolved',
-        );
-      organization_id = org.id;
-    }
+    const org = await this.prisma.organizations.findFirst({
+      where: { tenant_id },
+      select: { id: true },
+    });
+    if (!org)
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'Organization ID is required and could not be resolved',
+      );
+    const organization_id = org.id;
 
     // COPPA / GDPR-K: gate enrollment of a minor (throws 422 if policy unmet).
     const consentPolicy = await this.consentPolicy.getPolicy(tenant_id);

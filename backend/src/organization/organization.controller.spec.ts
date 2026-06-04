@@ -14,6 +14,7 @@ describe('OrganizationController', () => {
     getOrgMetrics: jest.fn(),
     initializeOrganization: jest.fn(),
     getOrganizationById: jest.fn(),
+    getSchoolBasic: jest.fn(),
   };
 
   const user = { sub: 'u1', tenant_id: 't1' };
@@ -68,6 +69,26 @@ describe('OrganizationController', () => {
       expect(controller.getCurrentOrganization(user)).resolves.toEqual({
         name: 'Test Org',
       });
+    });
+
+    it('should get school basic info', async () => {
+      service.getSchoolBasic.mockResolvedValue({ id: 's1', name: 'School A' });
+      const result = await controller.getSchoolBasic(user, 's1');
+      expect(service.getSchoolBasic).toHaveBeenCalledWith('t1', 's1');
+      expect(result).toEqual({ id: 's1', name: 'School A' });
+    });
+
+    it('should throw 404 when school basic not found', async () => {
+      service.getSchoolBasic.mockResolvedValue(null);
+      await expect(controller.getSchoolBasic(user, 's1')).rejects.toThrow(
+        'School not found',
+      );
+    });
+
+    it('should throw when tenant_id missing on school basic', async () => {
+      await expect(
+        controller.getSchoolBasic({ sub: 'u1' } as any, 's1'),
+      ).rejects.toThrow('Tenant ID required');
     });
   });
 

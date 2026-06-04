@@ -130,7 +130,9 @@ describe('Students API', () => {
 
   describe('createStudent', () => {
     it('should create a student', async () => {
-      const input = { organization_id: 'org1', first_name: 'Jane', last_name: 'Doe', date_of_birth: '2010-01-01', gender: 'female' as const, enrollment_date: '2024-01-01' };
+      // organization_id/tenant_id are derived server-side and intentionally
+      // not part of the payload.
+      const input = { first_name: 'Jane', last_name: 'Doe', date_of_birth: '2010-01-01', gender: 'female' as const, enrollment_date: '2024-01-01' };
       const created = { id: 's2', ...input };
       mockPost.mockResolvedValue({ data: created } as never);
       const result = await createStudent(input);

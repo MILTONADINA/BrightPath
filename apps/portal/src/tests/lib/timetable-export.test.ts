@@ -82,6 +82,33 @@ describe('generatePrintableHTML', () => {
     expect(html).not.toMatch(/<script/i);
   });
 
+  it('HTML-escapes malicious tenant/user values (XSS prevention)', () => {
+    const malicious = [
+      {
+        day_of_week: 1,
+        start_time: '08:00',
+        end_time: '09:00',
+        courses: { name: '<img src=x onerror=alert(1)>', code: '"><b>X' },
+        staff: [{ profiles: { full_name: '<script>alert(2)</script>' } }],
+        room: "<svg onload=alert(3)>'",
+      },
+    ];
+    const html = generatePrintableHTML(
+      malicious,
+      '<b>Class</b>',
+      '<i>School & Co</i>',
+    );
+    // No raw injected markup survives.
+    expect(html).not.toContain('<img src=x');
+    expect(html).not.toContain('<script>alert(2)');
+    expect(html).not.toContain('<svg onload');
+    expect(html).not.toContain('<b>Class</b>');
+    // Escaped entities are present instead.
+    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
+    expect(html).toContain('&lt;script&gt;alert(2)&lt;/script&gt;');
+    expect(html).toContain('&amp;');
+  });
+
   it('handles empty timetable gracefully (no rows)', () => {
     const html = generatePrintableHTML([], 'Form 4A');
     expect(html).toContain('<tbody>');

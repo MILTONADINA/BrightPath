@@ -22,6 +22,16 @@ const corsHeaders = (origin?: string | null) => {
   };
 };
 
+/** Escape a value for safe interpolation into the returned HTML document. */
+function escapeHtml(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 interface GradeBreakdown {
   subject: string;
   score: number;
@@ -197,23 +207,26 @@ serve(async (req: Request) => {
     }
 
     // Prepare report card data
+    // All DB-sourced strings are HTML-escaped here so they are safe to
+    // interpolate directly into the report card HTML below (XSS prevention).
     const reportData: ReportCardData = {
       student: {
-        name: `${student.first_name} ${student.last_name}`,
-        admission_number: student.admission_number || "N/A",
-        class_name:
+        name: escapeHtml(`${student.first_name} ${student.last_name}`),
+        admission_number: escapeHtml(student.admission_number || "N/A"),
+        class_name: escapeHtml(
           (enrollment?.class_sections as ClassSectionData | null)?.name || "N/A",
-        term: term.name,
+        ),
+        term: escapeHtml(term.name),
       },
       school: {
-        name: organization?.name || "School",
+        name: escapeHtml(organization?.name || "School"),
       },
       grades: gradesList.map((g) => ({
-        subject: (g.subjects as SubjectData | null)?.name || "Unknown",
+        subject: escapeHtml((g.subjects as SubjectData | null)?.name || "Unknown"),
         score: Number(g.marks_obtained) || 0,
         grade: g.letter_grade || "N/A",
         teacher: "",
-        remarks: g.remarks || "",
+        remarks: escapeHtml(g.remarks || ""),
       })),
       summary: {
         total_score: totalScore,
@@ -221,8 +234,11 @@ serve(async (req: Request) => {
       },
       comments: {},
       term_info: {
-        name: term.name,
-        year: (term.academic_years as AcademicYearData)?.name || new Date().getFullYear().toString(),
+        name: escapeHtml(term.name),
+        year: escapeHtml(
+          (term.academic_years as AcademicYearData)?.name ||
+            new Date().getFullYear().toString(),
+        ),
         start_date: term.start_date,
         end_date: term.end_date,
       },
@@ -272,9 +288,9 @@ function generateReportCardHTML(data: ReportCardData): string {
         <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: center">
           <span style="background-color: ${gradeColor(
             g.grade
-          )}; color: white; padding: 2px 8px; border-radius: 4px; font-weight: 600">${
+          )}; color: white; padding: 2px 8px; border-radius: 4px; font-weight: 600">${escapeHtml(
         g.grade
-      }</span>
+      )}</span>
         </td>
         <td style="padding: 12px; border-bottom: 1px solid #e5e7eb">${
           g.remarks || "-"

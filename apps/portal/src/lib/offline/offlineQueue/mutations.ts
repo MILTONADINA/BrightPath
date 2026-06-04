@@ -62,6 +62,41 @@ export function updateStatusInDB(
   });
 }
 
+export function updateOperationInDB(
+  db: IDBDatabase,
+  id: string,
+  patch: Partial<QueuedOperation>
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([QUEUE_STORE], "readwrite");
+    const store = tx.objectStore(QUEUE_STORE);
+    const getRequest = store.get(id);
+
+    getRequest.onsuccess = () => {
+      const op = getRequest.result as QueuedOperation | undefined;
+      if (!op) {
+        reject(new Error(`Operation ${id} not found`));
+        return;
+      }
+
+      // Merge the patch but never let it change the primary key.
+      const updated: QueuedOperation = { ...op, ...patch, id: op.id };
+
+      const putRequest = store.put(updated);
+      putRequest.onsuccess = () => resolve();
+      putRequest.onerror = () => {
+        prodConsole.error(`Failed to update operation ${id}:`, putRequest.error);
+        reject(putRequest.error);
+      };
+    };
+
+    getRequest.onerror = () => {
+      prodConsole.error(`Failed to get operation ${id}:`, getRequest.error);
+      reject(getRequest.error);
+    };
+  });
+}
+
 export function removeFromDB(db: IDBDatabase, id: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const tx = db.transaction([QUEUE_STORE], "readwrite");

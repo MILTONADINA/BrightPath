@@ -1,3 +1,4 @@
+import DOMPurify from "dompurify";
 import { toast } from "sonner";
 import { supabase } from "@/lib/api/supabase";
 
@@ -17,10 +18,12 @@ export function useReportCardGenerator() {
       );
       if (error) throw error;
 
-      const sanitized = (data as string).replace(
-        /<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi,
-        ""
-      );
+      // Sanitize the server-rendered report card HTML before writing it to a
+      // new window. The regex-only strip previously left other XSS vectors
+      // (event handlers, <img onerror>, <iframe>, etc.) intact.
+      const sanitized = DOMPurify.sanitize(data as string, {
+        WHOLE_DOCUMENT: true,
+      });
 
       const printWindow = window.open("", "_blank");
       if (printWindow) {

@@ -175,6 +175,61 @@ describe('OfflineQueueManager', () => {
       offlineQueue.updateOperationStatus('nonexistent-id', 'syncing')
     ).rejects.toThrow();
   });
+
+  it('updateOperation read-modify-writes the record, merging the patch', async () => {
+    const { offlineQueue } = await import('@/lib/offline/offlineQueue');
+    vi.spyOn(offlineQueue as any, 'init').mockResolvedValue(idb.db);
+
+    // Seed an existing operation directly in the mock store.
+    idb.store.set('op-rmw', {
+      id: 'op-rmw',
+      type: 'update',
+      table: 'students',
+      data: { id: 'rec1', name: 'Old' },
+      timestamp: 1,
+      retries: 0,
+      status: 'conflicted',
+    });
+
+    await expect(
+      offlineQueue.updateOperation('op-rmw', { data: { id: 'rec1', name: 'Resolved' } })
+    ).resolves.toBeUndefined();
+
+    const stored = idb.store.get('op-rmw');
+    expect(stored.data).toEqual({ id: 'rec1', name: 'Resolved' });
+    // Untouched fields are preserved.
+    expect(stored.table).toBe('students');
+    expect(stored.status).toBe('conflicted');
+  });
+
+  it('updateOperation cannot change the primary key', async () => {
+    const { offlineQueue } = await import('@/lib/offline/offlineQueue');
+    vi.spyOn(offlineQueue as any, 'init').mockResolvedValue(idb.db);
+
+    idb.store.set('op-key', {
+      id: 'op-key',
+      type: 'update',
+      table: 'grades',
+      data: { id: 'g1' },
+      timestamp: 1,
+      retries: 0,
+      status: 'pending',
+    });
+
+    await offlineQueue.updateOperation('op-key', { id: 'hacked' } as any);
+
+    expect(idb.store.get('op-key').id).toBe('op-key');
+    expect(idb.store.get('hacked')).toBeUndefined();
+  });
+
+  it('updateOperation rejects for non-existent id', async () => {
+    const { offlineQueue } = await import('@/lib/offline/offlineQueue');
+    vi.spyOn(offlineQueue as any, 'init').mockResolvedValue(idb.db);
+
+    await expect(
+      offlineQueue.updateOperation('nope', { data: {} })
+    ).rejects.toThrow();
+  });
 });
 
 // ------------------------------------------------------------------ QueuedOperation shape

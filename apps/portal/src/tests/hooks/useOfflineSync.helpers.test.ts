@@ -211,7 +211,8 @@ describe('useOfflineSync helpers', () => {
     const op = baseOp({ data: { id: 'rec1', name: 'Local' } });
     const resolved = await applyConflictChoice(op, { id: 'rec1', name: 'Server', extra: 1 }, 'merge');
     expect(resolved).toEqual({ id: 'rec1', name: 'Local', extra: 1 });
-    expect(updateOperationStatus).toHaveBeenCalledWith('op-1', 'pending', 'last-write-wins');
+    // Strategy must land in the 5th positional arg (conflictResolution), not `error`.
+    expect(updateOperationStatus).toHaveBeenCalledWith('op-1', 'pending', undefined, undefined, 'last-write-wins');
     expect(updateOperation).toHaveBeenCalledWith('op-1', { data: resolved });
   });
 
@@ -219,7 +220,8 @@ describe('useOfflineSync helpers', () => {
     const op = baseOp({ data: { id: 'rec1', name: 'Local' } });
     const resolved = await applyConflictChoice(op, { id: 'rec1', name: 'Server' }, 'client');
     expect(resolved).toEqual({ id: 'rec1', name: 'Local' });
-    expect(updateOperationStatus).toHaveBeenCalledWith('op-1', 'pending', 'client-wins');
+    expect(updateOperationStatus).toHaveBeenCalledWith('op-1', 'pending', undefined, undefined, 'client-wins');
+    expect(updateOperation).toHaveBeenCalledWith('op-1', { data: resolved });
   });
 
   it('applyConflictChoice server keeps server data', async () => {
@@ -227,6 +229,7 @@ describe('useOfflineSync helpers', () => {
     const server = { id: 'rec1', name: 'Server' };
     const resolved = await applyConflictChoice(op, server, 'server');
     expect(resolved).toBe(server);
-    expect(updateOperationStatus).toHaveBeenCalledWith('op-1', 'pending', 'server-wins');
+    expect(updateOperationStatus).toHaveBeenCalledWith('op-1', 'pending', undefined, undefined, 'server-wins');
+    expect(updateOperation).toHaveBeenCalledWith('op-1', { data: server });
   });
 });

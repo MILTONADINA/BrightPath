@@ -168,15 +168,17 @@ export async function applyConflictChoice(
   switch (choice) {
     case "client":
       resolvedData = operation.data;
-      await offlineQueue.updateOperationStatus(operation.id, "pending", "client-wins");
+      // Strategy belongs in the 5th positional arg (conflictResolution);
+      // passing it as `error` would never apply the chosen strategy.
+      await offlineQueue.updateOperationStatus(operation.id, "pending", undefined, undefined, "client-wins");
       break;
     case "server":
       resolvedData = serverData;
-      await offlineQueue.updateOperationStatus(operation.id, "pending", "server-wins");
+      await offlineQueue.updateOperationStatus(operation.id, "pending", undefined, undefined, "server-wins");
       break;
     case "merge":
       resolvedData = { ...(serverData as Record<string, unknown>), ...(operation.data as Record<string, unknown>) };
-      await offlineQueue.updateOperationStatus(operation.id, "pending", "last-write-wins");
+      await offlineQueue.updateOperationStatus(operation.id, "pending", undefined, undefined, "last-write-wins");
       break;
   }
   await offlineQueue.updateOperation(operation.id, { data: resolvedData });

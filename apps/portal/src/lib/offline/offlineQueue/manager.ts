@@ -25,6 +25,7 @@ import {
 import {
   addToDB,
   updateStatusInDB,
+  updateOperationInDB,
   removeFromDB,
   removeManyFromDB,
   clearAllFromDB,
@@ -131,6 +132,16 @@ class OfflineQueueManager {
   ): Promise<void> {
     const db = await this.init();
     return updateStatusInDB(db, id, status, error, serverVersion, conflictResolution);
+  }
+
+  /**
+   * Read-modify-write an operation record, merging the given patch fields.
+   * Used by manual conflict resolution to persist the resolved `data` payload.
+   * The operation `id` (primary key) cannot be changed by the patch.
+   */
+  async updateOperation(id: string, patch: Partial<QueuedOperation>): Promise<void> {
+    const db = await this.init();
+    return updateOperationInDB(db, id, patch);
   }
 
   /**

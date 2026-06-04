@@ -1,0 +1,30 @@
+# gitleaks configuration for BrightPath.
+# The CI gate (.github/workflows/gitleaks.yml) scans PR/push diffs, so it blocks
+# NEWLY introduced secrets without re-flagging pre-existing history. This
+# allowlist covers values that legitimately recur in diffs: public-by-design
+# keys, placeholders, test fixtures, lockfiles, and build output.
+
+title = "BrightPath gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public keys, placeholders, test fixtures, build artifacts"
+paths = [
+  '''(^|/)\.next/''',              # Next.js build output (per-build keys, never committed intentionally)
+  '''\.example$''',                # *.env.example placeholder files
+  '''(^|/)pnpm-lock\.yaml$''',
+  '''(^|/)package-lock\.json$''',
+  '''(^|/)\.gitleaks\.toml$''',    # this file
+  '''(^|/)load-tests/.*\.example$''',
+]
+regexes = [
+  '''sb_publishable_[A-Za-z0-9]+''',          # Supabase publishable key — public by design
+  '''pk_(test|live)_[A-Za-z0-9]+''',          # Stripe publishable key — public by design
+  '''(?i)(your[_-][a-z0-9_]*key|your-[a-z0-9-]*|example[_-]?key|placeholder|changeme|replace[_-]?me)''',
+  '''x{6,}''',                                # xxxxxxxx placeholders
+  '''1234567890''',                           # numeric placeholder
+  '''<[A-Z_]+>''',                            # <STRIPE_SECRET_KEY> style placeholders
+  '''test-(jwt-secret|encryption-key)[a-z0-9\-]*''',  # test fixtures (non-secret constants)
+]

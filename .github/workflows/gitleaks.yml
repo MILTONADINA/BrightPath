@@ -1,0 +1,31 @@
+name: gitleaks
+
+# Secret-scanning gate. On pull requests and pushes, gitleaks scans the
+# introduced commits (the diff) and fails the run if a new secret is detected,
+# so credentials can never be (re)committed. Pre-existing history is handled
+# separately by a one-time `git filter-repo` scrub (see security runbook); this
+# gate prevents regressions. Config + allowlist live in .gitleaks.toml.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gitleaks:
+    name: Scan for secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history so PR-range diffing works
+      - name: Run gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITLEAKS_CONFIG: .gitleaks.toml
+          # GITLEAKS_LICENSE only required for GitHub Organizations; this repo is
+          # under a personal account, where the action is free.

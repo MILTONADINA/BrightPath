@@ -6,10 +6,16 @@ export function useOnlineStatus() {
     useEffect(() => {
         const handleOnline = () => {
             setIsOnline(true);
-            // Trigger background sync when connection is restored
-            if ('serviceWorker' in navigator && 'sync' in self.registration) {
+            // Trigger background sync when connection is restored.
+            // Guard via the ready registration — `self.registration` does not
+            // exist in window scope, so feature-detect on the registration itself.
+            if ('serviceWorker' in navigator) {
                 navigator.serviceWorker.ready.then((registration) => {
-                    return registration.sync.register('sync-pending-operations');
+                    if ('sync' in registration) {
+                        return (registration as ServiceWorkerRegistration & {
+                            sync: { register: (tag: string) => Promise<void> };
+                        }).sync.register('sync-pending-operations');
+                    }
                 });
             }
         };

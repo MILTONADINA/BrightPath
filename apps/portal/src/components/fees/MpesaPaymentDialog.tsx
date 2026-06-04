@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import Box from "@mui/material/Box";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
@@ -31,13 +31,14 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
   });
   const [lastPaymentId, setLastPaymentId] = useState<string | null>(null);
   const [paymentError, setPaymentError] = useState<unknown>(null);
-  const [timeoutId, setTimeoutId] = useState<NodeJS.Timeout | null>(null);
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   const { toast } = useToast();
 
   const initiateMpesaMutation = useInitiateMpesaPayment();
   const { data: paymentStatus, isLoading: isCheckingStatus } = usePaymentStatus(lastPaymentId);
 
-  // Handle payment timeout (30 seconds)
+  // Handle payment timeout (30 seconds). Armed once per payment — the timer is
+  // stored in a ref (not state) so re-renders don't perpetually rearm it.
   useEffect(() => {
     if (lastPaymentId && !paymentStatus) {
       const timeout = setTimeout(() => {
@@ -48,26 +49,27 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
           variant: "destructive",
         });
       }, 30000); // 30 seconds
-      setTimeoutId(timeout);
+      timeoutRef.current = timeout;
     }
 
     return () => {
-      if (timeoutId) {
-        clearTimeout(timeoutId);
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+        timeoutRef.current = null;
       }
     };
-  }, [lastPaymentId, paymentStatus, timeoutId, toast, t]);
+  }, [lastPaymentId, paymentStatus, toast, t]);
 
   // Clear timeout when payment completes
   useEffect(() => {
     if (paymentStatus?.status === "completed" || paymentStatus?.status === "failed") {
-      if (timeoutId) {
-        clearTimeout(timeoutId);
-        setTimeoutId(null);
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+        timeoutRef.current = null;
       }
       setPaymentError(null);
     }
-  }, [paymentStatus, timeoutId]);
+  }, [paymentStatus]);
 
   const handleSubmit = async () => {
     // Validate phone number

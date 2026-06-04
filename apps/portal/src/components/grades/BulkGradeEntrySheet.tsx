@@ -46,8 +46,18 @@ export function BulkGradeEntrySheet({ assessment }: BulkGradeEntrySheetProps) {
   const bulkUpdateMutation = useBulkUpdateGrades();
 
   useEffect(() => {
-    if (enrollments) {
-      const entries: GradeEntry[] = enrollments.map((enrollment) => {
+    if (!enrollments) return;
+    // Merge server data with current state so a background refetch of
+    // `existingGrades` never clobbers rows the user is actively editing.
+    // Rows with unsaved edits (changed === true) keep their in-progress
+    // values; untouched rows are refreshed from the server.
+    setGradeEntries((prev) =>
+      enrollments.map((enrollment) => {
+        const existing = prev.find((e) => e.student_id === enrollment.student_id);
+        if (existing?.changed) {
+          // Preserve the user's unsaved edit verbatim.
+          return existing;
+        }
         const existingGrade = existingGrades?.find((g) => g.student_id === enrollment.student_id);
         return {
           id: existingGrade?.id,
@@ -59,9 +69,8 @@ export function BulkGradeEntrySheet({ assessment }: BulkGradeEntrySheetProps) {
           remarks: existingGrade?.remarks || undefined,
           changed: false,
         };
-      });
-      setGradeEntries(entries);
-    }
+      })
+    );
   }, [enrollments, existingGrades]);
 
   const handleScoreChange = (studentId: string, value: string) => {

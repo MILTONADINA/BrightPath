@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { subscribeToTableChanges, unsubscribe } from "@/lib/api/realtime";
@@ -6,6 +6,13 @@ import { subscribeToTableChanges, unsubscribe } from "@/lib/api/realtime";
 export function useRealtimeSync(table: string, queryKey: string[]) {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
+
+  // Serialize the queryKey so an inline-array argument (a fresh reference on
+  // every render) does not retrigger the effect and resubscribe each render.
+  const queryKeySerialized = JSON.stringify(queryKey);
+  // Stable reference derived from the serialized value for use in the effect.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const stableQueryKey = useMemo(() => queryKey, [queryKeySerialized]);
 
   useEffect(() => {
     if (!profile?.tenant_id) return;
@@ -33,11 +40,11 @@ export function useRealtimeSync(table: string, queryKey: string[]) {
           }
 
           // Invalidate relevant queries to refetch data
-          queryClient.invalidateQueries({ queryKey });
+          queryClient.invalidateQueries({ queryKey: stableQueryKey });
 
           // Optionally update cache directly for faster UI updates
           if (payload.eventType === "INSERT") {
-            queryClient.setQueryData(queryKey, (oldData: unknown) => {
+            queryClient.setQueryData(stableQueryKey, (oldData: unknown) => {
               if (Array.isArray(oldData)) {
                 // Double-check tenant_id before adding to cache
                 const newItem = payload.new as { tenant_id?: string };
@@ -52,7 +59,7 @@ export function useRealtimeSync(table: string, queryKey: string[]) {
               return oldData;
             });
           } else if (payload.eventType === "UPDATE") {
-            queryClient.setQueryData(queryKey, (oldData: unknown) => {
+            queryClient.setQueryData(stableQueryKey, (oldData: unknown) => {
               if (Array.isArray(oldData)) {
                 const updatedItem = payload.new as { tenant_id?: string };
                 if (
@@ -68,7 +75,7 @@ export function useRealtimeSync(table: string, queryKey: string[]) {
               return oldData;
             });
           } else if (payload.eventType === "DELETE") {
-            queryClient.setQueryData(queryKey, (oldData: unknown) => {
+            queryClient.setQueryData(stableQueryKey, (oldData: unknown) => {
               if (Array.isArray(oldData)) {
                 return oldData.filter(
                   (item: unknown) => item.id !== payload.old.id
@@ -82,5 +89,5 @@ export function useRealtimeSync(table: string, queryKey: string[]) {
     return () => {
       unsubscribe(channel);
     };
-  }, [table, queryKey, queryClient, profile?.tenant_id]);
+  }, [table, stableQueryKey, queryClient, profile?.tenant_id]);
 }

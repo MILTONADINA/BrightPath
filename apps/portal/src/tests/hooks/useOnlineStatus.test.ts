@@ -7,23 +7,17 @@ Object.defineProperty(navigator, 'onLine', {
   value: true,
 });
 
-// Mock service worker / registration to avoid 'self.registration' errors
-Object.defineProperty(globalThis, 'self', {
-  writable: true,
-  value: {
-    registration: {
-      sync: {
-        register: vi.fn().mockResolvedValue(undefined),
-      },
-    },
-  },
-});
+// Background-sync registration mock. Note we deliberately do NOT define
+// `self.registration` — that property does not exist in window scope, and the
+// hook must not reference it (doing so throws a TypeError on reconnect).
+const syncRegister = vi.fn().mockResolvedValue(undefined);
 
 Object.defineProperty(navigator, 'serviceWorker', {
   writable: true,
+  configurable: true,
   value: {
     ready: Promise.resolve({
-      sync: { register: vi.fn().mockResolvedValue(undefined) },
+      sync: { register: syncRegister },
     }),
   },
 });
@@ -77,6 +71,51 @@ describe('useOnlineStatus', () => {
     });
 
     expect(result.current).toBe(true);
+  });
+
+  it('registers background sync on reconnect without referencing self.registration', async () => {
+    // self.registration is intentionally undefined (window scope); the hook
+    // must not throw when the online event fires.
+    Object.defineProperty(navigator, 'onLine', { writable: true, value: false });
+    renderHook(() => useOnlineStatus());
+
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+      // allow navigator.serviceWorker.ready microtask to resolve
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(syncRegister).toHaveBeenCalledWith('sync-pending-operations');
+  });
+
+  it('does not throw on reconnect when the registration lacks sync support', async () => {
+    Object.defineProperty(navigator, 'serviceWorker', {
+      writable: true,
+      configurable: true,
+      value: {
+        // registration without a `sync` member (e.g. Safari)
+        ready: Promise.resolve({}),
+      },
+    });
+    Object.defineProperty(navigator, 'onLine', { writable: true, value: false });
+    const { result } = renderHook(() => useOnlineStatus());
+
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(result.current).toBe(true);
+    expect(syncRegister).not.toHaveBeenCalled();
+
+    // restore the sync-capable mock for subsequent tests
+    Object.defineProperty(navigator, 'serviceWorker', {
+      writable: true,
+      configurable: true,
+      value: { ready: Promise.resolve({ sync: { register: syncRegister } }) },
+    });
   });
 
   it('cleans up event listeners on unmount', () => {

@@ -2,7 +2,7 @@
  * Tests for MpesaPaymentDialog component
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
@@ -10,15 +10,18 @@ import { lightTheme } from '@/theme/muiTheme';
 
 // Mock hooks
 const mockMutateAsync = vi.fn();
+// Controllable payment-status result so individual tests can drive the
+// timeout / completion effects.
+let mockPaymentStatus: { data: unknown; isLoading: boolean } = {
+  data: null,
+  isLoading: false,
+};
 vi.mock('@/hooks/useMpesa', () => ({
   useInitiateMpesaPayment: () => ({
     mutateAsync: mockMutateAsync,
     isPending: false,
   }),
-  usePaymentStatus: () => ({
-    data: null,
-    isLoading: false,
-  }),
+  usePaymentStatus: () => mockPaymentStatus,
 }));
 
 vi.mock('@/hooks/useToast', () => ({
@@ -78,6 +81,7 @@ describe('MpesaPaymentDialog', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockPaymentStatus = { data: null, isLoading: false };
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -211,6 +215,45 @@ describe('MpesaPaymentDialog', () => {
     await waitFor(() => {
       expect(screen.getByTestId('error-display')).toBeInTheDocument();
     });
+  });
+
+  it('should fire the 30s payment timeout exactly once when status never resolves', async () => {
+    // Regression guard: previously the timeout effect listed its own
+    // timeout id in the dependency array, so every render re-armed the timer
+    // and it never fired. The timer must arm once and fire after 30s.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      mockMutateAsync.mockResolvedValueOnce({ paymentId: 'pay-timeout' });
+      renderDialog();
+      const phoneInput = screen.getByTestId('phone-number-input');
+      fireEvent.change(phoneInput, { target: { value: '0712345678' } });
+      const sendButton = screen.getByTestId('send-mpesa-prompt-button');
+
+      await act(async () => {
+        fireEvent.click(sendButton);
+        // Flush the mutateAsync microtask so lastPaymentId is set.
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      // Status display is shown; no timeout error yet before 30s elapses.
+      expect(screen.getByTestId('mpesa-status')).toBeInTheDocument();
+      expect(screen.queryByText('PAYMENT_TIMEOUT')).not.toBeInTheDocument();
+
+      // Advance just under 30s — still no timeout.
+      act(() => {
+        vi.advanceTimersByTime(29000);
+      });
+      expect(screen.queryByText('PAYMENT_TIMEOUT')).not.toBeInTheDocument();
+
+      // Cross the 30s boundary — timeout fires exactly once.
+      act(() => {
+        vi.advanceTimersByTime(1500);
+      });
+      expect(screen.getByText('PAYMENT_TIMEOUT')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('should not render dialog content when closed', () => {

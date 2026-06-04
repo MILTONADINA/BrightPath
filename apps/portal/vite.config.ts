@@ -49,7 +49,8 @@ export default defineConfig(({ mode }) => {
           target: 'http://127.0.0.1:3000',
           changeOrigin: true,
           secure: false,
-          rewrite: (path) => path.replace(/^\/api/, ''),
+          // Backend serves under the /api/v1 global prefix — forward the path
+          // intact (do NOT strip /api, or every dev call 404s as /v1/...).
         },
         // Proxy Supabase requests — target read from env, never hardcoded
         '/rest': {

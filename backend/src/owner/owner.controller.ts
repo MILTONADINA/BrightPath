@@ -37,15 +37,23 @@ export class OwnerController {
   @Get('organizations/:id')
   @ApiOperation({ summary: 'Get organization by ID' })
   @Roles(UserRole.OWNER)
-  findOrganization(@Param('id', ParseUUIDPipe) id: string) {
-    return this.ownerService.findOrganization(id);
+  findOrganization(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: Request,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.ownerService.findOrganization(id, tenantId);
   }
 
   @Get('organizations/:id/schools')
   @ApiOperation({ summary: 'List schools under an organization' })
   @Roles(UserRole.OWNER)
-  findOrganizationSchools(@Param('id', ParseUUIDPipe) organizationId: string) {
-    return this.ownerService.findOrganizationSchools(organizationId);
+  findOrganizationSchools(
+    @Param('id', ParseUUIDPipe) organizationId: string,
+    @Req() req: Request,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.ownerService.findOrganizationSchools(organizationId, tenantId);
   }
 
   @Post('organizations/:id/schools')
@@ -63,8 +71,12 @@ export class OwnerController {
   @Get('organizations/:id/available-principals')
   @ApiOperation({ summary: 'Get available principals for an organization' })
   @Roles(UserRole.OWNER)
-  getAvailablePrincipals(@Param('id', ParseUUIDPipe) organizationId: string) {
-    return this.ownerService.getAvailablePrincipals(organizationId);
+  getAvailablePrincipals(
+    @Param('id', ParseUUIDPipe) organizationId: string,
+    @Req() req: Request,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.ownerService.getAvailablePrincipals(organizationId, tenantId);
   }
 
   // ========== NETWORK STATS ==========

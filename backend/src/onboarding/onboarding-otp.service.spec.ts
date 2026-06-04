@@ -2,17 +2,20 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { OnboardingOtpService } from './onboarding-otp.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
+import { RateLimitService } from '../cache/rate-limit.service';
 
 describe('OnboardingOtpService', () => {
   let service: OnboardingOtpService;
   let prisma: any;
   let email: { sendEmail: jest.Mock };
+  let rateLimit: { check: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
       verification_codes: {
         create: jest.fn(),
         findUnique: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue(null),
         update: jest.fn(),
       },
       onboarding_state: {
@@ -21,11 +24,17 @@ describe('OnboardingOtpService', () => {
       },
     };
     email = { sendEmail: jest.fn().mockResolvedValue({ success: true }) };
+    rateLimit = {
+      check: jest
+        .fn()
+        .mockResolvedValue({ allowed: true, current: 1, remaining: 9 }),
+    };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         OnboardingOtpService,
         { provide: PrismaService, useValue: prisma },
         { provide: EmailService, useValue: email },
+        { provide: RateLimitService, useValue: rateLimit },
       ],
     }).compile();
     service = module.get(OnboardingOtpService);
@@ -168,6 +177,51 @@ describe('OnboardingOtpService', () => {
         orderBy: { created_at: 'desc' },
         take: 100,
       });
+    });
+  });
+
+  describe('abuse defenses', () => {
+    it('rejects sendOtp when the per-identifier rate limit is exceeded', async () => {
+      rateLimit.check.mockResolvedValueOnce({
+        allowed: false,
+        current: 4,
+        remaining: 0,
+      });
+      const r = await service.sendOtp('parent@example.com', '1.2.3.4');
+      expect(r.success).toBe(false);
+      expect(prisma.verification_codes.create).not.toHaveBeenCalled();
+      expect(email.sendEmail).not.toHaveBeenCalled();
+    });
+
+    it('rejects sendOtp when the per-IP rate limit is exceeded', async () => {
+      rateLimit.check
+        .mockResolvedValueOnce({ allowed: true, current: 1, remaining: 2 }) // identifier ok
+        .mockResolvedValueOnce({ allowed: false, current: 11, remaining: 0 }); // ip blocked
+      const r = await service.sendOtp('parent@example.com', '9.9.9.9');
+      expect(r.success).toBe(false);
+      expect(prisma.verification_codes.create).not.toHaveBeenCalled();
+    });
+
+    it('reuses a fresh unverified code within the resend cooldown instead of sending a new one', async () => {
+      prisma.verification_codes.findFirst.mockResolvedValueOnce({
+        id: 'existing',
+        created_at: new Date(),
+      });
+      const r = await service.sendOtp('parent@example.com');
+      expect(r).toEqual({ success: true, verificationId: 'existing' });
+      expect(prisma.verification_codes.create).not.toHaveBeenCalled();
+      expect(email.sendEmail).not.toHaveBeenCalled();
+    });
+
+    it('locks out verifyOtp once the per-verificationId attempt cap is hit', async () => {
+      rateLimit.check.mockResolvedValueOnce({
+        allowed: false,
+        current: 6,
+        remaining: 0,
+      });
+      const r = await service.verifyOtp('v1', '000000', 'a@x.com', '1.2.3.4');
+      expect(r.success).toBe(false);
+      expect(prisma.verification_codes.findUnique).not.toHaveBeenCalled();
     });
   });
 });

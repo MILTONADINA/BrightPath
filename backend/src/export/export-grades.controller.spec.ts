@@ -1,9 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
 import { ExportGradesController } from './export-grades.controller';
 import { DataExportService } from './export.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 
 describe('ExportGradesController', () => {
   let controller: ExportGradesController;
@@ -25,6 +27,9 @@ describe('ExportGradesController', () => {
     r.send = jest.fn();
     return r;
   };
+
+  const buildReq = (tenantId: string | null = 'tenant-1') =>
+    ({ user: { tenant_id: tenantId } }) as unknown as AuthenticatedRequest;
 
   beforeEach(async () => {
     chain = {
@@ -66,9 +71,6 @@ describe('ExportGradesController', () => {
   });
 
   it('exports grades and writes the response with correct headers', async () => {
-    // Drive the chain: it should resolve to { data, error }
-    chain.eq.mockReturnValueOnce(chain); // studentId.eq
-    chain.eq.mockReturnValueOnce(chain); // termId.eq
     // Make the chain itself thenable so `await query` resolves to data/error
     (chain as any).then = (resolve: any) =>
       resolve({
@@ -84,8 +86,18 @@ describe('ExportGradesController', () => {
         error: null,
       });
 
-    await controller.exportGrades('csv', 'student-1', 'term-1', res as any);
+    await controller.exportGrades(
+      'csv',
+      'student-1',
+      'term-1',
+      buildReq(),
+      res as any,
+    );
 
+    // Mandatory tenant scope is always applied first.
+    expect(chain.eq).toHaveBeenCalledWith('tenant_id', 'tenant-1');
+    expect(chain.eq).toHaveBeenCalledWith('student_id', 'student-1');
+    expect(chain.eq).toHaveBeenCalledWith('term_id', 'term-1');
     expect(exportService.exportGrades).toHaveBeenCalledWith(
       [
         {
@@ -106,28 +118,53 @@ describe('ExportGradesController', () => {
     expect(res.send).toHaveBeenCalledWith(Buffer.from('csv-bytes'));
   });
 
+  it('fails closed with ForbiddenException when tenant context is missing', async () => {
+    await expect(
+      controller.exportGrades(
+        'csv',
+        'student-1',
+        'term-1',
+        buildReq(null),
+        res as any,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+
+    // Never run an unscoped query when tenant is missing.
+    expect(supabase.getClient).not.toHaveBeenCalled();
+    expect(exportService.exportGrades).not.toHaveBeenCalled();
+  });
+
   it('returns 500 when supabase query errors', async () => {
     (chain as any).then = (resolve: any) =>
       resolve({ data: null, error: { message: 'permission denied' } });
 
-    await controller.exportGrades('csv', 'student-1', 'term-1', res as any);
+    await controller.exportGrades(
+      'csv',
+      'student-1',
+      'term-1',
+      buildReq(),
+      res as any,
+    );
 
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledWith({ error: 'permission denied' });
     expect(exportService.exportGrades).not.toHaveBeenCalled();
   });
 
-  it('skips eq filters when query params are not provided', async () => {
+  it('always applies the tenant_id filter even when query params are not provided', async () => {
     (chain as any).then = (resolve: any) => resolve({ data: [], error: null });
 
     await controller.exportGrades(
       'csv',
       undefined as any,
       undefined as any,
+      buildReq(),
       res as any,
     );
 
-    expect(chain.eq).not.toHaveBeenCalled();
+    // tenant_id is mandatory; student_id/term_id are skipped when absent.
+    expect(chain.eq).toHaveBeenCalledTimes(1);
+    expect(chain.eq).toHaveBeenCalledWith('tenant_id', 'tenant-1');
     expect(exportService.exportGrades).toHaveBeenCalledWith([], 'csv');
   });
 
@@ -138,7 +175,7 @@ describe('ExportGradesController', () => {
         error: null,
       });
 
-    await controller.exportGrades('pdf', '', '', res as any);
+    await controller.exportGrades('pdf', '', '', buildReq(), res as any);
 
     const flat = exportService.exportGrades.mock.calls[0][0][0];
     expect(flat.subject_name).toBe('N/A');
@@ -155,7 +192,7 @@ describe('ExportGradesController', () => {
         error: null,
       });
 
-    await controller.exportGrades('csv', '', '', res as any);
+    await controller.exportGrades('csv', '', '', buildReq(), res as any);
     const flat = exportService.exportGrades.mock.calls[0][0][0];
     expect(flat.subject_name).toBe('42');
   });
@@ -167,7 +204,7 @@ describe('ExportGradesController', () => {
         error: null,
       });
 
-    await controller.exportGrades('csv', '', '', res as any);
+    await controller.exportGrades('csv', '', '', buildReq(), res as any);
     const flat = exportService.exportGrades.mock.calls[0][0][0];
     expect(flat.subject_name).toBe('N/A');
   });

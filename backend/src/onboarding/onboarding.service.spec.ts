@@ -4,6 +4,7 @@ import { OnboardingService } from './onboarding.service';
 import { OnboardingOtpService } from './onboarding-otp.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
+import { RateLimitService } from '../cache/rate-limit.service';
 import { ConfigService } from '@nestjs/config';
 
 describe('OnboardingService', () => {
@@ -22,6 +23,7 @@ describe('OnboardingService', () => {
     verification_codes: {
       create: jest.fn(),
       findUnique: jest.fn(),
+      findFirst: jest.fn().mockResolvedValue(null),
       update: jest.fn(),
     },
     onboarding_state: {
@@ -39,6 +41,12 @@ describe('OnboardingService', () => {
     get: jest.fn().mockReturnValue('https://app.brightpath.edu'),
   };
 
+  const mockRateLimitService = {
+    check: jest
+      .fn()
+      .mockResolvedValue({ allowed: true, current: 1, remaining: 9 }),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -51,6 +59,10 @@ describe('OnboardingService', () => {
         {
           provide: EmailService,
           useValue: mockEmailService,
+        },
+        {
+          provide: RateLimitService,
+          useValue: mockRateLimitService,
         },
         {
           provide: ConfigService,

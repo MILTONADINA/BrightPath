@@ -104,8 +104,12 @@ describe('OnboardingController', () => {
     it('should send OTP', async () => {
       service.sendOtp.mockResolvedValue({ verificationId: 'v1' });
       expect(
-        await controller.sendOtp({ identifier: 'test@test.com' } as any),
+        await controller.sendOtp(
+          { identifier: 'test@test.com' } as any,
+          '1.2.3.4',
+        ),
       ).toEqual({ verificationId: 'v1' });
+      expect(service.sendOtp).toHaveBeenCalledWith('test@test.com', '1.2.3.4');
     });
 
     it('should accept invitation', async () => {
@@ -257,16 +261,20 @@ describe('OnboardingController', () => {
   describe('verifyOtp', () => {
     it('should verify OTP code', async () => {
       service.verifyOtp.mockResolvedValue({ success: true });
-      const result = await controller.verifyOtp({
-        verificationId: 'v1',
-        code: '123456',
-        identifier: 'test@test.com',
-      } as any);
+      const result = await controller.verifyOtp(
+        {
+          verificationId: 'v1',
+          code: '123456',
+          identifier: 'test@test.com',
+        } as any,
+        '1.2.3.4',
+      );
       expect(result).toEqual({ success: true });
       expect(service.verifyOtp).toHaveBeenCalledWith(
         'v1',
         '123456',
         'test@test.com',
+        '1.2.3.4',
       );
     });
   });

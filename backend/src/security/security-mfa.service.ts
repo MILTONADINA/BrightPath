@@ -1,10 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { EncryptionService } from '../common/encryption.service';
 import { createHash } from 'crypto';
 
 @Injectable()
 export class SecurityMfaService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private readonly encryption: EncryptionService,
+  ) {}
 
   async getMFAStatus(userId: string) {
     const userMfa = await this.prisma.user_mfa.findFirst({
@@ -18,10 +22,23 @@ export class SecurityMfaService {
       where: { user_id: userId, is_enabled: true },
       select: { secret_encrypted: true },
     });
-    return userMfa?.secret_encrypted ?? null;
+    const stored = userMfa?.secret_encrypted ?? null;
+    if (!stored) return null;
+    // The TOTP secret is encrypted at rest (AES-256-GCM). Tolerate legacy
+    // plaintext secrets written before encryption was added: decrypt throws on
+    // non-ciphertext, in which case the stored value is the raw secret.
+    try {
+      return this.encryption.decrypt(stored);
+    } catch {
+      return stored;
+    }
   }
 
   async enableMFA(userId: string, method: string, secret: string) {
+    // Encrypt the shared TOTP secret before persisting — the column name
+    // (secret_encrypted) now reflects reality.
+    const secretEncrypted = this.encryption.encrypt(secret);
+
     const existing = await this.prisma.user_mfa.findFirst({
       where: { user_id: userId, method },
     });
@@ -29,7 +46,7 @@ export class SecurityMfaService {
     if (existing) {
       return this.prisma.user_mfa.update({
         where: { id: existing.id },
-        data: { is_enabled: true, secret_encrypted: secret },
+        data: { is_enabled: true, secret_encrypted: secretEncrypted },
       });
     }
 
@@ -38,7 +55,7 @@ export class SecurityMfaService {
         user_id: userId,
         method,
         is_enabled: true,
-        secret_encrypted: secret,
+        secret_encrypted: secretEncrypted,
       },
     });
   }

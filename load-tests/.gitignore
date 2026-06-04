@@ -1,0 +1,9 @@
+# Secrets & generated artefacts — never commit
+tokens.txt
+*.tokens
+users.json
+.env
+.env.local
+results/
+*.k6-result.json
+summary.html

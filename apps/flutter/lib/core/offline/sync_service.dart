@@ -9,7 +9,7 @@ import 'sync_queue.dart';
 /// Sync service — processes the offline queue when connectivity is available.
 /// Follows the sync protocol from API_DESIGN_SPEC.md Section 4.
 ///
-/// ## Offline Sync Architecture (audited 2026-03-28)
+/// ## Offline Sync Architecture
 ///
 /// 1. **Queue trigger:** Operations are enqueued by feature code (attendance,
 ///    grades) when an API call fails or when [isOnlineProvider] is false.
@@ -22,25 +22,27 @@ import 'sync_queue.dart';
 /// 3. **Sync trigger:** Timer.periodic every 30 seconds + connectivity listener.
 ///    On offline→online transition, triggers immediate sync before next timer tick.
 ///
-/// 4. **Retry strategy:** Immediate retry on next 30s cycle. No backoff.
-///    Max 5 attempts, then status set to [SyncStatus.failed].
-///    [NEEDS FIX HIGH] Immediate retry hammers the server on persistent
-///    failures. Needs exponential backoff.
+/// 4. **Retry strategy:** Exponential backoff via [_backoffDelay]
+///    (0 / 30s / 2min / 10min / 30min cap). [processQueue] skips an operation
+///    until its `timestamp + backoffDelay(retries)` has elapsed, so persistent
+///    failures stop hammering the server. After [SyncQueueManager.maxRetries]
+///    (5) attempts the operation status is set to [SyncStatus.failed].
 ///
 /// 5. **Permanent failure:** Items with retries >= maxRetries (5) are marked
-///    [SyncStatus.failed] and remain in queue. They are surfaced via
-///    [syncStateProvider.failedCount] but no user-facing banner exists.
-///    [NEEDS FIX MEDIUM] User has no way to see or retry failed items.
+///    [SyncStatus.failed] and remain in queue. The count is surfaced to the UI
+///    via [syncStateProvider] → [SyncState.failedCount] so a sync-status
+///    indicator can show how many items need attention.
 ///
 /// 6. **Ordering:** [_queue.pending] returns items in insertion order (List).
 ///    Insertion order matches creation order via [timestamp] field.
-///    PASS — operations sync in the order they were created.
+///    Operations sync in the order they were created.
 ///
 /// 7. **Conflict resolution:** [ConflictStrategy] is defined per operation
-///    (lastWriteWins, serverWins, clientWins, manual) but the sync service
-///    does NOT implement any conflict detection — it just POSTs/PATCHes.
-///    The server's upsert logic handles duplicates implicitly.
-///    [NEEDS FIX MEDIUM] No client-side conflict detection or resolution.
+///    (lastWriteWins, serverWins, clientWins, manual). When the server responds
+///    409 the operation is marked [SyncStatus.conflicted] (server value kept)
+///    rather than retried, and the count is surfaced via
+///    [SyncState.conflictedCount]. For non-conflict responses the server's
+///    upsert logic still handles duplicate creates idempotently.
 class SyncService {
   final ApiClient _api;
   final SyncQueueManager _queue;

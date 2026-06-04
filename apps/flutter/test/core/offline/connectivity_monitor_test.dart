@@ -13,7 +13,7 @@ import 'package:brightpath/core/offline/connectivity_monitor.dart';
 
 void main() {
   group('isOnlineProvider', () {
-    test('returns true when connectivityProvider data is true', () {
+    test('defaults to false while loading even when stream will emit true', () {
       final container = ProviderContainer(
         overrides: [
           connectivityProvider.overrideWith(
@@ -23,12 +23,13 @@ void main() {
       );
       addTearDown(container.dispose);
 
+      // Read synchronously before the stream resolves: still loading →
+      // defaults to offline (false) so writes are queued, not networked.
       final result = container.read(isOnlineProvider);
-      // Initial state is loading → defaults to true
-      expect(result, isTrue);
+      expect(result, isFalse);
     });
 
-    test('returns true when connectivityProvider is still loading', () {
+    test('returns false when connectivityProvider is still loading', () {
       final container = ProviderContainer(
         overrides: [
           connectivityProvider.overrideWith(
@@ -38,9 +39,35 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      // loading state → assume online
+      // loading state → assume offline until proven online
       final result = container.read(isOnlineProvider);
-      expect(result, isTrue);
+      expect(result, isFalse);
+    });
+
+    test('returns false when connectivityProvider errors', () async {
+      final controller = StreamController<bool>.broadcast();
+      addTearDown(controller.close);
+
+      final container = ProviderContainer(
+        overrides: [
+          connectivityProvider.overrideWith((ref) => controller.stream),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      // Listen to force provider to be live and capture the error state.
+      container.listen<AsyncValue<bool>>(
+        connectivityProvider,
+        (prev, next) {},
+        fireImmediately: false,
+      );
+
+      controller.addError(Exception('connectivity failure'));
+      await Future<void>.delayed(Duration.zero);
+
+      // error state → assume offline so writes are queued, not networked.
+      final result = container.read(isOnlineProvider);
+      expect(result, isFalse);
     });
 
     test('returns false after connectivityProvider emits false', () async {

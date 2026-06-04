@@ -1,4 +1,5 @@
-import { Controller, Get, Post, Body, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, UseGuards, Ip } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { OnboardingService } from './onboarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -66,18 +67,23 @@ export class OnboardingController {
   @Post('otp/send')
   @ApiOperation({ summary: 'Send OTP to an identifier' })
   @Public()
-  async sendOtp(@Body() dto: SendOtpDto) {
-    return this.onboardingService.sendOtp(dto.identifier);
+  // Defense-in-depth alongside the cross-instance RateLimitService in the
+  // service; tightens the per-instance throttle for this abuse-prone route.
+  @Throttle({ short: { limit: 3, ttl: 60000 } })
+  async sendOtp(@Body() dto: SendOtpDto, @Ip() ip: string) {
+    return this.onboardingService.sendOtp(dto.identifier, ip);
   }
 
   @Post('otp/verify')
   @ApiOperation({ summary: 'Verify an OTP code' })
   @Public()
-  async verifyOtp(@Body() dto: VerifyOtpDto) {
+  @Throttle({ short: { limit: 5, ttl: 60000 } })
+  async verifyOtp(@Body() dto: VerifyOtpDto, @Ip() ip: string) {
     return this.onboardingService.verifyOtp(
       dto.verificationId,
       dto.code,
       dto.identifier,
+      ip,
     );
   }
 

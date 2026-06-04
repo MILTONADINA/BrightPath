@@ -32,6 +32,7 @@
   "pnpm": {
     "overrides": {
       "@isaacs/brace-expansion": ">=5.0.1",
+      "axios": ">=1.17.0",
       "defu": ">=6.1.5",
       "dompurify": ">=3.3.3",
       "handlebars": ">=4.7.8",
@@ -40,7 +41,8 @@
       "path-to-regexp": ">=8.4.0",
       "picomatch": ">=4.0.4",
       "protobufjs": ">=7.5.5",
-      "serialize-javascript": ">=7.0.3"
+      "serialize-javascript": ">=7.0.3",
+      "tmp": ">=0.2.7"
     }
   }
 }

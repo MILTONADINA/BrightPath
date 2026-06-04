@@ -73,31 +73,35 @@ describe('OwnerController', () => {
   });
 
   describe('findOrganization', () => {
-    it('should return a single organization by ID', async () => {
+    it('should return a single organization by ID scoped to tenant', async () => {
       getMockOwnerService().findOrganization = jest
         .fn()
         .mockResolvedValue({ id: 'org-1' });
 
-      const result = await controller.findOrganization('org-1');
+      const result = await controller.findOrganization('org-1', mockReq());
 
       expect(getMockOwnerService().findOrganization).toHaveBeenCalledWith(
         'org-1',
+        'tenant-1',
       );
       expect(result.id).toBe('org-1');
     });
   });
 
   describe('findOrganizationSchools', () => {
-    it('should return schools for an organization', async () => {
+    it('should return schools for an organization scoped to tenant', async () => {
       getMockOwnerService().findOrganizationSchools = jest
         .fn()
         .mockResolvedValue([{ id: 's1' }]);
 
-      const result = await controller.findOrganizationSchools('org-1');
+      const result = await controller.findOrganizationSchools(
+        'org-1',
+        mockReq(),
+      );
 
       expect(
         getMockOwnerService().findOrganizationSchools,
-      ).toHaveBeenCalledWith('org-1');
+      ).toHaveBeenCalledWith('org-1', 'tenant-1');
       expect(result).toHaveLength(1);
     });
   });
@@ -130,10 +134,14 @@ describe('OwnerController', () => {
         .fn()
         .mockResolvedValue([]);
 
-      const result = await controller.getAvailablePrincipals('org-1');
+      const result = await controller.getAvailablePrincipals(
+        'org-1',
+        mockReq(),
+      );
 
       expect(getMockOwnerService().getAvailablePrincipals).toHaveBeenCalledWith(
         'org-1',
+        'tenant-1',
       );
       expect(result).toEqual([]);
     });
@@ -546,12 +554,12 @@ describe('OwnerController', () => {
   });
   it('findOrganization null', async () => {
     try {
-      await controller.findOrganization('id1');
+      await controller.findOrganization('id1', {} as any);
     } catch {}
   });
   it('findOrganizationSchools null', async () => {
     try {
-      await controller.findOrganizationSchools('id1');
+      await controller.findOrganizationSchools('id1', {} as any);
     } catch {}
   });
   it('createSchool null', async () => {
@@ -561,7 +569,7 @@ describe('OwnerController', () => {
   });
   it('getAvailablePrincipals null', async () => {
     try {
-      await controller.getAvailablePrincipals('id1');
+      await controller.getAvailablePrincipals('id1', {} as any);
     } catch {}
   });
   it('getNetworkStats null', async () => {

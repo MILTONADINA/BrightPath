@@ -1,23 +1,80 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
+import { RateLimitService } from '../cache/rate-limit.service';
 import { randomInt } from 'crypto';
 
 /**
  * OnboardingOtpService — OTP + state methods split from OnboardingService.
+ *
+ * These are public, unauthenticated endpoints, so abuse defenses are enforced
+ * here with the Postgres-native RateLimitService (consistent across serverless
+ * instances, unlike the in-memory ThrottlerGuard):
+ *  - per-identifier + per-IP send caps (email-bombing / enumeration)
+ *  - a resend cooldown (don't mint/email a new code within the cooldown window)
+ *  - a per-verificationId attempt cap (OTP brute-force lockout)
  */
 @Injectable()
 export class OnboardingOtpService {
   private readonly logger = new Logger(OnboardingOtpService.name);
 
+  private static readonly SEND_MAX_PER_IDENTIFIER = 3; // per window
+  private static readonly SEND_MAX_PER_IP = 10; // per window
+  private static readonly SEND_WINDOW_SEC = 3600; // 1 hour
+  private static readonly RESEND_COOLDOWN_MS = 60 * 1000; // 60s between sends
+  private static readonly VERIFY_MAX_ATTEMPTS = 5; // per verificationId
+  private static readonly VERIFY_WINDOW_SEC = 15 * 60; // 15 minutes
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly emailService: EmailService,
+    private readonly rateLimit: RateLimitService,
   ) {}
 
   async sendOtp(
     identifier: string,
+    ip?: string,
   ): Promise<{ success: boolean; verificationId?: string; error?: string }> {
+    // Per-identifier + per-IP rate limit (cross-instance, Postgres-backed).
+    const idLimit = await this.rateLimit.check(
+      `otp-send:id:${identifier}`,
+      OnboardingOtpService.SEND_MAX_PER_IDENTIFIER,
+      OnboardingOtpService.SEND_WINDOW_SEC,
+    );
+    if (!idLimit.allowed) {
+      return {
+        success: false,
+        error: 'Too many requests. Please try again later.',
+      };
+    }
+    if (ip) {
+      const ipLimit = await this.rateLimit.check(
+        `otp-send:ip:${ip}`,
+        OnboardingOtpService.SEND_MAX_PER_IP,
+        OnboardingOtpService.SEND_WINDOW_SEC,
+      );
+      if (!ipLimit.allowed) {
+        return {
+          success: false,
+          error: 'Too many requests. Please try again later.',
+        };
+      }
+    }
+
+    // Resend cooldown: if a fresh unverified code already exists for this
+    // identifier, reuse it instead of minting/emailing another (anti-bombing).
+    const recent = await this.prisma.verification_codes.findFirst({
+      where: { identifier, verified: false, expires_at: { gt: new Date() } },
+      orderBy: { created_at: 'desc' },
+    });
+    if (
+      recent?.created_at &&
+      Date.now() - recent.created_at.getTime() <
+        OnboardingOtpService.RESEND_COOLDOWN_MS
+    ) {
+      return { success: true, verificationId: recent.id };
+    }
+
     const code = randomInt(100000, 999999).toString();
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
 
@@ -45,7 +102,29 @@ export class OnboardingOtpService {
     verificationId: string,
     code: string,
     identifier: string,
+    ip?: string,
   ): Promise<{ success: boolean; error?: string }> {
+    // Brute-force lockout: cap verify attempts per verificationId (and softly
+    // per IP) so a known verificationId cannot be guessed across 10^6 codes.
+    const attemptLimit = await this.rateLimit.check(
+      `otp-verify:${verificationId}`,
+      OnboardingOtpService.VERIFY_MAX_ATTEMPTS,
+      OnboardingOtpService.VERIFY_WINDOW_SEC,
+    );
+    if (!attemptLimit.allowed) {
+      return {
+        success: false,
+        error: 'Too many attempts. Please request a new code.',
+      };
+    }
+    if (ip) {
+      await this.rateLimit.check(
+        `otp-verify:ip:${ip}`,
+        50,
+        OnboardingOtpService.VERIFY_WINDOW_SEC,
+      );
+    }
+
     const record = await this.prisma.verification_codes.findUnique({
       where: { id: verificationId },
     });

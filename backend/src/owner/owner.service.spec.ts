@@ -135,31 +135,41 @@ describe('OwnerService', () => {
       expect(result).toEqual({ id: 'org-1', name: 'Org' });
     });
 
-    it('should find by id only when no tenantId', async () => {
-      mockPrisma.organizations.findUnique.mockResolvedValue({ id: 'org-1' });
+    it('should throw ForbiddenException when tenantId is missing', async () => {
+      await expect(service.findOrganization('org-1', '')).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
 
-      await service.findOrganization('org-1');
+    it('should throw NotFoundException when org not found in tenant', async () => {
+      mockPrisma.organizations.findFirst.mockResolvedValue(null);
 
-      expect(mockPrisma.organizations.findUnique).toHaveBeenCalledWith({
-        where: { id: 'org-1' },
-      });
+      await expect(
+        service.findOrganization('org-1', 'tenant-1'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
   describe('findOrganizationSchools', () => {
-    it('should return schools for an organization', async () => {
+    it('should return schools for an organization scoped to tenant', async () => {
       mockPrisma.schools.findMany.mockResolvedValue([
         { id: 's1', name: 'School A' },
       ]);
 
-      const result = await service.findOrganizationSchools('org-1');
+      const result = await service.findOrganizationSchools('org-1', 'tenant-1');
 
       expect(result).toHaveLength(1);
       expect(mockPrisma.schools.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { organization_id: 'org-1' },
+          where: { organization_id: 'org-1', tenant_id: 'tenant-1' },
         }),
       );
+    });
+
+    it('should throw ForbiddenException when tenantId is missing', async () => {
+      await expect(
+        service.findOrganizationSchools('org-1', ''),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
@@ -397,18 +407,25 @@ describe('OwnerService', () => {
         },
       ]);
 
-      const result = await service.getAvailablePrincipals('org-1');
+      const result = await service.getAvailablePrincipals('org-1', 'tenant-1');
 
       expect(result).toHaveLength(1);
       expect(mockPrisma.staff.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             organization_id: 'org-1',
+            tenant_id: 'tenant-1',
             designation: { contains: 'principal', mode: 'insensitive' },
             deleted_at: null,
           }),
         }),
       );
+    });
+
+    it('should throw ForbiddenException when tenantId is missing', async () => {
+      await expect(
+        service.getAvailablePrincipals('org-1', ''),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 

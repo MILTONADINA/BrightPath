@@ -10,9 +10,10 @@ import { test as base, type Page } from '@playwright/test';
  * that needs to exercise authenticated UI without going through the
  * actual login form on every test.
  *
- * Credentials default to the master dev account (`miltonadina@gmail.com`)
- * — override per-spec via the `E2E_*` env vars or by spreading the
- * fixture and supplying your own.
+ * Credentials MUST be supplied via the `E2E_USER_EMAIL` / `E2E_USER_PASSWORD`
+ * env vars (a dedicated, low-privilege test account on a throwaway test
+ * tenant — never the platform owner). There is intentionally no hardcoded
+ * fallback: credentials must never live in the repo.
  */
 
 const DEFAULT_SUPABASE_URL =
@@ -20,13 +21,14 @@ const DEFAULT_SUPABASE_URL =
   process.env.E2E_SUPABASE_URL ||
   'https://goyccjlekcczyyjipcqx.supabase.co';
 
+// Publishable (anon) key — safe to ship as a default; it is the public key.
 const DEFAULT_ANON_KEY =
   process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
   process.env.E2E_SUPABASE_ANON_KEY ||
   'sb_publishable_VEBWzGVt4QLRCbakgtommw_nKOsx9F0';
 
-const DEFAULT_EMAIL = process.env.E2E_USER_EMAIL || 'miltonadina@gmail.com';
-const DEFAULT_PASSWORD = process.env.E2E_USER_PASSWORD || 'myltonnE@9906.';
+const DEFAULT_EMAIL = process.env.E2E_USER_EMAIL;
+const DEFAULT_PASSWORD = process.env.E2E_USER_PASSWORD;
 
 /**
  * Sign in via the actual login form. Going through the UI ensures every
@@ -36,6 +38,13 @@ const DEFAULT_PASSWORD = process.env.E2E_USER_PASSWORD || 'myltonnE@9906.';
  * with `user=null` even though the storage adapter shows a hydrated key.
  */
 async function loginViaUI(page: Page) {
+  if (!DEFAULT_EMAIL || !DEFAULT_PASSWORD) {
+    throw new Error(
+      'E2E_USER_EMAIL and E2E_USER_PASSWORD must be set (use a dedicated test ' +
+        'account, never the platform owner). Provide them via .env.local or CI secrets.',
+    );
+  }
+
   await page.goto('/auth', { waitUntil: 'domcontentloaded' });
 
   // The shadcn `Input` wrapper drops the `id`/`name` props in some

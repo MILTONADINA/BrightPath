@@ -96,3 +96,8 @@ key.properties
 .claude/worktrees/
 .claude/scheduled_tasks.lock
 .vercel
+
+# Local security-audit scratch (may contain finding evidence incl. secrets)
+.audit/
+.qa/
+.shots/

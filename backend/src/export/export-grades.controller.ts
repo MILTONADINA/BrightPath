@@ -1,6 +1,16 @@
-import { Controller, Get, Query, Res, Param, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Query,
+  Res,
+  Param,
+  Req,
+  UseGuards,
+  ForbiddenException,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Response } from 'express';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { DataExportService } from './export.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -32,8 +42,17 @@ export class ExportGradesController {
     @Param('format') format: 'csv' | 'excel' | 'pdf',
     @Query('studentId') studentId: string,
     @Query('termId') termId: string,
+    @Req() req: AuthenticatedRequest,
     @Res() res: Response,
   ) {
+    // Fail closed: never run an unscoped query. The backend uses the
+    // service-role key (RLS is bypassed), so tenant isolation MUST be
+    // enforced in the query itself — see export-students.controller.ts.
+    const tenantId = req.user.tenant_id || '';
+    if (!tenantId) {
+      throw new ForbiddenException('Missing tenant context');
+    }
+
     let query = this.supabase
       .getClient()
       .from('grades')
@@ -43,7 +62,8 @@ export class ExportGradesController {
         assessments:assessments!grades_assessment_id_fkey(name),
         subjects:subjects!grades_subject_id_fkey(name)
       `,
-      );
+      )
+      .eq('tenant_id', tenantId);
 
     if (studentId) {
       query = query.eq('student_id', studentId);

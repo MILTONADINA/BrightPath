@@ -9,15 +9,15 @@ import { PrismaService } from '../prisma/prisma.service';
 export class OwnerSchoolsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findOrganization(organizationId: string, tenantId?: string) {
-    if (tenantId) {
-      return this.prisma.organizations.findFirst({
-        where: { id: organizationId, tenant_id: tenantId },
-      });
-    }
-    return this.prisma.organizations.findUnique({
-      where: { id: organizationId },
+  async findOrganization(organizationId: string, tenantId: string) {
+    // Tenant scope is mandatory: the service-role/BYPASSRLS Prisma path has no
+    // RLS backstop, so an unscoped lookup would leak any tenant's organization.
+    if (!tenantId) throw new ForbiddenException('Tenant context required');
+    const org = await this.prisma.organizations.findFirst({
+      where: { id: organizationId, tenant_id: tenantId },
     });
+    if (!org) throw new NotFoundException('Organization not found');
+    return org;
   }
 
   async findOrganizations(tenantId: string) {
@@ -28,9 +28,10 @@ export class OwnerSchoolsService {
     });
   }
 
-  async findOrganizationSchools(organizationId: string) {
+  async findOrganizationSchools(organizationId: string, tenantId: string) {
+    if (!tenantId) throw new ForbiddenException('Tenant context required');
     return this.prisma.schools.findMany({
-      where: { organization_id: organizationId },
+      where: { organization_id: organizationId, tenant_id: tenantId },
       orderBy: { name: 'asc' },
       take: 100,
     });
@@ -111,10 +112,12 @@ export class OwnerSchoolsService {
     });
   }
 
-  async getAvailablePrincipals(organizationId: string) {
+  async getAvailablePrincipals(organizationId: string, tenantId: string) {
+    if (!tenantId) throw new ForbiddenException('Tenant context required');
     return this.prisma.staff.findMany({
       where: {
         organization_id: organizationId,
+        tenant_id: tenantId,
         designation: { contains: 'principal', mode: 'insensitive' },
         deleted_at: null,
       },

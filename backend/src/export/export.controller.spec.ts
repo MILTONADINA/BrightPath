@@ -269,24 +269,13 @@ describe('ExportController', () => {
         },
       ];
 
-      // Grades query uses eq() chaining (no .is()), resolves at the end
+      // Grades query: select().eq('tenant_id')[.eq(...)], awaited at the end.
       const gradesChain: any = {
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
       };
-      // After the last .eq(), it resolves
-      gradesChain.eq.mockReturnThis();
-      // Override: make the chain awaitable by implementing then
-      gradesChain[Symbol.for('jest.asymmetricMatch')] = undefined;
-      // Simpler approach: make the last .eq return a promise
-      let eqCallCount = 0;
-      gradesChain.eq = jest.fn().mockImplementation(() => {
-        eqCallCount++;
-        if (eqCallCount >= 2) {
-          return Promise.resolve({ data: gradesRaw, error: null });
-        }
-        return gradesChain;
-      });
+      gradesChain.then = (resolve: any) =>
+        resolve({ data: gradesRaw, error: null });
       mockFromFn.mockReturnValue(gradesChain);
 
       mockExportService.exportGrades.mockResolvedValue({
@@ -299,8 +288,12 @@ describe('ExportController', () => {
         'pdf',
         'student-1',
         'term-1',
+        { user: { tenant_id: 'tenant-1' } } as any,
         mockRes,
       );
+
+      // tenant scope is mandatory and applied first
+      expect(gradesChain.eq).toHaveBeenCalledWith('tenant_id', 'tenant-1');
 
       expect(mockExportService.exportGrades).toHaveBeenCalledWith(
         expect.arrayContaining([
@@ -316,26 +309,19 @@ describe('ExportController', () => {
     });
 
     it('should return 500 when supabase query fails', async () => {
-      let eqCount = 0;
       const gradesChain: any = {
         select: jest.fn().mockReturnThis(),
-        eq: jest.fn().mockImplementation(() => {
-          eqCount++;
-          if (eqCount >= 2) {
-            return Promise.resolve({
-              data: null,
-              error: { message: 'Grade query failed' },
-            });
-          }
-          return gradesChain;
-        }),
+        eq: jest.fn().mockReturnThis(),
       };
+      gradesChain.then = (resolve: any) =>
+        resolve({ data: null, error: { message: 'Grade query failed' } });
       mockFromFn.mockReturnValue(gradesChain);
 
       await gradesController.exportGrades(
         'csv',
         'student-1',
         'term-1',
+        { user: { tenant_id: 'tenant-1' } } as any,
         mockRes,
       );
 
@@ -590,12 +576,7 @@ describe('ExportController', () => {
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
       };
-      chain.select.mockReturnValue(chain);
-      // After eq calls, resolve
-      chain.eq.mockImplementation(() => {
-        chain.eq.mockResolvedValue({ data: [], error: null });
-        return chain;
-      });
+      chain.then = (resolve: any) => resolve({ data: [], error: null });
       mockFromFn.mockReturnValue(chain);
       const res2 = {
         setHeader: jest.fn(),
@@ -608,16 +589,25 @@ describe('ExportController', () => {
         mimeType: 'text/csv',
         extension: 'csv',
       });
-      await gradesController.exportGrades('csv', 's1', 't1', res2);
+      await gradesController.exportGrades(
+        'csv',
+        's1',
+        't1',
+        { user: { tenant_id: 'tenant-1' } } as any,
+        res2,
+      );
       expect(res2.send).toHaveBeenCalled();
+      expect(chain.eq).toHaveBeenCalledWith('tenant_id', 'tenant-1');
     });
   });
 
   describe('branch: exportGrades without filters', () => {
     it('should skip eq calls when no studentId/termId', async () => {
       const chain: any = {
-        select: jest.fn().mockResolvedValue({ data: [], error: null }),
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockReturnThis(),
       };
+      chain.then = (resolve: any) => resolve({ data: [], error: null });
       mockFromFn.mockReturnValue(chain);
       const res2 = {
         setHeader: jest.fn(),
@@ -630,18 +620,27 @@ describe('ExportController', () => {
         mimeType: 'text/csv',
         extension: 'csv',
       });
-      await gradesController.exportGrades('csv', '', '', res2);
+      await gradesController.exportGrades(
+        'csv',
+        '',
+        '',
+        { user: { tenant_id: 'tenant-1' } } as any,
+        res2,
+      );
       expect(res2.send).toHaveBeenCalled();
+      // tenant scope applied even with no studentId/termId filters
+      expect(chain.eq).toHaveBeenCalledWith('tenant_id', 'tenant-1');
     });
   });
 
   describe('branch: exportGrades with error', () => {
     it('should return 500 on supabase error', async () => {
       const chain: any = {
-        select: jest
-          .fn()
-          .mockResolvedValue({ data: null, error: { message: 'fail' } }),
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockReturnThis(),
       };
+      chain.then = (resolve: any) =>
+        resolve({ data: null, error: { message: 'fail' } });
       mockFromFn.mockReturnValue(chain);
       const res2 = {
         setHeader: jest.fn(),
@@ -649,7 +648,13 @@ describe('ExportController', () => {
         status: jest.fn().mockReturnThis(),
         json: jest.fn(),
       } as any;
-      await gradesController.exportGrades('csv', '', '', res2);
+      await gradesController.exportGrades(
+        'csv',
+        '',
+        '',
+        { user: { tenant_id: 'tenant-1' } } as any,
+        res2,
+      );
       expect(res2.status).toHaveBeenCalledWith(500);
     });
   });

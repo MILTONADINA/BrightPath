@@ -17,7 +17,7 @@ export class OwnerService {
 
   // ========== ORGANIZATION ==========
 
-  findOrganization(organizationId: string, tenantId?: string) {
+  findOrganization(organizationId: string, tenantId: string) {
     return this.schoolsSvc.findOrganization(organizationId, tenantId);
   }
 
@@ -25,8 +25,8 @@ export class OwnerService {
     return this.schoolsSvc.findOrganizations(tenantId);
   }
 
-  findOrganizationSchools(organizationId: string) {
-    return this.schoolsSvc.findOrganizationSchools(organizationId);
+  findOrganizationSchools(organizationId: string, tenantId: string) {
+    return this.schoolsSvc.findOrganizationSchools(organizationId, tenantId);
   }
 
   // ========== NETWORK STATS ==========
@@ -116,8 +116,8 @@ export class OwnerService {
 
   // ========== PRINCIPAL ASSIGNMENT ==========
 
-  getAvailablePrincipals(organizationId: string) {
-    return this.schoolsSvc.getAvailablePrincipals(organizationId);
+  getAvailablePrincipals(organizationId: string, tenantId: string) {
+    return this.schoolsSvc.getAvailablePrincipals(organizationId, tenantId);
   }
 
   assignPrincipal(schoolId: string, userId: string, tenantId: string) {

@@ -172,12 +172,17 @@ export class OnboardingService {
 
   // ── Delegated to OnboardingOtpService ──
 
-  sendOtp(identifier: string) {
-    return this.otpService.sendOtp(identifier);
+  sendOtp(identifier: string, ip?: string) {
+    return this.otpService.sendOtp(identifier, ip);
   }
 
-  verifyOtp(verificationId: string, code: string, identifier: string) {
-    return this.otpService.verifyOtp(verificationId, code, identifier);
+  verifyOtp(
+    verificationId: string,
+    code: string,
+    identifier: string,
+    ip?: string,
+  ) {
+    return this.otpService.verifyOtp(verificationId, code, identifier, ip);
   }
 
   getIncompleteState(userId: string) {

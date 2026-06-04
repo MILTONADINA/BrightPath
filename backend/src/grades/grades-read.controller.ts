@@ -6,6 +6,7 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
+  ForbiddenException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -22,6 +23,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { ROLE_HIERARCHY } from '../auth/app-roles';
 
 @ApiTags('Grades')
 @ApiBearerAuth('supabase-jwt')
@@ -42,14 +44,33 @@ export class GradesReadController {
     UserRole.PARENT,
     UserRole.STUDENT,
   )
+  // ParentChildGuard forces a parent/student caller who passes ?studentId to be
+  // linked to that student (the guard reads req.query.studentId). Combined with
+  // the studentId-required check below, this prevents parents/students from
+  // reading other in-tenant students' grades via the unfiltered list route.
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'List grades with optional filters' })
   @ApiResponse({ status: 200, description: 'Filtered grade list' })
   findAll(
     @Query() query: GradesQueryDto,
     @Query() pagination: PaginationQueryDto,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
     const tenantId = req.user.tenant_id || '';
+
+    // A parent/student-only caller must scope to a specific (linked) student;
+    // otherwise the guard's "no studentId -> allow" branch would return a
+    // tenant-wide list. Staff roles (hierarchy < 80) are unaffected.
+    const roles = req.userRoles ?? [];
+    const isParentOrStudentOnly =
+      roles.length > 0 &&
+      roles.every((r) => (ROLE_HIERARCHY[r] ?? 0) >= 80);
+    if (isParentOrStudentOnly && !query.studentId) {
+      throw new ForbiddenException(
+        'studentId is required for parent/student accounts',
+      );
+    }
+
     return this.gradesService.findAll(tenantId, {
       studentId: query.studentId,
       subjectId: query.subjectId,

@@ -111,10 +111,10 @@ describe('api/offline', () => {
 
   // ---- fetchRecordById ----
 
-  it('fetchRecordById calls GET /lms/sync/record/:table/:id', async () => {
+  it('fetchRecordById calls GET /sync/record/:table/:id', async () => {
     mockGet.mockResolvedValue({ data: { id: 'rec1', name: 'Record 1' } });
     const result = await fetchRecordById('students', 'rec1');
-    expect(mockGet).toHaveBeenCalledWith('/lms/sync/record/students/rec1');
+    expect(mockGet).toHaveBeenCalledWith('/sync/record/students/rec1');
     expect(result).toEqual({ id: 'rec1', name: 'Record 1' });
   });
 
@@ -126,24 +126,24 @@ describe('api/offline', () => {
 
   // ---- insertRecord ----
 
-  it('insertRecord posts to /lms/sync/record/:table', async () => {
+  it('insertRecord posts to /sync/record/:table', async () => {
     const recordData = { name: 'New Student', grade: 5 };
     await insertRecord('students', recordData);
-    expect(mockPost).toHaveBeenCalledWith('/lms/sync/record/students', recordData);
+    expect(mockPost).toHaveBeenCalledWith('/sync/record/students', recordData);
   });
 
   // ---- updateRecord ----
 
-  it('updateRecord patches /lms/sync/record/:table/:id', async () => {
+  it('updateRecord patches /sync/record/:table/:id', async () => {
     const updates = { grade: 6, updated_at: '2026-01-01' };
     await updateRecord('students', 'rec1', updates);
-    expect(mockPatch).toHaveBeenCalledWith('/lms/sync/record/students/rec1', updates);
+    expect(mockPatch).toHaveBeenCalledWith('/sync/record/students/rec1', updates);
   });
 
   // ---- deleteRecord ----
 
-  it('deleteRecord calls DELETE /lms/sync/record/:table/:id', async () => {
+  it('deleteRecord calls DELETE /sync/record/:table/:id', async () => {
     await deleteRecord('attendance', 'att1');
-    expect(mockDelete).toHaveBeenCalledWith('/lms/sync/record/attendance/att1');
+    expect(mockDelete).toHaveBeenCalledWith('/sync/record/attendance/att1');
   });
 });

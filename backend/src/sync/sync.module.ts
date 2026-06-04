@@ -3,6 +3,7 @@ import { SyncOfflineController } from './sync-offline.controller';
 import { SyncRecordController } from './sync-record.controller';
 import { SyncController } from './sync.controller';
 import { SyncHelperService } from './sync-helper.service';
+import { SyncUpsertService } from './sync-upsert.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Module({
@@ -11,6 +12,6 @@ import { PrismaService } from '../prisma/prisma.service';
   // /sync/record/:table) register before POST /sync/:table (prevents
   // route shadowing). All three share @Controller('sync').
   controllers: [SyncOfflineController, SyncRecordController, SyncController],
-  providers: [SyncHelperService, PrismaService],
+  providers: [SyncHelperService, SyncUpsertService, PrismaService],
 })
 export class SyncModule {}

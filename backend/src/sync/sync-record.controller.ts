@@ -24,7 +24,7 @@ import {
   ALLOWED_SYNC_TABLES,
   SyncableTable,
 } from './sync-helper.service';
-import { SyncPushDto } from './dto/sync-push.dto';
+import { SyncUpsertService, SyncUpsertResult } from './sync-upsert.service';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -43,7 +43,10 @@ interface AuthenticatedRequest extends Request {
 @UseGuards(SupabaseGuard, RolesGuard)
 @SkipRoles()
 export class SyncRecordController {
-  constructor(private readonly helper: SyncHelperService) {}
+  constructor(
+    private readonly helper: SyncHelperService,
+    private readonly upsertService: SyncUpsertService,
+  ) {}
 
   /**
    * Flutter sync: POST /sync/record/:table (create)
@@ -57,7 +60,10 @@ export class SyncRecordController {
   async syncRecordCreate(
     @Request() req: AuthenticatedRequest,
     @Param('table') table: string,
-    @Body() data: SyncPushDto,
+    // Loose body type on purpose: the global ValidationPipe would strip every
+    // field not on a DTO, so the per-table whitelist DTO is applied inside
+    // SyncUpsertService instead (where it knows which table's DTO to use).
+    @Body() data: Record<string, unknown>,
   ) {
     return this.handleSyncPush(req, table, data);
   }
@@ -75,7 +81,7 @@ export class SyncRecordController {
     @Request() req: AuthenticatedRequest,
     @Param('table') table: string,
     @Param('id') id: string,
-    @Body() data: SyncPushDto,
+    @Body() data: Record<string, unknown>,
   ) {
     return this.handleSyncPush(req, table, { ...data, id });
   }
@@ -113,28 +119,23 @@ export class SyncRecordController {
   private async handleSyncPush(
     req: AuthenticatedRequest,
     table: string,
-    data: SyncPushDto,
-  ) {
+    data: Record<string, unknown>,
+  ): Promise<SyncUpsertResult> {
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant context required');
     if (!ALLOWED_SYNC_TABLES.includes(table as SyncableTable)) {
       throw new BadRequestException(`Table '${table}' not allowed for sync`);
     }
-    try {
-      const id = data.id;
-      if (id) {
-        await this.helper.touchUpdatedAtSafe(
-          table as SyncableTable,
-          id,
-          tenantId,
-        );
-      }
-      return { success: true };
-    } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Sync failed',
-      };
-    }
+    // Persist the offline record. DomainException (409 conflict / 400 missing-FK
+    // / validation) propagates to the global exception filter so the client
+    // receives the correct status (the Flutter queue handles 409 specially) —
+    // no more swallowing failures into a {success:false} envelope that the
+    // client treated as success and so silently dropped the record.
+    return this.upsertService.upsert(
+      table as SyncableTable,
+      data,
+      req.user.sub,
+      tenantId,
+    );
   }
 }

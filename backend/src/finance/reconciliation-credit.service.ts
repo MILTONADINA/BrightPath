@@ -1,21 +1,27 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class ReconciliationCreditService {
   constructor(private prisma: PrismaService) {}
 
-  async createCreditNote(data: {
-    tenantId: string;
-    studentId: string;
-    amount: number;
-    currency: string;
-    reason?: string;
-    refundId?: string;
-    notes?: string;
-    expiresAt?: Date;
-  }) {
-    return this.prisma.credit_notes.create({
+  async createCreditNote(
+    data: {
+      tenantId: string;
+      studentId: string;
+      amount: number;
+      currency: string;
+      reason?: string;
+      refundId?: string;
+      notes?: string;
+      expiresAt?: Date;
+    },
+    // Join the caller's transaction when provided so an auto-created
+    // overpayment credit note is atomic with the payment that triggered it.
+    tx?: Prisma.TransactionClient,
+  ) {
+    return (tx ?? this.prisma).credit_notes.create({
       data: {
         tenant_id: data.tenantId,
         student_id: data.studentId,

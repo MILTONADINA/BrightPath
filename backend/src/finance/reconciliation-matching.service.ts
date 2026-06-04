@@ -122,10 +122,11 @@ export class ReconciliationMatchingService {
     invoiceId: string,
     amount: number,
     tenantId: string,
+    externalTx?: Prisma.TransactionClient,
   ): Promise<void> {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
 
-    await this.prisma.$transaction(async (tx) => {
+    const run = async (tx: Prisma.TransactionClient) => {
       const payment = await tx.payments.findFirst({
         where: { id: paymentId, tenant_id: tenantId },
       });
@@ -143,16 +144,30 @@ export class ReconciliationMatchingService {
         data: { invoice_id: invoiceId },
       });
 
-      const totalPaid = (Number(invoiceRecord.amount_paid) || 0) + amount;
-      const totalAmount = Number(invoiceRecord.total_amount);
+      const amt = Math.round(Number(amount) * 100) / 100;
+      const totalPaid =
+        Math.round(((Number(invoiceRecord.amount_paid) || 0) + amt) * 100) / 100;
+      const totalAmount =
+        Math.round((Number(invoiceRecord.total_amount) || 0) * 100) / 100;
       const newStatus =
         Math.abs(totalPaid - totalAmount) < 0.01 ? 'paid' : 'partially_paid';
 
-      await tx.invoices.update({
-        where: { id: invoiceId },
-        data: { amount_paid: totalPaid, status: newStatus },
+      // Atomic, tenant-scoped increment (no lost update).
+      await tx.invoices.updateMany({
+        where: { id: invoiceId, tenant_id: tenantId },
+        data: { amount_paid: { increment: amt }, status: newStatus },
       });
-    });
+    };
+
+    // When the caller (reconciliation engine) already runs a transaction, join
+    // it so the whole multi-invoice reconciliation is atomic — previously this
+    // opened an independent nested transaction, so a later failure left earlier
+    // applies committed.
+    if (externalTx) {
+      await run(externalTx);
+    } else {
+      await this.prisma.$transaction(run);
+    }
   }
 
   async getHistory(tenantId: string, limit: number) {

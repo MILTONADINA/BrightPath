@@ -857,13 +857,16 @@ describe('ReconciliationService', () => {
         tenant_id: 'tenant-1',
       });
       mockPrismaService.payments.update.mockResolvedValue({});
-      mockPrismaService.invoices.update.mockResolvedValue({});
+      mockPrismaService.invoices.updateMany.mockResolvedValue({});
 
       await service.applyPaymentToInvoice('pay-1', 'inv-1', 50, 'tenant-1');
 
-      expect(mockPrismaService.invoices.update).toHaveBeenCalledWith(
+      expect(mockPrismaService.invoices.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ status: 'paid', amount_paid: 100 }),
+          data: expect.objectContaining({
+            status: 'paid',
+            amount_paid: { increment: 50 },
+          }),
         }),
       );
     });

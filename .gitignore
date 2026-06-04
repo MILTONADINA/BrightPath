@@ -74,6 +74,11 @@ replace-*.ps1
 verify_*.cjs
 _*.mjs
 _*.js
+_*.py
+
+# Local database dumps (may contain data; never commit)
+*_dump.sql
+db_dump.sql
 
 # Package locks — project uses pnpm, ignore npm lock files
 package-lock.json
@@ -101,3 +106,7 @@ key.properties
 .audit/
 .qa/
 .shots/
+
+# rotated key drop (never commit)
+service role key.txt
+*service*role*key*.txt

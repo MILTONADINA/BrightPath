@@ -19,6 +19,7 @@ describe('ReconciliationService', () => {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
     payment_allocations: {
       create: jest.fn(),
@@ -205,13 +206,8 @@ describe('ReconciliationService', () => {
         cb(mockPrismaService),
       );
       (mockPrismaService as any).credit_notes = {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'cn-1',
-          remaining_balance: 100,
-          tenant_id: 'tenant-1',
-          status: 'active',
-        }),
-        update: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findFirst: jest.fn().mockResolvedValue({ remaining_balance: 20 }),
       };
       (mockPrismaService as any).credit_note_applications = {
         create: jest.fn().mockResolvedValue({}),
@@ -222,7 +218,7 @@ describe('ReconciliationService', () => {
         total_amount: 200,
         tenant_id: 'tenant-1',
       });
-      mockPrismaService.invoices.update.mockResolvedValue({});
+      mockPrismaService.invoices.updateMany.mockResolvedValue({});
 
       const result = await service.applyCreditNote(
         'cn-1',
@@ -241,13 +237,8 @@ describe('ReconciliationService', () => {
         cb(mockPrismaService),
       );
       (mockPrismaService as any).credit_notes = {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'cn-1',
-          remaining_balance: 50,
-          tenant_id: 'tenant-1',
-          status: 'active',
-        }),
-        update: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findFirst: jest.fn().mockResolvedValue({ remaining_balance: 0 }),
       };
       (mockPrismaService as any).credit_note_applications = {
         create: jest.fn().mockResolvedValue({}),
@@ -258,7 +249,7 @@ describe('ReconciliationService', () => {
         total_amount: 100,
         tenant_id: 'tenant-1',
       });
-      mockPrismaService.invoices.update.mockResolvedValue({});
+      mockPrismaService.invoices.updateMany.mockResolvedValue({});
 
       const result = await service.applyCreditNote(
         'cn-1',
@@ -270,14 +261,12 @@ describe('ReconciliationService', () => {
       expect(result.success).toBe(true);
       expect(result.newBalance).toBe(0);
       expect(result.creditNoteStatus).toBe('used');
+      // Status flips to 'used' via a second conditional update once depleted.
       expect(
-        (mockPrismaService as any).credit_notes.update,
+        (mockPrismaService as any).credit_notes.updateMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({
-            status: 'used',
-            remaining_balance: 0,
-          }),
+          data: expect.objectContaining({ status: 'used' }),
         }),
       );
     });
@@ -287,6 +276,7 @@ describe('ReconciliationService', () => {
         cb(mockPrismaService),
       );
       (mockPrismaService as any).credit_notes = {
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
         findFirst: jest.fn().mockResolvedValue(null),
       };
 
@@ -300,10 +290,9 @@ describe('ReconciliationService', () => {
         cb(mockPrismaService),
       );
       (mockPrismaService as any).credit_notes = {
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
         findFirst: jest.fn().mockResolvedValue({
-          id: 'cn-1',
           remaining_balance: 30,
-          tenant_id: 'tenant-1',
           status: 'active',
         }),
       };
@@ -318,13 +307,8 @@ describe('ReconciliationService', () => {
         cb(mockPrismaService),
       );
       (mockPrismaService as any).credit_notes = {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'cn-1',
-          remaining_balance: 200,
-          tenant_id: 'tenant-1',
-          status: 'active',
-        }),
-        update: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findFirst: jest.fn().mockResolvedValue({ remaining_balance: 150 }),
       };
       (mockPrismaService as any).credit_note_applications = {
         create: jest.fn().mockResolvedValue({}),
@@ -335,13 +319,16 @@ describe('ReconciliationService', () => {
         total_amount: 100,
         tenant_id: 'tenant-1',
       });
-      mockPrismaService.invoices.update.mockResolvedValue({});
+      mockPrismaService.invoices.updateMany.mockResolvedValue({});
 
       await service.applyCreditNote('cn-1', 'inv-1', 50, 'tenant-1');
 
-      expect(mockPrismaService.invoices.update).toHaveBeenCalledWith(
+      expect(mockPrismaService.invoices.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ status: 'paid', amount_paid: 100 }),
+          data: expect.objectContaining({
+            status: 'paid',
+            amount_paid: { increment: 50 },
+          }),
         }),
       );
     });
@@ -351,20 +338,15 @@ describe('ReconciliationService', () => {
         cb(mockPrismaService),
       );
       (mockPrismaService as any).credit_notes = {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'cn-1',
-          remaining_balance: 100,
-          tenant_id: 'tenant-1',
-          status: 'active',
-        }),
-        update: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findFirst: jest.fn().mockResolvedValue({ remaining_balance: 70 }),
       };
       (mockPrismaService as any).credit_note_applications = {
         create: jest.fn().mockResolvedValue({}),
       };
       // Invoice disappears between find and apply (or never matched the tenant).
       mockPrismaService.invoices.findFirst.mockResolvedValue(null);
-      mockPrismaService.invoices.update.mockResolvedValue({});
+      mockPrismaService.invoices.updateMany.mockResolvedValue({});
 
       const result = await service.applyCreditNote(
         'cn-1',
@@ -373,7 +355,7 @@ describe('ReconciliationService', () => {
         'tenant-1',
       );
       expect(result.success).toBe(true);
-      expect(mockPrismaService.invoices.update).not.toHaveBeenCalled();
+      expect(mockPrismaService.invoices.updateMany).not.toHaveBeenCalled();
     });
   });
 

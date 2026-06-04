@@ -13,6 +13,7 @@ describe('OrganizationService', () => {
   const mockPrismaService = {
     schools: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
     },
     students: {
       count: jest.fn(),
@@ -330,6 +331,76 @@ describe('OrganizationService', () => {
           subscription_tier: true,
           features: true,
         }),
+      });
+    });
+  });
+
+  describe('getSchoolBasic', () => {
+    it('should return mapped basic info scoped to the caller tenant', async () => {
+      mockPrismaService.schools.findFirst.mockResolvedValue({
+        id: 'school-1',
+        name: 'Main Campus',
+        logo_url: 'https://cdn/logo.png',
+        code: 'MC',
+        type: 'k12',
+        motto: 'Learn',
+        is_active: true,
+      });
+
+      const result = await service.getSchoolBasic('tenant-1', 'school-1');
+
+      expect(mockPrismaService.schools.findFirst).toHaveBeenCalledWith({
+        where: { id: 'school-1', tenant_id: 'tenant-1' },
+        select: expect.objectContaining({
+          id: true,
+          name: true,
+          logo_url: true,
+          code: true,
+          type: true,
+          motto: true,
+          is_active: true,
+        }),
+      });
+      expect(result).toEqual({
+        id: 'school-1',
+        name: 'Main Campus',
+        logo_url: 'https://cdn/logo.png',
+        code: 'MC',
+        type: 'k12',
+        motto: 'Learn',
+        is_active: true,
+      });
+    });
+
+    it('should return null when the school is not in the caller tenant', async () => {
+      mockPrismaService.schools.findFirst.mockResolvedValue(null);
+
+      const result = await service.getSchoolBasic('tenant-1', 'other-school');
+
+      expect(result).toBeNull();
+    });
+
+    it('should default nullable fields when columns are null', async () => {
+      mockPrismaService.schools.findFirst.mockResolvedValue({
+        id: 'school-2',
+        name: 'Branch',
+        logo_url: null,
+        code: null,
+        type: null,
+        motto: null,
+        is_active: null,
+      });
+
+      const result = await service.getSchoolBasic('tenant-1', 'school-2');
+
+      expect(result).toEqual({
+        id: 'school-2',
+        name: 'Branch',
+        logo_url: null,
+        code: null,
+        type: null,
+        motto: null,
+        is_active: true,
       });
     });
   });

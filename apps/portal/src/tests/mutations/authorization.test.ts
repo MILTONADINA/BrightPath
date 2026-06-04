@@ -147,12 +147,11 @@ describe('Mutation Authorization Tests', () => {
       await result.current.mutateAsync({
         first_name: 'Test',
         last_name: 'Student',
-        // admission_number removed as it is not in CreateStudentInput
         date_of_birth: '2010-01-01',
         gender: 'male',
         enrollment_date: '2024-01-01',
-        organization_id: 'org-1',
-        // tenant_id removed if not in CreateStudentInput, or kept if it wraps api input
+        // organization_id/tenant_id are derived server-side, not part of the
+        // CreateStudentInput contract.
       });
 
       await waitFor(() => {

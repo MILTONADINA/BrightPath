@@ -16,6 +16,7 @@ export type {
   TenantOnboarding,
 } from './organization-metrics.service';
 export type { OrgSchool } from './organization-metrics.service';
+export type { SchoolBasic } from './organization-metrics.service';
 
 @Injectable()
 export class OrganizationService {
@@ -37,6 +38,10 @@ export class OrganizationService {
 
   async getOrganizationById(tenantId: string) {
     return this.metricsService.getOrganizationById(tenantId);
+  }
+
+  async getSchoolBasic(tenantId: string, schoolId: string) {
+    return this.metricsService.getSchoolBasic(tenantId, schoolId);
   }
 
   // ── Onboarding State ─────────────────────────────────────────────────

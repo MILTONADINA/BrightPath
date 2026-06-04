@@ -1,13 +1,12 @@
 /**
  * Tests for src/lib/payments/gateways/airtel-gateway.ts
  * AirtelMoneyGateway — initiatePayment, checkStatus
+ *
+ * Initiation is routed entirely through the backend (`/payments/airtel/initiate`);
+ * no Airtel Money credentials are read or used client-side.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-
-vi.mock('@/lib/production-logger', () => ({
-  prodConsole: { log: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
 
 const mockPost = vi.fn();
 const mockGet = vi.fn();
@@ -16,13 +15,6 @@ vi.mock('@/lib/api/backendApi', () => ({
   backendApi: {
     post: (...args: unknown[]) => mockPost(...args),
     get: (...args: unknown[]) => mockGet(...args),
-  },
-}));
-
-const mockInitiatePayment = vi.fn();
-vi.mock('@/lib/payments/processors/airtel-money', () => ({
-  airtelMoneyClient: {
-    initiatePayment: (...args: unknown[]) => mockInitiatePayment(...args),
   },
 }));
 
@@ -52,17 +44,7 @@ describe('AirtelMoneyGateway', () => {
     });
 
     it('returns success response when payment initiates correctly', async () => {
-      mockInitiatePayment.mockResolvedValue({
-        data: {
-          transaction: {
-            id: 'airtel-tx-001',
-            airtel_money_id: 'AM-001',
-          },
-        },
-        status: { code: '200', success: true },
-      });
-
-      mockPost.mockResolvedValue({ data: { id: 'db-payment-001' } });
+      mockPost.mockResolvedValue({ data: { id: 'db-payment-001', transactionId: 'airtel-tx-001' } });
 
       const result = await gateway.initiatePayment({
         amount: 5000,
@@ -77,14 +59,11 @@ describe('AirtelMoneyGateway', () => {
       expect(result.status).toBe('pending');
       expect(result.requiresAction).toBe(true);
       expect(result.transactionId).toBe('db-payment-001');
+      expect(result.providerReference).toBe('airtel-tx-001');
     });
 
-    it('creates payment record via backendApi.post', async () => {
-      mockInitiatePayment.mockResolvedValue({
-        data: { transaction: { id: 'airtel-tx-002', airtel_money_id: 'AM-002' } },
-        status: { success: true },
-      });
-      mockPost.mockResolvedValue({ data: { id: 'db-002' } });
+    it('routes initiation through the backend endpoint with an idempotency key', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'db-002', transactionId: 'airtel-tx-002' } });
 
       await gateway.initiatePayment({
         amount: 2000,
@@ -96,17 +75,36 @@ describe('AirtelMoneyGateway', () => {
       });
 
       expect(mockPost).toHaveBeenCalledWith(
-        '/payments',
+        '/payments/airtel/initiate',
         expect.objectContaining({
+          reference: 'INV-002',
+          phoneNumber: '256712000000',
           amount: 2000,
-          payment_method: 'airtel_money',
-          status: 'pending',
-        })
+          currency: 'UGX',
+          invoiceId: 'i2',
+        }),
+        expect.objectContaining({ headers: expect.objectContaining({ 'idempotency-key': expect.any(String) }) })
       );
     });
 
-    it('returns failure response when airtelMoneyClient throws', async () => {
-      mockInitiatePayment.mockRejectedValue(new Error('client failure'));
+    it('returns failure response when the backend returns an error payload', async () => {
+      mockPost.mockResolvedValue({ data: { error: 'Airtel not configured' } });
+
+      const result = await gateway.initiatePayment({
+        amount: 1000,
+        currency: 'UGX',
+        phoneNumber: '256712345678',
+        reference: 'INV-003',
+        description: 'Fee',
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.status).toBe('failed');
+      expect(result.message).toBe('Airtel not configured');
+    });
+
+    it('returns failure response when the backend request throws', async () => {
+      mockPost.mockRejectedValue(new Error('client failure'));
 
       const result = await gateway.initiatePayment({
         amount: 1000,
@@ -119,26 +117,6 @@ describe('AirtelMoneyGateway', () => {
       expect(result.success).toBe(false);
       expect(result.status).toBe('failed');
       expect(result.message).toBe('client failure');
-    });
-
-    it('generates a new transactionId via crypto.randomUUID', async () => {
-      mockInitiatePayment.mockResolvedValue({
-        data: { transaction: { id: 'tx', airtel_money_id: 'AM-x' } },
-        status: { success: true },
-      });
-      mockPost.mockResolvedValue({ data: { id: 'db-x' } });
-
-      await gateway.initiatePayment({
-        amount: 1000,
-        currency: 'UGX',
-        phoneNumber: '256700000001',
-        reference: 'INV-X',
-        description: 'desc',
-      });
-
-      expect(mockInitiatePayment).toHaveBeenCalledWith(
-        expect.objectContaining({ transactionId: 'airtel-uuid-001' })
-      );
     });
   });
 

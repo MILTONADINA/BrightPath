@@ -62,17 +62,18 @@ export async function logSecurityEvent(event: SecurityEvent): Promise<void> {
       metadata.screen_resolution = `${window.screen.width}x${window.screen.height}`;
     }
 
-    // Log to database via backend API
+    // Log to database via backend API.
+    // Route: POST /security/events (LogSecurityEventDto). tenant_id is derived
+    // server-side from the JWT and the global ValidationPipe runs with
+    // forbidNonWhitelisted, so only the DTO-whitelisted fields may be sent —
+    // metadata/user_agent/tenant_id are intentionally omitted here.
     try {
-      await backendApi.post("/security/security-audit-log", {
+      await backendApi.post("/security/events", {
         event_type: event.event_type,
         user_id: userId,
-        tenant_id: event.tenant_id,
         ip_address: event.ip_address,
-        user_agent: event.user_agent || (typeof navigator !== 'undefined' ? navigator.userAgent : null),
-        metadata,
         severity: event.severity,
-        description: event.description,
+        description: event.description || event.event_type,
       });
     } catch (dbError) {
       // Endpoint might not exist yet - log to console

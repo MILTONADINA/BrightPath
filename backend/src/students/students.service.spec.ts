@@ -130,6 +130,66 @@ describe('StudentsService', () => {
       expect(mockPrismaService.$transaction).toHaveBeenCalled();
     });
 
+    it('ignores a client-supplied tenant_id and derives tenant from the caller profile', async () => {
+      // SECURITY: a malicious client must not be able to create a student under
+      // another tenant by putting a foreign tenant_id/organization_id on the body.
+      const mockStudent = {
+        id: 'student-x',
+        first_name: 'Eve',
+        last_name: 'X',
+      };
+      mockPrismaService.profiles = {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ id: 'user-1', tenant_id: 'tenant-real' }),
+      };
+      mockPrismaService.organizations = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'org-real' }),
+      };
+      const createSpy = jest.fn().mockResolvedValue(mockStudent);
+      mockPrismaService.$transaction = jest
+        .fn()
+        .mockImplementation(async (fn) =>
+          fn({
+            students: { create: createSpy },
+            guardians: { findFirst: jest.fn(), create: jest.fn() },
+            student_guardians: { create: jest.fn() },
+            student_medical_records: { create: jest.fn() },
+            student_enrollments: { create: jest.fn() },
+            classes: { findFirst: jest.fn() },
+          }),
+        );
+
+      await service.create(
+        {
+          first_name: 'Eve',
+          last_name: 'X',
+          admission_number: 'ADM-X',
+          date_of_birth: '2010-01-01',
+          gender: 'female',
+          enrollment_date: '2025-01-01',
+          tenant_id: 'tenant-attacker',
+          organization_id: 'org-attacker',
+        } as any,
+        'user-1',
+      );
+
+      // profiles drives the tenant; client values are never read
+      expect(mockPrismaService.profiles.findUnique).toHaveBeenCalledWith({
+        where: { id: 'user-1' },
+      });
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-real' },
+        select: { id: true },
+      });
+      expect(createSpy).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 'tenant-real',
+          organization_id: 'org-real',
+        }),
+      });
+    });
+
     it('propagates a child-consent enforcement rejection (422) before writing', async () => {
       mockPrismaService.profiles = {
         findUnique: jest

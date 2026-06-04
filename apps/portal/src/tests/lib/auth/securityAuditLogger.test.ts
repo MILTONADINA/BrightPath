@@ -65,7 +65,7 @@ describe("Security Audit Logger", () => {
       });
 
       expect(mockPost).toHaveBeenCalledWith(
-        "/security/security-audit-log",
+        "/security/events",
         expect.objectContaining({
           event_type: "login_success",
           user_id: "test-user-123",
@@ -75,27 +75,32 @@ describe("Security Audit Logger", () => {
       );
     });
 
-    it("should include metadata in event", async () => {
+    it("should post only DTO-whitelisted fields (no metadata in body)", async () => {
       await logSecurityEvent({
         event_type: "unauthorized_access_attempt",
         user_id: "test-user-123",
         severity: "high",
+        description: "Blocked access to /admin/users",
         metadata: {
           resource: "/admin/users",
           action: "view",
         },
       });
 
+      // The backend LogSecurityEventDto runs with forbidNonWhitelisted, so the
+      // client must NOT send a metadata field — it would 400 the request.
       expect(mockPost).toHaveBeenCalledWith(
-        "/security/security-audit-log",
+        "/security/events",
         expect.objectContaining({
-          metadata: expect.objectContaining({
-            resource: "/admin/users",
-            action: "view",
-            timestamp: expect.any(String),
-          }),
+          event_type: "unauthorized_access_attempt",
+          user_id: "test-user-123",
+          severity: "high",
         })
       );
+      const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(body).not.toHaveProperty("metadata");
+      expect(body).not.toHaveProperty("tenant_id");
+      expect(body).not.toHaveProperty("user_agent");
     });
 
     it("should handle logging errors gracefully", async () => {
@@ -122,7 +127,7 @@ describe("Security Audit Logger", () => {
       // The source code passes tenant_id from event (undefined here) directly
       // It does NOT fetch from profiles anymore -- it relies on the backend
       expect(mockPost).toHaveBeenCalledWith(
-        "/security/security-audit-log",
+        "/security/events",
         expect.objectContaining({
           event_type: "login_success",
           user_id: "test-user-123",
@@ -137,7 +142,7 @@ describe("Security Audit Logger", () => {
       await logLoginSuccess("test-user-123");
 
       expect(mockPost).toHaveBeenCalledWith(
-        "/security/security-audit-log",
+        "/security/events",
         expect.objectContaining({
           event_type: "login_success",
           user_id: "test-user-123",
@@ -149,15 +154,14 @@ describe("Security Audit Logger", () => {
     it("should log login failure", async () => {
       await logLoginFailure("test@example.com", "Invalid credentials");
 
+      // metadata is no longer sent in the POST body (forbidNonWhitelisted on
+      // LogSecurityEventDto). The identifier/reason live in the description.
       expect(mockPost).toHaveBeenCalledWith(
-        "/security/security-audit-log",
+        "/security/events",
         expect.objectContaining({
           event_type: "login_failure",
           severity: "medium",
-          metadata: expect.objectContaining({
-            identifier: "test@example.com",
-            reason: "Invalid credentials",
-          }),
+          description: expect.stringContaining("test@example.com"),
         })
       );
     });
@@ -166,7 +170,7 @@ describe("Security Audit Logger", () => {
       await logLogout("test-user-123", "User initiated");
 
       expect(mockPost).toHaveBeenCalledWith(
-        "/security/security-audit-log",
+        "/security/events",
         expect.objectContaining({
           event_type: "logout",
           user_id: "test-user-123",
@@ -178,16 +182,14 @@ describe("Security Audit Logger", () => {
     it("should log unauthorized access", async () => {
       await logUnauthorizedAccess("test-user-123", "/admin/users", "view");
 
+      // resource/action are conveyed via the description; metadata is not sent.
       expect(mockPost).toHaveBeenCalledWith(
-        "/security/security-audit-log",
+        "/security/events",
         expect.objectContaining({
           event_type: "unauthorized_access_attempt",
           user_id: "test-user-123",
           severity: "high",
-          metadata: expect.objectContaining({
-            resource: "/admin/users",
-            action: "view",
-          }),
+          description: expect.stringContaining("/admin/users"),
         })
       );
     });
@@ -196,7 +198,7 @@ describe("Security Audit Logger", () => {
       await logPermissionDenied("test-user-123", "delete_user", "/admin/users/123");
 
       expect(mockPost).toHaveBeenCalledWith(
-        "/security/security-audit-log",
+        "/security/events",
         expect.objectContaining({
           event_type: "permission_denied",
           user_id: "test-user-123",
@@ -209,7 +211,7 @@ describe("Security Audit Logger", () => {
       await logSessionExpired("test-user-123", "Idle timeout");
 
       expect(mockPost).toHaveBeenCalledWith(
-        "/security/security-audit-log",
+        "/security/events",
         expect.objectContaining({
           event_type: "session_expired",
           user_id: "test-user-123",
@@ -222,7 +224,7 @@ describe("Security Audit Logger", () => {
       await logPasswordChange("test-user-123");
 
       expect(mockPost).toHaveBeenCalledWith(
-        "/security/security-audit-log",
+        "/security/events",
         expect.objectContaining({
           event_type: "password_change",
           user_id: "test-user-123",
@@ -234,15 +236,14 @@ describe("Security Audit Logger", () => {
     it("should log MFA enabled", async () => {
       await logMFAStatusChange("test-user-123", true, "totp");
 
+      // method is conveyed via the description, not a metadata field.
       expect(mockPost).toHaveBeenCalledWith(
-        "/security/security-audit-log",
+        "/security/events",
         expect.objectContaining({
           event_type: "mfa_enabled",
           user_id: "test-user-123",
           severity: "medium",
-          metadata: expect.objectContaining({
-            method: "totp",
-          }),
+          description: expect.stringContaining("totp"),
         })
       );
     });
@@ -251,7 +252,7 @@ describe("Security Audit Logger", () => {
       await logMFAStatusChange("test-user-123", false, "totp");
 
       expect(mockPost).toHaveBeenCalledWith(
-        "/security/security-audit-log",
+        "/security/events",
         expect.objectContaining({
           event_type: "mfa_disabled",
           user_id: "test-user-123",
@@ -271,7 +272,7 @@ describe("Security Audit Logger", () => {
       });
 
       expect(mockPost).toHaveBeenCalledWith(
-        "/security/security-audit-log",
+        "/security/events",
         expect.objectContaining({
           severity: "critical",
         })
@@ -282,7 +283,7 @@ describe("Security Audit Logger", () => {
       await logLoginSuccess("test-user-123");
 
       expect(mockPost).toHaveBeenCalledWith(
-        "/security/security-audit-log",
+        "/security/events",
         expect.objectContaining({
           severity: "low",
         })
@@ -293,7 +294,7 @@ describe("Security Audit Logger", () => {
       await logUnauthorizedAccess("test-user-123", "/admin", "access");
 
       expect(mockPost).toHaveBeenCalledWith(
-        "/security/security-audit-log",
+        "/security/events",
         expect.objectContaining({
           severity: "high",
         })

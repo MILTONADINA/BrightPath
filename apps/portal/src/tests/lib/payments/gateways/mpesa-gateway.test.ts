@@ -1,37 +1,26 @@
 /**
  * Tests for src/lib/payments/gateways/mpesa-gateway.ts
  * MpesaGateway — initiatePayment, checkStatus
+ *
+ * Initiation is routed entirely through the backend (`/payments/mpesa/initiate`);
+ * no M-Pesa credentials are read or used client-side.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('@/lib/production-logger', () => ({
-  prodConsole: { log: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
-
 const mockPost = vi.fn();
 const mockGet = vi.fn();
-const mockPatch = vi.fn();
 
 vi.mock('@/lib/api/backendApi', () => ({
   backendApi: {
     post: (...args: unknown[]) => mockPost(...args),
     get: (...args: unknown[]) => mockGet(...args),
-    patch: (...args: unknown[]) => mockPatch(...args),
   },
 }));
 
-const mockInitiateSTKPush = vi.fn();
-const mockQuerySTKPush = vi.fn();
-const mockParsePaymentStatus = vi.fn();
-
-vi.mock('@/lib/payments/processors/mpesa', () => ({
-  mpesaClient: {
-    initiateSTKPush: (...args: unknown[]) => mockInitiateSTKPush(...args),
-    querySTKPush: (...args: unknown[]) => mockQuerySTKPush(...args),
-    parsePaymentStatus: (...args: unknown[]) => mockParsePaymentStatus(...args),
-  },
-}));
+vi.stubGlobal('crypto', {
+  randomUUID: vi.fn().mockReturnValue('mpesa-uuid-001'),
+});
 
 describe('MpesaGateway', () => {
   let gateway: any;
@@ -54,43 +43,10 @@ describe('MpesaGateway', () => {
       ).rejects.toThrow('Phone number is required for M-Pesa payments');
     });
 
-    it('throws when studentId is missing in metadata', async () => {
-      mockInitiateSTKPush.mockResolvedValue({ CheckoutRequestID: 'ws_CO_001', CustomerMessage: 'Enter PIN' });
-
-      const result = await gateway.initiatePayment({
-        amount: 1000,
-        currency: 'KES',
-        phoneNumber: '+254712345678',
-        reference: 'INV-002',
-        description: 'Fee',
-        metadata: { tenantId: 'tenant-1' }, // missing studentId
-      });
-
-      // Returns failure object (caught internally)
-      expect(result.success).toBe(false);
-    });
-
-    it('throws when tenantId is missing in metadata', async () => {
-      mockInitiateSTKPush.mockResolvedValue({ CheckoutRequestID: 'ws_CO_002', CustomerMessage: 'Enter PIN' });
-
-      const result = await gateway.initiatePayment({
-        amount: 1000,
-        currency: 'KES',
-        phoneNumber: '+254712345678',
-        reference: 'INV-003',
-        description: 'Fee',
-        metadata: { studentId: 'stu-1' }, // missing tenantId
-      });
-
-      expect(result.success).toBe(false);
-    });
-
     it('returns success with pending status', async () => {
-      mockInitiateSTKPush.mockResolvedValue({
-        CheckoutRequestID: 'ws_CO_0001',
-        CustomerMessage: 'Please enter your M-Pesa PIN',
+      mockPost.mockResolvedValue({
+        data: { id: 'payment-db-001', CheckoutRequestID: 'ws_CO_0001', CustomerMessage: 'Please enter your M-Pesa PIN' },
       });
-      mockPost.mockResolvedValue({ data: { id: 'payment-db-001' } });
 
       const result = await gateway.initiatePayment({
         amount: 2500,
@@ -98,7 +54,7 @@ describe('MpesaGateway', () => {
         phoneNumber: '+254712345678',
         reference: 'INV-004',
         description: 'School fees',
-        metadata: { studentId: 'stu-1', tenantId: 'tenant-1' },
+        metadata: { studentId: 'stu-1', tenantId: 'tenant-1', invoiceId: 'inv-1' },
       });
 
       expect(result.success).toBe(true);
@@ -108,9 +64,8 @@ describe('MpesaGateway', () => {
       expect(result.providerReference).toBe('ws_CO_0001');
     });
 
-    it('creates payment record with correct method', async () => {
-      mockInitiateSTKPush.mockResolvedValue({ CheckoutRequestID: 'ws_CO_002', CustomerMessage: 'PIN' });
-      mockPost.mockResolvedValue({ data: { id: 'payment-002' } });
+    it('routes initiation through the backend endpoint with an idempotency key', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'payment-002', CheckoutRequestID: 'ws_CO_002' } });
 
       await gateway.initiatePayment({
         amount: 1500,
@@ -118,21 +73,40 @@ describe('MpesaGateway', () => {
         phoneNumber: '254700000001',
         reference: 'INV-005',
         description: 'Tuition',
-        metadata: { studentId: 's2', tenantId: 't2' },
+        metadata: { studentId: 's2', tenantId: 't2', invoiceId: 'i2' },
       });
 
       expect(mockPost).toHaveBeenCalledWith(
-        '/payments',
+        '/payments/mpesa/initiate',
         expect.objectContaining({
-          payment_method: 'mpesa',
-          status: 'pending',
+          reference: 'INV-005',
+          phone_number: '254700000001',
           amount: 1500,
-        })
+          invoice_id: 'i2',
+        }),
+        expect.objectContaining({ headers: expect.objectContaining({ 'idempotency-key': expect.any(String) }) })
       );
     });
 
-    it('returns failure when STK push fails', async () => {
-      mockInitiateSTKPush.mockRejectedValue(new Error('STK push failed'));
+    it('returns failure when the backend returns an error payload', async () => {
+      mockPost.mockResolvedValue({ data: { error: 'M-Pesa not configured' } });
+
+      const result = await gateway.initiatePayment({
+        amount: 100,
+        currency: 'KES',
+        phoneNumber: '254700000002',
+        reference: 'INV-006',
+        description: 'Fee',
+        metadata: { studentId: 's3', tenantId: 't3' },
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.status).toBe('failed');
+      expect(result.message).toBe('M-Pesa not configured');
+    });
+
+    it('returns failure when the backend request throws', async () => {
+      mockPost.mockRejectedValue(new Error('STK push failed'));
 
       const result = await gateway.initiatePayment({
         amount: 100,
@@ -184,7 +158,7 @@ describe('MpesaGateway', () => {
       expect(result.paidAt).toBeInstanceOf(Date);
     });
 
-    it('queries M-Pesa API when payment is still pending', async () => {
+    it('returns pending status from the backend record', async () => {
       mockGet.mockResolvedValue({
         data: {
           id: 'p3',
@@ -195,51 +169,11 @@ describe('MpesaGateway', () => {
         },
       });
 
-      mockQuerySTKPush.mockResolvedValue({ ResultCode: 0 });
-      mockParsePaymentStatus.mockReturnValue('completed');
-
       const result = await gateway.checkStatus('p3');
 
-      expect(mockQuerySTKPush).toHaveBeenCalledWith('ws_CO_PENDING');
-      expect(mockParsePaymentStatus).toHaveBeenCalledWith(0);
-    });
-
-    it('updates payment status when M-Pesa confirms completion', async () => {
-      mockGet.mockResolvedValue({
-        data: {
-          id: 'p4',
-          status: 'pending',
-          amount: 750,
-          payment_reference: 'ws_CO_004',
-          updated_at: '2026-01-01T09:00:00Z',
-        },
-      });
-
-      mockQuerySTKPush.mockResolvedValue({ ResultCode: 0 });
-      mockParsePaymentStatus.mockReturnValue('completed');
-
-      await gateway.checkStatus('p4');
-
-      expect(mockPatch).toHaveBeenCalledWith('/payments/p4', { status: 'completed' });
-    });
-
-    it('falls back to DB status if M-Pesa API query fails', async () => {
-      mockGet.mockResolvedValue({
-        data: {
-          id: 'p5',
-          status: 'pending',
-          amount: 300,
-          payment_reference: 'ws_CO_005',
-          updated_at: '2026-01-01T09:00:00Z',
-        },
-      });
-
-      mockQuerySTKPush.mockRejectedValue(new Error('M-Pesa API unavailable'));
-
-      const result = await gateway.checkStatus('p5');
-
+      expect(mockGet).toHaveBeenCalledWith('/payments/p3');
       expect(result.status).toBe('pending');
-      expect(mockPatch).not.toHaveBeenCalled();
+      expect(result.paidAt).toBeUndefined();
     });
 
     it('throws when payment not found', async () => {

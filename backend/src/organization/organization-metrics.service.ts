@@ -9,6 +9,16 @@ export interface OrgSchool {
   status: string;
 }
 
+export interface SchoolBasic {
+  id: string;
+  name: string;
+  logo_url: string | null;
+  code: string | null;
+  type: string | null;
+  motto: string | null;
+  is_active: boolean;
+}
+
 export interface OrgMetrics {
   totalSchools: number;
   totalStudents: number;
@@ -78,6 +88,43 @@ export class OrganizationMetricsService {
       status: 'complete' as const,
       last_activity_at: t.created_at?.toISOString() || new Date().toISOString(),
     }));
+  }
+
+  /**
+   * Minimal basic info for a single school the caller's tenant owns. Tenant
+   * scoping is enforced in the `where` clause — a school belonging to another
+   * tenant is treated as not found (null), never leaked across tenants.
+   */
+  async getSchoolBasic(
+    tenantId: string,
+    schoolId: string,
+  ): Promise<SchoolBasic | null> {
+    const school = await this.prisma.schools.findFirst({
+      where: { id: schoolId, tenant_id: tenantId },
+      select: {
+        id: true,
+        name: true,
+        logo_url: true,
+        code: true,
+        type: true,
+        motto: true,
+        is_active: true,
+      },
+    });
+
+    if (!school) {
+      return null;
+    }
+
+    return {
+      id: school.id,
+      name: school.name,
+      logo_url: school.logo_url ?? null,
+      code: school.code ?? null,
+      type: school.type ?? null,
+      motto: school.motto ?? null,
+      is_active: school.is_active ?? true,
+    };
   }
 
   async getOrganizationById(tenantId: string) {

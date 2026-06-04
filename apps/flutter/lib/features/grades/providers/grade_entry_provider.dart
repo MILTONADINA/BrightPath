@@ -126,11 +126,15 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
 
     state = state.copyWith(isSaving: true, error: null, savedOffline: false);
 
+    final assessment = state.selectedAssessment;
     final payload = GradeSaveService.buildPayload(
       assessmentId: state.selectedAssessmentId!,
       classId: state.selectedClassId!,
       tenantId: _tenantId,
       filledEntries: filledEntries,
+      subjectId: assessment?.subjectId,
+      classSectionId: assessment?.classSectionId,
+      termId: assessment?.termId,
     );
 
     final service = GradeSaveService.withDeps(

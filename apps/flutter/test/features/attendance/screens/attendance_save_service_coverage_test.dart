@@ -183,8 +183,8 @@ void main() {
         expect(result.savedOffline, isTrue);
         // Never hit the network.
         expect(ctx.api.posts, isEmpty);
-        // Present + absent operations both pushed onto the queue provider.
-        expect(ctx.queue.pendingCount, 2);
+        // One op per student (3 students) pushed onto the queue provider.
+        expect(ctx.queue.pendingCount, 3);
         final op = ctx.queue.pending.first;
         expect(op.table, 'attendance_records');
         expect(op.type, SyncOperationType.create);
@@ -209,7 +209,8 @@ void main() {
         expect(result.savedOffline, isTrue);
         // POST attempted (and threw) before falling back to the queue.
         expect(ctx.api.posts, isNotEmpty);
-        expect(ctx.queue.pendingCount, 2);
+        // One op per student (3 students) on fallback.
+        expect(ctx.queue.pendingCount, 3);
       });
     });
 

@@ -55,14 +55,9 @@ class SyncQueueManager {
   int get failedCount => failed.length;
 
   Future<void> enqueue(SyncOperation operation) async {
-    if (_queue.length >= maxQueueSize) {
-      // Remove oldest completed/failed operations to make room
-      _queue.removeWhere(
-          (op) => op.status == SyncStatus.failed && op.retries >= maxRetries,);
-    }
-
-    // Deduplicate: if a pending operation with the same table + entityId + type
-    // already exists, update it in-place instead of adding a duplicate entry.
+    // Deduplicate FIRST: an in-place update of an existing pending op never
+    // grows the queue, so it must never trip the capacity guard (and must be
+    // allowed even when the queue is full).
     final existingIndex = _queue.indexWhere((op) =>
         op.table == operation.table &&
         op.entityId == operation.entityId &&
@@ -74,10 +69,46 @@ class SyncQueueManager {
         data: operation.data,
         timestamp: operation.timestamp,
       );
-    } else {
-      _queue.add(operation);
+      await _persist();
+      return;
     }
+
+    // Capacity guard (Finding #23). Only ever evict TERMINAL ops — failed ops
+    // that have exhausted their retries — oldest-first. NEVER drop a still
+    // pending/syncing/conflicted op: those are unresolved offline writes and
+    // discarding one is silent data loss. If the queue is full of unresolved
+    // ops, surface an error instead of dropping the NEW write.
+    if (_queue.length >= maxQueueSize) {
+      _evictOldestTerminal();
+      if (_queue.length >= maxQueueSize) {
+        throw StateError(
+          'Sync queue is full ($maxQueueSize unresolved operations); '
+          'cannot accept new offline write without dropping pending data. '
+          'Reconnect to sync before saving more.',
+        );
+      }
+    }
+
+    _queue.add(operation);
     await _persist();
+  }
+
+  /// Removes the single oldest terminal (retry-exhausted failed) op to make
+  /// room. Oldest-first by insertion order ([timestamp]).
+  void _evictOldestTerminal() {
+    var oldestIndex = -1;
+    int? oldestTs;
+    for (var i = 0; i < _queue.length; i++) {
+      final op = _queue[i];
+      final terminal =
+          op.status == SyncStatus.failed && op.retries >= maxRetries;
+      if (!terminal) continue;
+      if (oldestTs == null || op.timestamp < oldestTs) {
+        oldestTs = op.timestamp;
+        oldestIndex = i;
+      }
+    }
+    if (oldestIndex >= 0) _queue.removeAt(oldestIndex);
   }
 
   Future<void> markSyncing(String id) async {

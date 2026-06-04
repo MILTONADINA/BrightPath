@@ -3,6 +3,10 @@
  *
  * Tests logAuditEvent, logGradeRelease, logGradeVerification,
  * logPaymentProcessing, logStudentDataModification, logStaffRoleChange, logPlanChange
+ *
+ * Audit events are persisted via POST /security/events (LogSecurityEventDto:
+ * event_type/user_id/ip_address/severity/description). tenant_id is derived
+ * server-side and the resource context is folded into event_type + description.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -47,7 +51,7 @@ describe('auditLogger', () => {
 
   // ---------- logAuditEvent ----------
   describe('logAuditEvent', () => {
-    it('posts audit event to backend API', async () => {
+    it('posts audit event to the security events endpoint', async () => {
       await logAuditEvent({
         action: 'test_action',
         entity_type: 'test',
@@ -57,14 +61,12 @@ describe('auditLogger', () => {
       });
 
       expect(mockPost).toHaveBeenCalledWith(
-        '/security/audit-log',
+        '/security/events',
         expect.objectContaining({
-          action: 'test_action',
-          resource_type: 'test',
-          resource_id: 'test-1',
+          event_type: 'test_action',
           user_id: 'user-1',
-          tenant_id: 'tenant-1',
-          status: 'success',
+          severity: 'low',
+          description: expect.stringContaining('test test-1'),
         })
       );
     });
@@ -80,12 +82,11 @@ describe('auditLogger', () => {
       });
 
       expect(mockPost).toHaveBeenCalledWith(
-        '/security/audit-log',
+        '/security/events',
         expect.objectContaining({
-          resource_type: 'widget',
-          resource_id: 'w-1',
+          event_type: 'test_action',
           user_id: 'u-1',
-          tenant_id: 't-1',
+          description: expect.stringContaining('widget w-1'),
         })
       );
     });
@@ -96,7 +97,7 @@ describe('auditLogger', () => {
       });
 
       expect(mockPost).toHaveBeenCalledWith(
-        '/security/audit-log',
+        '/security/events',
         expect.objectContaining({
           user_id: 'auth-user-1',
         })
@@ -115,9 +116,10 @@ describe('auditLogger', () => {
       await logAuditEvent({ action: 'no_entity' });
 
       expect(mockPost).toHaveBeenCalledWith(
-        '/security/audit-log',
+        '/security/events',
         expect.objectContaining({
-          resource_type: 'unknown',
+          event_type: 'no_entity',
+          description: expect.stringContaining('unknown'),
         })
       );
     });
@@ -129,11 +131,10 @@ describe('auditLogger', () => {
       await logGradeRelease('assess-1', 'Midterm Exam', 'class-1');
 
       expect(mockPost).toHaveBeenCalledWith(
-        '/security/audit-log',
+        '/security/events',
         expect.objectContaining({
-          action: 'grade_release',
-          resource_type: 'assessment',
-          resource_id: 'assess-1',
+          event_type: 'grade_release',
+          description: expect.stringContaining('assessment assess-1'),
         })
       );
     });
@@ -145,11 +146,10 @@ describe('auditLogger', () => {
       await logGradeVerification('assess-1', 'hod', 'Final Exam');
 
       expect(mockPost).toHaveBeenCalledWith(
-        '/security/audit-log',
+        '/security/events',
         expect.objectContaining({
-          action: 'grade_verification_hod',
-          resource_type: 'assessment',
-          resource_id: 'assess-1',
+          event_type: 'grade_verification_hod',
+          description: expect.stringContaining('assessment assess-1'),
         })
       );
     });
@@ -158,9 +158,9 @@ describe('auditLogger', () => {
       await logGradeVerification('assess-2', 'exam_officer', 'Quiz 1');
 
       expect(mockPost).toHaveBeenCalledWith(
-        '/security/audit-log',
+        '/security/events',
         expect.objectContaining({
-          action: 'grade_verification_exam_officer',
+          event_type: 'grade_verification_exam_officer',
         })
       );
     });
@@ -172,11 +172,10 @@ describe('auditLogger', () => {
       await logPaymentProcessing('pay-1', 'inv-1', 50000, 'mpesa', 'tx-123');
 
       expect(mockPost).toHaveBeenCalledWith(
-        '/security/audit-log',
+        '/security/events',
         expect.objectContaining({
-          action: 'payment_processed',
-          resource_type: 'payment',
-          resource_id: 'pay-1',
+          event_type: 'payment_processed',
+          description: expect.stringContaining('payment pay-1'),
         })
       );
     });
@@ -188,11 +187,10 @@ describe('auditLogger', () => {
       await logStudentDataModification('stu-1', 'create', undefined, { name: 'New Student' });
 
       expect(mockPost).toHaveBeenCalledWith(
-        '/security/audit-log',
+        '/security/events',
         expect.objectContaining({
-          action: 'student_create',
-          resource_type: 'student',
-          resource_id: 'stu-1',
+          event_type: 'student_create',
+          description: expect.stringContaining('student stu-1'),
         })
       );
     });
@@ -201,9 +199,9 @@ describe('auditLogger', () => {
       await logStudentDataModification('stu-1', 'update', { name: 'Old' }, { name: 'New' });
 
       expect(mockPost).toHaveBeenCalledWith(
-        '/security/audit-log',
+        '/security/events',
         expect.objectContaining({
-          action: 'student_update',
+          event_type: 'student_update',
         })
       );
     });
@@ -212,9 +210,9 @@ describe('auditLogger', () => {
       await logStudentDataModification('stu-1', 'delete');
 
       expect(mockPost).toHaveBeenCalledWith(
-        '/security/audit-log',
+        '/security/events',
         expect.objectContaining({
-          action: 'student_delete',
+          event_type: 'student_delete',
         })
       );
     });
@@ -226,11 +224,10 @@ describe('auditLogger', () => {
       await logStaffRoleChange('staff-1', 'teacher', 'principal', 'school-1');
 
       expect(mockPost).toHaveBeenCalledWith(
-        '/security/audit-log',
+        '/security/events',
         expect.objectContaining({
-          action: 'staff_role_change',
-          resource_type: 'staff',
-          resource_id: 'staff-1',
+          event_type: 'staff_role_change',
+          description: expect.stringContaining('staff staff-1'),
         })
       );
     });
@@ -242,11 +239,10 @@ describe('auditLogger', () => {
       await logPlanChange('tenant-1', 'basic', 'premium', 'Growing school');
 
       expect(mockPost).toHaveBeenCalledWith(
-        '/security/audit-log',
+        '/security/events',
         expect.objectContaining({
-          action: 'plan_change',
-          resource_type: 'subscription',
-          tenant_id: 'tenant-1',
+          event_type: 'plan_change',
+          description: expect.stringContaining('subscription'),
         })
       );
     });

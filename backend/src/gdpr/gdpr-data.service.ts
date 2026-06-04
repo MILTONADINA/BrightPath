@@ -6,6 +6,15 @@ export class GdprDataService {
   constructor(private prisma: PrismaService) {}
 
   async requestDataExport(userId: string, format: string, tenantId: string) {
+    // Student-scoped tables key on students.id, not the profile/auth id —
+    // resolve this profile's student rows so portability actually returns the
+    // subject's enrollments/grades/attendance/medical data (previously empty).
+    const studentRecords = await this.prisma.students.findMany({
+      where: { profile_id: userId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    const studentIds = studentRecords.map((s) => s.id);
+
     const [
       profile,
       enrollments,
@@ -19,19 +28,19 @@ export class GdprDataService {
         where: { id: userId, tenant_id: tenantId },
       }),
       this.prisma.student_enrollments.findMany({
-        where: { student_id: userId, tenant_id: tenantId },
+        where: { student_id: { in: studentIds }, tenant_id: tenantId },
         take: 1000,
       }),
       this.prisma.grades.findMany({
-        where: { student_id: userId, tenant_id: tenantId },
+        where: { student_id: { in: studentIds }, tenant_id: tenantId },
         take: 1000,
       }),
       this.prisma.attendance_entries.findMany({
-        where: { student_id: userId, tenant_id: tenantId },
+        where: { student_id: { in: studentIds }, tenant_id: tenantId },
         take: 1000,
       }),
       this.prisma.medical_records.findFirst({
-        where: { student_id: userId, tenant_id: tenantId },
+        where: { student_id: { in: studentIds }, tenant_id: tenantId },
       }),
       this.prisma.notifications.findMany({
         where: { recipient_id: userId, tenant_id: tenantId },

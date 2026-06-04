@@ -57,11 +57,36 @@ export class GdprErasureService {
       counts.profileAnonymized = true;
     }
 
+    // Student-scoped tables (enrollments, grades, attendance, medical) key on
+    // students.id, NOT the profile/auth id. The previous code filtered those by
+    // userId (a profile id) and so erased NOTHING from them — child medical PII
+    // and grades survived the erasure. Resolve this profile's student rows first.
+    const studentRecords = await this.prisma.students.findMany({
+      where: { profile_id: userId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    const studentIds = studentRecords.map((s) => s.id);
+
     const enrollmentResult = await this.prisma.student_enrollments.updateMany({
-      where: { student_id: userId, tenant_id: tenantId },
+      where: { student_id: { in: studentIds }, tenant_id: tenantId },
       data: { status: 'withdrawn', updated_at: now },
     });
     counts.enrollmentsSoftDeleted = enrollmentResult.count;
+
+    const gradesResult = await this.prisma.grades.updateMany({
+      where: {
+        student_id: { in: studentIds },
+        tenant_id: tenantId,
+        deleted_at: null,
+      },
+      data: { deleted_at: now, updated_at: now },
+    });
+    counts.gradesSoftDeleted = gradesResult.count;
+
+    const attendanceResult = await this.prisma.attendance_entries.deleteMany({
+      where: { student_id: { in: studentIds }, tenant_id: tenantId },
+    });
+    counts.attendanceSoftDeleted = attendanceResult.count;
 
     const notificationResult = await this.prisma.notifications.deleteMany({
       where: { recipient_id: userId, tenant_id: tenantId },
@@ -69,7 +94,7 @@ export class GdprErasureService {
     counts.notificationsDeleted = notificationResult.count;
 
     const medicalResult = await this.prisma.medical_records.updateMany({
-      where: { student_id: userId, tenant_id: tenantId },
+      where: { student_id: { in: studentIds }, tenant_id: tenantId },
       data: {
         blood_group: null,
         genotype: null,

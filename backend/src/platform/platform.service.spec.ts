@@ -312,7 +312,9 @@ describe('PlatformService', () => {
   });
 
   describe('updatePolicy (updatePolicyTemplate)', () => {
-    const orgMock = () => ({ findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }) });
+    const orgMock = () => ({
+      findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+    });
 
     it('should update an existing policy template (tenant-scoped)', async () => {
       prisma.organizations = orgMock();

@@ -17,6 +17,10 @@ describe('RefundsWorkflowService', () => {
       findFirst: jest.fn(),
       update: jest.fn(),
     },
+    invoices: {
+      findFirst: jest.fn(),
+      update: jest.fn(),
+    },
   };
 
   const mockPrisma = {
@@ -221,6 +225,77 @@ describe('RefundsWorkflowService', () => {
           changes: expect.objectContaining({ action: 'process', amount: 5000 }),
         }),
       );
+    });
+
+    it('reverses the linked invoice paid amount and recomputes status', async () => {
+      const refund = {
+        id: 'ref-1',
+        status: 'approved',
+        amount: 300,
+        payment_id: 'pay-1',
+        payments: { invoice_id: 'inv-1' },
+      };
+      mockTx.refunds.findFirst.mockResolvedValue(refund);
+      mockTx.refunds.update.mockResolvedValue({
+        ...refund,
+        status: 'processed',
+      });
+      mockTx.invoices.findFirst.mockResolvedValue({
+        id: 'inv-1',
+        amount_paid: 1000,
+        total_amount: 1000,
+        status: 'paid',
+      });
+      mockTx.invoices.update.mockResolvedValue({});
+
+      await service.process('ref-1', tenantId, userId);
+
+      // 1000 paid - 300 refunded = 700 of 1000 -> partial
+      expect(mockTx.invoices.update).toHaveBeenCalledWith({
+        where: { id: 'inv-1' },
+        data: { amount_paid: 700, status: 'partial' },
+      });
+    });
+
+    it('marks the invoice pending when fully refunded (paid drops to 0)', async () => {
+      mockTx.refunds.findFirst.mockResolvedValue({
+        id: 'ref-2',
+        status: 'approved',
+        amount: 1000,
+        payment_id: 'pay-2',
+        payments: { invoice_id: 'inv-2' },
+      });
+      mockTx.refunds.update.mockResolvedValue({ status: 'processed' });
+      mockTx.invoices.findFirst.mockResolvedValue({
+        id: 'inv-2',
+        amount_paid: 1000,
+        total_amount: 1000,
+        status: 'paid',
+      });
+      mockTx.invoices.update.mockResolvedValue({});
+
+      await service.process('ref-2', tenantId, userId);
+
+      expect(mockTx.invoices.update).toHaveBeenCalledWith({
+        where: { id: 'inv-2' },
+        data: { amount_paid: 0, status: 'pending' },
+      });
+    });
+
+    it('does not touch any invoice when the payment is not linked to one', async () => {
+      mockTx.refunds.findFirst.mockResolvedValue({
+        id: 'ref-3',
+        status: 'approved',
+        amount: 500,
+        payment_id: 'pay-3',
+        payments: {},
+      });
+      mockTx.refunds.update.mockResolvedValue({ status: 'processed' });
+
+      await service.process('ref-3', tenantId, userId);
+
+      expect(mockTx.invoices.findFirst).not.toHaveBeenCalled();
+      expect(mockTx.invoices.update).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when refund not found', async () => {

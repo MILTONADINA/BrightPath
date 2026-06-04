@@ -121,6 +121,36 @@ export class RefundsWorkflowService {
         },
       });
 
+      // Reverse the refunded amount from the linked invoice's paid total.
+      // Previously the refund was marked 'processed' but the invoice balance
+      // and collected revenue were never reversed — permanently overstating
+      // revenue and leaving the invoice falsely "paid". The 'approved' status
+      // guard above + this transaction make the reversal exactly-once.
+      const refundAmount = Math.round(Number(refund.amount ?? 0) * 100) / 100;
+      const invoiceId = refund.payments?.invoice_id;
+      if (invoiceId && refundAmount > 0) {
+        const invoice = await tx.invoices.findFirst({
+          where: { id: invoiceId, tenant_id: tenantId },
+        });
+        if (invoice) {
+          const newPaid =
+            Math.round(
+              Math.max(
+                0,
+                (Number(invoice.amount_paid) || 0) - refundAmount,
+              ) * 100,
+            ) / 100;
+          const total =
+            Math.round((Number(invoice.total_amount) || 0) * 100) / 100;
+          const newStatus =
+            newPaid <= 0 ? 'pending' : newPaid >= total ? 'paid' : 'partial';
+          await tx.invoices.update({
+            where: { id: invoice.id },
+            data: { amount_paid: newPaid, status: newStatus },
+          });
+        }
+      }
+
       this.auditService.log({
         tenantId,
         userId: processedBy,
@@ -132,6 +162,7 @@ export class RefundsWorkflowService {
           previousStatus: 'approved',
           amount: Number(refund.amount),
           paymentId: refund.payment_id,
+          invoiceBalanceReversed: Boolean(invoiceId && refundAmount > 0),
         },
       });
       return updated;

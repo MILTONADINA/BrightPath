@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useCreateStudent } from "@/hooks/useStudents";
+import { toCreateStudentInput } from "@/lib/api/students/create-input";
 
 interface AddStudentDialogProps {
   open: boolean;
@@ -47,7 +48,10 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    await createMutation.mutateAsync(formData);
+    // Map the UI form shape to the exact CreateStudentDto whitelist. Sending
+    // raw form keys (full_name, admission_date, guardian_name, medical_info)
+    // is rejected by the backend (forbidNonWhitelisted) — translate them here.
+    await createMutation.mutateAsync(toCreateStudentInput(formData));
 
     // Reset form and close dialog
     setFormData({
@@ -119,16 +123,17 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                   />
                 </Box>
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Label htmlFor="date_of_birth">Date of Birth</Label>
+                  <Label htmlFor="date_of_birth">Date of Birth *</Label>
                   <Input
                     id="date_of_birth"
                     type="date"
                     value={formData.date_of_birth}
                     onChange={(e) => setFormData({ ...formData, date_of_birth: e.target.value })}
+                    required
                   />
                 </Box>
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Label htmlFor="gender">Gender</Label>
+                  <Label htmlFor="gender">Gender *</Label>
                   <Select
                     value={formData.gender}
                     onValueChange={(value: "male" | "female" | "other") =>

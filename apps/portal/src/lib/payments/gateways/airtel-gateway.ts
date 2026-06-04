@@ -4,9 +4,15 @@ import {
     PaymentResponse,
     PaymentStatusResponse,
 } from '../payment-gateway';
-import { airtelMoneyClient } from '../processors/airtel-money';
 import { backendApi } from '@/lib/api/backendApi';
 
+/**
+ * Airtel Money Gateway Implementation
+ *
+ * Initiation is delegated to the backend (`/payments/airtel/initiate`), which
+ * holds the Airtel Money credentials server-side. The browser never sees
+ * Airtel secrets and never calls the Airtel API directly.
+ */
 export class AirtelMoneyGateway implements PaymentGateway {
     async initiatePayment(request: PaymentRequest): Promise<PaymentResponse> {
         if (!request.phoneNumber) {
@@ -14,34 +20,34 @@ export class AirtelMoneyGateway implements PaymentGateway {
         }
 
         try {
-            const transactionId = crypto.randomUUID();
+            const idempotencyKey = `${Date.now()}-${crypto.randomUUID()}`;
 
-            const response = await airtelMoneyClient.initiatePayment({
-                phoneNumber: request.phoneNumber,
-                amount: request.amount,
-                reference: request.reference,
-                transactionId,
-            });
+            const { data } = await backendApi.post<{
+                id?: string;
+                transactionId?: string;
+                error?: string;
+            }>(
+                '/payments/airtel/initiate',
+                {
+                    invoiceId: request.metadata?.invoiceId as string | undefined,
+                    reference: request.reference,
+                    phoneNumber: request.phoneNumber,
+                    amount: request.amount,
+                    currency: request.currency,
+                    student_id: request.metadata?.studentId as string | undefined,
+                },
+                { headers: { 'idempotency-key': idempotencyKey } },
+            );
 
-            const { data: payment } = await backendApi.post<{
-                id: string;
-                [key: string]: unknown;
-            }>('/payments', {
-                student_id: request.metadata?.studentId,
-                invoice_id: request.metadata?.invoiceId,
-                amount: request.amount,
-                payment_method: 'airtel_money',
-                payment_reference: response.data.transaction.id,
-                phone_number: request.phoneNumber,
-                payment_date: new Date().toISOString(),
-                status: 'pending',
-            });
+            if (data?.error) {
+                throw new Error(data.error);
+            }
 
             return {
                 success: true,
-                transactionId: payment.id,
+                transactionId: data?.id || data?.transactionId || '',
                 status: 'pending',
-                providerReference: response.data.transaction.airtel_money_id,
+                providerReference: data?.transactionId,
                 requiresAction: true,
                 message: 'Please approve the payment on your phone',
             };

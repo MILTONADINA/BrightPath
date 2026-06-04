@@ -3,9 +3,12 @@ import {
   Get,
   Post,
   Body,
+  Param,
+  ParseUUIDPipe,
   UseGuards,
   Logger,
   BadRequestException,
+  NotFoundException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -76,6 +79,35 @@ export class OrganizationController {
       dto.email || 'unknown@example.com',
       dto.principalName || 'Admin',
     );
+  }
+
+  @SkipRoles()
+  @Get('schools/:id/basic')
+  @ApiOperation({ summary: 'Get basic info for a school in the caller tenant' })
+  @ApiResponse({
+    status: 200,
+    description: 'School basic info returned successfully',
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 404,
+    description: 'School not found in the caller tenant',
+  })
+  async getSchoolBasic(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    if (!user.tenant_id) {
+      throw new BadRequestException('Tenant ID required');
+    }
+    const school = await this.organizationService.getSchoolBasic(
+      user.tenant_id,
+      id,
+    );
+    if (!school) {
+      throw new NotFoundException('School not found');
+    }
+    return school;
   }
 
   @SkipRoles()

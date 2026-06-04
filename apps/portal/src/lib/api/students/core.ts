@@ -50,20 +50,11 @@ export interface Student {
   deleted_at?: string | null;
 }
 
-export interface CreateStudentInput {
-  organization_id: string;
-  first_name: string;
-  middle_name?: string;
-  last_name: string;
-  preferred_name?: string;
-  date_of_birth: string;
-  gender: 'male' | 'female' | 'other';
-  nationality?: string;
-  national_id?: string;
-  enrollment_date: string;
-  special_needs?: string;
-  notes?: string;
-}
+// CreateStudentInput, StudentFormValues and the form->DTO mapper live in
+// ./create-input (kept separate so this file stays under the portal 300-line
+// gate). The barrel re-exports them, so `studentsApi.CreateStudentInput`
+// imports still resolve.
+import type { CreateStudentInput } from './create-input';
 
 export interface UpdateStudentInput extends Partial<CreateStudentInput> {
   admission_number?: string;

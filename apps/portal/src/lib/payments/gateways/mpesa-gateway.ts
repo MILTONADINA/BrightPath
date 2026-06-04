@@ -4,11 +4,14 @@ import {
     PaymentResponse,
     PaymentStatusResponse,
 } from '../payment-gateway';
-import { mpesaClient } from '../processors/mpesa';
 import { backendApi } from '@/lib/api/backendApi';
 
 /**
  * M-Pesa Gateway Implementation
+ *
+ * Initiation is delegated to the backend (`/payments/mpesa/initiate`), which
+ * holds the Daraja credentials server-side. The browser never sees M-Pesa
+ * secrets and never calls Safaricom directly.
  */
 export class MpesaGateway implements PaymentGateway {
     async initiatePayment(request: PaymentRequest): Promise<PaymentResponse> {
@@ -17,42 +20,36 @@ export class MpesaGateway implements PaymentGateway {
         }
 
         try {
-            // Initiate STK Push
-            const response = await mpesaClient.initiateSTKPush({
-                phoneNumber: request.phoneNumber,
-                amount: request.amount,
-                accountReference: request.reference,
-                transactionDesc: request.description,
-            });
+            const idempotencyKey = `${Date.now()}-${crypto.randomUUID()}`;
 
-            if (!request.metadata?.studentId) {
-                throw new Error('Student ID is required for payment');
-            }
-            if (!request.metadata?.tenantId) {
-                throw new Error('Tenant ID is required for payment');
-            }
+            const { data } = await backendApi.post<{
+                id?: string;
+                CheckoutRequestID?: string;
+                CustomerMessage?: string;
+                error?: string;
+            }>(
+                '/payments/mpesa/initiate',
+                {
+                    invoice_id: request.metadata?.invoiceId as string | undefined,
+                    reference: request.reference,
+                    phone_number: request.phoneNumber,
+                    amount: request.amount,
+                    student_id: request.metadata?.studentId as string | undefined,
+                },
+                { headers: { 'idempotency-key': idempotencyKey } },
+            );
 
-            // Create pending payment record via backend API
-            const { data: payment } = await backendApi.post<{ id: string }>('/payments', {
-                student_id: request.metadata.studentId as string,
-                tenant_id: request.metadata.tenantId as string,
-                receipt_number: response.CheckoutRequestID,
-                invoice_id: request.metadata?.invoiceId as string | undefined,
-                amount: request.amount,
-                payment_method: 'mpesa',
-                payment_reference: response.CheckoutRequestID,
-                phone_number: request.phoneNumber,
-                payment_date: new Date().toISOString(),
-                status: 'pending',
-            });
+            if (data?.error) {
+                throw new Error(data.error);
+            }
 
             return {
                 success: true,
-                transactionId: payment.id,
+                transactionId: data?.id || data?.CheckoutRequestID || '',
                 status: 'pending',
-                providerReference: response.CheckoutRequestID,
+                providerReference: data?.CheckoutRequestID,
                 requiresAction: true, // User needs to enter PIN
-                message: response.CustomerMessage,
+                message: data?.CustomerMessage,
             };
         } catch (error) {
             return {
@@ -65,7 +62,8 @@ export class MpesaGateway implements PaymentGateway {
     }
 
     async checkStatus(transactionId: string): Promise<PaymentStatusResponse> {
-        // Query database for payment via backend API
+        // Query payment status via backend API. The backend reconciles with the
+        // M-Pesa Daraja query API server-side when the payment is still pending.
         const { data: payment } = await backendApi.get<{
             id: string;
             status: string;
@@ -76,36 +74,6 @@ export class MpesaGateway implements PaymentGateway {
 
         if (!payment) {
             throw new Error('Payment not found');
-        }
-
-        // If still pending, query M-Pesa API
-        if (payment.status === 'pending' && payment.payment_reference) {
-            try {
-                const mpesaStatus = await mpesaClient.querySTKPush(payment.payment_reference);
-                const status = mpesaClient.parsePaymentStatus(mpesaStatus.ResultCode);
-
-                // Update database if status changed
-                if (status !== 'pending') {
-                    await backendApi.patch(`/payments/${transactionId}`, { status });
-                }
-
-                return {
-                    transactionId,
-                    status,
-                    amount: payment.amount,
-                    currency: 'KES',
-                    providerReference: payment.payment_reference,
-                };
-            } catch {
-                // If M-Pesa API query fails, return current database status
-                return {
-                    transactionId,
-                    status: payment.status as PaymentStatusResponse['status'],
-                    amount: payment.amount,
-                    currency: 'KES',
-                    providerReference: payment.payment_reference,
-                };
-            }
         }
 
         return {

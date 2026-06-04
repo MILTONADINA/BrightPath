@@ -136,14 +136,17 @@ describe('lib/i18n/formatting.ts', () => {
     });
 
     it('formats past dates as "X days ago" or similar', () => {
-      const twoDaysAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
-      const result = formatRelativeTime(twoDaysAgo, { locale: 'en-US' });
+      // 5 days (not 2) keeps us clear of the 1-day "yesterday" boundary: the
+      // formatter re-reads the clock a few ms later, so an exactly-N-day offset
+      // can floor to N-1 and collapse to "yesterday"/"tomorrow" (flaky).
+      const fiveDaysAgo = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000);
+      const result = formatRelativeTime(fiveDaysAgo, { locale: 'en-US' });
       expect(result.toLowerCase()).toContain('day');
     });
 
     it('formats future dates with "in X" prefix', () => {
-      const inTwoDays = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
-      const result = formatRelativeTime(inTwoDays, { locale: 'en-US' });
+      const inFiveDays = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000);
+      const result = formatRelativeTime(inFiveDays, { locale: 'en-US' });
       expect(result.toLowerCase()).toContain('day');
     });
 

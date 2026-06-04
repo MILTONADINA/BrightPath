@@ -5,6 +5,9 @@ import {
   IsOptional,
   IsDateString,
   IsNotEmpty,
+  IsArray,
+  ArrayMaxSize,
+  MaxLength,
 } from 'class-validator';
 
 // ============ INCIDENTS ============
@@ -148,10 +151,15 @@ export class CreateHearingDto {
   decision!: string;
 
   @ApiProperty({
-    description: 'Panel members (JSON array)',
+    description: 'Panel members (array of names/roles)',
     example: ['Principal', 'HOD'],
+    type: [String],
   })
-  panel_members: any;
+  @IsArray()
+  @IsString({ each: true })
+  @ArrayMaxSize(50)
+  @MaxLength(200, { each: true })
+  panel_members!: string[];
 
   @ApiPropertyOptional({ description: 'Hearing venue/location' })
   @IsOptional()
@@ -185,9 +193,17 @@ export class UpdateHearingDto {
   @IsString()
   venue?: string;
 
-  @ApiPropertyOptional({ description: 'Panel members' })
+  @ApiPropertyOptional({
+    description: 'Panel members (array of names/roles)',
+    example: ['Principal', 'HOD'],
+    type: [String],
+  })
   @IsOptional()
-  panel_members?: any;
+  @IsArray()
+  @IsString({ each: true })
+  @ArrayMaxSize(50)
+  @MaxLength(200, { each: true })
+  panel_members?: string[];
 
   @ApiPropertyOptional({ description: 'Decision' })
   @IsOptional()

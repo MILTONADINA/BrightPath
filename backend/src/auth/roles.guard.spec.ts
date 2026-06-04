@@ -5,6 +5,7 @@ import { ExecutionContext } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { APP_ROLES } from './app-roles';
 import { SKIP_ROLES_KEY } from './skip-roles.decorator';
+import { IS_PUBLIC_KEY } from './public.decorator';
 
 describe('RolesGuard', () => {
   let guard: RolesGuard;
@@ -53,23 +54,45 @@ describe('RolesGuard', () => {
     expect(guard).toBeDefined();
   });
 
-  describe('canActivate - no roles required', () => {
-    it('should allow access when no roles are required', async () => {
+  describe('canActivate - no roles declared (fail closed)', () => {
+    it('should DENY when no roles are declared and route is not @Public/@SkipRoles', async () => {
+      // SKIP_ROLES_KEY => undefined, ROLES_KEY => undefined, IS_PUBLIC_KEY => undefined
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(undefined);
 
       const context = createMockExecutionContext();
-      const result = await guard.canActivate(context);
 
-      expect(result).toBe(true);
+      await expect(guard.canActivate(context)).rejects.toThrow(
+        'no role policy configured',
+      );
+      expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
     });
 
-    it('should allow access when empty roles array is required', async () => {
-      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue([]);
+    it('should DENY when an empty roles array is declared (BFLA-by-omission)', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
+        if (key === SKIP_ROLES_KEY) return undefined;
+        if (key === IS_PUBLIC_KEY) return undefined;
+        return []; // ROLES_KEY
+      });
+
+      const context = createMockExecutionContext();
+
+      await expect(guard.canActivate(context)).rejects.toThrow(
+        'no role policy configured',
+      );
+    });
+
+    it('should ALLOW when no roles are declared but route is @Public', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
+        if (key === SKIP_ROLES_KEY) return undefined;
+        if (key === IS_PUBLIC_KEY) return true;
+        return undefined; // ROLES_KEY
+      });
 
       const context = createMockExecutionContext();
       const result = await guard.canActivate(context);
 
       expect(result).toBe(true);
+      expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
     });
   });
 
@@ -241,48 +264,119 @@ describe('RolesGuard', () => {
         'Tenant context mismatch',
       );
     });
+
+    it('should throw when X-Tenant-ID header is supplied but JWT has NO tenant', async () => {
+      // Core vulnerability: a null JWT tenant must NOT fall back to the
+      // attacker-controlled header. The mismatch check is unconditional.
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
+        if (key === SKIP_ROLES_KEY) return undefined;
+        return [APP_ROLES.ADMIN];
+      });
+
+      const context = {
+        switchToHttp: () => ({
+          getRequest: () => ({
+            user: { sub: 'user-1' }, // no tenant_id in JWT
+            headers: { 'x-tenant-id': 'evil-tenant' },
+            query: {},
+            body: {},
+          }),
+        }),
+        getHandler: () => ({}),
+        getClass: () => ({}),
+      } as unknown as ExecutionContext;
+
+      await expect(guard.canActivate(context)).rejects.toThrow(
+        'Tenant context mismatch',
+      );
+      expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
+    });
   });
 
-  describe('getTenantId extraction', () => {
-    it('should extract tenant from query param', async () => {
+  describe('supplied tenant_id is spoof-detection only (never a derivation source)', () => {
+    it('should ALLOW when query tenant_id matches the JWT tenant', async () => {
       jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
         if (key === SKIP_ROLES_KEY) return undefined;
         return [APP_ROLES.ADMIN];
       });
 
       mockPrismaService.user_roles.findMany.mockResolvedValue([
-        { role: 'admin', tenant_id: 'query-tenant' },
+        { role: 'admin', tenant_id: 'tenant-1' },
       ]);
 
       const context = createMockExecutionContext(
-        { sub: 'user-1' },
+        { sub: 'user-1', tenant_id: 'tenant-1' },
         {},
-        { tenant_id: 'query-tenant' },
+        { tenant_id: 'tenant-1' },
+      );
+
+      const result = await guard.canActivate(context);
+      expect(result).toBe(true);
+      // The DB query is scoped to the JWT tenant, not the supplied value.
+      expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { user_id: 'user-1', tenant_id: 'tenant-1' },
+        }),
+      );
+    });
+
+    it('should ALLOW when body tenant_id matches the JWT tenant', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
+        if (key === SKIP_ROLES_KEY) return undefined;
+        return [APP_ROLES.ADMIN];
+      });
+
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', tenant_id: 'tenant-1' },
+      ]);
+
+      const context = createMockExecutionContext(
+        { sub: 'user-1', tenant_id: 'tenant-1' },
+        {},
+        {},
+        { tenant_id: 'tenant-1' },
       );
 
       const result = await guard.canActivate(context);
       expect(result).toBe(true);
     });
 
-    it('should extract tenant from request body when header & query are absent', async () => {
+    it('should DENY a supplied query tenant_id when the JWT has NO tenant (no fallback)', async () => {
       jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
         if (key === SKIP_ROLES_KEY) return undefined;
         return [APP_ROLES.ADMIN];
       });
 
-      mockPrismaService.user_roles.findMany.mockResolvedValue([
-        { role: 'admin', tenant_id: 'body-tenant' },
-      ]);
+      // user has no tenant_id in JWT — the old code used the query value as the
+      // effective tenant; the new code rejects it as a spoof attempt.
+      const context = createMockExecutionContext(
+        { sub: 'user-1' },
+        {},
+        { tenant_id: 'attacker-tenant' },
+      );
+
+      await expect(guard.canActivate(context)).rejects.toThrow(
+        'Tenant context mismatch',
+      );
+      expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
+    });
+
+    it('should DENY a supplied body tenant_id when the JWT has NO tenant (no fallback)', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
+        if (key === SKIP_ROLES_KEY) return undefined;
+        return [APP_ROLES.ADMIN];
+      });
 
       const context = createMockExecutionContext(
         { sub: 'user-1' },
         {},
         {},
-        { tenant_id: 'body-tenant' },
+        { tenant_id: 'attacker-tenant' },
       );
 
-      const result = await guard.canActivate(context);
-      expect(result).toBe(true);
+      await expect(guard.canActivate(context)).rejects.toThrow(
+        'Tenant context mismatch',
+      );
     });
   });
 
@@ -349,18 +443,29 @@ function createMockExecutionContext(
 }
 
 describe('RolesGuard — additional coverage', () => {
-  it('should extract tenant_id from request body (line 197)', () => {
+  it('should read tenant_id from request body for spoof detection', async () => {
     const { RolesGuard } = require('./roles.guard');
     const { Reflector } = require('@nestjs/core');
+    const { SKIP_ROLES_KEY } = require('./skip-roles.decorator');
     const reflector = new Reflector();
-    jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(undefined);
+    // Roles declared so we get past the fail-closed gate and reach the
+    // getSuppliedTenantId() body branch. Body tenant matches JWT tenant.
+    jest
+      .spyOn(reflector, 'getAllAndOverride')
+      .mockImplementation((key: string) => {
+        if (key === SKIP_ROLES_KEY) return undefined;
+        return ['admin'];
+      });
+    const findMany = jest
+      .fn()
+      .mockResolvedValue([{ role: 'admin', tenant_id: 'bt1' }]);
     const guard = new RolesGuard(reflector, {
-      findMany: jest.fn().mockResolvedValue([]),
+      user_roles: { findMany, findFirst: jest.fn() },
     } as any);
     const ctx = {
       switchToHttp: () => ({
         getRequest: () => ({
-          user: { sub: 'u1' },
+          user: { sub: 'u1', tenant_id: 'bt1' },
           headers: {},
           query: {},
           body: { tenant_id: 'bt1' },
@@ -369,8 +474,15 @@ describe('RolesGuard — additional coverage', () => {
       getHandler: () => ({}),
       getClass: () => ({}),
     } as any;
-    const result = guard.canActivate(ctx);
-    expect(result).toBeDefined();
+    const result = await guard.canActivate(ctx);
+    expect(result).toBe(true);
+    // Scoping uses the JWT tenant, confirming the body value was only consulted
+    // for the spoof check.
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { user_id: 'u1', tenant_id: 'bt1' },
+      }),
+    );
   });
 
   it('should throw UnauthorizedException when user has no sub or userId (line 77)', async () => {

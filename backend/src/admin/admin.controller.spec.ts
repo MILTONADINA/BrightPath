@@ -63,6 +63,56 @@ describe('AdminController', () => {
         expect.objectContaining({ take: 5 }),
       );
     });
+
+    it('should clamp an excessive limit to the 100 upper bound', async () => {
+      prisma.audit_logs.findMany.mockResolvedValue([]);
+
+      await controller.getImportHistory(mockUser, '99999');
+
+      expect(prisma.audit_logs.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 100 }),
+      );
+    });
+
+    it('should clamp a non-positive limit to the 1 lower bound', async () => {
+      prisma.audit_logs.findMany.mockResolvedValue([]);
+
+      await controller.getImportHistory(mockUser, '0');
+
+      expect(prisma.audit_logs.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 1 }),
+      );
+    });
+
+    it('should clamp a negative limit to the 1 lower bound', async () => {
+      prisma.audit_logs.findMany.mockResolvedValue([]);
+
+      await controller.getImportHistory(mockUser, '-50');
+
+      expect(prisma.audit_logs.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 1 }),
+      );
+    });
+
+    it('should fall back to the default of 10 when limit is unparseable', async () => {
+      prisma.audit_logs.findMany.mockResolvedValue([]);
+
+      await controller.getImportHistory(mockUser, 'abc');
+
+      expect(prisma.audit_logs.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 10 }),
+      );
+    });
+
+    it('should default to 10 when no limit is provided', async () => {
+      prisma.audit_logs.findMany.mockResolvedValue([]);
+
+      await controller.getImportHistory(mockUser);
+
+      expect(prisma.audit_logs.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 10 }),
+      );
+    });
   });
 
   describe('cleanupTestData', () => {

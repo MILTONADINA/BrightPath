@@ -1,4 +1,4 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { Controller, Get, Logger, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import { SkipSubscription } from './decorators/skip-subscription.decorator';
@@ -12,6 +12,8 @@ import { CacheService } from '../cache/cache.service';
 @SkipSubscription()
 @Controller('health')
 export class HealthController {
+  private readonly logger = new Logger(HealthController.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly cache: CacheService,
@@ -72,7 +74,8 @@ export class HealthController {
       await this.prisma.$queryRaw`SELECT 1`;
       return { connected: true };
     } catch (error) {
-      return { connected: false, error: String(error) };
+      this.logger.error('Database connectivity check failed', error);
+      return { connected: false };
     }
   }
 
@@ -111,12 +114,12 @@ export class HealthController {
               lastChecked: new Date().toISOString(),
             };
           } catch (error) {
+            this.logger.error(`DB function check failed: ${name}`, error);
             return {
               name,
               exists: false,
               executable: false,
               lastChecked: new Date().toISOString(),
-              error: String(error),
             };
           }
         }),
@@ -128,20 +131,17 @@ export class HealthController {
         isHealthy: allFunctionsOk,
         connectivity: 'connected',
         functions: functionChecks,
-        performance: {
-          averageResponseTime: responseTime,
-          slowQueries: 0,
-        },
+        performance: { averageResponseTime: responseTime, slowQueries: 0 },
         lastChecked: new Date().toISOString(),
       };
     } catch (error) {
+      this.logger.error('Database health check failed', error);
       return {
         isHealthy: false,
         connectivity: 'disconnected',
         functions: [],
         performance: { averageResponseTime: 0, slowQueries: 0 },
         lastChecked: new Date().toISOString(),
-        error: String(error),
       };
     }
   }

@@ -11,13 +11,19 @@ describe('LoggingInterceptor', () => {
     overrides: {
       method?: string;
       url?: string;
+      path?: string;
+      route?: { path?: string };
       user?: { tenant_id?: string; sub?: string };
       ip?: string;
     } = {},
   ): ExecutionContext => {
+    const url = overrides.url ?? '/api/test';
     const request: Record<string, unknown> = {
       method: overrides.method ?? 'GET',
-      url: overrides.url ?? '/api/test',
+      url,
+      // Express derives `path` (pathname, no query string) from the URL.
+      path: overrides.path ?? url.split('?')[0],
+      route: overrides.route,
       user: overrides.user,
       ip: overrides.ip ?? '127.0.0.1',
     };
@@ -94,6 +100,48 @@ describe('LoggingInterceptor', () => {
       expect(typeof request.requestId).toBe('string');
       expect(request.requestId.length).toBeGreaterThan(0);
     });
+
+    it('should prefer the route template over the pathname', async () => {
+      const ctx = mockExecutionContext({
+        url: '/api/students/abc-123',
+        route: { path: '/api/students/:id' },
+      });
+      const handler: CallHandler = { handle: () => of('ok') };
+
+      await lastValueFrom(interceptor.intercept(ctx, handler));
+
+      const logged = JSON.parse(logSpy.mock.calls[0][0]);
+      expect(logged.path).toBe('/api/students/:id');
+    });
+
+    it('should fall back to the pathname when no route is present', async () => {
+      const ctx = mockExecutionContext({
+        url: '/api/messages/stream?token=eyJhbGciOi.JWT.SECRET',
+        route: undefined,
+      });
+      const handler: CallHandler = { handle: () => of('ok') };
+
+      await lastValueFrom(interceptor.intercept(ctx, handler));
+
+      const logged = JSON.parse(logSpy.mock.calls[0][0]);
+      expect(logged.path).toBe('/api/messages/stream');
+    });
+
+    it('should NEVER log the query string (no JWT/PII leak) on success', async () => {
+      const ctx = mockExecutionContext({
+        url: '/api/messages/stream?token=eyJhbGciOi.JWT.SECRET&studentId=42',
+      });
+      const handler: CallHandler = { handle: () => of('ok') };
+
+      await lastValueFrom(interceptor.intercept(ctx, handler));
+
+      const raw = logSpy.mock.calls[0][0] as string;
+      expect(raw).not.toContain('token=');
+      expect(raw).not.toContain('JWT.SECRET');
+      expect(raw).not.toContain('studentId=42');
+      expect(raw).not.toContain('?');
+      expect(JSON.parse(raw).path).toBe('/api/messages/stream');
+    });
   });
 
   describe('failed request', () => {
@@ -151,6 +199,30 @@ describe('LoggingInterceptor', () => {
       const logged = JSON.parse(logSpy.mock.calls[0][0]);
       expect(logged.tenantId).toBeUndefined();
       expect(logged.userId).toBeUndefined();
+    });
+
+    it('should NEVER log the query string (no JWT/PII leak) on error', async () => {
+      const ctx = mockExecutionContext({
+        url: '/api/students?token=eyJhbGciOi.JWT.SECRET&search=jane+doe',
+        route: { path: '/api/students' },
+      });
+      const error = { status: 500, message: 'boom' };
+      const handler: CallHandler = {
+        handle: () => throwError(() => error),
+      };
+
+      try {
+        await lastValueFrom(interceptor.intercept(ctx, handler));
+      } catch {
+        // expected
+      }
+
+      const raw = errorSpy.mock.calls[0][0] as string;
+      expect(raw).not.toContain('token=');
+      expect(raw).not.toContain('JWT.SECRET');
+      expect(raw).not.toContain('search=');
+      expect(raw).not.toContain('?');
+      expect(JSON.parse(raw).path).toBe('/api/students');
     });
   });
 

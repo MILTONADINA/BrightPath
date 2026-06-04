@@ -63,7 +63,7 @@ export class EnrollmentsBulkService {
           status: 'enrolled',
         },
         select: { id: true, student_id: true },
-        take: 100,
+        take: studentIds.length,
       });
       const createdStudentIds = new Set(created.map((e) => e.student_id));
       return {

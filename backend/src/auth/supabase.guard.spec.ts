@@ -8,11 +8,17 @@ describe('SupabaseGuard', () => {
   let guard: SupabaseGuard;
   let baseCanActivate: jest.Mock;
 
-  const ctx = (): ExecutionContext =>
+  const ctx = (
+    headers: Record<string, string | string[] | undefined> = {},
+  ): ExecutionContext =>
     ({
       getHandler: jest.fn().mockReturnValue(() => undefined),
       getClass: jest.fn().mockReturnValue(class {}),
-      switchToHttp: jest.fn(),
+      switchToHttp: jest.fn().mockReturnValue({
+        getRequest: jest.fn().mockReturnValue({ headers }),
+        getResponse: jest.fn(),
+        getNext: jest.fn(),
+      }),
       switchToRpc: jest.fn(),
       switchToWs: jest.fn(),
       getArgs: jest.fn(),
@@ -79,30 +85,45 @@ describe('SupabaseGuard', () => {
       reflector.getAllAndOverride.mockReturnValue(true);
     });
 
-    it('returns true when authentication succeeds', async () => {
-      baseCanActivate.mockResolvedValue(true);
+    it('allows anonymous access without invoking auth when no Authorization header is present', async () => {
       const result = await guard.canActivate(ctx());
+      expect(result).toBe(true);
+      // No token supplied → don't even attempt to authenticate.
+      expect(baseCanActivate).not.toHaveBeenCalled();
+    });
+
+    it('treats a blank Authorization header as no credentials (anonymous)', async () => {
+      const result = await guard.canActivate(ctx({ authorization: '   ' }));
+      expect(result).toBe(true);
+      expect(baseCanActivate).not.toHaveBeenCalled();
+    });
+
+    it('validates a supplied token and returns true when it is valid', async () => {
+      baseCanActivate.mockResolvedValue(true);
+      const result = await guard.canActivate(
+        ctx({ authorization: 'Bearer valid.jwt.token' }),
+      );
       expect(result).toBe(true);
       expect(baseCanActivate).toHaveBeenCalledTimes(1);
     });
 
-    it('returns true even when authentication throws (allows anon)', async () => {
-      baseCanActivate.mockRejectedValue(new Error('No token'));
-      const result = await guard.canActivate(ctx());
-      expect(result).toBe(true);
+    it('rejects a present-but-invalid token instead of silently allowing anon', async () => {
+      // Fail-closed: a supplied but invalid/expired token must NOT be
+      // swallowed and accepted as anonymous.
+      baseCanActivate.mockRejectedValue(new Error('Unauthorized'));
+      await expect(
+        guard.canActivate(ctx({ authorization: 'Bearer bad.token' })),
+      ).rejects.toThrow('Unauthorized');
     });
 
-    it('returns true when authentication returns false', async () => {
+    it('propagates a falsy result from the strategy when a token is supplied', async () => {
       baseCanActivate.mockResolvedValue(false);
-      const result = await guard.canActivate(ctx());
-      // Public routes never block — even an explicit `false` returns true
-      expect(result).toBe(true);
-    });
-
-    it('always invokes the inherited canActivate so request.user is populated when possible', async () => {
-      baseCanActivate.mockResolvedValue(true);
-      await guard.canActivate(ctx());
-      expect(baseCanActivate).toHaveBeenCalled();
+      const result = await guard.canActivate(
+        ctx({ authorization: 'Bearer some.token' }),
+      );
+      // When a token is present we defer to the strategy's verdict rather
+      // than unconditionally returning true.
+      expect(result).toBe(false);
     });
   });
 });

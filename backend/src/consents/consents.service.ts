@@ -87,17 +87,19 @@ export class ConsentsService {
   }
 
   /**
-   * Batch check consents for multiple users
+   * Batch check consents for multiple users (scoped to the caller's tenant)
    */
   async batchCheckConsents(
     userIds: string[],
     type: string,
+    tenantId: string,
   ): Promise<Array<{ user_id: string; opted_in: boolean }>> {
     try {
       const consents = await this.prisma.$queryRaw<Array<{ user_id: string }>>`
         SELECT user_id FROM data_processing_consents
         WHERE user_id = ANY(${userIds})
         AND consent_type = ${type}
+        AND tenant_id = ${tenantId}
         AND revoked_at IS NULL
       `;
 

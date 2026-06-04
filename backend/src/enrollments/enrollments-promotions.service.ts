@@ -23,7 +23,6 @@ export class EnrollmentsPromotionsService {
         status: 'enrolled',
         tenant_id: tenantId,
       },
-      take: 100,
     });
     if (enrollments.length === 0) return { promoted: 0, failed: 0 };
     return this.prisma.$transaction(async (tx) => {
@@ -52,7 +51,6 @@ export class EnrollmentsPromotionsService {
           student_id: { in: enrollments.map((e) => e.student_id) },
         },
         select: { id: true, student_id: true },
-        take: 100,
       });
       const newEnrollmentMap = new Map(
         newEnrollments.map((ne) => [ne.student_id, ne.id]),
@@ -85,7 +83,6 @@ export class EnrollmentsPromotionsService {
     return this.prisma.$transaction(async (tx) => {
       const existingEnrollments = await tx.student_enrollments.findMany({
         where: { id: { in: enrollmentIds }, tenant_id: tenantId },
-        take: 100,
       });
       const existingMap = new Map(existingEnrollments.map((e) => [e.id, e]));
       const results: {
@@ -120,7 +117,6 @@ export class EnrollmentsPromotionsService {
           student_id: { in: validEnrollments.map((e) => e.student_id) },
         },
         select: { id: true, student_id: true },
-        take: 100,
       });
       const newEnrollmentByStudent = new Map(
         newEnrollments.map((ne) => [ne.student_id, ne.id]),

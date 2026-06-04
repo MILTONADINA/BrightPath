@@ -162,13 +162,32 @@ describe('ImpersonationService', () => {
   // ============ endImpersonation ============
 
   describe('endImpersonation', () => {
+    it('should return not found when session does not belong to admin/tenant', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+
+      const result = await service.endImpersonation(
+        'session-1',
+        'admin-1',
+        'tenant-1',
+      );
+
+      expect(result.success).toBe(false);
+      expect((result as any).error).toContain('not found');
+      // ownership-scoped SELECT must run; no UPDATE attempted
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
+    });
+
     it('should return error when session already expired', async () => {
       const pastDate = new Date(Date.now() - 1000);
       mockPrisma.$queryRaw.mockResolvedValue([
         { expires_at: pastDate, ended_at: null },
       ]);
 
-      const result = await service.endImpersonation('session-1');
+      const result = await service.endImpersonation(
+        'session-1',
+        'admin-1',
+        'tenant-1',
+      );
 
       expect(result.success).toBe(false);
       expect((result as any).error).toContain('expired');
@@ -180,7 +199,11 @@ describe('ImpersonationService', () => {
         { expires_at: futureDate, ended_at: new Date() },
       ]);
 
-      const result = await service.endImpersonation('session-1');
+      const result = await service.endImpersonation(
+        'session-1',
+        'admin-1',
+        'tenant-1',
+      );
 
       expect(result.success).toBe(false);
       expect((result as any).error).toContain('already ended');
@@ -192,7 +215,11 @@ describe('ImpersonationService', () => {
       ]);
       mockPrisma.$executeRaw.mockResolvedValue(1);
 
-      const result = await service.endImpersonation('session-1');
+      const result = await service.endImpersonation(
+        'session-1',
+        'admin-1',
+        'tenant-1',
+      );
       expect(result.success).toBe(true);
     });
 
@@ -203,7 +230,11 @@ describe('ImpersonationService', () => {
       ]);
       mockPrisma.$executeRaw.mockResolvedValue(1);
 
-      const result = await service.endImpersonation('session-1');
+      const result = await service.endImpersonation(
+        'session-1',
+        'admin-1',
+        'tenant-1',
+      );
 
       expect(result.success).toBe(true);
     });
@@ -211,7 +242,11 @@ describe('ImpersonationService', () => {
     it('should return failure on DB error', async () => {
       mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
 
-      const result = await service.endImpersonation('session-1');
+      const result = await service.endImpersonation(
+        'session-1',
+        'admin-1',
+        'tenant-1',
+      );
 
       expect(result.success).toBe(false);
     });
@@ -219,7 +254,11 @@ describe('ImpersonationService', () => {
     it('should fall back to raw value when a non-Error is thrown', async () => {
       mockPrisma.$queryRaw.mockRejectedValue('raw string error');
 
-      const result = await service.endImpersonation('session-1');
+      const result = await service.endImpersonation(
+        'session-1',
+        'admin-1',
+        'tenant-1',
+      );
       expect(result.success).toBe(false);
     });
   });
@@ -227,14 +266,16 @@ describe('ImpersonationService', () => {
   // ============ logImpersonationAction ============
 
   describe('logImpersonationAction', () => {
-    it('should throw ForbiddenException when session not found', async () => {
+    it('should throw ForbiddenException when session not found / not owned', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([]);
 
       await expect(
-        service.logImpersonationAction('session-1', {
+        service.logImpersonationAction('session-1', 'admin-1', 'tenant-1', {
           action: 'view.profile',
         }),
       ).rejects.toThrow(ForbiddenException);
+      // ownership-scoped SELECT must run; no audit INSERT attempted
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
     });
 
     it('should throw ForbiddenException when session already ended', async () => {
@@ -243,7 +284,7 @@ describe('ImpersonationService', () => {
       ]);
 
       await expect(
-        service.logImpersonationAction('session-1', {
+        service.logImpersonationAction('session-1', 'admin-1', 'tenant-1', {
           action: 'view.profile',
         }),
       ).rejects.toThrow(ForbiddenException);
@@ -255,7 +296,7 @@ describe('ImpersonationService', () => {
       ]);
 
       await expect(
-        service.logImpersonationAction('session-1', {
+        service.logImpersonationAction('session-1', 'admin-1', 'tenant-1', {
           action: 'view.profile',
         }),
       ).rejects.toThrow(ForbiddenException);
@@ -267,10 +308,15 @@ describe('ImpersonationService', () => {
       ]);
       mockPrisma.$executeRaw.mockResolvedValue(1);
 
-      const result = await service.logImpersonationAction('session-1', {
-        action: 'view.profile',
-        details: 'Viewed student profile',
-      });
+      const result = await service.logImpersonationAction(
+        'session-1',
+        'admin-1',
+        'tenant-1',
+        {
+          action: 'view.profile',
+          details: 'Viewed student profile',
+        },
+      );
 
       expect(result.success).toBe(true);
     });
@@ -281,10 +327,15 @@ describe('ImpersonationService', () => {
       ]);
       mockPrisma.$executeRaw.mockResolvedValue(1);
 
-      const result = await service.logImpersonationAction('session-1', {
-        action: 'view.profile',
-        details: 'test',
-      });
+      const result = await service.logImpersonationAction(
+        'session-1',
+        'admin-1',
+        'tenant-1',
+        {
+          action: 'view.profile',
+          details: 'test',
+        },
+      );
       expect(result.success).toBe(true);
     });
 
@@ -294,9 +345,14 @@ describe('ImpersonationService', () => {
       ]);
       mockPrisma.$executeRaw.mockRejectedValue(new Error('DB error'));
 
-      const result = await service.logImpersonationAction('session-1', {
-        action: 'view.profile',
-      });
+      const result = await service.logImpersonationAction(
+        'session-1',
+        'admin-1',
+        'tenant-1',
+        {
+          action: 'view.profile',
+        },
+      );
 
       expect(result.success).toBe(false);
       expect((result as any).error).toContain('Failed to log');
@@ -308,10 +364,15 @@ describe('ImpersonationService', () => {
       ]);
       mockPrisma.$executeRaw.mockRejectedValue('raw string error');
 
-      const result = await service.logImpersonationAction('session-1', {
-        action: 'view',
-        details: 'test',
-      });
+      const result = await service.logImpersonationAction(
+        'session-1',
+        'admin-1',
+        'tenant-1',
+        {
+          action: 'view',
+          details: 'test',
+        },
+      );
       expect(result).toEqual({
         success: false,
         error: 'Failed to log impersonation action',

@@ -136,6 +136,51 @@ describe('EnrollmentsService', () => {
         }),
       );
     });
+
+    it('should clamp limit to a maximum of 100 to prevent unbounded rows', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+      mockPrismaService.student_enrollments.count.mockResolvedValue(0);
+
+      const result = await service.findAll('tenant-1', { limit: 100000 });
+
+      expect(
+        mockPrismaService.student_enrollments.findMany,
+      ).toHaveBeenCalledWith(expect.objectContaining({ take: 100, skip: 0 }));
+      expect(result.meta.limit).toBe(100);
+    });
+
+    it('should floor limit at 1 when a non-positive limit is supplied', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+      mockPrismaService.student_enrollments.count.mockResolvedValue(0);
+
+      await service.findAll('tenant-1', { limit: 0 });
+
+      expect(
+        mockPrismaService.student_enrollments.findMany,
+      ).toHaveBeenCalledWith(expect.objectContaining({ take: 1 }));
+    });
+
+    it('should honour an in-range limit and compute skip from page', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+      mockPrismaService.student_enrollments.count.mockResolvedValue(0);
+
+      await service.findAll('tenant-1', { page: 3, limit: 10 });
+
+      expect(
+        mockPrismaService.student_enrollments.findMany,
+      ).toHaveBeenCalledWith(expect.objectContaining({ take: 10, skip: 20 }));
+    });
+
+    it('should floor page at 1 when a non-positive page is supplied', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+      mockPrismaService.student_enrollments.count.mockResolvedValue(0);
+
+      await service.findAll('tenant-1', { page: 0, limit: 10 });
+
+      expect(
+        mockPrismaService.student_enrollments.findMany,
+      ).toHaveBeenCalledWith(expect.objectContaining({ skip: 0 }));
+    });
   });
 
   describe('findOne', () => {
@@ -402,6 +447,57 @@ describe('EnrollmentsService', () => {
 
       expect(result).toEqual({ promoted: 0, failed: 0 });
     });
+
+    it('should promote every enrolled student without a take cap (over 100)', async () => {
+      const count = 150;
+      const mockEnrollments = Array.from({ length: count }, (_, i) => ({
+        id: `enroll-${i}`,
+        student_id: `student-${i}`,
+        tenant_id: 'tenant-1',
+        grade_level_id: 'grade-1',
+      }));
+      const mockNewEnrollments = mockEnrollments.map((e, i) => ({
+        id: `new-enroll-${i}`,
+        student_id: e.student_id,
+      }));
+
+      const mockTx = {
+        student_enrollments: {
+          updateMany: jest.fn().mockResolvedValue({ count }),
+          createMany: jest.fn().mockResolvedValue({ count }),
+          findMany: jest.fn().mockResolvedValue(mockNewEnrollments),
+          update: jest.fn().mockResolvedValue({}),
+        },
+      };
+
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue(
+        mockEnrollments,
+      );
+      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+
+      const result = await service.promote(
+        'tenant-1',
+        'from-class',
+        'to-class',
+        'grade-2',
+        'year-2',
+      );
+
+      // Source query must not cap the rows it loads.
+      expect(
+        mockPrismaService.student_enrollments.findMany,
+      ).toHaveBeenCalledWith(
+        expect.not.objectContaining({ take: expect.anything() }),
+      );
+      // New-enrollment re-query must not cap either.
+      expect(mockTx.student_enrollments.findMany).toHaveBeenCalledWith(
+        expect.not.objectContaining({ take: expect.anything() }),
+      );
+      // Every enrollment is promoted and gets its promoted_to link set.
+      expect(result.promoted).toBe(count);
+      expect(result.failed).toBe(0);
+      expect(mockTx.student_enrollments.update).toHaveBeenCalledTimes(count);
+    });
   });
 
   describe('batchPromote', () => {
@@ -484,6 +580,53 @@ describe('EnrollmentsService', () => {
         expect(r.error).toBe('Not found');
       });
     });
+
+    it('should promote every requested id without a take cap (over 100)', async () => {
+      const count = 150;
+      const ids = Array.from({ length: count }, (_, i) => `enroll-${i}`);
+      const existing = ids.map((id, i) => ({
+        id,
+        student_id: `student-${i}`,
+        tenant_id: 'tenant-1',
+      }));
+      const created = existing.map((e, i) => ({
+        id: `new-enroll-${i}`,
+        student_id: e.student_id,
+      }));
+
+      const mockTx = {
+        student_enrollments: {
+          findMany: jest
+            .fn()
+            .mockResolvedValueOnce(existing)
+            .mockResolvedValueOnce(created),
+          createMany: jest.fn().mockResolvedValue({ count }),
+          updateMany: jest.fn().mockResolvedValue({ count }),
+          update: jest.fn().mockResolvedValue({}),
+        },
+      };
+
+      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+
+      const results = await service.batchPromote(
+        'tenant-1',
+        ids,
+        'to-class',
+        'grade-2',
+        'year-2',
+      );
+
+      // Neither the existing-id lookup nor the re-query may cap rows.
+      mockTx.student_enrollments.findMany.mock.calls.forEach(([arg]) => {
+        expect(arg).toEqual(
+          expect.not.objectContaining({ take: expect.anything() }),
+        );
+      });
+      // Every requested id is promoted and linked.
+      expect(results).toHaveLength(count);
+      expect(results.every((r: any) => r.success)).toBe(true);
+      expect(mockTx.student_enrollments.update).toHaveBeenCalledTimes(count);
+    });
   });
 
   describe('bulkEnrollStudents', () => {
@@ -560,6 +703,42 @@ describe('EnrollmentsService', () => {
       expect(mockTx.student_enrollments.createMany).toHaveBeenCalledWith(
         expect.objectContaining({ skipDuplicates: true }),
       );
+    });
+
+    it('should not misreport students past the 100th as failed', async () => {
+      const studentIds = Array.from(
+        { length: 150 },
+        (_, i) => `student-${i + 1}`,
+      );
+      const createdRows = studentIds.map((id, i) => ({
+        id: `enroll-${i + 1}`,
+        student_id: id,
+      }));
+      const findMany = jest.fn().mockResolvedValue(createdRows);
+      const mockTx = {
+        student_enrollments: {
+          createMany: jest.fn().mockResolvedValue({ count: 150 }),
+          findMany,
+        },
+      };
+
+      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+
+      const result = await service.bulkEnrollStudents(
+        studentIds,
+        'class-1',
+        'grade-1',
+        'year-1',
+        'tenant-1',
+      );
+
+      // Verification re-query must not cap at 100, otherwise students
+      // 101-150 would be wrongly reported as failed.
+      expect(findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: studentIds.length }),
+      );
+      expect(result.enrolled).toHaveLength(150);
+      expect(result.failed).toHaveLength(0);
     });
   });
 

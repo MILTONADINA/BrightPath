@@ -27,10 +27,23 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
       );
     }
 
+    // Supabase mints access tokens with audience "authenticated" and an
+    // issuer of "<project-url>/auth/v1". Validate both so tokens signed for a
+    // different audience/project (or anon tokens) are rejected by passport-jwt.
+    const supabaseUrl =
+      process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+    const issuer = supabaseUrl
+      ? `${supabaseUrl.replace(/\/$/, '')}/auth/v1`
+      : undefined;
+
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
       secretOrKey: jwtSecret,
+      audience: 'authenticated',
+      // Only enforce the issuer when the project URL is configured, otherwise
+      // passport-jwt would reject every token in environments missing the var.
+      ...(issuer ? { issuer } : {}),
     });
   }
 
@@ -48,6 +61,15 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
     if (!payload.sub) {
       this.logger.warn('JWT validation failed: token missing sub claim');
       throw new UnauthorizedException('Invalid token: missing user ID');
+    }
+
+    // Only fully-authenticated users may reach the API. Anonymous Supabase
+    // tokens carry role "anon" and must be rejected here.
+    if (payload.role !== 'authenticated') {
+      this.logger.warn(
+        `JWT validation failed: unexpected role "${String(payload.role)}"`,
+      );
+      throw new UnauthorizedException('Invalid token: not authenticated');
     }
 
     // Look up tenant_id and account status from profiles table
@@ -87,8 +109,12 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
       if (error instanceof UnauthorizedException) {
         throw error;
       }
-      // Profile lookup failed — continue without tenant_id
+      // Profile lookup failed — fail closed. Continuing here would authenticate
+      // the request with tenant_id=null, bypassing tenant isolation.
       this.logger.warn(`Profile lookup failed for user ${userId}`);
+      throw new UnauthorizedException(
+        'Unable to verify account. Please try again later.',
+      );
     }
 
     // Return user context for use in controllers via @Request() decorator

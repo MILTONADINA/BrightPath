@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { InternalServerErrorException } from '@nestjs/common';
 import { ExportStudentsController } from './export-students.controller';
 import { DataExportService } from './export.service';
 import { SupabaseService } from '../supabase/supabase.service';
@@ -102,14 +103,44 @@ describe('ExportStudentsController', () => {
     expect(res.send).toHaveBeenCalled();
   });
 
-  it('returns 500 with the supabase error message', async () => {
+  it('throws a scrubbed 500 without leaking the supabase error message', async () => {
     chain.is.mockResolvedValue({
       data: null,
       error: { message: 'rls violation' },
     });
+    await expect(controller.exportStudents('csv', req(), res)).rejects.toThrow(
+      InternalServerErrorException,
+    );
+    // The raw supabase message must never reach the client response.
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json).not.toHaveBeenCalled();
+  });
+
+  it('logs the full supabase error server-side on failure', async () => {
+    chain.is.mockResolvedValue({
+      data: null,
+      error: { message: 'rls violation' },
+    });
+    const logSpy = jest
+      .spyOn((controller as any).logger, 'error')
+      .mockImplementation(() => undefined);
+    await expect(
+      controller.exportStudents('csv', req(), res),
+    ).rejects.toBeInstanceOf(InternalServerErrorException);
+    expect(logSpy).toHaveBeenCalledWith(
+      expect.stringContaining('rls violation'),
+    );
+  });
+
+  it('selects an explicit student column allowlist (no SELECT *)', async () => {
+    chain.is.mockResolvedValue({ data: [], error: null });
     await controller.exportStudents('csv', req(), res);
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith({ error: 'rls violation' });
+    const selectArg = chain.select.mock.calls[0][0] as string;
+    expect(selectArg).not.toContain('*');
+    expect(selectArg).toContain('admission_number');
+    expect(selectArg).toContain('first_name');
+    expect(selectArg).toContain('last_name');
+    expect(selectArg).toContain('current_status');
   });
 
   it('falls back to empty tenant_id when missing', async () => {

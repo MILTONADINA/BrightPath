@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ParentsConsentsController } from './parents-consents.controller';
 import { ParentsService } from './parents.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -9,7 +9,10 @@ import { RolesGuard } from '../auth/roles.guard';
 describe('ParentsConsentsController', () => {
   let controller: ParentsConsentsController;
   let parents: Record<string, jest.Mock>;
-  let prisma: { $queryRaw: jest.Mock };
+  let prisma: {
+    $queryRaw: jest.Mock;
+    parental_consents: { findFirst: jest.Mock };
+  };
 
   const req = (sub = 'user-1', tenant_id = 'tenant-1') =>
     ({ user: { sub, tenant_id } }) as any;
@@ -21,7 +24,10 @@ describe('ParentsConsentsController', () => {
       getConsentRecords: jest.fn(),
       grantConsent: jest.fn(),
     };
-    prisma = { $queryRaw: jest.fn() };
+    prisma = {
+      $queryRaw: jest.fn(),
+      parental_consents: { findFirst: jest.fn() },
+    };
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ParentsConsentsController],
       providers: [
@@ -72,7 +78,11 @@ describe('ParentsConsentsController', () => {
   });
 
   describe('respondToConsent', () => {
-    it('forwards consent response with tenantId', async () => {
+    it('forwards consent response when parent owns the consent', async () => {
+      prisma.parental_consents.findFirst.mockResolvedValue({
+        parent_id: 'user-1',
+      });
+      prisma.$queryRaw.mockResolvedValue([{ role: 'parent' }]);
       parents.respondToConsent.mockResolvedValue({
         id: 'c1',
         response: 'granted',
@@ -80,6 +90,10 @@ describe('ParentsConsentsController', () => {
       const result = await controller.respondToConsent(req(), 'consent-1', {
         response: 'granted',
       } as any);
+      expect(prisma.parental_consents.findFirst).toHaveBeenCalledWith({
+        where: { id: 'consent-1', tenant_id: 'tenant-1' },
+        select: { parent_id: true },
+      });
       expect(parents.respondToConsent).toHaveBeenCalledWith(
         'tenant-1',
         'consent-1',
@@ -89,6 +103,10 @@ describe('ParentsConsentsController', () => {
     });
 
     it('falls back to empty tenant_id when missing', async () => {
+      prisma.parental_consents.findFirst.mockResolvedValue({
+        parent_id: 'u1',
+      });
+      prisma.$queryRaw.mockResolvedValue([{ role: 'parent' }]);
       parents.respondToConsent.mockResolvedValue({});
       await controller.respondToConsent({ user: { sub: 'u1' } } as any, 'c1', {
         response: 'granted',
@@ -97,6 +115,60 @@ describe('ParentsConsentsController', () => {
         '',
         'c1',
         'granted',
+      );
+    });
+
+    it('rejects when consent does not exist', async () => {
+      prisma.parental_consents.findFirst.mockResolvedValue(null);
+      await expect(
+        controller.respondToConsent(req(), 'consent-1', {
+          response: 'granted',
+        } as any),
+      ).rejects.toThrow(NotFoundException);
+      expect(parents.respondToConsent).not.toHaveBeenCalled();
+    });
+
+    it("rejects a parent responding to another parent's consent", async () => {
+      prisma.parental_consents.findFirst.mockResolvedValue({
+        parent_id: 'parent-2',
+      });
+      prisma.$queryRaw.mockResolvedValue([{ role: 'parent' }]);
+      await expect(
+        controller.respondToConsent(req('parent-1'), 'consent-1', {
+          response: 'granted',
+        } as any),
+      ).rejects.toThrow(ForbiddenException);
+      expect(parents.respondToConsent).not.toHaveBeenCalled();
+    });
+
+    it('rejects when consent has no owner (fail-closed null parent_id)', async () => {
+      prisma.parental_consents.findFirst.mockResolvedValue({
+        parent_id: null,
+      });
+      prisma.$queryRaw.mockResolvedValue([{ role: 'parent' }]);
+      await expect(
+        controller.respondToConsent(req('parent-1'), 'consent-1', {
+          response: 'granted',
+        } as any),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it("allows an admin to respond to any parent's consent", async () => {
+      prisma.parental_consents.findFirst.mockResolvedValue({
+        parent_id: 'parent-2',
+      });
+      prisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
+      parents.respondToConsent.mockResolvedValue({ id: 'c1' });
+      const result = await controller.respondToConsent(
+        req('user-x'),
+        'consent-1',
+        { response: 'denied' } as any,
+      );
+      expect(result).toEqual({ id: 'c1' });
+      expect(parents.respondToConsent).toHaveBeenCalledWith(
+        'tenant-1',
+        'consent-1',
+        'denied',
       );
     });
   });

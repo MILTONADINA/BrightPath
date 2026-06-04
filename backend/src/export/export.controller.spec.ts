@@ -240,7 +240,7 @@ describe('ExportController', () => {
       expect(mockRes.send).toHaveBeenCalled();
     });
 
-    it('should return 500 when supabase query fails', async () => {
+    it('throws without leaking the raw supabase error when the query fails', async () => {
       mockFromFn.mockReturnValue(
         createChainableQuery({
           data: null,
@@ -248,10 +248,12 @@ describe('ExportController', () => {
         }),
       );
 
-      await studentsController.exportStudents('excel', mockReq, mockRes);
-
-      expect(mockRes.status).toHaveBeenCalledWith(500);
-      expect(mockRes.json).toHaveBeenCalledWith({ error: 'Query failed' });
+      // The controller now logs server-side and throws a generic 500 rather
+      // than reflecting the raw Supabase message to the client.
+      await expect(
+        studentsController.exportStudents('excel', mockReq, mockRes),
+      ).rejects.toThrow('Failed to export students');
+      expect(mockRes.json).not.toHaveBeenCalledWith({ error: 'Query failed' });
     });
   });
 
@@ -565,8 +567,9 @@ describe('ExportController', () => {
         json: jest.fn(),
       } as any;
       const req = { user: { tenant_id: 't1' } } as any;
-      await studentsController.exportStudents('csv', req, res2);
-      expect(res2.status).toHaveBeenCalledWith(500);
+      await expect(
+        studentsController.exportStudents('csv', req, res2),
+      ).rejects.toThrow('Failed to export students');
     });
   });
 

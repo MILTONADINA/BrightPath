@@ -10,6 +10,7 @@ import {
   MaxLength,
   ValidateNested,
   ArrayMinSize,
+  ArrayMaxSize,
 } from 'class-validator';
 
 class BulkEnrollmentItemDto {
@@ -37,6 +38,7 @@ export class BulkEnrollDto {
   })
   @IsArray()
   @ArrayMinSize(1)
+  @ArrayMaxSize(100)
   @ValidateNested({ each: true })
   @Type(() => BulkEnrollmentItemDto)
   enrollments!: BulkEnrollmentItemDto[];
@@ -46,6 +48,7 @@ export class BulkEnrollStudentsDto {
   @ApiProperty({ description: 'List of student IDs to enroll', type: [String] })
   @IsArray()
   @ArrayMinSize(1)
+  @ArrayMaxSize(100)
   @IsUUID('4', { each: true })
   studentIds!: string[];
 
@@ -87,6 +90,7 @@ export class BatchPromoteDto {
   })
   @IsArray()
   @ArrayMinSize(1)
+  @ArrayMaxSize(100)
   @IsUUID('4', { each: true })
   enrollmentIds!: string[];
 

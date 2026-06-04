@@ -9,6 +9,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { ROLES_KEY } from './roles.decorator';
 import { SKIP_ROLES_KEY } from './skip-roles.decorator';
+import { IS_PUBLIC_KEY } from './public.decorator';
 import { type AppRole, normalizeRole } from './app-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthenticatedRequest } from './authenticated-request.interface';
@@ -58,9 +59,27 @@ export class RolesGuard implements CanActivate {
       [context.getHandler(), context.getClass()],
     );
 
-    // If no roles required, allow access
+    // SECURITY: Fail closed when no roles are declared. A route without
+    // @Roles() (BFLA-by-omission) must NOT silently fall through to any
+    // authenticated user. The only ways to legitimately skip role checks are
+    // @SkipRoles() (handled above — auth still required) or @Public() (auth
+    // skipped entirely by SupabaseGuard). Anything else is denied.
     if (!requiredRoles || requiredRoles.length === 0) {
-      return true;
+      const isPublic = this.reflector.getAllAndOverride<boolean>(
+        IS_PUBLIC_KEY,
+        [context.getHandler(), context.getClass()],
+      );
+
+      if (isPublic) {
+        return true;
+      }
+
+      this.logger.warn(
+        'Access denied: route has no @Roles() and is not @Public/@SkipRoles',
+      );
+      throw new ForbiddenException(
+        'This endpoint has no role policy configured',
+      );
     }
 
     const request = context
@@ -77,23 +96,27 @@ export class RolesGuard implements CanActivate {
       throw new UnauthorizedException('User not authenticated');
     }
 
-    // Get tenant_id from JWT profile (set by SupabaseStrategy)
+    // Get tenant_id from JWT profile (set by SupabaseStrategy). This is the
+    // ONLY trusted source of tenant context — it is server-derived and signed.
     const jwtTenantId = user?.tenant_id;
-    // Get tenant_id from request - can be in header, query, or body
-    const requestTenantId = this.getTenantId(request);
+    // Read any client-supplied tenant_id (header/query/body) for spoof
+    // detection ONLY. It is never used to derive the effective tenant.
+    const requestTenantId = this.getSuppliedTenantId(request);
 
-    // SECURITY: Prevent tenant spoofing — if both JWT and request provide
-    // tenant_id, they must match. Otherwise a user could send a crafted
-    // X-Tenant-ID header to access another tenant's data.
-    if (requestTenantId && jwtTenantId && requestTenantId !== jwtTenantId) {
+    // SECURITY: Prevent tenant spoofing. The check is UNCONDITIONAL — any
+    // client-supplied tenant_id must equal a non-null JWT tenant. This closes
+    // the hole where a null JWT tenant let an attacker-controlled X-Tenant-ID
+    // header become the effective tenant via the old fallback.
+    if (requestTenantId && requestTenantId !== jwtTenantId) {
       this.logger.warn(
-        `Tenant context mismatch: JWT=${jwtTenantId}, request=${requestTenantId}, userId=${userId}`,
+        `Tenant context mismatch: JWT=${jwtTenantId ?? 'null'}, request=${requestTenantId}, userId=${userId}`,
       );
       throw new ForbiddenException('Tenant context mismatch');
     }
 
-    // Use JWT tenant if available, fall back to request tenant
-    const tenantId = jwtTenantId || requestTenantId;
+    // Derive the effective tenant STRICTLY from the JWT. Never fall back to a
+    // client-supplied value.
+    const tenantId = jwtTenantId;
 
     // Query user roles from database WITH TENANT SCOPE
     const whereClause: {
@@ -176,10 +199,15 @@ export class RolesGuard implements CanActivate {
   }
 
   /**
-   * Extract tenant_id from various request locations
-   * Priority: header > query > body
+   * Read a client-SUPPLIED tenant_id from the request (header > query > body).
+   *
+   * SECURITY: This value is UNTRUSTED. It is used solely to detect tenant
+   * spoofing attempts (mismatch vs the JWT tenant) and is NEVER used to derive
+   * the effective tenant context. The JWT tenant is the only trusted source.
    */
-  private getTenantId(request: AuthenticatedRequest): string | undefined {
+  private getSuppliedTenantId(
+    request: AuthenticatedRequest,
+  ): string | undefined {
     // Check header first (X-Tenant-ID)
     const headerTenant = request.headers?.['x-tenant-id'];
     if (typeof headerTenant === 'string') return headerTenant;

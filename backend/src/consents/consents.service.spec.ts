@@ -172,6 +172,7 @@ describe('ConsentsService', () => {
       const result = await service.batchCheckConsents(
         ['user-1', 'user-2', 'user-3'],
         'analytics',
+        'tenant-1',
       );
 
       expect(result).toEqual([
@@ -179,6 +180,20 @@ describe('ConsentsService', () => {
         { user_id: 'user-2', opted_in: false },
         { user_id: 'user-3', opted_in: true },
       ]);
+    });
+
+    it('scopes the query to the caller tenant_id', async () => {
+      mockPrisma.$queryRaw = jest.fn().mockResolvedValueOnce([]);
+
+      await service.batchCheckConsents(['user-1'], 'analytics', 'tenant-1');
+
+      // Tagged-template raw query: args are (strings, ...values).
+      // The tenant_id value must be interpolated so cross-tenant rows are
+      // never disclosed.
+      const callArgs = mockPrisma.$queryRaw.mock.calls[0];
+      expect(callArgs).toContain('tenant-1');
+      const sqlFragments = (callArgs[0] as string[]).join(' ');
+      expect(sqlFragments).toContain('tenant_id');
     });
 
     it('returns all false on database error', async () => {
@@ -189,6 +204,7 @@ describe('ConsentsService', () => {
       const result = await service.batchCheckConsents(
         ['user-1', 'user-2'],
         'analytics',
+        'tenant-1',
       );
 
       expect(result).toEqual([
@@ -203,6 +219,7 @@ describe('ConsentsService', () => {
       const result = await service.batchCheckConsents(
         ['user-1', 'user-2'],
         'analytics',
+        'tenant-1',
       );
 
       expect(result).toEqual([
@@ -214,7 +231,11 @@ describe('ConsentsService', () => {
     it('handles an empty user list', async () => {
       mockPrisma.$queryRaw = jest.fn().mockResolvedValueOnce([]);
 
-      const result = await service.batchCheckConsents([], 'analytics');
+      const result = await service.batchCheckConsents(
+        [],
+        'analytics',
+        'tenant-1',
+      );
 
       expect(result).toEqual([]);
     });

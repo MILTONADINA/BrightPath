@@ -22,6 +22,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UpdateConsentsDto } from './dto/update-consents.dto';
+import { MarkPasswordChangedDto } from './dto/mark-password-changed.dto';
 import { PasswordPolicy } from '../auth/password-policy';
 
 interface AuthenticatedUser {
@@ -121,7 +122,7 @@ export class UsersController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async markPasswordChanged(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() body: { newPassword?: string; currentSessionId?: string },
+    @Body() body: MarkPasswordChangedDto,
   ) {
     if (body?.newPassword) {
       const result = PasswordPolicy.validate(body.newPassword);

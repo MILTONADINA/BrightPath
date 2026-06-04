@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
 import { LeaveController } from './leave.controller';
 import { LeaveService } from './leave.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
@@ -66,6 +67,24 @@ describe('LeaveController', () => {
       expect(mockLeaveService.createRequest).toHaveBeenCalledWith(
         expect.objectContaining({ tenant_id: 't1' }),
       );
+    });
+
+    it('should overwrite any body-supplied tenant_id with the JWT tenant', () => {
+      const dto: any = { staff_id: 's1', tenant_id: 'attacker-tenant' };
+      mockLeaveService.createRequest.mockResolvedValue({ id: 'lr-1' });
+      controller.createRequest(dto, req);
+      expect(dto.tenant_id).toBe('t1');
+      expect(mockLeaveService.createRequest).toHaveBeenCalledWith(
+        expect.objectContaining({ tenant_id: 't1' }),
+      );
+    });
+
+    it('should reject a tenant-less user with ForbiddenException', () => {
+      const dto: any = { staff_id: 's1', tenant_id: 'attacker-tenant' };
+      expect(() =>
+        controller.createRequest(dto, { user: { sub: 'u1' } } as any),
+      ).toThrow(ForbiddenException);
+      expect(mockLeaveService.createRequest).not.toHaveBeenCalled();
     });
   });
 

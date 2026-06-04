@@ -8,6 +8,7 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
+  ForbiddenException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -34,7 +35,10 @@ export class LeaveController {
   @ApiOperation({ summary: 'Create a leave request' })
   createRequest(@Body() createDto: CreateLeaveRequestDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id;
-    if (tenantId) createDto.tenant_id = tenantId;
+    if (!tenantId) {
+      throw new ForbiddenException('User not associated with a tenant');
+    }
+    createDto.tenant_id = tenantId;
     return this.leaveService.createRequest(createDto);
   }
 

@@ -10,8 +10,12 @@ import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
 import { v4 as uuidv4 } from 'uuid';
 
-interface AuthenticatedRequestShape extends Request {
+// Omit the base `route` (typed `any`, required) so we can narrow it to an
+// optional shape without TS2430 (a subtype may not make a required base
+// property optional).
+interface AuthenticatedRequestShape extends Omit<Request, 'route'> {
   requestId?: string;
+  route?: { path?: string };
 }
 
 interface NestHttpError {
@@ -32,6 +36,10 @@ export class LoggingInterceptor implements NestInterceptor {
     req.requestId = requestId;
     res.setHeader('X-Request-Id', requestId);
 
+    // Log only the route template / pathname — never req.url, which carries the
+    // query string (SSE ?token=<JWT>, ?studentId=, search terms) into logs.
+    const path = req.route?.path ?? req.path;
+
     return next.handle().pipe(
       tap({
         next: () => {
@@ -39,7 +47,7 @@ export class LoggingInterceptor implements NestInterceptor {
             JSON.stringify({
               requestId,
               method: req.method,
-              path: req.url,
+              path,
               statusCode: res.statusCode,
               duration: Date.now() - start,
               tenantId: req.user?.tenant_id,
@@ -53,7 +61,7 @@ export class LoggingInterceptor implements NestInterceptor {
             JSON.stringify({
               requestId,
               method: req.method,
-              path: req.url,
+              path,
               statusCode: err.status ?? 500,
               duration: Date.now() - start,
               tenantId: req.user?.tenant_id,

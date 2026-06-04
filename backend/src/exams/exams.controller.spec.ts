@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
 import { ExamsController } from './exams.controller';
 import { ExamsSessionsController } from './exams-sessions.controller';
 import { ExamsCompletenessController } from './exams-completeness.controller';
@@ -74,17 +75,38 @@ describe('ExamsController', () => {
   const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
 
   describe('createSession', () => {
-    it('should delegate to examsService.createSession', () => {
+    it('should delegate to examsService.createSession with JWT tenant_id', () => {
       mockExamsService.createSession.mockResolvedValue({ id: 'es-1' });
       const result = sessionsController.createSession(
         { name: 'Midterm' } as any,
         mockReq,
       );
       expect(mockExamsService.createSession).toHaveBeenCalledWith(
-        expect.any(Object),
+        expect.objectContaining({ name: 'Midterm', tenant_id: 'tenant-1' }),
         'user-1',
       );
       return expect(result).resolves.toEqual({ id: 'es-1' });
+    });
+
+    it('should overwrite a spoofed body tenant_id with the JWT tenant_id', () => {
+      mockExamsService.createSession.mockResolvedValue({ id: 'es-1' });
+      sessionsController.createSession(
+        { name: 'Midterm', tenant_id: 'attacker-tenant' } as any,
+        mockReq,
+      );
+      expect(mockExamsService.createSession).toHaveBeenCalledWith(
+        expect.objectContaining({ tenant_id: 'tenant-1' }),
+        'user-1',
+      );
+    });
+
+    it('should throw ForbiddenException when JWT has no tenant_id', () => {
+      expect(() =>
+        sessionsController.createSession({ name: 'Midterm' } as any, {
+          user: { sub: 'user-1' },
+        } as any),
+      ).toThrow(ForbiddenException);
+      expect(mockExamsService.createSession).not.toHaveBeenCalled();
     });
   });
 
@@ -337,11 +359,13 @@ describe('ExamsController', () => {
   // =========================================================================
   const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
 
-  describe('branch: createSession with no sub', () => {
-    it('should fall back to empty string for sub', () => {
+  describe('branch: createSession with no tenant_id', () => {
+    it('should throw ForbiddenException and not delegate', () => {
       mockExamsService.createSession.mockResolvedValue({ id: 's1' });
-      sessionsController.createSession({} as any, { user: {} } as any);
-      expect(mockExamsService.createSession).toHaveBeenCalledWith({}, '');
+      expect(() =>
+        sessionsController.createSession({} as any, { user: {} } as any),
+      ).toThrow(ForbiddenException);
+      expect(mockExamsService.createSession).not.toHaveBeenCalled();
     });
   });
 
@@ -557,10 +581,12 @@ describe('ExamsController', () => {
   describe('branch coverage — req.user undefined', () => {
     const reqNoUser = () => ({}) as any;
 
-    it('createSession with undefined req.user falls back to empty sub', () => {
+    it('createSession with undefined req.user throws ForbiddenException', () => {
       mockExamsService.createSession.mockResolvedValue({});
-      sessionsController.createSession({} as any, reqNoUser());
-      expect(mockExamsService.createSession).toHaveBeenCalledWith({}, '');
+      expect(() =>
+        sessionsController.createSession({} as any, reqNoUser()),
+      ).toThrow(ForbiddenException);
+      expect(mockExamsService.createSession).not.toHaveBeenCalled();
     });
 
     it('findAllSessions with undefined req.user', () => {
@@ -739,7 +765,10 @@ describe('ExamsController', () => {
     it('should use req.user.sub when present', () => {
       mockExamsService.createSession.mockResolvedValue({});
       sessionsController.createSession({} as any, mockReq);
-      expect(mockExamsService.createSession).toHaveBeenCalledWith({}, 'user-1');
+      expect(mockExamsService.createSession).toHaveBeenCalledWith(
+        { tenant_id: 'tenant-1' },
+        'user-1',
+      );
     });
   });
 

@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -84,6 +84,14 @@ export class FinancialMpesaService {
     const invoiceId = data.invoice_id as string | undefined;
     const studentId = data.student_id as string | undefined;
 
+    // Daraja STK Push only accepts whole-unit amounts. Rounding here would push
+    // a different value than we persist, so reject non-integers instead.
+    if (!Number.isInteger(amount)) {
+      throw new BadRequestException(
+        `M-Pesa amount must be a whole number. Received: ${amount}`,
+      );
+    }
+
     if (!this.mpesaCredentialsPresent) {
       this.logger.warn(
         'M-Pesa credentials not configured — running in simulation mode',
@@ -121,7 +129,7 @@ export class FinancialMpesaService {
       Password: password,
       Timestamp: timestamp,
       TransactionType: 'CustomerPayBillOnline',
-      Amount: Math.round(amount),
+      Amount: amount,
       PartyA: phoneNumber,
       PartyB: this.mpesaShortcode,
       PhoneNumber: phoneNumber,

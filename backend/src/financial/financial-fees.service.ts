@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -62,12 +62,34 @@ export class FinancialFeesService {
     userId: string,
     data: Record<string, unknown>,
   ) {
-    const items = (data.items as Array<Record<string, unknown>>) || [];
-    const totalAmount = items.reduce(
-      (sum: number, item: Record<string, unknown>) =>
-        sum + (item.quantity as number) * (item.unit_price as number),
-      0,
-    );
+    const rawItems = (data.items as Array<Record<string, unknown>>) || [];
+    // Normalize and validate each line item up front so a non-numeric,
+    // NaN, infinite, or negative quantity/unit_price can never persist a
+    // bogus (e.g. NaN) total_amount/amount onto the invoice.
+    const items = rawItems.map((item, index) => {
+      const quantity = Number(item.quantity);
+      const unitPrice = Number(item.unit_price);
+      if (!Number.isFinite(quantity) || quantity < 0) {
+        throw new BadRequestException(
+          `Invoice item ${index}: quantity must be a non-negative number`,
+        );
+      }
+      if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+        throw new BadRequestException(
+          `Invoice item ${index}: unit_price must be a non-negative number`,
+        );
+      }
+      const amount = Math.round(quantity * unitPrice * 100) / 100;
+      return {
+        description: item.description as string,
+        quantity,
+        unit_price: unitPrice,
+        amount,
+        fee_structure_id: item.fee_structure_id as string | undefined,
+      };
+    });
+    const totalAmount =
+      Math.round(items.reduce((sum, item) => sum + item.amount, 0) * 100) / 100;
     return this.prisma.invoices.create({
       data: {
         tenant_id: tenantId,
@@ -82,13 +104,13 @@ export class FinancialFeesService {
         total_amount: totalAmount,
         balance: totalAmount,
         invoiceItems: {
-          create: items.map((item: Record<string, unknown>) => ({
+          create: items.map((item) => ({
             tenant_id: tenantId,
-            description: item.description as string,
-            quantity: item.quantity as number,
-            unit_price: item.unit_price as number,
-            amount: (item.quantity as number) * (item.unit_price as number),
-            fee_structure_id: item.fee_structure_id as string | undefined,
+            description: item.description,
+            quantity: item.quantity,
+            unit_price: item.unit_price,
+            amount: item.amount,
+            fee_structure_id: item.fee_structure_id,
           })),
         },
       },

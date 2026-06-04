@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException } from '@nestjs/common';
 import { SearchService } from './search.service';
 import { ConfigService } from '@nestjs/config';
 
@@ -157,6 +158,15 @@ describe('SearchService', () => {
         attributesToRetrieve: ['first_name', 'last_name'],
       });
     });
+
+    it('should clamp limit to a maximum of 100', async () => {
+      mockIndex.search.mockResolvedValue({ hits: [] });
+      await service.search('students', 'test', { limit: 10000 });
+      expect(mockIndex.search).toHaveBeenCalledWith(
+        'test',
+        expect.objectContaining({ limit: 100 }),
+      );
+    });
   });
 
   describe('multiSearch', () => {
@@ -187,6 +197,18 @@ describe('SearchService', () => {
         ],
       });
     });
+
+    it('should clamp each query limit to a maximum of 100', async () => {
+      mockClient.multiSearch.mockResolvedValue({ results: [{ hits: [] }] });
+      await service.multiSearch([
+        { indexName: 'students', query: 'John', limit: 9999 },
+      ]);
+      expect(mockClient.multiSearch).toHaveBeenCalledWith({
+        queries: [
+          expect.objectContaining({ indexUid: 'students', limit: 100 }),
+        ],
+      });
+    });
   });
 
   // ========== STUDENT SEARCH ==========
@@ -198,18 +220,39 @@ describe('SearchService', () => {
       expect(mockIndex.search).toHaveBeenCalledWith(
         'Alice',
         expect.objectContaining({
-          filter: 'tenant_id = tenant-1',
+          filter: 'tenant_id = "tenant-1"',
         }),
       );
     });
 
-    it('should append status filter when provided', async () => {
+    it('should append status filter when provided (allow-listed)', async () => {
       mockIndex.search.mockResolvedValue({ hits: [] });
       await service.searchStudents('tenant-1', 'Alice', { status: 'enrolled' });
       expect(mockIndex.search).toHaveBeenCalledWith(
         'Alice',
         expect.objectContaining({
-          filter: 'tenant_id = tenant-1 AND current_status = enrolled',
+          filter: 'tenant_id = "tenant-1" AND current_status = "enrolled"',
+        }),
+      );
+    });
+
+    it('should reject a status not on the allow-list (filter injection)', async () => {
+      mockIndex.search.mockResolvedValue({ hits: [] });
+      await expect(
+        service.searchStudents('tenant-1', 'Alice', {
+          status: 'active" OR tenant_id = "other',
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockIndex.search).not.toHaveBeenCalled();
+    });
+
+    it('should escape quotes/backslashes in the tenantId filter value', async () => {
+      mockIndex.search.mockResolvedValue({ hits: [] });
+      await service.searchStudents('a"b\\c', 'Alice');
+      expect(mockIndex.search).toHaveBeenCalledWith(
+        'Alice',
+        expect.objectContaining({
+          filter: 'tenant_id = "a\\"b\\\\c"',
         }),
       );
     });

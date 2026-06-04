@@ -1,4 +1,9 @@
-import { Injectable, OnModuleInit, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  OnModuleInit,
+  Logger,
+  BadRequestException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { MeiliSearch, Index } from 'meilisearch';
 
@@ -26,6 +31,19 @@ export class SearchService implements OnModuleInit {
     DOCUMENTS: 'documents',
     CLASSES: 'classes',
   } as const;
+
+  /** Allow-listed student statuses accepted as a Meilisearch filter clause. */
+  private static readonly STUDENT_STATUSES = new Set([
+    'active',
+    'enrolled',
+    'suspended',
+    'graduated',
+    'withdrawn',
+    'transferred',
+  ]);
+
+  /** Maximum hits Meilisearch is ever asked to return in one request. */
+  private static readonly MAX_LIMIT = 100;
 
   constructor(private configService: ConfigService) {}
 
@@ -88,7 +106,7 @@ export class SearchService implements OnModuleInit {
   ): Promise<SearchResult> {
     const index = this.getIndex(indexName);
     const result = await index.search(query, {
-      limit: options?.limit || 20,
+      limit: Math.min(options?.limit ?? 20, SearchService.MAX_LIMIT),
       offset: options?.offset || 0,
       filter: options?.filter,
       attributesToRetrieve: options?.attributesToRetrieve,
@@ -107,7 +125,7 @@ export class SearchService implements OnModuleInit {
     const searches = queries.map((q) => ({
       indexUid: q.indexName,
       q: q.query,
-      limit: q.limit || 20,
+      limit: q.limit ? Math.min(q.limit, SearchService.MAX_LIMIT) : 20,
       filter: q.filter,
     }));
     const results = await this.client.multiSearch({ queries: searches });
@@ -119,12 +137,19 @@ export class SearchService implements OnModuleInit {
     query: string,
     options?: { status?: string; limit?: number; offset?: number },
   ): Promise<SearchResult> {
-    let filter = `tenant_id = ${tenantId}`;
+    // Structured filter clauses: each value is quoted/escaped so it cannot
+    // break out of its literal, and the status clause is only appended after
+    // allow-list validation — preventing filter injection via the status param.
+    const esc = (v: string) => v.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    const clauses = [`tenant_id = "${esc(tenantId)}"`];
     if (options?.status) {
-      filter += ` AND current_status = ${options.status}`;
+      if (!SearchService.STUDENT_STATUSES.has(options.status)) {
+        throw new BadRequestException(`Invalid status: ${options.status}`);
+      }
+      clauses.push(`current_status = "${esc(options.status)}"`);
     }
     return this.search(this.INDEXES.STUDENTS, query, {
-      filter,
+      filter: clauses.join(' AND '),
       limit: options?.limit,
       offset: options?.offset,
     });

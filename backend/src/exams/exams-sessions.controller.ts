@@ -9,6 +9,7 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
+  ForbiddenException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -43,8 +44,13 @@ export class ExamsSessionsController {
   @ApiOperation({ summary: 'Create an exam session' })
   @ApiResponse({ status: 201, description: 'Exam session created' })
   createSession(@Body() dto: CreateExamSessionDto, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id;
+    if (!tenantId) throw new ForbiddenException('Tenant ID is required');
     return this.examsService.createSession(
-      dto as unknown as Prisma.exam_sessionsUncheckedCreateInput,
+      {
+        ...dto,
+        tenant_id: tenantId,
+      } as unknown as Prisma.exam_sessionsUncheckedCreateInput,
       req.user?.sub ?? '',
     );
   }

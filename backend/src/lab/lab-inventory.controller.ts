@@ -63,7 +63,7 @@ export class LabInventoryController {
     return this.labService.findAllMaintenance(tenantId, {
       equipmentId,
       status,
-      limit: limit ? parseInt(limit, 10) : undefined,
+      limit: limit ? Math.min(parseInt(limit, 10) || 50, 100) : 50,
     });
   }
 

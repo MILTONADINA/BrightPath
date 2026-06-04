@@ -86,6 +86,10 @@ export class ConsentsController {
     @Request() _req: AuthenticatedRequest,
     @Body() data: BatchCheckConsentsDto,
   ) {
-    return this.consentsService.batchCheckConsents(data.userIds, data.type);
+    return this.consentsService.batchCheckConsents(
+      data.userIds,
+      data.type,
+      _req.user.tenant_id || '',
+    );
   }
 }

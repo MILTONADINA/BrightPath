@@ -4,11 +4,19 @@ import { StudentsCoreService } from './students-core.service';
 import { StudentsCreateHelpersService } from './students-create-helpers.service';
 import { StudentsMutationsService } from './students-mutations.service';
 import { StudentsProfileService } from './students-profile.service';
+import { ChildConsentPolicyService } from './child-consent-policy.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 describe('StudentsService', () => {
   let service: StudentsService;
+  let consent: {
+    getPolicy: jest.Mock;
+    enforceAtCreation: jest.Mock;
+    recordConsent: jest.Mock;
+  };
 
   const mockPrismaService = {
     students: {
@@ -38,10 +46,26 @@ describe('StudentsService', () => {
         StudentsProfileService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: AuditService, useValue: { log: jest.fn() } },
+        {
+          provide: ChildConsentPolicyService,
+          useValue: {
+            getPolicy: jest.fn().mockResolvedValue({
+              enabled: false,
+              minorAgeThreshold: 13,
+              consentBasis: 'school_authorization',
+              requireGuardianForMinor: true,
+            }),
+            enforceAtCreation: jest
+              .fn()
+              .mockReturnValue({ age: 30, isMinor: false }),
+            recordConsent: jest.fn(),
+          },
+        },
       ],
     }).compile();
 
     service = module.get<StudentsService>(StudentsService);
+    consent = module.get(ChildConsentPolicyService);
   });
 
   afterEach(() => {
@@ -95,6 +119,80 @@ describe('StudentsService', () => {
 
       expect(result).toEqual(mockStudent);
       expect(mockPrismaService.$transaction).toHaveBeenCalled();
+    });
+
+    it('propagates a child-consent enforcement rejection (422) before writing', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ id: 'user-1', tenant_id: 'tenant-1' }),
+      };
+      mockPrismaService.organizations = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+      };
+      mockPrismaService.$transaction = jest.fn();
+      consent.enforceAtCreation.mockImplementation(() => {
+        throw new DomainException(
+          ErrorCode.STUDENT_MINOR_GUARDIAN_REQUIRED,
+          'guardian required',
+        );
+      });
+
+      await expect(
+        service.create(
+          { date_of_birth: '2020-01-01', gender: 'female' } as any,
+          'user-1',
+        ),
+      ).rejects.toMatchObject({
+        code: ErrorCode.STUDENT_MINOR_GUARDIAN_REQUIRED,
+      });
+      // enforcement runs before the transaction — nothing is written
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('records the consent basis inside the tx for an enabled minor', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ id: 'user-1', tenant_id: 'tenant-1' }),
+      };
+      mockPrismaService.organizations = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+      };
+      const tx = {
+        students: {
+          create: jest.fn().mockResolvedValue({ id: 'student-1' }),
+        },
+        guardians: { findFirst: jest.fn(), create: jest.fn() },
+        student_guardians: { create: jest.fn() },
+        student_medical_records: { create: jest.fn() },
+        student_enrollments: { create: jest.fn() },
+      };
+      mockPrismaService.$transaction = jest
+        .fn()
+        .mockImplementation(async (fn) => fn(tx));
+      consent.getPolicy.mockResolvedValue({
+        enabled: true,
+        minorAgeThreshold: 13,
+        consentBasis: 'school_authorization',
+        requireGuardianForMinor: true,
+      });
+      consent.enforceAtCreation.mockReturnValue({ age: 6, isMinor: true });
+
+      await service.create(
+        { date_of_birth: '2020-01-01', gender: 'male' } as any,
+        'user-1',
+      );
+
+      expect(consent.recordConsent).toHaveBeenCalledWith(
+        tx,
+        expect.objectContaining({
+          tenantId: 'tenant-1',
+          studentId: 'student-1',
+          age: 6,
+          recordedBy: 'user-1',
+        }),
+      );
     });
 
     it('should throw DomainException when tenant cannot be resolved', async () => {

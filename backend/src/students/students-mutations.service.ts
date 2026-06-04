@@ -5,6 +5,7 @@ import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { StudentsCreateHelpersService } from './students-create-helpers.service';
+import { ChildConsentPolicyService } from './child-consent-policy.service';
 
 @Injectable()
 export class StudentsMutationsService {
@@ -12,6 +13,7 @@ export class StudentsMutationsService {
     private prisma: PrismaService,
     private auditService: AuditService,
     private createHelpers: StudentsCreateHelpersService,
+    private consentPolicy: ChildConsentPolicyService,
   ) {}
 
   async create(data: CreateStudentDto, userId: string) {
@@ -43,6 +45,13 @@ export class StudentsMutationsService {
       organization_id = org.id;
     }
 
+    // COPPA / GDPR-K: gate enrollment of a minor (throws 422 if policy unmet).
+    const consentPolicy = await this.consentPolicy.getPolicy(tenant_id);
+    const { age, isMinor } = this.consentPolicy.enforceAtCreation(
+      data,
+      consentPolicy,
+    );
+
     return this.prisma.$transaction(async (tx) => {
       const student = await tx.students.create({
         data: {
@@ -73,6 +82,17 @@ export class StudentsMutationsService {
         data,
         tenant_id,
       );
+
+      // Document the legal basis for processing a minor's data (audit trail).
+      if (consentPolicy.enabled && isMinor) {
+        await this.consentPolicy.recordConsent(tx, {
+          tenantId: tenant_id,
+          studentId: student.id,
+          policy: consentPolicy,
+          age,
+          recordedBy: userId,
+        });
+      }
 
       this.auditService.log({
         tenantId: tenant_id,

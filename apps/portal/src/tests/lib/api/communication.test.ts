@@ -430,13 +430,15 @@ describe('Communication API', () => {
   // WHATSAPP
   // ============================================================================
 
+  // NOTE: The backend implements no /communication/whatsapp/send or
+  // /communication/webhooks* routes, so these helpers throw instead of
+  // firing guaranteed-404 requests.
+
   describe('sendWhatsAppMessage', () => {
-    it('should post whatsapp message', async () => {
+    it('throws without making a network call', async () => {
       const params = { tenant_id: 't1', to: '+254700000000', message: 'Hello' };
-      mockPost.mockResolvedValue({ data: { id: 'w1' } });
-      const res = await sendWhatsAppMessage(params);
-      expect(mockPost).toHaveBeenCalledWith('/communication/whatsapp/send', params);
-      expect(res).toEqual({ id: 'w1' });
+      await expect(sendWhatsAppMessage(params)).rejects.toThrow('not available');
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
@@ -445,56 +447,45 @@ describe('Communication API', () => {
   // ============================================================================
 
   describe('fetchWebhookEndpoints', () => {
-    it('should get webhook endpoints', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'wh1' }] });
-      const res = await fetchWebhookEndpoints();
-      expect(mockGet).toHaveBeenCalledWith('/communication/webhooks');
-      expect(res).toEqual([{ id: 'wh1' }]);
+    it('throws without making a network call', async () => {
+      await expect(fetchWebhookEndpoints()).rejects.toThrow('not available');
+      expect(mockGet).not.toHaveBeenCalled();
     });
   });
 
   describe('createWebhookEndpoint', () => {
-    it('should post webhook', async () => {
+    it('throws without making a network call', async () => {
       const params = { name: 'Hook1', url: 'https://example.com', events: ['message.sent'], secret: 'sec' };
-      mockPost.mockResolvedValue({ data: { id: 'wh1', ...params } });
-      const res = await createWebhookEndpoint(params);
-      expect(mockPost).toHaveBeenCalledWith('/communication/webhooks', params);
-      expect(res.id).toBe('wh1');
+      await expect(createWebhookEndpoint(params)).rejects.toThrow('not available');
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
   describe('updateWebhookEndpoint', () => {
-    it('should patch webhook', async () => {
-      mockPatch.mockResolvedValue({ data: { id: 'wh1', name: 'Updated' } });
-      const res = await updateWebhookEndpoint('wh1', { name: 'Updated' });
-      expect(mockPatch).toHaveBeenCalledWith('/communication/webhooks/wh1', { name: 'Updated' });
-      expect(res.name).toBe('Updated');
+    it('throws without making a network call', async () => {
+      await expect(updateWebhookEndpoint('wh1', { name: 'Updated' })).rejects.toThrow('not available');
+      expect(mockPatch).not.toHaveBeenCalled();
     });
   });
 
   describe('deleteWebhookEndpoint', () => {
-    it('should delete webhook', async () => {
-      mockDelete.mockResolvedValue({ data: undefined });
-      await deleteWebhookEndpoint('wh1');
-      expect(mockDelete).toHaveBeenCalledWith('/communication/webhooks/wh1');
+    it('throws without making a network call', async () => {
+      await expect(deleteWebhookEndpoint('wh1')).rejects.toThrow('not available');
+      expect(mockDelete).not.toHaveBeenCalled();
     });
   });
 
   describe('fetchWebhookDeliveries', () => {
-    it('should get deliveries for webhook', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'wd1' }] });
-      const res = await fetchWebhookDeliveries('wh1', 25);
-      expect(mockGet).toHaveBeenCalledWith('/communication/webhooks/wh1/deliveries', { params: { limit: 25 } });
-      expect(res).toEqual([{ id: 'wd1' }]);
+    it('throws without making a network call', async () => {
+      await expect(fetchWebhookDeliveries('wh1', 25)).rejects.toThrow('not available');
+      expect(mockGet).not.toHaveBeenCalled();
     });
   });
 
   describe('retryWebhookDelivery', () => {
-    it('should retry delivery', async () => {
-      mockPost.mockResolvedValue({ data: { id: 'wd1', status: 'retrying' } });
-      const res = await retryWebhookDelivery('wd1');
-      expect(mockPost).toHaveBeenCalledWith('/communication/webhooks/deliveries/wd1/retry');
-      expect(res.status).toBe('retrying');
+    it('throws without making a network call', async () => {
+      await expect(retryWebhookDelivery('wd1')).rejects.toThrow('not available');
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 

@@ -54,75 +54,49 @@ describe('api/imports', () => {
     });
   });
 
+  // NOTE: The backend implements no /admin/imports/* routes, so these helpers
+  // throw (or return null) instead of firing guaranteed-404 requests.
+
   describe('acquireImportLock', () => {
-    it('calls POST /admin/imports/lock/acquire', async () => {
-      mockPost.mockResolvedValue({ data: { success: true } });
-      const result = await acquireImportLock('t1', 'students', 'user1');
-      expect(mockPost).toHaveBeenCalledWith('/admin/imports/lock/acquire', {
-        tenantId: 't1',
-        entityType: 'students',
-        userId: 'user1',
-      });
-      expect(result.success).toBe(true);
+    it('throws without making a network call', async () => {
+      await expect(acquireImportLock('t1', 'students', 'user1')).rejects.toThrow('not available');
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
   describe('releaseImportLock', () => {
-    it('calls POST /admin/imports/lock/release', async () => {
-      await releaseImportLock('t1', 'students', 'user1');
-      expect(mockPost).toHaveBeenCalledWith('/admin/imports/lock/release', {
-        tenantId: 't1',
-        entityType: 'students',
-        userId: 'user1',
-      });
+    it('throws without making a network call', async () => {
+      await expect(releaseImportLock('t1', 'students', 'user1')).rejects.toThrow('not available');
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
   describe('fetchImportDetails', () => {
-    it('calls GET /admin/imports/:id', async () => {
-      mockGet.mockResolvedValue({ data: { id: 'imp1', status: 'done' } });
+    it('returns null without making a network call', async () => {
       const result = await fetchImportDetails('imp1');
-      expect(mockGet).toHaveBeenCalledWith('/admin/imports/imp1');
-      expect(result).toEqual({ id: 'imp1', status: 'done' });
-    });
-
-    it('returns null on error', async () => {
-      mockGet.mockRejectedValue(new Error('Not found'));
-      const result = await fetchImportDetails('bad-id');
       expect(result).toBeNull();
+      expect(mockGet).not.toHaveBeenCalled();
     });
   });
 
   describe('validateBulkUserImport', () => {
-    it('calls POST /admin/imports/validate-bulk-users', async () => {
-      mockPost.mockResolvedValue({
-        data: {
-          existingPrincipalCount: 0,
-          pendingPrincipalCount: 0,
-          existingProfileEmails: [],
-          existingUsernames: [],
-          existingInvitationEmails: [],
-        },
-      });
+    it('throws without making a network call', async () => {
       const params = { emails: ['a@b.com'], usernames: ['userA'], schoolId: 'sch1' };
-      const result = await validateBulkUserImport(params);
-      expect(mockPost).toHaveBeenCalledWith('/admin/imports/validate-bulk-users', params);
-      expect(result.existingPrincipalCount).toBe(0);
+      await expect(validateBulkUserImport(params)).rejects.toThrow('not available');
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
   describe('createBulkInvitations', () => {
-    it('calls POST /admin/imports/bulk-invitations', async () => {
+    it('throws without making a network call', async () => {
       const params = {
         users: [{ email: 'a@b.com', full_name: 'Alice', role: 'teacher', username: 'alice', temp_password: 'pass' }],
         tenantId: 't1',
         schoolId: 'sch1',
         invitedBy: 'admin1',
       };
-      mockPost.mockResolvedValue({ data: { results: [{ success: true }] } });
-      const result = await createBulkInvitations(params);
-      expect(mockPost).toHaveBeenCalledWith('/admin/imports/bulk-invitations', params);
-      expect(result.results[0].success).toBe(true);
+      await expect(createBulkInvitations(params)).rejects.toThrow('not available');
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 });

@@ -57,7 +57,7 @@ export class FinancialInvoicesController {
     @Body() body: CreateInvoiceDto,
   ) {
     return this.financialService.createInvoice(
-      req.user.sub,
+      req.user.tenant_id ?? '',
       req.user.sub,
       body as unknown as Record<string, unknown>,
     );
@@ -72,7 +72,7 @@ export class FinancialInvoicesController {
     @Query('studentId') studentId?: string,
     @Query('status') status?: string,
   ) {
-    return this.financialService.findAllInvoices(req.user.sub, {
+    return this.financialService.findAllInvoices(req.user.tenant_id ?? '', {
       studentId,
       status,
     });
@@ -85,7 +85,7 @@ export class FinancialInvoicesController {
     @Request() req: AuthenticatedRequest,
     @Param('id') id: string,
   ) {
-    return this.financialService.findOneInvoice(req.user.sub, id);
+    return this.financialService.findOneInvoice(req.user.tenant_id ?? '', id);
   }
 
   @Patch('invoices/:id')
@@ -97,7 +97,7 @@ export class FinancialInvoicesController {
     @Body() body: UpdateInvoiceDto,
   ) {
     return this.financialService.updateInvoice(
-      req.user.sub,
+      req.user.tenant_id ?? '',
       id,
       body as unknown as Record<string, unknown>,
     );

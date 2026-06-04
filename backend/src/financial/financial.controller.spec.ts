@@ -228,7 +228,7 @@ describe('FinancialController', () => {
   // Branch coverage — recordPayment
   // =========================================================================
   describe('branch coverage — recordPayment', () => {
-    it('should call service with user sub twice', async () => {
+    it('should call service with JWT tenant then caller sub', async () => {
       mockFinancialService.recordPayment = jest
         .fn()
         .mockResolvedValue({ id: 'pay-1' });
@@ -238,7 +238,7 @@ describe('FinancialController', () => {
         payment_method: 'cash',
       } as any);
       expect(mockFinancialService.recordPayment).toHaveBeenCalledWith(
-        'u1',
+        't1',
         'u1',
         expect.any(Object),
       );
@@ -249,11 +249,11 @@ describe('FinancialController', () => {
   // Branch coverage — findAllPayments
   // =========================================================================
   describe('branch coverage — findAllPayments', () => {
-    it('should call service with user sub and empty filters', async () => {
+    it('should call service with JWT tenant and empty filters', async () => {
       mockFinancialService.findAllPayments = jest.fn().mockResolvedValue([]);
       await controller.findAllPayments(req);
       expect(mockFinancialService.findAllPayments).toHaveBeenCalledWith(
-        'u1',
+        't1',
         {},
       );
     });
@@ -263,12 +263,12 @@ describe('FinancialController', () => {
   // Branch coverage — getFeeStats
   // =========================================================================
   describe('branch coverage — getFeeStats', () => {
-    it('should call service with user sub', async () => {
+    it('should call service with the JWT tenant', async () => {
       mockFinancialService.getFeeStats = jest
         .fn()
         .mockResolvedValue({ total: 1000 });
       await controller.getFeeStats(req);
-      expect(mockFinancialService.getFeeStats).toHaveBeenCalledWith('u1');
+      expect(mockFinancialService.getFeeStats).toHaveBeenCalledWith('t1');
     });
   });
 
@@ -286,7 +286,7 @@ describe('FinancialController', () => {
         amount: 100,
       } as any);
       expect(mockFinancialService.initiateMpesaPayment).toHaveBeenCalledWith(
-        'u1',
+        't1',
         'u1',
         expect.any(Object),
       );
@@ -296,7 +296,7 @@ describe('FinancialController', () => {
   // =========================================================================
   // Branch coverage — checkMpesaStatus tenant_id ?? sub
   // =========================================================================
-  describe('branch coverage — checkMpesaStatus tenant_id fallback', () => {
+  describe('branch coverage — checkMpesaStatus tenant scoping', () => {
     it('should use tenant_id when present', async () => {
       mockFinancialService.checkMpesaStatus = jest
         .fn()
@@ -308,26 +308,25 @@ describe('FinancialController', () => {
       );
     });
 
-    it('should fall back to sub when tenant_id is undefined', async () => {
+    it("fails closed to '' (never the user id) when tenant_id is undefined", async () => {
       mockFinancialService.checkMpesaStatus = jest
         .fn()
         .mockResolvedValue({ status: 'pending' });
       const reqNoTenant = { user: { sub: 'u1' } } as any;
       await controller.checkMpesaStatus(reqNoTenant, 'checkout-1');
+      // tenant_id ?? '' — a missing tenant must NOT fall back to the user id.
       expect(mockFinancialService.checkMpesaStatus).toHaveBeenCalledWith(
-        'u1',
+        '',
         'checkout-1',
       );
     });
 
-    it('should fall back to sub when tenant_id is empty string', async () => {
+    it("passes '' when tenant_id is empty string", async () => {
       mockFinancialService.checkMpesaStatus = jest
         .fn()
         .mockResolvedValue({ status: 'pending' });
       const reqEmptyTenant = { user: { sub: 'u1', tenant_id: '' } } as any;
       await controller.checkMpesaStatus(reqEmptyTenant, 'checkout-1');
-      // '' ?? 'u1' => '', since ?? only checks null/undefined. But '' is falsy, and this uses ??
-      // Actually looking at source: req.user.tenant_id ?? req.user.sub — '' is not null/undefined so '' is used
       expect(mockFinancialService.checkMpesaStatus).toHaveBeenCalledWith(
         '',
         'checkout-1',

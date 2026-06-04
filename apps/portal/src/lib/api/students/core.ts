@@ -279,13 +279,17 @@ export async function getCurrentUserContext(): Promise<{
 
 /**
  * Import students via backend
+ *
+ * Posts to POST /students/bulk-import (students-profile.controller.ts),
+ * whose body matches BulkImportStudentsDto ({ students }) and whose
+ * response is { successful, failed, context }.
  */
 export async function importStudentsViaEdgeFunction(
   students: StudentImportRecord[]
 ): Promise<{ successful: number; failed: number; context: unknown }> {
   const { data } = await backendApi.post<{ successful: number; failed: number; context: unknown }>(
-    '/admin/students/import',
-    { students, send_invitation_email: true }
+    '/students/bulk-import',
+    { students }
   );
   return data;
 }

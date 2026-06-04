@@ -37,6 +37,18 @@ export class RefundsService {
    */
   async create(tenantId: string, requestedBy: string, dto: CreateRefundDto) {
     return this.prisma.$transaction(async (tx) => {
+      // Row-lock the payment for the duration of the tx so concurrent refund
+      // creations for the SAME payment serialize. Without this the
+      // sum-existing-refunds → guard → create sequence races under
+      // Read-Committed and total refunds can exceed the payment (double-refund).
+      const locked = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM payments
+        WHERE id = ${dto.payment_id}::uuid
+          AND tenant_id = ${tenantId}::uuid
+          AND deleted_at IS NULL
+        FOR UPDATE`;
+      if (!locked.length) throw new NotFoundException('Payment not found');
+
       const payment = await tx.payments.findFirst({
         where: { id: dto.payment_id, tenant_id: tenantId, deleted_at: null },
       });

@@ -15,7 +15,8 @@ import {
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { SkipRoles } from '../auth/skip-roles.decorator';
+import { Roles } from '../auth/roles.decorator';
+import { SYNC_WRITE_ROLES } from '../auth/app-roles';
 import {
   SyncHelperService,
   ALLOWED_SYNC_TABLES,
@@ -39,7 +40,8 @@ interface AuthenticatedRequest extends Request {
 @ApiBearerAuth('supabase-jwt')
 @Controller('sync')
 @UseGuards(SupabaseGuard, RolesGuard)
-@SkipRoles()
+// Legacy PWA offline write path — staff-only (was @SkipRoles()).
+@Roles(...SYNC_WRITE_ROLES)
 export class SyncController {
   constructor(private readonly helper: SyncHelperService) {}
 

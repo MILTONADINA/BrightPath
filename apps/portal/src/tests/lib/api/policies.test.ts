@@ -37,12 +37,12 @@ describe('api/policies', () => {
 
   // ---- fetchPolicyTemplates ----
 
-  it('fetchPolicyTemplates calls GET /admin/policies without params when no orgId', async () => {
+  it('fetchPolicyTemplates calls GET /platform/policies without params when no orgId', async () => {
     mockGet.mockResolvedValue({
       data: [{ id: 'p1', policy_type: 'grading', policy_key: 'pass_mark', is_active: true }],
     });
     const result = await fetchPolicyTemplates();
-    expect(mockGet).toHaveBeenCalledWith('/admin/policies', { params: {} });
+    expect(mockGet).toHaveBeenCalledWith('/platform/policies', { params: {} });
     expect(result).toHaveLength(1);
     expect(result[0].policy_key).toBe('pass_mark');
   });
@@ -50,7 +50,7 @@ describe('api/policies', () => {
   it('fetchPolicyTemplates passes organizationId filter when provided', async () => {
     mockGet.mockResolvedValue({ data: [] });
     await fetchPolicyTemplates('org1');
-    expect(mockGet).toHaveBeenCalledWith('/admin/policies', {
+    expect(mockGet).toHaveBeenCalledWith('/platform/policies', {
       params: { organizationId: 'org1' },
     });
   });
@@ -68,7 +68,7 @@ describe('api/policies', () => {
 
   // ---- createPolicyTemplate ----
 
-  it('createPolicyTemplate posts to /admin/policies and returns created template', async () => {
+  it('createPolicyTemplate posts to /platform/policies and returns created template', async () => {
     const input = {
       organization_id: 'org1',
       template_type: 'grading',
@@ -80,19 +80,19 @@ describe('api/policies', () => {
       data: { id: 'new-policy', ...input, policy_type: 'grading', policy_key: 'grading_policy', is_active: true },
     });
     const result = await createPolicyTemplate(input);
-    expect(mockPost).toHaveBeenCalledWith('/admin/policies', input);
+    expect(mockPost).toHaveBeenCalledWith('/platform/policies', input);
     expect(result.id).toBe('new-policy');
   });
 
   // ---- updatePolicyTemplate ----
 
-  it('updatePolicyTemplate patches /admin/policies/:id', async () => {
+  it('updatePolicyTemplate patches /platform/policies/:id', async () => {
     const updates = { name: 'Updated Grading Policy', description: 'Updated description' };
     mockPatch.mockResolvedValue({
       data: { id: 'p1', policy_type: 'grading', policy_key: 'pass_mark', is_active: true, ...updates },
     });
     const result = await updatePolicyTemplate('p1', updates);
-    expect(mockPatch).toHaveBeenCalledWith('/admin/policies/p1', updates);
+    expect(mockPatch).toHaveBeenCalledWith('/platform/policies/p1', updates);
     expect(result.id).toBe('p1');
   });
 
@@ -101,31 +101,25 @@ describe('api/policies', () => {
       data: { id: 'p2', policy_type: 'attendance', policy_key: 'threshold', is_active: false },
     });
     await updatePolicyTemplate('p2', { template_data: { threshold: 80 } });
-    expect(mockPatch).toHaveBeenCalledWith('/admin/policies/p2', {
+    expect(mockPatch).toHaveBeenCalledWith('/platform/policies/p2', {
       template_data: { threshold: 80 },
     });
   });
 
   // ---- deletePolicyTemplate ----
 
-  it('deletePolicyTemplate calls DELETE /admin/policies/:id', async () => {
+  it('deletePolicyTemplate calls DELETE /platform/policies/:id', async () => {
     await deletePolicyTemplate('p3');
-    expect(mockDelete).toHaveBeenCalledWith('/admin/policies/p3');
+    expect(mockDelete).toHaveBeenCalledWith('/platform/policies/p3');
   });
 
   // ---- distributePolicyTemplate ----
 
-  it('distributePolicyTemplate posts to /admin/policies/distribute', async () => {
+  it('distributePolicyTemplate throws because no backend route exists', async () => {
     const input = { template_id: 'p1', tenant_ids: ['t1', 't2', 't3'] };
-    await distributePolicyTemplate(input);
-    expect(mockPost).toHaveBeenCalledWith('/admin/policies/distribute', input);
-  });
-
-  it('distributePolicyTemplate works with single tenant', async () => {
-    await distributePolicyTemplate({ template_id: 'p1', tenant_ids: ['t1'] });
-    expect(mockPost).toHaveBeenCalledWith('/admin/policies/distribute', {
-      template_id: 'p1',
-      tenant_ids: ['t1'],
-    });
+    await expect(distributePolicyTemplate(input)).rejects.toThrow(
+      'Policy distribution is not available yet.',
+    );
+    expect(mockPost).not.toHaveBeenCalled();
   });
 });

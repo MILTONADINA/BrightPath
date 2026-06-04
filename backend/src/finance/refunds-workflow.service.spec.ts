@@ -16,6 +16,7 @@ describe('RefundsWorkflowService', () => {
     refunds: {
       findFirst: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
     invoices: {
       findFirst: jest.fn(),
@@ -196,6 +197,11 @@ describe('RefundsWorkflowService', () => {
   // ====================================================================
 
   describe('process', () => {
+    beforeEach(() => {
+      // Default: the atomic approved→processed claim succeeds (1 row).
+      mockTx.refunds.updateMany.mockResolvedValue({ count: 1 });
+    });
+
     it('should process an approved refund and audit log', async () => {
       const refund = {
         id: 'ref-1',
@@ -204,17 +210,17 @@ describe('RefundsWorkflowService', () => {
         payment_id: 'pay-1',
         payments: {},
       };
-      mockTx.refunds.findFirst.mockResolvedValue(refund);
-      mockTx.refunds.update.mockResolvedValue({
-        ...refund,
-        status: 'processed',
-      });
+      // First read = the approved refund (+payments); re-read after the claim
+      // returns the now-processed row that is returned to the caller.
+      mockTx.refunds.findFirst
+        .mockResolvedValueOnce(refund)
+        .mockResolvedValueOnce({ ...refund, status: 'processed' });
 
       const result = await service.process('ref-1', tenantId, userId);
 
       expect(result.status).toBe('processed');
-      expect(mockTx.refunds.update).toHaveBeenCalledWith({
-        where: { id: 'ref-1' },
+      expect(mockTx.refunds.updateMany).toHaveBeenCalledWith({
+        where: { id: 'ref-1', tenant_id: tenantId, status: 'approved' },
         data: expect.objectContaining({
           status: 'processed',
           processed_date: expect.any(Date),
@@ -225,6 +231,26 @@ describe('RefundsWorkflowService', () => {
           changes: expect.objectContaining({ action: 'process', amount: 5000 }),
         }),
       );
+    });
+
+    it('throws and does not reverse the invoice when a concurrent request already processed it', async () => {
+      const refund = {
+        id: 'ref-9',
+        status: 'approved',
+        amount: 300,
+        payment_id: 'pay-9',
+        payments: { invoice_id: 'inv-9' },
+      };
+      mockTx.refunds.findFirst.mockResolvedValue(refund);
+      // The concurrent winner already flipped approved→processed; our claim
+      // matches 0 rows, so we must bail BEFORE touching the invoice.
+      mockTx.refunds.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(service.process('ref-9', tenantId, userId)).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(mockTx.invoices.findFirst).not.toHaveBeenCalled();
+      expect(mockTx.invoices.update).not.toHaveBeenCalled();
     });
 
     it('reverses the linked invoice paid amount and recomputes status', async () => {

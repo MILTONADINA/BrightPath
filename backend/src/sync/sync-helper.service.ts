@@ -56,7 +56,14 @@ export class SyncHelperService {
   }
 
   /**
-   * Safe soft-delete using Prisma tagged template literals.
+   * Safe delete of an offline-synced record using Prisma tagged template
+   * literals (parameterized — no table-name interpolation).
+   *
+   * Only `grades` and `students` carry a `deleted_at` column, so those are
+   * soft-deleted. `attendance_records` and `classes` have NO `deleted_at`, so
+   * a SET deleted_at UPDATE there would error (or, worse, silently no-op) and
+   * the offline delete would never take effect — instead they get a real
+   * tenant-scoped hard DELETE so the row is actually removed.
    */
   async softDeleteSafe(
     table: SyncableTable,
@@ -64,10 +71,6 @@ export class SyncHelperService {
     tenantId: string,
   ): Promise<void> {
     switch (table) {
-      case 'attendance_records':
-        await this.prisma
-          .$executeRaw`UPDATE attendance_records SET deleted_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
-        break;
       case 'grades':
         await this.prisma
           .$executeRaw`UPDATE grades SET deleted_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
@@ -76,9 +79,13 @@ export class SyncHelperService {
         await this.prisma
           .$executeRaw`UPDATE students SET deleted_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
         break;
+      case 'attendance_records':
+        await this.prisma
+          .$executeRaw`DELETE FROM attendance_records WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
+        break;
       case 'classes':
         await this.prisma
-          .$executeRaw`UPDATE classes SET deleted_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
+          .$executeRaw`DELETE FROM classes WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
         break;
     }
   }

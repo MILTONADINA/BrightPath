@@ -25,13 +25,29 @@ import { UpdateMedicalRecordDto } from './dto/update-medical-record.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { AuditService } from '../audit/audit.service';
 
 @ApiTags('Medical Records')
 @ApiBearerAuth('supabase-jwt')
 @Controller('medical-records')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class MedicalRecordsController {
-  constructor(private readonly medicalRecordsService: MedicalRecordsService) {}
+  constructor(
+    private readonly medicalRecordsService: MedicalRecordsService,
+    private readonly auditService: AuditService,
+  ) {}
+
+  /** Record an access to children's medical PII (HIPAA/GDPR access log). */
+  private auditRead(req: Request, category: string, studentId?: string): void {
+    this.auditService.log({
+      tenantId: req.user?.tenant_id ?? '',
+      userId: req.user?.sub ?? '',
+      action: 'READ',
+      resourceType: 'MedicalRecord',
+      resourceId: studentId,
+      changes: { category },
+    });
+  }
 
   @Post()
   @Roles(UserRole.ADMIN, UserRole.NURSE, UserRole.PRINCIPAL)
@@ -50,18 +66,19 @@ export class MedicalRecordsController {
   }
 
   @Get()
-  @Roles(UserRole.ADMIN, UserRole.NURSE, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.NURSE, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'List all medical records for the tenant' })
   @ApiResponse({ status: 200, description: 'List of medical records' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   findAll(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
+    this.auditRead(req, 'tenant-wide-list');
     return this.medicalRecordsService.findAll(tenantId);
   }
 
   @Get('student/:studentId')
-  @Roles(UserRole.ADMIN, UserRole.NURSE, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.NURSE, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get medical records for a specific student' })
   @ApiParam({ name: 'studentId', description: 'Student UUID' })
   @ApiResponse({ status: 200, description: 'Student medical records returned' })
@@ -72,11 +89,12 @@ export class MedicalRecordsController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
+    this.auditRead(req, 'full-record', studentId);
     return this.medicalRecordsService.findByStudent(studentId, tenantId);
   }
 
   @Get('emergency/:studentId')
-  @Roles(UserRole.ADMIN, UserRole.NURSE, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.NURSE, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get emergency medical info for a student' })
   @ApiParam({ name: 'studentId', description: 'Student UUID' })
   @ApiResponse({ status: 200, description: 'Emergency info returned' })
@@ -87,6 +105,7 @@ export class MedicalRecordsController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
+    this.auditRead(req, 'emergency-info', studentId);
     return this.medicalRecordsService.getEmergencyInfo(studentId, tenantId);
   }
 

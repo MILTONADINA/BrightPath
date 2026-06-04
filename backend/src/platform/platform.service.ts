@@ -138,15 +138,16 @@ export class PlatformService {
   }
   updatePolicy(
     id: string,
+    tenantId: string,
     data: Partial<{
       name: string;
       description: string;
       template_data: Record<string, unknown>;
     }>,
   ) {
-    return this.system.updatePolicy(id, data);
+    return this.system.updatePolicy(id, tenantId, data);
   }
-  deletePolicy(id: string) {
-    return this.system.deletePolicy(id);
+  deletePolicy(id: string, tenantId: string) {
+    return this.system.deletePolicy(id, tenantId);
   }
 }

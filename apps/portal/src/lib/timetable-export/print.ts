@@ -1,5 +1,15 @@
 import { DAYS, DAY_MAP, type TimetableSlot } from "./types";
 
+/** Escape a value for safe interpolation into HTML text/attribute content. */
+function escapeHtml(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 export function generatePrintableHTML(
   timetable: TimetableSlot[],
   className: string,
@@ -26,7 +36,7 @@ export function generatePrintableHTML(
     <html>
     <head>
       <meta charset="UTF-8">
-      <title>${className} - Timetable</title>
+      <title>${escapeHtml(className)} - Timetable</title>
       <style>
         @media print {
           @page {
@@ -157,8 +167,8 @@ export function generatePrintableHTML(
     </head>
     <body>
       <div class="header">
-        ${schoolName ? `<h1>${schoolName}</h1>` : ""}
-        <h2>${className} - Weekly Timetable</h2>
+        ${schoolName ? `<h1>${escapeHtml(schoolName)}</h1>` : ""}
+        <h2>${escapeHtml(className)} - Weekly Timetable</h2>
         <div class="meta">
           Generated on ${new Date().toLocaleDateString("en-US", {
             weekday: "long",
@@ -189,14 +199,15 @@ export function generatePrintableHTML(
                   );
 
                   if (slot) {
-                    const teacherName =
+                    const teacherName = escapeHtml(
                       slot.staff?.[0]?.profiles?.full_name ||
-                      "No teacher assigned";
-                    const courseName = slot.courses?.name || "N/A";
+                        "No teacher assigned"
+                    );
+                    const courseName = escapeHtml(slot.courses?.name || "N/A");
                     const courseCode = slot.courses?.code
-                      ? ` (${slot.courses.code})`
+                      ? ` (${escapeHtml(slot.courses.code)})`
                       : "";
-                    const room = slot.room || "";
+                    const room = escapeHtml(slot.room || "");
 
                     return `
                       <td>

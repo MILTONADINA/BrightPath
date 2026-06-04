@@ -5,6 +5,7 @@ import { StudentsCreateHelpersService } from './students-create-helpers.service'
 import { StudentsMutationsService } from './students-mutations.service';
 import { StudentsProfileService } from './students-profile.service';
 import { ChildConsentPolicyService } from './child-consent-policy.service';
+import { MedicalRecordsEncryptionService } from '../medical-records/medical-records-encryption.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -46,6 +47,14 @@ describe('StudentsService', () => {
         StudentsProfileService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: AuditService, useValue: { log: jest.fn() } },
+        {
+          provide: MedicalRecordsEncryptionService,
+          useValue: {
+            // Pass-through: assert encryption is invoked without needing a real key.
+            encryptRecord: jest.fn((d: Record<string, unknown>) => d),
+            decryptRecord: jest.fn((d: Record<string, unknown>) => d),
+          },
+        },
         {
           provide: ChildConsentPolicyService,
           useValue: {
@@ -102,7 +111,7 @@ describe('StudentsService', () => {
             student_guardians: { create: jest.fn() },
             student_medical_records: { create: jest.fn() },
             student_enrollments: { create: jest.fn() },
-            classes: { findUnique: jest.fn() },
+            classes: { findFirst: jest.fn() },
           });
         });
 
@@ -267,7 +276,7 @@ describe('StudentsService', () => {
         student_guardians: { create: jest.fn().mockResolvedValue({}) },
         student_medical_records: { create: jest.fn() },
         student_enrollments: { create: jest.fn() },
-        classes: { findUnique: jest.fn() },
+        classes: { findFirst: jest.fn() },
       };
       mockPrismaService.$transaction = jest
         .fn()
@@ -316,7 +325,7 @@ describe('StudentsService', () => {
         student_guardians: { create: jest.fn() },
         student_medical_records: { create: jest.fn() },
         student_enrollments: { create: jest.fn().mockResolvedValue({}) },
-        classes: { findUnique: jest.fn().mockResolvedValue(mockClass) },
+        classes: { findFirst: jest.fn().mockResolvedValue(mockClass) },
       };
       mockPrismaService.$transaction = jest
         .fn()
@@ -1073,7 +1082,7 @@ describe('StudentsService', () => {
           student_medical_records: { create: jest.fn().mockResolvedValue({}) },
           student_enrollments: { create: jest.fn().mockResolvedValue({}) },
           classes: {
-            findUnique: jest.fn().mockResolvedValue({ grade_level_id: null }),
+            findFirst: jest.fn().mockResolvedValue({ grade_level_id: null }),
           },
         };
         return fn(tx);
@@ -1125,7 +1134,7 @@ describe('StudentsService', () => {
             student_guardians: { create: jest.fn().mockResolvedValue({}) },
             student_medical_records: { create: jest.fn() },
             student_enrollments: { create: jest.fn() },
-            classes: { findUnique: jest.fn() },
+            classes: { findFirst: jest.fn() },
           }),
         );
 
@@ -1172,7 +1181,7 @@ describe('StudentsService', () => {
               create: jest.fn().mockResolvedValue({}),
             },
             student_enrollments: { create: jest.fn() },
-            classes: { findUnique: jest.fn() },
+            classes: { findFirst: jest.fn() },
           }),
         );
 
@@ -1218,7 +1227,7 @@ describe('StudentsService', () => {
             student_medical_records: { create: jest.fn() },
             student_enrollments: { create: jest.fn().mockResolvedValue({}) },
             classes: {
-              findUnique: jest
+              findFirst: jest
                 .fn()
                 .mockResolvedValue({ id: 'cs1', grade_level_id: null }),
             },

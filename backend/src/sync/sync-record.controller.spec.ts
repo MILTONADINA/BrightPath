@@ -168,24 +168,15 @@ describe('SyncRecordController', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('should return failure when soft delete throws', async () => {
+    // audit #38: the controller must NOT swallow a delete failure into a
+    // {success:false} 200 envelope (the Flutter queue treated that as success
+    // and dropped the record). The error now propagates so the client gets a
+    // real non-2xx status and can retry.
+    it('propagates the error when delete throws (no silent swallow)', async () => {
       mockHelper.softDeleteSafe.mockRejectedValue(new Error('Delete failed'));
-      const result = await controller.syncRecordDelete(
-        mockReq,
-        'grades',
-        'rec-1',
-      );
-      expect(result).toEqual({ success: false, error: 'Delete failed' });
-    });
-
-    it('returns string fallback when non-Error is thrown', async () => {
-      mockHelper.softDeleteSafe.mockRejectedValue('string error');
-      const result = await controller.syncRecordDelete(
-        mockReq,
-        'grades',
-        'rec-1',
-      );
-      expect(result).toEqual({ success: false, error: 'Sync delete failed' });
+      await expect(
+        controller.syncRecordDelete(mockReq, 'grades', 'rec-1'),
+      ).rejects.toThrow('Delete failed');
     });
 
     it('should soft-delete students', async () => {

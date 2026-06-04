@@ -4,14 +4,19 @@ import { MedicalRecordsController } from './medical-records.controller';
 import { MedicalRecordsService } from './medical-records.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { AuditService } from '../audit/audit.service';
 
 describe('MedicalRecordsController', () => {
   let controller: MedicalRecordsController;
+  const mockAuditService = { log: jest.fn() };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [MedicalRecordsController],
-      providers: [{ provide: MedicalRecordsService, useValue: {} }],
+      providers: [
+        { provide: MedicalRecordsService, useValue: {} },
+        { provide: AuditService, useValue: mockAuditService },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -36,6 +41,7 @@ describe('MedicalRecordsController', () => {
       controllers: [MedicalRecordsController],
       providers: [
         { provide: MedicalRecordsService, useValue: mockMedRecordsService },
+        { provide: AuditService, useValue: mockAuditService },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -91,6 +97,20 @@ describe('MedicalRecordsController', () => {
       await controller.findAll(req);
       expect(mockMedRecordsService.findAll).toHaveBeenCalledWith('t1');
     });
+
+    it('emits a READ audit row for the tenant-wide list access', async () => {
+      mockMedRecordsService.findAll.mockResolvedValue([]);
+      await controller.findAll(req);
+      expect(mockAuditService.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'READ',
+          resourceType: 'MedicalRecord',
+          userId: 'u1',
+          tenantId: 't1',
+          changes: { category: 'tenant-wide-list' },
+        }),
+      );
+    });
   });
 
   describe('findByStudent', () => {
@@ -103,6 +123,20 @@ describe('MedicalRecordsController', () => {
         't1',
       );
     });
+
+    it('emits a READ audit row carrying the actor, student and category', async () => {
+      mockMedRecordsService.findByStudent.mockResolvedValue([{ id: 'mr1' }]);
+      await controller.findByStudent('s1', req);
+      expect(mockAuditService.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'READ',
+          resourceType: 'MedicalRecord',
+          resourceId: 's1',
+          userId: 'u1',
+          changes: { category: 'full-record' },
+        }),
+      );
+    });
   });
 
   describe('getEmergencyInfo', () => {
@@ -112,6 +146,18 @@ describe('MedicalRecordsController', () => {
       });
       const result = await controller.getEmergencyInfo('s1', req);
       expect(result.allergies).toEqual(['peanuts']);
+    });
+
+    it('emits a READ audit row for emergency-info access', async () => {
+      mockMedRecordsService.getEmergencyInfo.mockResolvedValue({});
+      await controller.getEmergencyInfo('s1', req);
+      expect(mockAuditService.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'READ',
+          resourceId: 's1',
+          changes: { category: 'emergency-info' },
+        }),
+      );
     });
   });
 

@@ -25,6 +25,7 @@ import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
+import 'package:brightpath/features/grades/models/grade_entry.dart';
 import 'package:brightpath/features/grades/providers/grade_save_service.dart';
 
 import '../../../helpers/fake_secure_storage.dart';
@@ -147,25 +148,29 @@ void main() {
       });
     });
 
-    testWidgets('offline path enqueues onto the real SyncQueueManager',
+    testWidgets('offline path enqueues per-grade onto the SyncQueueManager',
         (tester) async {
       final ctx = await _container(isOnline: false, apiThrows: false);
       addTearDown(ctx.container.dispose);
 
       await _withDefaultService(tester, ctx.container, (service) async {
-        final result = await service.save(const {'assessment_id': 'a1'});
+        final result = await service.save(_gradePayload());
 
         expect(result.success, isTrue);
         expect(result.savedOffline, isTrue);
         // Never hit the network.
         expect(ctx.api.posts, isEmpty);
-        // The Ref-wired enqueueSync closure pushed onto the queue provider.
-        expect(ctx.queue.pendingCount, 1);
-        final op = ctx.queue.pending.single;
+        // One op per grade (2 entries) pushed onto the queue provider.
+        expect(ctx.queue.pendingCount, 2);
+        final op = ctx.queue.pending.first;
         expect(op.table, 'grades');
         expect(op.type, SyncOperationType.create);
         // tenantIdProvider closure read ref.read(authProvider).tenantId.
         expect(op.tenantId, 'tenant-1');
+        // data matches SyncPushGradeDto (no bulk keys).
+        expect(op.data['student_id'], 's1');
+        expect(op.data['assessment_id'], 'a1');
+        expect(op.data.containsKey('grades'), isFalse);
       });
     });
 
@@ -175,13 +180,14 @@ void main() {
       addTearDown(ctx.container.dispose);
 
       await _withDefaultService(tester, ctx.container, (service) async {
-        final result = await service.save(const {'assessment_id': 'a1'});
+        final result = await service.save(_gradePayload());
 
         expect(result.success, isTrue);
         expect(result.savedOffline, isTrue);
         // POST was attempted exactly once before falling back.
         expect(ctx.api.posts, hasLength(1));
-        expect(ctx.queue.pendingCount, 1);
+        // One op per grade (2 entries) on fallback.
+        expect(ctx.queue.pendingCount, 2);
       });
     });
 
@@ -195,25 +201,46 @@ void main() {
       addTearDown(ctx.container.dispose);
 
       await _withDefaultService(tester, ctx.container, (service) async {
-        await service.save(const {'assessment_id': 'a1'});
-        expect(ctx.queue.pending.single.tenantId, '');
+        await service.save(_gradePayload());
+        expect(ctx.queue.pending.first.tenantId, '');
       });
     });
 
-    testWidgets(
-        'explicit assessmentId key is used as the operation entityId',
-        (tester) async {
-      // The offline branch reads payload['assessmentId'] (camelCase) for the
-      // entityId. Production payloads use snake_case 'assessment_id', so they
-      // hit the Uuid() fallback; supplying the camelCase key exercises the
-      // non-fallback branch and proves the value is threaded through.
+    testWidgets('empty grades list enqueues nothing', (tester) async {
       final ctx = await _container(isOnline: false, apiThrows: false);
       addTearDown(ctx.container.dispose);
 
       await _withDefaultService(tester, ctx.container, (service) async {
-        await service.save(const {'assessmentId': 'explicit-entity-id'});
-        expect(ctx.queue.pending.single.entityId, 'explicit-entity-id');
+        final result = await service.save(const {'assessment_id': 'a1'});
+        expect(result.success, isTrue);
+        expect(result.savedOffline, isTrue);
+        expect(ctx.queue.pendingCount, 0);
       });
     });
   });
 }
+
+/// A realistic save payload with two filled grades plus the FK ids the
+/// single-record offline grade DTO requires.
+Map<String, dynamic> _gradePayload() => GradeSaveService.buildPayload(
+      assessmentId: 'a1',
+      classId: 'c1',
+      tenantId: 't1',
+      subjectId: 'subj-1',
+      classSectionId: 'sec-1',
+      termId: 'term-1',
+      filledEntries: [
+        GradeEntryModel(
+          studentId: 's1',
+          studentName: 'Ada',
+          maxMarks: 100,
+          marksObtained: 80,
+        ),
+        GradeEntryModel(
+          studentId: 's2',
+          studentName: 'Grace',
+          maxMarks: 100,
+          marksObtained: 90,
+        ),
+      ],
+    );

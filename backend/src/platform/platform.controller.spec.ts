@@ -141,23 +141,36 @@ describe('PlatformController', () => {
   });
 
   describe('updatePolicy', () => {
-    it('should update a policy by id', async () => {
+    it('should update a policy by id, scoped to the caller tenant', async () => {
       mockPlatformService.updatePolicy.mockResolvedValue({
         id: 'pol-1',
         title: 'Updated',
       });
-      const result = await controller.updatePolicy('pol-1', {
-        title: 'Updated',
-      } as any);
+      const req = { user: { tenant_id: 'tenant-1' } } as any;
+      const result = await controller.updatePolicy(
+        'pol-1',
+        { title: 'Updated' } as any,
+        req,
+      );
       expect(result).toEqual({ id: 'pol-1', title: 'Updated' });
+      expect(mockPlatformService.updatePolicy).toHaveBeenCalledWith(
+        'pol-1',
+        'tenant-1',
+        { title: 'Updated' },
+      );
     });
   });
 
   describe('deletePolicy', () => {
-    it('should delete a policy by id', async () => {
+    it('should delete a policy by id, scoped to the caller tenant', async () => {
       mockPlatformService.deletePolicy.mockResolvedValue({ success: true });
-      const result = await controller.deletePolicy('pol-1');
+      const req = { user: { tenant_id: 'tenant-1' } } as any;
+      const result = await controller.deletePolicy('pol-1', req);
       expect(result).toEqual({ success: true });
+      expect(mockPlatformService.deletePolicy).toHaveBeenCalledWith(
+        'pol-1',
+        'tenant-1',
+      );
     });
   });
 

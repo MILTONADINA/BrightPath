@@ -68,6 +68,9 @@ describe('SyncUpsertService', () => {
       assessments: {
         findFirst: jest.fn().mockResolvedValue({ id: U.assessment }),
       },
+      subjects: { findFirst: jest.fn().mockResolvedValue({ id: 'subj' }) },
+      class_sections: { findFirst: jest.fn().mockResolvedValue({ id: 'cs' }) },
+      terms: { findFirst: jest.fn().mockResolvedValue({ id: 'term' }) },
       $transaction: jest.fn((cb: any) => cb(tx)),
     };
     service = new SyncUpsertService(prisma, { log: jest.fn() } as any);
@@ -122,6 +125,30 @@ describe('SyncUpsertService', () => {
     await expect(
       service.upsert('grades', gradeRaw(), USER, TENANT),
     ).rejects.toMatchObject({ code: ErrorCode.SYNC_DEPENDENCY_MISSING });
+  });
+
+  it('blocks a grade write when the subject is not in the tenant', async () => {
+    prisma.subjects.findFirst.mockResolvedValue(null);
+    await expect(
+      service.upsert('grades', gradeRaw(), USER, TENANT),
+    ).rejects.toMatchObject({ code: ErrorCode.SYNC_DEPENDENCY_MISSING });
+    expect(tx.grades.create).not.toHaveBeenCalled();
+  });
+
+  it('blocks a grade write when the class-section is not in the tenant', async () => {
+    prisma.class_sections.findFirst.mockResolvedValue(null);
+    await expect(
+      service.upsert('grades', gradeRaw(), USER, TENANT),
+    ).rejects.toMatchObject({ code: ErrorCode.SYNC_DEPENDENCY_MISSING });
+    expect(tx.grades.create).not.toHaveBeenCalled();
+  });
+
+  it('blocks a grade write when the term is not in the tenant', async () => {
+    prisma.terms.findFirst.mockResolvedValue(null);
+    await expect(
+      service.upsert('grades', gradeRaw(), USER, TENANT),
+    ).rejects.toMatchObject({ code: ErrorCode.SYNC_DEPENDENCY_MISSING });
+    expect(tx.grades.create).not.toHaveBeenCalled();
   });
 
   // ---- create / update / idempotency ----

@@ -29,7 +29,9 @@ export class PlatformController {
 
   @Get('stats')
   @ApiOperation({ summary: 'Get platform-wide statistics' })
-  @Roles(UserRole.PLATFORM_ADMIN, UserRole.ADMIN)
+  // PLATFORM_ADMIN only: getPlatformStats returns cross-tenant global
+  // aggregates. A tenant-scoped UserRole.ADMIN must not see platform-wide data.
+  @Roles(UserRole.PLATFORM_ADMIN)
   async getPlatformStats() {
     return this.platformService.getPlatformStats();
   }
@@ -92,14 +94,22 @@ export class PlatformController {
   async updatePolicy(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdatePolicyDto,
+    @Req() req: Request,
   ) {
-    return this.platformService.updatePolicy(id, dto);
+    return this.platformService.updatePolicy(
+      id,
+      req.user?.tenant_id ?? '',
+      dto,
+    );
   }
 
   @Delete('policies/:id')
   @ApiOperation({ summary: 'Delete a policy' })
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.ADMIN)
-  async deletePolicy(@Param('id', ParseUUIDPipe) id: string) {
-    return this.platformService.deletePolicy(id);
+  async deletePolicy(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: Request,
+  ) {
+    return this.platformService.deletePolicy(id, req.user?.tenant_id ?? '');
   }
 }

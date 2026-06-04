@@ -77,10 +77,39 @@ describe('SyncHelperService', () => {
 
   describe('softDeleteSafe', () => {
     it.each(ALLOWED_SYNC_TABLES.map((t) => [t]))(
-      'issues a soft-delete UPDATE for %s',
+      'issues exactly one $executeRaw for %s',
       async (table) => {
         await service.softDeleteSafe(table as SyncableTable, 'id-1', 't-1');
         expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    // audit #38: only grades/students carry a deleted_at column. The other two
+    // sync tables must be hard-DELETEd, not UPDATE...SET deleted_at (which would
+    // error against a non-existent column and silently drop the offline delete).
+    const sqlOf = (mock: jest.Mock): string =>
+      (mock.mock.calls[0][0] as string[]).join(' ');
+
+    it.each([['grades'], ['students']] as const)(
+      'soft-deletes %s via UPDATE ... SET deleted_at',
+      async (table) => {
+        await service.softDeleteSafe(table as SyncableTable, 'id-1', 't-1');
+        const sql = sqlOf(prisma.$executeRaw);
+        expect(sql).toMatch(/UPDATE/i);
+        expect(sql).toMatch(/deleted_at/i);
+        expect(sql).not.toMatch(/DELETE FROM/i);
+      },
+    );
+
+    it.each([['attendance_records'], ['classes']] as const)(
+      'hard-deletes %s via tenant-scoped DELETE (no deleted_at column)',
+      async (table) => {
+        await service.softDeleteSafe(table as SyncableTable, 'id-1', 't-1');
+        const sql = sqlOf(prisma.$executeRaw);
+        expect(sql).toMatch(/DELETE FROM/i);
+        expect(sql).not.toMatch(/deleted_at/i);
+        // tenant isolation: every delete is scoped by tenant_id
+        expect(sql).toMatch(/tenant_id/i);
       },
     );
 

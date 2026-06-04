@@ -5,6 +5,7 @@ import { GdprConsentsService } from './gdpr-consents.service';
 import { GdprDataService } from './gdpr-data.service';
 import { GdprErasureService } from './gdpr-erasure.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { MedicalRecordsEncryptionService } from '../medical-records/medical-records-encryption.service';
 
 describe('GdprService', () => {
   let service: GdprService;
@@ -19,6 +20,15 @@ describe('GdprService', () => {
         GdprConsentsService,
         GdprDataService,
         GdprErasureService,
+        {
+          provide: MedicalRecordsEncryptionService,
+          useValue: {
+            // Identity decrypt for tests — verifies the export path calls it
+            // without needing a real ENCRYPTION_KEY.
+            decryptRecord: jest.fn((r: Record<string, unknown>) => r),
+            encryptRecord: jest.fn((r: Record<string, unknown>) => r),
+          },
+        },
         {
           provide: PrismaService,
           useValue: {
@@ -49,8 +59,15 @@ describe('GdprService', () => {
               findMany: jest.fn(),
               deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
             },
-            medical_records: {
-              findFirst: jest.fn(),
+            // Real medical PII table (encrypted at rest). The dead
+            // `medical_records` table is no longer touched.
+            student_medical_records: {
+              findMany: jest.fn().mockResolvedValue([]),
+              deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+            },
+            // Real per-student consent store revoked on erasure / included on export.
+            parental_consents: {
+              findMany: jest.fn().mockResolvedValue([]),
               updateMany: jest.fn().mockResolvedValue({ count: 0 }),
             },
             notifications: {
@@ -141,7 +158,8 @@ describe('GdprService', () => {
       prisma.student_enrollments.findMany.mockResolvedValue([]);
       prisma.grades.findMany.mockResolvedValue([]);
       prisma.attendance_entries.findMany.mockResolvedValue([]);
-      prisma.medical_records.findFirst.mockResolvedValue(null);
+      prisma.student_medical_records.findMany.mockResolvedValue([]);
+      prisma.parental_consents.findMany.mockResolvedValue([]);
       prisma.notifications.findMany.mockResolvedValue([]);
       prisma.tenant_settings.findMany.mockResolvedValue([]);
       prisma.security_audit_events.create.mockResolvedValue({});
@@ -174,7 +192,7 @@ describe('GdprService', () => {
       prisma.profiles.update.mockResolvedValue({});
       prisma.student_enrollments.updateMany.mockResolvedValue({ count: 2 });
       prisma.notifications.deleteMany.mockResolvedValue({ count: 5 });
-      prisma.medical_records.updateMany.mockResolvedValue({ count: 1 });
+      prisma.student_medical_records.deleteMany.mockResolvedValue({ count: 1 });
       prisma.tenant_settings.findMany.mockResolvedValue([]);
       prisma.security_audit_events.create.mockResolvedValue({});
 
@@ -201,7 +219,7 @@ describe('GdprService', () => {
       prisma.student_enrollments.updateMany.mockResolvedValue({ count: 1 });
       prisma.grades.updateMany.mockResolvedValue({ count: 3 });
       prisma.attendance_entries.deleteMany.mockResolvedValue({ count: 4 });
-      prisma.medical_records.updateMany.mockResolvedValue({ count: 1 });
+      prisma.student_medical_records.deleteMany.mockResolvedValue({ count: 1 });
       prisma.notifications.deleteMany.mockResolvedValue({ count: 0 });
       prisma.tenant_settings.findMany.mockResolvedValue([]);
       prisma.security_audit_events.create.mockResolvedValue({});
@@ -209,7 +227,8 @@ describe('GdprService', () => {
       const result = await service.requestDataErasure('u1', null, mockTenantId);
 
       // Medical / grades / attendance must be keyed on students.id, never 'u1'.
-      expect(prisma.medical_records.updateMany).toHaveBeenCalledWith(
+      // Medical erasure deletes the encrypted student_medical_records rows.
+      expect(prisma.student_medical_records.deleteMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             student_id: { in: ['student-99'] },
@@ -242,7 +261,7 @@ describe('GdprService', () => {
       prisma.profiles.update.mockResolvedValue({});
       prisma.student_enrollments.updateMany.mockResolvedValue({ count: 0 });
       prisma.notifications.deleteMany.mockResolvedValue({ count: 0 });
-      prisma.medical_records.updateMany.mockResolvedValue({ count: 0 });
+      prisma.student_medical_records.deleteMany.mockResolvedValue({ count: 0 });
       prisma.tenant_settings.findMany.mockResolvedValue([
         { id: 'c1', settings: { granted: true } },
         { id: 'c2', settings: { granted: true } },
@@ -265,7 +284,7 @@ describe('GdprService', () => {
       prisma.profiles.update.mockResolvedValue({});
       prisma.student_enrollments.updateMany.mockResolvedValue({ count: 0 });
       prisma.notifications.deleteMany.mockResolvedValue({ count: 0 });
-      prisma.medical_records.updateMany.mockResolvedValue({ count: 0 });
+      prisma.student_medical_records.deleteMany.mockResolvedValue({ count: 0 });
       prisma.tenant_settings.findMany.mockResolvedValue([]);
       (prisma as any).$transaction = jest.fn();
       prisma.security_audit_events.create.mockResolvedValue({});
@@ -321,7 +340,8 @@ describe('GdprService', () => {
       prisma.student_enrollments.findMany.mockResolvedValue([]);
       prisma.grades.findMany.mockResolvedValue([]);
       prisma.attendance_entries.findMany.mockResolvedValue([]);
-      prisma.medical_records.findFirst.mockResolvedValue(null);
+      prisma.student_medical_records.findMany.mockResolvedValue([]);
+      prisma.parental_consents.findMany.mockResolvedValue([]);
       prisma.notifications.findMany.mockResolvedValue([
         {
           id: 'n1',
@@ -529,7 +549,9 @@ describe('GdprService', () => {
         });
         prisma.profiles.update.mockResolvedValue({});
         prisma.student_enrollments.updateMany.mockResolvedValue({ count: 0 });
-        prisma.medical_records.updateMany.mockResolvedValue({ count: 0 });
+        prisma.student_medical_records.deleteMany.mockResolvedValue({
+          count: 0,
+        });
         prisma.notifications.deleteMany.mockResolvedValue({ count: 0 });
         prisma.security_audit_events.create.mockResolvedValue({});
         const result = await service.eraseData('t1', 'u1', {
@@ -546,7 +568,7 @@ describe('GdprService', () => {
       prisma.profiles.findFirst.mockResolvedValue({ id: 'u1' });
       prisma.profiles.update.mockResolvedValue({});
       prisma.student_enrollments.updateMany.mockResolvedValue({ count: 0 });
-      prisma.medical_records.updateMany.mockResolvedValue({ count: 0 });
+      prisma.student_medical_records.deleteMany.mockResolvedValue({ count: 0 });
       prisma.notifications.deleteMany.mockResolvedValue({ count: 0 });
       prisma.tenant_settings.findMany.mockResolvedValue([]); // no consents
       prisma.security_audit_events.create.mockResolvedValue({});

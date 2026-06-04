@@ -63,9 +63,7 @@ void main() {
   // ---------------------------------------------------------------------------
   // buildPayload — pure helper
   // ---------------------------------------------------------------------------
-  group('GradeSaveService.buildPayload', () {
-    test('packs assessment, class, tenant and grades into the bulk shape', () {
-      final entries = [
+  List<GradeEntryModel> buildEntries() => [
         GradeEntryModel(
           studentId: 's1',
           studentName: 'Ada',
@@ -82,21 +80,42 @@ void main() {
         ),
       ];
 
-      final payload = GradeSaveService.buildPayload(
+  Map<String, dynamic> buildSavePayload({String? tenantId = 't1'}) =>
+      GradeSaveService.buildPayload(
         assessmentId: 'a1',
         classId: 'c1',
-        tenantId: 't1',
-        filledEntries: entries,
+        tenantId: tenantId,
+        filledEntries: buildEntries(),
+        subjectId: 'subj-1',
+        classSectionId: 'sec-1',
+        termId: 'term-1',
       );
+
+  group('GradeSaveService.buildPayload', () {
+    test('packs assessment, class, tenant, FK ids and grades', () {
+      final payload = buildSavePayload();
 
       expect(payload['assessment_id'], 'a1');
       expect(payload['class_id'], 'c1');
       expect(payload['tenant_id'], 't1');
+      expect(payload['subject_id'], 'subj-1');
+      expect(payload['class_section_id'], 'sec-1');
+      expect(payload['term_id'], 'term-1');
       final grades = payload['grades'] as List;
       expect(grades, hasLength(2));
       expect((grades[0] as Map)['student_id'], 's1');
       expect((grades[0] as Map)['marks_obtained'], 80);
       expect((grades[1] as Map)['letter_grade'], 'A');
+    });
+
+    test('class_section_id falls back to classId when not supplied', () {
+      final payload = GradeSaveService.buildPayload(
+        assessmentId: 'a1',
+        classId: 'c1',
+        tenantId: 't1',
+        filledEntries: const [],
+      );
+      expect(payload['class_section_id'], 'c1');
     });
 
     test('preserves a null tenantId', () {
@@ -138,19 +157,32 @@ void main() {
   // save() — offline path
   // ---------------------------------------------------------------------------
   group('GradeSaveService.save — offline path', () {
-    test('queues the payload when device is offline', () async {
+    test('queues ONE op per grade matching the single-record DTO', () async {
       final api = _ApiPostRecorder();
       final queue = _RecordingQueue();
       final service = _build(api: api, queue: queue, isOnline: false);
 
-      final result = await service.save({'assessment_id': 'a1'});
+      final result = await service.save(buildSavePayload());
 
       expect(result.success, isTrue);
       expect(result.savedOffline, isTrue);
       expect(api.calls, isEmpty);
-      expect(queue.calls, hasLength(1));
-      expect(queue.calls.single.table, 'grades');
-      expect(queue.calls.single.tenantId, 'tenant-1');
+      // One op per grade (2 filled entries), NOT one bulk op.
+      expect(queue.calls, hasLength(2));
+      final op = queue.calls.first;
+      expect(op.table, 'grades');
+      expect(op.tenantId, 'tenant-1');
+      // data must match SyncPushGradeDto exactly — no bulk keys.
+      expect(op.data['id'], isNotNull);
+      expect(op.data['student_id'], 's1');
+      expect(op.data['subject_id'], 'subj-1');
+      expect(op.data['assessment_id'], 'a1');
+      expect(op.data['class_section_id'], 'sec-1');
+      expect(op.data['term_id'], 'term-1');
+      expect(op.data['marks_obtained'], 80);
+      expect(op.data['max_marks'], 100);
+      expect(op.data.containsKey('grades'), isFalse);
+      expect(op.data.containsKey('tenant_id'), isFalse);
     });
 
     test('uses empty string when tenant id is null', () async {
@@ -162,20 +194,31 @@ void main() {
         isOnline: false,
         tenantId: null,
       );
-      await service.save({'assessment_id': 'a1'});
-      expect(queue.calls.single.tenantId, '');
+      await service.save(buildSavePayload(tenantId: null));
+      expect(queue.calls.first.tenantId, '');
     });
 
-    test('queues a unique UUID per operation', () async {
+    test('queues a unique op UUID per operation', () async {
       final api = _ApiPostRecorder();
       final queue = _RecordingQueue();
       final service = _build(api: api, queue: queue, isOnline: false);
 
-      await service.save({'assessment_id': 'a1'});
-      await service.save({'assessment_id': 'a2'});
+      await service.save(buildSavePayload());
 
       final ids = queue.calls.map((c) => c.id).toList();
       expect(ids.toSet().length, ids.length);
+    });
+
+    test('empty grades list enqueues nothing', () async {
+      final api = _ApiPostRecorder();
+      final queue = _RecordingQueue();
+      final service = _build(api: api, queue: queue, isOnline: false);
+
+      final result = await service.save({'assessment_id': 'a1'});
+
+      expect(result.success, isTrue);
+      expect(result.savedOffline, isTrue);
+      expect(queue.calls, isEmpty);
     });
   });
 
@@ -188,12 +231,13 @@ void main() {
       final queue = _RecordingQueue();
       final service = _build(api: api, queue: queue, isOnline: true);
 
-      final result = await service.save({'assessment_id': 'a1'});
+      final result = await service.save(buildSavePayload());
 
       expect(result.success, isTrue);
       expect(result.savedOffline, isTrue);
       expect(api.calls, hasLength(1));
-      expect(queue.calls, hasLength(1));
+      // One op per grade (2 filled entries) on fallback.
+      expect(queue.calls, hasLength(2));
     });
 
     test('returns failure with original error when API and queue both fail',
@@ -202,7 +246,7 @@ void main() {
       final queue = _RecordingQueue()..throwOnEnqueue = true;
       final service = _build(api: api, queue: queue, isOnline: true);
 
-      final result = await service.save({'assessment_id': 'a1'});
+      final result = await service.save(buildSavePayload());
 
       expect(result.success, isFalse);
       expect(result.errorMessage, contains('5xx'));
@@ -215,7 +259,7 @@ void main() {
       final queue = _RecordingQueue()..throwOnEnqueue = true;
       final service = _build(api: api, queue: queue, isOnline: false);
 
-      final result = await service.save({'assessment_id': 'a1'});
+      final result = await service.save(buildSavePayload());
 
       expect(result.success, isFalse);
       expect(result.errorMessage, 'Failed to save grades');

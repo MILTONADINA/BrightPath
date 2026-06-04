@@ -132,6 +132,52 @@ export const APP_ROLES = {
 export type AppRole = (typeof APP_ROLES)[keyof typeof APP_ROLES];
 
 /**
+ * Roles permitted to perform offline/native-app SYNC WRITES (attendance,
+ * grades, students, classes). This is the academic-staff + leadership + admin
+ * set — it deliberately EXCLUDES end users (STUDENT, PARENT) and non-academic
+ * support roles, none of which legitimately mark attendance, enter grades, or
+ * mutate student/class rows. Used to gate the /sync write endpoints, which were
+ * previously @SkipRoles() (any authenticated user could forge grades).
+ */
+export const SYNC_WRITE_ROLES: AppRole[] = [
+  APP_ROLES.PLATFORM_ADMIN,
+  APP_ROLES.OWNER,
+  APP_ROLES.SCHOOL_OWNER,
+  APP_ROLES.ORG_ADMIN,
+  APP_ROLES.PRINCIPAL,
+  APP_ROLES.DEPUTY_PRINCIPAL,
+  APP_ROLES.DEPUTY_ACADEMICS,
+  APP_ROLES.DIRECTOR_OF_STUDIES,
+  APP_ROLES.SENIOR_MASTER,
+  APP_ROLES.VICE_CHANCELLOR,
+  APP_ROLES.DEPUTY_VICE_CHANCELLOR,
+  APP_ROLES.REGISTRAR,
+  APP_ROLES.DEAN,
+  APP_ROLES.ASSOCIATE_DEAN,
+  APP_ROLES.TVET_PRINCIPAL,
+  APP_ROLES.TVET_DEPUTY,
+  APP_ROLES.TVET_REGISTRAR,
+  APP_ROLES.HOD,
+  APP_ROLES.HOD_TVET,
+  APP_ROLES.DEPARTMENT_CHAIR,
+  APP_ROLES.PROGRAM_COORDINATOR,
+  APP_ROLES.ADMIN,
+  APP_ROLES.SCHOOL_ADMIN,
+  APP_ROLES.EXAM_OFFICER,
+  APP_ROLES.CLASS_TEACHER,
+  APP_ROLES.TEACHER,
+  APP_ROLES.PROFESSOR,
+  APP_ROLES.ASSOCIATE_PROFESSOR,
+  APP_ROLES.SENIOR_LECTURER,
+  APP_ROLES.LECTURER,
+  APP_ROLES.ASSISTANT_LECTURER,
+  APP_ROLES.TUTORIAL_ASSISTANT,
+  APP_ROLES.CHIEF_INSTRUCTOR,
+  APP_ROLES.INSTRUCTOR,
+  APP_ROLES.WORKSHOP_SUPERVISOR,
+];
+
+/**
  * Role hierarchy levels (lower = more authority)
  */
 export const ROLE_HIERARCHY: Record<string, number> = {

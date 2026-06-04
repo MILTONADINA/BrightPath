@@ -27,9 +27,13 @@ export class StudentsByProfileController {
     @Param('profileId', ParseUUIDPipe) profileId: string,
     @Request() req: AuthenticatedRequest,
   ) {
+    // PARENT callers must be linked to the resolved student. The route param is
+    // profileId (not studentId) so ParentChildGuard can't run — the service
+    // validates linkage post-fetch using the caller's userId + roles.
     return this.studentsService.getByProfile(
       profileId,
       req.user?.tenant_id ?? '',
+      { userId: req.user?.sub ?? '', roles: req.userRoles ?? [] },
     );
   }
 
@@ -45,6 +49,7 @@ export class StudentsByProfileController {
     return this.studentsService.getByProfileWithEnrollments(
       profileId,
       req.user?.tenant_id ?? '',
+      { userId: req.user?.sub ?? '', roles: req.userRoles ?? [] },
     );
   }
 

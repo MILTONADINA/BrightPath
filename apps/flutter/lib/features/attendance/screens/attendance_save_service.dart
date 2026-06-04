@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:uuid/uuid.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/offline/connectivity_monitor.dart';
+import '../../../core/offline/sync_payloads.dart';
 import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_service.dart';
 import 'attendance_models.dart';
@@ -73,9 +73,11 @@ class AttendanceSaveService {
 
   /// Saves attendance for [classId] on today's date.
   ///
-  /// Sends present and absent student IDs to the bulk endpoint. Falls back
-  /// to the offline sync queue when the device is offline or the API call
-  /// fails.
+  /// Online: sends present/absent student IDs to the bulk endpoint. Offline (or
+  /// on API failure): enqueues ONE sync op per student whose `data` matches the
+  /// single-record SyncPushAttendanceDto exactly, so replay round-trips instead
+  /// of 400-ing. Each op uses a stable (class,date,student) UUID so re-saves are
+  /// idempotent on the server's `id`.
   Future<AttendanceSaveResult> save({
     required String classId,
     required List<AttendanceStudent> students,
@@ -114,13 +116,13 @@ class AttendanceSaveService {
         }
         return const AttendanceSaveResult(success: true);
       } else {
-        await _queueBoth(presentPayload, absentPayload, presentIds, absentIds);
+        await _queueOffline(classId, dateStr, presentIds, absentIds);
         return const AttendanceSaveResult(success: true, savedOffline: true);
       }
     } catch (e) {
       // Online save failed -- fall through to offline queue.
       try {
-        await _queueBoth(presentPayload, absentPayload, presentIds, absentIds);
+        await _queueOffline(classId, dateStr, presentIds, absentIds);
         return const AttendanceSaveResult(success: true, savedOffline: true);
       } catch (_) {
         return AttendanceSaveResult(
@@ -131,26 +133,31 @@ class AttendanceSaveService {
     }
   }
 
-  Future<void> _queueBoth(
-    Map<String, dynamic> presentPayload,
-    Map<String, dynamic> absentPayload,
+  Future<void> _queueOffline(
+    String classId,
+    String date,
     List<String> presentIds,
     List<String> absentIds,
   ) async {
-    if (presentIds.isNotEmpty) await _queueOffline(presentPayload);
-    if (absentIds.isNotEmpty) await _queueOffline(absentPayload);
-  }
-
-  Future<void> _queueOffline(Map<String, dynamic> payload) async {
     final tenantId = _tenantIdProvider() ?? '';
-    await _enqueueSync(SyncOperation(
-      id: const Uuid().v4(),
-      type: SyncOperationType.create,
-      table: 'attendance_records',
-      entityId: payload['sessionId'] as String? ?? const Uuid().v4(),
-      data: payload,
+    // One op per student (present + absent) — the attendance_records sync DTO
+    // is the parent-record contract; per-student present/absent is not a
+    // sync-writable field (it lives on attendance_entries, which sync cannot
+    // write). TODO(offline-attendance): when attendance_entries becomes a
+    // sync-writable table, encode present/absent per student instead of only
+    // creating the parent record.
+    final ops = SyncPayloads.attendanceOps(
+      classId: classId,
+      date: date,
+      studentIds: [...presentIds, ...absentIds],
       tenantId: tenantId,
-    ),);
+      // TODO(offline-attendance, Finding #22): pass baseUpdatedAt once the
+      // student-load path also fetches the existing attendance_record's server
+      // updated_at. On first offline create there is no base version to send.
+    );
+    for (final op in ops) {
+      await _enqueueSync(op);
+    }
   }
 }
 

@@ -46,54 +46,63 @@ export interface PolicyDistributionInput {
 
 /**
  * Fetch policy templates for an organization.
+ *
+ * Backed by GET /platform/policies (platform.controller.ts). The backend
+ * derives the org/tenant scope from the JWT, so organizationId is only used
+ * to scope the client-side query cache, not sent as a server filter.
  */
 export async function fetchPolicyTemplates(
   organizationId?: string
 ): Promise<PolicyTemplate[]> {
   const params = organizationId ? { organizationId } : {};
-  const { data } = await backendApi.get<PolicyTemplate[]>('/admin/policies', { params });
+  const { data } = await backendApi.get<PolicyTemplate[]>('/platform/policies', { params });
   return data;
 }
 
 /**
- * Create a policy template.
+ * Create a policy template (POST /platform/policies).
  */
 export async function createPolicyTemplate(
   data: PolicyTemplateInput
 ): Promise<PolicyTemplate> {
   const { data: result } = await backendApi.post<PolicyTemplate>(
-    '/admin/policies',
+    '/platform/policies',
     data
   );
   return result;
 }
 
 /**
- * Update a policy template.
+ * Update a policy template (PATCH /platform/policies/:id).
  */
 export async function updatePolicyTemplate(
   id: string,
   data: Partial<PolicyTemplateInput>
 ): Promise<PolicyTemplate> {
   const { data: result } = await backendApi.patch<PolicyTemplate>(
-    `/admin/policies/${id}`,
+    `/platform/policies/${id}`,
     data
   );
   return result;
 }
 
 /**
- * Delete a policy template.
+ * Delete a policy template (DELETE /platform/policies/:id).
  */
 export async function deletePolicyTemplate(id: string): Promise<void> {
-  await backendApi.delete(`/admin/policies/${id}`);
+  await backendApi.delete(`/platform/policies/${id}`);
 }
 
 /**
  * Distribute a policy template to multiple tenants.
+ *
+ * The backend does not implement a distribution endpoint, so this throws
+ * instead of firing a guaranteed-404 request. Callers surface the message
+ * to the user. Re-enable once a real /platform/policies/distribute (or
+ * equivalent) route exists.
  */
 export async function distributePolicyTemplate(
-  input: PolicyDistributionInput
+  _input: PolicyDistributionInput
 ): Promise<void> {
-  await backendApi.post('/admin/policies/distribute', input);
+  throw new Error('Policy distribution is not available yet.');
 }

@@ -266,6 +266,8 @@ export function useOfflineSync() {
         await offlineQueue.updateOperationStatus(
           operationId,
           "pending",
+          undefined,
+          undefined,
           resolution === "server-wins" ? "server-wins" : "client-wins"
         );
 

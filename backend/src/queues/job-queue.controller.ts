@@ -18,6 +18,12 @@ export class JobQueueController {
 
   @Get('drain')
   drain(): Promise<DrainResult> {
-    return this.drainService.drain();
+    // Loop-until-empty within a time budget so a single cron invocation clears
+    // the whole backlog (function maxDuration is 300s; default budget 50s leaves
+    // ample headroom and the next minute's cron picks up anything left).
+    // Concurrent crons are safe — claim() uses FOR UPDATE SKIP LOCKED.
+    const budgetMs = Number(process.env.JOB_DRAIN_BUDGET_MS ?? 50_000);
+    const batch = Number(process.env.JOB_DRAIN_BATCH ?? 50);
+    return this.drainService.drain(batch, { budgetMs });
   }
 }

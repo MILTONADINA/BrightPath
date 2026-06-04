@@ -8,6 +8,7 @@ import { SmsProcessor } from './processors/sms.processor';
 import { ReportProcessor } from './processors/report.processor';
 import { ImportProcessor } from './processors/import.processor';
 import { JobReaperService } from './job-reaper.service';
+import { nextRunAfter } from './job-backoff';
 
 /** A claimed job_queue row (subset of columns the drain needs). */
 interface ClaimedJob {
@@ -45,35 +46,61 @@ export class JobDrainService {
     private readonly importProcessor: ImportProcessor,
   ) {}
 
-  async drain(limit = 25): Promise<DrainResult> {
+  private static readonly CONCURRENCY = 6;
+
+  /**
+   * With `budgetMs > 0`, loops claim→process (bounded-parallel batches) until
+   * the queue is empty or the budget elapses; one cron invocation clears the
+   * whole backlog. A bare number = single batch (back-compat).
+   */
+  async drain(
+    limit = 50,
+    opts?: { budgetMs?: number; concurrency?: number },
+  ): Promise<DrainResult> {
+    const deadline = opts?.budgetMs ? Date.now() + opts.budgetMs : 0;
+    const conc = Math.max(1, opts?.concurrency ?? JobDrainService.CONCURRENCY);
     await this.reaper.reclaimOrphaned();
-    const claimed = await this.claim(limit);
 
     let processed = 0;
     let failed = 0;
-
-    for (const job of claimed) {
-      try {
-        await this.dispatch(job);
-        await this.markCompleted(job.id);
-        processed++;
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        const isFinal = await this.handleFailure(job, message);
-        if (isFinal) failed++;
+    let total = 0;
+    for (;;) {
+      const claimed = await this.claim(limit);
+      if (!claimed.length) break;
+      total += claimed.length;
+      for (let i = 0; i < claimed.length; i += conc) {
+        const outcomes = await Promise.all(
+          claimed.slice(i, i + conc).map((j) => this.runJob(j)),
+        );
+        for (const o of outcomes) {
+          if (o === 'done') processed++;
+          else if (o === 'failed') failed++;
+        }
       }
+      if (deadline === 0 || Date.now() >= deadline) break;
     }
 
     const remaining = await this.prisma.job_queue.count({
       where: { status: 'pending', run_after: { lte: new Date() } },
     });
-
-    if (claimed.length > 0) {
+    if (total > 0) {
       this.logger.log(
         `Drain complete: ${processed} processed, ${failed} failed, ${remaining} remaining`,
       );
     }
     return { processed, failed, remaining };
+  }
+
+  /** Run one claimed job; never throws (failure is recorded on the row). */
+  private async runJob(job: ClaimedJob): Promise<'done' | 'failed' | 'retry'> {
+    try {
+      await this.dispatch(job);
+      await this.markCompleted(job.id);
+      return 'done';
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return (await this.handleFailure(job, message)) ? 'failed' : 'retry';
+    }
   }
 
   /**
@@ -149,7 +176,7 @@ export class JobDrainService {
         where: { id: job.id },
         data: {
           status: 'pending',
-          run_after: this.nextRunAfter(job.queue, job.attempts),
+          run_after: nextRunAfter(job.queue, job.attempts),
           last_error: error,
           locked_at: null,
           updated_at: new Date(),
@@ -169,18 +196,5 @@ export class JobDrainService {
       `Job ${job.id} (${job.queue}) permanently failed after ${job.attempts} attempts: ${error}`,
     );
     return true;
-  }
-
-  /** email: exponential (2s * 2^(n-1)); sms: fixed 5s; else: short 2s. */
-  private nextRunAfter(queue: string, attempts: number): Date {
-    let delayMs: number;
-    if (queue === QUEUE_NAMES.EMAIL) {
-      delayMs = 2000 * Math.pow(2, Math.max(0, attempts - 1));
-    } else if (queue === QUEUE_NAMES.SMS) {
-      delayMs = 5000;
-    } else {
-      delayMs = 2000;
-    }
-    return new Date(Date.now() + delayMs);
   }
 }

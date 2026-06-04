@@ -50,52 +50,74 @@ export class ReconciliationCreditService {
     amount: number,
     tenantId: string,
   ) {
+    const amt = Math.round(Number(amount) * 100) / 100;
     return this.prisma.$transaction(async (tx) => {
-      const creditNote = await tx.credit_notes.findFirst({
-        where: { id: creditNoteId, tenant_id: tenantId, status: 'active' },
+      // Atomic conditional decrement: only succeeds if the note is active and
+      // still has >= amt remaining. Two concurrent applications cannot both
+      // pass (the second sees the already-decremented balance) — closes the
+      // read-check-write TOCTOU double-spend.
+      const dec = await tx.credit_notes.updateMany({
+        where: {
+          id: creditNoteId,
+          tenant_id: tenantId,
+          status: 'active',
+          remaining_balance: { gte: amt },
+        },
+        data: { remaining_balance: { decrement: amt }, updated_at: new Date() },
       });
-      if (!creditNote) {
-        throw new NotFoundException(`Credit note ${creditNoteId} not found`);
-      }
-
-      const remaining = Number(creditNote.remaining_balance);
-      if (amount > remaining) {
+      if (dec.count === 0) {
+        const existing = await tx.credit_notes.findFirst({
+          where: { id: creditNoteId, tenant_id: tenantId },
+          select: { remaining_balance: true, status: true },
+        });
+        if (!existing || existing.status !== 'active') {
+          throw new NotFoundException(`Credit note ${creditNoteId} not found`);
+        }
         throw new NotFoundException(
-          `Insufficient credit note balance: requested ${amount}, available ${remaining}`,
+          `Insufficient credit note balance: requested ${amt}, available ${Number(existing.remaining_balance)}`,
         );
       }
 
-      const newBalance = remaining - amount;
-
-      await tx.credit_notes.update({
-        where: { id: creditNoteId },
-        data: {
-          remaining_balance: newBalance,
-          status: newBalance <= 0 ? 'used' : 'active',
-          updated_at: new Date(),
-        },
+      const after = await tx.credit_notes.findFirst({
+        where: { id: creditNoteId, tenant_id: tenantId },
+        select: { remaining_balance: true },
       });
+      const newBalance =
+        Math.round((Number(after?.remaining_balance) || 0) * 100) / 100;
+      if (newBalance <= 0) {
+        await tx.credit_notes.updateMany({
+          where: { id: creditNoteId, tenant_id: tenantId },
+          data: { status: 'used', updated_at: new Date() },
+        });
+      }
 
       await tx.credit_note_applications.create({
         data: {
           credit_note_id: creditNoteId,
           invoice_id: invoiceId,
-          amount_applied: amount,
+          amount_applied: amt,
         },
       });
 
       const invoice = await tx.invoices.findFirst({
         where: { id: invoiceId, tenant_id: tenantId },
+        select: { amount_paid: true, total_amount: true },
       });
       if (invoice) {
-        const totalPaid = (Number(invoice.amount_paid) || 0) + amount;
-        const totalAmount = Number(invoice.total_amount);
+        const totalPaid =
+          Math.round(((Number(invoice.amount_paid) || 0) + amt) * 100) / 100;
+        const totalAmount =
+          Math.round((Number(invoice.total_amount) || 0) * 100) / 100;
         const status =
           Math.abs(totalPaid - totalAmount) < 0.01 ? 'paid' : 'partially_paid';
-
-        await tx.invoices.update({
-          where: { id: invoiceId },
-          data: { amount_paid: totalPaid, status, updated_at: new Date() },
+        // Atomic, tenant-scoped increment (no lost update).
+        await tx.invoices.updateMany({
+          where: { id: invoiceId, tenant_id: tenantId },
+          data: {
+            amount_paid: { increment: amt },
+            status,
+            updated_at: new Date(),
+          },
         });
       }
 

@@ -423,9 +423,9 @@ describe('OwnerService', () => {
     });
 
     it('should throw ForbiddenException when tenantId is missing', async () => {
-      await expect(
-        service.getAvailablePrincipals('org-1', ''),
-      ).rejects.toThrow(ForbiddenException);
+      await expect(service.getAvailablePrincipals('org-1', '')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 

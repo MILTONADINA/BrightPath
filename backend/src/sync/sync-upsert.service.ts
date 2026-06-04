@@ -1,4 +1,9 @@
-import { Injectable, BadRequestException, Inject, forwardRef } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  Inject,
+  forwardRef,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -54,10 +59,16 @@ export class SyncUpsertService {
       const dto = await validateSyncDto(SyncPushGradeDto, raw);
       return this.upsertGrade(dto, userId, tenantId);
     }
-    throw new BadRequestException(`Table '${table}' is read-only for sync push`);
+    throw new BadRequestException(
+      `Table '${table}' is read-only for sync push`,
+    );
   }
 
-  private result(id: string, updatedAt: Date, created: boolean): SyncUpsertResult {
+  private result(
+    id: string,
+    updatedAt: Date,
+    created: boolean,
+  ): SyncUpsertResult {
     return {
       success: true,
       id,
@@ -88,14 +99,24 @@ export class SyncUpsertService {
     userId: string,
     tenantId: string,
   ): Promise<SyncUpsertResult> {
-    await assertOwnedInTenant(this.prisma, 'classes', dto.class_id, tenantId, 'Class');
+    await assertOwnedInTenant(
+      this.prisma,
+      'classes',
+      dto.class_id,
+      tenantId,
+      'Class',
+    );
     return this.prisma.$transaction(async (tx) => {
       const existing =
         (await tx.attendance_records.findFirst({
           where: { id: dto.id, tenant_id: tenantId },
         })) ??
         (await tx.attendance_records.findFirst({
-          where: { tenant_id: tenantId, class_id: dto.class_id, date: new Date(dto.date) },
+          where: {
+            tenant_id: tenantId,
+            class_id: dto.class_id,
+            date: new Date(dto.date),
+          },
         }));
       if (existing) {
         assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
@@ -140,8 +161,20 @@ export class SyncUpsertService {
         { marks_obtained: dto.marks_obtained, max_marks: dto.max_marks },
       );
     }
-    await assertOwnedInTenant(this.prisma, 'students', dto.student_id, tenantId, 'Student');
-    await assertOwnedInTenant(this.prisma, 'assessments', dto.assessment_id, tenantId, 'Assessment');
+    await assertOwnedInTenant(
+      this.prisma,
+      'students',
+      dto.student_id,
+      tenantId,
+      'Student',
+    );
+    await assertOwnedInTenant(
+      this.prisma,
+      'assessments',
+      dto.assessment_id,
+      tenantId,
+      'Assessment',
+    );
     return this.prisma.$transaction(async (tx) => {
       const existing =
         (await tx.grades.findFirst({

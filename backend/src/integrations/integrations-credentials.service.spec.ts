@@ -106,10 +106,7 @@ describe('IntegrationsCredentialsService', () => {
         Buffer.from(service.encryptionKey),
         iv,
       );
-      const encrypted = Buffer.concat([
-        cipher.update(text),
-        cipher.final(),
-      ]);
+      const encrypted = Buffer.concat([cipher.update(text), cipher.final()]);
       return `${iv.toString('hex')}:${encrypted.toString('hex')}`;
     }
 
@@ -133,9 +130,13 @@ describe('IntegrationsCredentialsService', () => {
       expect(result).toEqual({ id: 'is-1' });
       const arg =
         mockPrismaService.integration_settings.upsert.mock.calls[0][0];
-      expect(arg.where.tenant_id_integration_type_provider.tenant_id).toBe('t1');
+      expect(arg.where.tenant_id_integration_type_provider.tenant_id).toBe(
+        't1',
+      );
       // Stored payload is GCM (three segments).
-      expect((arg.create.config_encrypted as string).split(':')).toHaveLength(3);
+      expect((arg.create.config_encrypted as string).split(':')).toHaveLength(
+        3,
+      );
     });
   });
 

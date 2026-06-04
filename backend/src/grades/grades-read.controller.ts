@@ -63,8 +63,7 @@ export class GradesReadController {
     // tenant-wide list. Staff roles (hierarchy < 80) are unaffected.
     const roles = req.userRoles ?? [];
     const isParentOrStudentOnly =
-      roles.length > 0 &&
-      roles.every((r) => (ROLE_HIERARCHY[r] ?? 0) >= 80);
+      roles.length > 0 && roles.every((r) => (ROLE_HIERARCHY[r] ?? 0) >= 80);
     if (isParentOrStudentOnly && !query.studentId) {
       throw new ForbiddenException(
         'studentId is required for parent/student accounts',

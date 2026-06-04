@@ -85,7 +85,10 @@ export class IdempotencyInterceptor implements NestInterceptor {
     key: string,
     method: string,
     path: string,
-  ): Promise<{ state: 'reserved' | 'completed' | 'in_progress'; response?: unknown }> {
+  ): Promise<{
+    state: 'reserved' | 'completed' | 'in_progress';
+    response?: unknown;
+  }> {
     const now = Date.now();
     const pendingExpiry = new Date(now + IdempotencyInterceptor.PENDING_TTL_MS);
     try {
@@ -94,7 +97,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
           key,
           method,
           path,
-          response: IdempotencyInterceptor.PENDING as Prisma.InputJsonValue,
+          response: IdempotencyInterceptor.PENDING,
           expires_at: pendingExpiry,
         },
       });
@@ -122,7 +125,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
           data: {
             method,
             path,
-            response: IdempotencyInterceptor.PENDING as Prisma.InputJsonValue,
+            response: IdempotencyInterceptor.PENDING,
             expires_at: pendingExpiry,
           },
         });

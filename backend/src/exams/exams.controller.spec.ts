@@ -102,9 +102,12 @@ describe('ExamsController', () => {
 
     it('should throw ForbiddenException when JWT has no tenant_id', () => {
       expect(() =>
-        sessionsController.createSession({ name: 'Midterm' } as any, {
-          user: { sub: 'user-1' },
-        } as any),
+        sessionsController.createSession(
+          { name: 'Midterm' } as any,
+          {
+            user: { sub: 'user-1' },
+          } as any,
+        ),
       ).toThrow(ForbiddenException);
       expect(mockExamsService.createSession).not.toHaveBeenCalled();
     });

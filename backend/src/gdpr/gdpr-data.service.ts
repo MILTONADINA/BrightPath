@@ -12,6 +12,7 @@ export class GdprDataService {
     const studentRecords = await this.prisma.students.findMany({
       where: { profile_id: userId, tenant_id: tenantId },
       select: { id: true },
+      take: 1000, // a profile maps to at most a handful of student records
     });
     const studentIds = studentRecords.map((s) => s.id);
 

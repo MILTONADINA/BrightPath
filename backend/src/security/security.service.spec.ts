@@ -22,8 +22,7 @@ describe('SecurityService', () => {
           provide: EncryptionService,
           useValue: {
             encrypt: (s: string) => `enc:${s}`,
-            decrypt: (s: string) =>
-              s.startsWith('enc:') ? s.slice(4) : s,
+            decrypt: (s: string) => (s.startsWith('enc:') ? s.slice(4) : s),
             encryptIfPresent: (s: string | null) => (s ? `enc:${s}` : null),
             decryptIfPresent: (s: string | null) =>
               s ? (s.startsWith('enc:') ? s.slice(4) : s) : null,

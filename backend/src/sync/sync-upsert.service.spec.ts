@@ -45,19 +45,29 @@ describe('SyncUpsertService', () => {
     tx = {
       attendance_records: {
         findFirst: jest.fn().mockResolvedValue(null),
-        create: jest.fn().mockResolvedValue({ id: U.id, updated_at: new Date() }),
-        update: jest.fn().mockResolvedValue({ id: U.id, updated_at: new Date() }),
+        create: jest
+          .fn()
+          .mockResolvedValue({ id: U.id, updated_at: new Date() }),
+        update: jest
+          .fn()
+          .mockResolvedValue({ id: U.id, updated_at: new Date() }),
       },
       grades: {
         findFirst: jest.fn().mockResolvedValue(null),
-        create: jest.fn().mockResolvedValue({ id: U.id, updated_at: new Date() }),
-        update: jest.fn().mockResolvedValue({ id: U.id, updated_at: new Date() }),
+        create: jest
+          .fn()
+          .mockResolvedValue({ id: U.id, updated_at: new Date() }),
+        update: jest
+          .fn()
+          .mockResolvedValue({ id: U.id, updated_at: new Date() }),
       },
     };
     prisma = {
       classes: { findFirst: jest.fn().mockResolvedValue({ id: U.class }) },
       students: { findFirst: jest.fn().mockResolvedValue({ id: U.student }) },
-      assessments: { findFirst: jest.fn().mockResolvedValue({ id: U.assessment }) },
+      assessments: {
+        findFirst: jest.fn().mockResolvedValue({ id: U.assessment }),
+      },
       $transaction: jest.fn((cb: any) => cb(tx)),
     };
     service = new SyncUpsertService(prisma, { log: jest.fn() } as any);
@@ -66,20 +76,35 @@ describe('SyncUpsertService', () => {
   // ---- mass-assignment guard ----
   it('rejects a server-only field in the body (tenant_id) — mass-assignment', async () => {
     await expect(
-      service.upsert('attendance_records', { ...attRaw(), tenant_id: 'evil' }, USER, TENANT),
+      service.upsert(
+        'attendance_records',
+        { ...attRaw(), tenant_id: 'evil' },
+        USER,
+        TENANT,
+      ),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(tx.attendance_records.create).not.toHaveBeenCalled();
   });
 
   it('rejects marked_by injection in the body', async () => {
     await expect(
-      service.upsert('attendance_records', { ...attRaw(), marked_by: 'evil' }, USER, TENANT),
+      service.upsert(
+        'attendance_records',
+        { ...attRaw(), marked_by: 'evil' },
+        USER,
+        TENANT,
+      ),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('rejects entered_by injection on a grade', async () => {
     await expect(
-      service.upsert('grades', { ...gradeRaw(), entered_by: 'evil' }, USER, TENANT),
+      service.upsert(
+        'grades',
+        { ...gradeRaw(), entered_by: 'evil' },
+        USER,
+        TENANT,
+      ),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
@@ -101,10 +126,20 @@ describe('SyncUpsertService', () => {
 
   // ---- create / update / idempotency ----
   it('creates a new attendance record (server-derived marked_by/tenant_id)', async () => {
-    const res = await service.upsert('attendance_records', attRaw(), USER, TENANT);
+    const res = await service.upsert(
+      'attendance_records',
+      attRaw(),
+      USER,
+      TENANT,
+    );
     expect(res.created).toBe(true);
     const data = tx.attendance_records.create.mock.calls[0][0].data;
-    expect(data).toMatchObject({ id: U.id, tenant_id: TENANT, marked_by: USER, status: 'submitted' });
+    expect(data).toMatchObject({
+      id: U.id,
+      tenant_id: TENANT,
+      marked_by: USER,
+      status: 'submitted',
+    });
     expect(data.tenant_id).toBe(TENANT); // never from body
   });
 
@@ -115,7 +150,12 @@ describe('SyncUpsertService', () => {
       notes: 'old',
       updated_at: new Date('2026-05-01T00:00:00Z'), // older than base → no conflict
     });
-    const res = await service.upsert('attendance_records', attRaw(), USER, TENANT);
+    const res = await service.upsert(
+      'attendance_records',
+      attRaw(),
+      USER,
+      TENANT,
+    );
     expect(res.created).toBe(false);
     expect(tx.attendance_records.update).toHaveBeenCalled();
   });
@@ -136,14 +176,21 @@ describe('SyncUpsertService', () => {
     try {
       await service.upsert('attendance_records', attRaw(), USER, TENANT);
     } catch (e) {
-      expect((e as DomainException).details?.server_record).not.toHaveProperty('tenant_id');
+      expect((e as DomainException).details?.server_record).not.toHaveProperty(
+        'tenant_id',
+      );
     }
   });
 
   // ---- grade validation ----
   it('rejects a grade where marks_obtained > max_marks', async () => {
     await expect(
-      service.upsert('grades', { ...gradeRaw(), marks_obtained: 150 }, USER, TENANT),
+      service.upsert(
+        'grades',
+        { ...gradeRaw(), marks_obtained: 150 },
+        USER,
+        TENANT,
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.GRADE_OUT_OF_RANGE });
   });
 

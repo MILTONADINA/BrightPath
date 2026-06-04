@@ -148,10 +148,7 @@ describe('ChildConsentPolicyService', () => {
     });
 
     it('allows a minor with a full guardian on file', () => {
-      const r = service.enforceAtCreation(
-        baseStudent(guardianFields),
-        enabled,
-      );
+      const r = service.enforceAtCreation(baseStudent(guardianFields), enabled);
       expect(r.isMinor).toBe(true);
     });
 

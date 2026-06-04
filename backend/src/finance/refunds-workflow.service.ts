@@ -136,10 +136,8 @@ export class RefundsWorkflowService {
         if (invoice) {
           const newPaid =
             Math.round(
-              Math.max(
-                0,
-                (Number(invoice.amount_paid) || 0) - refundAmount,
-              ) * 100,
+              Math.max(0, (Number(invoice.amount_paid) || 0) - refundAmount) *
+                100,
             ) / 100;
           const total =
             Math.round((Number(invoice.total_amount) || 0) * 100) / 100;

@@ -157,7 +157,9 @@ describe('IntegrationsMessagingTestService', () => {
       });
       expect(result.success).toBe(false);
       // Generic message — does NOT echo the underlying error string.
-      expect(result.error).toBe('Connection failed: unable to reach SMTP server');
+      expect(result.error).toBe(
+        'Connection failed: unable to reach SMTP server',
+      );
       expect(result.error).not.toContain('secret-host');
     });
 
@@ -194,7 +196,9 @@ describe('IntegrationsMessagingTestService', () => {
       });
 
       expect(result.success).toBe(false);
-      expect(result.error).toBe('Connection failed: unable to reach SMTP server');
+      expect(result.error).toBe(
+        'Connection failed: unable to reach SMTP server',
+      );
     });
   });
 

@@ -18,6 +18,9 @@ export class EnrollmentsPromotionsService {
     academicYearId: string,
   ) {
     const enrollments = await this.prisma.student_enrollments.findMany({
+      // prisma-scan-allow-unbounded: bounded by one class section's roster;
+      // promotion must process EVERY enrolled student (capping would silently
+      // drop students — see enrollments.service.spec "without a take cap").
       where: {
         class_section_id: fromClassSectionId,
         status: 'enrolled',
@@ -50,6 +53,8 @@ export class EnrollmentsPromotionsService {
           status: 'enrolled',
           student_id: { in: enrollments.map((e) => e.student_id) },
         },
+        // prisma-scan-allow-unbounded: one row per just-promoted student in this
+        // section/year; matches the (uncapped) source query above.
         select: { id: true, student_id: true },
       });
       const newEnrollmentMap = new Map(
@@ -82,6 +87,9 @@ export class EnrollmentsPromotionsService {
     if (enrollmentIds.length === 0) return [];
     return this.prisma.$transaction(async (tx) => {
       const existingEnrollments = await tx.student_enrollments.findMany({
+        // prisma-scan-allow-unbounded: bounded by the caller-supplied id list;
+        // batch promotion must process EVERY requested id (no silent cap — see
+        // enrollments.service.spec "without a take cap").
         where: { id: { in: enrollmentIds }, tenant_id: tenantId },
       });
       const existingMap = new Map(existingEnrollments.map((e) => [e.id, e]));
@@ -116,6 +124,8 @@ export class EnrollmentsPromotionsService {
           status: 'enrolled',
           student_id: { in: validEnrollments.map((e) => e.student_id) },
         },
+        // prisma-scan-allow-unbounded: one row per just-promoted student;
+        // matches the (uncapped) batch source query above.
         select: { id: true, student_id: true },
       });
       const newEnrollmentByStudent = new Map(

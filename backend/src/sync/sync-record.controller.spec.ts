@@ -92,7 +92,9 @@ describe('SyncRecordController', () => {
 
     it('throws BadRequestException for a disallowed table (before the service)', async () => {
       await expect(
-        controller.syncRecordCreate(mockReq, 'payments', { id: 'rec-1' } as any),
+        controller.syncRecordCreate(mockReq, 'payments', {
+          id: 'rec-1',
+        } as any),
       ).rejects.toThrow(BadRequestException);
       expect(mockUpsert.upsert).not.toHaveBeenCalled();
     });

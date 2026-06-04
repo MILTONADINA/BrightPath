@@ -1,0 +1,278 @@
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/offline/connectivity_monitor.dart';
+import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_service.dart' show syncQueueProvider;
+import 'package:brightpath/core/services/file_upload_service.dart';
+
+import '../../helpers/fake_secure_storage.dart';
+
+/// Additional coverage for [FileUploadService].
+///
+/// The existing `file_upload_service_test.dart` only checks the data classes
+/// and the exception types. This file drives the *offline* branch of
+/// [FileUploadService.upload] end-to-end with a real [SyncQueueManager] backed
+/// by [FakeSecureStorage], plus the provider wiring via [ProviderContainer].
+///
+/// The online success path (steps 1-3 of the upload protocol) is intentionally
+/// NOT exercised here: step 2 ([FileUploadHttp.putToStorage]) uses a static
+/// `Dio` instance that performs a real network PUT to Supabase Storage, which
+/// is not stubbable from a unit test. We cover everything reachable without
+/// touching the real network.
+
+/// ApiClient that never reaches the network. The offline path of
+/// [FileUploadService.upload] returns before any HTTP call, so these overrides
+/// exist only to guarantee that *if* they were ever hit the test would fail
+/// loudly rather than make a real request.
+class _RecordingApiClient extends ApiClient {
+  final List<String> calls = [];
+
+  _RecordingApiClient() : super(storage: FakeSecureStorage());
+
+  @override
+  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+    calls.add('POST $path');
+    throw StateError('network must not be reached in the offline path');
+  }
+}
+
+/// Builds a [FileUploadService] with a real, in-memory-backed sync queue.
+Future<({FileUploadService service, SyncQueueManager queue, _RecordingApiClient api})>
+    buildService({required bool online}) async {
+  final queue = SyncQueueManager(storage: FakeSecureStorage());
+  await queue.init();
+  final api = _RecordingApiClient();
+  final service = FileUploadService(
+    apiClient: api,
+    isOnline: () => online,
+    syncQueue: queue,
+  );
+  return (service: service, queue: queue, api: api);
+}
+
+File _makeTempFile(String name, {String contents = 'hello world'}) {
+  final file = File('${Directory.systemTemp.path}${Platform.pathSeparator}$name');
+  file.writeAsStringSync(contents);
+  addTearDown(() {
+    if (file.existsSync()) file.deleteSync();
+  });
+  return file;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('FileUploadService.upload — offline branch', () {
+    test('throws FileUploadOfflineException when offline', () async {
+      final ctx = await buildService(online: false);
+      final file = _makeTempFile('coverage_offline.txt');
+
+      await expectLater(
+        ctx.service.upload(file),
+        throwsA(isA<FileUploadOfflineException>()),
+      );
+    });
+
+    test('offline error message mentions the upload was queued', () async {
+      final ctx = await buildService(online: false);
+      final file = _makeTempFile('coverage_offline_msg.txt');
+
+      try {
+        await ctx.service.upload(file);
+        fail('expected FileUploadOfflineException');
+      } on FileUploadOfflineException catch (e) {
+        expect(e.message, contains('queued'));
+        expect(e.toString(), contains('FileUploadException'));
+      }
+    });
+
+    test('never hits the network when offline', () async {
+      final ctx = await buildService(online: false);
+      final file = _makeTempFile('coverage_no_net.txt');
+
+      try {
+        await ctx.service.upload(file);
+      } catch (_) {
+        // expected — offline exception
+      }
+      expect(ctx.api.calls, isEmpty);
+    });
+
+    test('queues exactly one SyncOperation for retry', () async {
+      final ctx = await buildService(online: false);
+      final file = _makeTempFile('coverage_queue_one.txt');
+
+      try {
+        await ctx.service.upload(file);
+      } catch (_) {/* expected */}
+
+      expect(ctx.queue.pending, hasLength(1));
+      expect(ctx.queue.pendingCount, 1);
+    });
+
+    test('queued operation has the expected shape', () async {
+      final ctx = await buildService(online: false);
+      final file = _makeTempFile('coverage_shape.txt');
+
+      try {
+        await ctx.service.upload(file);
+      } catch (_) {/* expected */}
+
+      final op = ctx.queue.pending.single;
+      expect(op.id, startsWith('upload_'));
+      expect(op.type, SyncOperationType.create);
+      expect(op.table, 'file_uploads');
+      expect(op.entityId, file.path);
+      expect(op.tenantId, ''); // populated by sync service on retry
+      expect(op.status, SyncStatus.pending);
+      expect(op.data['filePath'], file.path);
+    });
+
+    test('omits context key from queued data when context is null', () async {
+      final ctx = await buildService(online: false);
+      final file = _makeTempFile('coverage_no_context.txt');
+
+      try {
+        await ctx.service.upload(file);
+      } catch (_) {/* expected */}
+
+      final op = ctx.queue.pending.single;
+      expect(op.data.containsKey('context'), isFalse);
+    });
+
+    test('includes context key in queued data when context is provided',
+        () async {
+      final ctx = await buildService(online: false);
+      final file = _makeTempFile('coverage_with_context.txt');
+
+      try {
+        await ctx.service.upload(file, context: 'message');
+      } catch (_) {/* expected */}
+
+      final op = ctx.queue.pending.single;
+      expect(op.data['context'], 'message');
+      expect(op.data['filePath'], file.path);
+    });
+
+    test('queues even when an onProgress callback is supplied', () async {
+      final ctx = await buildService(online: false);
+      final file = _makeTempFile('coverage_progress.txt');
+      var progressCalls = 0;
+
+      try {
+        await ctx.service.upload(
+          file,
+          context: 'profile',
+          onProgress: (_) => progressCalls++,
+        );
+      } catch (_) {/* expected */}
+
+      // Offline path returns before any byte transfer, so progress never fires.
+      expect(progressCalls, 0);
+      expect(ctx.queue.pending, hasLength(1));
+      expect(ctx.queue.pending.single.data['context'], 'profile');
+    });
+
+    test('two offline uploads of distinct files queue two operations',
+        () async {
+      final ctx = await buildService(online: false);
+      final fileA = _makeTempFile('coverage_a.txt');
+      final fileB = _makeTempFile('coverage_b.txt');
+
+      for (final f in [fileA, fileB]) {
+        try {
+          await ctx.service.upload(f);
+        } catch (_) {/* expected */}
+      }
+
+      expect(ctx.queue.pending, hasLength(2));
+      final entityIds = ctx.queue.pending.map((o) => o.entityId).toSet();
+      expect(entityIds, {fileA.path, fileB.path});
+    });
+  });
+
+  group('fileUploadServiceProvider', () {
+    test('builds a FileUploadService from its dependency providers', () {
+      final api = _RecordingApiClient();
+      final queue = SyncQueueManager(storage: FakeSecureStorage());
+
+      final container = ProviderContainer(
+        overrides: [
+          apiClientProvider.overrideWithValue(api),
+          isOnlineProvider.overrideWithValue(false),
+          syncQueueProvider.overrideWithValue(queue),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final service = container.read(fileUploadServiceProvider);
+      expect(service, isA<FileUploadService>());
+    });
+
+    test('provider-built service follows the offline path and queues',
+        () async {
+      final api = _RecordingApiClient();
+      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      await queue.init();
+
+      final container = ProviderContainer(
+        overrides: [
+          apiClientProvider.overrideWithValue(api),
+          isOnlineProvider.overrideWithValue(false),
+          syncQueueProvider.overrideWithValue(queue),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final service = container.read(fileUploadServiceProvider);
+      final file = _makeTempFile('coverage_provider.txt');
+
+      await expectLater(
+        service.upload(file, context: 'assignment'),
+        throwsA(isA<FileUploadOfflineException>()),
+      );
+      expect(queue.pending, hasLength(1));
+      expect(queue.pending.single.data['context'], 'assignment');
+      expect(api.calls, isEmpty);
+    });
+
+    test('isOnlineProvider=true wiring does not affect offline-path coverage',
+        () {
+      // Smoke check that the provider can be constructed with online=true too;
+      // we do not call upload() here because the success path performs real I/O.
+      final api = _RecordingApiClient();
+      final queue = SyncQueueManager(storage: FakeSecureStorage());
+
+      final container = ProviderContainer(
+        overrides: [
+          apiClientProvider.overrideWithValue(api),
+          isOnlineProvider.overrideWithValue(true),
+          syncQueueProvider.overrideWithValue(queue),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      expect(container.read(fileUploadServiceProvider), isA<FileUploadService>());
+    });
+  });
+
+  group('re-exported types', () {
+    test('UploadResult / UploadProgress / exceptions are reachable via export',
+        () {
+      const r = UploadResult(fileUrl: 'u', fileId: 'f');
+      const p = UploadProgress(fraction: 0.25, sent: 1, total: 4);
+      const e = FileUploadException('boom');
+      const o = FileUploadOfflineException('queued');
+
+      expect(r.fileId, 'f');
+      expect(p.total, 4);
+      expect(e, isA<FileUploadException>());
+      expect(o, isA<FileUploadException>());
+    });
+  });
+}

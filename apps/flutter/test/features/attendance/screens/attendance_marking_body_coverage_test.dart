@@ -1,0 +1,316 @@
+// test/features/attendance/screens/attendance_marking_body_coverage_test.dart
+//
+// Coverage-focused widget tests for AttendanceMarkingBody
+// (lib/features/attendance/screens/attendance_marking_body.dart).
+//
+// The sibling test (attendance_marking_body_test.dart) only reaches the ERROR
+// state, because it uses the real ApiClient whose network GET always fails in
+// the test environment. This file injects a fake ApiClient that returns canned
+// enrollment data, so the *success / data* branches are exercised:
+//   - _loadStudents success path (parses students, seeds all-present map)
+//   - build() data branch: AttendanceHeader + AttendanceSearchBar + ListView +
+//     AttendanceSaveBar all rendered
+//   - AttendanceSearchBar.onChanged → _searchQuery → _filteredStudents filter
+//   - AttendanceStudentRow.onToggle → flips a student to absent (ABSENT badge,
+//     present/absent counts recompute)
+//   - the empty-class branch (GET returns []) → empty ListView, 0/0 counts
+//   - _save() flow through AttendanceSaveService (online success) → snackbar +
+//     onSaved callback invoked
+//
+// All providers that would otherwise touch the network, secure storage, the
+// sync queue, or Supabase are overridden with in-memory fakes:
+//   - apiClientProvider → a fake ApiClient (super(storage: FakeSecureStorage))
+//   - isOnlineProvider  → true
+//   - syncStateProvider → a fixed SyncState
+//   - syncQueueProvider → a real SyncQueueManager backed by FakeSecureStorage
+//   - authProvider      → a fake AuthNotifier returning a fixed AuthState
+//                         (so build() never calls Supabase.instance)
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/offline/connectivity_monitor.dart';
+import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_service.dart';
+import 'package:brightpath/features/attendance/screens/attendance_marking_body.dart';
+
+import '../../../helpers/fake_secure_storage.dart';
+
+// ---------------------------------------------------------------------------
+// Fakes
+// ---------------------------------------------------------------------------
+
+/// Fake ApiClient that returns canned GET data and records POSTs. Subclasses
+/// ApiClient with FakeSecureStorage so no platform channel or real network is
+/// ever touched.
+class _FakeApiClient extends ApiClient {
+  _FakeApiClient({this.enrollments = const <dynamic>[]})
+      : super(storage: FakeSecureStorage());
+
+  /// Returned (as the response body) for the enrollments GET.
+  final List<dynamic> enrollments;
+
+  /// Recorded POSTs (the bulk attendance writes).
+  final List<({String path, dynamic data})> posts = [];
+
+  @override
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      statusCode: 200,
+      data: enrollments as T,
+    );
+  }
+
+  @override
+  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+    posts.add((path: path, data: data));
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      statusCode: 200,
+    );
+  }
+}
+
+/// Fake AuthNotifier returning a fixed AuthState so build() never reaches
+/// Supabase.instance. AttendanceSaveService reads `ref.read(authProvider)`.
+class _FakeAuthNotifier extends AuthNotifier {
+  @override
+  AuthState build() => const AuthState(
+        status: AuthStatus.authenticated,
+        roles: ['teacher'],
+        tenantId: 'tenant-1',
+      );
+}
+
+// ---------------------------------------------------------------------------
+// Fixtures
+// ---------------------------------------------------------------------------
+
+/// Two enrollment rows in the shape AttendanceMarkingBody._loadStudents parses.
+List<dynamic> _twoStudents() => <dynamic>[
+      <String, dynamic>{
+        'student_id': 's-1',
+        'students': <String, dynamic>{
+          'id': 's-1',
+          'first_name': 'Amara',
+          'last_name': 'Okafor',
+          'admission_number': 'ADM-001',
+        },
+      },
+      <String, dynamic>{
+        'student_id': 's-2',
+        'students': <String, dynamic>{
+          'id': 's-2',
+          'first_name': 'Biko',
+          'last_name': 'Mensah',
+          'admission_number': 'ADM-002',
+        },
+      },
+    ];
+
+/// Builds the widget under a ProviderScope with all collaborators faked.
+Widget _buildBody({
+  required _FakeApiClient api,
+  required SyncQueueManager queue,
+  void Function(int, int)? onSaved,
+  bool useSafeArea = false,
+  bool useAllPresentLabel = false,
+}) {
+  return ProviderScope(
+    overrides: [
+      apiClientProvider.overrideWithValue(api),
+      isOnlineProvider.overrideWithValue(true),
+      syncStateProvider.overrideWithValue(
+        const SyncState(pendingCount: 0, failedCount: 0),
+      ),
+      syncQueueProvider.overrideWithValue(queue),
+      authProvider.overrideWith(_FakeAuthNotifier.new),
+    ],
+    child: MaterialApp(
+      home: Scaffold(
+        body: AttendanceMarkingBody(
+          classId: 'cls-1',
+          className: 'Grade 5A',
+          studentCount: 2,
+          onSaved: onSaved,
+          useSafeArea: useSafeArea,
+          useAllPresentLabel: useAllPresentLabel,
+        ),
+      ),
+    ),
+  );
+}
+
+Future<SyncQueueManager> _makeQueue() async {
+  final queue = SyncQueueManager(storage: FakeSecureStorage());
+  await queue.init();
+  return queue;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('AttendanceMarkingBody — data path', () {
+    testWidgets('renders header, search bar, rows and save bar once loaded',
+        (tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final api = _FakeApiClient(enrollments: _twoStudents());
+      final queue = await _makeQueue();
+
+      await tester.pumpWidget(_buildBody(api: api, queue: queue));
+      await tester.pumpAndSettle();
+
+      // Loading and error states are gone; data UI is present.
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('Failed to load students'), findsNothing);
+      expect(find.text('Grade 5A'), findsOneWidget); // header class name
+      expect(find.text('Amara Okafor'), findsOneWidget);
+      expect(find.text('Biko Mensah'), findsOneWidget);
+      expect(find.text('Save Attendance'), findsOneWidget); // save bar
+      // All students seeded as present → "2 Present · 0 Absent".
+      expect(find.textContaining('2 Present'), findsOneWidget);
+    });
+
+    testWidgets('search filters the visible student rows', (tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final api = _FakeApiClient(enrollments: _twoStudents());
+      final queue = await _makeQueue();
+
+      await tester.pumpWidget(_buildBody(api: api, queue: queue));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), 'amara');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Amara Okafor'), findsOneWidget);
+      expect(find.text('Biko Mensah'), findsNothing);
+
+      // Searching by admission number also matches.
+      await tester.enterText(find.byType(TextField), 'ADM-002');
+      await tester.pumpAndSettle();
+      expect(find.text('Biko Mensah'), findsOneWidget);
+      expect(find.text('Amara Okafor'), findsNothing);
+    });
+
+    testWidgets('tapping a student row toggles them to absent', (tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final api = _FakeApiClient(enrollments: _twoStudents());
+      final queue = await _makeQueue();
+
+      await tester.pumpWidget(_buildBody(api: api, queue: queue));
+      await tester.pumpAndSettle();
+
+      // Initially everyone present, no ABSENT badge.
+      expect(find.text('ABSENT'), findsNothing);
+
+      await tester.tap(find.text('Amara Okafor'));
+      await tester.pumpAndSettle();
+
+      // One student now absent → badge appears, counts recompute to 1/1.
+      expect(find.text('ABSENT'), findsOneWidget);
+      expect(find.textContaining('1 Present'), findsOneWidget);
+    });
+
+    testWidgets('empty class shows no rows and zero counts', (tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final api = _FakeApiClient(enrollments: const <dynamic>[]);
+      final queue = await _makeQueue();
+
+      await tester.pumpWidget(_buildBody(api: api, queue: queue));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Failed to load students'), findsNothing);
+      expect(find.text('Save Attendance'), findsOneWidget);
+      expect(find.textContaining('0 Present'), findsOneWidget);
+    });
+
+    testWidgets('save posts attendance and invokes onSaved callback',
+        (tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final api = _FakeApiClient(enrollments: _twoStudents());
+      final queue = await _makeQueue();
+      int? savedPresent;
+      int? savedAbsent;
+
+      await tester.pumpWidget(
+        _buildBody(
+          api: api,
+          queue: queue,
+          onSaved: (present, absent) {
+            savedPresent = present;
+            savedAbsent = absent;
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Mark one student absent so we exercise both present and absent posts.
+      await tester.tap(find.text('Biko Mensah'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Save Attendance'));
+      await tester.pumpAndSettle();
+
+      // Online save → two bulk posts (present + absent), no offline queue.
+      expect(api.posts, isNotEmpty);
+      expect(
+        api.posts.every((p) => p.path == '/attendance/records/bulk'),
+        isTrue,
+      );
+      // onSaved fired with 1 present, 1 absent.
+      expect(savedPresent, 1);
+      expect(savedAbsent, 1);
+      // Success snackbar surfaced.
+      expect(find.textContaining('Attendance saved'), findsOneWidget);
+    });
+
+    testWidgets('useAllPresentLabel renders the All Present chip label',
+        (tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final api = _FakeApiClient(enrollments: _twoStudents());
+      final queue = await _makeQueue();
+
+      await tester.pumpWidget(
+        _buildBody(api: api, queue: queue, useAllPresentLabel: true),
+      );
+      await tester.pumpAndSettle();
+
+      // With everyone present (absentCount == 0) the "All Present" label shows.
+      // The chip renders the label plus the count ("All Present 2"), so match
+      // on a substring rather than an exact string.
+      expect(find.textContaining('All Present'), findsOneWidget);
+    });
+  });
+}

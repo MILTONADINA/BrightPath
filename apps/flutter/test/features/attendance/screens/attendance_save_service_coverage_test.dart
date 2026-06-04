@@ -1,0 +1,355 @@
+// test/features/attendance/screens/attendance_save_service_coverage_test.dart
+//
+// Coverage-focused WIDGET tests for attendance_save_service.dart that exercise
+// the two paths the sibling `attendance_save_service_test.dart` does NOT cover:
+//
+//   1. The *default* `AttendanceSaveService(WidgetRef ref)` constructor and the
+//      static `_apiPostFromRef` helper — the production wiring that reads
+//      apiClientProvider / isOnlineProvider / syncQueueProvider / authProvider.
+//      (The sibling file only covers the `withDeps` test constructor.)
+//
+//   2. The free `showAttendanceSaveSnackBar` function — all three SnackBar
+//      branches (online success, savedOffline, failure) plus the
+//      `!context.mounted` early-return guard.
+//
+// All providers that would otherwise touch the network, secure storage, or
+// Supabase are overridden with in-memory fakes:
+//   - apiClientProvider  → _RecordingApiClient(super(storage: FakeSecureStorage))
+//   - isOnlineProvider   → overridden with a fixed value
+//   - syncQueueProvider  → a real SyncQueueManager backed by FakeSecureStorage
+//   - authProvider       → a fake AuthNotifier returning a fixed AuthState
+//                          (so build() never calls Supabase.instance)
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/offline/connectivity_monitor.dart';
+import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_service.dart';
+import 'package:brightpath/features/attendance/screens/attendance_models.dart';
+import 'package:brightpath/features/attendance/screens/attendance_save_service.dart';
+
+import '../../../helpers/fake_secure_storage.dart';
+
+// ---------------------------------------------------------------------------
+// Fakes
+// ---------------------------------------------------------------------------
+
+/// Fake ApiClient that records every POST and optionally throws.
+/// Subclasses ApiClient with FakeSecureStorage so no platform channel or real
+/// network is ever touched.
+class _RecordingApiClient extends ApiClient {
+  final List<({String path, dynamic data})> posts = [];
+  bool shouldThrow = false;
+
+  _RecordingApiClient() : super(storage: FakeSecureStorage());
+
+  @override
+  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+    posts.add((path: path, data: data));
+    if (shouldThrow) {
+      throw DioException(
+        requestOptions: RequestOptions(path: path),
+        message: 'network error',
+      );
+    }
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      statusCode: 200,
+    );
+  }
+}
+
+/// Fake AuthNotifier returning a fixed AuthState so build() never reaches
+/// Supabase.instance. The default AttendanceSaveService constructor reads
+/// `ref.read(authProvider).tenantId`.
+class _FakeAuthNotifier extends AuthNotifier {
+  final String? _tenantId;
+  _FakeAuthNotifier(this._tenantId);
+
+  @override
+  AuthState build() => AuthState(
+        status: AuthStatus.authenticated,
+        roles: const ['teacher'],
+        tenantId: _tenantId,
+      );
+}
+
+const _students = [
+  AttendanceStudent(id: 's1', name: 'Ada', admissionNumber: 'A1'),
+  AttendanceStudent(id: 's2', name: 'Grace', admissionNumber: 'A2'),
+  AttendanceStudent(id: 's3', name: 'Margaret', admissionNumber: 'A3'),
+];
+
+/// Builds a [ProviderContainer] backed entirely by in-memory fakes.
+/// Returns the container plus the fake collaborators so tests can assert.
+Future<
+    ({
+      ProviderContainer container,
+      _RecordingApiClient api,
+      SyncQueueManager queue,
+    })> _container({
+  required bool isOnline,
+  required bool apiThrows,
+  String? tenantId = 'tenant-1',
+}) async {
+  final api = _RecordingApiClient()..shouldThrow = apiThrows;
+  final queue = SyncQueueManager(storage: FakeSecureStorage());
+  await queue.init();
+
+  final container = ProviderContainer(
+    overrides: [
+      apiClientProvider.overrideWithValue(api),
+      isOnlineProvider.overrideWithValue(isOnline),
+      syncQueueProvider.overrideWithValue(queue),
+      authProvider.overrideWith(() => _FakeAuthNotifier(tenantId)),
+    ],
+  );
+  return (container: container, api: api, queue: queue);
+}
+
+/// Pumps a [Consumer] to hand back a live [WidgetRef] bound to [container],
+/// then invokes [body] with the freshly-built default-constructor service.
+Future<void> _withDefaultService(
+  WidgetTester tester,
+  ProviderContainer container,
+  Future<void> Function(AttendanceSaveService service) body,
+) async {
+  AttendanceSaveService? service;
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: Consumer(
+        builder: (context, ref, _) {
+          // Exercises AttendanceSaveService(WidgetRef) + static _apiPostFromRef.
+          service ??= AttendanceSaveService(ref);
+          return const SizedBox.shrink();
+        },
+      ),
+    ),
+  );
+  await body(service!);
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  // -------------------------------------------------------------------------
+  // Default (WidgetRef) constructor — production Riverpod wiring
+  // -------------------------------------------------------------------------
+  group('AttendanceSaveService default (WidgetRef) constructor', () {
+    testWidgets(
+        'online success POSTs present + absent to /attendance/records/bulk',
+        (tester) async {
+      final ctx = await _container(isOnline: true, apiThrows: false);
+      addTearDown(ctx.container.dispose);
+
+      await _withDefaultService(tester, ctx.container, (service) async {
+        final result = await service.save(
+          classId: 'class-1',
+          students: _students,
+          attendance: const {'s1': true, 's2': true, 's3': false},
+        );
+
+        expect(result.success, isTrue);
+        expect(result.savedOffline, isFalse);
+        expect(result.errorMessage, isNull);
+        // Both present and absent payloads posted through the Ref-wired closure.
+        expect(ctx.api.posts, hasLength(2));
+        expect(ctx.api.posts.first.path, '/attendance/records/bulk');
+        expect(ctx.api.posts.last.path, '/attendance/records/bulk');
+        // Nothing queued offline on the happy path.
+        expect(ctx.queue.pendingCount, 0);
+      });
+    });
+
+    testWidgets('offline path enqueues onto the real SyncQueueManager',
+        (tester) async {
+      final ctx = await _container(isOnline: false, apiThrows: false);
+      addTearDown(ctx.container.dispose);
+
+      await _withDefaultService(tester, ctx.container, (service) async {
+        final result = await service.save(
+          classId: 'class-1',
+          students: _students,
+          attendance: const {'s1': true, 's2': false, 's3': false},
+        );
+
+        expect(result.success, isTrue);
+        expect(result.savedOffline, isTrue);
+        // Never hit the network.
+        expect(ctx.api.posts, isEmpty);
+        // Present + absent operations both pushed onto the queue provider.
+        expect(ctx.queue.pendingCount, 2);
+        final op = ctx.queue.pending.first;
+        expect(op.table, 'attendance_records');
+        expect(op.type, SyncOperationType.create);
+        // tenantIdProvider closure read ref.read(authProvider).tenantId.
+        expect(op.tenantId, 'tenant-1');
+      });
+    });
+
+    testWidgets('online failure falls back to the offline queue',
+        (tester) async {
+      final ctx = await _container(isOnline: true, apiThrows: true);
+      addTearDown(ctx.container.dispose);
+
+      await _withDefaultService(tester, ctx.container, (service) async {
+        final result = await service.save(
+          classId: 'class-1',
+          students: _students,
+          attendance: const {'s1': true, 's2': false, 's3': false},
+        );
+
+        expect(result.success, isTrue);
+        expect(result.savedOffline, isTrue);
+        // POST attempted (and threw) before falling back to the queue.
+        expect(ctx.api.posts, isNotEmpty);
+        expect(ctx.queue.pendingCount, 2);
+      });
+    });
+
+    testWidgets('null tenant id from authProvider queues an empty tenant',
+        (tester) async {
+      final ctx = await _container(
+        isOnline: false,
+        apiThrows: false,
+        tenantId: null,
+      );
+      addTearDown(ctx.container.dispose);
+
+      await _withDefaultService(tester, ctx.container, (service) async {
+        await service.save(
+          classId: 'class-1',
+          students: _students,
+          attendance: const {'s1': true, 's2': false, 's3': false},
+        );
+        expect(ctx.queue.pending.first.tenantId, '');
+      });
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // showAttendanceSaveSnackBar — the widget-context free function
+  // -------------------------------------------------------------------------
+  group('showAttendanceSaveSnackBar', () {
+    // Pumps a button that, when tapped, calls showAttendanceSaveSnackBar with
+    // the given [result]. Returns once the SnackBar has been shown.
+    Future<void> pumpAndShow(
+      WidgetTester tester,
+      AttendanceSaveResult result, {
+      int presentCount = 2,
+      int absentCount = 1,
+    }) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () => showAttendanceSaveSnackBar(
+                  context,
+                  result: result,
+                  presentCount: presentCount,
+                  absentCount: absentCount,
+                ),
+                child: const Text('show'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('show'));
+      await tester.pump(); // let the SnackBar animate in
+    }
+
+    testWidgets('online success shows present/absent counts and an Undo action',
+        (tester) async {
+      await pumpAndShow(
+        tester,
+        const AttendanceSaveResult(success: true),
+        presentCount: 28,
+        absentCount: 2,
+      );
+
+      expect(
+        find.text('Attendance saved — 28 present, 2 absent'),
+        findsOneWidget,
+      );
+      // SnackBarAction labelled "Undo" with a no-op onPressed.
+      expect(find.text('Undo'), findsOneWidget);
+      expect(find.byType(SnackBarAction), findsOneWidget);
+
+      // Tap Undo to execute the (empty) callback — keeps that closure covered.
+      await tester.tap(find.text('Undo'));
+      await tester.pump();
+    });
+
+    testWidgets('savedOffline shows the offline sync message', (tester) async {
+      await pumpAndShow(
+        tester,
+        const AttendanceSaveResult(success: true, savedOffline: true),
+      );
+
+      expect(
+        find.text('Saved offline — will sync when connected'),
+        findsOneWidget,
+      );
+      // No Undo action on the offline SnackBar.
+      expect(find.text('Undo'), findsNothing);
+    });
+
+    testWidgets('failure shows the error message branch', (tester) async {
+      await pumpAndShow(
+        tester,
+        const AttendanceSaveResult(
+          success: false,
+          errorMessage: 'Server exploded',
+        ),
+      );
+
+      expect(
+        find.text('Failed to save attendance: Server exploded'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('does nothing when the context is unmounted', (tester) async {
+      // Capture a context from a widget, then replace the tree so the context
+      // is no longer mounted. The early `if (!context.mounted) return;` guard
+      // must short-circuit and show no SnackBar.
+      late BuildContext captured;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) {
+                captured = context;
+                return const Text('first');
+              },
+            ),
+          ),
+        ),
+      );
+
+      // Replace the entire tree — `captured` is now unmounted.
+      await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: Text('second'))),
+      );
+
+      showAttendanceSaveSnackBar(
+        captured,
+        result: const AttendanceSaveResult(success: true),
+        presentCount: 1,
+        absentCount: 0,
+      );
+      await tester.pump();
+
+      // Guard hit: no SnackBar was ever scheduled.
+      expect(find.byType(SnackBar), findsNothing);
+    });
+  });
+}

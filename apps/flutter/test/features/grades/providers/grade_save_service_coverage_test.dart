@@ -1,0 +1,219 @@
+// test/features/grades/providers/grade_save_service_coverage_test.dart
+//
+// Coverage-focused tests for GradeSaveService that exercise the *default*
+// `GradeSaveService(WidgetRef ref)` constructor and the static
+// `_apiPostFromRef` helper — the production wiring path through Riverpod
+// providers. The sibling `grade_save_service_test.dart` already covers the
+// `withDeps` constructor, `buildPayload`, `GradeSaveResult`, and the `save()`
+// branches; this file fills the gap on the Ref-wired closures.
+//
+// All providers that would otherwise touch the network, secure storage, or
+// Supabase are overridden:
+//   - apiClientProvider  → a fake ApiClient (super(storage: FakeSecureStorage))
+//   - isOnlineProvider   → overridden with a fixed value
+//   - syncQueueProvider  → a real SyncQueueManager backed by FakeSecureStorage
+//   - authProvider       → a fake AuthNotifier that returns a fixed AuthState
+//                          (so build() never calls Supabase.instance)
+
+import 'package:dio/dio.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/offline/connectivity_monitor.dart';
+import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_service.dart';
+import 'package:brightpath/features/grades/providers/grade_save_service.dart';
+
+import '../../../helpers/fake_secure_storage.dart';
+
+// ---------------------------------------------------------------------------
+// Fakes
+// ---------------------------------------------------------------------------
+
+/// Fake ApiClient that records every POST and optionally throws.
+/// Subclasses ApiClient with FakeSecureStorage so no platform channel or real
+/// network is ever touched.
+class _RecordingApiClient extends ApiClient {
+  final List<({String path, dynamic data})> posts = [];
+  bool shouldThrow = false;
+
+  _RecordingApiClient() : super(storage: FakeSecureStorage());
+
+  @override
+  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+    posts.add((path: path, data: data));
+    if (shouldThrow) {
+      throw DioException(
+        requestOptions: RequestOptions(path: path),
+        message: 'network error',
+      );
+    }
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      statusCode: 200,
+    );
+  }
+}
+
+/// Fake AuthNotifier returning a fixed AuthState so build() never reaches
+/// Supabase.instance. The default GradeSaveService constructor reads
+/// `ref.read(authProvider).tenantId`.
+class _FakeAuthNotifier extends AuthNotifier {
+  final String? _tenantId;
+  _FakeAuthNotifier(this._tenantId);
+
+  @override
+  AuthState build() => AuthState(
+        status: AuthStatus.authenticated,
+        roles: const ['teacher'],
+        tenantId: _tenantId,
+      );
+}
+
+/// Builds a [ProviderContainer] backed entirely by in-memory fakes.
+/// Returns the container plus the fake collaborators so tests can assert.
+Future<({ProviderContainer container, _RecordingApiClient api, SyncQueueManager queue})>
+    _container({
+  required bool isOnline,
+  required bool apiThrows,
+  String? tenantId = 'tenant-1',
+}) async {
+  final api = _RecordingApiClient()..shouldThrow = apiThrows;
+  final queue = SyncQueueManager(storage: FakeSecureStorage());
+  await queue.init();
+
+  final container = ProviderContainer(
+    overrides: [
+      apiClientProvider.overrideWithValue(api),
+      isOnlineProvider.overrideWithValue(isOnline),
+      syncQueueProvider.overrideWithValue(queue),
+      authProvider.overrideWith(() => _FakeAuthNotifier(tenantId)),
+    ],
+  );
+  return (container: container, api: api, queue: queue);
+}
+
+/// Pumps a [Consumer] to hand back a live [WidgetRef] bound to [container],
+/// then invokes [body] with the freshly-built default-constructor service.
+Future<void> _withDefaultService(
+  WidgetTester tester,
+  ProviderContainer container,
+  Future<void> Function(GradeSaveService service) body,
+) async {
+  GradeSaveService? service;
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: Consumer(
+        builder: (context, ref, _) {
+          // Exercises the default GradeSaveService(WidgetRef) constructor
+          // and the static _apiPostFromRef helper.
+          service ??= GradeSaveService(ref);
+          return const SizedBox.shrink();
+        },
+      ),
+    ),
+  );
+  await body(service!);
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('GradeSaveService default (WidgetRef) constructor', () {
+    testWidgets('online success POSTs to /grades/bulk-upsert via ApiClient',
+        (tester) async {
+      final ctx = await _container(isOnline: true, apiThrows: false);
+      addTearDown(ctx.container.dispose);
+
+      await _withDefaultService(tester, ctx.container, (service) async {
+        final result = await service.save(const {
+          'assessment_id': 'a1',
+          'class_id': 'c1',
+          'grades': <Map<String, dynamic>>[],
+        });
+
+        expect(result.success, isTrue);
+        expect(result.savedOffline, isFalse);
+        expect(result.errorMessage, isNull);
+        expect(ctx.api.posts, hasLength(1));
+        expect(ctx.api.posts.single.path, '/grades/bulk-upsert');
+        expect(ctx.api.posts.single.data, isA<Map<String, dynamic>>());
+        // Nothing should have been queued offline.
+        expect(ctx.queue.pendingCount, 0);
+      });
+    });
+
+    testWidgets('offline path enqueues onto the real SyncQueueManager',
+        (tester) async {
+      final ctx = await _container(isOnline: false, apiThrows: false);
+      addTearDown(ctx.container.dispose);
+
+      await _withDefaultService(tester, ctx.container, (service) async {
+        final result = await service.save(const {'assessment_id': 'a1'});
+
+        expect(result.success, isTrue);
+        expect(result.savedOffline, isTrue);
+        // Never hit the network.
+        expect(ctx.api.posts, isEmpty);
+        // The Ref-wired enqueueSync closure pushed onto the queue provider.
+        expect(ctx.queue.pendingCount, 1);
+        final op = ctx.queue.pending.single;
+        expect(op.table, 'grades');
+        expect(op.type, SyncOperationType.create);
+        // tenantIdProvider closure read ref.read(authProvider).tenantId.
+        expect(op.tenantId, 'tenant-1');
+      });
+    });
+
+    testWidgets('online failure falls back to the offline queue',
+        (tester) async {
+      final ctx = await _container(isOnline: true, apiThrows: true);
+      addTearDown(ctx.container.dispose);
+
+      await _withDefaultService(tester, ctx.container, (service) async {
+        final result = await service.save(const {'assessment_id': 'a1'});
+
+        expect(result.success, isTrue);
+        expect(result.savedOffline, isTrue);
+        // POST was attempted exactly once before falling back.
+        expect(ctx.api.posts, hasLength(1));
+        expect(ctx.queue.pendingCount, 1);
+      });
+    });
+
+    testWidgets('null tenant id from authProvider queues an empty tenant',
+        (tester) async {
+      final ctx = await _container(
+        isOnline: false,
+        apiThrows: false,
+        tenantId: null,
+      );
+      addTearDown(ctx.container.dispose);
+
+      await _withDefaultService(tester, ctx.container, (service) async {
+        await service.save(const {'assessment_id': 'a1'});
+        expect(ctx.queue.pending.single.tenantId, '');
+      });
+    });
+
+    testWidgets(
+        'explicit assessmentId key is used as the operation entityId',
+        (tester) async {
+      // The offline branch reads payload['assessmentId'] (camelCase) for the
+      // entityId. Production payloads use snake_case 'assessment_id', so they
+      // hit the Uuid() fallback; supplying the camelCase key exercises the
+      // non-fallback branch and proves the value is threaded through.
+      final ctx = await _container(isOnline: false, apiThrows: false);
+      addTearDown(ctx.container.dispose);
+
+      await _withDefaultService(tester, ctx.container, (service) async {
+        await service.save(const {'assessmentId': 'explicit-entity-id'});
+        expect(ctx.queue.pending.single.entityId, 'explicit-entity-id');
+      });
+    });
+  });
+}

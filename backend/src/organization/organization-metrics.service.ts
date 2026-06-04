@@ -91,39 +91,48 @@ export class OrganizationMetricsService {
   }
 
   /**
-   * Minimal basic info for a single school the caller's tenant owns. Tenant
-   * scoping is enforced in the `where` clause — a school belonging to another
-   * tenant is treated as not found (null), never leaked across tenants.
+   * Minimal basic info for a single school the caller's tenant owns. The
+   * "school" is an `organizations` row — `profiles.school_id` is the legacy
+   * alias for the canonical `organization_id` (see the dual-write in
+   * OrganizationInitService). The legacy `schools` table is not provisioned at
+   * signup, so reading it here 404'd every fresh account. Tenant scoping is
+   * enforced in the `where` clause — an org belonging to another tenant is
+   * treated as not found (null), never leaked across tenants. Branding
+   * (logo_url, motto) lives in the org `settings` JSON, not as columns.
    */
   async getSchoolBasic(
     tenantId: string,
     schoolId: string,
   ): Promise<SchoolBasic | null> {
-    const school = await this.prisma.schools.findFirst({
+    const org = await this.prisma.organizations.findFirst({
       where: { id: schoolId, tenant_id: tenantId },
       select: {
         id: true,
         name: true,
-        logo_url: true,
         code: true,
         type: true,
-        motto: true,
         is_active: true,
+        settings: true,
       },
     });
 
-    if (!school) {
+    if (!org) {
       return null;
     }
 
+    const settings = (org.settings as Record<string, unknown> | null) ?? {};
+    const logoUrl =
+      typeof settings.logo_url === 'string' ? settings.logo_url : null;
+    const motto = typeof settings.motto === 'string' ? settings.motto : null;
+
     return {
-      id: school.id,
-      name: school.name,
-      logo_url: school.logo_url ?? null,
-      code: school.code ?? null,
-      type: school.type ?? null,
-      motto: school.motto ?? null,
-      is_active: school.is_active ?? true,
+      id: org.id,
+      name: org.name,
+      logo_url: logoUrl,
+      code: org.code ?? null,
+      type: org.type ?? null,
+      motto,
+      is_active: org.is_active ?? true,
     };
   }
 

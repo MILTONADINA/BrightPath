@@ -69,9 +69,7 @@ describe('invoice-status', () => {
       expect(invoiceStatusForPaid(NaN as unknown as number, 100)).toBe(
         'pending',
       );
-      expect(
-        invoiceStatusForPaid(50, null as unknown as number),
-      ).toBe('paid'); // total 0 ⇒ covered
+      expect(invoiceStatusForPaid(50, null as unknown as number)).toBe('paid'); // total 0 ⇒ covered
     });
   });
 });

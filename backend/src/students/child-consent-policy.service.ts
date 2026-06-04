@@ -36,7 +36,12 @@ export const DEFAULT_CHILD_CONSENT_POLICY: ChildConsentPolicy = {
   requireGuardianForMinor: true,
 };
 
-function clampInt(v: unknown, min: number, max: number, fallback: number): number {
+function clampInt(
+  v: unknown,
+  min: number,
+  max: number,
+  fallback: number,
+): number {
   const n = Math.trunc(Number(v));
   if (!Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(min, n));
@@ -140,16 +145,24 @@ export class ChildConsentPolicyService {
     const hasGuardianName = Boolean(
       data.guardian_first_name && data.guardian_last_name,
     );
-    const hasGuardianContact = Boolean(data.guardian_email || data.guardian_phone);
+    const hasGuardianContact = Boolean(
+      data.guardian_email || data.guardian_phone,
+    );
 
-    if (policy.requireGuardianForMinor && !(hasGuardianName && hasGuardianContact)) {
+    if (
+      policy.requireGuardianForMinor &&
+      !(hasGuardianName && hasGuardianContact)
+    ) {
       throw new DomainException(
         ErrorCode.STUDENT_MINOR_GUARDIAN_REQUIRED,
         `A guardian with a contact channel is required to enroll a student under ${policy.minorAgeThreshold}.`,
         { age: assessment.age, threshold: policy.minorAgeThreshold },
       );
     }
-    if (policy.consentBasis === 'verifiable_parental_consent' && !hasGuardianContact) {
+    if (
+      policy.consentBasis === 'verifiable_parental_consent' &&
+      !hasGuardianContact
+    ) {
       throw new DomainException(
         ErrorCode.STUDENT_MINOR_CONSENT_REQUIRED,
         'Verifiable parental consent requires a guardian email or phone to reach the parent.',

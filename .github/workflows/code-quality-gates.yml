@@ -77,6 +77,11 @@ jobs:
                       if brace_end == -1:
                           continue
                       body = content[brace_start:brace_end + 1]
+                      # Opt-out for queries bounded by domain (e.g. a single
+                      # class-section roster) where a cap would silently drop
+                      # rows. Requires an explicit, justified marker comment.
+                      if 'prisma-scan-allow-unbounded' in body:
+                          continue
                       # Match `take:` or shorthand `take,` / `take }` (property shorthand)
                       if not re.search(r'\btake\b\s*[:,}]', body):
                           line_no = content[:m.start()].count('\n') + 1

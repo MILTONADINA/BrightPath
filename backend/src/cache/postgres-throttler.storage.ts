@@ -66,7 +66,10 @@ export class PostgresThrottlerStorage implements ThrottlerStorage {
         `,
       );
       const totalHits = Number(rows[0]?.count ?? 1);
-      const timeToExpire = Math.max(0, Math.ceil((windowEndsAtMs - now) / 1000));
+      const timeToExpire = Math.max(
+        0,
+        Math.ceil((windowEndsAtMs - now) / 1000),
+      );
       const isBlocked = totalHits > limit;
       const timeToBlockExpire = isBlocked
         ? Math.max(timeToExpire, Math.ceil(blockMs / 1000))

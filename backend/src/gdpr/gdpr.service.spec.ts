@@ -211,17 +211,23 @@ describe('GdprService', () => {
       // Medical / grades / attendance must be keyed on students.id, never 'u1'.
       expect(prisma.medical_records.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ student_id: { in: ['student-99'] } }),
+          where: expect.objectContaining({
+            student_id: { in: ['student-99'] },
+          }),
         }),
       );
       expect(prisma.grades.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ student_id: { in: ['student-99'] } }),
+          where: expect.objectContaining({
+            student_id: { in: ['student-99'] },
+          }),
         }),
       );
       expect(prisma.attendance_entries.deleteMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ student_id: { in: ['student-99'] } }),
+          where: expect.objectContaining({
+            student_id: { in: ['student-99'] },
+          }),
         }),
       );
       expect(result.counts.gradesSoftDeleted).toBe(3);

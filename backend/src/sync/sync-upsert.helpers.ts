@@ -11,7 +11,9 @@ export async function validateSyncDto<T extends object>(
   Cls: new () => T,
   raw: Record<string, unknown>,
 ): Promise<T> {
-  const instance = plainToInstance(Cls, raw, { enableImplicitConversion: false });
+  const instance = plainToInstance(Cls, raw, {
+    enableImplicitConversion: false,
+  });
   const errors = await validate(instance, {
     whitelist: true,
     forbidNonWhitelisted: true,

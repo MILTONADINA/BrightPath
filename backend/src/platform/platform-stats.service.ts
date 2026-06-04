@@ -22,7 +22,7 @@ export class PlatformStatsService {
       return Math.max(0, Number(rows[0]?.estimate ?? 0));
     } catch (error) {
       this.logger.warn(
-        `approxCount(${table}) failed: ${(error as Error)?.message || error}`,
+        `approxCount(${table}) failed: ${(error as Error)?.message || String(error)}`,
       );
       return 0;
     }

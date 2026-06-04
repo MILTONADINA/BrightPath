@@ -150,7 +150,8 @@ export class ReconciliationMatchingService {
 
       const amt = Math.round(Number(amount) * 100) / 100;
       const totalPaid =
-        Math.round(((Number(invoiceRecord.amount_paid) || 0) + amt) * 100) / 100;
+        Math.round(((Number(invoiceRecord.amount_paid) || 0) + amt) * 100) /
+        100;
       const totalAmount =
         Math.round((Number(invoiceRecord.total_amount) || 0) * 100) / 100;
       const newStatus = invoiceStatusForPaid(totalPaid, totalAmount);

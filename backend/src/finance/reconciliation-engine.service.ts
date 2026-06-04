@@ -81,12 +81,8 @@ export class ReconciliationEngineService {
 
       // Step 2: Multiple invoice match — bind the engine's tx so every apply
       // joins this single transaction (atomic multi-invoice reconciliation).
-      const applyFn = (
-        pid: string,
-        iid: string,
-        amt: number,
-        tid: string,
-      ) => this.matching.applyPaymentToInvoice(pid, iid, amt, tid, tx);
+      const applyFn = (pid: string, iid: string, amt: number, tid: string) =>
+        this.matching.applyPaymentToInvoice(pid, iid, amt, tid, tx);
       const multiMatch = await this.matching.tryMultipleInvoiceMatch(
         payment,
         candidates,

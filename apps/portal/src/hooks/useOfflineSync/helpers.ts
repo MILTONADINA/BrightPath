@@ -14,6 +14,58 @@ export interface SyncOperationResult {
 }
 
 /**
+ * Merge a server record with a queued client change, letting the client's
+ * fields win for the keys it actually carries while preserving every other
+ * server-side field. Non-object payloads fall back to the client value.
+ */
+function mergeServerThenClient(serverData: unknown, clientData: unknown): unknown {
+  const isObject = (v: unknown): v is Record<string, unknown> =>
+    typeof v === "object" && v !== null && !Array.isArray(v);
+  if (!isObject(serverData) || !isObject(clientData)) {
+    return clientData;
+  }
+  return { ...serverData, ...clientData };
+}
+
+/**
+ * Detect whether the server copy of a record conflicts with a queued op.
+ *
+ * For update/delete: a conflict exists when the server record was modified
+ * after the operation was queued (someone else changed it first).
+ * For create: a conflict exists when a record with the same id already
+ * exists server-side (a duplicate create that must be reconciled, not
+ * blindly re-inserted).
+ */
+async function detectConflict(
+  operation: QueuedOperation
+): Promise<{ conflict: boolean; serverData: unknown }> {
+  const recordId = (operation.data as { id?: string })?.id;
+  if (!recordId) return { conflict: false, serverData: null };
+
+  let currentData: Record<string, unknown> | null = null;
+  try {
+    currentData = await offlineApi.fetchRecordById(operation.table, recordId);
+  } catch {
+    // Record not found / fetch failed — treat as no conflict, continue.
+    return { conflict: false, serverData: null };
+  }
+  if (!currentData) return { conflict: false, serverData: null };
+
+  if (operation.type === "create") {
+    // The record already exists on the server: this is a duplicate create.
+    return { conflict: true, serverData: currentData };
+  }
+
+  if (operation.timestamp) {
+    const currentUpdated = new Date((currentData.updated_at as string) || 0).getTime();
+    if (currentUpdated > operation.timestamp) {
+      return { conflict: true, serverData: currentData };
+    }
+  }
+  return { conflict: false, serverData: null };
+}
+
+/**
  * Process a single queued operation against the server.
  * Returns whether a manual conflict dialog should be shown.
  */
@@ -23,27 +75,11 @@ export async function processSingleOperation(
 ): Promise<"processed" | "conflicted" | "failed"> {
   await offlineQueue.updateOperationStatus(operation.id, "syncing");
 
-  let conflict = false;
-  let serverData: unknown = null;
+  const { conflict, serverData } = await detectConflict(operation);
 
-  if (operation.type === "update" || operation.type === "delete") {
-    const recordId = (operation.data as { id?: string })?.id;
-    if (recordId) {
-      try {
-        const currentData = await offlineApi.fetchRecordById(operation.table, recordId);
-        if (currentData && operation.timestamp) {
-          const currentUpdated = new Date((currentData.updated_at as string) || 0).getTime();
-          const queuedTime = operation.timestamp;
-          if (currentUpdated > queuedTime) {
-            conflict = true;
-            serverData = currentData;
-          }
-        }
-      } catch {
-        // Record not found, continue
-      }
-    }
-  }
+  // A create that already exists server-side is reconciled as an update
+  // instead of being blindly re-inserted (which would duplicate or loop).
+  let effectiveType = operation.type;
 
   let dataToSync = operation.data;
   if (conflict && serverData) {
@@ -60,14 +96,20 @@ export async function processSingleOperation(
       }
       throw conflictError;
     }
+
+    if (operation.type === "create") {
+      // Server already has this record; downgrade to an update so the
+      // resolved data reconciles the duplicate rather than re-inserting.
+      effectiveType = "update";
+    }
   }
 
-  if (operation.type === "create") {
+  if (effectiveType === "create") {
     await offlineApi.insertRecord(operation.table, dataToSync as Record<string, unknown>);
-  } else if (operation.type === "update") {
+  } else if (effectiveType === "update") {
     const { id, ...updateData } = dataToSync as { id: string };
     await offlineApi.updateRecord(operation.table, id, updateData);
-  } else if (operation.type === "delete") {
+  } else if (effectiveType === "delete") {
     const { id } = dataToSync as { id: string };
     await offlineApi.deleteRecord(operation.table, id);
   }
@@ -94,7 +136,14 @@ export async function resolveConflict(
         ? new Date((serverData as { updated_at: string }).updated_at).getTime()
         : 0;
       const clientTime = operation.timestamp;
-      return serverUpdated > clientTime ? serverData : operation.data;
+      if (serverUpdated <= clientTime) {
+        // Client write is newest — keep it.
+        return operation.data;
+      }
+      // Server write is newer. Rather than silently discarding the local
+      // change, merge it on top of the newer server record so the user's
+      // edit is preserved alongside concurrent server-side changes.
+      return mergeServerThenClient(serverData, operation.data);
     }
 
     case "manual":

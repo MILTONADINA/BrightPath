@@ -189,4 +189,41 @@ describe('useRealtimeSync', () => {
       expect(mockUnsubscribe).toHaveBeenCalledWith(mockChannel);
     });
   });
+
+  describe('subscription stability', () => {
+    it('does not resubscribe on re-render when an inline queryKey has the same content', () => {
+      const { rerender } = renderHook(
+        // Fresh inline array on every render — same content, new reference.
+        () => useRealtimeSync('students', ['students']),
+        { wrapper: makeWrapper() }
+      );
+
+      expect(subscribeToTableChanges).toHaveBeenCalledTimes(1);
+
+      rerender();
+      rerender();
+
+      // Memoized queryKey keeps the effect deps stable, so no resubscribe.
+      expect(subscribeToTableChanges).toHaveBeenCalledTimes(1);
+      expect(mockUnsubscribe).not.toHaveBeenCalled();
+    });
+
+    it('resubscribes when the queryKey content changes', () => {
+      const { rerender } = renderHook(
+        ({ key }: { key: string[] }) => useRealtimeSync('students', key),
+        {
+          wrapper: makeWrapper(),
+          initialProps: { key: ['students'] },
+        }
+      );
+
+      expect(subscribeToTableChanges).toHaveBeenCalledTimes(1);
+
+      rerender({ key: ['students', 'archived'] });
+
+      // Different content => effect re-runs => old channel torn down, new sub.
+      expect(mockUnsubscribe).toHaveBeenCalledWith(mockChannel);
+      expect(subscribeToTableChanges).toHaveBeenCalledTimes(2);
+    });
+  });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -192,5 +192,60 @@ describe('BulkGradeEntrySheet', () => {
   it('shows passing marks in description when present', () => {
     wrap(<BulkGradeEntrySheet assessment={mockAssessment as any} />);
     expect(screen.getByText(/Pass: 50/)).toBeTruthy();
+  });
+
+  it('preserves an in-progress edit when existingGrades is refetched in the background', () => {
+    // Start with no server grades so the row is empty.
+    stableHookData.existingGrades = [];
+    const { rerender } = wrap(<BulkGradeEntrySheet assessment={mockAssessment as any} />);
+
+    // User types a score (unsaved, changed === true).
+    const input = screen.getByTestId('input-number') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: '77' } });
+    expect((screen.getByTestId('input-number') as HTMLInputElement).value).toBe('77');
+    expect(screen.getByText('1 unsaved')).toBeTruthy();
+
+    // Simulate a background refetch returning a DIFFERENT, new-reference array
+    // (e.g. a stale server value for the same student). This must NOT clobber
+    // the user's unsaved 77.
+    stableHookData.existingGrades = [
+      { id: 'g-1', student_id: 'stu-1', score: 12, grade: 'E', remarks: 'stale' },
+    ];
+    rerender(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <BulkGradeEntrySheet assessment={mockAssessment as any} />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    // The edited score survives the refetch; the server value did not win.
+    expect((screen.getByTestId('input-number') as HTMLInputElement).value).toBe('77');
+    expect(screen.getByText('1 unsaved')).toBeTruthy();
+
+    stableHookData.existingGrades = [];
+  });
+
+  it('refreshes an untouched row from newly-arrived server data', () => {
+    // No server grades yet, user makes no edits.
+    stableHookData.existingGrades = [];
+    const { rerender } = wrap(<BulkGradeEntrySheet assessment={mockAssessment as any} />);
+    expect((screen.getByTestId('input-number') as HTMLInputElement).value).toBe('');
+
+    // Server data arrives for the untouched row -> it should be reflected.
+    stableHookData.existingGrades = [
+      { id: 'g-1', student_id: 'stu-1', score: 88, grade: 'B', remarks: 'good' },
+    ];
+    rerender(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <BulkGradeEntrySheet assessment={mockAssessment as any} />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    expect((screen.getByTestId('input-number') as HTMLInputElement).value).toBe('88');
+
+    stableHookData.existingGrades = [];
   });
 });

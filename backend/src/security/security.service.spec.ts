@@ -5,6 +5,7 @@ import { SecuritySessionsService } from './security-sessions.service';
 import { SecurityMfaService } from './security-mfa.service';
 import { SecurityLockoutService } from './security-lockout.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { EncryptionService } from '../common/encryption.service';
 
 describe('SecurityService', () => {
   let service: SecurityService;
@@ -17,6 +18,17 @@ describe('SecurityService', () => {
         SecuritySessionsService,
         SecurityMfaService,
         SecurityLockoutService,
+        {
+          provide: EncryptionService,
+          useValue: {
+            encrypt: (s: string) => `enc:${s}`,
+            decrypt: (s: string) =>
+              s.startsWith('enc:') ? s.slice(4) : s,
+            encryptIfPresent: (s: string | null) => (s ? `enc:${s}` : null),
+            decryptIfPresent: (s: string | null) =>
+              s ? (s.startsWith('enc:') ? s.slice(4) : s) : null,
+          },
+        },
         {
           provide: PrismaService,
           useValue: {
@@ -622,12 +634,21 @@ describe('SecurityService', () => {
   // getMFASecret
   // ============================================
   describe('getMFASecret', () => {
-    it('should return secret when MFA is enabled', async () => {
+    it('decrypts an encrypted secret at rest', async () => {
       prisma.user_mfa.findFirst.mockResolvedValue({
-        secret_encrypted: 'encrypted-secret',
+        secret_encrypted: 'enc:JBSWY3DPEHPK3PXP',
       });
       const result = await service.getMFASecret('u1');
-      expect(result).toBe('encrypted-secret');
+      // mock EncryptionService strips the 'enc:' prefix on decrypt
+      expect(result).toBe('JBSWY3DPEHPK3PXP');
+    });
+
+    it('tolerates a legacy plaintext secret (decrypt passthrough)', async () => {
+      prisma.user_mfa.findFirst.mockResolvedValue({
+        secret_encrypted: 'legacy-plaintext-secret',
+      });
+      const result = await service.getMFASecret('u1');
+      expect(result).toBe('legacy-plaintext-secret');
     });
 
     it('should return null when no MFA', async () => {
@@ -653,7 +674,8 @@ describe('SecurityService', () => {
       expect(prisma.user_mfa.update).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: 'mfa-1' },
-          data: { is_enabled: true, secret_encrypted: 'secret' },
+          // secret is encrypted at rest (mock prefixes 'enc:')
+          data: { is_enabled: true, secret_encrypted: 'enc:secret' },
         }),
       );
     });
@@ -670,6 +692,7 @@ describe('SecurityService', () => {
             user_id: 'u1',
             method: 'totp',
             is_enabled: true,
+            secret_encrypted: 'enc:secret',
           }),
         }),
       );

@@ -47,9 +47,14 @@ describe('PrismaService', () => {
     const { PrismaService } = require('./prisma.service');
     const svc = new PrismaService();
     expect(svc).toBeDefined();
-    expect(mockPoolCtor).toHaveBeenCalledWith({
-      connectionString: 'postgres://test:test@localhost:5432/test',
-    });
+    expect(mockPoolCtor).toHaveBeenCalledWith(
+      expect.objectContaining({
+        connectionString: 'postgres://test:test@localhost:5432/test',
+        max: 10, // non-serverless default (VERCEL unset in tests)
+        idleTimeoutMillis: 10_000,
+        connectionTimeoutMillis: 5_000,
+      }),
+    );
     expect(mockPrismaPgCtor).toHaveBeenCalledWith(expect.any(Object), {
       schema: 'public',
     });
@@ -60,7 +65,9 @@ describe('PrismaService', () => {
     const { PrismaService } = require('./prisma.service');
     const svc = new PrismaService();
     expect(svc).toBeDefined();
-    expect(mockPoolCtor).toHaveBeenCalledWith({ connectionString: '' });
+    expect(mockPoolCtor).toHaveBeenCalledWith(
+      expect.objectContaining({ connectionString: '' }),
+    );
   });
 
   it('passes the constructed adapter to the PrismaClient super-constructor', () => {

@@ -34,15 +34,24 @@ describe('GdprService', () => {
               findFirst: jest.fn(),
               update: jest.fn(),
             },
+            students: {
+              findMany: jest.fn().mockResolvedValue([{ id: 'student-1' }]),
+            },
             student_enrollments: {
               findMany: jest.fn(),
-              updateMany: jest.fn(),
+              updateMany: jest.fn().mockResolvedValue({ count: 0 }),
             },
-            grades: { findMany: jest.fn() },
-            attendance_entries: { findMany: jest.fn() },
+            grades: {
+              findMany: jest.fn(),
+              updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+            },
+            attendance_entries: {
+              findMany: jest.fn(),
+              deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+            },
             medical_records: {
               findFirst: jest.fn(),
-              updateMany: jest.fn(),
+              updateMany: jest.fn().mockResolvedValue({ count: 0 }),
             },
             notifications: {
               findMany: jest.fn(),
@@ -182,6 +191,42 @@ describe('GdprService', () => {
           data: expect.objectContaining({ status: 'erased' }),
         }),
       );
+    });
+
+    it('erases student-scoped data by students.id (resolved from profile), not the profile id', async () => {
+      prisma.profiles.findFirst.mockResolvedValue({ id: 'u1' });
+      prisma.profiles.update.mockResolvedValue({});
+      // 'u1' is the profile/auth id; the student row has a DIFFERENT id.
+      prisma.students.findMany.mockResolvedValue([{ id: 'student-99' }]);
+      prisma.student_enrollments.updateMany.mockResolvedValue({ count: 1 });
+      prisma.grades.updateMany.mockResolvedValue({ count: 3 });
+      prisma.attendance_entries.deleteMany.mockResolvedValue({ count: 4 });
+      prisma.medical_records.updateMany.mockResolvedValue({ count: 1 });
+      prisma.notifications.deleteMany.mockResolvedValue({ count: 0 });
+      prisma.tenant_settings.findMany.mockResolvedValue([]);
+      prisma.security_audit_events.create.mockResolvedValue({});
+
+      const result = await service.requestDataErasure('u1', null, mockTenantId);
+
+      // Medical / grades / attendance must be keyed on students.id, never 'u1'.
+      expect(prisma.medical_records.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ student_id: { in: ['student-99'] } }),
+        }),
+      );
+      expect(prisma.grades.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ student_id: { in: ['student-99'] } }),
+        }),
+      );
+      expect(prisma.attendance_entries.deleteMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ student_id: { in: ['student-99'] } }),
+        }),
+      );
+      expect(result.counts.gradesSoftDeleted).toBe(3);
+      expect(result.counts.attendanceSoftDeleted).toBe(4);
+      expect(result.counts.medicalRecordsErased).toBe(1);
     });
   });
 

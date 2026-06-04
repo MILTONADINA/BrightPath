@@ -1,0 +1,190 @@
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { SyncPushAttendanceDto } from './dto/sync-push-attendance.dto';
+import { SyncPushGradeDto } from './dto/sync-push-grade.dto';
+import { assertNoConflict, assertOwnedInTenant } from './sync-upsert.helpers';
+
+export interface SyncUpsertResult {
+  success: true;
+  id: string;
+  server_updated_at: string;
+  created: boolean;
+}
+
+const SERIALIZABLE = {
+  isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+};
+
+function result(
+  id: string,
+  updatedAt: Date,
+  created: boolean,
+): SyncUpsertResult {
+  return {
+    success: true,
+    id,
+    server_updated_at: updatedAt.toISOString(),
+    created,
+  };
+}
+
+function logSync(
+  audit: AuditService,
+  tenantId: string,
+  userId: string,
+  action: 'CREATE' | 'UPDATE',
+  resourceId: string,
+  resourceType: string,
+): void {
+  audit.log({
+    tenantId,
+    userId,
+    action,
+    resourceType,
+    resourceId,
+    changes: { via: 'offline-sync' },
+  });
+}
+
+/** Tenant-scoped, FK-validated, idempotent, LWW upsert of an offline attendance
+ *  record. See SyncUpsertService for the full contract. */
+export async function upsertAttendance(
+  prisma: PrismaService,
+  audit: AuditService,
+  dto: SyncPushAttendanceDto,
+  userId: string,
+  tenantId: string,
+): Promise<SyncUpsertResult> {
+  await assertOwnedInTenant(prisma, 'classes', dto.class_id, tenantId, 'Class');
+  return prisma.$transaction(async (tx) => {
+    const existing =
+      (await tx.attendance_records.findFirst({
+        where: { id: dto.id, tenant_id: tenantId },
+      })) ??
+      (await tx.attendance_records.findFirst({
+        where: {
+          tenant_id: tenantId,
+          class_id: dto.class_id,
+          date: new Date(dto.date),
+        },
+      }));
+    if (existing) {
+      assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
+      const u = await tx.attendance_records.update({
+        where: { id: existing.id },
+        data: {
+          status: dto.status ?? existing.status,
+          notes: dto.notes ?? existing.notes,
+          updated_at: new Date(),
+        },
+      });
+      logSync(
+        audit,
+        tenantId,
+        userId,
+        'UPDATE',
+        existing.id,
+        'AttendanceRecord',
+      );
+      return result(existing.id, u.updated_at, false);
+    }
+    const c = await tx.attendance_records.create({
+      data: {
+        id: dto.id,
+        class_id: dto.class_id,
+        date: new Date(dto.date),
+        status: dto.status ?? 'draft',
+        notes: dto.notes ?? null,
+        tenant_id: tenantId,
+        marked_by: userId,
+        marked_at: new Date(),
+        updated_at: new Date(),
+      },
+    });
+    logSync(audit, tenantId, userId, 'CREATE', c.id, 'AttendanceRecord');
+    return result(c.id, c.updated_at, true);
+  }, SERIALIZABLE);
+}
+
+/** Tenant-scoped, FK-validated, idempotent, LWW upsert of an offline grade. */
+export async function upsertGrade(
+  prisma: PrismaService,
+  audit: AuditService,
+  dto: SyncPushGradeDto,
+  userId: string,
+  tenantId: string,
+): Promise<SyncUpsertResult> {
+  if (dto.marks_obtained > dto.max_marks) {
+    throw new DomainException(
+      ErrorCode.GRADE_OUT_OF_RANGE,
+      'marks_obtained exceeds max_marks',
+      { marks_obtained: dto.marks_obtained, max_marks: dto.max_marks },
+    );
+  }
+  await assertOwnedInTenant(
+    prisma,
+    'students',
+    dto.student_id,
+    tenantId,
+    'Student',
+  );
+  await assertOwnedInTenant(
+    prisma,
+    'assessments',
+    dto.assessment_id,
+    tenantId,
+    'Assessment',
+  );
+  return prisma.$transaction(async (tx) => {
+    const existing =
+      (await tx.grades.findFirst({
+        where: { id: dto.id, tenant_id: tenantId, deleted_at: null },
+      })) ??
+      (await tx.grades.findFirst({
+        where: {
+          tenant_id: tenantId,
+          student_id: dto.student_id,
+          subject_id: dto.subject_id,
+          assessment_id: dto.assessment_id,
+          term_id: dto.term_id,
+          deleted_at: null,
+        },
+      }));
+    const data = {
+      marks_obtained: dto.marks_obtained,
+      max_marks: dto.max_marks,
+      letter_grade: dto.letter_grade ?? null,
+      points: dto.points ?? null,
+      remarks: dto.remarks ?? null,
+    };
+    if (existing) {
+      assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
+      const u = await tx.grades.update({
+        where: { id: existing.id },
+        data: { ...data, updated_at: new Date() },
+      });
+      logSync(audit, tenantId, userId, 'UPDATE', existing.id, 'Grade');
+      return result(existing.id, u.updated_at, false);
+    }
+    const c = await tx.grades.create({
+      data: {
+        id: dto.id,
+        tenant_id: tenantId,
+        student_id: dto.student_id,
+        subject_id: dto.subject_id,
+        assessment_id: dto.assessment_id,
+        class_section_id: dto.class_section_id,
+        term_id: dto.term_id,
+        ...data,
+        entered_by: userId,
+        entered_at: new Date(),
+        updated_at: new Date(),
+      },
+    });
+    logSync(audit, tenantId, userId, 'CREATE', c.id, 'Grade');
+    return result(c.id, c.updated_at, true);
+  }, SERIALIZABLE);
+}

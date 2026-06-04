@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Local mirror of the CI gates that have been failing — run this and get it
+# fully green BEFORE pushing. Mirrors the exact find/awk/scan commands from
+# .github/workflows/{code-quality-gates,flutter-ci}.yml so local == CI.
+# Usage: bash scripts/ci-local-gates.sh   (run from repo root)
+set -uo pipefail
+cd "$(dirname "$0")/.."
+fail=0
+hr(){ echo "------------------------------------------------------------"; }
+
+hr; echo "[1] Backend services <=200 lines"
+over=$(find backend/src -name "*.service.ts" -not -name "*.spec.ts" -exec wc -l {} \; | awk '$1 > 200 {print}')
+if [ -n "$over" ]; then echo "FAIL:"; echo "$over"; fail=1; else echo "PASS"; fi
+
+hr; echo "[2] Backend controllers <=150 lines"
+over=$(find backend/src -name "*.controller.ts" -not -name "*.spec.ts" -exec wc -l {} \; | awk '$1 > 150 {print}')
+if [ -n "$over" ]; then echo "FAIL:"; echo "$over"; fail=1; else echo "PASS"; fi
+
+hr; echo "[3] Portal files <=300 lines"
+skip_list="types/database.types.ts|integrations/supabase/types.ts|lib/rbac/roles.ts|lib/rbac-constants.ts|lib/i18n-error-messages.ts|lib/constants/countries.ts|types/database.ts|types/common.ts|types/models/index.ts|lib/features/featureRegistry.ts|lib/features/planMatrix.ts|lib/error-messages.ts|lib/templates/csv-templates.ts"
+over=$(find apps/portal/src \( -name "*.ts" -o -name "*.tsx" \) ! -name "*.test.*" ! -name "*.spec.*" ! -path "*/tests/*" -exec wc -l {} \; | awk '$1 > 300 {print}' | grep -Ev "$skip_list")
+if [ -n "$over" ]; then echo "FAIL:"; echo "$over"; fail=1; else echo "PASS"; fi
+
+hr; echo "[4] Flutter lib <=200 lines"
+over=$(find apps/flutter/lib -name "*.dart" ! -name "*.g.dart" ! -name "*.freezed.dart" ! -path "apps/flutter/lib/l10n/app_localizations*" -exec wc -l {} \; | awk '$1 > 200 {print}')
+if [ -n "$over" ]; then echo "FAIL:"; echo "$over"; fail=1; else echo "PASS"; fi
+
+hr; echo "[5] No unbounded findMany (honors prisma-scan-allow-unbounded marker)"
+python3 - <<'PY'
+import os,re,sys
+def fmb(s,i):
+    d=1;i+=1
+    while i<len(s) and d>0:
+        c=s[i]; d+= 1 if c=='{' else -1 if c=='}' else 0; i+=1
+    return i-1 if d==0 else -1
+v=[]
+for r,_,fs in os.walk('backend/src'):
+    for f in fs:
+        if not f.endswith('.ts') or f.endswith(('.spec.ts','.test.ts')): continue
+        p=os.path.join(r,f); c=open(p,encoding='utf-8',errors='replace').read()
+        for m in re.finditer(r'\.findMany\(\s*\{',c):
+            be=fmb(c,m.end()-1)
+            if be==-1: continue
+            body=c[m.end()-1:be+1]
+            if 'prisma-scan-allow-unbounded' in body: continue
+            if not re.search(r'\btake\b\s*[:,}]',body): v.append(f"{p}:{c[:m.start()].count(chr(10))+1}")
+print("FAIL:" if v else "PASS"); [print(" ",x) for x in v]
+sys.exit(1 if v else 0)
+PY
+[ $? -ne 0 ] && fail=1
+
+hr
+if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

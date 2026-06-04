@@ -68,6 +68,7 @@ export class ReconciliationEngineService {
           exactMatch.id,
           paymentAmount,
           tenantId,
+          tx,
         );
         return {
           payment_id: payment.id,
@@ -78,8 +79,14 @@ export class ReconciliationEngineService {
         };
       }
 
-      // Step 2: Multiple invoice match
-      const applyFn = this.matching.applyPaymentToInvoice.bind(this.matching);
+      // Step 2: Multiple invoice match — bind the engine's tx so every apply
+      // joins this single transaction (atomic multi-invoice reconciliation).
+      const applyFn = (
+        pid: string,
+        iid: string,
+        amt: number,
+        tid: string,
+      ) => this.matching.applyPaymentToInvoice(pid, iid, amt, tid, tx);
       const multiMatch = await this.matching.tryMultipleInvoiceMatch(
         payment,
         candidates,
@@ -109,18 +116,22 @@ export class ReconciliationEngineService {
           smallestInvoice.id,
           appliedAmount,
           tenantId,
+          tx,
         );
         const remainingAmount = paymentAmount - appliedAmount;
 
         let creditNoteId: string | null = null;
         if (payment.student_id && payment.tenant_id) {
-          const creditNote = await this.credit.createCreditNote({
-            tenantId: payment.tenant_id,
-            studentId: payment.student_id,
-            amount: remainingAmount,
-            currency: paymentCurrency,
-            reason: `Overpayment on payment ${payment.id} against invoice ${smallestInvoice.id}`,
-          });
+          const creditNote = await this.credit.createCreditNote(
+            {
+              tenantId: payment.tenant_id,
+              studentId: payment.student_id,
+              amount: remainingAmount,
+              currency: paymentCurrency,
+              reason: `Overpayment on payment ${payment.id} against invoice ${smallestInvoice.id}`,
+            },
+            tx,
+          );
           creditNoteId = creditNote.id;
           this.logger.log(
             `Credit note ${creditNote.id} created for overpayment: ${paymentCurrency} ${remainingAmount.toFixed(2)} ` +

@@ -10,7 +10,11 @@ describe('ReconciliationMatchingService', () => {
 
   beforeEach(async () => {
     prisma = {
-      invoices: { findFirst: jest.fn(), update: jest.fn() },
+      invoices: {
+        findFirst: jest.fn(),
+        update: jest.fn(),
+        updateMany: jest.fn(),
+      },
       payments: {
         findMany: jest.fn(),
         findFirst: jest.fn(),
@@ -215,9 +219,9 @@ describe('ReconciliationMatchingService', () => {
         total_amount: 100,
       });
       await service.applyPaymentToInvoice('p1', 'i1', 100, 't1');
-      expect(prisma.invoices.update).toHaveBeenCalledWith({
-        where: { id: 'i1' },
-        data: { amount_paid: 100, status: 'paid' },
+      expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'i1', tenant_id: 't1' },
+        data: { amount_paid: { increment: 100 }, status: 'paid' },
       });
     });
 
@@ -229,9 +233,9 @@ describe('ReconciliationMatchingService', () => {
         total_amount: 200,
       });
       await service.applyPaymentToInvoice('p1', 'i1', 50, 't1');
-      expect(prisma.invoices.update).toHaveBeenCalledWith({
-        where: { id: 'i1' },
-        data: { amount_paid: 50, status: 'partially_paid' },
+      expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'i1', tenant_id: 't1' },
+        data: { amount_paid: { increment: 50 }, status: 'partially_paid' },
       });
     });
 
@@ -243,9 +247,9 @@ describe('ReconciliationMatchingService', () => {
         total_amount: 100,
       });
       await service.applyPaymentToInvoice('p1', 'i1', 100, 't1');
-      expect(prisma.invoices.update).toHaveBeenCalledWith({
-        where: { id: 'i1' },
-        data: { amount_paid: 100, status: 'paid' },
+      expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'i1', tenant_id: 't1' },
+        data: { amount_paid: { increment: 100 }, status: 'paid' },
       });
     });
   });

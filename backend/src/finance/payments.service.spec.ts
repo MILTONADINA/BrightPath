@@ -177,7 +177,10 @@ describe('PaymentsService', () => {
     );
     expect(mockPrisma.invoices.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ amount_paid: 5000, status: 'partial' }),
+        data: expect.objectContaining({
+          amount_paid: { increment: 5000 },
+          status: 'partial',
+        }),
       }),
     );
   });
@@ -215,7 +218,10 @@ describe('PaymentsService', () => {
       expect(result).toEqual({ success: true });
       expect(mockPrisma.invoices.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ amount_paid: 10000, status: 'paid' }),
+          data: expect.objectContaining({
+            amount_paid: { increment: 10000 },
+            status: 'paid',
+          }),
         }),
       );
     });
@@ -236,7 +242,7 @@ describe('PaymentsService', () => {
       expect(mockPrisma.invoices.update).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
-            amount_paid: 5000,
+            amount_paid: { increment: 3000 },
             status: 'partial',
           }),
         }),

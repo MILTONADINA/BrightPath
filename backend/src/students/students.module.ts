@@ -9,6 +9,7 @@ import { ChildConsentPolicyController } from './child-consent-policy.controller'
 import { StudentsController } from './students.controller';
 import { StudentsProfileController } from './students-profile.controller';
 import { StudentsByProfileController } from './students-by-profile.controller';
+import { MedicalRecordsEncryptionService } from '../medical-records/medical-records-encryption.service';
 
 @Module({
   providers: [
@@ -18,6 +19,7 @@ import { StudentsByProfileController } from './students-by-profile.controller';
     StudentsMutationsService,
     StudentsProfileService,
     ChildConsentPolicyService,
+    MedicalRecordsEncryptionService,
   ],
   controllers: [
     StudentsController,

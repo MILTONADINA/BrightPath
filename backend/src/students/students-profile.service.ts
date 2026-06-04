@@ -3,10 +3,43 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { validateParentChildAccess } from '../common/guards/parent-child.guard';
+
+/**
+ * Caller context used to enforce parent-child linkage on profile reads.
+ * The by-profile endpoints are role-gated to ADMIN/TEACHER/PARENT, but the
+ * param is profileId (not studentId) so the ParentChildGuard cannot run.
+ * Instead the resolved student.id is validated post-fetch for PARENT callers.
+ */
+export interface CallerContext {
+  userId: string;
+  roles: string[];
+}
 
 @Injectable()
 export class StudentsProfileService {
   constructor(private prisma: PrismaService) {}
+
+  /**
+   * For PARENT callers, verify the resolved student is one of their children.
+   * Staff roles (admin/teacher/principal) short-circuit inside
+   * validateParentChildAccess, so this is a no-op for them. Skipped when no
+   * caller context is supplied (internal callers) or the student was not found.
+   */
+  private async enforceParentChildAccess(
+    studentId: string | undefined,
+    tenantId: string,
+    caller?: CallerContext,
+  ): Promise<void> {
+    if (!caller || !studentId) return;
+    await validateParentChildAccess(
+      this.prisma,
+      caller.userId,
+      studentId,
+      caller.roles,
+      tenantId,
+    );
+  }
 
   async getCertificates(studentId: string, tenantId: string) {
     return this.prisma.student_certificates.findMany({
@@ -97,8 +130,12 @@ export class StudentsProfileService {
     return { count };
   }
 
-  async getByProfile(profileId: string, tenantId: string) {
-    return this.prisma.students.findFirst({
+  async getByProfile(
+    profileId: string,
+    tenantId: string,
+    caller?: CallerContext,
+  ) {
+    const student = await this.prisma.students.findFirst({
       where: { profile_id: profileId, deleted_at: null, tenant_id: tenantId },
       include: {
         student_enrollments: {
@@ -109,10 +146,16 @@ export class StudentsProfileService {
         },
       },
     });
+    await this.enforceParentChildAccess(student?.id, tenantId, caller);
+    return student;
   }
 
-  async getByProfileWithEnrollments(profileId: string, tenantId: string) {
-    return this.prisma.students.findFirst({
+  async getByProfileWithEnrollments(
+    profileId: string,
+    tenantId: string,
+    caller?: CallerContext,
+  ) {
+    const student = await this.prisma.students.findFirst({
       where: { profile_id: profileId, deleted_at: null, tenant_id: tenantId },
       include: {
         student_enrollments: {
@@ -123,13 +166,20 @@ export class StudentsProfileService {
         },
       },
     });
+    await this.enforceParentChildAccess(student?.id, tenantId, caller);
+    return student;
   }
 
-  async getStudentIdByProfile(profileId: string, tenantId: string) {
+  async getStudentIdByProfile(
+    profileId: string,
+    tenantId: string,
+    caller?: CallerContext,
+  ) {
     const student = await this.prisma.students.findFirst({
       where: { profile_id: profileId, deleted_at: null, tenant_id: tenantId },
       select: { id: true },
     });
+    await this.enforceParentChildAccess(student?.id, tenantId, caller);
     return student ? { id: student.id } : null;
   }
 }

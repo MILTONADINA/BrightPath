@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { CreateStudentDto } from './dto/create-student.dto';
+import { MedicalRecordsEncryptionService } from '../medical-records/medical-records-encryption.service';
 
 // Sub-service holding the three optional side-effect blocks of student
 // creation that operate inside a Prisma transaction (guardian linking,
@@ -13,6 +14,10 @@ type Tx = Prisma.TransactionClient;
 
 @Injectable()
 export class StudentsCreateHelpersService {
+  constructor(
+    private readonly medicalEncryption: MedicalRecordsEncryptionService,
+  ) {}
+
   async attachGuardian(
     tx: Tx,
     studentId: string,
@@ -98,19 +103,27 @@ export class StudentsCreateHelpersService {
       emergency_medical_contact;
     if (!hasMedicalData) return;
 
+    // Encrypt the PII fields through the SAME path MedicalRecordsService.create
+    // uses (encryptRecord covers blood_group/genotype/known_allergies/
+    // current_medications/insurance_policy_number), so enrollment-time writes
+    // are never stored as plaintext regardless of the entry path.
+    const encrypted = this.medicalEncryption.encryptRecord({
+      blood_group: blood_group || null,
+      genotype: genotype || null,
+      known_allergies: known_allergies || null,
+      current_medications: current_medications || null,
+      medical_conditions: medical_conditions || null,
+      disabilities: disabilities || null,
+      insurance_provider: insurance_provider || null,
+      insurance_policy_number: insurance_policy_number || null,
+      emergency_medical_contact: emergency_medical_contact || null,
+      special_dietary_requirements: special_dietary_requirements || null,
+    });
+
     await tx.student_medical_records.create({
       data: {
         student_id: studentId,
-        blood_group: blood_group || null,
-        genotype: genotype || null,
-        known_allergies: known_allergies || null,
-        current_medications: current_medications || null,
-        medical_conditions: medical_conditions || null,
-        disabilities: disabilities || null,
-        insurance_provider: insurance_provider || null,
-        insurance_policy_number: insurance_policy_number || null,
-        emergency_medical_contact: emergency_medical_contact || null,
-        special_dietary_requirements: special_dietary_requirements || null,
+        ...encrypted,
         tenant_id,
       },
     });

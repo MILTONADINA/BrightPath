@@ -109,15 +109,12 @@ export class SyncRecordController {
     if (!ALLOWED_SYNC_TABLES.includes(table as SyncableTable)) {
       throw new BadRequestException(`Table '${table}' not allowed for sync`);
     }
-    try {
-      await this.helper.softDeleteSafe(table as SyncableTable, id, tenantId);
-      return { success: true };
-    } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Sync delete failed',
-      };
-    }
+    // Let DB/DomainException errors propagate to the global exception filter so
+    // the client receives a real non-2xx status and the Flutter sync queue can
+    // retry — previously the error was swallowed into a {success:false} 200
+    // envelope that the client treated as success, silently dropping the delete.
+    await this.helper.softDeleteSafe(table as SyncableTable, id, tenantId);
+    return { success: true };
   }
 
   private async handleSyncPush(

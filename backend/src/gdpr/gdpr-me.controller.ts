@@ -1,0 +1,76 @@
+import {
+  Controller,
+  Post,
+  Body,
+  UseGuards,
+  Request,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { GdprService } from './gdpr.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { SkipRoles } from '../auth/skip-roles.decorator';
+import { SelfDataExportDto } from './dto/self-data-export.dto';
+import { SelfDataErasureDto } from './dto/self-data-erasure.dto';
+
+interface AuthenticatedRequest {
+  user?: { sub?: string; tenant_id?: string };
+}
+
+/**
+ * GdprMeController — subject-initiated GDPR data rights.
+ *
+ * The admin routes on GdprController take an arbitrary body userId and are
+ * ADMIN/PRINCIPAL-only, so a data subject could not exercise their own rights.
+ * These /gdpr/me/* routes derive the subject from the authenticated JWT
+ * (req.user.sub) so a signed-in user can only export/erase their OWN data.
+ *
+ * @SkipRoles keeps authentication required (SupabaseGuard) but drops the role
+ * gate — any authenticated data subject qualifies. Split into its own
+ * controller to stay under the controller line-count gate.
+ *
+ * TODO: add a parent-scoped path so a guardian can exercise rights on behalf
+ * of a linked minor (must validate parent-child linkage first).
+ */
+@ApiTags('GDPR')
+@ApiBearerAuth('supabase-jwt')
+@Controller('gdpr/me')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class GdprMeController {
+  constructor(private readonly gdprService: GdprService) {}
+
+  @Post('data-export')
+  @SkipRoles()
+  @ApiOperation({ summary: "Request an export of the caller's own data" })
+  async requestMyDataExport(
+    @Body() dto: SelfDataExportDto,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    const userId = req.user?.sub;
+    if (!userId) throw new UnauthorizedException('User not authenticated');
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.gdprService.requestDataExport(
+      userId,
+      dto.format ?? 'json',
+      tenantId,
+    );
+  }
+
+  @Post('data-erasure')
+  @SkipRoles()
+  @ApiOperation({ summary: "Request erasure of the caller's own data" })
+  async requestMyDataErasure(
+    @Body() dto: SelfDataErasureDto,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    const userId = req.user?.sub;
+    if (!userId) throw new UnauthorizedException('User not authenticated');
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.gdprService.requestDataErasure(
+      userId,
+      dto.reason ?? null,
+      tenantId,
+    );
+  }
+}

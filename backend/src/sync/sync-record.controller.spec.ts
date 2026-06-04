@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { SyncRecordController } from './sync-record.controller';
 import { SyncHelperService } from './sync-helper.service';
+import { SyncUpsertService } from './sync-upsert.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
@@ -13,6 +14,7 @@ describe('SyncRecordController', () => {
     softDeleteSafe: jest.fn(),
     queryTableSafe: jest.fn(),
   };
+  const mockUpsert = { upsert: jest.fn() };
 
   const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
   const mockReqNoTenant = {
@@ -22,7 +24,10 @@ describe('SyncRecordController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [SyncRecordController],
-      providers: [{ provide: SyncHelperService, useValue: mockHelper }],
+      providers: [
+        { provide: SyncHelperService, useValue: mockHelper },
+        { provide: SyncUpsertService, useValue: mockUpsert },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -62,67 +67,76 @@ describe('SyncRecordController', () => {
   // ── syncRecordCreate (POST /sync/record/:table) ────────────────────
 
   describe('syncRecordCreate', () => {
-    it('should return success for allowed table with id', async () => {
-      mockHelper.touchUpdatedAtSafe.mockResolvedValue(undefined);
-      const data = { id: 'rec-1' } as any;
+    it('persists via the upsert service (server-derived userId/tenantId) and returns its result', async () => {
+      const upsertResult = {
+        success: true,
+        id: 'rec-1',
+        server_updated_at: 'x',
+        created: true,
+      };
+      mockUpsert.upsert.mockResolvedValue(upsertResult);
+      const data = { id: 'rec-1', class_id: 'c1', date: '2026-06-01' } as any;
       const result = await controller.syncRecordCreate(
         mockReq,
         'attendance_records',
         data,
       );
-      expect(result).toEqual({ success: true });
+      expect(result).toBe(upsertResult);
+      expect(mockUpsert.upsert).toHaveBeenCalledWith(
+        'attendance_records',
+        data,
+        'user-1',
+        'tenant-1',
+      );
     });
 
-    it('should throw BadRequestException for disallowed table', async () => {
-      const data = { id: 'rec-1' } as any;
+    it('throws BadRequestException for a disallowed table (before the service)', async () => {
       await expect(
-        controller.syncRecordCreate(mockReq, 'payments', data),
+        controller.syncRecordCreate(mockReq, 'payments', { id: 'rec-1' } as any),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockUpsert.upsert).not.toHaveBeenCalled();
+    });
+
+    it('throws BadRequestException when tenant_id is missing', async () => {
+      await expect(
+        controller.syncRecordCreate(mockReqNoTenant, 'grades', {
+          id: 'rec-1',
+        } as any),
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('should throw BadRequestException when tenant_id is missing', async () => {
-      const data = { id: 'rec-1' } as any;
+    it('propagates a conflict/validation error from the service (no swallowing)', async () => {
+      mockUpsert.upsert.mockRejectedValue(new Error('SYNC.CONFLICT'));
       await expect(
-        controller.syncRecordCreate(mockReqNoTenant, 'grades', data),
-      ).rejects.toThrow(BadRequestException);
-    });
-
-    it('should return success when no id provided (no update needed)', async () => {
-      const data = {} as any;
-      const result = await controller.syncRecordCreate(mockReq, 'grades', data);
-      expect(result).toEqual({ success: true });
-      expect(mockHelper.touchUpdatedAtSafe).not.toHaveBeenCalled();
-    });
-
-    it('should return failure when db operation throws Error', async () => {
-      mockHelper.touchUpdatedAtSafe.mockRejectedValue(new Error('DB error'));
-      const data = { id: 'rec-1' } as any;
-      const result = await controller.syncRecordCreate(mockReq, 'grades', data);
-      expect(result).toEqual({ success: false, error: 'DB error' });
-    });
-
-    it('returns string fallback when non-Error is thrown', async () => {
-      mockHelper.touchUpdatedAtSafe.mockRejectedValue('string error');
-      const data = { id: 'rec-1' } as any;
-      const result = await controller.syncRecordCreate(mockReq, 'grades', data);
-      expect(result).toEqual({ success: false, error: 'Sync failed' });
+        controller.syncRecordCreate(mockReq, 'grades', { id: 'rec-1' } as any),
+      ).rejects.toThrow('SYNC.CONFLICT');
     });
   });
 
   // ── syncRecordUpdate (PATCH /sync/record/:table/:id) ───────────────
 
   describe('syncRecordUpdate', () => {
-    it('should call handleSyncPush with merged id', async () => {
-      mockHelper.touchUpdatedAtSafe.mockResolvedValue(undefined);
-      const data = {} as any;
+    it('merges the path id into the body and calls upsert', async () => {
+      const upsertResult = {
+        success: true,
+        id: 'rec-1',
+        server_updated_at: 'x',
+        created: false,
+      };
+      mockUpsert.upsert.mockResolvedValue(upsertResult);
       const result = await controller.syncRecordUpdate(
         mockReq,
-        'students',
-        'stu-1',
-        data,
+        'attendance_records',
+        'rec-1',
+        { status: 'submitted' } as any,
       );
-      expect(result).toEqual({ success: true });
-      expect(mockHelper.touchUpdatedAtSafe).toHaveBeenCalled();
+      expect(result).toBe(upsertResult);
+      expect(mockUpsert.upsert).toHaveBeenCalledWith(
+        'attendance_records',
+        { status: 'submitted', id: 'rec-1' },
+        'user-1',
+        'tenant-1',
+      );
     });
   });
 

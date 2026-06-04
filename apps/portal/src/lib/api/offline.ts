@@ -124,7 +124,7 @@ export async function fetchRecordById(
   recordId: string
 ): Promise<Record<string, unknown> | null> {
   const { data } = await backendApi.get<Record<string, unknown> | null>(
-    `/lms/sync/record/${table}/${recordId}`
+    `/sync/record/${table}/${recordId}`
   );
   return data;
 }
@@ -136,7 +136,7 @@ export async function insertRecord(
   table: string,
   data: Record<string, unknown>
 ): Promise<void> {
-  await backendApi.post(`/lms/sync/record/${table}`, data);
+  await backendApi.post(`/sync/record/${table}`, data);
 }
 
 /**
@@ -147,12 +147,12 @@ export async function updateRecord(
   id: string,
   data: Record<string, unknown>
 ): Promise<void> {
-  await backendApi.patch(`/lms/sync/record/${table}/${id}`, data);
+  await backendApi.patch(`/sync/record/${table}/${id}`, data);
 }
 
 /**
  * Delete a record from a table.
  */
 export async function deleteRecord(table: string, id: string): Promise<void> {
-  await backendApi.delete(`/lms/sync/record/${table}/${id}`);
+  await backendApi.delete(`/sync/record/${table}/${id}`);
 }

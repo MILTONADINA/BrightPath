@@ -38,18 +38,27 @@ jobs:
         run: flutter test --no-pub --coverage
 
       - name: Enforce coverage floor (no-regression guard)
-        # Baseline 2026-05-04 PM2: 58.43% line coverage (was 57.17% then
-        # 57.03% earlier in the day). Late-day commits added DI-typedef
-        # refactors + unit specs for AttendanceSaveService (13 tests),
-        # UpdateChecker.check (11), GradeSaveService (11), and
-        # AuthIdentityFetcher (16) — 51 net.
-        # Floor at 58% catches regressions; raising toward 100% is a
-        # separate ongoing effort (see docs/GAP_7_VERIFICATION.md).
+        # Measures coverage of HAND-WRITTEN code only. Generated files are
+        # excluded (drift/riverpod/json *.g.dart, *.freezed.dart, and the
+        # gen-l10n localizations under l10n/) — consistent with the file-size
+        # gate below and standard Flutter practice. Including them was an
+        # undercount: drift's app_database.g.dart (~1k lines) plus the seven
+        # African-language l10n locales are ~1.3k generated lines that dragged
+        # all-file coverage to ~56% while authored-code coverage is ~68%.
+        # Floor 65% (authored) catches real regressions with small headroom;
+        # raising toward 100% is a separate ongoing effort. Self-contained awk
+        # over lcov.info — no lcov binary / apt install needed.
         run: |
-          if ! command -v lcov >/dev/null 2>&1; then sudo apt-get update && sudo apt-get install -y lcov; fi
-          total=$(lcov --summary coverage/lcov.info 2>&1 | grep "lines" | grep -oP '\d+\.\d+(?=%)' | head -1)
-          echo "Flutter line coverage: ${total}%"
-          awk -v t="$total" 'BEGIN { if (t+0 < 58.0) { print "Coverage below 58% floor"; exit 1 } }'
+          awk '
+            /^SF:/ { gen = ($0 ~ /\.g\.dart$/ || $0 ~ /\.freezed\.dart$/ || $0 ~ /l10n/ || $0 ~ /\.config\.dart$/ || $0 ~ /\.gr\.dart$/); next }
+            /^LF:/ { if (!gen) { split($0,a,":"); found += a[2] }; next }
+            /^LH:/ { if (!gen) { split($0,a,":"); hit += a[2] }; next }
+            END {
+              pct = (found>0)? 100*hit/found : 0;
+              printf "Flutter authored-code line coverage: %.2f%% (%d/%d; generated files excluded)\n", pct, hit, found;
+              if (pct < 65.0) { print "Coverage below 65% authored-code floor"; exit 1 }
+            }
+          ' coverage/lcov.info
 
       - name: Enforce file-size limit (200 lines)
         run: |

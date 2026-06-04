@@ -1,9 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { MedicalRecordsEncryptionService } from '../medical-records/medical-records-encryption.service';
 
 @Injectable()
 export class GdprDataService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private medicalEncryption: MedicalRecordsEncryptionService,
+  ) {}
 
   async requestDataExport(userId: string, format: string, tenantId: string) {
     // Student-scoped tables key on students.id, not the profile/auth id —
@@ -21,9 +25,10 @@ export class GdprDataService {
       enrollments,
       grades,
       attendance,
-      medicalRecords,
+      medicalRows,
       notifications,
       consents,
+      parentalConsents,
     ] = await Promise.all([
       this.prisma.profiles.findFirst({
         where: { id: userId, tenant_id: tenantId },
@@ -40,8 +45,11 @@ export class GdprDataService {
         where: { student_id: { in: studentIds }, tenant_id: tenantId },
         take: 1000,
       }),
-      this.prisma.medical_records.findFirst({
+      // Real child medical PII lives in student_medical_records (encrypted at
+      // rest) — `medical_records` is a dead table that always returned null.
+      this.prisma.student_medical_records.findMany({
         where: { student_id: { in: studentIds }, tenant_id: tenantId },
+        take: 100,
       }),
       this.prisma.notifications.findMany({
         where: { recipient_id: userId, tenant_id: tenantId },
@@ -54,7 +62,17 @@ export class GdprDataService {
         },
         take: 100,
       }),
+      this.prisma.parental_consents.findMany({
+        where: { student_id: { in: studentIds }, tenant_id: tenantId },
+        take: 100,
+      }),
     ]);
+
+    // Decrypt the at-rest ciphertext so the subject receives readable data,
+    // never raw ciphertext, in their portability export.
+    const medicalRecords = medicalRows.map((r) =>
+      this.medicalEncryption.decryptRecord(r),
+    );
 
     const exportData = {
       profile: profile
@@ -81,6 +99,7 @@ export class GdprDataService {
         created_at: n.created_at,
       })),
       consents: consents.map((c) => ({ id: c.id, settings: c.settings })),
+      parentalConsents,
       exportedAt: new Date().toISOString(),
       format,
     };
@@ -91,7 +110,7 @@ export class GdprDataService {
         user_id: userId,
         event_type: 'data_export_completed',
         severity: 'medium',
-        description: `User data export completed in ${format} format. Categories: profile, enrollments(${enrollments.length}), grades(${grades.length}), attendance(${attendance.length}), medical, notifications(${notifications.length}), consents(${consents.length})`,
+        description: `User data export completed in ${format} format. Categories: profile, enrollments(${enrollments.length}), grades(${grades.length}), attendance(${attendance.length}), medical(${medicalRecords.length}), notifications(${notifications.length}), consents(${consents.length}), parentalConsents(${parentalConsents.length})`,
         resolved: true,
       },
     });

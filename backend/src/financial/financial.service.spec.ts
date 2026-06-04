@@ -1042,7 +1042,11 @@ describe('FinancialService', () => {
             update: jest.fn(),
             updateMany: jest.fn().mockResolvedValue({ count: 1 }),
           },
-          invoices: { findFirst: jest.fn(), update: jest.fn() },
+          invoices: {
+            findFirst: jest.fn(),
+            update: jest.fn(),
+            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+          },
           fee_structures: {
             findMany: jest.fn(),
             create: jest.fn(),
@@ -1153,9 +1157,12 @@ describe('FinancialService', () => {
 
         await liveService.checkMpesaStatus('t1', 'checkout-123');
 
-        expect(livePrisma.invoices.update).toHaveBeenCalledWith({
-          where: { id: 'inv-1' },
-          data: expect.objectContaining({ amount_paid: 5000, status: 'paid' }),
+        expect(livePrisma.invoices.updateMany).toHaveBeenCalledWith({
+          where: { id: 'inv-1', tenant_id: 't1' },
+          data: expect.objectContaining({
+            amount_paid: { increment: 5000 },
+            status: 'paid',
+          }),
         });
 
         fetchSpy.mockRestore();
@@ -1192,10 +1199,10 @@ describe('FinancialService', () => {
 
         await liveService.checkMpesaStatus('t1', 'checkout-123');
 
-        expect(livePrisma.invoices.update).toHaveBeenCalledWith({
-          where: { id: 'inv-1' },
+        expect(livePrisma.invoices.updateMany).toHaveBeenCalledWith({
+          where: { id: 'inv-1', tenant_id: 't1' },
           data: expect.objectContaining({
-            amount_paid: 2000,
+            amount_paid: { increment: 2000 },
             status: 'partial',
           }),
         });

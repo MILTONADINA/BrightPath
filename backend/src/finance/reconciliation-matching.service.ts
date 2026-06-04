@@ -1,6 +1,5 @@
 import {
   Injectable,
-  Logger,
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
@@ -9,6 +8,7 @@ import {
   invoiceStatusForPaid,
   OUTSTANDING_INVOICE_STATUSES,
 } from './invoice-status';
+import { sameCurrencyWhere } from './reconciliation-currency';
 import { Prisma } from '@prisma/client';
 
 export interface ReconciliationResult {
@@ -27,21 +27,24 @@ interface InvoiceCandidate {
 
 @Injectable()
 export class ReconciliationMatchingService {
-  private readonly logger = new Logger(ReconciliationMatchingService.name);
-
   constructor(private prisma: PrismaService) {}
 
   async findCandidateInvoicesTx(
     tx: Prisma.TransactionClient,
-    payment: { student_id: string | null; status: string; tenant_id: string },
+    payment: {
+      student_id: string | null;
+      status: string;
+      tenant_id: string;
+      currency?: string | null;
+    },
   ): Promise<InvoiceCandidate[]> {
     if (!payment.student_id) return [];
-
     return tx.invoices.findMany({
       where: {
         student_id: payment.student_id,
         status: { in: OUTSTANDING_INVOICE_STATUSES },
         tenant_id: payment.tenant_id,
+        ...sameCurrencyWhere(payment.currency),
       },
       orderBy: { due_date: 'asc' },
       take: 500,
@@ -143,11 +146,12 @@ export class ReconciliationMatchingService {
       if (!invoiceRecord)
         throw new NotFoundException(`Invoice ${invoiceId} not found`);
 
-      await tx.payments.update({
-        where: { id: paymentId },
+      // Idempotency: claim the payment only if not yet applied → no double-credit.
+      const claimed = await tx.payments.updateMany({
+        where: { id: paymentId, tenant_id: tenantId, invoice_id: null },
         data: { invoice_id: invoiceId },
       });
-
+      if (claimed.count === 0) return;
       const amt = Math.round(Number(amount) * 100) / 100;
       const totalPaid =
         Math.round(((Number(invoiceRecord.amount_paid) || 0) + amt) * 100) /
@@ -163,10 +167,8 @@ export class ReconciliationMatchingService {
       });
     };
 
-    // When the caller (reconciliation engine) already runs a transaction, join
-    // it so the whole multi-invoice reconciliation is atomic — previously this
-    // opened an independent nested transaction, so a later failure left earlier
-    // applies committed.
+    // Join the engine's tx when present so the whole multi-invoice
+    // reconciliation is atomic (no independent nested transaction).
     if (externalTx) {
       await run(externalTx);
     } else {
@@ -183,16 +185,12 @@ export class ReconciliationMatchingService {
         status: 'completed',
         invoices: { isNot: null },
       },
-      take: limit,
+      take: Math.min(Math.max(Number(limit) || 10, 1), 100),
       orderBy: { updated_at: 'desc' },
       include: {
         invoices: true,
         students: { select: { first_name: true, last_name: true } },
       },
     });
-  }
-
-  getLogger(): Logger {
-    return this.logger;
   }
 }

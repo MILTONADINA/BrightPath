@@ -35,16 +35,43 @@ export class EmailTemplatesService {
 
     for (const [key, value] of Object.entries(context)) {
       const regex = new RegExp(`{{\\s*${key}\\s*}}`, 'g');
-      const stringValue =
-        typeof value === 'string' ||
-        typeof value === 'number' ||
-        typeof value === 'boolean'
-          ? String(value)
-          : '';
-      html = html.replace(regex, stringValue);
+      const rendered = this.renderValue(key, value);
+      // Use a replacer fn so `$`-sequences in the value are inserted literally.
+      html = html.replace(regex, () => rendered);
     }
 
     return html;
+  }
+
+  /** Convert a context value to a safe, HTML-escaped string for substitution. */
+  private renderValue(key: string, value: unknown): string {
+    const isPrimitive =
+      typeof value === 'string' ||
+      typeof value === 'number' ||
+      typeof value === 'boolean';
+    if (!isPrimitive) return '';
+
+    const raw = String(value);
+    // URL-bearing placeholders must be safe https links before embedding.
+    if (/url$/i.test(key) && !this.isSafeHttpsUrl(raw)) return '';
+    return this.escapeHtml(raw);
+  }
+
+  private isSafeHttpsUrl(value: string): boolean {
+    try {
+      return new URL(value).protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }
+
+  private escapeHtml(value: string): string {
+    return value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   private getTemplateContent(template: string): string {

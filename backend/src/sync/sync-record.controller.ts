@@ -18,7 +18,8 @@ import {
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { SkipRoles } from '../auth/skip-roles.decorator';
+import { Roles } from '../auth/roles.decorator';
+import { SYNC_WRITE_ROLES } from '../auth/app-roles';
 import {
   SyncHelperService,
   ALLOWED_SYNC_TABLES,
@@ -41,7 +42,10 @@ interface AuthenticatedRequest extends Request {
 @ApiBearerAuth('supabase-jwt')
 @Controller('sync')
 @UseGuards(SupabaseGuard, RolesGuard)
-@SkipRoles()
+// Offline writes (attendance/grades/students/classes) are staff-only. Was
+// @SkipRoles() — any authenticated student/parent could forge grades or
+// soft-delete records.
+@Roles(...SYNC_WRITE_ROLES)
 export class SyncRecordController {
   constructor(
     private readonly helper: SyncHelperService,
@@ -105,15 +109,12 @@ export class SyncRecordController {
     if (!ALLOWED_SYNC_TABLES.includes(table as SyncableTable)) {
       throw new BadRequestException(`Table '${table}' not allowed for sync`);
     }
-    try {
-      await this.helper.softDeleteSafe(table as SyncableTable, id, tenantId);
-      return { success: true };
-    } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Sync delete failed',
-      };
-    }
+    // Let DB/DomainException errors propagate to the global exception filter so
+    // the client receives a real non-2xx status and the Flutter sync queue can
+    // retry — previously the error was swallowed into a {success:false} 200
+    // envelope that the client treated as success, silently dropping the delete.
+    await this.helper.softDeleteSafe(table as SyncableTable, id, tenantId);
+    return { success: true };
   }
 
   private async handleSyncPush(

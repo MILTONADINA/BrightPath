@@ -56,7 +56,10 @@ export class StudentsCoreService {
             where: { status: 'active' },
             include: { class_sections: { include: { classes: true } } },
           },
-          student_medical_records: true,
+          // Medical PII is intentionally NOT eager-loaded here: it is encrypted
+          // at rest and must only be served (decrypted) via the access-controlled
+          // /medical-records endpoints, never bulk-returned undecrypted from GET
+          // /students.
           student_guardians: { include: { guardians: true } },
         },
         skip: (page - 1) * limit,
@@ -86,7 +89,8 @@ export class StudentsCoreService {
     const student = await this.prisma.students.findFirst({
       where: { id, tenant_id: user.tenant_id, deleted_at: null },
       include: {
-        student_medical_records: true,
+        // Medical PII deliberately excluded — see findAll: served only via the
+        // access-controlled /medical-records endpoints, decrypted there.
         student_guardians: { include: { guardians: true } },
         student_enrollments: {
           include: { class_sections: { include: { classes: true } } },

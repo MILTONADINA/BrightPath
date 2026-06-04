@@ -74,7 +74,7 @@ export function SyncStatusPanel() {
   }
 
   const failedOperations = queuedOperations.filter((op: QueuedOperation) => op.status === "failed");
-  const conflictedOperations = queuedOperations.filter((op: QueuedOperation) => op.status === "conflict");
+  const conflictedOperations = queuedOperations.filter((op: QueuedOperation) => op.status === "conflicted");
   const pendingOperations = queuedOperations.filter((op: QueuedOperation) => !op.status || op.status === "pending");
 
   const getOperationLabel = (op: QueuedOperation) => {

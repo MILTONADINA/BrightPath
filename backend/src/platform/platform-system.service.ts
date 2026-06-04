@@ -99,15 +99,16 @@ export class PlatformSystemService {
   }
   updatePolicy(
     id: string,
+    tenantId: string,
     data: Partial<{
       name: string;
       description: string;
       template_data: Record<string, unknown>;
     }>,
   ) {
-    return this.policies.updatePolicy(id, data);
+    return this.policies.updatePolicy(id, tenantId, data);
   }
-  deletePolicy(id: string) {
-    return this.policies.deletePolicy(id);
+  deletePolicy(id: string, tenantId: string) {
+    return this.policies.deletePolicy(id, tenantId);
   }
 }

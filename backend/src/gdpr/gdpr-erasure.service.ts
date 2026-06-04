@@ -94,21 +94,12 @@ export class GdprErasureService {
     });
     counts.notificationsDeleted = notificationResult.count;
 
-    const medicalResult = await this.prisma.medical_records.updateMany({
+    // Real child medical PII lives in student_medical_records (encrypted at
+    // rest). `medical_records` is a dead/unused table — erasing it left the
+    // actual clinical data untouched. Delete the encrypted rows outright: this
+    // is the strongest form of erasure and avoids leaving decryptable PII.
+    const medicalResult = await this.prisma.student_medical_records.deleteMany({
       where: { student_id: { in: studentIds }, tenant_id: tenantId },
-      data: {
-        blood_group: null,
-        genotype: null,
-        known_allergies: null,
-        current_medications: null,
-        medical_conditions: null,
-        disabilities: null,
-        emergency_medical_contact: null,
-        insurance_provider: null,
-        insurance_policy_number: null,
-        special_dietary_requirements: null,
-        updated_at: now,
-      },
     });
     counts.medicalRecordsErased = medicalResult.count;
 
@@ -137,7 +128,16 @@ export class GdprErasureService {
         ),
       );
     }
-    counts.consentsRevoked = consents.length;
+
+    // Also revoke the subject's per-student consents in the real consent store
+    // (parental_consents). The tenant_settings block above covers the app-level
+    // user_consent_* settings; this covers the structured COPPA/GDPR-K table.
+    const parentalConsentResult =
+      await this.prisma.parental_consents.updateMany({
+        where: { student_id: { in: studentIds }, tenant_id: tenantId },
+        data: { granted: false, updated_at: now },
+      });
+    counts.consentsRevoked = consents.length + parentalConsentResult.count;
 
     await this.prisma.security_audit_events.create({
       data: {

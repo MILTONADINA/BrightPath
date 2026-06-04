@@ -45,7 +45,7 @@ jobs:
           cache: 'pnpm'
 
       - name: Install dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
       - name: Build for CodeQL
         run: pnpm --filter @brightpath/portal build
@@ -82,10 +82,10 @@ jobs:
           node-version: '24'
 
       - name: Install dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
       - name: Run pnpm audit (production deps only)
-        run: pnpm audit --prod --audit-level=critical || echo "::warning::Audit found vulnerabilities"
+        run: pnpm audit --prod --audit-level=high
 
       - name: Check for known vulnerabilities
         run: |
@@ -100,13 +100,9 @@ jobs:
           echo "High vulnerabilities (production): $HIGH_VULNS"
           echo "Critical vulnerabilities (production): $CRITICAL_VULNS"
 
-          if [ "$CRITICAL_VULNS" -gt 0 ]; then
-            echo "::error::CRITICAL production vulnerabilities found!"
+          if [ "$HIGH_VULNS" -gt 0 ] || [ "$CRITICAL_VULNS" -gt 0 ]; then
+            echo "::error::HIGH or CRITICAL production vulnerabilities found!"
             exit 1
-          fi
-
-          if [ "$HIGH_VULNS" -gt 0 ]; then
-            echo "::warning::HIGH production vulnerabilities found - review recommended"
           fi
 
           echo "Production dependency audit passed."
@@ -150,7 +146,7 @@ jobs:
         with:
           node-version: '24'
 
-      - run: pnpm install
+      - run: pnpm install --frozen-lockfile
 
       - name: Check licenses
         run: |

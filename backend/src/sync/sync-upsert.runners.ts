@@ -5,7 +5,11 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { SyncPushAttendanceDto } from './dto/sync-push-attendance.dto';
 import { SyncPushGradeDto } from './dto/sync-push-grade.dto';
-import { assertNoConflict, assertOwnedInTenant } from './sync-upsert.helpers';
+import {
+  assertNoConflict,
+  assertOwnedInTenant,
+  assertGradeRefsOwned,
+} from './sync-upsert.helpers';
 
 export interface SyncUpsertResult {
   success: true;
@@ -124,20 +128,9 @@ export async function upsertGrade(
       { marks_obtained: dto.marks_obtained, max_marks: dto.max_marks },
     );
   }
-  await assertOwnedInTenant(
-    prisma,
-    'students',
-    dto.student_id,
-    tenantId,
-    'Student',
-  );
-  await assertOwnedInTenant(
-    prisma,
-    'assessments',
-    dto.assessment_id,
-    tenantId,
-    'Assessment',
-  );
+  // Every FK (student, assessment, subject, class-section, term) must belong to
+  // the caller's tenant — blocks cross-tenant FK injection from an offline client.
+  await assertGradeRefsOwned(prisma, dto, tenantId);
   return prisma.$transaction(async (tx) => {
     const existing =
       (await tx.grades.findFirst({

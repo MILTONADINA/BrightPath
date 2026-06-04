@@ -20,6 +20,9 @@ vi.mock('@/hooks/useOfflineSync', () => ({
     isOnline: false,
     queuedOperations: [
       { id: 'op1', type: 'create', table: 'students', data: {}, timestamp: new Date().toISOString(), status: 'pending', retryCount: 0 },
+      // Canonical status is "conflicted" (not "conflict"); this op must surface
+      // in the Conflicts summary card. Guards against the status-literal regression.
+      { id: 'op2', type: 'update', table: 'grades', data: { id: 'g1' }, timestamp: new Date().toISOString(), status: 'conflicted', retryCount: 0 },
     ],
     pendingCount: 1,
     isSyncing: false,
@@ -119,5 +122,13 @@ describe('SyncStatusPanel', () => {
   it('renders dialog content', () => {
     wrap(<SyncStatusPanel />);
     expect(screen.getByTestId('dialogcontent')).toBeTruthy();
+  });
+
+  it('surfaces "conflicted" status ops in the Conflicts summary', () => {
+    // Regression: the filter previously matched the non-canonical "conflict",
+    // so conflicted ops never rendered. The Conflicts card only appears when
+    // at least one op has status "conflicted".
+    wrap(<SyncStatusPanel />);
+    expect(screen.getByText('Conflicts')).toBeTruthy();
   });
 });

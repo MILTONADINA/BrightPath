@@ -38,14 +38,9 @@ import {
   fetchInvoices,
   fetchInvoiceById,
   updateInvoice,
-  deleteInvoice,
   recordPayment,
   fetchPayments,
   fetchPaymentById,
-  fetchFeeTypes,
-  createFeeType,
-  updateFeeType,
-  deleteFeeType,
   processRefund,
   fetchRefunds,
   fetchUnpaidInvoicesForReconciliation,
@@ -255,14 +250,6 @@ describe('Finance API Service', () => {
     });
   });
 
-  describe('deleteInvoice', () => {
-    it('calls DELETE /finance/invoices/:id', async () => {
-      mockDelete.mockResolvedValueOnce({});
-      await deleteInvoice('i1');
-      expect(mockDelete).toHaveBeenCalledWith('/finance/invoices/i1');
-    });
-  });
-
   // ============ Payments CRUD ============
 
   describe('recordPayment', () => {
@@ -292,44 +279,6 @@ describe('Finance API Service', () => {
       const result = await fetchPaymentById('p1');
       expect(mockGet).toHaveBeenCalledWith('/finance/payments/p1');
       expect(result.amount).toBe(3000);
-    });
-  });
-
-  // ============ Fee Types ============
-
-  describe('fetchFeeTypes', () => {
-    it('calls GET /finance/fee-types', async () => {
-      mockGet.mockResolvedValueOnce({ data: [{ id: 'ft1', name: 'Tuition' }] });
-      const result = await fetchFeeTypes();
-      expect(mockGet).toHaveBeenCalledWith('/finance/fee-types');
-      expect(result).toEqual([{ id: 'ft1', name: 'Tuition' }]);
-    });
-  });
-
-  describe('createFeeType', () => {
-    it('calls POST /finance/fee-types', async () => {
-      const input = { name: 'Transport', category: 'extra', is_recurring: false, is_active: true };
-      mockPost.mockResolvedValueOnce({ data: { id: 'ft2', ...input } });
-      const result = await createFeeType(input);
-      expect(mockPost).toHaveBeenCalledWith('/finance/fee-types', input);
-      expect(result.name).toBe('Transport');
-    });
-  });
-
-  describe('updateFeeType', () => {
-    it('calls PATCH /finance/fee-types/:id', async () => {
-      mockPatch.mockResolvedValueOnce({ data: { id: 'ft1', name: 'Updated' } });
-      const result = await updateFeeType('ft1', { name: 'Updated' });
-      expect(mockPatch).toHaveBeenCalledWith('/finance/fee-types/ft1', { name: 'Updated' });
-      expect(result.name).toBe('Updated');
-    });
-  });
-
-  describe('deleteFeeType', () => {
-    it('calls DELETE /finance/fee-types/:id', async () => {
-      mockDelete.mockResolvedValueOnce({});
-      await deleteFeeType('ft1');
-      expect(mockDelete).toHaveBeenCalledWith('/finance/fee-types/ft1');
     });
   });
 

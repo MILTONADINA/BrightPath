@@ -312,9 +312,12 @@ describe('PlatformService', () => {
   });
 
   describe('updatePolicy (updatePolicyTemplate)', () => {
-    it('should update an existing policy template', async () => {
+    const orgMock = () => ({ findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }) });
+
+    it('should update an existing policy template (tenant-scoped)', async () => {
+      prisma.organizations = orgMock();
       prisma.policy_templates = {
-        findUnique: jest.fn().mockResolvedValue({
+        findFirst: jest.fn().mockResolvedValue({
           id: 'pt-1',
           policy_key: 'Old Name',
           policy_value: { name: 'Old Name', description: 'Old desc' },
@@ -324,42 +327,49 @@ describe('PlatformService', () => {
           .mockResolvedValue({ id: 'pt-1', policy_key: 'New Name' }),
         findMany: jest.fn(),
         create: jest.fn(),
-        delete: jest.fn(),
+        deleteMany: jest.fn(),
       };
 
-      const result = await service.updatePolicy('pt-1', {
+      const result = await service.updatePolicy('pt-1', 'tenant-1', {
         name: 'New Name',
         description: 'New desc',
       });
 
       expect(result).toEqual({ id: 'pt-1', policy_key: 'New Name' });
+      // IDOR guard: lookup is scoped to the caller's org.
+      expect(prisma.policy_templates.findFirst).toHaveBeenCalledWith({
+        where: { id: 'pt-1', organization_id: 'org-1' },
+      });
       expect(prisma.policy_templates.update).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: 'pt-1' },
-          data: expect.objectContaining({
-            policy_key: 'New Name',
-          }),
+          data: expect.objectContaining({ policy_key: 'New Name' }),
         }),
       );
     });
 
-    it('should return error when policy not found', async () => {
+    it('should return error when policy not found in the caller org', async () => {
+      prisma.organizations = orgMock();
       prisma.policy_templates = {
-        findUnique: jest.fn().mockResolvedValue(null),
+        findFirst: jest.fn().mockResolvedValue(null),
         update: jest.fn(),
         findMany: jest.fn(),
         create: jest.fn(),
-        delete: jest.fn(),
+        deleteMany: jest.fn(),
       };
 
-      const result = await service.updatePolicy('nonexistent', { name: 'X' });
+      const result = await service.updatePolicy('nonexistent', 'tenant-1', {
+        name: 'X',
+      });
 
       expect(result).toEqual({ error: 'Policy not found' });
+      expect(prisma.policy_templates.update).not.toHaveBeenCalled();
     });
 
     it('should merge template_data with existing policy_value', async () => {
+      prisma.organizations = orgMock();
       prisma.policy_templates = {
-        findUnique: jest.fn().mockResolvedValue({
+        findFirst: jest.fn().mockResolvedValue({
           id: 'pt-1',
           policy_key: 'Name',
           policy_value: {
@@ -371,10 +381,10 @@ describe('PlatformService', () => {
         update: jest.fn().mockResolvedValue({ id: 'pt-1' }),
         findMany: jest.fn(),
         create: jest.fn(),
-        delete: jest.fn(),
+        deleteMany: jest.fn(),
       };
 
-      await service.updatePolicy('pt-1', {
+      await service.updatePolicy('pt-1', 'tenant-1', {
         template_data: { new_field: 'added' },
       });
 
@@ -392,35 +402,40 @@ describe('PlatformService', () => {
   });
 
   describe('deletePolicy (deletePolicyTemplate)', () => {
-    it('should delete a policy template', async () => {
+    it('should delete a policy template (tenant-scoped)', async () => {
+      prisma.organizations = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+      };
       prisma.policy_templates = {
-        delete: jest.fn().mockResolvedValue({ id: 'pt-1' }),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
         findMany: jest.fn(),
-        findUnique: jest.fn(),
+        findFirst: jest.fn(),
         create: jest.fn(),
         update: jest.fn(),
       };
 
-      const result = await service.deletePolicy('pt-1');
+      const result = await service.deletePolicy('pt-1', 'tenant-1');
 
-      expect(result).toEqual({ id: 'pt-1' });
-      expect(prisma.policy_templates.delete).toHaveBeenCalledWith({
-        where: { id: 'pt-1' },
+      expect(result).toEqual({ success: true });
+      expect(prisma.policy_templates.deleteMany).toHaveBeenCalledWith({
+        where: { id: 'pt-1', organization_id: 'org-1' },
       });
     });
 
-    it('should throw when deleting non-existent policy', async () => {
+    it('should return not-found when deleting a policy outside the caller org', async () => {
+      prisma.organizations = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+      };
       prisma.policy_templates = {
-        delete: jest.fn().mockRejectedValue(new Error('Record not found')),
+        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
         findMany: jest.fn(),
-        findUnique: jest.fn(),
+        findFirst: jest.fn(),
         create: jest.fn(),
         update: jest.fn(),
       };
 
-      await expect(service.deletePolicy('nonexistent')).rejects.toThrow(
-        'Record not found',
-      );
+      const result = await service.deletePolicy('nonexistent', 'tenant-1');
+      expect(result).toEqual({ error: 'Policy not found' });
     });
   });
 
@@ -1218,8 +1233,11 @@ describe('PlatformService', () => {
   // =========================================================================
   describe('updatePolicy — null policy_value fallback', () => {
     it('should handle null policy_value with ?? {}', async () => {
+      prisma.organizations = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+      };
       prisma.policy_templates = {
-        findUnique: jest.fn().mockResolvedValue({
+        findFirst: jest.fn().mockResolvedValue({
           id: 'pt-1',
           policy_key: 'Name',
           policy_value: null,
@@ -1227,10 +1245,10 @@ describe('PlatformService', () => {
         update: jest.fn().mockResolvedValue({ id: 'pt-1' }),
         findMany: jest.fn(),
         create: jest.fn(),
-        delete: jest.fn(),
+        deleteMany: jest.fn(),
       };
 
-      await service.updatePolicy('pt-1', { name: 'New Name' });
+      await service.updatePolicy('pt-1', 'tenant-1', { name: 'New Name' });
 
       expect(prisma.policy_templates.update).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1243,8 +1261,11 @@ describe('PlatformService', () => {
     });
 
     it('should preserve existing name/description when not provided in update', async () => {
+      prisma.organizations = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+      };
       prisma.policy_templates = {
-        findUnique: jest.fn().mockResolvedValue({
+        findFirst: jest.fn().mockResolvedValue({
           id: 'pt-1',
           policy_key: 'Old Name',
           policy_value: { name: 'Old Name', description: 'Old desc' },
@@ -1252,10 +1273,10 @@ describe('PlatformService', () => {
         update: jest.fn().mockResolvedValue({ id: 'pt-1' }),
         findMany: jest.fn(),
         create: jest.fn(),
-        delete: jest.fn(),
+        deleteMany: jest.fn(),
       };
 
-      await service.updatePolicy('pt-1', {});
+      await service.updatePolicy('pt-1', 'tenant-1', {});
 
       expect(prisma.policy_templates.update).toHaveBeenCalledWith(
         expect.objectContaining({

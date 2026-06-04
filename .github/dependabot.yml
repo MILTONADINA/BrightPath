@@ -57,3 +57,51 @@ updates:
       - "dependencies"
     commit-message:
       prefix: "ci"
+
+  # Enable version updates for Dart/Flutter (pub) — native app
+  - package-ecosystem: "pub"
+    directory: "/apps/flutter"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    open-pull-requests-limit: 10
+    reviewers:
+      - "MILTONADINA"
+    assignees:
+      - "MILTONADINA"
+    labels:
+      - "dependencies"
+      - "flutter"
+      - "automated"
+    commit-message:
+      prefix: "chore(deps)"
+      include: "scope"
+    ignore:
+      # Ignore major version updates (require manual review)
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  # Enable version updates for Dart/Flutter (pub) — shared Dart SDK
+  - package-ecosystem: "pub"
+    directory: "/packages/dart-sdk"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    open-pull-requests-limit: 10
+    reviewers:
+      - "MILTONADINA"
+    assignees:
+      - "MILTONADINA"
+    labels:
+      - "dependencies"
+      - "dart-sdk"
+      - "automated"
+    commit-message:
+      prefix: "chore(deps)"
+      include: "scope"
+    ignore:
+      # Ignore major version updates (require manual review)
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

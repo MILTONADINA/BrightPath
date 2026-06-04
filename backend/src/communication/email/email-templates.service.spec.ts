@@ -106,6 +106,47 @@ describe('EmailTemplatesService', () => {
       expect(html).not.toContain('1,2,3');
     });
 
+    it('HTML-escapes substituted values (XSS prevention)', () => {
+      const html = service.renderTemplate('welcome', {
+        name: '<script>alert(1)</script>',
+        schoolName: 'Acme & "Sons" <b>',
+        loginUrl: 'https://app.example.com/login',
+      });
+      expect(html).not.toContain('<script>alert(1)');
+      expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+      expect(html).toContain('Acme &amp; &quot;Sons&quot; &lt;b&gt;');
+    });
+
+    it('drops non-https URL placeholders (e.g. javascript:)', () => {
+      const html = service.renderTemplate('welcome', {
+        name: 'Test',
+        schoolName: 'X',
+        // eslint-disable-next-line no-script-url
+        loginUrl: 'javascript:alert(1)',
+      });
+      expect(html).not.toContain('javascript:alert(1)');
+      // Placeholder is replaced with an empty string, leaving an empty href.
+      expect(html).toContain('href=""');
+    });
+
+    it('drops plain http URL placeholders (https required)', () => {
+      const html = service.renderTemplate('welcome', {
+        name: 'Test',
+        schoolName: 'X',
+        loginUrl: 'http://app.example.com/login',
+      });
+      expect(html).not.toContain('http://app.example.com/login');
+    });
+
+    it('keeps valid https URL placeholders', () => {
+      const html = service.renderTemplate('welcome', {
+        name: 'Test',
+        schoolName: 'X',
+        loginUrl: 'https://app.example.com/login',
+      });
+      expect(html).toContain('https://app.example.com/login');
+    });
+
     it('substitutes whitespace variants of the placeholder', () => {
       const html = service.renderTemplate('welcome', {
         name: 'Test',

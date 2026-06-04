@@ -72,6 +72,7 @@ import { ConsentsModule } from './consents/consents.module';
 import { SyncModule } from './sync/sync.module';
 import { EntitlementsModule } from './entitlements/entitlements.module';
 import { LmsModule } from './lms/lms.module';
+import { OfflineModule } from './offline/offline.module';
 import { AdminModule } from './admin/admin.module';
 import { FilesModule } from './files/files.module';
 import { RealTimeMessagesModule } from './messages/messages.module';
@@ -186,6 +187,7 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
     SyncModule,
     EntitlementsModule,
     LmsModule,
+    OfflineModule,
     AdminModule,
     FilesModule,
     // Real-time messaging infrastructure (Batch 10.3)

@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   gitleaks:
@@ -26,6 +27,10 @@ jobs:
       - name: Run gitleaks
         uses: gitleaks/gitleaks-action@v2
         env:
+          # gitleaks-action@v2 requires GITHUB_TOKEN to diff pull requests
+          # (breaking change); without it the action hard-fails on PR events
+          # with "GITHUB_TOKEN is now required to scan pull requests".
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_CONFIG: .gitleaks.toml
           # GITLEAKS_LICENSE only required for GitHub Organizations; this repo is
           # under a personal account, where the action is free.

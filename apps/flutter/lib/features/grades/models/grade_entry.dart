@@ -8,12 +8,21 @@ class AssessmentInfo {
   final String? subjectName;
   final String? type; // e.g. 'exam', 'quiz', 'assignment', 'test'
 
+  // FK ids required to build single-record offline grade sync ops
+  // (SyncPushGradeDto). The /grades/assessments response carries these.
+  final String? subjectId;
+  final String? classSectionId;
+  final String? termId;
+
   const AssessmentInfo({
     required this.id,
     required this.name,
     required this.maxMarks,
     this.subjectName,
     this.type,
+    this.subjectId,
+    this.classSectionId,
+    this.termId,
   });
 
   factory AssessmentInfo.fromJson(Map<String, dynamic> json) => AssessmentInfo(
@@ -22,6 +31,9 @@ class AssessmentInfo {
         maxMarks: (json['max_marks'] as num?)?.toDouble() ?? 100,
         type: json['type'] as String?,
         subjectName: json['subject_name'] as String?,
+        subjectId: json['subject_id'] as String?,
+        classSectionId: json['class_section_id'] as String?,
+        termId: json['term_id'] as String?,
       );
 
   Map<String, dynamic> toJson() => {
@@ -30,6 +42,9 @@ class AssessmentInfo {
         'max_marks': maxMarks,
         'type': type,
         'subject_name': subjectName,
+        'subject_id': subjectId,
+        'class_section_id': classSectionId,
+        'term_id': termId,
       };
 
   AssessmentInfo copyWith({
@@ -38,6 +53,9 @@ class AssessmentInfo {
     double? maxMarks,
     String? subjectName,
     String? type,
+    String? subjectId,
+    String? classSectionId,
+    String? termId,
   }) =>
       AssessmentInfo(
         id: id ?? this.id,
@@ -45,6 +63,9 @@ class AssessmentInfo {
         maxMarks: maxMarks ?? this.maxMarks,
         subjectName: subjectName ?? this.subjectName,
         type: type ?? this.type,
+        subjectId: subjectId ?? this.subjectId,
+        classSectionId: classSectionId ?? this.classSectionId,
+        termId: termId ?? this.termId,
       );
 }
 

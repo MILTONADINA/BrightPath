@@ -82,7 +82,7 @@ export class InvoicesQueryService {
 
     return this.prisma.invoices.findMany({
       where: { tenant_id: user.tenant_id, deleted_at: null },
-      take: limit,
+      take: Math.min(Math.max(Number(limit) || 10, 1), 100),
       orderBy: { created_at: 'desc' },
       include: {
         students: {

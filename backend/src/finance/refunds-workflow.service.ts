@@ -113,20 +113,32 @@ export class RefundsWorkflowService {
         );
       }
 
-      const updated = await tx.refunds.update({
-        where: { id },
+      // Atomic terminal transition: flip approved→processed only if still
+      // 'approved'. Under concurrency the row lock serializes the two callers;
+      // the loser sees count 0 and bails BEFORE reversing the invoice, so the
+      // reversal is exactly-once even at Read-Committed isolation.
+      const claimed = await tx.refunds.updateMany({
+        where: { id, tenant_id: tenantId, status: 'approved' },
         data: {
           status: 'processed',
           processed_date: new Date(),
           updated_at: new Date(),
         },
       });
+      if (claimed.count === 0) {
+        throw new BadRequestException(
+          'Refund was already processed by a concurrent request',
+        );
+      }
+      const updated = await tx.refunds.findFirst({
+        where: { id, tenant_id: tenantId },
+      });
 
       // Reverse the refunded amount from the linked invoice's paid total.
       // Previously the refund was marked 'processed' but the invoice balance
       // and collected revenue were never reversed — permanently overstating
-      // revenue and leaving the invoice falsely "paid". The 'approved' status
-      // guard above + this transaction make the reversal exactly-once.
+      // revenue and leaving the invoice falsely "paid". The atomic claim above
+      // + this transaction make the reversal exactly-once.
       const refundAmount = Math.round(Number(refund.amount ?? 0) * 100) / 100;
       const invoiceId = refund.payments?.invoice_id;
       if (invoiceId && refundAmount > 0) {

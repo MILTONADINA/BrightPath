@@ -147,18 +147,19 @@ export class FinancialMpesaStatusService {
                   where: { id: payment.invoice_id, tenant_id: tenantId },
                 });
                 if (invoice) {
+                  const amt = Math.round(Number(payment.amount) * 100) / 100;
                   const newPaid =
                     Math.round(
-                      ((Number(invoice.amount_paid) || 0) +
-                        Number(payment.amount)) *
-                        100,
+                      ((Number(invoice.amount_paid) || 0) + amt) * 100,
                     ) / 100;
                   const total =
                     Math.round((Number(invoice.total_amount) || 0) * 100) / 100;
-                  await tx.invoices.update({
-                    where: { id: invoice.id },
+                  // Atomic tenant-scoped increment (no lost update vs a
+                  // concurrent crediting path).
+                  await tx.invoices.updateMany({
+                    where: { id: invoice.id, tenant_id: tenantId },
                     data: {
-                      amount_paid: newPaid,
+                      amount_paid: { increment: amt },
                       status: invoiceStatusForPaid(newPaid, total),
                       updated_at: new Date(),
                     },

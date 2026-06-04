@@ -1,8 +1,15 @@
 /**
  * Communication API — WhatsApp, Webhooks
+ *
+ * NOTE: The backend does not implement any of the endpoints these helpers
+ * used to call (`/communication/whatsapp/send`, `/communication/webhooks*`).
+ * Rather than firing guaranteed-404 requests, the helpers throw an explicit
+ * "not available" error so the calling hooks surface a clean message via
+ * their existing onError handlers. Re-enable by restoring the real calls
+ * once the backend ships these routes.
  */
 
-import { backendApi } from '../backendApi';
+const NOT_AVAILABLE = 'This feature is not available yet.';
 
 // ============================================================================
 // WHATSAPP
@@ -16,9 +23,8 @@ export interface SendWhatsAppParams {
   media_url?: string;
 }
 
-export async function sendWhatsAppMessage(params: SendWhatsAppParams) {
-  const { data } = await backendApi.post('/communication/whatsapp/send', params);
-  return data;
+export async function sendWhatsAppMessage(_params: SendWhatsAppParams): Promise<never> {
+  throw new Error(NOT_AVAILABLE);
 }
 
 // ============================================================================
@@ -56,49 +62,36 @@ export interface WebhookDelivery {
 }
 
 export async function fetchWebhookEndpoints(): Promise<WebhookEndpoint[]> {
-  const { data } = await backendApi.get<WebhookEndpoint[]>('/communication/webhooks');
-  return data;
+  throw new Error(NOT_AVAILABLE);
 }
 
-export async function createWebhookEndpoint(params: {
+export async function createWebhookEndpoint(_params: {
   name: string;
   url: string;
   events: string[];
   secret: string;
 }): Promise<WebhookEndpoint> {
-  const { data } = await backendApi.post<WebhookEndpoint>('/communication/webhooks', params);
-  return data;
+  throw new Error(NOT_AVAILABLE);
 }
 
 export async function updateWebhookEndpoint(
-  id: string,
-  updates: Partial<Omit<WebhookEndpoint, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>>
+  _id: string,
+  _updates: Partial<Omit<WebhookEndpoint, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>>
 ): Promise<WebhookEndpoint> {
-  const { data } = await backendApi.patch<WebhookEndpoint>(
-    `/communication/webhooks/${id}`,
-    updates
-  );
-  return data;
+  throw new Error(NOT_AVAILABLE);
 }
 
-export async function deleteWebhookEndpoint(id: string): Promise<void> {
-  await backendApi.delete(`/communication/webhooks/${id}`);
+export async function deleteWebhookEndpoint(_id: string): Promise<void> {
+  throw new Error(NOT_AVAILABLE);
 }
 
 export async function fetchWebhookDeliveries(
-  webhookId: string,
-  limit = 50
+  _webhookId: string,
+  _limit = 50
 ): Promise<WebhookDelivery[]> {
-  const { data } = await backendApi.get<WebhookDelivery[]>(
-    `/communication/webhooks/${webhookId}/deliveries`,
-    { params: { limit } }
-  );
-  return data;
+  throw new Error(NOT_AVAILABLE);
 }
 
-export async function retryWebhookDelivery(deliveryId: string): Promise<WebhookDelivery> {
-  const { data } = await backendApi.post<WebhookDelivery>(
-    `/communication/webhooks/deliveries/${deliveryId}/retry`
-  );
-  return data;
+export async function retryWebhookDelivery(_deliveryId: string): Promise<WebhookDelivery> {
+  throw new Error(NOT_AVAILABLE);
 }

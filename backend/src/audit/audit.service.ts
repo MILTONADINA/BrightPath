@@ -5,9 +5,12 @@ import { Prisma } from '@prisma/client';
 export interface AuditLogParams {
   tenantId: string;
   userId: string;
-  action: 'CREATE' | 'UPDATE' | 'DELETE';
+  // READ supports access auditing for sensitive PII (e.g. medical records),
+  // where merely viewing a record is itself an auditable event.
+  action: 'CREATE' | 'UPDATE' | 'DELETE' | 'READ';
   resourceType: string;
-  resourceId: string;
+  // Optional: tenant-wide reads (list endpoints) have no single resource id.
+  resourceId?: string;
   changes?: Record<string, unknown>;
   ipAddress?: string;
   userAgent?: string;

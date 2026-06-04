@@ -30,8 +30,6 @@ export async function updateInvoice(id: string, input: Partial<InvoiceInput>) {
   const { data } = await backendApi.patch(`/finance/invoices/${id}`, input); return data;
 }
 
-export async function deleteInvoice(id: string): Promise<void> { await backendApi.delete(`/finance/invoices/${id}`); }
-
 // ============================================================================
 // PAYMENTS CRUD
 // ============================================================================
@@ -51,28 +49,6 @@ export async function fetchPayments(params?: { status?: string; paymentMethod?: 
 export async function fetchPaymentById(id: string) {
   const { data } = await backendApi.get(`/finance/payments/${id}`); return data;
 }
-
-// ============================================================================
-// FEE TYPES & STRUCTURES
-// ============================================================================
-
-export interface FeeType {
-  id: string; name: string; category: string; description?: string; is_recurring: boolean; is_active: boolean;
-}
-
-export async function fetchFeeTypes(): Promise<FeeType[]> {
-  const { data } = await backendApi.get<FeeType[]>('/finance/fee-types'); return data;
-}
-
-export async function createFeeType(input: Omit<FeeType, 'id'>): Promise<FeeType> {
-  const { data } = await backendApi.post<FeeType>('/finance/fee-types', input); return data;
-}
-
-export async function updateFeeType(id: string, input: Partial<FeeType>): Promise<FeeType> {
-  const { data } = await backendApi.patch<FeeType>(`/finance/fee-types/${id}`, input); return data;
-}
-
-export async function deleteFeeType(id: string): Promise<void> { await backendApi.delete(`/finance/fee-types/${id}`); }
 
 // ============================================================================
 // REFUNDS

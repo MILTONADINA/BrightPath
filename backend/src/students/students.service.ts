@@ -3,7 +3,10 @@ import { Prisma } from '@prisma/client';
 import { CreateStudentDto } from './dto/create-student.dto';
 import { StudentsCoreService } from './students-core.service';
 import { StudentsMutationsService } from './students-mutations.service';
-import { StudentsProfileService } from './students-profile.service';
+import {
+  StudentsProfileService,
+  CallerContext,
+} from './students-profile.service';
 
 interface FindAllOptions {
   userId: string;
@@ -85,15 +88,27 @@ export class StudentsService {
     return this.profileSvc.getCoursesCount(studentId, tenantId);
   }
 
-  getByProfile(profileId: string, tenantId: string) {
-    return this.profileSvc.getByProfile(profileId, tenantId);
+  getByProfile(profileId: string, tenantId: string, caller?: CallerContext) {
+    return this.profileSvc.getByProfile(profileId, tenantId, caller);
   }
 
-  getByProfileWithEnrollments(profileId: string, tenantId: string) {
-    return this.profileSvc.getByProfileWithEnrollments(profileId, tenantId);
+  getByProfileWithEnrollments(
+    profileId: string,
+    tenantId: string,
+    caller?: CallerContext,
+  ) {
+    return this.profileSvc.getByProfileWithEnrollments(
+      profileId,
+      tenantId,
+      caller,
+    );
   }
 
-  getStudentIdByProfile(profileId: string, tenantId: string) {
-    return this.profileSvc.getStudentIdByProfile(profileId, tenantId);
+  getStudentIdByProfile(
+    profileId: string,
+    tenantId: string,
+    caller?: CallerContext,
+  ) {
+    return this.profileSvc.getStudentIdByProfile(profileId, tenantId, caller);
   }
 }

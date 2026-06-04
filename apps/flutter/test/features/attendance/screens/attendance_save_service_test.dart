@@ -173,7 +173,7 @@ void main() {
   // save() — offline path
   // ---------------------------------------------------------------------------
   group('AttendanceSaveService.save — offline path', () {
-    test('queues both payloads when device is offline', () async {
+    test('queues ONE op per student matching the single-record DTO', () async {
       final api = _ApiPostRecorder();
       final queue = _RecordingQueue();
       final service = _buildService(api: api, queue: queue, isOnline: false);
@@ -187,9 +187,21 @@ void main() {
       expect(result.success, isTrue);
       expect(result.savedOffline, isTrue);
       expect(api.calls, isEmpty);
-      expect(queue.calls, hasLength(2));
-      expect(queue.calls[0].table, 'attendance_records');
-      expect(queue.calls[0].tenantId, 'tenant-1');
+      // One op per student (3 students), NOT 2 bulk payloads.
+      expect(queue.calls, hasLength(3));
+      for (final op in queue.calls) {
+        expect(op.table, 'attendance_records');
+        expect(op.tenantId, 'tenant-1');
+        expect(op.type, SyncOperationType.create);
+        // data must match SyncPushAttendanceDto exactly — no bulk keys.
+        expect(op.data['id'], isNotNull);
+        expect(op.data['class_id'], 'class-1');
+        expect(op.data.containsKey('date'), isTrue);
+        expect(op.data.containsKey('classId'), isFalse);
+        expect(op.data.containsKey('studentIds'), isFalse);
+        // status, when present, is a valid lifecycle value (not present/absent).
+        expect(op.data['status'], 'submitted');
+      }
     });
 
     test('uses empty string when tenant id is null', () async {
@@ -243,7 +255,8 @@ void main() {
       expect(result.success, isTrue);
       expect(result.savedOffline, isTrue);
       expect(api.calls, hasLength(1));
-      expect(queue.calls, hasLength(2));
+      // One op per student (3 students) on fallback.
+      expect(queue.calls, hasLength(3));
     });
 
     test('returns failure when both API and queue fail', () async {

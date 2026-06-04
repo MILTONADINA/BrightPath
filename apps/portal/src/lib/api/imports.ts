@@ -46,53 +46,46 @@ export async function getTenantIdForUser(userId: string): Promise<string | null>
 // IMPORT LOCKS
 // ============================================================================
 
+// NOTE: The backend implements no /admin/imports/* routes (no imports
+// controller exists). These helpers throw an explicit "not available" error
+// instead of firing guaranteed-404 requests; the calling import wizard and
+// bulk-invitation flows surface the message via their existing error handling.
+// Re-point to real routes once the backend ships an imports controller.
+const IMPORTS_UNAVAILABLE = 'Bulk import is not available yet.';
+
 /**
  * Acquire import lock
  */
 export async function acquireImportLock(
-  tenantId: string,
-  entityType: string,
-  userId: string
+  _tenantId: string,
+  _entityType: string,
+  _userId: string
 ): Promise<ImportLockResult> {
-  const { data } = await backendApi.post<ImportLockResult>('/admin/imports/lock/acquire', {
-    tenantId,
-    entityType,
-    userId,
-  });
-  return data;
+  throw new Error(IMPORTS_UNAVAILABLE);
 }
 
 /**
  * Release import lock
  */
 export async function releaseImportLock(
-  tenantId: string,
-  entityType: string,
-  userId: string
+  _tenantId: string,
+  _entityType: string,
+  _userId: string
 ): Promise<void> {
-  await backendApi.post('/admin/imports/lock/release', {
-    tenantId,
-    entityType,
-    userId,
-  });
+  throw new Error(IMPORTS_UNAVAILABLE);
 }
 
 /**
  * Fetch import details by ID
  */
-export async function fetchImportDetails(importId: string): Promise<Record<string, unknown> | null> {
-  try {
-    const { data } = await backendApi.get(`/admin/imports/${importId}`);
-    return data;
-  } catch {
-    return null;
-  }
+export async function fetchImportDetails(_importId: string): Promise<Record<string, unknown> | null> {
+  return null;
 }
 
 /**
  * Validate bulk user import data
  */
-export async function validateBulkUserImport(params: {
+export async function validateBulkUserImport(_params: {
   emails: string[];
   usernames: string[];
   schoolId: string;
@@ -103,14 +96,13 @@ export async function validateBulkUserImport(params: {
   existingUsernames: string[];
   existingInvitationEmails: string[];
 }> {
-  const { data } = await backendApi.post('/admin/imports/validate-bulk-users', params);
-  return data;
+  throw new Error(IMPORTS_UNAVAILABLE);
 }
 
 /**
  * Create bulk invitations via backend
  */
-export async function createBulkInvitations(params: {
+export async function createBulkInvitations(_params: {
   users: Array<{
     email: string;
     full_name: string;
@@ -130,6 +122,5 @@ export async function createBulkInvitations(params: {
     email?: string;
   }>;
 }> {
-  const { data } = await backendApi.post('/admin/imports/bulk-invitations', params);
-  return data;
+  throw new Error(IMPORTS_UNAVAILABLE);
 }

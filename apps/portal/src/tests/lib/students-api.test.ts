@@ -301,7 +301,7 @@ describe('Students API', () => {
       const response = { successful: 1, failed: 0, context: {} };
       mockPost.mockResolvedValue({ data: response } as never);
       const result = await importStudentsViaEdgeFunction(students);
-      expect(mockPost).toHaveBeenCalledWith('/admin/students/import', { students, send_invitation_email: true });
+      expect(mockPost).toHaveBeenCalledWith('/students/bulk-import', { students });
       expect(result).toEqual(response);
     });
   });

@@ -129,6 +129,40 @@ serve(async (req: Request) => {
       throw new Error("No tenant found");
     }
 
+    // SECURITY: only org admins/owners may WRITE integration secrets. Was: any
+    // authenticated tenant member could overwrite payment-gateway credentials.
+    const ADMIN_ROLES = [
+      "owner",
+      "school_owner",
+      "org_admin",
+      "admin",
+      "school_admin",
+      "platform_admin",
+    ];
+    const { data: callerRoles } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user.id)
+      .eq("tenant_id", profile.tenant_id);
+    const isAdmin = (callerRoles ?? []).some((r) =>
+      ADMIN_ROLES.includes(String(r.role).toLowerCase())
+    );
+    if (!isAdmin) {
+      console.warn(
+        `Forbidden integration-credentials write: user=${user.id} tenant=${profile.tenant_id}`,
+      );
+      return new Response(
+        JSON.stringify({ success: false, error: "Forbidden" }),
+        {
+          status: 403,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+
     const body: RequestBody = await req.json();
     const { type, credentials } = body;
 

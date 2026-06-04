@@ -55,7 +55,10 @@ export class FinancialController {
   @ApiOperation({ summary: 'Get fee statistics' })
   @Roles('admin', 'bursar', 'principal')
   getFeeStats(@Request() req: AuthenticatedRequest) {
-    return this.financialService.getFeeStats(req.user.sub);
+    // tenant comes from the JWT, never the user id. Coerce null -> '' so a
+    // missing tenant fails closed (Prisma drops a `tenant_id: undefined`
+    // filter and would otherwise return EVERY tenant's rows).
+    return this.financialService.getFeeStats(req.user.tenant_id ?? '');
   }
 
   // ============================================================================
@@ -71,7 +74,7 @@ export class FinancialController {
     @Body() body: RecordPaymentDto,
   ) {
     return this.financialService.recordPayment(
-      req.user.sub,
+      req.user.tenant_id ?? '',
       req.user.sub,
       body as unknown as Record<string, unknown>,
     );
@@ -81,14 +84,14 @@ export class FinancialController {
   @ApiOperation({ summary: 'List all payments' })
   @Roles('admin', 'bursar', 'principal')
   findAllPayments(@Request() req: AuthenticatedRequest) {
-    return this.financialService.findAllPayments(req.user.sub, {});
+    return this.financialService.findAllPayments(req.user.tenant_id ?? '', {});
   }
 
   @Get('payments/:id/receipt')
   @ApiOperation({ summary: 'Get payment receipt' })
   @Roles('admin', 'bursar', 'principal', 'parent')
   getReceipt(@Request() req: AuthenticatedRequest, @Param('id') id: string) {
-    return this.financialService.getReceipt(req.user.sub, id);
+    return this.financialService.getReceipt(req.user.tenant_id ?? '', id);
   }
 
   // ============================================================================
@@ -104,7 +107,7 @@ export class FinancialController {
     @Body() body: InitiateMpesaPaymentDto,
   ) {
     return this.financialService.initiateMpesaPayment(
-      req.user.sub,
+      req.user.tenant_id ?? '',
       req.user.sub,
       body as unknown as Record<string, unknown>,
     );
@@ -118,7 +121,7 @@ export class FinancialController {
     @Param('checkoutRequestId') checkoutRequestId: string,
   ) {
     return this.financialService.checkMpesaStatus(
-      req.user.tenant_id ?? req.user.sub,
+      req.user.tenant_id ?? '',
       checkoutRequestId,
     );
   }

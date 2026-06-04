@@ -15,6 +15,8 @@ describe('RefundsService', () => {
 
   // Transaction mock helper — the callback receives the same mock prisma
   const mockTx = {
+    // FOR UPDATE row-lock on the payment (returns the locked row by default).
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'pay-1' }]),
     payments: { findFirst: jest.fn() },
     refunds: {
       findMany: jest.fn(),
@@ -570,6 +572,7 @@ describe('RefundsService', () => {
     it('should use KES when payment.currency is null (L74)', async () => {
       (mockPrisma as any).$transaction = jest.fn(async (fn: any) => {
         const tx = {
+          $queryRaw: jest.fn().mockResolvedValue([{ id: 'p1' }]),
           payments: {
             findFirst: jest.fn().mockResolvedValue({
               id: 'p1',
@@ -580,6 +583,7 @@ describe('RefundsService', () => {
             }),
           },
           refunds: {
+            findMany: jest.fn().mockResolvedValue([]),
             create: jest.fn().mockResolvedValue({ id: 'r1', currency: 'KES' }),
           },
           invoices: { update: jest.fn().mockResolvedValue({}) },

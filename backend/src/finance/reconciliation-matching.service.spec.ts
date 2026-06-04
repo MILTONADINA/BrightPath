@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, NotFoundException, Logger } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ReconciliationMatchingService } from './reconciliation-matching.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -64,6 +64,30 @@ describe('ReconciliationMatchingService', () => {
           student_id: 's1',
           status: { in: ['pending', 'partial', 'overdue'] },
           tenant_id: 't1',
+          // no payment currency -> defaults to USD (also matches null-currency)
+          OR: [{ currency: 'USD' }, { currency: null }],
+        },
+        orderBy: { due_date: 'asc' },
+        take: 500,
+      });
+    });
+
+    it('scopes candidate invoices to the payment currency (no cross-currency)', async () => {
+      const tx = {
+        invoices: { findMany: jest.fn().mockResolvedValue([]) },
+      } as any;
+      await service.findCandidateInvoicesTx(tx, {
+        student_id: 's1',
+        status: 'completed',
+        tenant_id: 't1',
+        currency: 'KES',
+      });
+      expect(tx.invoices.findMany).toHaveBeenCalledWith({
+        where: {
+          student_id: 's1',
+          status: { in: ['pending', 'partial', 'overdue'] },
+          tenant_id: 't1',
+          currency: 'KES',
         },
         orderBy: { due_date: 'asc' },
         take: 500,
@@ -297,10 +321,4 @@ describe('ReconciliationMatchingService', () => {
     });
   });
 
-  describe('getLogger', () => {
-    it('returns the internal NestJS Logger instance', () => {
-      const logger = service.getLogger();
-      expect(logger).toBeInstanceOf(Logger);
-    });
-  });
 });

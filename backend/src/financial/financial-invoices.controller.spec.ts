@@ -38,12 +38,12 @@ describe('FinancialInvoicesController', () => {
   afterEach(() => jest.clearAllMocks());
 
   describe('createInvoice', () => {
-    it('passes user.sub twice (caller + tenant) and body', () => {
+    it('passes JWT tenant + caller and body', () => {
       financial.createInvoice.mockReturnValue({ id: 'inv-1' });
       const body = { student_id: 'stu-1', amount: 5000 } as any;
       const result = controller.createInvoice(req(), body);
       expect(financial.createInvoice).toHaveBeenCalledWith(
-        'user-1',
+        'tenant-1',
         'user-1',
         body,
       );
@@ -60,7 +60,7 @@ describe('FinancialInvoicesController', () => {
       } as any;
       controller.createInvoice(req(), body);
       expect(financial.createInvoice).toHaveBeenCalledWith(
-        'user-1',
+        'tenant-1',
         'user-1',
         body,
       );
@@ -71,7 +71,7 @@ describe('FinancialInvoicesController', () => {
     it('passes student/status filters when present', () => {
       financial.findAllInvoices.mockReturnValue([]);
       controller.findAllInvoices(req(), 'stu-1', 'unpaid');
-      expect(financial.findAllInvoices).toHaveBeenCalledWith('user-1', {
+      expect(financial.findAllInvoices).toHaveBeenCalledWith('tenant-1', {
         studentId: 'stu-1',
         status: 'unpaid',
       });
@@ -79,7 +79,7 @@ describe('FinancialInvoicesController', () => {
 
     it('passes undefined filters when not provided', () => {
       controller.findAllInvoices(req());
-      expect(financial.findAllInvoices).toHaveBeenCalledWith('user-1', {
+      expect(financial.findAllInvoices).toHaveBeenCalledWith('tenant-1', {
         studentId: undefined,
         status: undefined,
       });
@@ -87,7 +87,7 @@ describe('FinancialInvoicesController', () => {
 
     it('passes only studentId when status omitted', () => {
       controller.findAllInvoices(req(), 'stu-1');
-      expect(financial.findAllInvoices).toHaveBeenCalledWith('user-1', {
+      expect(financial.findAllInvoices).toHaveBeenCalledWith('tenant-1', {
         studentId: 'stu-1',
         status: undefined,
       });
@@ -98,7 +98,10 @@ describe('FinancialInvoicesController', () => {
     it('passes user and id', () => {
       financial.findOneInvoice.mockReturnValue({ id: 'inv-1' });
       const result = controller.findOneInvoice(req(), 'inv-1');
-      expect(financial.findOneInvoice).toHaveBeenCalledWith('user-1', 'inv-1');
+      expect(financial.findOneInvoice).toHaveBeenCalledWith(
+        'tenant-1',
+        'inv-1',
+      );
       expect(result).toEqual({ id: 'inv-1' });
     });
   });
@@ -109,7 +112,7 @@ describe('FinancialInvoicesController', () => {
       const body = { status: 'paid', paid_amount: 5000 } as any;
       const result = controller.updateInvoice(req(), 'inv-1', body);
       expect(financial.updateInvoice).toHaveBeenCalledWith(
-        'user-1',
+        'tenant-1',
         'inv-1',
         body,
       );

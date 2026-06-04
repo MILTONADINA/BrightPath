@@ -1,6 +1,5 @@
 import {
   Injectable,
-  Logger,
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
@@ -9,6 +8,7 @@ import {
   invoiceStatusForPaid,
   OUTSTANDING_INVOICE_STATUSES,
 } from './invoice-status';
+import { sameCurrencyWhere } from './reconciliation-currency';
 import { Prisma } from '@prisma/client';
 
 export interface ReconciliationResult {
@@ -27,21 +27,24 @@ interface InvoiceCandidate {
 
 @Injectable()
 export class ReconciliationMatchingService {
-  private readonly logger = new Logger(ReconciliationMatchingService.name);
-
   constructor(private prisma: PrismaService) {}
 
   async findCandidateInvoicesTx(
     tx: Prisma.TransactionClient,
-    payment: { student_id: string | null; status: string; tenant_id: string },
+    payment: {
+      student_id: string | null;
+      status: string;
+      tenant_id: string;
+      currency?: string | null;
+    },
   ): Promise<InvoiceCandidate[]> {
     if (!payment.student_id) return [];
-
     return tx.invoices.findMany({
       where: {
         student_id: payment.student_id,
         status: { in: OUTSTANDING_INVOICE_STATUSES },
         tenant_id: payment.tenant_id,
+        ...sameCurrencyWhere(payment.currency),
       },
       orderBy: { due_date: 'asc' },
       take: 500,
@@ -164,10 +167,8 @@ export class ReconciliationMatchingService {
       });
     };
 
-    // When the caller (reconciliation engine) already runs a transaction, join
-    // it so the whole multi-invoice reconciliation is atomic — previously this
-    // opened an independent nested transaction, so a later failure left earlier
-    // applies committed.
+    // Join the engine's tx when present so the whole multi-invoice
+    // reconciliation is atomic (no independent nested transaction).
     if (externalTx) {
       await run(externalTx);
     } else {
@@ -191,9 +192,5 @@ export class ReconciliationMatchingService {
         students: { select: { first_name: true, last_name: true } },
       },
     });
-  }
-
-  getLogger(): Logger {
-    return this.logger;
   }
 }

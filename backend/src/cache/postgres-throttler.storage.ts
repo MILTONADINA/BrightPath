@@ -1,10 +1,16 @@
 import { Injectable, Logger } from '@nestjs/common';
-import {
-  ThrottlerStorage,
-  ThrottlerStorageRecord,
-} from '@nestjs/throttler';
+import { ThrottlerStorage } from '@nestjs/throttler';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+
+// @nestjs/throttler exports ThrottlerStorageRecord only from a dist subpath;
+// declare the structural shape locally (implements ThrottlerStorage checks it).
+type ThrottlerStorageRecord = {
+  totalHits: number;
+  timeToExpire: number;
+  isBlocked: boolean;
+  timeToBlockExpire: number;
+};
 
 /**
  * PostgresThrottlerStorage — a distributed ThrottlerStorage backed by the

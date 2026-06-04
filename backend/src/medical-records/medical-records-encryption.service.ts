@@ -62,8 +62,21 @@ export class MedicalRecordsEncryptionService {
   }
 
   async create(createDto: CreateMedicalRecordDto) {
-    const existing = await this.prisma.student_medical_records.findUnique({
-      where: { student_id: createDto.student_id },
+    const student = await this.prisma.students.findFirst({
+      where: { id: createDto.student_id, tenant_id: createDto.tenant_id },
+      select: { id: true },
+    });
+    if (!student) {
+      throw new NotFoundException(
+        `Student ${createDto.student_id} not found in this tenant`,
+      );
+    }
+
+    const existing = await this.prisma.student_medical_records.findFirst({
+      where: {
+        student_id: createDto.student_id,
+        tenant_id: createDto.tenant_id,
+      },
     });
     if (existing) {
       throw new ForbiddenException(

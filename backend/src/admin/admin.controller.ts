@@ -47,7 +47,13 @@ export class AdminController {
   ) {
     try {
       const tenantId = user.tenantId || '';
-      const take = limit ? parseInt(limit, 10) : 10;
+      // Clamp the client-supplied limit to a safe range (1-100) to prevent
+      // unbounded result sets. Falls back to 10 when absent or unparseable.
+      const parsed = limit ? parseInt(limit, 10) : 10;
+      const take = Math.min(
+        Math.max(1, Number.isNaN(parsed) ? 10 : parsed),
+        100,
+      );
 
       // Query import_logs or audit_logs for import events
       const logs = await this.prisma.audit_logs.findMany({

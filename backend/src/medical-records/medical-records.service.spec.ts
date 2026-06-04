@@ -8,6 +8,9 @@ describe('MedicalRecordsService', () => {
   let service: MedicalRecordsService;
 
   const mockPrismaService = {
+    students: {
+      findFirst: jest.fn(),
+    },
     medical_records: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -58,8 +61,9 @@ describe('MedicalRecordsService', () => {
 
   describe('create', () => {
     it('should create a medical record with encrypted fields', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
       (mockPrismaService as any).student_medical_records = {
-        findUnique: jest.fn().mockResolvedValue(null),
+        findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({
           id: 'med-1',
           student_id: 'stu-1',
@@ -78,6 +82,17 @@ describe('MedicalRecordsService', () => {
       const result = await service.create(dto);
 
       expect(result.id).toBe('med-1');
+      // Student ownership is verified tenant-scoped before create
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 'stu-1', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+      // Duplicate check is tenant-scoped, not global
+      expect(
+        (mockPrismaService as any).student_medical_records.findFirst,
+      ).toHaveBeenCalledWith({
+        where: { student_id: 'stu-1', tenant_id: 'tenant-1' },
+      });
       expect(
         (mockPrismaService as any).student_medical_records.create,
       ).toHaveBeenCalledWith({
@@ -88,9 +103,34 @@ describe('MedicalRecordsService', () => {
       });
     });
 
-    it('should throw ForbiddenException when record already exists for student', async () => {
+    it('should throw NotFoundException when student does not belong to caller tenant', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
       (mockPrismaService as any).student_medical_records = {
-        findUnique: jest.fn().mockResolvedValue({ id: 'existing-med' }),
+        findFirst: jest.fn(),
+        create: jest.fn(),
+      };
+
+      const dto = {
+        tenant_id: 'tenant-1',
+        student_id: 'stu-other-tenant',
+      } as any;
+
+      await expect(service.create(dto)).rejects.toThrow(
+        `Student stu-other-tenant not found in this tenant`,
+      );
+      // Must not reach the duplicate check or create when student is foreign
+      expect(
+        (mockPrismaService as any).student_medical_records.findFirst,
+      ).not.toHaveBeenCalled();
+      expect(
+        (mockPrismaService as any).student_medical_records.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('should throw ForbiddenException when record already exists for student', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      (mockPrismaService as any).student_medical_records = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'existing-med' }),
         create: jest.fn(),
       };
 
@@ -337,8 +377,9 @@ describe('MedicalRecordsService', () => {
 
   describe('create — encrypts sensitive fields', () => {
     it('should encrypt blood_group and genotype', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
       (mockPrismaService as any).student_medical_records = {
-        findUnique: jest.fn().mockResolvedValue(null),
+        findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({ id: 'mr-1' }),
       };
 
@@ -404,8 +445,9 @@ describe('MedicalRecordsService', () => {
 
   describe('create — with immunization_status and all fields', () => {
     it('should serialize immunization_status as JSON', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-2' });
       (mockPrismaService as any).student_medical_records = {
-        findUnique: jest.fn().mockResolvedValue(null),
+        findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({ id: 'mr-2' }),
       };
 
@@ -435,8 +477,9 @@ describe('MedicalRecordsService', () => {
 
   describe('create — without immunization_status', () => {
     it('should set immunization_status to JsonNull when not provided', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-3' });
       (mockPrismaService as any).student_medical_records = {
-        findUnique: jest.fn().mockResolvedValue(null),
+        findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({ id: 'mr-3' }),
       };
 
@@ -454,8 +497,9 @@ describe('MedicalRecordsService', () => {
 
   describe('encryptRecord — skips null/undefined/empty fields', () => {
     it('should not encrypt null or empty fields', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-4' });
       (mockPrismaService as any).student_medical_records = {
-        findUnique: jest.fn().mockResolvedValue(null),
+        findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({ id: 'mr-4' }),
       };
 

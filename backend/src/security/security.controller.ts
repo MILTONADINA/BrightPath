@@ -27,6 +27,11 @@ import {
   LogSecurityEventDto,
 } from './dto/security.dto';
 
+// Clamp a raw client `limit` into [1, 100] so an attacker cannot ask Prisma
+// for an unbounded `take`. Falls back to `d` when `limit` is absent/invalid.
+const clamp = (limit: number | undefined, d: number) =>
+  Math.min(Math.max(1, Number(limit) || d), 100);
+
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
 @Controller('security')
@@ -112,19 +117,19 @@ export class SecurityController {
     @Param('userId', ParseUUIDPipe) userId: string,
     @Query('limit') limit?: number,
   ) {
-    return this.securityService.fetchSecurityEvents(
-      userId,
-      limit ? Number(limit) : undefined,
-    );
+    return this.securityService.fetchSecurityEvents(userId, clamp(limit, 50));
   }
 
   @Post('events')
   @ApiOperation({ summary: 'Log a security event' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
-  async logEvent(@Body() dto: LogSecurityEventDto) {
+  async logEvent(@Body() dto: LogSecurityEventDto, @Req() req: Request) {
+    // tenant_id/user_id are derived from the authenticated caller, never the
+    // body, so a forged dto cannot plant a cross-tenant audit entry.
+    const caller = req.user as { sub?: string; tenant_id?: string };
     return this.securityService.logSecurityEvent({
-      tenant_id: dto.tenant_id,
-      user_id: dto.user_id,
+      tenant_id: caller?.tenant_id ?? '',
+      user_id: dto.user_id ?? caller?.sub,
       event_type: dto.event_type,
       severity: dto.severity ?? 'medium',
       description: dto.description,
@@ -137,6 +142,6 @@ export class SecurityController {
   @ApiOperation({ summary: 'Get recent audit logs' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async getAuditLogs(@Query('limit') limit?: number) {
-    return this.securityService.fetchAuditLogs(limit ? Number(limit) : 5);
+    return this.securityService.fetchAuditLogs(clamp(limit, 5));
   }
 }

@@ -74,28 +74,30 @@ export class ImpersonationService {
     }
   }
 
-  async endImpersonation(sessionId: string) {
+  async endImpersonation(sessionId: string, adminId: string, tenantId: string) {
     try {
       const session = await this.prisma.$queryRaw<
         Array<{ expires_at: Date | null; ended_at: Date | null }>
       >`
-        SELECT expires_at, ended_at FROM impersonation_logs WHERE id = ${sessionId} LIMIT 1
+        SELECT expires_at, ended_at FROM impersonation_logs WHERE id = ${sessionId} AND admin_id = ${adminId} AND tenant_id = ${tenantId} LIMIT 1
       `;
-      if (
-        session?.[0]?.expires_at &&
-        new Date(session[0].expires_at) < new Date()
-      )
+      if (!session?.[0])
+        return {
+          success: false,
+          error: 'Impersonation session not found',
+        };
+      if (session[0].expires_at && new Date(session[0].expires_at) < new Date())
         return {
           success: false,
           error: 'Impersonation session has already expired',
         };
-      if (session?.[0]?.ended_at)
+      if (session[0].ended_at)
         return {
           success: false,
           error: 'Impersonation session has already ended',
         };
       await this.prisma
-        .$executeRaw`UPDATE impersonation_logs SET ended_at = NOW() WHERE id = ${sessionId}`;
+        .$executeRaw`UPDATE impersonation_logs SET ended_at = NOW() WHERE id = ${sessionId} AND admin_id = ${adminId} AND tenant_id = ${tenantId}`;
       return { success: true };
     } catch (error) {
       this.logger.error(
@@ -108,13 +110,15 @@ export class ImpersonationService {
 
   async logImpersonationAction(
     sessionId: string,
+    adminId: string,
+    tenantId: string,
     data: LogImpersonationActionDto,
   ) {
     try {
       const session = await this.prisma.$queryRaw<
         Array<{ expires_at: Date | null; ended_at: Date | null }>
       >`
-        SELECT expires_at, ended_at FROM impersonation_logs WHERE id = ${sessionId} LIMIT 1
+        SELECT expires_at, ended_at FROM impersonation_logs WHERE id = ${sessionId} AND admin_id = ${adminId} AND tenant_id = ${tenantId} LIMIT 1
       `;
       if (!session?.[0])
         throw new ForbiddenException('Impersonation session not found');
@@ -124,7 +128,7 @@ export class ImpersonationService {
         throw new ForbiddenException('Impersonation session has expired');
       await this.prisma.$executeRaw`
         INSERT INTO audit_logs (user_id, action, details, tenant_id, created_at)
-        VALUES (${sessionId}, ${'impersonation.' + data.action}, ${JSON.stringify({ details: data.details })}::jsonb, '', NOW())
+        VALUES (${sessionId}, ${'impersonation.' + data.action}, ${JSON.stringify({ details: data.details })}::jsonb, ${tenantId}, NOW())
       `;
       return { success: true };
     } catch (error) {

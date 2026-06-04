@@ -22,6 +22,7 @@ describe('ParentsController', () => {
 
   const mockPrisma = {
     $queryRaw: jest.fn(),
+    parental_consents: { findFirst: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -141,7 +142,11 @@ describe('ParentsController', () => {
   });
 
   describe('respondToConsent', () => {
-    it('should call parentsService.respondToConsent', async () => {
+    it('should call parentsService.respondToConsent for the consent owner', async () => {
+      mockPrisma.parental_consents.findFirst.mockResolvedValue({
+        parent_id: 'parent-1',
+      });
+      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
       mockParentsService.respondToConsent.mockResolvedValue({ success: true });
       const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
 
@@ -154,6 +159,19 @@ describe('ParentsController', () => {
         'consent-1',
         'granted',
       );
+    });
+
+    it('throws (and does not respond) when the consent is not found — BOLA guard', async () => {
+      mockParentsService.respondToConsent.mockClear(); // spec has no global clear
+      mockPrisma.parental_consents.findFirst.mockResolvedValue(null);
+      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+
+      await expect(
+        controller.respondToConsent(req, 'missing', {
+          response: 'granted',
+        } as any),
+      ).rejects.toThrow();
+      expect(mockParentsService.respondToConsent).not.toHaveBeenCalled();
     });
   });
 
@@ -241,6 +259,10 @@ describe('ParentsController', () => {
     });
 
     it('respondToConsent with undefined req.user', async () => {
+      mockPrisma.parental_consents.findFirst.mockResolvedValue({
+        parent_id: '',
+      });
+      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
       mockParentsService.respondToConsent.mockResolvedValue({});
       await controller.respondToConsent(reqNoUser(), 'c1', {
         response: 'approved',

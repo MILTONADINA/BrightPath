@@ -23,7 +23,7 @@ export class AttendanceBulkService {
         deleted_at: null,
       },
       select: { student_id: true },
-      take: 500,
+      take: studentIds.length,
     });
     const enrolledIds = new Set(enrollments.map((e) => e.student_id));
     const unenrolled = studentIds.filter((id) => !enrolledIds.has(id));

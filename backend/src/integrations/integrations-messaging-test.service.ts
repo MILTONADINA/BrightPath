@@ -2,6 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import * as nodemailer from 'nodemailer';
 import { firstValueFrom } from 'rxjs';
+import { promises as dns } from 'node:dns';
+import { isIP } from 'node:net';
 
 type TestResult = {
   success: boolean;
@@ -9,6 +11,8 @@ type TestResult = {
   error?: string;
   details?: Record<string, unknown>;
 };
+
+const SMTP_CONNECTION_TIMEOUT_MS = 5000;
 
 @Injectable()
 export class IntegrationsMessagingTestService {
@@ -75,19 +79,93 @@ export class IntegrationsMessagingTestService {
       return { success: false, error: 'Missing SMTP configuration fields' };
     }
     try {
+      await this.assertSafeSmtpHost(smtpHost);
+    } catch (err: unknown) {
+      this.logger.warn(
+        `SMTP host rejected (SSRF guard): ${(err as Error).message}`,
+      );
+      return { success: false, error: 'Connection failed: invalid SMTP host' };
+    }
+    try {
       const transporter = nodemailer.createTransport({
         host: smtpHost,
         port: Number(smtpPort),
         secure: Number(smtpPort) === 465,
         auth: { user: smtpUsername, pass: smtpPassword },
+        connectionTimeout: SMTP_CONNECTION_TIMEOUT_MS,
+        greetingTimeout: SMTP_CONNECTION_TIMEOUT_MS,
       });
       await transporter.verify();
       return { success: true, message: 'SMTP Connection Verified' };
     } catch (err: unknown) {
-      const e = err as Error;
-      this.logger.error(`SMTP connection failed: ${e.message}`);
-      return { success: false, error: `Connection failed: ${e.message}` };
+      this.logger.error(`SMTP connection failed: ${(err as Error).message}`);
+      return {
+        success: false,
+        error: 'Connection failed: unable to reach SMTP server',
+      };
     }
+  }
+
+  /**
+   * SSRF guard for user-supplied SMTP hosts. Resolves the hostname and rejects
+   * any address that maps to loopback, RFC1918 private space, link-local, or
+   * cloud metadata ranges, preventing the connection-test endpoint from being
+   * used to probe internal infrastructure. Throws when the host is unsafe.
+   */
+  private async assertSafeSmtpHost(host: string): Promise<void> {
+    const literal = isIP(host);
+    if (literal) {
+      if (this.isBlockedAddress(host)) {
+        throw new Error(`blocked IP literal: ${host}`);
+      }
+      return;
+    }
+    let addresses: { address: string }[];
+    try {
+      addresses = await dns.lookup(host, { all: true });
+    } catch {
+      // Unresolvable host — let the transporter surface a generic failure.
+      return;
+    }
+    for (const { address } of addresses) {
+      if (this.isBlockedAddress(address)) {
+        throw new Error(`host ${host} resolves to blocked address ${address}`);
+      }
+    }
+  }
+
+  /** Returns true for loopback / private / link-local / metadata addresses. */
+  private isBlockedAddress(address: string): boolean {
+    const version = isIP(address);
+    if (version === 4) return this.isBlockedIpv4(address);
+    if (version === 6) return this.isBlockedIpv6(address);
+    return true; // unparseable — fail closed
+  }
+
+  private isBlockedIpv4(address: string): boolean {
+    const parts = address.split('.').map((p) => Number(p));
+    if (parts.length !== 4 || parts.some((p) => Number.isNaN(p))) return true;
+    const [a, b] = parts;
+    if (a === 127) return true; // 127.0.0.0/8 loopback
+    if (a === 10) return true; // 10.0.0.0/8 private
+    if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12 private
+    if (a === 192 && b === 168) return true; // 192.168.0.0/16 private
+    if (a === 169 && b === 254) return true; // 169.254.0.0/16 link-local + metadata
+    if (a === 0) return true; // 0.0.0.0/8 "this host"
+    return false;
+  }
+
+  private isBlockedIpv6(address: string): boolean {
+    const normalized = address.toLowerCase().split('%')[0];
+    if (normalized === '::1' || normalized === '::') return true; // loopback / unspecified
+    // IPv4-mapped (::ffff:a.b.c.d) — validate the embedded IPv4.
+    const mapped = normalized.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+    if (mapped) return this.isBlockedIpv4(mapped[1]);
+    if (normalized.startsWith('fe80')) return true; // fe80::/10 link-local
+    // fc00::/7 unique-local (fc.. and fd..)
+    const firstByte = parseInt(normalized.split(':')[0].padStart(4, '0'), 16);
+    if ((firstByte & 0xfe00) === 0xfc00) return true;
+    return false;
   }
 
   async testWhatsapp(creds: Record<string, unknown>): Promise<TestResult> {

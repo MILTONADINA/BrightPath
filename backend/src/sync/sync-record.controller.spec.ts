@@ -41,6 +41,24 @@ describe('SyncRecordController', () => {
     expect(controller).toBeDefined();
   });
 
+  // ── rate limiting (@Throttle on sync write endpoints) ───────────────
+  // The throttler decorator records limit/ttl under THROTTLER:<key>-<name>
+  // metadata keys on each handler. Bounds the mobile sync write rate.
+  describe('@Throttle rate limiting', () => {
+    it.each([['syncRecordCreate'], ['syncRecordUpdate'], ['syncRecordDelete']])(
+      'caps %s at 120 writes/min/client',
+      (handler) => {
+        const fn = (SyncRecordController.prototype as any)[handler];
+        // Overrides the named 'long' throttler tier (app.module defines
+        // short/medium/long); 'default' is not a configured tier so would be inert.
+        const limit = Reflect.getMetadata('THROTTLER:LIMITlong', fn);
+        const ttl = Reflect.getMetadata('THROTTLER:TTLlong', fn);
+        expect(limit).toBe(120);
+        expect(ttl).toBe(60000);
+      },
+    );
+  });
+
   // ── syncRecordCreate (POST /sync/record/:table) ────────────────────
 
   describe('syncRecordCreate', () => {

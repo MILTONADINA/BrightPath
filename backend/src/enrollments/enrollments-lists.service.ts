@@ -20,8 +20,10 @@ export class EnrollmentsListsService {
   constructor(private prisma: PrismaService) {}
 
   async findAll(tenantId: string, filters?: EnrollmentFilters) {
-    const page = filters?.page ?? 1;
-    const limit = filters?.limit ?? 25;
+    const page = Math.max(filters?.page ?? 1, 1);
+    // Clamp at the service boundary so list responses can never return
+    // unbounded rows, even if a caller bypasses the controller DTO.
+    const limit = Math.min(Math.max(filters?.limit ?? 25, 1), 100);
     const where: {
       tenant_id: string;
       class_section_id?: string;

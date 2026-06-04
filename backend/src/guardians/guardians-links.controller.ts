@@ -8,6 +8,7 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
+  ForbiddenException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -42,12 +43,18 @@ export class GuardiansLinksController {
   })
   @ApiResponse({ status: 400, description: 'Invalid input data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'No tenant context' })
   linkToStudent(
     @Body() linkDto: LinkGuardianToStudentDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id;
-    if (tenantId) linkDto.tenant_id = tenantId;
+    if (!tenantId) {
+      throw new ForbiddenException(
+        'User not found or not associated with a tenant',
+      );
+    }
+    linkDto.tenant_id = tenantId;
     return this.guardiansService.linkToStudent(linkDto);
   }
 

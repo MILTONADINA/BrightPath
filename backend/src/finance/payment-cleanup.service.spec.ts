@@ -353,6 +353,71 @@ describe('PaymentCleanupService', () => {
     });
   });
 
+  describe('handleStalePendingPayments — backlog batching', () => {
+    const makeNeedsReview = (id: string) => ({
+      id,
+      tenant_id: 't1',
+      payment_reference: `ref-${id}`,
+      payment_method: 'mpesa',
+      created_at: new Date('2026-01-01'),
+      metadata: { cleanup_retries: 5 }, // ≥5 → needs_review, no provider call
+      invoice_id: null,
+      amount: 100,
+    });
+
+    it('drains a backlog larger than one batch via repeated findMany calls', async () => {
+      // First batch: a full 50 rows → loop must fetch again.
+      const fullBatch = Array.from({ length: 50 }, (_, i) =>
+        makeNeedsReview(`p-${i}`),
+      );
+      // Second batch: short (10 rows) → loop stops after processing it.
+      const shortBatch = Array.from({ length: 10 }, (_, i) =>
+        makeNeedsReview(`q-${i}`),
+      );
+
+      mockPrismaService.payments.findMany
+        .mockResolvedValueOnce(fullBatch)
+        .mockResolvedValueOnce(shortBatch);
+      mockPrismaService.payments.update.mockResolvedValue({});
+
+      await service.handleStalePendingPayments();
+
+      // Two fetches: full batch forced a second query; short batch ended it.
+      expect(mockPrismaService.payments.findMany).toHaveBeenCalledTimes(2);
+      // All 60 stale payments were resolved (50 + 10).
+      expect(mockPrismaService.payments.update).toHaveBeenCalledTimes(60);
+    });
+
+    it('excludes already-seen ids on the second batch to avoid reprocessing', async () => {
+      const fullBatch = Array.from({ length: 50 }, (_, i) =>
+        makeNeedsReview(`p-${i}`),
+      );
+      mockPrismaService.payments.findMany
+        .mockResolvedValueOnce(fullBatch)
+        .mockResolvedValueOnce([]);
+      mockPrismaService.payments.update.mockResolvedValue({});
+
+      await service.handleStalePendingPayments();
+
+      // Second query must scope out the 50 ids already processed.
+      const secondCall = mockPrismaService.payments.findMany.mock.calls[1][0];
+      expect(secondCall.where.id).toEqual({
+        notIn: fullBatch.map((p) => p.id),
+      });
+    });
+
+    it('stops after a single short batch without a second query', async () => {
+      mockPrismaService.payments.findMany.mockResolvedValueOnce([
+        makeNeedsReview('only-1'),
+      ]);
+      mockPrismaService.payments.update.mockResolvedValue({});
+
+      await service.handleStalePendingPayments();
+
+      expect(mockPrismaService.payments.findMany).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('queryProviderStatus', () => {
     it('should return unknown for null reference', async () => {
       const result = await service.queryProviderStatus('mpesa', null);

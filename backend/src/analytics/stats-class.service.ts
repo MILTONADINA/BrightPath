@@ -21,11 +21,29 @@ export class StatsClassService {
 
     const sectionIds = sections.map((s) => s.id);
 
-    const [allGrades, allEnrollments] = await Promise.all([
-      this.prisma.grades.findMany({
-        where: { class_section_id: { in: sectionIds }, tenant_id: tenantId },
-        select: { class_section_id: true, percentage: true },
-        take: 10000,
+    // Aggregate grades in SQL (avg + counts per section) instead of loading
+    // every grade row into memory. Only scores > 0 count toward the average and
+    // totals, mirroring the previous in-memory filter. A second grouped count of
+    // passing scores (>= 50) yields the pass rate without scanning rows in JS.
+    const [gradeStats, passingStats, allEnrollments] = await Promise.all([
+      this.prisma.grades.groupBy({
+        by: ['class_section_id'],
+        where: {
+          class_section_id: { in: sectionIds },
+          tenant_id: tenantId,
+          percentage: { gt: 0 },
+        },
+        _avg: { percentage: true },
+        _count: { _all: true },
+      }),
+      this.prisma.grades.groupBy({
+        by: ['class_section_id'],
+        where: {
+          class_section_id: { in: sectionIds },
+          tenant_id: tenantId,
+          percentage: { gte: 50 },
+        },
+        _count: { _all: true },
       }),
       this.prisma.student_enrollments.groupBy({
         by: ['class_section_id'],
@@ -34,14 +52,20 @@ export class StatsClassService {
       }),
     ]);
 
-    const gradesBySection = new Map<string, number[]>();
-    for (const g of allGrades) {
-      const score = Number(g.percentage || 0);
-      if (score <= 0) continue;
-      if (!gradesBySection.has(g.class_section_id)) {
-        gradesBySection.set(g.class_section_id, []);
-      }
-      gradesBySection.get(g.class_section_id)!.push(score);
+    const gradeStatsBySection = new Map<
+      string,
+      { average: number; total: number }
+    >();
+    for (const g of gradeStats) {
+      gradeStatsBySection.set(g.class_section_id, {
+        average: Number(g._avg.percentage || 0),
+        total: g._count._all,
+      });
+    }
+
+    const passingCountBySection = new Map<string, number>();
+    for (const p of passingStats) {
+      passingCountBySection.set(p.class_section_id, p._count._all);
     }
 
     const enrollmentCountBySection = new Map<string, number>();
@@ -50,19 +74,14 @@ export class StatsClassService {
     }
 
     const comparisons = sections.map((section) => {
-      const scores = gradesBySection.get(section.id) || [];
+      const stats = gradeStatsBySection.get(section.id);
+      const totalGrades = stats?.total || 0;
+      const passingCount = passingCountBySection.get(section.id) || 0;
       const studentCount = enrollmentCountBySection.get(section.id) || 0;
 
-      const averageScore =
-        scores.length > 0
-          ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)
-          : 0;
+      const averageScore = stats ? Math.round(stats.average) : 0;
       const passRate =
-        scores.length > 0
-          ? Math.round(
-              (scores.filter((s) => s >= 50).length / scores.length) * 100,
-            )
-          : 0;
+        totalGrades > 0 ? Math.round((passingCount / totalGrades) * 100) : 0;
 
       return {
         classId: section.id,
@@ -70,7 +89,7 @@ export class StatsClassService {
         studentCount,
         averageScore,
         passRate,
-        totalGrades: scores.length,
+        totalGrades,
       };
     });
 

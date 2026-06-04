@@ -49,11 +49,6 @@ export class CreateExamSessionDto {
   @IsOptional()
   @IsString()
   status?: string;
-
-  @ApiPropertyOptional({ description: 'Tenant ID', format: 'uuid' })
-  @IsOptional()
-  @IsUUID()
-  tenant_id?: string;
 }
 
 export class UpdateExamSessionDto {

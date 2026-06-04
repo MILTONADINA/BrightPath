@@ -1,7 +1,21 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PaymentProviderQueryService } from './payment-provider-query.service';
 import { PaymentCleanupResolverService } from './payment-cleanup-resolver.service';
+
+// One stale payment as fetched below. Field types match what the resolver's
+// applyResolutions accepts, so batches can be handed straight through.
+type StalePayment = {
+  id: string;
+  tenant_id: string;
+  payment_reference: string | null;
+  payment_method: string | null;
+  created_at: Date | null;
+  metadata: Prisma.JsonValue;
+  invoice_id: string | null;
+  amount: Prisma.Decimal | number | null;
+};
 
 /**
  * Resolves stale PENDING payments that never received a callback.
@@ -17,6 +31,14 @@ import { PaymentCleanupResolverService } from './payment-cleanup-resolver.servic
 export class PaymentCleanupCoreService {
   private readonly logger = new Logger(PaymentCleanupCoreService.name);
 
+  // Payments fetched + resolved per DB round-trip.
+  private static readonly BATCH_SIZE = 50;
+
+  // Hard ceiling on payments processed per cron run, so a pathological backlog
+  // (or a query/provider that keeps returning the same rows) cannot run the
+  // serverless function unbounded. At BATCH_SIZE=50 this is 20 batches.
+  private static readonly MAX_PER_RUN = 1000;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly providerQuery: PaymentProviderQueryService,
@@ -25,29 +47,51 @@ export class PaymentCleanupCoreService {
 
   // Triggered by Vercel Cron via GET /api/v1/internal/cron/payment-cleanup
   // (every 5 minutes). Was an in-process @Cron before the serverless migration.
+  //
+  // Drains the backlog in batches within a single run (not a one-shot take:50)
+  // so a large backlog is fully cleared, not nibbled one cron tick at a time.
+  // Loops until a short batch is returned (backlog drained) or MAX_PER_RUN is
+  // reached. Already-seen ids are excluded each pass because still-pending
+  // payments keep 'pending' status and would otherwise be re-fetched forever.
   async handleStalePendingPayments() {
     const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000);
+    const seenIds: string[] = [];
 
-    const stalePayments = await this.prisma.payments.findMany({
-      where: {
-        status: 'pending',
-        created_at: { lt: tenMinutesAgo },
-      },
-      select: {
-        id: true,
-        tenant_id: true,
-        payment_reference: true,
-        payment_method: true,
-        created_at: true,
-        metadata: true,
-        invoice_id: true,
-        amount: true,
-      },
-      take: 50,
-    });
+    while (seenIds.length < PaymentCleanupCoreService.MAX_PER_RUN) {
+      const budget = PaymentCleanupCoreService.MAX_PER_RUN - seenIds.length;
+      const take = Math.min(PaymentCleanupCoreService.BATCH_SIZE, budget);
 
-    if (stalePayments.length === 0) return;
+      const stalePayments = (await this.prisma.payments.findMany({
+        where: {
+          status: 'pending',
+          created_at: { lt: tenMinutesAgo },
+          ...(seenIds.length > 0 ? { id: { notIn: seenIds } } : {}),
+        },
+        select: {
+          id: true,
+          tenant_id: true,
+          payment_reference: true,
+          payment_method: true,
+          created_at: true,
+          metadata: true,
+          invoice_id: true,
+          amount: true,
+        },
+        take,
+      })) as StalePayment[];
 
+      if (stalePayments.length === 0) return;
+
+      for (const payment of stalePayments) seenIds.push(payment.id);
+
+      await this.processBatch(stalePayments);
+
+      // A short batch means the backlog is drained — stop without re-querying.
+      if (stalePayments.length < take) return;
+    }
+  }
+
+  private async processBatch(stalePayments: StalePayment[]) {
     this.logger.log(`Found ${stalePayments.length} stale PENDING payments`);
 
     // Separate payments that have exceeded retries (no HTTP call needed)

@@ -81,8 +81,25 @@ describe('AttendanceBulkService', () => {
             status: 'enrolled',
             deleted_at: null,
           }),
-          take: 500,
+          take: 1,
         }),
+      );
+    });
+
+    it('does not silently drop students in cohorts larger than 500', async () => {
+      // A large lecture cohort: a cap of 500 would truncate the enrolment
+      // lookup and falsely flag the overflow as not enrolled. take must equal
+      // the (already bounded) input size so every enrolled student is checked.
+      const studentIds = Array.from({ length: 600 }, (_, i) => `s${i}`);
+      prisma.student_enrollments.findMany.mockResolvedValue(
+        studentIds.map((student_id) => ({ student_id })),
+      );
+
+      await expect(
+        service.validateStudentEnrollments(studentIds, 'class-1', 'tenant-1'),
+      ).resolves.toBeUndefined();
+      expect(prisma.student_enrollments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 600 }),
       );
     });
   });

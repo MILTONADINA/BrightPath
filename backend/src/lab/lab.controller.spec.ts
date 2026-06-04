@@ -256,12 +256,42 @@ describe('LabController', () => {
       );
     });
 
-    it('should pass undefined limit when not provided', async () => {
+    it('should default limit to 50 when not provided', async () => {
       service.findAllEquipment.mockResolvedValue([]);
       await controller.findAllEquipment({ user: { tenant_id: 't1' } } as any);
       expect(service.findAllEquipment).toHaveBeenCalledWith(
         't1',
-        expect.objectContaining({ limit: undefined }),
+        expect.objectContaining({ limit: 50 }),
+      );
+    });
+
+    it('should clamp an oversized limit to 100', async () => {
+      service.findAllEquipment.mockResolvedValue([]);
+      await controller.findAllEquipment(
+        { user: { tenant_id: 't1' } } as any,
+        undefined,
+        undefined,
+        undefined,
+        '5000',
+      );
+      expect(service.findAllEquipment).toHaveBeenCalledWith(
+        't1',
+        expect.objectContaining({ limit: 100 }),
+      );
+    });
+
+    it('should fall back to 50 for a non-numeric limit', async () => {
+      service.findAllEquipment.mockResolvedValue([]);
+      await controller.findAllEquipment(
+        { user: { tenant_id: 't1' } } as any,
+        undefined,
+        undefined,
+        undefined,
+        'abc',
+      );
+      expect(service.findAllEquipment).toHaveBeenCalledWith(
+        't1',
+        expect.objectContaining({ limit: 50 }),
       );
     });
   });
@@ -540,12 +570,12 @@ describe('LabController', () => {
       );
     });
 
-    it('should pass undefined limit when not provided', () => {
+    it('should default limit to 50 when not provided', () => {
       service.findAllEquipment.mockResolvedValue([]);
       controller.findAllEquipment(req);
       expect(service.findAllEquipment).toHaveBeenCalledWith(
         't1',
-        expect.objectContaining({ limit: undefined }),
+        expect.objectContaining({ limit: 50 }),
       );
     });
 
@@ -574,12 +604,12 @@ describe('LabController', () => {
       );
     });
 
-    it('should pass undefined limit when not provided', () => {
+    it('should default limit to 50 when not provided', () => {
       service.findAllMaintenance.mockResolvedValue([]);
       controller.findAllMaintenance(req);
       expect(service.findAllMaintenance).toHaveBeenCalledWith(
         't1',
-        expect.objectContaining({ limit: undefined }),
+        expect.objectContaining({ limit: 50 }),
       );
     });
 
@@ -589,8 +619,26 @@ describe('LabController', () => {
       expect(service.findAllMaintenance).toHaveBeenCalledWith('t1', {
         equipmentId: 'e1',
         status: 'pending',
-        limit: undefined,
+        limit: 50,
       });
+    });
+
+    it('should clamp limit to a maximum of 100', () => {
+      service.findAllMaintenance.mockResolvedValue([]);
+      controller.findAllMaintenance(req, undefined, undefined, '5000');
+      expect(service.findAllMaintenance).toHaveBeenCalledWith(
+        't1',
+        expect.objectContaining({ limit: 100 }),
+      );
+    });
+
+    it('should fall back to 50 for a non-numeric limit', () => {
+      service.findAllMaintenance.mockResolvedValue([]);
+      controller.findAllMaintenance(req, undefined, undefined, 'abc');
+      expect(service.findAllMaintenance).toHaveBeenCalledWith(
+        't1',
+        expect.objectContaining({ limit: 50 }),
+      );
     });
   });
 

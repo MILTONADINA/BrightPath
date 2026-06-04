@@ -8,6 +8,7 @@ import {
   Req,
   ParseUUIDPipe,
   ForbiddenException,
+  NotFoundException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -79,6 +80,17 @@ export class ParentsConsentsController {
     @Body() dto: RespondToConsentDto,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
+    const consent = await this.prisma.parental_consents.findFirst({
+      where: { id: consentId, tenant_id: tenantId },
+      select: { parent_id: true },
+    });
+    if (!consent) {
+      throw new NotFoundException('Consent record not found');
+    }
+    await this.validateParentAccess(
+      req.user?.sub ?? '',
+      consent.parent_id ?? '',
+    );
     return this.parentsService.respondToConsent(
       tenantId,
       consentId,

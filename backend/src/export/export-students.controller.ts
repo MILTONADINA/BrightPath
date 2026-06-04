@@ -1,4 +1,13 @@
-import { Controller, Get, Res, Param, UseGuards, Req } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Res,
+  Param,
+  UseGuards,
+  Req,
+  Logger,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
@@ -22,6 +31,8 @@ function asString(value: unknown, fallback = ''): string {
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
 export class ExportStudentsController {
+  private readonly logger = new Logger(ExportStudentsController.name);
+
   constructor(
     private readonly exportService: DataExportService,
     private readonly supabase: SupabaseService,
@@ -39,8 +50,14 @@ export class ExportStudentsController {
       .getClient()
       .from('students')
       .select(
+        // Explicit allowlist — only the columns consumed by the flattened
+        // export output below. Avoid SELECT '*' to prevent over-fetching
+        // (and leaking) unrelated student PII columns.
         `
-        *,
+        admission_number,
+        first_name,
+        last_name,
+        current_status,
         profiles:profiles!students_profile_id_fkey(full_name),
         student_enrollments(
           id,
@@ -55,8 +72,12 @@ export class ExportStudentsController {
       .is('deleted_at', null);
 
     if (error) {
-      res.status(500).json({ error: error.message });
-      return;
+      // Log the full Supabase error server-side; never leak it to the client
+      // (raw messages bypass the production error scrubber).
+      this.logger.error(
+        `Failed to export students for tenant ${tenantId}: ${error.message}`,
+      );
+      throw new InternalServerErrorException('Failed to export students');
     }
 
     const flattenedStudents = (students || []).map(

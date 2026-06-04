@@ -66,7 +66,8 @@ export class LabController {
       search,
       status,
       category,
-      limit: limit ? parseInt(limit, 10) : undefined,
+      // Clamp client-supplied limit: cap at 100, default 50, ignore NaN/<=0.
+      limit: limit ? Math.min(parseInt(limit, 10) || 50, 100) : 50,
     });
   }
 

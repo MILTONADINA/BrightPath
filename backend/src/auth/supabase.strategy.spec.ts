@@ -54,17 +54,68 @@ describe('SupabaseStrategy', () => {
     expect(result.tenant_id).toBe('tenant-1');
   });
 
-  it('should handle profile lookup failure gracefully', async () => {
+  it('should fail closed (reject) when profile lookup throws', async () => {
     mockPrisma.profiles.findUnique.mockRejectedValue(new Error('DB error'));
 
-    const result = await strategy.validate({
-      sub: 'user-123',
-      email: 'test@example.com',
-      role: 'authenticated',
-    });
+    await expect(
+      strategy.validate({
+        sub: 'user-123',
+        email: 'test@example.com',
+        role: 'authenticated',
+      }),
+    ).rejects.toThrow('Unable to verify account');
+  });
 
-    expect(result.userId).toBe('user-123');
-    expect(result.tenant_id).toBeNull();
+  it('should reject anonymous (anon) tokens', async () => {
+    await expect(
+      strategy.validate({
+        sub: 'user-123',
+        email: 'test@example.com',
+        role: 'anon',
+      }),
+    ).rejects.toThrow('not authenticated');
+  });
+
+  it('should reject tokens with a missing role claim', async () => {
+    await expect(
+      strategy.validate({
+        sub: 'user-123',
+        email: 'test@example.com',
+      }),
+    ).rejects.toThrow('not authenticated');
+  });
+
+  it('should configure issuer from SUPABASE_URL and audience "authenticated"', () => {
+    const origUrl = process.env.SUPABASE_URL;
+    process.env.SUPABASE_URL = 'https://proj.supabase.co/';
+    try {
+      const s = new SupabaseStrategy(mockPrisma as any);
+      // passport-jwt stores verify options on the instance; assert config.
+      const opts = (s as unknown as { _verifOpts?: Record<string, unknown> })
+        ._verifOpts;
+      expect(opts?.audience).toBe('authenticated');
+      expect(opts?.issuer).toBe('https://proj.supabase.co/auth/v1');
+    } finally {
+      if (origUrl !== undefined) process.env.SUPABASE_URL = origUrl;
+      else delete process.env.SUPABASE_URL;
+    }
+  });
+
+  it('should omit issuer when no Supabase URL is configured', () => {
+    const origUrl = process.env.SUPABASE_URL;
+    const origVite = process.env.VITE_SUPABASE_URL;
+    delete process.env.SUPABASE_URL;
+    delete process.env.VITE_SUPABASE_URL;
+    try {
+      const s = new SupabaseStrategy(mockPrisma as any);
+      const opts = (s as unknown as { _verifOpts?: Record<string, unknown> })
+        ._verifOpts;
+      expect(opts?.audience).toBe('authenticated');
+      expect(opts?.issuer).toBeUndefined();
+    } finally {
+      if (origUrl !== undefined) process.env.SUPABASE_URL = origUrl;
+      if (origVite !== undefined) process.env.VITE_SUPABASE_URL = origVite;
+    }
   });
 
   // =========================================================================

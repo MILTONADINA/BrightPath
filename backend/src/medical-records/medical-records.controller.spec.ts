@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { MedicalRecordsController } from './medical-records.controller';
 import { MedicalRecordsService } from './medical-records.service';
@@ -63,6 +64,24 @@ describe('MedicalRecordsController', () => {
       const result = await controller.create(dto, req);
       expect(result).toEqual({ id: 'mr1' });
       expect(dto.tenant_id).toBe('t1');
+    });
+
+    it('should overwrite a body-supplied tenant_id with the principal tenant', async () => {
+      mockMedRecordsService.create.mockResolvedValue({ id: 'mr1' });
+      const dto: any = { student_id: 's1', tenant_id: 'attacker-tenant' };
+      await controller.create(dto, req);
+      expect(dto.tenant_id).toBe('t1');
+      expect(mockMedRecordsService.create).toHaveBeenCalledWith(
+        expect.objectContaining({ tenant_id: 't1' }),
+      );
+    });
+
+    it('should reject a tenant-less principal even with body tenant_id', () => {
+      const dto: any = { student_id: 's1', tenant_id: 'attacker-tenant' };
+      expect(() => controller.create(dto, {} as any)).toThrow(
+        ForbiddenException,
+      );
+      expect(mockMedRecordsService.create).not.toHaveBeenCalled();
     });
   });
 

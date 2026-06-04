@@ -56,10 +56,15 @@ export class AuthImpersonationController {
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.OWNER)
   async endImpersonation(
+    @Request() req: AuthenticatedRequest,
     @Param('sessionId') sessionId: string,
     @Body() _data: EndImpersonationDto,
   ) {
-    return this.impersonation.endImpersonation(sessionId);
+    return this.impersonation.endImpersonation(
+      sessionId,
+      req.user.sub,
+      req.user.tenant_id || '',
+    );
   }
 
   @Post('impersonation/:sessionId/log-action')
@@ -67,9 +72,15 @@ export class AuthImpersonationController {
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.OWNER)
   async logImpersonationAction(
+    @Request() req: AuthenticatedRequest,
     @Param('sessionId') sessionId: string,
     @Body() data: LogImpersonationActionDto,
   ) {
-    return this.impersonation.logImpersonationAction(sessionId, data);
+    return this.impersonation.logImpersonationAction(
+      sessionId,
+      req.user.sub,
+      req.user.tenant_id || '',
+      data,
+    );
   }
 }

@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
 import { GuardiansController } from './guardians.controller';
 import { GuardiansLinksController } from './guardians-links.controller';
 import { GuardiansService } from './guardians.service';
@@ -161,6 +162,19 @@ describe('GuardiansController', () => {
       expect(mockGuardiansService.linkToStudent).toHaveBeenCalledWith(dto);
       return expect(result).resolves.toEqual({ id: 'link-1' });
     });
+
+    it('should overwrite a body-supplied tenant_id with the caller tenant', () => {
+      mockGuardiansService.linkToStudent.mockResolvedValue({ id: 'link-1' });
+      const dto = {
+        guardian_id: 'g-1',
+        student_id: 's-1',
+        tenant_id: 'other-tenant',
+      } as any;
+      const result = controller.linkToStudent(dto, mockReq);
+      expect(dto.tenant_id).toBe('tenant-1');
+      expect(mockGuardiansService.linkToStudent).toHaveBeenCalledWith(dto);
+      return expect(result).resolves.toEqual({ id: 'link-1' });
+    });
   });
 
   describe('unlinkFromStudent', () => {
@@ -260,13 +274,27 @@ describe('GuardiansController', () => {
   });
 
   describe('branch: linkToStudent with no tenant_id', () => {
-    it('should not set tenant_id on dto when missing', async () => {
-      mockGuardiansService.linkToStudent.mockResolvedValue({});
+    it('should throw ForbiddenException and not call the service when tenant context is missing', () => {
+      mockGuardiansService.linkToStudent.mockClear();
       const dto = { guardian_id: 'g1', student_id: 's1' } as any;
-      await controller.linkToStudent(dto, noTenantReq2);
-      // When tenant_id is undefined, the if(tenantId) branch is false so dto.tenant_id is NOT set
-      expect(dto.tenant_id).toBeUndefined();
-      expect(mockGuardiansService.linkToStudent).toHaveBeenCalledWith(dto);
+      expect(() => controller.linkToStudent(dto, noTenantReq2)).toThrow(
+        ForbiddenException,
+      );
+      expect(mockGuardiansService.linkToStudent).not.toHaveBeenCalled();
+    });
+
+    it('should reject a body-supplied tenant_id from a tenant-less user', () => {
+      mockGuardiansService.linkToStudent.mockClear();
+      // Attacker-controlled body tenant_id must never reach the service
+      const dto = {
+        guardian_id: 'g1',
+        student_id: 's1',
+        tenant_id: 'victim-tenant',
+      } as any;
+      expect(() => controller.linkToStudent(dto, noTenantReq2)).toThrow(
+        ForbiddenException,
+      );
+      expect(mockGuardiansService.linkToStudent).not.toHaveBeenCalled();
     });
   });
 

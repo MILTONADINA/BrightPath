@@ -109,11 +109,21 @@ describe('HealthController', () => {
       expect(result).toEqual({ connected: true });
     });
 
-    it('should return connected: false when db fails', async () => {
+    it('should return generic connected: false without leaking driver internals', async () => {
       mockPrisma.$queryRaw.mockRejectedValue(new Error('Connection refused'));
+      const logSpy = jest
+        .spyOn((controller as any).logger, 'error')
+        .mockImplementation(() => undefined);
+
       const result = await controller.getDatabaseConnectivity();
-      expect(result.connected).toBe(false);
-      expect(result).toHaveProperty('error');
+
+      expect(result).toEqual({ connected: false });
+      expect(result).not.toHaveProperty('error');
+      // raw driver error is logged server-side, never returned to the client
+      expect(logSpy).toHaveBeenCalledWith(
+        'Database connectivity check failed',
+        expect.any(Error),
+      );
     });
   });
 
@@ -126,23 +136,41 @@ describe('HealthController', () => {
       expect(result).toHaveProperty('performance');
     });
 
-    it('should return disconnected when db fails', async () => {
+    it('should return disconnected without leaking driver internals when db fails', async () => {
       mockPrisma.$queryRaw.mockRejectedValue(new Error('Connection refused'));
+      const logSpy = jest
+        .spyOn((controller as any).logger, 'error')
+        .mockImplementation(() => undefined);
+
       const result = await controller.getDatabaseHealth();
+
       expect(result.isHealthy).toBe(false);
       expect(result.connectivity).toBe('disconnected');
+      expect(result).not.toHaveProperty('error');
+      expect(logSpy).toHaveBeenCalledWith(
+        'Database health check failed',
+        expect.any(Error),
+      );
     });
 
-    it('should mark function as non-existing when check throws', async () => {
+    it('should mark function as non-existing without leaking error when check throws', async () => {
       mockPrisma.$queryRaw
         .mockResolvedValueOnce([{ '?column?': 1 }])
         .mockRejectedValueOnce(new Error('function not found'))
         .mockRejectedValueOnce(new Error('function not found'))
         .mockRejectedValueOnce(new Error('function not found'));
+      const logSpy = jest
+        .spyOn((controller as any).logger, 'error')
+        .mockImplementation(() => undefined);
 
       const result = await controller.getDatabaseHealth();
+
       expect(result.connectivity).toBe('connected');
-      expect(result.functions.some((f: any) => !f.executable)).toBe(true);
+      const failed = result.functions.filter((f: any) => !f.executable);
+      expect(failed.length).toBeGreaterThan(0);
+      // failed function entries must not expose the raw driver error
+      failed.forEach((f: any) => expect(f).not.toHaveProperty('error'));
+      expect(logSpy).toHaveBeenCalled();
     });
   });
 });

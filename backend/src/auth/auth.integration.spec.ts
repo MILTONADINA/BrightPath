@@ -48,6 +48,10 @@ import { SecurityService } from '../security/security.service';
 // ── Constants ──────────────────────────────────────────────────────────────
 
 const JWT_SECRET = 'integration-test-secret';
+// Pinned project URL so the strategy's issuer check is deterministic and does
+// not depend on whatever SUPABASE_URL the developer's local .env carries.
+const TEST_SUPABASE_URL = 'https://integration.supabase.co';
+const TEST_ISSUER = `${TEST_SUPABASE_URL}/auth/v1`;
 
 // Helper: sign a valid test JWT using the same secret the strategy uses
 function signTestToken(
@@ -59,6 +63,11 @@ function signTestToken(
       sub: 'user-test-001',
       email: 'test@example.com',
       role: 'authenticated',
+      // Real Supabase access tokens carry aud "authenticated" and an issuer of
+      // "<project-url>/auth/v1"; the strategy now enforces both, so fixtures
+      // must include them to mirror reality.
+      aud: 'authenticated',
+      iss: TEST_ISSUER,
       ...payload,
     },
     JWT_SECRET,
@@ -77,6 +86,9 @@ async function buildApp(
   },
 ): Promise<INestApplication> {
   process.env.SUPABASE_JWT_SECRET = JWT_SECRET;
+  // Pin the project URL before the strategy is constructed so its issuer check
+  // matches the iss claim baked into signTestToken().
+  process.env.SUPABASE_URL = TEST_SUPABASE_URL;
 
   const module: TestingModule = await Test.createTestingModule({
     imports: [
@@ -154,6 +166,14 @@ describe('Auth flow integration (contract tests)', () => {
           .mockResolvedValue([{ role: 'admin', tenant_id: 'tenant-001' }]),
         findFirst: jest.fn().mockResolvedValue(null),
       },
+      // SupabaseStrategy.validate() now fails closed if the profile lookup
+      // errors, so the mock must resolve an active profile for tokens to auth.
+      profiles: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ tenant_id: 'tenant-001', status: 'active' }),
+        update: jest.fn().mockResolvedValue({}),
+      },
     };
 
     // Very high limits — these tests should never hit the rate limit
@@ -163,6 +183,7 @@ describe('Auth flow integration (contract tests)', () => {
   afterAll(async () => {
     await app.close();
     delete process.env.SUPABASE_JWT_SECRET;
+    delete process.env.SUPABASE_URL;
   });
 
   afterEach(() => {
@@ -176,6 +197,15 @@ describe('Auth flow integration (contract tests)', () => {
     (
       mockPrisma.user_roles as Record<string, jest.Mock>
     ).findFirst.mockResolvedValue(null);
+    (
+      mockPrisma.profiles as Record<string, jest.Mock>
+    ).findUnique.mockResolvedValue({
+      tenant_id: 'tenant-001',
+      status: 'active',
+    });
+    (mockPrisma.profiles as Record<string, jest.Mock>).update.mockResolvedValue(
+      {},
+    );
   });
 
   // ── 1. Protected endpoint rejects missing token ──────────────────────────
@@ -326,6 +356,12 @@ describe('Auth rate limiting enforcement (isolated throttle limits)', () => {
       user_roles: {
         findMany: jest.fn().mockResolvedValue([]),
         findFirst: jest.fn().mockResolvedValue(null),
+      },
+      profiles: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ tenant_id: 'tenant-001', status: 'active' }),
+        update: jest.fn().mockResolvedValue({}),
       },
     };
 

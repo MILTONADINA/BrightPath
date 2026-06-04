@@ -9,6 +9,7 @@ import {
   Delete,
   BadRequestException,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import {
   ApiTags,
   ApiOperation,
@@ -48,6 +49,7 @@ export class SyncRecordController {
    * Flutter sync: POST /sync/record/:table (create)
    */
   @Post('record/:table')
+  @Throttle({ long: { limit: 120, ttl: 60000 } }) // 120 sync writes/min/client
   @ApiOperation({ summary: 'Push offline sync record (Flutter create)' })
   @ApiResponse({ status: 201, description: 'Sync record pushed' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
@@ -64,6 +66,7 @@ export class SyncRecordController {
    * Flutter sync: PATCH /sync/record/:table/:id (update)
    */
   @Patch('record/:table/:id')
+  @Throttle({ long: { limit: 120, ttl: 60000 } }) // 120 sync writes/min/client
   @ApiOperation({ summary: 'Push offline sync update (Flutter update)' })
   @ApiResponse({ status: 200, description: 'Sync record updated' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
@@ -81,6 +84,7 @@ export class SyncRecordController {
    * Flutter sync: DELETE /sync/record/:table/:id (delete)
    */
   @Delete('record/:table/:id')
+  @Throttle({ long: { limit: 120, ttl: 60000 } }) // 120 sync writes/min/client
   @ApiOperation({ summary: 'Push offline sync delete (Flutter delete)' })
   @ApiResponse({ status: 200, description: 'Sync record deleted' })
   @ApiResponse({ status: 400, description: 'Validation failed' })

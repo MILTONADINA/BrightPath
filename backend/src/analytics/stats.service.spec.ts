@@ -50,6 +50,7 @@ describe('StatsService', () => {
     },
     grades: {
       findMany: jest.fn(),
+      groupBy: jest.fn(),
     },
     onboarding_state: {
       aggregate: jest.fn(),
@@ -880,11 +881,25 @@ describe('StatsService', () => {
         { id: 'cs-1', name: 'Class A' },
         { id: 'cs-2', name: 'Class B' },
       ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { class_section_id: 'cs-1', percentage: 80 },
-        { class_section_id: 'cs-1', percentage: 60 },
-        { class_section_id: 'cs-2', percentage: 90 },
-      ]);
+      // First groupBy call: avg + total grade counts (percentage > 0)
+      mockPrismaService.grades.groupBy
+        .mockResolvedValueOnce([
+          {
+            class_section_id: 'cs-1',
+            _avg: { percentage: 70 },
+            _count: { _all: 2 },
+          },
+          {
+            class_section_id: 'cs-2',
+            _avg: { percentage: 90 },
+            _count: { _all: 1 },
+          },
+        ])
+        // Second groupBy call: passing counts (percentage >= 50)
+        .mockResolvedValueOnce([
+          { class_section_id: 'cs-1', _count: { _all: 2 } },
+          { class_section_id: 'cs-2', _count: { _all: 1 } },
+        ]);
       mockPrismaService.student_enrollments.groupBy.mockResolvedValue([
         { class_section_id: 'cs-1', _count: { student_id: 20 } },
         { class_section_id: 'cs-2', _count: { student_id: 15 } },
@@ -902,11 +917,34 @@ describe('StatsService', () => {
       expect(result[1].passRate).toBe(100); // both 80 and 60 >= 50
     });
 
+    it('should aggregate grades in SQL, not load every row into memory', async () => {
+      mockPrismaService.class_sections.findMany.mockResolvedValue([
+        { id: 'cs-1', name: 'Class A' },
+      ]);
+      mockPrismaService.grades.groupBy.mockResolvedValue([]);
+      mockPrismaService.student_enrollments.groupBy.mockResolvedValue([]);
+
+      await service.getClassComparisons('user-1');
+
+      // Aggregation must happen via groupBy with _avg in SQL — never findMany
+      expect(mockPrismaService.grades.findMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.grades.groupBy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          by: ['class_section_id'],
+          _avg: { percentage: true },
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            percentage: { gt: 0 },
+          }),
+        }),
+      );
+    });
+
     it('should handle sections with no grades', async () => {
       mockPrismaService.class_sections.findMany.mockResolvedValue([
         { id: 'cs-1', name: 'Empty Class' },
       ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      mockPrismaService.grades.groupBy.mockResolvedValue([]);
       mockPrismaService.student_enrollments.groupBy.mockResolvedValue([]);
 
       const result = await service.getClassComparisons('user-1');
@@ -923,16 +961,49 @@ describe('StatsService', () => {
       mockPrismaService.class_sections.findMany.mockResolvedValue([
         { id: 'cs-1', name: 'Class A' },
       ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { class_section_id: 'cs-1', percentage: 0 },
-        { class_section_id: 'cs-1', percentage: 70 },
-      ]);
+      // SQL filters out percentage <= 0, so only the 70 grade counts
+      mockPrismaService.grades.groupBy
+        .mockResolvedValueOnce([
+          {
+            class_section_id: 'cs-1',
+            _avg: { percentage: 70 },
+            _count: { _all: 1 },
+          },
+        ])
+        .mockResolvedValueOnce([
+          { class_section_id: 'cs-1', _count: { _all: 1 } },
+        ]);
       mockPrismaService.student_enrollments.groupBy.mockResolvedValue([]);
 
       const result = await service.getClassComparisons('user-1');
 
       expect(result[0].totalGrades).toBe(1);
       expect(result[0].averageScore).toBe(70);
+    });
+
+    it('should compute partial pass rate when some grades fail', async () => {
+      mockPrismaService.class_sections.findMany.mockResolvedValue([
+        { id: 'cs-1', name: 'Class A' },
+      ]);
+      // 4 grades total, 1 passing (>= 50) => passRate 25
+      mockPrismaService.grades.groupBy
+        .mockResolvedValueOnce([
+          {
+            class_section_id: 'cs-1',
+            _avg: { percentage: 40 },
+            _count: { _all: 4 },
+          },
+        ])
+        .mockResolvedValueOnce([
+          { class_section_id: 'cs-1', _count: { _all: 1 } },
+        ]);
+      mockPrismaService.student_enrollments.groupBy.mockResolvedValue([]);
+
+      const result = await service.getClassComparisons('user-1');
+
+      expect(result[0].totalGrades).toBe(4);
+      expect(result[0].averageScore).toBe(40);
+      expect(result[0].passRate).toBe(25);
     });
   });
 

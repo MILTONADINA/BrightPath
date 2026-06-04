@@ -206,14 +206,23 @@ describe('SecurityController', () => {
   // ========== SECURITY EVENTS ==========
 
   describe('getSecurityEvents', () => {
-    it('should return security events for a user without limit', async () => {
+    it('should default to limit 50 when none is provided', async () => {
       const events = [{ id: 'e-1', event_type: 'login' }];
       mockSecurityService.fetchSecurityEvents.mockResolvedValue(events);
       const result = await controller.getSecurityEvents('user-1');
       expect(result).toEqual(events);
       expect(mockSecurityService.fetchSecurityEvents).toHaveBeenCalledWith(
         'user-1',
-        undefined,
+        50,
+      );
+    });
+
+    it('should clamp an over-large limit down to 100', async () => {
+      mockSecurityService.fetchSecurityEvents.mockResolvedValue([]);
+      await controller.getSecurityEvents('user-1', 9999);
+      expect(mockSecurityService.fetchSecurityEvents).toHaveBeenCalledWith(
+        'user-1',
+        100,
       );
     });
 
@@ -225,20 +234,39 @@ describe('SecurityController', () => {
         10,
       );
     });
+
+    it('should clamp 0/NaN to the default and a negative to 1', async () => {
+      mockSecurityService.fetchSecurityEvents.mockResolvedValue([]);
+      await controller.getSecurityEvents('user-1', 0 as any);
+      expect(mockSecurityService.fetchSecurityEvents).toHaveBeenLastCalledWith(
+        'user-1',
+        50,
+      );
+      await controller.getSecurityEvents('user-1', 'abc' as any);
+      expect(mockSecurityService.fetchSecurityEvents).toHaveBeenLastCalledWith(
+        'user-1',
+        50,
+      );
+      await controller.getSecurityEvents('user-1', -5 as any);
+      expect(mockSecurityService.fetchSecurityEvents).toHaveBeenLastCalledWith(
+        'user-1',
+        1,
+      );
+    });
   });
 
   describe('logEvent', () => {
-    it('should log a security event with all fields', async () => {
+    it('should log a security event with tenant derived from the JWT', async () => {
       mockSecurityService.logSecurityEvent.mockResolvedValue({ id: 'e-1' });
       const dto = {
-        tenant_id: 'tenant-1',
         user_id: 'user-1',
         event_type: 'login_failure',
         severity: 'high',
         description: 'Failed login',
         ip_address: '1.2.3.4',
       };
-      const result = await controller.logEvent(dto as any);
+      const req = { user: { tenant_id: 'tenant-1' } } as any;
+      const result = await controller.logEvent(dto as any, req);
       expect(result).toEqual({ id: 'e-1' });
       expect(mockSecurityService.logSecurityEvent).toHaveBeenCalledWith({
         tenant_id: 'tenant-1',
@@ -250,16 +278,65 @@ describe('SecurityController', () => {
       });
     });
 
+    it('should IGNORE a client-supplied tenant_id and use the JWT tenant', async () => {
+      mockSecurityService.logSecurityEvent.mockResolvedValue({ id: 'e-forge' });
+      // A malicious caller tries to forge an audit entry for another tenant.
+      const dto = {
+        tenant_id: 'attacker-tenant',
+        user_id: 'user-1',
+        event_type: 'login_failure',
+        description: 'forged',
+      };
+      const req = { user: { tenant_id: 'real-tenant' } } as any;
+      await controller.logEvent(dto as any, req);
+      expect(mockSecurityService.logSecurityEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ tenant_id: 'real-tenant' }),
+      );
+      expect(mockSecurityService.logSecurityEvent).not.toHaveBeenCalledWith(
+        expect.objectContaining({ tenant_id: 'attacker-tenant' }),
+      );
+    });
+
+    it('should fall back to an empty tenant_id when the JWT has none', async () => {
+      mockSecurityService.logSecurityEvent.mockResolvedValue({ id: 'e-3' });
+      const dto = {
+        user_id: 'user-1',
+        event_type: 'login_failure',
+        description: 'no tenant on token',
+      };
+      const req = { user: {} } as any;
+      await controller.logEvent(dto as any, req);
+      expect(mockSecurityService.logSecurityEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ tenant_id: '' }),
+      );
+    });
+
+    it('should fall back to the caller sub when user_id is omitted', async () => {
+      mockSecurityService.logSecurityEvent.mockResolvedValue({ id: 'e-4' });
+      const dto = {
+        event_type: 'login_failure',
+        description: 'self event',
+      };
+      const req = { user: { sub: 'caller-1', tenant_id: 'tenant-1' } } as any;
+      await controller.logEvent(dto as any, req);
+      expect(mockSecurityService.logSecurityEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tenant_id: 'tenant-1',
+          user_id: 'caller-1',
+        }),
+      );
+    });
+
     it('should default severity to medium when not provided', async () => {
       mockSecurityService.logSecurityEvent.mockResolvedValue({ id: 'e-2' });
       const dto = {
-        tenant_id: 'tenant-1',
         user_id: 'user-1',
         event_type: 'password_change',
         description: 'Changed password',
         ip_address: '1.2.3.4',
       };
-      await controller.logEvent(dto as any);
+      const req = { user: { tenant_id: 'tenant-1' } } as any;
+      await controller.logEvent(dto as any, req);
       expect(mockSecurityService.logSecurityEvent).toHaveBeenCalledWith(
         expect.objectContaining({ severity: 'medium' }),
       );
@@ -426,6 +503,12 @@ describe('SecurityController', () => {
       mockSecurityService.fetchAuditLogs.mockResolvedValue([]);
       await controller.getAuditLogs(20);
       expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(20);
+    });
+
+    it('should clamp an over-large limit down to the 100 max', async () => {
+      mockSecurityService.fetchAuditLogs.mockResolvedValue([]);
+      await controller.getAuditLogs(100000 as any);
+      expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(100);
     });
 
     it('should return audit log entries', async () => {

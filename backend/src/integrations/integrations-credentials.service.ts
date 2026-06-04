@@ -12,7 +12,11 @@ import * as crypto from 'crypto';
 export class IntegrationsCredentialsService {
   private readonly logger = new Logger(IntegrationsCredentialsService.name);
   readonly encryptionKey: string;
-  private readonly algorithm = 'aes-256-cbc';
+  // Authenticated encryption for new credentials (integrity + confidentiality).
+  private readonly algorithm = 'aes-256-gcm';
+  // Legacy unauthenticated algorithm — kept only to decrypt rows written
+  // before the GCM upgrade so existing config_encrypted still reads.
+  private readonly legacyAlgorithm = 'aes-256-cbc';
 
   constructor(
     private prisma: PrismaService,
@@ -34,6 +38,11 @@ export class IntegrationsCredentialsService {
             .substring(0, 32);
   }
 
+  /**
+   * Encrypt with AES-256-GCM. Output format: iv:authTag:ciphertext (all hex).
+   * The auth tag provides integrity/tamper detection that the legacy
+   * AES-256-CBC scheme lacked.
+   */
   encrypt(text: string): string {
     const iv = crypto.randomBytes(16);
     const cipher = crypto.createCipheriv(
@@ -43,17 +52,44 @@ export class IntegrationsCredentialsService {
     );
     let encrypted = cipher.update(text);
     encrypted = Buffer.concat([encrypted, cipher.final()]);
-    return iv.toString('hex') + ':' + encrypted.toString('hex');
+    const authTag = cipher.getAuthTag();
+    return [
+      iv.toString('hex'),
+      authTag.toString('hex'),
+      encrypted.toString('hex'),
+    ].join(':');
   }
 
+  /**
+   * Decrypt a stored value. New rows are iv:authTag:ciphertext (GCM, verified
+   * via the auth tag); legacy rows are iv:ciphertext (CBC) and fall through to
+   * the unauthenticated path so pre-upgrade credentials still read.
+   */
   decrypt(text: string): string {
     const textParts = text.split(':');
     const ivHex = textParts.shift();
     if (!ivHex) throw new BadRequestException('Invalid encrypted text format');
     const iv = Buffer.from(ivHex, 'hex');
+
+    // Three segments → authenticated GCM (iv:authTag:ciphertext).
+    if (textParts.length === 2) {
+      const authTag = Buffer.from(textParts[0], 'hex');
+      const encryptedText = Buffer.from(textParts[1], 'hex');
+      const decipher = crypto.createDecipheriv(
+        this.algorithm,
+        Buffer.from(this.encryptionKey),
+        iv,
+      );
+      decipher.setAuthTag(authTag);
+      let decrypted = decipher.update(encryptedText);
+      decrypted = Buffer.concat([decrypted, decipher.final()]);
+      return decrypted.toString();
+    }
+
+    // Legacy two-segment format → unauthenticated CBC fallback.
     const encryptedText = Buffer.from(textParts.join(':'), 'hex');
     const decipher = crypto.createDecipheriv(
-      this.algorithm,
+      this.legacyAlgorithm,
       Buffer.from(this.encryptionKey),
       iv,
     );

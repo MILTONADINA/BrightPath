@@ -21,12 +21,9 @@ interface AuthenticatedRequest extends Request {
 }
 
 /**
- * AuthController — permissions, roles list, session settings.
- *
- * Dev role assignment  → AuthDevController          (auth-dev.controller.ts)
- * Identity & username  → AuthIdentityController     (auth-identity.controller.ts)
- * Username ops         → AuthUsernameController     (auth-username.controller.ts)
- * Impersonation        → AuthImpersonationController(auth-impersonation.controller.ts)
+ * AuthController — permissions, roles list, session settings. Dev role
+ * assignment, identity/username ops and impersonation live in the sibling
+ * auth-*.controller.ts files.
  */
 @ApiTags('Auth')
 @ApiBearerAuth('supabase-jwt')
@@ -46,32 +43,39 @@ export class AuthController {
     @Request() req: AuthenticatedRequest,
     @Body() data: CheckPermissionDto,
   ) {
-    const userId = data.userId || req.user.sub;
+    const callerId = req.user.sub;
+    const tenantId = req.user.tenant_id || null;
+    // prettier-ignore
+    const adminRoles = ['platform_admin', 'super_admin', 'admin', 'owner', 'principal'];
+    const teacherRoles = ['teacher', 'hod'];
     try {
-      const roles = await this.prisma.$queryRaw<Array<{ role: string }>>`
-        SELECT role FROM user_roles WHERE user_id = ${userId}
+      // Resolve the caller's own roles, scoped to their tenant, first.
+      const callerRows = await this.prisma.$queryRaw<Array<{ role: string }>>`
+        SELECT role FROM user_roles WHERE user_id = ${callerId}::uuid
+          AND (tenant_id = ${tenantId}::uuid OR tenant_id IS NULL)
       `;
-      const userRoles = roles.map((r) => r.role);
-      const adminRoles = [
-        'platform_admin',
-        'super_admin',
-        'admin',
-        'owner',
-        'principal',
-      ];
-      const teacherRoles = ['teacher', 'hod'];
+      const callerIsAdmin = callerRows.some((r) => adminRoles.includes(r.role));
+      // Only an admin may evaluate another user, scoped to the caller's tenant;
+      // otherwise decide against the caller (no cross-tenant role disclosure).
+      const target =
+        data.userId !== callerId && callerIsAdmin ? data.userId : '';
+      let userRoles = callerRows.map((r) => r.role);
+      if (target && tenantId) {
+        const targetRows = await this.prisma.$queryRaw<Array<{ role: string }>>`
+          SELECT role FROM user_roles
+          WHERE user_id = ${target}::uuid AND tenant_id = ${tenantId}::uuid
+        `;
+        userRoles = targetRows.map((r) => r.role);
+      }
       const isAdmin = userRoles.some((r) => adminRoles.includes(r || ''));
       const isTeacher = userRoles.some((r) => teacherRoles.includes(r || ''));
-      let allowed = false;
-      if (isAdmin) {
-        allowed = true;
-      } else if (isTeacher) {
-        const teacherActions = ['read', 'create', 'update'];
-        const teacherResources = ['grades', 'attendance', 'assessments'];
-        allowed =
+      const teacherActions = ['read', 'create', 'update'];
+      const teacherResources = ['grades', 'attendance', 'assessments'];
+      const allowed =
+        isAdmin ||
+        (isTeacher &&
           teacherActions.some((a) => data.action.includes(a)) &&
-          teacherResources.some((r) => data.action.includes(r));
-      }
+          teacherResources.some((r) => data.action.includes(r)));
       return { allowed, roles: userRoles };
     } catch (error) {
       this.logger.error(

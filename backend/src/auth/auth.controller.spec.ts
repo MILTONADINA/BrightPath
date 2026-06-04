@@ -129,16 +129,79 @@ describe('AuthController', () => {
       expect(result.allowed).toBe(false);
     });
 
-    it('should use provided userId over req.user.sub', async () => {
-      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
+    it('should ignore body userId for a non-admin caller (no cross-user disclosure)', async () => {
+      // Caller (req.user.sub) is a plain teacher; they ask about another user.
+      // Only ONE query should run — the caller's own scoped lookup — and the
+      // decision must be computed against the caller, never the target.
+      mockPrisma.$queryRaw.mockResolvedValueOnce([{ role: 'teacher' }]);
 
-      await controller.checkPermission(mockReq() as any, {
+      const result = await controller.checkPermission(mockReq() as any, {
+        action: 'delete.students',
+        userId: 'victim-user',
+      });
+
+      // No second (target) query — the body userId was ignored.
+      expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(1);
+      // Decision/roles reflect the caller (teacher), not an admin victim.
+      expect(result.roles).toEqual(['teacher']);
+      expect(result.allowed).toBe(false);
+    });
+
+    it('should let an admin caller evaluate another user, scoped to the caller tenant', async () => {
+      // 1st query: caller's own roles (admin). 2nd query: target's roles.
+      mockPrisma.$queryRaw
+        .mockResolvedValueOnce([{ role: 'admin' }])
+        .mockResolvedValueOnce([{ role: 'teacher' }]);
+
+      const result = await controller.checkPermission(mockReq() as any, {
         action: 'read.grades',
         userId: 'other-user',
       });
 
-      // The raw query should use 'other-user'
-      expect(mockPrisma.$queryRaw).toHaveBeenCalled();
+      expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(2);
+      // The target lookup runs and its roles are returned.
+      expect(result.roles).toEqual(['teacher']);
+      // The target query must be parameterised with the caller's tenant_id.
+      const targetCallParams = mockPrisma.$queryRaw.mock.calls[1].slice(1);
+      expect(targetCallParams).toContain('other-user');
+      expect(targetCallParams).toContain('tenant-1');
+    });
+
+    it('should not run a target lookup when admin passes their own userId', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([{ role: 'admin' }]);
+
+      const result = await controller.checkPermission(mockReq() as any, {
+        action: 'read.grades',
+        userId: 'user-1', // same as req.user.sub
+      });
+
+      expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(result.roles).toEqual(['admin']);
+    });
+
+    it('should not run a target lookup when admin caller has no tenant', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([{ role: 'admin' }]);
+
+      const result = await controller.checkPermission(
+        mockReq({ tenant_id: undefined }) as any,
+        { action: 'read.grades', userId: 'other-user' },
+      );
+
+      // No tenant → cannot scope a cross-user lookup → caller roles used.
+      expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(result.roles).toEqual(['admin']);
+    });
+
+    it('should scope the caller lookup to their own tenant', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([{ role: 'admin' }]);
+
+      await controller.checkPermission(mockReq() as any, {
+        action: 'read.grades',
+      });
+
+      const callerCallParams = mockPrisma.$queryRaw.mock.calls[0].slice(1);
+      expect(callerCallParams).toContain('user-1');
+      expect(callerCallParams).toContain('tenant-1');
     });
 
     it('should return allowed false on error', async () => {
@@ -666,7 +729,11 @@ describe('AuthController', () => {
         { expires_at: pastDate, ended_at: null },
       ]);
 
-      const result = await controller.endImpersonation('session-1', {});
+      const result = await controller.endImpersonation(
+        mockReq() as any,
+        'session-1',
+        {},
+      );
 
       expect(result.success).toBe(false);
       expect(result.error).toContain('expired');
@@ -678,7 +745,11 @@ describe('AuthController', () => {
         { expires_at: futureDate, ended_at: new Date() },
       ]);
 
-      const result = await controller.endImpersonation('session-1', {});
+      const result = await controller.endImpersonation(
+        mockReq() as any,
+        'session-1',
+        {},
+      );
 
       expect(result.success).toBe(false);
       expect(result.error).toContain('already ended');
@@ -691,7 +762,11 @@ describe('AuthController', () => {
       ]);
       mockPrisma.$executeRaw.mockResolvedValue(1);
 
-      const result = await controller.endImpersonation('session-1', {});
+      const result = await controller.endImpersonation(
+        mockReq() as any,
+        'session-1',
+        {},
+      );
 
       expect(result.success).toBe(true);
     });
@@ -699,7 +774,11 @@ describe('AuthController', () => {
     it('should return failure on DB error', async () => {
       mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
 
-      const result = await controller.endImpersonation('session-1', {});
+      const result = await controller.endImpersonation(
+        mockReq() as any,
+        'session-1',
+        {},
+      );
 
       expect(result.success).toBe(false);
     });
@@ -710,7 +789,7 @@ describe('AuthController', () => {
       mockPrisma.$queryRaw.mockResolvedValue([]);
 
       await expect(
-        controller.logImpersonationAction('session-1', {
+        controller.logImpersonationAction(mockReq() as any, 'session-1', {
           action: 'view.profile',
         }),
       ).rejects.toThrow(ForbiddenException);
@@ -725,7 +804,7 @@ describe('AuthController', () => {
       ]);
 
       await expect(
-        controller.logImpersonationAction('session-1', {
+        controller.logImpersonationAction(mockReq() as any, 'session-1', {
           action: 'view.profile',
         }),
       ).rejects.toThrow(ForbiddenException);
@@ -740,7 +819,7 @@ describe('AuthController', () => {
       ]);
 
       await expect(
-        controller.logImpersonationAction('session-1', {
+        controller.logImpersonationAction(mockReq() as any, 'session-1', {
           action: 'view.profile',
         }),
       ).rejects.toThrow(ForbiddenException);
@@ -755,10 +834,14 @@ describe('AuthController', () => {
       ]);
       mockPrisma.$executeRaw.mockResolvedValue(1);
 
-      const result = await controller.logImpersonationAction('session-1', {
-        action: 'view.profile',
-        details: 'Viewed student profile',
-      });
+      const result = await controller.logImpersonationAction(
+        mockReq() as any,
+        'session-1',
+        {
+          action: 'view.profile',
+          details: 'Viewed student profile',
+        },
+      );
 
       expect(result.success).toBe(true);
     });
@@ -772,9 +855,13 @@ describe('AuthController', () => {
       ]);
       mockPrisma.$executeRaw.mockRejectedValue(new Error('DB error'));
 
-      const result = await controller.logImpersonationAction('session-1', {
-        action: 'view.profile',
-      });
+      const result = await controller.logImpersonationAction(
+        mockReq() as any,
+        'session-1',
+        {
+          action: 'view.profile',
+        },
+      );
 
       expect(result.success).toBe(false);
       expect((result as any).error).toContain('Failed to log');
@@ -995,7 +1082,11 @@ describe('AuthController', () => {
       ]);
       mockPrisma.$executeRaw.mockResolvedValue(1);
 
-      const result = await controller.endImpersonation('session-1', {});
+      const result = await controller.endImpersonation(
+        mockReq() as any,
+        'session-1',
+        {},
+      );
       expect(result.success).toBe(true);
     });
   });
@@ -1010,10 +1101,14 @@ describe('AuthController', () => {
       ]);
       mockPrisma.$executeRaw.mockResolvedValue(1);
 
-      const result = await controller.logImpersonationAction('session-1', {
-        action: 'view.profile',
-        details: 'test',
-      });
+      const result = await controller.logImpersonationAction(
+        mockReq() as any,
+        'session-1',
+        {
+          action: 'view.profile',
+          details: 'test',
+        },
+      );
       expect(result.success).toBe(true);
     });
   });
@@ -1194,7 +1289,11 @@ describe('AuthController', () => {
     it('endImpersonation handles string error', async () => {
       mockPrisma.$executeRaw.mockRejectedValue('raw string');
       try {
-        await controller.endImpersonation(mockReq() as any);
+        await controller.endImpersonation(
+          mockReq() as any,
+          'session-1' as any,
+          {} as any,
+        );
       } catch (_) {}
     });
 
@@ -1203,6 +1302,7 @@ describe('AuthController', () => {
       try {
         await controller.logImpersonationAction(
           mockReq() as any,
+          'session-1' as any,
           { action: 'test' } as any,
         );
       } catch (_) {}
@@ -1262,6 +1362,7 @@ describe('AuthController', () => {
 
       try {
         const result = await controller.logImpersonationAction(
+          mockReq() as any,
           'session-1' as any,
           { action: 'view', details: 'test' } as any,
         );

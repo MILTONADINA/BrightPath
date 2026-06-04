@@ -8,11 +8,15 @@ export class TerminateOtherSessionsDto {
 }
 
 export class LogSecurityEventDto {
-  @ApiProperty({ description: 'Tenant ID' })
-  @IsUUID('4')
-  tenant_id!: string;
+  // NOTE: tenant_id is intentionally NOT accepted from the client. It is
+  // derived server-side from the authenticated caller's JWT to prevent forged
+  // cross-tenant audit entries. Any tenant_id sent in the body is ignored.
 
-  @ApiPropertyOptional({ description: 'User ID associated with the event' })
+  @ApiPropertyOptional({
+    description:
+      'User ID associated with the event. Must belong to the caller; ' +
+      'defaults to the authenticated caller when omitted.',
+  })
   @IsOptional()
   @IsUUID('4')
   user_id?: string;

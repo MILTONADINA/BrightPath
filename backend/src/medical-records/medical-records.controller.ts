@@ -9,6 +9,7 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
+  ForbiddenException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -41,7 +42,10 @@ export class MedicalRecordsController {
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   create(@Body() createDto: CreateMedicalRecordDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id;
-    if (tenantId) createDto.tenant_id = tenantId;
+    if (!tenantId) {
+      throw new ForbiddenException('Missing tenant context');
+    }
+    createDto.tenant_id = tenantId;
     return this.medicalRecordsService.create(createDto);
   }
 

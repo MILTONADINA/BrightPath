@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
+import { BadRequestException } from '@nestjs/common';
 import { FinancialService } from './financial.service';
 import { FinancialFeesService } from './financial-fees.service';
 import { FinancialPaymentsService } from './financial-payments.service';
@@ -269,6 +270,95 @@ describe('FinancialService', () => {
         }),
         include: { invoiceItems: true },
       });
+    });
+
+    it('coerces numeric-string quantity/unit_price into finite totals', async () => {
+      mockPrismaService.invoices.create.mockResolvedValue({ id: 'inv-3' });
+
+      await service.createInvoice('t1', 'user-1', {
+        student_id: 'stu-1',
+        academic_year_id: 'ay-1',
+        term_id: 'term-1',
+        due_date: '2026-06-01',
+        items: [
+          { description: 'Tuition', quantity: '2', unit_price: '1500.5' },
+        ],
+      });
+
+      expect(mockPrismaService.invoices.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          total_amount: 3001,
+          balance: 3001,
+          invoiceItems: {
+            create: [
+              expect.objectContaining({
+                quantity: 2,
+                unit_price: 1500.5,
+                amount: 3001,
+              }),
+            ],
+          },
+        }),
+        include: { invoiceItems: true },
+      });
+    });
+
+    it('rejects a non-numeric quantity instead of persisting NaN', async () => {
+      await expect(
+        service.createInvoice('t1', 'user-1', {
+          student_id: 'stu-1',
+          academic_year_id: 'ay-1',
+          term_id: 'term-1',
+          due_date: '2026-06-01',
+          items: [
+            { description: 'Tuition', quantity: 'abc', unit_price: 1000 },
+          ],
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a non-numeric unit_price instead of persisting NaN', async () => {
+      await expect(
+        service.createInvoice('t1', 'user-1', {
+          student_id: 'stu-1',
+          academic_year_id: 'ay-1',
+          term_id: 'term-1',
+          due_date: '2026-06-01',
+          items: [
+            { description: 'Tuition', quantity: 1, unit_price: 'not-a-number' },
+          ],
+        }),
+      ).rejects.toThrow(/unit_price must be a non-negative number/);
+      expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a negative quantity', async () => {
+      await expect(
+        service.createInvoice('t1', 'user-1', {
+          student_id: 'stu-1',
+          academic_year_id: 'ay-1',
+          term_id: 'term-1',
+          due_date: '2026-06-01',
+          items: [{ description: 'Refund', quantity: -1, unit_price: 1000 }],
+        }),
+      ).rejects.toThrow(/quantity must be a non-negative number/);
+      expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects an infinite unit_price', async () => {
+      await expect(
+        service.createInvoice('t1', 'user-1', {
+          student_id: 'stu-1',
+          academic_year_id: 'ay-1',
+          term_id: 'term-1',
+          due_date: '2026-06-01',
+          items: [
+            { description: 'Tuition', quantity: 1, unit_price: Infinity },
+          ],
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
     });
   });
 
@@ -835,6 +925,64 @@ describe('FinancialService', () => {
             student_id: 'stu-1',
           }),
         ).rejects.toThrow('M-Pesa STK Push rejected: Insufficient funds');
+
+        fetchSpy.mockRestore();
+      });
+
+      it('should reject a non-integer amount instead of silently rounding', async () => {
+        const fetchSpy = jest.spyOn(global, 'fetch');
+
+        await expect(
+          liveService.initiateMpesaPayment('t1', 'user-1', {
+            phone_number: '254712345678',
+            amount: 1000.5,
+            student_id: 'stu-1',
+          }),
+        ).rejects.toThrow(BadRequestException);
+
+        // No network call and no payment row when the amount is invalid.
+        expect(fetchSpy).not.toHaveBeenCalled();
+        expect(livePrisma.payments.create).not.toHaveBeenCalled();
+
+        fetchSpy.mockRestore();
+      });
+
+      it('should push the exact integer amount (no rounding divergence)', async () => {
+        const mockOAuthResponse = {
+          ok: true,
+          json: jest.fn().mockResolvedValue({ access_token: 'mock-token' }),
+          text: jest.fn(),
+        };
+        const mockStkResponse = {
+          ok: true,
+          json: jest.fn().mockResolvedValue({
+            MerchantRequestID: 'merch-789',
+            CheckoutRequestID: 'checkout-789',
+            ResponseCode: '0',
+            ResponseDescription: 'Success',
+            CustomerMessage: 'Enter your PIN',
+          }),
+          text: jest.fn(),
+        };
+
+        const fetchSpy = jest
+          .spyOn(global, 'fetch')
+          .mockResolvedValueOnce(mockOAuthResponse as any)
+          .mockResolvedValueOnce(mockStkResponse as any);
+
+        await liveService.initiateMpesaPayment('t1', 'user-1', {
+          phone_number: '254712345678',
+          amount: 1500,
+          student_id: 'stu-1',
+        });
+
+        // The amount sent to Daraja must equal the amount we persist.
+        const stkCall = fetchSpy.mock.calls[1];
+        const stkBody = JSON.parse((stkCall[1] as RequestInit).body as string);
+        expect(stkBody.Amount).toBe(1500);
+        expect(livePrisma.payments.create).toHaveBeenCalledWith({
+          data: expect.objectContaining({ amount: 1500 }),
+        });
 
         fetchSpy.mockRestore();
       });

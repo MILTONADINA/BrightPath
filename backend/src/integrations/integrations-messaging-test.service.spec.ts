@@ -1,0 +1,295 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { HttpService } from '@nestjs/axios';
+import { of, throwError } from 'rxjs';
+import { promises as dns } from 'node:dns';
+import * as nodemailer from 'nodemailer';
+import { IntegrationsMessagingTestService } from './integrations-messaging-test.service';
+
+jest.mock('nodemailer', () => ({
+  createTransport: jest.fn(),
+}));
+
+const createTransportMock = nodemailer.createTransport as jest.Mock;
+
+describe('IntegrationsMessagingTestService', () => {
+  let service: IntegrationsMessagingTestService;
+
+  const mockHttpService = {
+    get: jest.fn(),
+    post: jest.fn(),
+    axiosRef: { get: jest.fn(), post: jest.fn() },
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        IntegrationsMessagingTestService,
+        { provide: HttpService, useValue: mockHttpService },
+      ],
+    }).compile();
+
+    service = module.get<IntegrationsMessagingTestService>(
+      IntegrationsMessagingTestService,
+    );
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.clearAllMocks();
+  });
+
+  // ===========================================================================
+  // testEmail — SSRF guard
+  // ===========================================================================
+  describe('testEmail SSRF guard', () => {
+    it('returns failure for missing SMTP fields', async () => {
+      const result = await service.testEmail({
+        smtpHost: '',
+        smtpPort: '',
+        smtpUsername: '',
+      });
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('Missing SMTP configuration fields');
+    });
+
+    it.each([
+      ['127.0.0.1', 'loopback'],
+      ['10.1.2.3', 'RFC1918 10/8'],
+      ['172.16.5.5', 'RFC1918 172.16/12'],
+      ['172.31.255.255', 'RFC1918 172.16/12 upper'],
+      ['192.168.0.1', 'RFC1918 192.168/16'],
+      ['169.254.169.254', 'link-local / metadata'],
+      ['0.0.0.0', 'this-host'],
+    ])(
+      'rejects blocked IPv4 literal %s (%s) without creating a transport',
+      async (host) => {
+        const lookupSpy = jest.spyOn(dns, 'lookup');
+
+        const result = await service.testEmail({
+          smtpHost: host,
+          smtpPort: 25,
+          smtpUsername: 'user@test.com',
+          smtpPassword: 'pw',
+        });
+
+        expect(result.success).toBe(false);
+        expect(result.error).toBe('Connection failed: invalid SMTP host');
+        // Never even constructs a transporter for a blocked literal.
+        expect(createTransportMock).not.toHaveBeenCalled();
+        // IP literal short-circuits — no DNS resolution needed.
+        expect(lookupSpy).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      ['::1', 'IPv6 loopback'],
+      ['fe80::1', 'IPv6 link-local'],
+      ['fc00::1', 'IPv6 unique-local fc'],
+      ['fd12:3456::1', 'IPv6 unique-local fd'],
+      ['::ffff:10.0.0.1', 'IPv4-mapped private'],
+    ])('rejects blocked IPv6 literal %s (%s)', async (host) => {
+      const result = await service.testEmail({
+        smtpHost: host,
+        smtpPort: 587,
+        smtpUsername: 'user@test.com',
+      });
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('Connection failed: invalid SMTP host');
+      expect(createTransportMock).not.toHaveBeenCalled();
+    });
+
+    it('rejects a hostname that resolves to a private address', async () => {
+      jest
+        .spyOn(dns, 'lookup')
+        // @ts-expect-error — narrow overload to the { all: true } shape.
+        .mockResolvedValue([{ address: '10.0.0.5', family: 4 }]);
+
+      const result = await service.testEmail({
+        smtpHost: 'internal.attacker.example',
+        smtpPort: 25,
+        smtpUsername: 'user@test.com',
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('Connection failed: invalid SMTP host');
+      expect(createTransportMock).not.toHaveBeenCalled();
+    });
+
+    it('rejects when any resolved address is private (mixed result set)', async () => {
+      jest.spyOn(dns, 'lookup').mockResolvedValue([
+        // @ts-expect-error — { all: true } overload returns an array.
+        { address: '93.184.216.34', family: 4 },
+        { address: '192.168.1.10', family: 4 },
+      ]);
+      const result = await service.testEmail({
+        smtpHost: 'mixed.example',
+        smtpPort: 25,
+        smtpUsername: 'user@test.com',
+      });
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('Connection failed: invalid SMTP host');
+    });
+
+    it('allows a public host and surfaces a generic failure when verify rejects', async () => {
+      jest
+        .spyOn(dns, 'lookup')
+        // @ts-expect-error — { all: true } overload returns an array.
+        .mockResolvedValue([{ address: '93.184.216.34', family: 4 }]);
+      const verify = jest
+        .fn()
+        .mockRejectedValue(new Error('ECONNREFUSED secret-host:25'));
+      createTransportMock.mockReturnValue({ verify });
+
+      const result = await service.testEmail({
+        smtpHost: 'smtp.example.com',
+        smtpPort: 587,
+        smtpUsername: 'user@test.com',
+        smtpPassword: 'pw',
+      });
+
+      expect(createTransportMock).toHaveBeenCalledTimes(1);
+      // A short connection timeout is configured on the transport.
+      expect(createTransportMock.mock.calls[0][0]).toMatchObject({
+        host: 'smtp.example.com',
+        port: 587,
+        connectionTimeout: expect.any(Number),
+        greetingTimeout: expect.any(Number),
+      });
+      expect(result.success).toBe(false);
+      // Generic message — does NOT echo the underlying error string.
+      expect(result.error).toBe('Connection failed: unable to reach SMTP server');
+      expect(result.error).not.toContain('secret-host');
+    });
+
+    it('allows a public host and returns success when verify resolves', async () => {
+      jest
+        .spyOn(dns, 'lookup')
+        // @ts-expect-error — { all: true } overload returns an array.
+        .mockResolvedValue([{ address: '93.184.216.34', family: 4 }]);
+      createTransportMock.mockReturnValue({
+        verify: jest.fn().mockResolvedValue(true),
+      });
+
+      const result = await service.testEmail({
+        smtpHost: 'smtp.example.com',
+        smtpPort: 465,
+        smtpUsername: 'user@test.com',
+        smtpPassword: 'pw',
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.message).toBe('SMTP Connection Verified');
+    });
+
+    it('treats an unresolvable host as not-blocked and lets the transport fail generically', async () => {
+      jest.spyOn(dns, 'lookup').mockRejectedValue(new Error('ENOTFOUND'));
+      createTransportMock.mockReturnValue({
+        verify: jest.fn().mockRejectedValue(new Error('getaddrinfo ENOTFOUND')),
+      });
+
+      const result = await service.testEmail({
+        smtpHost: 'does-not-resolve.invalid',
+        smtpPort: 25,
+        smtpUsername: 'user@test.com',
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('Connection failed: unable to reach SMTP server');
+    });
+  });
+
+  // ===========================================================================
+  // testSms — preserved behavior
+  // ===========================================================================
+  describe('testSms', () => {
+    it('returns failure when apiKey/username missing', async () => {
+      const result = await service.testSms('africas_talking', {});
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('Missing apiKey or username');
+    });
+
+    it('verifies Africas Talking connection on success', async () => {
+      mockHttpService.get.mockReturnValue(
+        of({ data: { UserData: { balance: 'KES 10' } } }),
+      );
+      const result = await service.testSms('africastalking', {
+        apiKey: 'k',
+        username: 'u',
+        isSandbox: true,
+      });
+      expect(result.success).toBe(true);
+      expect(result.details).toEqual({ balance: 'KES 10' });
+    });
+
+    it('returns invalid-response when UserData missing', async () => {
+      mockHttpService.get.mockReturnValue(of({ data: {} }));
+      const result = await service.testSms('africas_talking', {
+        apiKey: 'k',
+        username: 'u',
+      });
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('Invalid response from provider');
+    });
+
+    it('returns failure when the AT request throws', async () => {
+      mockHttpService.get.mockReturnValue(
+        throwError(() => ({ message: 'Unauthorized' })),
+      );
+      const result = await service.testSms('africas_talking', {
+        apiKey: 'bad',
+        username: 'u',
+      });
+      expect(result.success).toBe(false);
+      expect(result.error).toContain('Unauthorized');
+    });
+
+    it('skips unimplemented providers', async () => {
+      const result = await service.testSms('twilio', {});
+      expect(result.success).toBe(true);
+      expect(result.message).toContain('Not Implemented');
+    });
+  });
+
+  // ===========================================================================
+  // testWhatsapp — preserved behavior
+  // ===========================================================================
+  describe('testWhatsapp', () => {
+    it('returns failure when credentials missing', async () => {
+      const result = await service.testWhatsapp({});
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('Missing accessToken or phoneNumberId');
+    });
+
+    it('verifies when phone number id matches', async () => {
+      mockHttpService.get.mockReturnValue(of({ data: { id: 'phone-1' } }));
+      const result = await service.testWhatsapp({
+        accessToken: 't',
+        phoneNumberId: 'phone-1',
+      });
+      expect(result.success).toBe(true);
+      expect(result.message).toBe('WhatsApp Connection Verified');
+    });
+
+    it('returns validation failure when id mismatches', async () => {
+      mockHttpService.get.mockReturnValue(of({ data: { id: 'other' } }));
+      const result = await service.testWhatsapp({
+        accessToken: 't',
+        phoneNumberId: 'phone-1',
+      });
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('Validation failed');
+    });
+
+    it('returns failure when the WhatsApp request throws', async () => {
+      mockHttpService.get.mockReturnValue(
+        throwError(() => ({ message: 'Forbidden' })),
+      );
+      const result = await service.testWhatsapp({
+        accessToken: 'bad',
+        phoneNumberId: 'phone-1',
+      });
+      expect(result.success).toBe(false);
+      expect(result.error).toContain('Forbidden');
+    });
+  });
+});

@@ -4,6 +4,8 @@ import { StudentsCoreService } from './students-core.service';
 import { StudentsCreateHelpersService } from './students-create-helpers.service';
 import { StudentsMutationsService } from './students-mutations.service';
 import { StudentsProfileService } from './students-profile.service';
+import { ChildConsentPolicyService } from './child-consent-policy.service';
+import { ChildConsentPolicyController } from './child-consent-policy.controller';
 import { StudentsController } from './students.controller';
 import { StudentsProfileController } from './students-profile.controller';
 import { StudentsByProfileController } from './students-by-profile.controller';
@@ -15,11 +17,13 @@ import { StudentsByProfileController } from './students-by-profile.controller';
     StudentsCreateHelpersService,
     StudentsMutationsService,
     StudentsProfileService,
+    ChildConsentPolicyService,
   ],
   controllers: [
     StudentsController,
     StudentsProfileController,
     StudentsByProfileController,
+    ChildConsentPolicyController,
   ],
   exports: [StudentsService],
 })

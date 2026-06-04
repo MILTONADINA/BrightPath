@@ -103,7 +103,12 @@ export function useSchoolAdminSignup() {
             setup_type: setupType,
             school_type: formData.schoolLevel,
             country: formData.country,
-            role: "owner",
+            // Must match the role the backend init creates (group -> owner,
+            // standalone -> school_admin). The client falls back to this
+            // metadata role for routing while backend /auth/roles is still
+            // populating right after signup; a hardcoded "owner" misrouted
+            // standalone admins to /owner/dashboard (the network/group view).
+            role: setupType === "group" ? "owner" : "school_admin",
           },
         },
       });

@@ -143,11 +143,12 @@ export class ReconciliationMatchingService {
       if (!invoiceRecord)
         throw new NotFoundException(`Invoice ${invoiceId} not found`);
 
-      await tx.payments.update({
-        where: { id: paymentId },
+      // Idempotency: claim the payment only if not yet applied → no double-credit.
+      const claimed = await tx.payments.updateMany({
+        where: { id: paymentId, tenant_id: tenantId, invoice_id: null },
         data: { invoice_id: invoiceId },
       });
-
+      if (claimed.count === 0) return;
       const amt = Math.round(Number(amount) * 100) / 100;
       const totalPaid =
         Math.round(((Number(invoiceRecord.amount_paid) || 0) + amt) * 100) /
@@ -183,7 +184,7 @@ export class ReconciliationMatchingService {
         status: 'completed',
         invoices: { isNot: null },
       },
-      take: limit,
+      take: Math.min(Math.max(Number(limit) || 10, 1), 100),
       orderBy: { updated_at: 'desc' },
       include: {
         invoices: true,

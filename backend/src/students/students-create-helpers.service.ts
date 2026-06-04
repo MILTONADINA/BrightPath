@@ -125,8 +125,10 @@ export class StudentsCreateHelpersService {
     const { class_section_id, academic_year_id } = data;
     if (!class_section_id || !academic_year_id) return;
 
-    const classSection = await tx.classes.findUnique({
-      where: { id: class_section_id },
+    // Tenant-scope the class lookup: a creator must not be able to read
+    // another tenant's grade_level_id by passing a foreign class_section_id.
+    const classSection = await tx.classes.findFirst({
+      where: { id: class_section_id, tenant_id },
     });
     const gradeLevelId =
       classSection?.grade_level_id || '00000000-0000-0000-0000-000000000000';

@@ -14,6 +14,8 @@ describe('ReconciliationService', () => {
       findFirst: jest.fn(),
       findMany: jest.fn(),
       update: jest.fn(),
+      // Claim-on-apply guard: default to an unclaimed payment (1 row matched).
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     invoices: {
       findMany: jest.fn(),

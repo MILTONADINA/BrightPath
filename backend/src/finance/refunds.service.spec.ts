@@ -21,6 +21,7 @@ describe('RefundsService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
   };
 
@@ -461,17 +462,16 @@ describe('RefundsService', () => {
         payment_id: 'pay-1',
         payments: {},
       };
-      mockTx.refunds.findFirst.mockResolvedValue(refund);
-      mockTx.refunds.update.mockResolvedValue({
-        ...refund,
-        status: 'processed',
-      });
+      mockTx.refunds.findFirst
+        .mockResolvedValueOnce(refund)
+        .mockResolvedValueOnce({ ...refund, status: 'processed' });
+      mockTx.refunds.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.process('ref-1', tenantId, userId);
 
       expect(result.status).toBe('processed');
-      expect(mockTx.refunds.update).toHaveBeenCalledWith({
-        where: { id: 'ref-1' },
+      expect(mockTx.refunds.updateMany).toHaveBeenCalledWith({
+        where: { id: 'ref-1', tenant_id: tenantId, status: 'approved' },
         data: expect.objectContaining({
           status: 'processed',
           processed_date: expect.any(Date),

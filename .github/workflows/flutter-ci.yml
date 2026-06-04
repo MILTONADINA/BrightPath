@@ -2,9 +2,9 @@ name: Flutter CI
 on:
   push:
     branches: [main]
-    paths: ['apps/flutter/**']
+    paths: ['apps/flutter/**', 'packages/dart-sdk/**']
   pull_request:
-    paths: ['apps/flutter/**']
+    paths: ['apps/flutter/**', 'packages/dart-sdk/**']
   workflow_dispatch:
 
 jobs:

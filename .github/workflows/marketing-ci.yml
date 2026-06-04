@@ -1,0 +1,58 @@
+name: Marketing — Typecheck & Build (CI)
+
+# CI for the Next.js marketing site (apps/marketing). Until this workflow
+# existed the marketing surface had NO validating gate — a broken typecheck
+# or build could merge undetected. Scoped to the marketing app + shared
+# packages + the lockfile + this file so unrelated pushes don't burn minutes.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/marketing/**'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/marketing-ci.yml'
+  pull_request:
+    paths:
+      - 'apps/marketing/**'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/marketing-ci.yml'
+  workflow_dispatch:
+
+# Cancel superseded runs on the same ref to save Actions minutes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  typecheck-and-build:
+    name: Typecheck & Build Marketing
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        # version read from packageManager in root package.json (pnpm@9.15.4)
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm --filter marketing typecheck
+
+      - name: Build
+        # `next build` runs tsc-level checks again, but typecheck above gives a
+        # faster, isolated failure signal before the full production build.
+        run: pnpm --filter marketing build
+        env:
+          # Next.js telemetry is noise in CI; disable it for clean logs.
+          NEXT_TELEMETRY_DISABLED: '1'
+          NODE_OPTIONS: '--max-old-space-size=4096'

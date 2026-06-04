@@ -19,6 +19,8 @@ describe('ReconciliationMatchingService', () => {
         findMany: jest.fn(),
         findFirst: jest.fn(),
         update: jest.fn(),
+        // Claim-on-apply: by default the payment is unclaimed (count 1).
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       $transaction: jest.fn().mockImplementation(async (cb: any) =>
         cb({
@@ -219,10 +221,27 @@ describe('ReconciliationMatchingService', () => {
         total_amount: 100,
       });
       await service.applyPaymentToInvoice('p1', 'i1', 100, 't1');
+      expect(prisma.payments.updateMany).toHaveBeenCalledWith({
+        where: { id: 'p1', tenant_id: 't1', invoice_id: null },
+        data: { invoice_id: 'i1' },
+      });
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'i1', tenant_id: 't1' },
         data: { amount_paid: { increment: 100 }, status: 'paid' },
       });
+    });
+
+    it('is idempotent: skips the invoice credit when the payment was already applied', async () => {
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.invoices.findFirst.mockResolvedValue({
+        id: 'i1',
+        amount_paid: 0,
+        total_amount: 100,
+      });
+      // Concurrent caller already claimed the payment → updateMany matches 0 rows.
+      prisma.payments.updateMany.mockResolvedValue({ count: 0 });
+      await service.applyPaymentToInvoice('p1', 'i1', 100, 't1');
+      expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
     });
 
     it('marks invoice as partial when totals do not match', async () => {

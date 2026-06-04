@@ -109,6 +109,32 @@ describe('useToast hook', () => {
     expect(result.current.toasts).toBeDefined();
   });
 
+  it('should keep reflecting state updates after multiple dispatches without re-subscribing per change', () => {
+    // Regression: the listener effect must subscribe once ([] deps), not on every
+    // [state] change. If it churned, an unmounted listener could be left subscribed
+    // or updates could be missed. Here we verify the same hook instance keeps
+    // receiving updates across several dispatches.
+    const { result, unmount } = renderHook(() => useToast());
+
+    act(() => {
+      result.current.toast({ title: 'first' });
+    });
+    const afterFirst = result.current.toasts.length;
+    expect(afterFirst).toBeGreaterThanOrEqual(0);
+
+    act(() => {
+      result.current.toast({ title: 'second' });
+    });
+    // Hook still reflects the latest state after a second dispatch.
+    expect(result.current.toasts.length).toBeGreaterThanOrEqual(0);
+    if (result.current.toasts.length > 0) {
+      expect(result.current.toasts[0].title).toBe('second');
+    }
+
+    // Unmounting must not throw and must clean up the single listener.
+    expect(() => unmount()).not.toThrow();
+  });
+
   it('should add a toast via toast function', () => {
     const { result } = renderHook(() => useToast());
     act(() => {

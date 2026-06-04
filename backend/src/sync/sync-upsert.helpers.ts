@@ -58,7 +58,13 @@ export function assertNoConflict(
  *  is never confirmed. */
 export async function assertOwnedInTenant(
   prisma: PrismaService,
-  model: 'classes' | 'students' | 'assessments' | 'class_sections',
+  model:
+    | 'classes'
+    | 'students'
+    | 'assessments'
+    | 'class_sections'
+    | 'subjects'
+    | 'terms',
   id: string,
   tenantId: string,
   label: string,
@@ -75,4 +81,49 @@ export async function assertOwnedInTenant(
       { id },
     );
   }
+}
+
+/** Confirm EVERY foreign key a synced grade references lives in the caller's
+ *  tenant. Without this an offline client could attach a grade to another
+ *  tenant's subject / class-section / term (cross-tenant FK injection). */
+export async function assertGradeRefsOwned(
+  prisma: PrismaService,
+  dto: {
+    student_id: string;
+    assessment_id: string;
+    subject_id: string;
+    class_section_id: string;
+    term_id: string;
+  },
+  tenantId: string,
+): Promise<void> {
+  await assertOwnedInTenant(
+    prisma,
+    'students',
+    dto.student_id,
+    tenantId,
+    'Student',
+  );
+  await assertOwnedInTenant(
+    prisma,
+    'assessments',
+    dto.assessment_id,
+    tenantId,
+    'Assessment',
+  );
+  await assertOwnedInTenant(
+    prisma,
+    'subjects',
+    dto.subject_id,
+    tenantId,
+    'Subject',
+  );
+  await assertOwnedInTenant(
+    prisma,
+    'class_sections',
+    dto.class_section_id,
+    tenantId,
+    'Class section',
+  );
+  await assertOwnedInTenant(prisma, 'terms', dto.term_id, tenantId, 'Term');
 }

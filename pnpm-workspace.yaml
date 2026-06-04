@@ -2,3 +2,24 @@ packages:
   - 'apps/*'
   - 'packages/*'
   - 'backend'
+
+# Dependency-security version pins (transitive vulnerability remediation).
+# pnpm 10+ reads `overrides` from THIS file; the `pnpm.overrides` block in
+# package.json is ignored by pnpm 10+ (it only worked because CI pins pnpm
+# 9.15.4). Both are kept in sync during the pnpm 9 -> 10 transition.
+# Do not change version pins here without updating package.json to match.
+overrides:
+  '@isaacs/brace-expansion': '>=5.0.1'
+  axios: '>=1.17.0'
+  defu: '>=6.1.5'
+  dompurify: '>=3.3.3'
+  handlebars: '>=4.7.8'
+  lodash: '>=4.17.21'
+  minimatch: '>=10.2.5'
+  path-to-regexp: '>=8.4.0'
+  fast-uri: '>=3.1.2'
+  fast-xml-builder: '>=1.1.7'
+  picomatch: '>=4.0.4'
+  protobufjs: '>=7.5.8'
+  serialize-javascript: '>=7.0.3'
+  tmp: '>=0.2.7'

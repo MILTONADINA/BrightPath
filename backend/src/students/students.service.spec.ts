@@ -102,7 +102,7 @@ describe('StudentsService', () => {
             student_guardians: { create: jest.fn() },
             student_medical_records: { create: jest.fn() },
             student_enrollments: { create: jest.fn() },
-            classes: { findUnique: jest.fn() },
+            classes: { findFirst: jest.fn() },
           });
         });
 
@@ -267,7 +267,7 @@ describe('StudentsService', () => {
         student_guardians: { create: jest.fn().mockResolvedValue({}) },
         student_medical_records: { create: jest.fn() },
         student_enrollments: { create: jest.fn() },
-        classes: { findUnique: jest.fn() },
+        classes: { findFirst: jest.fn() },
       };
       mockPrismaService.$transaction = jest
         .fn()
@@ -316,7 +316,7 @@ describe('StudentsService', () => {
         student_guardians: { create: jest.fn() },
         student_medical_records: { create: jest.fn() },
         student_enrollments: { create: jest.fn().mockResolvedValue({}) },
-        classes: { findUnique: jest.fn().mockResolvedValue(mockClass) },
+        classes: { findFirst: jest.fn().mockResolvedValue(mockClass) },
       };
       mockPrismaService.$transaction = jest
         .fn()
@@ -1073,7 +1073,7 @@ describe('StudentsService', () => {
           student_medical_records: { create: jest.fn().mockResolvedValue({}) },
           student_enrollments: { create: jest.fn().mockResolvedValue({}) },
           classes: {
-            findUnique: jest.fn().mockResolvedValue({ grade_level_id: null }),
+            findFirst: jest.fn().mockResolvedValue({ grade_level_id: null }),
           },
         };
         return fn(tx);
@@ -1125,7 +1125,7 @@ describe('StudentsService', () => {
             student_guardians: { create: jest.fn().mockResolvedValue({}) },
             student_medical_records: { create: jest.fn() },
             student_enrollments: { create: jest.fn() },
-            classes: { findUnique: jest.fn() },
+            classes: { findFirst: jest.fn() },
           }),
         );
 
@@ -1172,7 +1172,7 @@ describe('StudentsService', () => {
               create: jest.fn().mockResolvedValue({}),
             },
             student_enrollments: { create: jest.fn() },
-            classes: { findUnique: jest.fn() },
+            classes: { findFirst: jest.fn() },
           }),
         );
 
@@ -1218,7 +1218,7 @@ describe('StudentsService', () => {
             student_medical_records: { create: jest.fn() },
             student_enrollments: { create: jest.fn().mockResolvedValue({}) },
             classes: {
-              findUnique: jest
+              findFirst: jest
                 .fn()
                 .mockResolvedValue({ id: 'cs1', grade_level_id: null }),
             },

@@ -67,7 +67,8 @@ describe('PlatformService', () => {
       prisma.tenants.count
         .mockResolvedValueOnce(10) // totalTenants
         .mockResolvedValueOnce(8); // activeTenants
-      prisma.profiles.count.mockResolvedValue(500);
+      // totalUsers uses the fast pg_class.reltuples approximate count.
+      prisma.$queryRaw.mockResolvedValue([{ estimate: 500 }]);
 
       const result = await service.getPlatformStats();
 
@@ -426,10 +427,12 @@ describe('PlatformService', () => {
   describe('getAnalytics (getPlatformMetrics)', () => {
     it('should aggregate all platform metrics', async () => {
       prisma.tenants.count.mockResolvedValueOnce(10).mockResolvedValueOnce(8);
-      prisma.profiles.count.mockResolvedValue(500);
       prisma.payments.aggregate.mockResolvedValue({ _sum: { amount: 120000 } });
-      prisma.students.count.mockResolvedValue(300);
-      prisma.staff.count.mockResolvedValue(50);
+      // approxCount via $queryRaw, in call order: profiles, students, staff.
+      prisma.$queryRaw
+        .mockResolvedValueOnce([{ estimate: 500 }])
+        .mockResolvedValueOnce([{ estimate: 300 }])
+        .mockResolvedValueOnce([{ estimate: 50 }]);
 
       const result = await service.getPlatformMetrics();
 

@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -7,11 +8,31 @@ export class PlatformStatsService {
 
   constructor(private prisma: PrismaService) {}
 
+  /**
+   * Fast approximate row count via pg_class.reltuples. An exact COUNT(*) on
+   * platform-wide tables (profiles/students/staff) does a full scan and times
+   * out at scale; the planner-maintained estimate is instant and accurate
+   * enough for a platform dashboard. Falls back to 0 on any error.
+   */
+  private async approxCount(table: string): Promise<number> {
+    try {
+      const rows = await this.prisma.$queryRaw<Array<{ estimate: bigint }>>(
+        Prisma.sql`SELECT reltuples::bigint AS estimate FROM pg_class WHERE relname = ${table} AND relkind = 'r'`,
+      );
+      return Math.max(0, Number(rows[0]?.estimate ?? 0));
+    } catch (error) {
+      this.logger.warn(
+        `approxCount(${table}) failed: ${(error as Error)?.message || error}`,
+      );
+      return 0;
+    }
+  }
+
   async getPlatformStats() {
     const [totalTenants, activeTenants, totalUsers] = await Promise.all([
       this.prisma.tenants.count(),
       this.prisma.tenants.count({ where: { status: 'active' } }),
-      this.prisma.profiles.count(),
+      this.approxCount('profiles'),
     ]);
 
     return {
@@ -46,8 +67,8 @@ export class PlatformStatsService {
     return {
       total_tenants: stats.totalTenants,
       active_tenants: stats.activeTenants,
-      total_students: await this.prisma.students.count(),
-      total_staff: await this.prisma.staff.count(),
+      total_students: await this.approxCount('students'),
+      total_staff: await this.approxCount('staff'),
       total_revenue: revenue,
       mrr: Math.round(revenue / 12),
       arr: revenue,

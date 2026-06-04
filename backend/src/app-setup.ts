@@ -29,6 +29,15 @@ export function configureApp(
   // Structured logging interceptor — every request logged with tenantId, userId, duration
   app.useGlobalInterceptors(new LoggingInterceptor());
 
+  // Behind a proxy (Vercel), trust the leftmost X-Forwarded-For so req.ip is the
+  // real client IP. Without this the rate limiter (ThrottlerGuard) and request
+  // logging key on the proxy IP, so every client shares one bucket — making
+  // per-IP limits either useless or accidentally global. Trust exactly one hop.
+  const expressInstance = app.getHttpAdapter?.()?.getInstance?.() as
+    | { set?: (k: string, v: unknown) => void }
+    | undefined;
+  expressInstance?.set?.('trust proxy', 1);
+
   // HTTP security headers (Batch 1.1)
   app.use(
     helmet({

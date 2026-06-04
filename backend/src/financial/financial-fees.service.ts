@@ -99,7 +99,9 @@ export class FinancialFeesService {
         issue_date: new Date(),
         due_date: new Date(data.due_date as string),
         invoice_number: `INV-${randomUUID().split('-')[0].toUpperCase()}`,
-        status: 'issued',
+        // 'pending' = issued, awaiting payment (canonical). Was 'issued', which
+        // every outstanding/reconciliation query silently missed.
+        status: 'pending',
         created_by: userId,
         total_amount: totalAmount,
         balance: totalAmount,

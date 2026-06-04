@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 import { Prisma } from '@prisma/client';
 
 /**
@@ -102,7 +103,7 @@ export class InvoicesQueryService {
       where: {
         tenant_id: user.tenant_id,
         deleted_at: null,
-        status: { in: ['pending', 'partial', 'overdue'] },
+        status: { in: OUTSTANDING_INVOICE_STATUSES },
       },
       take: 100,
       include: {

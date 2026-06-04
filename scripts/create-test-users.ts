@@ -849,7 +849,7 @@ async function createTestUsers() {
     subtotal: 50000,
     total_amount: 50000,
     amount_paid: 25000, // 25,000 KES paid (partial payment made)
-    status: 'partially_paid', // Schema uses 'partially_paid' not 'partial'
+    status: 'partial', // canonical invoice status (see backend/src/finance/invoice-status.ts)
     due_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
     issue_date: new Date().toISOString().split('T')[0], // Schema uses 'issue_date' not 'issued_date'
     academic_year_id: academicYearId,

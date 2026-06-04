@@ -6,6 +6,7 @@ import {
   forwardRef,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { invoiceStatusForPaid } from './invoice-status';
 import { AuditService } from '../audit/audit.service';
 
 @Injectable()
@@ -142,8 +143,7 @@ export class RefundsWorkflowService {
             ) / 100;
           const total =
             Math.round((Number(invoice.total_amount) || 0) * 100) / 100;
-          const newStatus =
-            newPaid <= 0 ? 'pending' : newPaid >= total ? 'paid' : 'partial';
+          const newStatus = invoiceStatusForPaid(newPaid, total);
           await tx.invoices.update({
             where: { id: invoice.id },
             data: { amount_paid: newPaid, status: newStatus },

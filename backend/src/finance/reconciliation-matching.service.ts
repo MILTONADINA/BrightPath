@@ -5,6 +5,10 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  invoiceStatusForPaid,
+  OUTSTANDING_INVOICE_STATUSES,
+} from './invoice-status';
 import { Prisma } from '@prisma/client';
 
 export interface ReconciliationResult {
@@ -36,7 +40,7 @@ export class ReconciliationMatchingService {
     return tx.invoices.findMany({
       where: {
         student_id: payment.student_id,
-        status: { in: ['pending', 'partially_paid'] },
+        status: { in: OUTSTANDING_INVOICE_STATUSES },
         tenant_id: payment.tenant_id,
       },
       orderBy: { due_date: 'asc' },
@@ -149,8 +153,7 @@ export class ReconciliationMatchingService {
         Math.round(((Number(invoiceRecord.amount_paid) || 0) + amt) * 100) / 100;
       const totalAmount =
         Math.round((Number(invoiceRecord.total_amount) || 0) * 100) / 100;
-      const newStatus =
-        Math.abs(totalPaid - totalAmount) < 0.01 ? 'paid' : 'partially_paid';
+      const newStatus = invoiceStatusForPaid(totalPaid, totalAmount);
 
       // Atomic, tenant-scoped increment (no lost update).
       await tx.invoices.updateMany({

@@ -1,0 +1,81 @@
+/**
+ * Canonical invoice-status vocabulary — the single source of truth for the
+ * invoice lifecycle. Writers and readers across finance/financial must use
+ * these constants (and the helpers below) so the same logical state is never
+ * spelled two ways. Published on the OpenAPI contract via the invoice DTOs and
+ * enforced at the database by an `invoices_status_check` CHECK constraint.
+ */
+export const INVOICE_STATUSES = [
+  'draft', // created, not yet issued to the payer
+  'pending', // issued, awaiting payment
+  'partial', // partially paid
+  'paid', // fully paid
+  'overdue', // past due date and still owing
+  'cancelled', // voided / written off
+  'refunded', // fully refunded after payment
+] as const;
+
+export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
+
+const CANONICAL = new Set<string>(INVOICE_STATUSES);
+
+/** Legacy / alternate spellings → canonical status. */
+const SYNONYMS: Record<string, InvoiceStatus> = {
+  issued: 'pending',
+  sent: 'pending',
+  unpaid: 'pending',
+  partially_paid: 'partial',
+  'partially-paid': 'partial',
+  completed: 'paid',
+  complete: 'paid',
+  settled: 'paid',
+  void: 'cancelled',
+  voided: 'cancelled',
+  canceled: 'cancelled',
+  refund: 'refunded',
+};
+
+/**
+ * Invoice states that still owe money — used by every "outstanding" /
+ * "matchable for reconciliation" query so they all agree on what counts as
+ * unpaid. (draft is excluded: it is not yet a real obligation.)
+ */
+export const OUTSTANDING_INVOICE_STATUSES: InvoiceStatus[] = [
+  'pending',
+  'partial',
+  'overdue',
+];
+
+/**
+ * Coerce any spelling to a canonical status. A genuinely unknown value passes
+ * through unchanged (lower-cased) rather than being silently rewritten — the
+ * DTO `@IsIn` and the DB CHECK reject invalid input at the edge, so this never
+ * masks a real data problem.
+ */
+export function normalizeInvoiceStatus(raw: string | null | undefined): string {
+  if (!raw) return raw ?? '';
+  const key = raw.trim().toLowerCase();
+  if (CANONICAL.has(key)) return key;
+  return SYNONYMS[key] ?? key;
+}
+
+/**
+ * The single transition function for a payment or refund applied to an invoice.
+ *   nothing paid (or fully reversed) → pending
+ *   covered (within a 1-cent epsilon) or overpaid → paid
+ *   something in between → partial
+ * Replaces the per-call-site ternaries that diverged on overpayment handling
+ * and on the partial/partially_paid spelling.
+ */
+export function invoiceStatusForPaid(
+  amountPaid: number,
+  totalAmount: number,
+): InvoiceStatus {
+  const paid = Math.round((Number(amountPaid) || 0) * 100) / 100;
+  const total = Math.round((Number(totalAmount) || 0) * 100) / 100;
+  // Covered (or overpaid, or a zero-balance invoice) ⇒ paid. Checked before the
+  // pending guard so a $0 invoice settles as paid rather than pending.
+  if (paid >= total || Math.abs(paid - total) < 0.01) return 'paid';
+  if (paid <= 0) return 'pending'; // nothing paid yet, or fully reversed
+  return 'partial';
+}

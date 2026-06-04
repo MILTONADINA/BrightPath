@@ -7,6 +7,7 @@ import {
   forwardRef,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { invoiceStatusForPaid } from './invoice-status';
 import { AuditService } from '../audit/audit.service';
 import { Prisma } from '@prisma/client';
 
@@ -137,11 +138,10 @@ export class PaymentsWriteService {
       const newPaidAmount =
         Math.round(((Number(invoice.amount_paid) || 0) + paymentAmount) * 100) /
         100;
-      const newStatus =
-        newPaidAmount >=
-        Math.round((Number(invoice.total_amount) || 0) * 100) / 100
-          ? 'paid'
-          : 'partial';
+      const newStatus = invoiceStatusForPaid(
+        newPaidAmount,
+        Number(invoice.total_amount) || 0,
+      );
 
       // Atomic increment avoids lost updates when multiple payments reconcile
       // to the same invoice concurrently (read-modify-write could drop one).

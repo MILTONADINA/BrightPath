@@ -95,7 +95,7 @@ void main() {
   });
 
   group('isOnlineProvider defaults', () {
-    test('returns true when stream is empty (loading state)', () {
+    test('fails closed to offline while connectivity is unknown (loading)', () {
       final container = ProviderContainer(
         overrides: [
           connectivityProvider.overrideWith((ref) => const Stream.empty()),
@@ -103,8 +103,11 @@ void main() {
       );
       addTearDown(container.dispose);
 
+      // Fail-closed: until connectivity is confirmed online, treat as offline
+      // so the app uses its offline path instead of optimistically issuing
+      // network calls that would fail.
       final isOnline = container.read(isOnlineProvider);
-      expect(isOnline, isTrue);
+      expect(isOnline, isFalse);
     });
   });
 

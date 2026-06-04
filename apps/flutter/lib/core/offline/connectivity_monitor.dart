@@ -47,11 +47,16 @@ final connectivityProvider = StreamProvider<bool>((ref) async* {
   }
 });
 
-/// Simple boolean provider for quick checks
+/// Simple boolean provider for quick checks.
+///
+/// Defaults to offline (`false`) while connectivity is unknown (loading) or
+/// could not be determined (error). Assuming offline until proven online
+/// ensures writes are queued to the offline path rather than misrouted to the
+/// network during indeterminate connectivity.
 final isOnlineProvider = Provider<bool>((ref) {
   return ref.watch(connectivityProvider).when(
     data: (isOnline) => isOnline,
-    loading: () => true, // Assume online until proven otherwise
-    error: (e, s) => true,
+    loading: () => false, // Assume offline until proven online
+    error: (e, s) => false,
   );
 });

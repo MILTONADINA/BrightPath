@@ -73,7 +73,11 @@ export class AuthIdentityController {
     @Request() req: AuthenticatedRequest,
     @Body() data: SetUsernameDto,
   ) {
-    const userId = data.userId || req.user.sub;
+    // SECURITY: the username is ALWAYS set for the authenticated caller. Never
+    // honor a client-supplied userId — doing so was an IDOR that let any user
+    // overwrite ANY other user's login username (the INSERT ... ON CONFLICT
+    // (user_id) DO UPDATE keys on user_id).
+    const userId = req.user.sub;
     const tenantId = req.user.tenant_id || '';
     const canonicalUsername = data.username.toLowerCase();
     try {

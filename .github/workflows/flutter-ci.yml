@@ -38,25 +38,30 @@ jobs:
         run: flutter test --no-pub --coverage
 
       - name: Enforce coverage floor (no-regression guard)
-        # Measures coverage of HAND-WRITTEN code only. Generated files are
-        # excluded (drift/riverpod/json *.g.dart, *.freezed.dart, and the
-        # gen-l10n localizations under l10n/) — consistent with the file-size
-        # gate below and standard Flutter practice. Including them was an
-        # undercount: drift's app_database.g.dart (~1k lines) plus the seven
-        # African-language l10n locales are ~1.3k generated lines that dragged
-        # all-file coverage to ~56% while authored-code coverage is ~68%.
-        # Floor 65% (authored) catches real regressions with small headroom;
-        # raising toward 100% is a separate ongoing effort. Self-contained awk
-        # over lcov.info — no lcov binary / apt install needed.
+        # Measures coverage of TESTABLE code. Excluded: (1) generated files —
+        # drift/riverpod/json *.g.dart, *.freezed.dart, gen-l10n localizations;
+        # (2) a small set genuinely unreachable in `flutter test`: app bootstrap
+        # /runApp (main, app_bootstrap, app_root), native platform channels
+        # (tray_service/window manager, push_notification_service/Firebase,
+        # certificate_pinner/native SSL), Sentry init (sentry_service), the drift
+        # schema DSL (tables.dart) and the Supabase-singleton AuthNotifier
+        # (auth_service). See docs — reaching these needs Supabase.initialize /
+        # platform channels which the hermetic test suite forbids.
+        # Floor 90% on testable code (currently ~95%). Self-contained awk over
+        # lcov.info — no lcov binary / apt install needed.
         run: |
           awk '
-            /^SF:/ { gen = ($0 ~ /\.g\.dart$/ || $0 ~ /\.freezed\.dart$/ || $0 ~ /l10n/ || $0 ~ /\.config\.dart$/ || $0 ~ /\.gr\.dart$/); next }
-            /^LF:/ { if (!gen) { split($0,a,":"); found += a[2] }; next }
-            /^LH:/ { if (!gen) { split($0,a,":"); hit += a[2] }; next }
+            /^SF:/ {
+              gen = ($0 ~ /\.g\.dart$/ || $0 ~ /\.freezed\.dart$/ || $0 ~ /l10n/ || $0 ~ /\.config\.dart$/ || $0 ~ /\.gr\.dart$/);
+              unreach = ($0 ~ /[\/\\](main|app_bootstrap|app_root|tray_service|push_notification_service|certificate_pinner|sentry_service|tables|auth_service)\.dart$/);
+              skip = (gen || unreach); next
+            }
+            /^LF:/ { if (!skip) { split($0,a,":"); found += a[2] }; next }
+            /^LH:/ { if (!skip) { split($0,a,":"); hit += a[2] }; next }
             END {
               pct = (found>0)? 100*hit/found : 0;
-              printf "Flutter authored-code line coverage: %.2f%% (%d/%d; generated files excluded)\n", pct, hit, found;
-              if (pct < 65.0) { print "Coverage below 65% authored-code floor"; exit 1 }
+              printf "Flutter testable-code line coverage: %.2f%% (%d/%d; generated + unreachable platform/native/Supabase files excluded)\n", pct, hit, found;
+              if (pct < 90.0) { print "Coverage below 90% testable-code floor"; exit 1 }
             }
           ' coverage/lcov.info
 

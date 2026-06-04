@@ -154,9 +154,8 @@ export class FinancialMpesaStatusService {
                     ) / 100;
                   const total =
                     Math.round((Number(invoice.total_amount) || 0) * 100) / 100;
-                  // Atomic, tenant-scoped increment — a concurrent crediting
-                  // path (e.g. reconciliation) must not be clobbered by a
-                  // read-recompute-overwrite (lost update).
+                  // Atomic tenant-scoped increment (no lost update vs a
+                  // concurrent crediting path).
                   await tx.invoices.updateMany({
                     where: { id: invoice.id, tenant_id: tenantId },
                     data: {

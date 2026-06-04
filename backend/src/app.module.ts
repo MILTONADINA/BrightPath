@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import * as Joi from 'joi';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { PrismaService } from './prisma/prisma.service';
+import { PostgresThrottlerStorage } from './cache/postgres-throttler.storage';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { IdempotencyInterceptor } from './common/interceptors/idempotency.interceptor';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
@@ -104,12 +106,21 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
         allowUnknown: true,
       },
     }),
-    // Rate limiting — 3 tiers (Batch 1.2)
-    ThrottlerModule.forRoot([
-      { name: 'short', ttl: 1000, limit: 5 }, // 5 req/sec burst protection
-      { name: 'medium', ttl: 10000, limit: 30 }, // 30 req/10sec
-      { name: 'long', ttl: 60000, limit: 120 }, // 120 req/min sustained
-    ]),
+    // Rate limiting — 3 tiers (Batch 1.2). Storage is Postgres-backed so the
+    // limits hold across all serverless instances (the in-memory default is
+    // per-instance and resets on cold start). PrismaModule is @Global so the
+    // factory can inject PrismaService.
+    ThrottlerModule.forRootAsync({
+      inject: [PrismaService],
+      useFactory: (prisma: PrismaService) => ({
+        throttlers: [
+          { name: 'short', ttl: 1000, limit: 5 }, // 5 req/sec burst protection
+          { name: 'medium', ttl: 10000, limit: 30 }, // 30 req/10sec
+          { name: 'long', ttl: 60000, limit: 120 }, // 120 req/min sustained
+        ],
+        storage: new PostgresThrottlerStorage(prisma),
+      }),
+    }),
     CommonModule,
     SupabaseModule,
     PrismaModule,

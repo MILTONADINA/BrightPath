@@ -6121,3 +6121,87 @@ model communications {
   @@index([tenant_id])
   @@schema("public")
 }
+
+model bank_accounts {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String    @db.Uuid
+  account_name   String
+  bank_name      String
+  account_number String
+  branch_code    String?
+  swift_code     String?
+  currency       String?   @default("KES")
+  is_primary     Boolean?  @default(false)
+  is_active      Boolean?  @default(true)
+  created_at     DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id])
+  @@schema("public")
+}
+
+model fee_reminder_rules {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  name            String
+  days_before_due Int?
+  days_after_due  Int?
+  reminder_type   String?   @default("email")
+  template_id     String?   @db.Uuid
+  is_active       Boolean?  @default(true)
+  created_at      DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id])
+  @@schema("public")
+}
+
+model fee_reminder_logs {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String    @db.Uuid
+  rule_id     String?   @db.Uuid
+  invoice_id  String?   @db.Uuid
+  student_id  String?   @db.Uuid
+  guardian_id String?   @db.Uuid
+  channel     String
+  status      String?   @default("pending")
+  sent_at     DateTime? @db.Timestamptz(6)
+  created_at  DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id])
+  @@schema("public")
+}
+
+model households {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  name            String?
+  primary_address String?
+  primary_phone   String?
+  billing_email   String?
+  created_at      DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id])
+  @@schema("public")
+}
+
+model message_templates {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id  String    @db.Uuid
+  name       String
+  category   String
+  subject    String?
+  body       String
+  channel    String[]
+  variables  String[]
+  is_default Boolean?  @default(false)
+  is_active  Boolean?  @default(true)
+  language   String?   @default("en")
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id])
+  @@schema("public")
+}

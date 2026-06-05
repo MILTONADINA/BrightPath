@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import {
+  Injectable,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReconciliationMatchingService } from './reconciliation-matching.service';
 import { ReconciliationCreditService } from './reconciliation-credit.service';
@@ -27,6 +31,34 @@ export class ReconciliationService {
       paymentId,
       invoiceId,
       amount,
+      tenantId,
+    );
+  }
+
+  /**
+   * Match a payment to an invoice using the payment's full amount. Tenant is
+   * resolved from the caller (userId → profiles.tenant_id), not the request.
+   */
+  async matchPaymentToInvoice(
+    userId: string,
+    paymentId: string,
+    invoiceId: string,
+  ): Promise<void> {
+    const u = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    const tenantId = u?.tenant_id;
+    if (!tenantId) throw new ForbiddenException('Tenant context required');
+    const payment = await this.prisma.payments.findFirst({
+      where: { id: paymentId, tenant_id: tenantId },
+      select: { amount: true },
+    });
+    if (!payment) throw new NotFoundException('Payment not found');
+    return this.applyPaymentToInvoice(
+      paymentId,
+      invoiceId,
+      Number(payment.amount),
       tenantId,
     );
   }

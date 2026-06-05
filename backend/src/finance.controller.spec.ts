@@ -69,6 +69,7 @@ describe('FinanceController', () => {
     getHistory: jest.fn(),
     applyPaymentToInvoice: jest.fn(),
     autoMatchAll: jest.fn(),
+    matchPaymentToInvoice: jest.fn(),
   };
 
   const mockRefundsService = {
@@ -2335,6 +2336,19 @@ describe('FinanceController', () => {
       const res = await controller.getSummaryStats(mockReq);
       expect(mockInvoiceService.getSummaryStats).toHaveBeenCalledWith('user-1');
       expect(res).toEqual({ totalRevenue: 0 });
+    });
+
+    it('matchPayment delegates to reconciliation.matchPaymentToInvoice with sub', async () => {
+      mockReconciliationService.matchPaymentToInvoice.mockResolvedValue(
+        undefined,
+      );
+      await controller.matchPayment(mockReq, {
+        paymentId: 'pay-1',
+        invoiceId: 'inv-1',
+      });
+      expect(
+        mockReconciliationService.matchPaymentToInvoice,
+      ).toHaveBeenCalledWith('user-1', 'pay-1', 'inv-1');
     });
   });
 });

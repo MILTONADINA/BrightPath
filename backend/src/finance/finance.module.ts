@@ -19,6 +19,8 @@ import { FinanceStudentFinanceController } from './finance-student-finance.contr
 import { FinanceStudentsController } from './finance-students.controller';
 import { FinancePaymentsExtraController } from './finance-payments-extra.controller';
 import { FinancePaymentsExtraService } from './finance-payments-extra.service';
+import { FinanceAnalyticsController } from './finance-analytics.controller';
+import { FinanceAnalyticsService } from './finance-analytics.service';
 import { FinanceRefundsController } from './finance-refunds.controller';
 import { FinanceRefundsWorkflowController } from './finance-refunds-workflow.controller';
 import { FinanceReportsController } from './finance-reports.controller';
@@ -54,6 +56,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     FinancePaymentsController,
     FinanceStudentFinanceController,
     FinanceStudentsController,
+    FinanceAnalyticsController,
     FinanceRefundsController,
     FinanceRefundsWorkflowController,
     FinanceReportsController,
@@ -71,6 +74,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     PaymentsWriteService,
     FinanceStudentsService,
     FinancePaymentsExtraService,
+    FinanceAnalyticsService,
     ReconciliationService,
     ReconciliationEngineService,
     ReconciliationMatchingService,

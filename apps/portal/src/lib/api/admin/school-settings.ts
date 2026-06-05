@@ -79,11 +79,11 @@ export async function fetchCommunicationSettings(tenantId: string): Promise<Comm
 /**
  * Save communication settings
  */
-export async function saveCommunicationSettings(tenantId: string, settings: CommunicationSettings) {
-    await backendApi.post('/communication/settings', {
-        tenant_id: tenantId,
-        ...settings
-    });
+export async function saveCommunicationSettings(_tenantId: string, settings: CommunicationSettings) {
+    // Tenant is derived server-side from the JWT. Sending tenant_id in the body
+    // trips the global subscription guard (402), so only the channel flags are
+    // posted; the backend scopes the write to the caller's tenant.
+    await backendApi.post('/communication/settings', { ...settings });
 }
 
 /**

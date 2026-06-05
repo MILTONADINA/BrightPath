@@ -21,6 +21,14 @@ import { FinancePaymentsExtraController } from './finance-payments-extra.control
 import { FinancePaymentsExtraService } from './finance-payments-extra.service';
 import { FinanceAnalyticsController } from './finance-analytics.controller';
 import { FinanceAnalyticsService } from './finance-analytics.service';
+import { FinanceHouseholdsController } from './finance-households.controller';
+import { FinanceHouseholdsService } from './finance-households.service';
+import { FinanceBankAccountsController } from './finance-bank-accounts.controller';
+import { FinanceBankAccountsService } from './finance-bank-accounts.service';
+import { FinanceMessageTemplatesController } from './finance-message-templates.controller';
+import { FinanceMessageTemplatesService } from './finance-message-templates.service';
+import { FinanceFeeRemindersController } from './finance-fee-reminders.controller';
+import { FinanceFeeRemindersService } from './finance-fee-reminders.service';
 import { FinanceRefundsController } from './finance-refunds.controller';
 import { FinanceRefundsWorkflowController } from './finance-refunds-workflow.controller';
 import { FinanceReportsController } from './finance-reports.controller';
@@ -57,6 +65,10 @@ import { PrismaModule } from '../prisma/prisma.module';
     FinanceStudentFinanceController,
     FinanceStudentsController,
     FinanceAnalyticsController,
+    FinanceHouseholdsController,
+    FinanceBankAccountsController,
+    FinanceMessageTemplatesController,
+    FinanceFeeRemindersController,
     FinanceRefundsController,
     FinanceRefundsWorkflowController,
     FinanceReportsController,
@@ -75,6 +87,10 @@ import { PrismaModule } from '../prisma/prisma.module';
     FinanceStudentsService,
     FinancePaymentsExtraService,
     FinanceAnalyticsService,
+    FinanceHouseholdsService,
+    FinanceBankAccountsService,
+    FinanceMessageTemplatesService,
+    FinanceFeeRemindersService,
     ReconciliationService,
     ReconciliationEngineService,
     ReconciliationMatchingService,

@@ -6022,3 +6022,102 @@ model welfare_records {
   @@index([tenant_id], map: "idx_welfare_records_tenant")
   @@schema("public")
 }
+
+/// Communication channel settings. One row per channel (sms/email/whatsapp/push)
+/// holding is_enabled; a reserved channel='__global__' row stores tenant-wide
+/// flags (require_approval, default_channel) in its `settings` jsonb. Scalar-only;
+/// the service aggregates rows into the single object the portal consumes.
+model communication_settings {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String    @db.Uuid
+  channel     String
+  is_enabled  Boolean?  @default(false)
+  provider    String?
+  settings    Json?     @default("{}")
+  daily_limit Int?      @default(1000)
+  created_at  DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id])
+  @@schema("public")
+}
+
+/// Per-(role, channel) communication permissions (the portal's role matrix).
+/// Distinct from the per-user communication_permissions table.
+model communication_role_permissions {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  role              String   @db.VarChar(50)
+  channel           String   @default("email") @db.VarChar(30)
+  can_send          Boolean  @default(false)
+  can_broadcast     Boolean  @default(false)
+  requires_approval Boolean  @default(false)
+  daily_limit       Int?
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, role, channel], map: "communication_role_permissions_unique")
+  @@index([tenant_id], map: "idx_comm_role_perms_tenant")
+  @@schema("public")
+}
+
+/// Message approval queue. message_id -> communications.id; requested_by /
+/// reviewed_by -> profiles.id (joined by the service, no Prisma relation).
+model message_approvals {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String    @db.Uuid
+  message_id       String?   @db.Uuid
+  requested_by     String?   @db.Uuid
+  reviewer_role    String?
+  reviewer_id      String?   @db.Uuid
+  status           String?   @default("pending")
+  rejection_reason String?
+  expires_at       DateTime? @db.Timestamptz(6)
+  reviewed_at      DateTime? @db.Timestamptz(6)
+  reviewed_by      String?   @db.Uuid
+  created_at       DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id])
+  @@schema("public")
+}
+
+/// Per-recipient delivery/read state for a communication. Backs delivery
+/// tracking and the approval recipient counts.
+model communication_recipients {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String    @db.Uuid
+  communication_id String    @db.Uuid
+  recipient_id     String?   @db.Uuid
+  recipient_type   String?
+  delivery_status  String?   @default("pending")
+  delivered_at     DateTime? @db.Timestamptz(6)
+  read_at          DateTime? @db.Timestamptz(6)
+  created_at       DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([communication_id])
+  @@index([tenant_id])
+  @@schema("public")
+}
+
+/// The `communications` table (distinct from the `messages` table used by the
+/// inbox). message_approvals.message_id references this; the approvals service
+/// reads `body` for the preview. Scalar-only.
+model communications {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id    String    @db.Uuid
+  subject      String
+  body         String?
+  type         String
+  sender_id    String?   @db.Uuid
+  priority     String?
+  status       String?
+  scheduled_at DateTime? @db.Timestamptz(6)
+  sent_at      DateTime? @db.Timestamptz(6)
+  created_at   DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id])
+  @@schema("public")
+}

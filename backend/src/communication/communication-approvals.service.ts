@@ -1,0 +1,102 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { ReviewApprovalDto } from './dto/comm-approval.dto';
+
+/**
+ * Message approval queue. Tenant-scoped on top of RLS. `message_id` references
+ * communication_templates (an approval gates a template), so the preview comes
+ * from the template body; `requested_by` references the auth user (= profile
+ * id), joined to profiles for the display name. Both joins are secondary
+ * tenant-scoped queries — no Prisma relations on these tables. The portal maps
+ * `communication.body` and `requested_by_profile.full_name`.
+ */
+@Injectable()
+export class CommunicationApprovalsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async list(tenantId: string) {
+    const approvals = await this.prisma.message_approvals.findMany({
+      where: { tenant_id: tenantId },
+      orderBy: { created_at: 'desc' },
+      take: 100,
+    });
+    if (approvals.length === 0) return [];
+
+    const templateIds = [
+      ...new Set(
+        approvals.map((a) => a.message_id).filter((v): v is string => !!v),
+      ),
+    ];
+    const requesterIds = [
+      ...new Set(
+        approvals.map((a) => a.requested_by).filter((v): v is string => !!v),
+      ),
+    ];
+
+    const [templates, profiles] = await Promise.all([
+      templateIds.length
+        ? this.prisma.communication_templates.findMany({
+            where: { tenant_id: tenantId, id: { in: templateIds } },
+            select: { id: true, body_template: true, template_name: true },
+            take: templateIds.length, // bounded by the in-list
+          })
+        : Promise.resolve([]),
+      requesterIds.length
+        ? this.prisma.profiles.findMany({
+            where: { id: { in: requesterIds } },
+            select: { id: true, full_name: true },
+            take: requesterIds.length, // bounded by the in-list
+          })
+        : Promise.resolve([]),
+    ]);
+
+    const tplById = new Map(templates.map((t) => [t.id, t]));
+    const nameById = new Map(profiles.map((p) => [p.id, p.full_name]));
+
+    return approvals.map((a) => {
+      const tpl = a.message_id ? tplById.get(a.message_id) : undefined;
+      return {
+        ...a,
+        created_at: a.created_at?.toISOString() ?? null,
+        updated_at: a.updated_at?.toISOString() ?? null,
+        reviewed_at: a.reviewed_at?.toISOString() ?? null,
+        expires_at: a.expires_at?.toISOString() ?? null,
+        communication: {
+          body: tpl?.body_template ?? '',
+          subject: tpl?.template_name ?? '',
+          // Approvals gate a template, which has no per-message recipients.
+          recipients: [{ count: 0 }],
+        },
+        requested_by_profile: {
+          full_name: a.requested_by
+            ? (nameById.get(a.requested_by) ?? null)
+            : null,
+        },
+      };
+    });
+  }
+
+  async review(
+    tenantId: string,
+    id: string,
+    reviewerId: string,
+    dto: ReviewApprovalDto,
+  ) {
+    const found = await this.prisma.message_approvals.findFirst({
+      where: { id, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!found) throw new NotFoundException(`Message approval ${id} not found`);
+    const row = await this.prisma.message_approvals.update({
+      where: { id },
+      data: {
+        status: dto.status,
+        reviewed_by: reviewerId,
+        reviewed_at: new Date(),
+        rejection_reason: dto.rejectionReason ?? null,
+        updated_at: new Date(),
+      },
+    });
+    return { ...row };
+  }
+}

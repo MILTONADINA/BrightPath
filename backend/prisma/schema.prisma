@@ -5969,3 +5969,31 @@ model clinic_visits {
   @@index([tenant_id], map: "idx_clinic_visits_tenant_id_fk")
   @@schema("public")
 }
+
+/// Student immunization records. Scalar FK fields (DB FKs + RLS
+/// immunization_records_tenant_iso enforce integrity). Types mirror the live
+/// DB exactly (introspected via prisma db pull).
+model immunization_records {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String    @db.Uuid
+  student_id          String    @db.Uuid
+  vaccine_name        String    @db.VarChar(255)
+  vaccine_code        String?   @db.VarChar(50)
+  dose_number         Int?
+  administration_date DateTime  @db.Date
+  next_dose_date      DateTime? @db.Date
+  administered_by     String?   @db.VarChar(255)
+  clinic_facility     String?   @db.VarChar(255)
+  batch_number        String?   @db.VarChar(100)
+  side_effects        String?
+  verified            Boolean?  @default(false)
+  created_at          DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([administration_date], map: "idx_immunization_date")
+  @@index([created_at(sort: Desc)], map: "idx_immunization_records_created_at")
+  @@index([tenant_id], map: "idx_immunization_records_tenant_id_fk")
+  @@index([student_id], map: "idx_immunization_student")
+  @@index([vaccine_name], map: "idx_immunization_vaccine")
+  @@schema("public")
+}

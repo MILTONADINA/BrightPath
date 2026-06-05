@@ -124,19 +124,19 @@ export async function recordImmunization(input: {
   batch_number?: string;
   side_effects?: string;
 }): Promise<ImmunizationRecord> {
-  const { data } = await backendApi.post<ImmunizationRecord>('/health/immunizations', input);
+  const { data } = await backendApi.post<ImmunizationRecord>('/immunizations', input);
   return data;
 }
 
 export async function verifyImmunization(id: string): Promise<void> {
-  await backendApi.post(`/health/immunizations/${id}/verify`);
+  await backendApi.post(`/immunizations/${id}/verify`);
 }
 
 export async function fetchImmunizationRecords(
   studentId: string
 ): Promise<ImmunizationRecord[]> {
   const { data } = await backendApi.get<ImmunizationRecord[]>(
-    `/health/students/${studentId}/immunizations`
+    `/immunizations/student/${studentId}`
   );
   return data;
 }
@@ -158,7 +158,7 @@ export async function getUpcomingVaccinations(
       next_dose_date: string;
       student_name?: string;
     }>
-  >('/health/immunizations/upcoming', { params: { daysAhead } });
+  >('/immunizations/upcoming', { params: { daysAhead } });
   return data;
 }
 
@@ -167,7 +167,7 @@ export async function getImmunizationCoverage(
 ): Promise<Record<string, { total: number; vaccinated: number; rate: number }>> {
   const { data } = await backendApi.get<
     Record<string, { total: number; vaccinated: number; rate: number }>
-  >('/health/immunizations/coverage', {
+  >('/immunizations/coverage', {
     params: { vaccines: vaccineNames?.join(',') },
   });
   return data;

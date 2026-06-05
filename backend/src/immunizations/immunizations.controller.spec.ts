@@ -1,0 +1,109 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
+import { Request } from 'express';
+import { ImmunizationsController } from './immunizations.controller';
+import { ImmunizationsService } from './immunizations.service';
+import { AuditService } from '../audit/audit.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+const req = (over: Record<string, unknown> = {}) =>
+  ({ user: { tenant_id: 'tenant-1', sub: 'user-1' }, ...over }) as unknown as Request;
+
+describe('ImmunizationsController', () => {
+  let controller: ImmunizationsController;
+  let service: jest.Mocked<ImmunizationsService>;
+  let audit: { log: jest.Mock };
+
+  beforeEach(async () => {
+    service = {
+      create: jest.fn().mockResolvedValue({ id: 'im-1' }),
+      findByStudent: jest.fn().mockResolvedValue([]),
+      verify: jest.fn().mockResolvedValue({ id: 'im-1', verified: true }),
+      upcoming: jest.fn().mockResolvedValue([]),
+      coverage: jest.fn().mockResolvedValue({}),
+    } as unknown as jest.Mocked<ImmunizationsService>;
+    audit = { log: jest.fn() };
+
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [ImmunizationsController],
+      providers: [
+        { provide: ImmunizationsService, useValue: service },
+        { provide: AuditService, useValue: audit },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(ImmunizationsController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('create passes the caller tenant', async () => {
+    await controller.create(
+      { student_id: 's', vaccine_name: 'MMR', administration_date: '2026-06-04' },
+      req(),
+    );
+    expect(service.create).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ vaccine_name: 'MMR' }));
+  });
+
+  it('create throws Forbidden without tenant context', () => {
+    expect(() =>
+      controller.create(
+        { student_id: 's', vaccine_name: 'MMR', administration_date: '2026-06-04' },
+        req({ user: {} }),
+      ),
+    ).toThrow(ForbiddenException);
+  });
+
+  describe('upcoming', () => {
+    it('uses the provided daysAhead and audits', async () => {
+      await controller.upcoming(req(), 14);
+      expect(service.upcoming).toHaveBeenCalledWith('tenant-1', 14);
+      expect(audit.log).toHaveBeenCalledWith(expect.objectContaining({ changes: { scope: 'upcoming' } }));
+    });
+
+    it('defaults daysAhead to 30 when absent', async () => {
+      await controller.upcoming(req());
+      expect(service.upcoming).toHaveBeenCalledWith('tenant-1', 30);
+    });
+
+    it('audits with empty userId when sub is absent', async () => {
+      await controller.upcoming(req({ user: { tenant_id: 'tenant-1' } }));
+      expect(audit.log).toHaveBeenCalledWith(expect.objectContaining({ userId: '' }));
+    });
+  });
+
+  describe('coverage', () => {
+    it('parses a comma-separated vaccines list', async () => {
+      await controller.coverage(req(), 'MMR, BCG ,');
+      expect(service.coverage).toHaveBeenCalledWith('tenant-1', ['MMR', 'BCG']);
+    });
+
+    it('passes undefined when no vaccines filter', async () => {
+      await controller.coverage(req());
+      expect(service.coverage).toHaveBeenCalledWith('tenant-1', undefined);
+    });
+  });
+
+  it('findByStudent audits and delegates', async () => {
+    await controller.findByStudent('stu-1', req());
+    expect(service.findByStudent).toHaveBeenCalledWith('tenant-1', 'stu-1');
+    expect(audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({ resourceId: 'stu-1', changes: { scope: 'student-history' } }),
+    );
+  });
+
+  it('verify delegates with tenant + id', async () => {
+    const res = await controller.verify('im-1', req());
+    expect(service.verify).toHaveBeenCalledWith('tenant-1', 'im-1');
+    expect(res).toEqual({ id: 'im-1', verified: true });
+  });
+
+  it('verify throws Forbidden without tenant context', () => {
+    expect(() => controller.verify('im-1', req({ user: {} }))).toThrow(ForbiddenException);
+  });
+});

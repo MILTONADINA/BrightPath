@@ -29,6 +29,7 @@ import { AttendanceModule } from './attendance/attendance.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { GuardiansModule } from './guardians/guardians.module';
 import { MedicalRecordsModule } from './medical-records/medical-records.module';
+import { ClinicVisitsModule } from './clinic-visits/clinic-visits.module';
 import { GradesModule } from './grades/grades.module';
 import { LeaveModule } from './staff/leave/leave.module';
 import { SmsModule } from './communication/sms/sms.module';
@@ -145,6 +146,7 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
     AnalyticsModule,
     GuardiansModule,
     MedicalRecordsModule,
+    ClinicVisitsModule,
     GradesModule,
     LeaveModule,
     SmsModule,

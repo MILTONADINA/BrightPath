@@ -11,7 +11,7 @@ export const SystemHealthDashboard = ({ tenantId }: { tenantId?: string }) => {
   const { metrics, isLoading } = useSystemHealth(tenantId);
 
   const latestMetrics = useMemo(() => {
-    if (!metrics) return null;
+    if (!Array.isArray(metrics)) return null;
 
     const metricsByType = metrics.reduce((acc, metric) => {
       if (!acc[metric.metric_type] || new Date(metric.recorded_at) > new Date(acc[metric.metric_type].recorded_at)) {

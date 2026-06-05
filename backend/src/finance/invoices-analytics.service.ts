@@ -55,6 +55,70 @@ export class InvoicesAnalyticsService {
     };
   }
 
+  /** Financial report for a term in the portal's FinancialReportByTerm shape. */
+  async getReportByTerm(userId: string, termId: string) {
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    const base = {
+      totalExpected: 0,
+      totalCollected: 0,
+      totalOutstanding: 0,
+      paidCount: 0,
+      pendingCount: 0,
+      overdueCount: 0,
+      invoices: [] as unknown[],
+    };
+    if (!user?.tenant_id) return base;
+    const rows = await this.prisma.invoices.findMany({
+      where: { tenant_id: user.tenant_id, term_id: termId, deleted_at: null },
+      select: {
+        id: true,
+        invoice_number: true,
+        total_amount: true,
+        amount_paid: true,
+        status: true,
+        student_id: true,
+        students: {
+          select: { first_name: true, last_name: true, admission_number: true },
+        },
+      },
+      take: 2000,
+    });
+    let totalExpected = 0;
+    let totalCollected = 0;
+    let paidCount = 0;
+    let pendingCount = 0;
+    let overdueCount = 0;
+    for (const inv of rows) {
+      totalExpected += Number(inv.total_amount ?? 0);
+      totalCollected += Number(inv.amount_paid ?? 0);
+      if (inv.status === 'paid') paidCount += 1;
+      else if (inv.status === 'overdue') overdueCount += 1;
+      else pendingCount += 1;
+    }
+    return {
+      totalExpected,
+      totalCollected,
+      totalOutstanding: totalExpected - totalCollected,
+      paidCount,
+      pendingCount,
+      overdueCount,
+      invoices: rows.map((inv) => ({
+        id: inv.id,
+        invoice_number: inv.invoice_number,
+        total_amount: Number(inv.total_amount ?? 0),
+        amount_paid: Number(inv.amount_paid ?? 0),
+        status: inv.status,
+        student_name: inv.students
+          ? `${inv.students.first_name} ${inv.students.last_name}`
+          : '',
+        admission_number: inv.students?.admission_number ?? '',
+      })),
+    };
+  }
+
   async getCollectionByGrade(userId: string) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },

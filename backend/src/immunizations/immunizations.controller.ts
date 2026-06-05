@@ -74,7 +74,9 @@ export class ImmunizationsController {
   @ApiResponse({ status: 200, description: 'Upcoming vaccinations' })
   upcoming(
     @Req() req: Request,
-    @Optional() @Query('daysAhead', new ParseIntPipe({ optional: true })) daysAhead?: number,
+    @Optional()
+    @Query('daysAhead', new ParseIntPipe({ optional: true }))
+    daysAhead?: number,
   ) {
     const tenantId = this.tenantOrThrow(req);
     this.auditRead(req, 'upcoming');
@@ -84,13 +86,20 @@ export class ImmunizationsController {
   @Get('coverage')
   @Roles(...NURSE_ROLES)
   @ApiOperation({ summary: 'Per-vaccine coverage statistics' })
-  @ApiQuery({ name: 'vaccines', required: false, description: 'Comma-separated vaccine names' })
+  @ApiQuery({
+    name: 'vaccines',
+    required: false,
+    description: 'Comma-separated vaccine names',
+  })
   @ApiResponse({ status: 200, description: 'Coverage statistics' })
   coverage(@Req() req: Request, @Query('vaccines') vaccines?: string) {
     const tenantId = this.tenantOrThrow(req);
     this.auditRead(req, 'coverage');
     const names = vaccines
-      ? vaccines.split(',').map((v) => v.trim()).filter(Boolean)
+      ? vaccines
+          .split(',')
+          .map((v) => v.trim())
+          .filter(Boolean)
       : undefined;
     return this.service.coverage(tenantId, names);
   }

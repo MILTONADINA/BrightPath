@@ -58,8 +58,12 @@ export class ClinicVisitsService {
       return_to_class: dto.return_to_class ?? true,
       attended_by: dto.attended_by ?? null,
       notes: dto.notes ?? null,
-      ...(dto.visit_date ? { visit_date: new Date(`${dto.visit_date}T00:00:00Z`) } : {}),
-      ...(dto.visit_time ? { visit_time: ClinicVisitsService.parseTime(dto.visit_time) } : {}),
+      ...(dto.visit_date
+        ? { visit_date: new Date(`${dto.visit_date}T00:00:00Z`) }
+        : {}),
+      ...(dto.visit_time
+        ? { visit_time: ClinicVisitsService.parseTime(dto.visit_time) }
+        : {}),
     };
     const row = await this.prisma.clinic_visits.create({ data });
     return ClinicVisitsService.toResponse(row);
@@ -71,8 +75,12 @@ export class ClinicVisitsService {
     if (filters.attendedBy) where.attended_by = filters.attendedBy;
     if (filters.startDate || filters.endDate) {
       where.visit_date = {
-        ...(filters.startDate ? { gte: new Date(`${filters.startDate}T00:00:00Z`) } : {}),
-        ...(filters.endDate ? { lte: new Date(`${filters.endDate}T00:00:00Z`) } : {}),
+        ...(filters.startDate
+          ? { gte: new Date(`${filters.startDate}T00:00:00Z`) }
+          : {}),
+        ...(filters.endDate
+          ? { lte: new Date(`${filters.endDate}T00:00:00Z`) }
+          : {}),
       };
     }
     const rows = await this.prisma.clinic_visits.findMany({
@@ -80,7 +88,7 @@ export class ClinicVisitsService {
       orderBy: [{ visit_date: 'desc' }, { visit_time: 'desc' }],
       take: 100,
     });
-    return rows.map(ClinicVisitsService.toResponse);
+    return rows.map((r) => ClinicVisitsService.toResponse(r));
   }
 
   async findByStudent(tenantId: string, studentId: string) {
@@ -89,7 +97,7 @@ export class ClinicVisitsService {
       orderBy: [{ visit_date: 'desc' }, { visit_time: 'desc' }],
       take: 100,
     });
-    return rows.map(ClinicVisitsService.toResponse);
+    return rows.map((r) => ClinicVisitsService.toResponse(r));
   }
 
   async update(tenantId: string, id: string, dto: UpdateClinicVisitDto) {
@@ -100,13 +108,25 @@ export class ClinicVisitsService {
     };
     (
       [
-        'student_id', 'complaint', 'status', 'diagnosis', 'treatment',
-        'prescription', 'temperature', 'blood_pressure', 'weight',
-        'referred_to', 'return_to_class', 'attended_by', 'notes',
+        'student_id',
+        'complaint',
+        'status',
+        'diagnosis',
+        'treatment',
+        'prescription',
+        'temperature',
+        'blood_pressure',
+        'weight',
+        'referred_to',
+        'return_to_class',
+        'attended_by',
+        'notes',
       ] as (keyof UpdateClinicVisitDto)[]
     ).forEach(assign);
-    if (dto.visit_date) data.visit_date = new Date(`${dto.visit_date}T00:00:00Z`);
-    if (dto.visit_time) data.visit_time = ClinicVisitsService.parseTime(dto.visit_time);
+    if (dto.visit_date)
+      data.visit_date = new Date(`${dto.visit_date}T00:00:00Z`);
+    if (dto.visit_time)
+      data.visit_time = ClinicVisitsService.parseTime(dto.visit_time);
 
     const row = await this.prisma.clinic_visits.update({ where: { id }, data });
     return ClinicVisitsService.toResponse(row);
@@ -127,6 +147,8 @@ export class ClinicVisitsService {
       };
     }
     const rows = await this.prisma.clinic_visits.findMany({
+      // prisma-scan-allow-unbounded: tenant-scoped analytics aggregate that
+      // must visit every matching visit to derive byComplaint/referrals.
       where,
       select: { complaint: true, status: true, referred_to: true },
     });

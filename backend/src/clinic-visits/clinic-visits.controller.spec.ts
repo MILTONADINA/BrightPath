@@ -9,7 +9,10 @@ import { RolesGuard } from '../auth/roles.guard';
 import { VisitStatus } from './dto/create-clinic-visit.dto';
 
 const req = (over: Record<string, unknown> = {}) =>
-  ({ user: { tenant_id: 'tenant-1', sub: 'user-1' }, ...over }) as unknown as Request;
+  ({
+    user: { tenant_id: 'tenant-1', sub: 'user-1' },
+    ...over,
+  }) as unknown as Request;
 
 describe('ClinicVisitsController', () => {
   let controller: ClinicVisitsController;
@@ -23,7 +26,9 @@ describe('ClinicVisitsController', () => {
       findByStudent: jest.fn().mockResolvedValue([]),
       update: jest.fn().mockResolvedValue({ id: 'cv-1' }),
       remove: jest.fn().mockResolvedValue({ success: true }),
-      getStatistics: jest.fn().mockResolvedValue({ totalVisits: 0, byComplaint: {}, referrals: 0 }),
+      getStatistics: jest
+        .fn()
+        .mockResolvedValue({ totalVisits: 0, byComplaint: {}, referrals: 0 }),
     } as unknown as jest.Mocked<ClinicVisitsService>;
     audit = { log: jest.fn() };
 
@@ -56,7 +61,10 @@ describe('ClinicVisitsController', () => {
     it('throws Forbidden when tenant context is missing', () => {
       // tenantOrThrow runs synchronously before the service promise is created.
       expect(() =>
-        controller.create({ student_id: 's', complaint: 'c' }, req({ user: { sub: 'u' } })),
+        controller.create(
+          { student_id: 's', complaint: 'c' },
+          req({ user: { sub: 'u' } }),
+        ),
       ).toThrow(ForbiddenException);
       expect(service.create).not.toHaveBeenCalled();
     });
@@ -64,7 +72,13 @@ describe('ClinicVisitsController', () => {
 
   describe('findAll', () => {
     it('forwards filters and writes a PII access-audit entry', async () => {
-      await controller.findAll(req(), 'stu-1', '2026-06-01', '2026-06-30', 'nurse-1');
+      await controller.findAll(
+        req(),
+        'stu-1',
+        '2026-06-01',
+        '2026-06-30',
+        'nurse-1',
+      );
       expect(service.findAll).toHaveBeenCalledWith('tenant-1', {
         studentId: 'stu-1',
         startDate: '2026-06-01',
@@ -99,7 +113,11 @@ describe('ClinicVisitsController', () => {
   describe('statistics', () => {
     it('delegates with the date range', async () => {
       await controller.statistics(req(), '2026-06-01', '2026-06-30');
-      expect(service.getStatistics).toHaveBeenCalledWith('tenant-1', '2026-06-01', '2026-06-30');
+      expect(service.getStatistics).toHaveBeenCalledWith(
+        'tenant-1',
+        '2026-06-01',
+        '2026-06-30',
+      );
     });
   });
 
@@ -108,14 +126,21 @@ describe('ClinicVisitsController', () => {
       await controller.findByStudent('stu-1', req());
       expect(service.findByStudent).toHaveBeenCalledWith('tenant-1', 'stu-1');
       expect(audit.log).toHaveBeenCalledWith(
-        expect.objectContaining({ resourceId: 'stu-1', changes: { scope: 'student-history' } }),
+        expect.objectContaining({
+          resourceId: 'stu-1',
+          changes: { scope: 'student-history' },
+        }),
       );
     });
   });
 
   describe('update', () => {
     it('delegates to the service with tenant + id', async () => {
-      await controller.update('cv-1', { status: VisitStatus.DISCHARGED }, req());
+      await controller.update(
+        'cv-1',
+        { status: VisitStatus.DISCHARGED },
+        req(),
+      );
       expect(service.update).toHaveBeenCalledWith('tenant-1', 'cv-1', {
         status: VisitStatus.DISCHARGED,
       });
@@ -130,7 +155,9 @@ describe('ClinicVisitsController', () => {
     });
 
     it('throws Forbidden without tenant context', () => {
-      expect(() => controller.remove('cv-1', req({ user: {} }))).toThrow(ForbiddenException);
+      expect(() => controller.remove('cv-1', req({ user: {} }))).toThrow(
+        ForbiddenException,
+      );
     });
   });
 });

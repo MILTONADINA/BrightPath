@@ -40,7 +40,10 @@ export class CreateImmunizationDto {
   @IsOptional()
   dose_number?: number;
 
-  @ApiProperty({ description: 'Administration date (YYYY-MM-DD)', example: '2026-06-04' })
+  @ApiProperty({
+    description: 'Administration date (YYYY-MM-DD)',
+    example: '2026-06-04',
+  })
   @IsDateString()
   administration_date!: string;
 

@@ -31,6 +31,7 @@ import { GuardiansModule } from './guardians/guardians.module';
 import { MedicalRecordsModule } from './medical-records/medical-records.module';
 import { ClinicVisitsModule } from './clinic-visits/clinic-visits.module';
 import { ImmunizationsModule } from './immunizations/immunizations.module';
+import { CounselingModule } from './counseling/counseling.module';
 import { GradesModule } from './grades/grades.module';
 import { LeaveModule } from './staff/leave/leave.module';
 import { SmsModule } from './communication/sms/sms.module';
@@ -149,6 +150,7 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
     MedicalRecordsModule,
     ClinicVisitsModule,
     ImmunizationsModule,
+    CounselingModule,
     GradesModule,
     LeaveModule,
     SmsModule,

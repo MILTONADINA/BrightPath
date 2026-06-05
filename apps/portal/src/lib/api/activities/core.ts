@@ -41,8 +41,11 @@ export interface ActivityStats { totalActivities: number; activeActivities: numb
 type CreateActivityInput = Omit<Activity, 'id' | 'tenant_id' | 'status' | 'created_at' | 'updated_at' | 'coordinator' | 'participant_count'>;
 
 export async function fetchActivities(type?: ActivityType, status?: ActivityStatus, search?: string): Promise<Activity[]> {
-  const { data } = await backendApi.get<Activity[]>('/activities', { params: { category: type, status, search } });
-  return data;
+  // The /activities controller is paginated ({ data: [], meta }) while other
+  // list endpoints return a flat array — tolerate both so the result is always
+  // an array (consumers do .reduce/.map/.filter and crash on an object).
+  const { data } = await backendApi.get<Activity[] | { data: Activity[] }>('/activities', { params: { category: type, status, search } });
+  return Array.isArray(data) ? data : (data?.data ?? []);
 }
 
 export async function fetchActivityById(id: string): Promise<Activity> {

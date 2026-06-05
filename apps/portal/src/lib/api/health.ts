@@ -205,7 +205,7 @@ export interface MedicalRecord {
 }
 
 export async function fetchMedicalRecords(_tenantId?: string): Promise<MedicalRecord[]> {
-  const { data } = await backendApi.get<MedicalRecord[]>('/health/medical-records');
+  const { data } = await backendApi.get<MedicalRecord[]>('/medical-records');
   return data;
 }
 
@@ -222,7 +222,7 @@ export async function createMedicalRecord(
   input: Record<string, unknown>,
   _tenantId?: string
 ): Promise<MedicalRecord> {
-  const { data } = await backendApi.post<MedicalRecord>('/health/medical-records', input);
+  const { data } = await backendApi.post<MedicalRecord>('/medical-records', input);
   return data;
 }
 

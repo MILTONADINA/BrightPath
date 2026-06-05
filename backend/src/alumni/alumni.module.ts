@@ -11,10 +11,13 @@ import { PrismaModule } from '../prisma/prisma.module';
 @Module({
   imports: [PrismaModule],
   controllers: [
-    AlumniController,
+    // Static-path controllers MUST register before AlumniController, whose
+    // @Get(':id') otherwise shadows /alumni/events, /alumni/contributions/all,
+    // etc. (the literal segment hits ParseUUIDPipe → 400 "uuid is expected").
     AlumniContributionsController,
     AlumniEventsController,
     AlumniEmploymentController,
+    AlumniController,
   ],
   providers: [AlumniService, AlumniRecordsService, AlumniEventsService],
   exports: [AlumniService],

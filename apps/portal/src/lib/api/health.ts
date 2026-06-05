@@ -214,7 +214,7 @@ export async function fetchMedicalRecordByStudent(
   studentId: string
 ): Promise<MedicalRecord | null> {
   const { data } = await backendApi.get<MedicalRecord | null>(
-    `/health/students/${studentId}/medical-record`
+    `/medical-records/student/${studentId}`
   );
   return data;
 }
@@ -232,14 +232,14 @@ export async function updateMedicalRecord(
   updates: Record<string, unknown>
 ): Promise<MedicalRecord> {
   const { data } = await backendApi.patch<MedicalRecord>(
-    `/health/students/${studentId}/medical-record`,
+    `/medical-records/student/${studentId}`,
     updates
   );
   return data;
 }
 
 export async function deleteMedicalRecord(studentId: string): Promise<void> {
-  await backendApi.delete(`/health/students/${studentId}/medical-record`);
+  await backendApi.delete(`/medical-records/student/${studentId}`);
 }
 
 // ============= TENANT-SCOPED CLINIC VISITS (for hooks) =============

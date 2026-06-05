@@ -7,31 +7,73 @@ import {
   MaxLength,
 } from 'class-validator';
 
+/**
+ * Client error report. Accepts the shape the portal's logger / error-reporter
+ * actually posts ({ error_type, stack_trace, metadata, … }) plus the legacy
+ * ({ stack, context }) names. `tenant_id` / `user_id` are whitelisted but
+ * ignored — the server derives both from the JWT, never the body.
+ */
 export class LogErrorDto {
   @ApiProperty({ description: 'Error message' })
   @IsString()
-  @MaxLength(2000)
+  @MaxLength(4000)
   message!: string;
+
+  @ApiPropertyOptional({
+    description: 'Error type / name (stored as error_code)',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  error_type?: string;
 
   @ApiPropertyOptional({ description: 'Stack trace' })
   @IsOptional()
   @IsString()
-  @MaxLength(10000)
+  @MaxLength(20000)
+  stack_trace?: string;
+
+  @ApiPropertyOptional({ description: 'Stack trace (legacy field name)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20000)
   stack?: string;
 
   @ApiPropertyOptional({
-    description: 'Severity level',
-    enum: ['error', 'warning', 'critical'],
+    description: 'Severity (free-form; defaults to error)',
   })
   @IsOptional()
   @IsString()
-  @IsIn(['error', 'warning', 'critical'])
+  @MaxLength(20)
   severity?: string;
 
-  @ApiPropertyOptional({ description: 'Additional context' })
+  @ApiPropertyOptional({
+    description: 'Structured metadata (severity, url, tags, …)',
+  })
+  @IsOptional()
+  @IsObject()
+  metadata?: Record<string, unknown>;
+
+  @ApiPropertyOptional({
+    description: 'Additional context (legacy field name)',
+  })
   @IsOptional()
   @IsObject()
   context?: Record<string, unknown>;
+
+  @ApiPropertyOptional({
+    description: 'Ignored — tenant is derived from the JWT.',
+  })
+  @IsOptional()
+  @IsString()
+  tenant_id?: string | null;
+
+  @ApiPropertyOptional({
+    description: 'Ignored — user is derived from the JWT.',
+  })
+  @IsOptional()
+  @IsString()
+  user_id?: string | null;
 }
 
 export class LogDebugDto {

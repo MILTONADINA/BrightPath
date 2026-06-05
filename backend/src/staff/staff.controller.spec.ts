@@ -70,7 +70,11 @@ describe('StaffController', () => {
     it('should pass isTeachingStaff=true filter', async () => {
       mockStaffService.findAll.mockResolvedValue({ data: [], meta: {} });
       const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
-      await controller.findAll(req, { page: 1, limit: 25 } as any, 'true');
+      await controller.findAll(req, {
+        page: 1,
+        limit: 25,
+        isTeachingStaff: 'true',
+      } as any);
       expect(mockStaffService.findAll).toHaveBeenCalledWith(
         expect.objectContaining({ isTeachingStaff: true }),
       );
@@ -79,7 +83,11 @@ describe('StaffController', () => {
     it('should pass isTeachingStaff=false filter', async () => {
       mockStaffService.findAll.mockResolvedValue({ data: [], meta: {} });
       const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
-      await controller.findAll(req, { page: 1, limit: 25 } as any, 'false');
+      await controller.findAll(req, {
+        page: 1,
+        limit: 25,
+        isTeachingStaff: 'false',
+      } as any);
       expect(mockStaffService.findAll).toHaveBeenCalledWith(
         expect.objectContaining({ isTeachingStaff: false }),
       );
@@ -88,7 +96,7 @@ describe('StaffController', () => {
     it('should pass search filter', async () => {
       mockStaffService.findAll.mockResolvedValue({ data: [], meta: {} });
       const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
-      await controller.findAll(req, {} as any, undefined, 'john');
+      await controller.findAll(req, { search: 'john' } as any);
       expect(mockStaffService.findAll).toHaveBeenCalledWith(
         expect.objectContaining({ search: 'john' }),
       );

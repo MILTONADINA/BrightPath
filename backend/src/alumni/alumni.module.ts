@@ -4,6 +4,7 @@ import { AlumniContributionsController } from './alumni-contributions.controller
 import { AlumniEventsController } from './alumni-events.controller';
 import { AlumniEmploymentController } from './alumni-employment.controller';
 import { AlumniService } from './alumni.service';
+import { AlumniStatsService } from './alumni-stats.service';
 import { AlumniRecordsService } from './alumni-records.service';
 import { AlumniEventsService } from './alumni-events.service';
 import { PrismaModule } from '../prisma/prisma.module';
@@ -19,7 +20,12 @@ import { PrismaModule } from '../prisma/prisma.module';
     AlumniEmploymentController,
     AlumniController,
   ],
-  providers: [AlumniService, AlumniRecordsService, AlumniEventsService],
+  providers: [
+    AlumniService,
+    AlumniStatsService,
+    AlumniRecordsService,
+    AlumniEventsService,
+  ],
   exports: [AlumniService],
 })
 export class AlumniModule {}

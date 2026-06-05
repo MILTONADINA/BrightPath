@@ -1,0 +1,79 @@
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { CreateClinicVisitDto, VisitStatus } from './create-clinic-visit.dto';
+
+const STUDENT = '11111111-1111-4111-8111-111111111111';
+
+async function errorsFor(payload: Record<string, unknown>) {
+  const dto = plainToInstance(CreateClinicVisitDto, payload);
+  const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
+  return errors.flatMap((e) => Object.keys(e.constraints ?? {}).map(() => e.property));
+}
+
+describe('CreateClinicVisitDto', () => {
+  it('accepts a minimal valid payload', async () => {
+    expect(await errorsFor({ student_id: STUDENT, complaint: 'Headache' })).toEqual([]);
+  });
+
+  it('accepts a full valid payload', async () => {
+    expect(
+      await errorsFor({
+        student_id: STUDENT,
+        complaint: 'Fever',
+        status: VisitStatus.REFERRED,
+        visit_date: '2026-06-04',
+        visit_time: '14:30',
+        diagnosis: 'Flu',
+        treatment: 'Rest',
+        prescription: 'Paracetamol',
+        temperature: 37.5,
+        blood_pressure: '120/80',
+        weight: 42.5,
+        referred_to: 'City Hospital',
+        return_to_class: false,
+        attended_by: STUDENT,
+        notes: 'n',
+      }),
+    ).toEqual([]);
+  });
+
+  it('requires student_id to be a UUID', async () => {
+    expect(await errorsFor({ student_id: 'not-a-uuid', complaint: 'x' })).toContain('student_id');
+  });
+
+  it('requires a non-empty complaint', async () => {
+    expect(await errorsFor({ student_id: STUDENT })).toContain('complaint');
+    expect(await errorsFor({ student_id: STUDENT, complaint: '' })).toContain('complaint');
+  });
+
+  it('rejects an unknown status', async () => {
+    expect(await errorsFor({ student_id: STUDENT, complaint: 'x', status: 'bogus' })).toContain('status');
+  });
+
+  it('rejects out-of-range temperature and >1 decimal', async () => {
+    expect(await errorsFor({ student_id: STUDENT, complaint: 'x', temperature: 99 })).toContain('temperature');
+    expect(await errorsFor({ student_id: STUDENT, complaint: 'x', temperature: 37.55 })).toContain('temperature');
+  });
+
+  it('rejects out-of-range weight', async () => {
+    expect(await errorsFor({ student_id: STUDENT, complaint: 'x', weight: 999 })).toContain('weight');
+  });
+
+  it('rejects a malformed visit_time', async () => {
+    expect(await errorsFor({ student_id: STUDENT, complaint: 'x', visit_time: '25:00' })).toContain('visit_time');
+    expect(await errorsFor({ student_id: STUDENT, complaint: 'x', visit_time: 'noon' })).toContain('visit_time');
+  });
+
+  it('rejects a non-ISO visit_date', async () => {
+    expect(await errorsFor({ student_id: STUDENT, complaint: 'x', visit_date: '04/06/2026' })).toContain('visit_date');
+  });
+
+  it('rejects an over-long blood_pressure', async () => {
+    expect(await errorsFor({ student_id: STUDENT, complaint: 'x', blood_pressure: 'x'.repeat(21) })).toContain('blood_pressure');
+  });
+
+  it('rejects unknown (non-whitelisted) fields', async () => {
+    const errs = await errorsFor({ student_id: STUDENT, complaint: 'x', tenant_id: STUDENT, evil: 1 });
+    expect(errs.length).toBeGreaterThan(0);
+  });
+});

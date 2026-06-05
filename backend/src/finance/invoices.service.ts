@@ -122,6 +122,10 @@ export class InvoicesService {
     return this.analyticsService.getSummaryStats(userId);
   }
 
+  getReportByTerm(userId: string, termId: string) {
+    return this.analyticsService.getReportByTerm(userId, termId);
+  }
+
   getCollectionByGrade(userId: string) {
     return this.analyticsService.getCollectionByGrade(userId);
   }

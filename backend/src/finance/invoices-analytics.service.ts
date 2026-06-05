@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 
 /**
  * InvoicesAnalyticsService — analytics queries split from InvoicesQueryService.
@@ -7,6 +8,52 @@ import { PrismaService } from '../prisma/prisma.service';
 @Injectable()
 export class InvoicesAnalyticsService {
   constructor(private prisma: PrismaService) {}
+
+  /** Dashboard summary in the portal's FinanceSummaryStats shape. */
+  async getSummaryStats(userId: string) {
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    const empty = {
+      totalRevenue: 0,
+      totalPending: 0,
+      paidCount: 0,
+      pendingCount: 0,
+      overdueCount: 0,
+      totalOutstanding: 0,
+    };
+    if (!user?.tenant_id) return empty;
+    const base = { tenant_id: user.tenant_id, deleted_at: null };
+
+    const [collected, outstanding, paidCount, pendingCount, overdueCount] =
+      await Promise.all([
+        this.prisma.invoices.aggregate({
+          where: base,
+          _sum: { amount_paid: true },
+        }),
+        // `balance` is a generated column that is NULL on many rows, so it
+        // can't be summed reliably — derive outstanding from total - paid.
+        this.prisma.invoices.aggregate({
+          where: { ...base, status: { in: OUTSTANDING_INVOICE_STATUSES } },
+          _sum: { total_amount: true, amount_paid: true },
+        }),
+        this.prisma.invoices.count({ where: { ...base, status: 'paid' } }),
+        this.prisma.invoices.count({ where: { ...base, status: 'pending' } }),
+        this.prisma.invoices.count({ where: { ...base, status: 'overdue' } }),
+      ]);
+    const totalOutstanding =
+      Number(outstanding._sum.total_amount ?? 0) -
+      Number(outstanding._sum.amount_paid ?? 0);
+    return {
+      totalRevenue: Number(collected._sum.amount_paid ?? 0),
+      totalPending: totalOutstanding,
+      paidCount,
+      pendingCount,
+      overdueCount,
+      totalOutstanding,
+    };
+  }
 
   async getCollectionByGrade(userId: string) {
     const user = await this.prisma.profiles.findUnique({

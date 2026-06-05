@@ -46,8 +46,10 @@ describe('FinanceController', () => {
     findOne: jest.fn(),
     findRecent: jest.fn(),
     findUnpaid: jest.fn(),
+    findUnpaidByStudent: jest.fn(),
     update: jest.fn(),
     getStats: jest.fn(),
+    getSummaryStats: jest.fn(),
   };
 
   const mockPaymentService = {
@@ -56,6 +58,8 @@ describe('FinanceController', () => {
     findOne: jest.fn(),
     findRecent: jest.fn(),
     findUnmatched: jest.fn(),
+    findByInvoice: jest.fn(),
+    findByInvoiceIds: jest.fn(),
     reconcile: jest.fn(),
     verifyReceiptUniqueness: jest.fn(),
     createPaymentPlan: jest.fn(),
@@ -2275,6 +2279,62 @@ describe('FinanceController', () => {
           mockRes as any,
         );
       } catch (_) {}
+    });
+  });
+
+  describe('finance read-cluster endpoints', () => {
+    it('getStudentInvoices delegates to invoiceService.findAll', async () => {
+      mockInvoiceService.findAll.mockResolvedValue([{ id: 'inv-1' }]);
+      const res = await controller.getStudentInvoices(mockReq, 'stu-1');
+      expect(mockInvoiceService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        'stu-1',
+      );
+      expect(res).toEqual([{ id: 'inv-1' }]);
+    });
+
+    it('getStudentUnpaidInvoices delegates to invoiceService.findUnpaidByStudent', async () => {
+      mockInvoiceService.findUnpaidByStudent.mockResolvedValue([]);
+      await controller.getStudentUnpaidInvoices(mockReq, 'stu-1');
+      expect(mockInvoiceService.findUnpaidByStudent).toHaveBeenCalledWith(
+        'user-1',
+        'stu-1',
+      );
+    });
+
+    it('getInvoicePayments delegates to paymentService.findByInvoice', async () => {
+      mockPaymentService.findByInvoice.mockResolvedValue([{ id: 'pay-1' }]);
+      const res = await controller.getInvoicePayments(mockReq, 'inv-1');
+      expect(mockPaymentService.findByInvoice).toHaveBeenCalledWith(
+        'user-1',
+        'inv-1',
+      );
+      expect(res).toEqual([{ id: 'pay-1' }]);
+    });
+
+    it('getPaymentsByInvoices splits the comma list and delegates', async () => {
+      mockPaymentService.findByInvoiceIds.mockResolvedValue([]);
+      await controller.getPaymentsByInvoices(mockReq, ' a , b ,, c ');
+      expect(mockPaymentService.findByInvoiceIds).toHaveBeenCalledWith(
+        'user-1',
+        ['a', 'b', 'c'],
+      );
+    });
+
+    it('getPaymentsByInvoices tolerates an absent list', async () => {
+      mockPaymentService.findByInvoiceIds.mockResolvedValue([]);
+      await controller.getPaymentsByInvoices(mockReq);
+      expect(mockPaymentService.findByInvoiceIds).toHaveBeenCalledWith(
+        'user-1',
+        [],
+      );
+    });
+
+    it('getSummaryStats delegates to invoiceService.getSummaryStats', async () => {
+      mockInvoiceService.getSummaryStats.mockResolvedValue({ totalRevenue: 0 });
+      const res = await controller.getSummaryStats(mockReq);
+      expect(mockInvoiceService.getSummaryStats).toHaveBeenCalledWith('user-1');
+      expect(res).toEqual({ totalRevenue: 0 });
     });
   });
 });

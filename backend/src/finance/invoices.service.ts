@@ -110,8 +110,16 @@ export class InvoicesService {
     return this.queryService.findUnpaid(userId);
   }
 
+  findUnpaidByStudent(userId: string, studentId: string) {
+    return this.queryService.findUnpaidByStudent(userId, studentId);
+  }
+
   getStats(userId: string) {
     return this.queryService.getStats(userId);
+  }
+
+  getSummaryStats(userId: string) {
+    return this.analyticsService.getSummaryStats(userId);
   }
 
   getCollectionByGrade(userId: string) {

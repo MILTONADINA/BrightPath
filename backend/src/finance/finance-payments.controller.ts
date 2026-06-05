@@ -87,6 +87,34 @@ export class FinancePaymentsController {
     return this.paymentService.findUnmatched(req.user.sub);
   }
 
+  // Static routes declared before payments/:id so the literal segments aren't
+  // captured by the :id param route (which would hit ParseUUIDPipe → 400).
+  @Get('payments/by-invoices')
+  @ApiOperation({
+    summary: 'Payments across a comma-separated invoiceIds list',
+  })
+  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
+  getPaymentsByInvoices(
+    @Request() req: AuthenticatedRequest,
+    @Query('invoiceIds') invoiceIds?: string,
+  ) {
+    const ids = (invoiceIds ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return this.paymentService.findByInvoiceIds(req.user.sub, ids);
+  }
+
+  @Get('invoices/:id/payments')
+  @ApiOperation({ summary: 'Payments recorded against an invoice' })
+  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
+  getInvoicePayments(
+    @Request() req: AuthenticatedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.paymentService.findByInvoice(req.user.sub, id);
+  }
+
   @Get('payments/:id')
   @ApiOperation({ summary: 'Get a payment by ID' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)

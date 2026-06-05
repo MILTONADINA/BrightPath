@@ -104,4 +104,13 @@ export class FinanceInvoicesController {
   getSummary(@Request() req: AuthenticatedRequest) {
     return this.invoiceService.getStats(req.user.sub);
   }
+
+  @Get('summary-stats')
+  @ApiOperation({
+    summary: 'Dashboard summary stats (FinanceSummaryStats shape)',
+  })
+  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.PLATFORM_ADMIN)
+  getSummaryStats(@Request() req: AuthenticatedRequest) {
+    return this.invoiceService.getSummaryStats(req.user.sub);
+  }
 }

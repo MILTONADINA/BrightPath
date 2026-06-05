@@ -32,6 +32,12 @@ export class PaymentsService {
   findOne(userId: string, id: string) {
     return this.query.findOne(userId, id);
   }
+  findByInvoice(userId: string, invoiceId: string) {
+    return this.query.findByInvoice(userId, invoiceId);
+  }
+  findByInvoiceIds(userId: string, invoiceIds: string[]) {
+    return this.query.findByInvoiceIds(userId, invoiceIds);
+  }
   update(
     userId: string,
     id: string,

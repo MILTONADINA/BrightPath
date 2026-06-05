@@ -70,21 +70,29 @@ describe('ImmunizationsService', () => {
       const data = prisma.immunization_records.create.mock.calls[0][0].data;
       expect(data.tenant_id).toBe(TENANT);
       expect(data.verified).toBe(false);
-      expect((data.administration_date as Date).toISOString()).toBe('2026-06-04T00:00:00.000Z');
-      expect((data.next_dose_date as Date).toISOString()).toBe('2026-07-04T00:00:00.000Z');
+      expect((data.administration_date as Date).toISOString()).toBe(
+        '2026-06-04T00:00:00.000Z',
+      );
+      expect((data.next_dose_date as Date).toISOString()).toBe(
+        '2026-07-04T00:00:00.000Z',
+      );
       expect(res.administration_date).toBe('2026-06-04');
       expect(res.next_dose_date).toBe('2026-07-04');
       expect(res.created_at).toBe('2026-06-04T10:00:00.000Z');
     });
 
     it('leaves next_dose_date null when omitted', async () => {
-      prisma.immunization_records.create.mockResolvedValue(row({ next_dose_date: null }));
+      prisma.immunization_records.create.mockResolvedValue(
+        row({ next_dose_date: null }),
+      );
       const res = await service.create(TENANT, {
         student_id: 'stu-1',
         vaccine_name: 'BCG',
         administration_date: '2026-06-04',
       });
-      expect(prisma.immunization_records.create.mock.calls[0][0].data.next_dose_date).toBeNull();
+      expect(
+        prisma.immunization_records.create.mock.calls[0][0].data.next_dose_date,
+      ).toBeNull();
       expect(res.next_dose_date).toBeNull();
     });
 
@@ -106,7 +114,9 @@ describe('ImmunizationsService', () => {
     it('scopes by tenant + student', async () => {
       prisma.immunization_records.findMany.mockResolvedValue([row()]);
       const res = await service.findByStudent(TENANT, 'stu-1');
-      expect(prisma.immunization_records.findMany.mock.calls[0][0].where).toEqual({
+      expect(
+        prisma.immunization_records.findMany.mock.calls[0][0].where,
+      ).toEqual({
         tenant_id: TENANT,
         student_id: 'stu-1',
       });
@@ -117,15 +127,21 @@ describe('ImmunizationsService', () => {
   describe('verify', () => {
     it('throws NotFound when the record is not in the tenant', async () => {
       prisma.immunization_records.findFirst.mockResolvedValue(null);
-      await expect(service.verify(TENANT, 'im-x')).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.verify(TENANT, 'im-x')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
       expect(prisma.immunization_records.update).not.toHaveBeenCalled();
     });
 
     it('sets verified=true when present', async () => {
       prisma.immunization_records.findFirst.mockResolvedValue({ id: 'im-1' });
-      prisma.immunization_records.update.mockResolvedValue(row({ verified: true }));
+      prisma.immunization_records.update.mockResolvedValue(
+        row({ verified: true }),
+      );
       const res = await service.verify(TENANT, 'im-1');
-      expect(prisma.immunization_records.update.mock.calls[0][0].data.verified).toBe(true);
+      expect(
+        prisma.immunization_records.update.mock.calls[0][0].data.verified,
+      ).toBe(true);
       expect(res.verified).toBe(true);
     });
   });
@@ -133,7 +149,11 @@ describe('ImmunizationsService', () => {
   describe('upcoming', () => {
     it('queries a tenant-scoped next_dose_date window and serialises dates', async () => {
       prisma.immunization_records.findMany.mockResolvedValue([
-        { student_id: 'stu-1', vaccine_name: 'MMR', next_dose_date: new Date('2026-07-04T00:00:00.000Z') },
+        {
+          student_id: 'stu-1',
+          vaccine_name: 'MMR',
+          next_dose_date: new Date('2026-07-04T00:00:00.000Z'),
+        },
       ]);
       const res = await service.upcoming(TENANT, 14);
       const where = prisma.immunization_records.findMany.mock.calls[0][0].where;
@@ -141,10 +161,17 @@ describe('ImmunizationsService', () => {
       expect(where.next_dose_date.gte).toBeInstanceOf(Date);
       expect(where.next_dose_date.lte).toBeInstanceOf(Date);
       // window spans exactly daysAhead days
-      const days = (where.next_dose_date.lte.getTime() - where.next_dose_date.gte.getTime()) / 86400000;
+      const days =
+        (where.next_dose_date.lte.getTime() -
+          where.next_dose_date.gte.getTime()) /
+        86400000;
       expect(days).toBe(14);
       expect(res).toEqual([
-        { student_id: 'stu-1', vaccine_name: 'MMR', next_dose_date: '2026-07-04' },
+        {
+          student_id: 'stu-1',
+          vaccine_name: 'MMR',
+          next_dose_date: '2026-07-04',
+        },
       ]);
     });
 
@@ -152,7 +179,10 @@ describe('ImmunizationsService', () => {
       prisma.immunization_records.findMany.mockResolvedValue([]);
       await service.upcoming(TENANT);
       const where = prisma.immunization_records.findMany.mock.calls[0][0].where;
-      const days = (where.next_dose_date.lte.getTime() - where.next_dose_date.gte.getTime()) / 86400000;
+      const days =
+        (where.next_dose_date.lte.getTime() -
+          where.next_dose_date.gte.getTime()) /
+        86400000;
       expect(days).toBe(30);
     });
   });

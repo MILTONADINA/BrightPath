@@ -107,7 +107,9 @@ export class CreateClinicVisitDto {
   @IsOptional()
   weight?: number;
 
-  @ApiPropertyOptional({ description: 'Facility/person the student was referred to' })
+  @ApiPropertyOptional({
+    description: 'Facility/person the student was referred to',
+  })
   @IsString()
   @IsOptional()
   @MaxLength(255)
@@ -118,7 +120,10 @@ export class CreateClinicVisitDto {
   @IsOptional()
   return_to_class?: boolean;
 
-  @ApiPropertyOptional({ description: 'Staff (user) UUID who attended', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Staff (user) UUID who attended',
+    format: 'uuid',
+  })
   @IsUUID()
   @IsOptional()
   attended_by?: string;

@@ -56,7 +56,7 @@ export class ImmunizationsService {
       orderBy: { administration_date: 'desc' },
       take: 100,
     });
-    return rows.map(ImmunizationsService.toResponse);
+    return rows.map((r) => ImmunizationsService.toResponse(r));
   }
 
   async verify(tenantId: string, id: string) {
@@ -96,24 +96,34 @@ export class ImmunizationsService {
     const totalStudents = await this.prisma.students.count({
       where: { tenant_id: tenantId },
     });
-    const where: Prisma.immunization_recordsWhereInput = { tenant_id: tenantId };
+    const where: Prisma.immunization_recordsWhereInput = {
+      tenant_id: tenantId,
+    };
     if (vaccineNames?.length) where.vaccine_name = { in: vaccineNames };
     const rows = await this.prisma.immunization_records.findMany({
+      // prisma-scan-allow-unbounded: tenant-scoped coverage analytics that must
+      // visit every matching record to count distinct vaccinated students.
       where,
       select: { vaccine_name: true, student_id: true },
     });
     const byVaccine = new Map<string, Set<string>>();
     for (const r of rows) {
-      if (!byVaccine.has(r.vaccine_name)) byVaccine.set(r.vaccine_name, new Set());
+      if (!byVaccine.has(r.vaccine_name))
+        byVaccine.set(r.vaccine_name, new Set());
       byVaccine.get(r.vaccine_name)!.add(r.student_id);
     }
-    const result: Record<string, { total: number; vaccinated: number; rate: number }> = {};
+    const result: Record<
+      string,
+      { total: number; vaccinated: number; rate: number }
+    > = {};
     for (const [vaccine, students] of byVaccine) {
       const vaccinated = students.size;
       result[vaccine] = {
         total: totalStudents,
         vaccinated,
-        rate: totalStudents ? Math.round((vaccinated / totalStudents) * 100) : 0,
+        rate: totalStudents
+          ? Math.round((vaccinated / totalStudents) * 100)
+          : 0,
       };
     }
     return result;

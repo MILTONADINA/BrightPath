@@ -8,7 +8,10 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 const req = (over: Record<string, unknown> = {}) =>
-  ({ user: { tenant_id: 'tenant-1', sub: 'user-1' }, ...over }) as unknown as Request;
+  ({
+    user: { tenant_id: 'tenant-1', sub: 'user-1' },
+    ...over,
+  }) as unknown as Request;
 
 describe('ImmunizationsController', () => {
   let controller: ImmunizationsController;
@@ -44,16 +47,27 @@ describe('ImmunizationsController', () => {
 
   it('create passes the caller tenant', async () => {
     await controller.create(
-      { student_id: 's', vaccine_name: 'MMR', administration_date: '2026-06-04' },
+      {
+        student_id: 's',
+        vaccine_name: 'MMR',
+        administration_date: '2026-06-04',
+      },
       req(),
     );
-    expect(service.create).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ vaccine_name: 'MMR' }));
+    expect(service.create).toHaveBeenCalledWith(
+      'tenant-1',
+      expect.objectContaining({ vaccine_name: 'MMR' }),
+    );
   });
 
   it('create throws Forbidden without tenant context', () => {
     expect(() =>
       controller.create(
-        { student_id: 's', vaccine_name: 'MMR', administration_date: '2026-06-04' },
+        {
+          student_id: 's',
+          vaccine_name: 'MMR',
+          administration_date: '2026-06-04',
+        },
         req({ user: {} }),
       ),
     ).toThrow(ForbiddenException);
@@ -63,7 +77,9 @@ describe('ImmunizationsController', () => {
     it('uses the provided daysAhead and audits', async () => {
       await controller.upcoming(req(), 14);
       expect(service.upcoming).toHaveBeenCalledWith('tenant-1', 14);
-      expect(audit.log).toHaveBeenCalledWith(expect.objectContaining({ changes: { scope: 'upcoming' } }));
+      expect(audit.log).toHaveBeenCalledWith(
+        expect.objectContaining({ changes: { scope: 'upcoming' } }),
+      );
     });
 
     it('defaults daysAhead to 30 when absent', async () => {
@@ -73,7 +89,9 @@ describe('ImmunizationsController', () => {
 
     it('audits with empty userId when sub is absent', async () => {
       await controller.upcoming(req({ user: { tenant_id: 'tenant-1' } }));
-      expect(audit.log).toHaveBeenCalledWith(expect.objectContaining({ userId: '' }));
+      expect(audit.log).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: '' }),
+      );
     });
   });
 
@@ -93,7 +111,10 @@ describe('ImmunizationsController', () => {
     await controller.findByStudent('stu-1', req());
     expect(service.findByStudent).toHaveBeenCalledWith('tenant-1', 'stu-1');
     expect(audit.log).toHaveBeenCalledWith(
-      expect.objectContaining({ resourceId: 'stu-1', changes: { scope: 'student-history' } }),
+      expect.objectContaining({
+        resourceId: 'stu-1',
+        changes: { scope: 'student-history' },
+      }),
     );
   });
 
@@ -104,6 +125,8 @@ describe('ImmunizationsController', () => {
   });
 
   it('verify throws Forbidden without tenant context', () => {
-    expect(() => controller.verify('im-1', req({ user: {} }))).toThrow(ForbiddenException);
+    expect(() => controller.verify('im-1', req({ user: {} }))).toThrow(
+      ForbiddenException,
+    );
   });
 });

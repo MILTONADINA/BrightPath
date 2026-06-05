@@ -115,7 +115,10 @@ describe('ClinicVisitsService', () => {
   describe('create', () => {
     it('sets tenant_id from the caller and applies defaults', async () => {
       prisma.clinic_visits.create.mockResolvedValue(dbRow());
-      await service.create(TENANT, { student_id: 'stu-1', complaint: 'Headache' });
+      await service.create(TENANT, {
+        student_id: 'stu-1',
+        complaint: 'Headache',
+      });
       const arg = prisma.clinic_visits.create.mock.calls[0][0].data;
       expect(arg.tenant_id).toBe(TENANT);
       expect(arg.status).toBe('observation');
@@ -139,8 +142,12 @@ describe('ClinicVisitsService', () => {
       expect(arg.status).toBe('referred');
       expect(arg.return_to_class).toBe(false);
       expect(arg.temperature).toBe(38);
-      expect((arg.visit_date as Date).toISOString()).toBe('2026-06-01T00:00:00.000Z');
-      expect((arg.visit_time as Date).toISOString()).toBe('1970-01-01T09:05:00.000Z');
+      expect((arg.visit_date as Date).toISOString()).toBe(
+        '2026-06-01T00:00:00.000Z',
+      );
+      expect((arg.visit_time as Date).toISOString()).toBe(
+        '1970-01-01T09:05:00.000Z',
+      );
     });
 
     it('accepts visit_time already carrying seconds', async () => {
@@ -151,7 +158,9 @@ describe('ClinicVisitsService', () => {
         visit_time: '23:59:59',
       });
       const arg = prisma.clinic_visits.create.mock.calls[0][0].data;
-      expect((arg.visit_time as Date).toISOString()).toBe('1970-01-01T23:59:59.000Z');
+      expect((arg.visit_time as Date).toISOString()).toBe(
+        '1970-01-01T23:59:59.000Z',
+      );
     });
   });
 
@@ -177,8 +186,12 @@ describe('ClinicVisitsService', () => {
       expect(where.tenant_id).toBe(TENANT);
       expect(where.student_id).toBe('stu-9');
       expect(where.attended_by).toBe('nurse-1');
-      expect((where.visit_date.gte as Date).toISOString()).toBe('2026-06-01T00:00:00.000Z');
-      expect((where.visit_date.lte as Date).toISOString()).toBe('2026-06-30T00:00:00.000Z');
+      expect((where.visit_date.gte as Date).toISOString()).toBe(
+        '2026-06-01T00:00:00.000Z',
+      );
+      expect((where.visit_date.lte as Date).toISOString()).toBe(
+        '2026-06-30T00:00:00.000Z',
+      );
     });
 
     it('supports a start-date-only range', async () => {
@@ -212,7 +225,9 @@ describe('ClinicVisitsService', () => {
 
     it('updates without touching visit_date/time when not provided', async () => {
       prisma.clinic_visits.findFirst.mockResolvedValue({ id: 'cv-1' });
-      prisma.clinic_visits.update.mockResolvedValue(dbRow({ status: 'discharged' }));
+      prisma.clinic_visits.update.mockResolvedValue(
+        dbRow({ status: 'discharged' }),
+      );
       await service.update(TENANT, 'cv-1', { status: VisitStatus.DISCHARGED });
       const data = prisma.clinic_visits.update.mock.calls[0][0].data;
       expect(data.status).toBe('discharged');
@@ -234,8 +249,12 @@ describe('ClinicVisitsService', () => {
       const data = prisma.clinic_visits.update.mock.calls[0][0].data;
       expect(data.status).toBe('referred');
       expect(data.referred_to).toBe('City Hospital');
-      expect((data.visit_date as Date).toISOString()).toBe('2026-06-02T00:00:00.000Z');
-      expect((data.visit_time as Date).toISOString()).toBe('1970-01-01T08:00:00.000Z');
+      expect((data.visit_date as Date).toISOString()).toBe(
+        '2026-06-02T00:00:00.000Z',
+      );
+      expect((data.visit_time as Date).toISOString()).toBe(
+        '1970-01-01T08:00:00.000Z',
+      );
       expect(data.complaint).toBeUndefined();
       expect(res.status).toBe('referred');
     });
@@ -270,7 +289,11 @@ describe('ClinicVisitsService', () => {
       ]);
       const res = await service.getStatistics(TENANT);
       expect(res.totalVisits).toBe(4);
-      expect(res.byComplaint).toEqual({ Headache: 2, Fever: 1, Unspecified: 1 });
+      expect(res.byComplaint).toEqual({
+        Headache: 2,
+        Fever: 1,
+        Unspecified: 1,
+      });
       expect(res.referrals).toBe(2); // one status=referred, one with referred_to
     });
 

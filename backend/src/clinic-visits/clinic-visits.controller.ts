@@ -63,8 +63,6 @@ export class ClinicVisitsController {
   @Roles(...CLINIC_ROLES)
   @ApiOperation({ summary: 'Log a clinic visit' })
   @ApiResponse({ status: 201, description: 'Clinic visit created' })
-  @ApiResponse({ status: 400, description: 'Validation error' })
-  @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   create(@Body() dto: CreateClinicVisitDto, @Req() req: Request) {
     return this.service.create(this.tenantOrThrow(req), dto);
   }
@@ -105,7 +103,11 @@ export class ClinicVisitsController {
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
   ) {
-    return this.service.getStatistics(this.tenantOrThrow(req), startDate, endDate);
+    return this.service.getStatistics(
+      this.tenantOrThrow(req),
+      startDate,
+      endDate,
+    );
   }
 
   @Get('student/:studentId')

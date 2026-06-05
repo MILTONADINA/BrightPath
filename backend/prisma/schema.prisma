@@ -1415,7 +1415,7 @@ model counseling_sessions {
   id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id          String    @db.Uuid
   student_id         String    @db.Uuid
-  counselor_id       String    @db.Uuid
+  counselor_id       String?   @db.Uuid
   session_type       String?   @db.VarChar(50)
   session_date       DateTime  @db.Date
   session_time       DateTime? @db.Time(6)
@@ -1430,7 +1430,7 @@ model counseling_sessions {
   confidential       Boolean?  @default(true)
   created_at         DateTime  @default(now()) @db.Timestamptz(6)
   updated_at         DateTime  @default(now()) @db.Timestamptz(6)
-  staff              staff     @relation(fields: [counselor_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  staff              staff?    @relation(fields: [counselor_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   students           students  @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants            tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -5995,5 +5995,30 @@ model immunization_records {
   @@index([tenant_id], map: "idx_immunization_records_tenant_id_fk")
   @@index([student_id], map: "idx_immunization_student")
   @@index([vaccine_name], map: "idx_immunization_vaccine")
+  @@schema("public")
+}
+
+/// Student welfare records (counselor welfare board). Scalar FK fields; service
+/// composes student data with a second query. Created in migration
+/// 20260604220000_create_welfare_records.
+model welfare_records {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String    @db.Uuid
+  student_id  String    @db.Uuid
+  category    String    @db.VarChar(30)
+  severity    String    @default("low") @db.VarChar(20)
+  description String    @default("")
+  status      String    @default("open") @db.VarChar(20)
+  reported_by String?   @db.VarChar(255)
+  reported_at DateTime  @default(now()) @db.Timestamptz(6)
+  resolved_at DateTime? @db.Timestamptz(6)
+  resolved_by String?   @db.VarChar(255)
+  created_at  DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([created_at(sort: Desc)], map: "idx_welfare_records_created_at")
+  @@index([status], map: "idx_welfare_records_status")
+  @@index([student_id], map: "idx_welfare_records_student")
+  @@index([tenant_id], map: "idx_welfare_records_tenant")
   @@schema("public")
 }

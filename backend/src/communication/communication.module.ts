@@ -17,6 +17,11 @@ import { CommunicationApprovalsService } from './communication-approvals.service
 import { CommunicationConfigController } from './communication-config.controller';
 import { CommunicationTemplatesService } from './communication-templates.service';
 import { CommunicationDeliveryService } from './communication-delivery.service';
+import { CommunicationsController } from './communications.controller';
+import { CommunicationsInboxController } from './communications-inbox.controller';
+import { CommunicationsComposeService } from './communications-compose.service';
+import { CommunicationsRecipientsService } from './communications-recipients.service';
+import { CommunicationsInboxService } from './communications-inbox.service';
 // NotificationService import removed - provided via NotificationModule
 import { NotificationModule } from '../notifications/notification.module';
 import { PrismaModule } from '../prisma/prisma.module';
@@ -34,6 +39,9 @@ import { EmailModule } from './email/email.module';
     CommunicationApprovalsService,
     CommunicationTemplatesService,
     CommunicationDeliveryService,
+    CommunicationsComposeService,
+    CommunicationsRecipientsService,
+    CommunicationsInboxService,
   ],
   controllers: [
     AnnouncementsController,
@@ -45,6 +53,8 @@ import { EmailModule } from './email/email.module';
     CommunicationSettingsController,
     CommunicationApprovalsController,
     CommunicationConfigController,
+    CommunicationsInboxController,
+    CommunicationsController,
   ],
   exports: [CommunicationService, EmailModule],
 })

@@ -17,6 +17,8 @@ import { FinanceInvoicesController } from './finance-invoices.controller';
 import { FinancePaymentsController } from './finance-payments.controller';
 import { FinanceStudentFinanceController } from './finance-student-finance.controller';
 import { FinanceStudentsController } from './finance-students.controller';
+import { FinancePaymentsExtraController } from './finance-payments-extra.controller';
+import { FinancePaymentsExtraService } from './finance-payments-extra.service';
 import { FinanceRefundsController } from './finance-refunds.controller';
 import { FinanceRefundsWorkflowController } from './finance-refunds-workflow.controller';
 import { FinanceReportsController } from './finance-reports.controller';
@@ -40,6 +42,10 @@ import { PrismaModule } from '../prisma/prisma.module';
 @Module({
   imports: [PrismaModule],
   controllers: [
+    // MUST precede FinanceInvoices/FinancePayments controllers so its static
+    // routes (payments/unreconciled, invoices/unreconciled, …) register ahead
+    // of the :id param routes.
+    FinancePaymentsExtraController,
     FinanceController,
     BillingController,
     BillingRateLimitController,
@@ -64,6 +70,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     PaymentsPlansService,
     PaymentsWriteService,
     FinanceStudentsService,
+    FinancePaymentsExtraService,
     ReconciliationService,
     ReconciliationEngineService,
     ReconciliationMatchingService,

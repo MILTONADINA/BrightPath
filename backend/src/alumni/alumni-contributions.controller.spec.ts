@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AlumniContributionsController } from './alumni-contributions.controller';
 import { AlumniService } from './alumni.service';
+import { AlumniStatsService } from './alumni-stats.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
@@ -9,14 +10,21 @@ describe('AlumniContributionsController', () => {
 
   const mockAlumniService = {
     addContribution: jest.fn(),
-    findContributions: jest.fn(),
+    findContributions: jest.fn().mockResolvedValue([]),
     getAlumniStats: jest.fn(),
+  };
+  const mockStatsService = {
+    getStatistics: jest.fn().mockResolvedValue({ total: 0 }),
+    getDonationStats: jest.fn().mockResolvedValue({ totalDonations: 0 }),
   };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AlumniContributionsController],
-      providers: [{ provide: AlumniService, useValue: mockAlumniService }],
+      providers: [
+        { provide: AlumniService, useValue: mockAlumniService },
+        { provide: AlumniStatsService, useValue: mockStatsService },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -46,6 +54,50 @@ describe('AlumniContributionsController', () => {
   const mockReq = (overrides?: Partial<{ tenant_id: string }>) =>
     ({ user: { tenant_id: 'tenant-1', ...overrides } }) as any;
   const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
+
+  describe('statistics + donations (portal-shape endpoints)', () => {
+    it('getStatistics delegates to the stats service', async () => {
+      await controller.getStatistics(mockReq());
+      expect(mockStatsService.getStatistics).toHaveBeenCalledWith('tenant-1');
+    });
+
+    it('findDonations maps the year window to from/to dates', async () => {
+      await controller.findDonations(mockReq(), 'al-1', '2025');
+      expect(mockAlumniService.findContributions).toHaveBeenCalledWith(
+        'tenant-1',
+        {
+          alumniId: 'al-1',
+          fromDate: new Date('2025-01-01T00:00:00Z'),
+          toDate: new Date('2026-01-01T00:00:00Z'),
+        },
+      );
+    });
+
+    it('findDonations omits dates when no year is given', async () => {
+      await controller.findDonations(mockReq());
+      expect(mockAlumniService.findContributions).toHaveBeenCalledWith(
+        'tenant-1',
+        {
+          alumniId: undefined,
+          fromDate: undefined,
+          toDate: undefined,
+        },
+      );
+    });
+
+    it('getDonationStats parses the year (ignoring NaN)', async () => {
+      await controller.getDonationStats(mockReq(), '2024');
+      expect(mockStatsService.getDonationStats).toHaveBeenCalledWith(
+        'tenant-1',
+        2024,
+      );
+      await controller.getDonationStats(mockReq(), 'abc');
+      expect(mockStatsService.getDonationStats).toHaveBeenCalledWith(
+        'tenant-1',
+        undefined,
+      );
+    });
+  });
 
   // =========================================================================
   // CONTRIBUTIONS

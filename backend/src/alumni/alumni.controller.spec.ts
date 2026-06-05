@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AlumniController } from './alumni.controller';
 import { AlumniContributionsController } from './alumni-contributions.controller';
 import { AlumniService } from './alumni.service';
+import { AlumniStatsService } from './alumni-stats.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
@@ -24,7 +25,13 @@ describe('AlumniController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AlumniController, AlumniContributionsController],
-      providers: [{ provide: AlumniService, useValue: mockAlumniService }],
+      providers: [
+        { provide: AlumniService, useValue: mockAlumniService },
+        {
+          provide: AlumniStatsService,
+          useValue: { getStatistics: jest.fn(), getDonationStats: jest.fn() },
+        },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })

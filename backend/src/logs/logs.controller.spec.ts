@@ -68,6 +68,32 @@ describe('LogsController', () => {
       expect(result.success).toBe(true);
       expect(result.note).toBe('Logged to console');
     });
+
+    it('accepts the real client payload (error_type/stack_trace/metadata)', async () => {
+      mockPrisma.$executeRaw.mockResolvedValue(1);
+      const result = await controller.logError(req, {
+        tenant_id: null,
+        user_id: null,
+        error_type: 'TypeError',
+        message: 'x: y',
+        stack_trace: 'at f',
+        metadata: { severity: 'medium', url: '/x' },
+      } as any);
+      expect(result).toEqual({ success: true });
+      expect(mockPrisma.$executeRaw).toHaveBeenCalled();
+    });
+
+    it('skips the insert + notes when there is no tenant context', async () => {
+      const result = await controller.logError(
+        { user: { sub: 'u1' } } as any,
+        { message: 'no tenant' } as any,
+      );
+      expect(result).toEqual({
+        success: true,
+        note: 'No tenant context; logged to console',
+      });
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
+    });
   });
 
   describe('logDebug', () => {

@@ -19,6 +19,7 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { AlumniService } from './alumni.service';
+import { AlumniStatsService } from './alumni-stats.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -29,7 +30,47 @@ import { CreateContributionDto } from './dto/alumni.dto';
 @Controller('alumni')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AlumniContributionsController {
-  constructor(private readonly alumniService: AlumniService) {}
+  constructor(
+    private readonly alumniService: AlumniService,
+    private readonly statsService: AlumniStatsService,
+  ) {}
+
+  // Static routes below are declared before alumni/:id (in AlumniController)
+  // via module ordering, so they are not captured by the :id param route.
+
+  @Get('statistics')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Alumni statistics (total/recent/byDecade)' })
+  getStatistics(@Req() req: Request) {
+    return this.statsService.getStatistics(req.user?.tenant_id ?? '');
+  }
+
+  @Get('donations')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'List alumni donations (contributions)' })
+  findDonations(
+    @Req() req: Request,
+    @Query('alumniId') alumniId?: string,
+    @Query('year') year?: string,
+  ) {
+    const y = year ? parseInt(year, 10) : undefined;
+    return this.alumniService.findContributions(req.user?.tenant_id ?? '', {
+      alumniId,
+      fromDate: y ? new Date(`${y}-01-01T00:00:00Z`) : undefined,
+      toDate: y ? new Date(`${y + 1}-01-01T00:00:00Z`) : undefined,
+    });
+  }
+
+  @Get('donations/stats')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Alumni donation statistics by type' })
+  getDonationStats(@Req() req: Request, @Query('year') year?: string) {
+    const y = year ? parseInt(year, 10) : undefined;
+    return this.statsService.getDonationStats(
+      req.user?.tenant_id ?? '',
+      y && !Number.isNaN(y) ? y : undefined,
+    );
+  }
 
   @Post(':alumniId/contributions')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)

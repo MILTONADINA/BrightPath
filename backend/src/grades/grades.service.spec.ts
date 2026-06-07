@@ -367,6 +367,25 @@ describe('GradesService', () => {
     });
   });
 
+  describe('publishByAssessments', () => {
+    it('verifies every grade for the given assessments (tenant-scoped)', async () => {
+      (mockPrismaService.grades as any).updateMany = jest
+        .fn()
+        .mockResolvedValue({ count: 12 });
+      const result = await service.publishByAssessments(
+        ['a1', 'a2'],
+        'tenant-1',
+        'user-1',
+      );
+      expect(result).toEqual({ count: 12 });
+      expect(mockPrismaService.grades.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { assessment_id: { in: ['a1', 'a2'] }, tenant_id: 'tenant-1' },
+        }),
+      );
+    });
+  });
+
   describe('remove', () => {
     it('should delete a grade', async () => {
       mockPrismaService.grades.findFirst.mockResolvedValue({ id: 'g1' });

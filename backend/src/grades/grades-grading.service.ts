@@ -134,4 +134,20 @@ export class GradesGradingService {
       letterGrade,
     };
   }
+
+  /** Publish (verify) every grade belonging to the given assessments. */
+  async publishByAssessments(
+    assessmentIds: string[],
+    tenantId: string,
+    userId: string,
+  ) {
+    return this.prisma.grades.updateMany({
+      where: { assessment_id: { in: assessmentIds }, tenant_id: tenantId },
+      data: {
+        verified_by: userId,
+        verified_at: new Date(),
+        updated_at: new Date(),
+      },
+    });
+  }
 }

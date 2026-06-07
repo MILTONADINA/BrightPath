@@ -57,9 +57,12 @@ import { PaymentProviderQueryService } from './payment-provider-query.service';
 import { PaymentCleanupCronController } from './payment-cleanup-cron.controller';
 import { CronSecretGuard } from '../common/guards/cron-secret.guard';
 import { PrismaModule } from '../prisma/prisma.module';
+import { CommonModule } from '../common/common.module';
+import { FinanceGatewaySettingsController } from './finance-gateway-settings.controller';
+import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, CommonModule],
   controllers: [
     // MUST precede FinanceInvoices/FinancePayments controllers so its static
     // routes (payments/unreconciled, invoices/unreconciled, …) register ahead
@@ -82,6 +85,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     FinanceSubscriptionsController,
     FinanceDashboardController,
     FinancePlatformWritesController,
+    FinanceGatewaySettingsController,
     FinanceRefundsController,
     FinanceRefundsWorkflowController,
     FinanceReportsController,
@@ -109,6 +113,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     FinanceDashboardService,
     FinanceInvoiceOpsService,
     FinancePlatformWritesService,
+    FinanceGatewaySettingsService,
     ReconciliationService,
     ReconciliationEngineService,
     ReconciliationMatchingService,

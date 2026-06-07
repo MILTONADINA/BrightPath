@@ -6289,3 +6289,34 @@ model fee_profiles {
   @@index([tenant_id])
   @@schema("public")
 }
+
+model payment_gateway_settings {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id  String    @db.Uuid
+  gateway    String
+  settings   Json      @default("{}")
+  is_active  Boolean?  @default(false)
+  test_mode  Boolean?  @default(true)
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id])
+  @@schema("public")
+}
+
+model payment_gateways {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String    @db.Uuid
+  name                 String
+  provider             String
+  environment          String?   @default("sandbox")
+  config_encrypted     String?
+  is_active            Boolean?  @default(false)
+  is_default           Boolean?  @default(false)
+  supported_currencies String[]  @default(["KES"])
+  created_at           DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id])
+  @@schema("public")
+}

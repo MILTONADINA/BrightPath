@@ -1,0 +1,152 @@
+import {
+  Injectable,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+import axios from 'axios';
+import { PrismaService } from '../prisma/prisma.service';
+import { EncryptionService } from '../common/encryption.service';
+
+type Result = { success: boolean; message?: string };
+
+/**
+ * Payment-gateway credential storage (M-Pesa/Stripe) + connection tests.
+ * Secrets are encrypted at rest via EncryptionService (ENCRYPTION_KEY); the raw
+ * config is never persisted in plaintext. Tests make a live call to the gateway
+ * and fail gracefully when credentials are absent or invalid.
+ */
+@Injectable()
+export class FinanceGatewaySettingsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly enc: EncryptionService,
+  ) {}
+
+  private async tenant(userId: string): Promise<string | null> {
+    const u = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    return u?.tenant_id ?? null;
+  }
+
+  /** Decrypted gateway config (+ is_enabled/is_sandbox) or null if unset. */
+  async get(
+    userId: string,
+    gateway: string,
+  ): Promise<Record<string, unknown> | null> {
+    const t = await this.tenant(userId);
+    if (!t) return null;
+    const row = await this.prisma.payment_gateway_settings.findFirst({
+      where: { tenant_id: t, gateway },
+    });
+    if (!row) return null;
+    const enc = (row.settings as { _enc?: string })?._enc;
+    const config = enc
+      ? (JSON.parse(this.enc.decrypt(enc)) as Record<string, unknown>)
+      : {};
+    return {
+      ...config,
+      is_enabled: row.is_active ?? false,
+      ...(gateway === 'mpesa' ? { is_sandbox: row.test_mode ?? true } : {}),
+    };
+  }
+
+  /** Encrypt + upsert the gateway credentials. */
+  async upsert(
+    userId: string,
+    gateway: string,
+    dto: Record<string, unknown> & {
+      is_enabled?: boolean;
+      is_sandbox?: boolean;
+    },
+  ): Promise<Result> {
+    const t = await this.tenant(userId);
+    if (!t) throw new ForbiddenException('No tenant context');
+    const { is_enabled, is_sandbox, ...secrets } = dto;
+    const settings = { _enc: this.enc.encrypt(JSON.stringify(secrets)) };
+    const data = {
+      settings,
+      is_active: !!is_enabled,
+      test_mode: gateway === 'mpesa' ? !!is_sandbox : true,
+      updated_at: new Date(),
+    };
+    const existing = await this.prisma.payment_gateway_settings.findFirst({
+      where: { tenant_id: t, gateway },
+      select: { id: true },
+    });
+    if (existing) {
+      await this.prisma.payment_gateway_settings.update({
+        where: { id: existing.id },
+        data,
+      });
+    } else {
+      await this.prisma.payment_gateway_settings.create({
+        data: { tenant_id: t, gateway, ...data },
+      });
+    }
+    return { success: true };
+  }
+
+  /** Live connection test against the gateway using stored credentials. */
+  async test(userId: string, gateway: string): Promise<Result> {
+    const cfg = await this.get(userId, gateway);
+    if (!cfg) return { success: false, message: 'Gateway not configured' };
+    try {
+      if (gateway === 'mpesa') {
+        const auth = Buffer.from(
+          `${cfg.consumer_key as string}:${cfg.consumer_secret as string}`,
+        ).toString('base64');
+        const base = cfg.is_sandbox
+          ? 'https://sandbox.safaricom.co.ke'
+          : 'https://api.safaricom.co.ke';
+        await axios.get(
+          `${base}/oauth/v1/generate?grant_type=client_credentials`,
+          { headers: { Authorization: `Basic ${auth}` }, timeout: 10000 },
+        );
+      } else {
+        await axios.get('https://api.stripe.com/v1/balance', {
+          headers: { Authorization: `Bearer ${cfg.secret_key as string}` },
+          timeout: 10000,
+        });
+      }
+      return { success: true, message: 'Connection successful' };
+    } catch (e) {
+      return { success: false, message: this.errMessage(e) };
+    }
+  }
+
+  /** Store an encrypted config blob on a payment_gateways row. */
+  async configureGateway(
+    userId: string,
+    gatewayId: string,
+    config: Record<string, unknown>,
+  ): Promise<Result> {
+    const t = await this.tenant(userId);
+    if (!t) throw new ForbiddenException('No tenant context');
+    const { count } = await this.prisma.payment_gateways.updateMany({
+      where: { id: gatewayId, tenant_id: t },
+      data: {
+        config_encrypted: this.enc.encrypt(JSON.stringify(config)),
+        updated_at: new Date(),
+      },
+    });
+    if (count === 0) throw new NotFoundException('Gateway not found');
+    return { success: true };
+  }
+
+  private errMessage(e: unknown): string {
+    const err = e as {
+      response?: {
+        data?: { error?: { message?: string }; errorMessage?: string };
+      };
+      message?: string;
+    };
+    return (
+      err?.response?.data?.error?.message ||
+      err?.response?.data?.errorMessage ||
+      err?.message ||
+      'Connection failed'
+    );
+  }
+}

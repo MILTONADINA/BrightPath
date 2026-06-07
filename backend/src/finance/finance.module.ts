@@ -60,6 +60,9 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { CommonModule } from '../common/common.module';
 import { FinanceGatewaySettingsController } from './finance-gateway-settings.controller';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
+import { FinanceGatewayPaymentsController } from './finance-gateway-payments.controller';
+import { FinanceGatewayPaymentsService } from './finance-gateway-payments.service';
+import { FinanceMomoService } from './finance-momo.service';
 
 @Module({
   imports: [PrismaModule, CommonModule],
@@ -86,6 +89,7 @@ import { FinanceGatewaySettingsService } from './finance-gateway-settings.servic
     FinanceDashboardController,
     FinancePlatformWritesController,
     FinanceGatewaySettingsController,
+    FinanceGatewayPaymentsController,
     FinanceRefundsController,
     FinanceRefundsWorkflowController,
     FinanceReportsController,
@@ -114,6 +118,8 @@ import { FinanceGatewaySettingsService } from './finance-gateway-settings.servic
     FinanceInvoiceOpsService,
     FinancePlatformWritesService,
     FinanceGatewaySettingsService,
+    FinanceGatewayPaymentsService,
+    FinanceMomoService,
     ReconciliationService,
     ReconciliationEngineService,
     ReconciliationMatchingService,

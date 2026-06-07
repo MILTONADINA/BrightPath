@@ -1,0 +1,74 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { Request } from 'express';
+import { FinanceDashboardController } from './finance-dashboard.controller';
+import { FinanceDashboardService } from './finance-dashboard.service';
+import { InvoicesService } from './invoices.service';
+import { PaymentsService } from './payments.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+const req = { user: { sub: 'u-1' } } as unknown as Request;
+
+describe('FinanceDashboardController', () => {
+  let controller: FinanceDashboardController;
+  let dashboard: jest.Mocked<FinanceDashboardService>;
+  let invoices: jest.Mocked<InvoicesService>;
+  let payments: jest.Mocked<PaymentsService>;
+
+  beforeEach(async () => {
+    dashboard = {
+      getOverdueFees: jest.fn().mockResolvedValue({ count: 0, total: 0 }),
+      getStudentFees: jest.fn().mockResolvedValue([]),
+      getStudentFeesDetailed: jest.fn().mockResolvedValue([]),
+      getUserOrganization: jest
+        .fn()
+        .mockResolvedValue({ organizationId: null }),
+    } as unknown as jest.Mocked<FinanceDashboardService>;
+    invoices = {
+      getCollectionByGrade: jest.fn().mockResolvedValue([]),
+    } as unknown as jest.Mocked<InvoicesService>;
+    payments = {
+      findPaymentPlans: jest.fn().mockResolvedValue([]),
+    } as unknown as jest.Mocked<PaymentsService>;
+
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [FinanceDashboardController],
+      providers: [
+        { provide: FinanceDashboardService, useValue: dashboard },
+        { provide: InvoicesService, useValue: invoices },
+        { provide: PaymentsService, useValue: payments },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(FinanceDashboardController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('delegates each endpoint with the caller sub + params', async () => {
+    await controller.collectionByGrade(req);
+    expect(invoices.getCollectionByGrade).toHaveBeenCalledWith('u-1');
+    await controller.overdueFees(req);
+    expect(dashboard.getOverdueFees).toHaveBeenCalledWith('u-1');
+    await controller.paymentPlans(req, 's1');
+    expect(payments.findPaymentPlans).toHaveBeenCalledWith('u-1', 's1');
+    await controller.studentFees(req, 's1');
+    expect(dashboard.getStudentFees).toHaveBeenCalledWith('u-1', 's1');
+    await controller.studentFeesDetailed(req, 's1');
+    expect(dashboard.getStudentFeesDetailed).toHaveBeenCalledWith('u-1', 's1');
+    await controller.userOrganization(req, 'target-1');
+    expect(dashboard.getUserOrganization).toHaveBeenCalledWith(
+      'u-1',
+      'target-1',
+    );
+  });
+
+  it('falls back to empty sub when JWT has none', async () => {
+    await controller.overdueFees({ user: {} } as unknown as Request);
+    expect(dashboard.getOverdueFees).toHaveBeenCalledWith('');
+  });
+});

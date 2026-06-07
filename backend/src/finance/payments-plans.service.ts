@@ -5,6 +5,33 @@ import { PrismaService } from '../prisma/prisma.service';
 export class PaymentsPlansService {
   constructor(private prisma: PrismaService) {}
 
+  /** Payment plans for the caller's tenant (optionally a single student). */
+  async findPlans(userId: string, studentId?: string) {
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!user?.tenant_id) return [];
+    const rows = await this.prisma.payment_plans.findMany({
+      where: {
+        tenant_id: user.tenant_id,
+        ...(studentId ? { student_id: studentId } : {}),
+      },
+      take: 200,
+      orderBy: { created_at: 'desc' },
+    });
+    return rows.map((p) => ({
+      id: p.id,
+      tenant_id: p.tenant_id,
+      student_id: p.student_id,
+      total_amount: Number(p.total_amount ?? 0),
+      installments: p.installments_count,
+      frequency: p.frequency,
+      status: p.status,
+      payment_schedule: [] as Array<{ due_date: string; amount: number }>,
+    }));
+  }
+
   async createPaymentPlan(
     tenantId: string,
     data: {

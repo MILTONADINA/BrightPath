@@ -44,18 +44,17 @@ export class SmsService {
         recipientList = await this.recipients.getAllParentPhones(tenantId);
         break;
       case 'class':
-        if (filterIds && filterIds.length > 0) {
-          recipientList = await this.recipients.getClassParentPhones(
-            tenantId,
-            filterIds[0],
+        // Fan out across EVERY selected class, not just the first id.
+        for (const id of filterIds ?? []) {
+          recipientList.push(
+            ...(await this.recipients.getClassParentPhones(tenantId, id)),
           );
         }
         break;
       case 'grade_level':
-        if (filterIds && filterIds.length > 0) {
-          recipientList = await this.recipients.getGradeLevelParentPhones(
-            tenantId,
-            filterIds[0],
+        for (const id of filterIds ?? []) {
+          recipientList.push(
+            ...(await this.recipients.getGradeLevelParentPhones(tenantId, id)),
           );
         }
         break;

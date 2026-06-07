@@ -5,6 +5,7 @@ import { MessagesService } from './messages.service';
 import { MessagesThreadService } from './messages-thread.service';
 import { MessagesController } from './messages.controller';
 import { CommunicationService } from './communication.service';
+import { CommunicationBroadcastDispatchService } from './communication-broadcast-dispatch.service';
 import { CommunicationController } from './communication.controller';
 import { CommunicationMessagesReadController } from './communication-messages-read.controller';
 import { CommunicationBroadcastsController } from './communication-broadcasts.controller';
@@ -34,6 +35,7 @@ import { EmailModule } from './email/email.module';
     MessagesService,
     MessagesThreadService,
     CommunicationService,
+    CommunicationBroadcastDispatchService,
     CommunicationSettingsService,
     CommunicationRolePermissionsService,
     CommunicationApprovalsService,

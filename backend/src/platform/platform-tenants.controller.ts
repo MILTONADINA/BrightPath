@@ -5,9 +5,11 @@ import {
   Patch,
   Body,
   Param,
+  Req,
   UseGuards,
   ParseUUIDPipe,
 } from '@nestjs/common';
+import { Request } from 'express';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { PlatformService } from './platform.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -44,12 +46,14 @@ export class PlatformTenantsController {
   @ApiOperation({ summary: 'Update a tenant' })
   @Roles(UserRole.PLATFORM_ADMIN)
   async updateTenant(
+    @Req() req: Request,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateTenantDto,
   ) {
     return this.platformService.updateTenant(
       id,
       data as unknown as Record<string, unknown>,
+      req.user?.sub,
     );
   }
 

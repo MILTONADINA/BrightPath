@@ -11,6 +11,7 @@ import {
   toSessionResponse,
   composeSession,
   assertSessionExists,
+  assertStudentInTenant,
 } from './counseling.helpers';
 
 export interface SessionFilters {
@@ -46,6 +47,7 @@ export class CounselingSessionsService {
   }
 
   async create(tenantId: string, dto: CreateCounselingSessionDto) {
+    await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
     const dateSource =
       dto.session_date ?? dto.date ?? CounselingSessionsService.today();
     const timeSource =

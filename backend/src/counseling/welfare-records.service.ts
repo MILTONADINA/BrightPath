@@ -10,6 +10,7 @@ import {
   WelfareRow,
   fetchStudentNames,
   toWelfareResponse,
+  assertStudentInTenant,
 } from './counseling.helpers';
 
 /**
@@ -38,6 +39,7 @@ export class WelfareRecordsService {
   }
 
   async create(tenantId: string, dto: CreateWelfareRecordDto) {
+    await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
     const row = await this.prisma.welfare_records.create({
       data: {
         tenant_id: tenantId,

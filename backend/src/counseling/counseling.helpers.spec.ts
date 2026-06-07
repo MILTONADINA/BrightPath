@@ -7,6 +7,7 @@ import {
   toSessionResponse,
   toWelfareResponse,
   assertSessionExists,
+  assertStudentInTenant,
   composeSession,
   SessionRow,
   WelfareRow,
@@ -172,6 +173,29 @@ describe('counseling.helpers', () => {
       } as unknown as PrismaService;
       await expect(
         assertSessionExists(prisma, 't-1', 's-x'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('assertStudentInTenant', () => {
+    it('passes when the student belongs to the tenant', async () => {
+      const findFirst = jest.fn().mockResolvedValue({ id: 'stu-1' });
+      const prisma = { students: { findFirst } } as unknown as PrismaService;
+      await expect(
+        assertStudentInTenant(prisma, 't-1', 'stu-1'),
+      ).resolves.toBeUndefined();
+      expect(findFirst.mock.calls[0][0].where).toEqual({
+        id: 'stu-1',
+        tenant_id: 't-1',
+      });
+    });
+
+    it('throws NotFound for a missing or cross-tenant student', async () => {
+      const prisma = {
+        students: { findFirst: jest.fn().mockResolvedValue(null) },
+      } as unknown as PrismaService;
+      await expect(
+        assertStudentInTenant(prisma, 't-1', 'foreign'),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
   });

@@ -123,6 +123,12 @@ describe('CommunicationsRecipientsService', () => {
       recipient_type: 'student',
     });
     expect(res).toEqual({ added: 2 });
+    // The profile-validation query must be tenant-scoped so a foreign profile
+    // id can never be accepted as a recipient.
+    expect(prisma.profiles.findMany.mock.calls[0][0].where).toEqual({
+      id: { in: ['p-1', 'not-a-profile'] },
+      tenant_id: TENANT,
+    });
   });
 
   it('attach is a no-op for an empty recipient list', async () => {

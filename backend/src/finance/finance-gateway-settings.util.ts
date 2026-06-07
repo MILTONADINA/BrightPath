@@ -1,0 +1,52 @@
+/**
+ * Pure helpers for payment-gateway secret handling — kept out of the service so
+ * it stays under the god-file limit and the logic is unit-testable in isolation.
+ * Secrets are write-only: never echoed back to a client, only merged/encrypted.
+ */
+
+/** True if the decrypted config holds at least one real secret value. */
+export function hasGatewaySecrets(config: Record<string, unknown>): boolean {
+  return ['consumer_secret', 'passkey', 'secret_key'].some(
+    (k) => typeof config[k] === 'string' && config[k].length > 0,
+  );
+}
+
+/**
+ * Overlay only the provided (non-empty) fields onto the existing secret blob, so
+ * a save that omits/blanks a secret PRESERVES the previously stored value rather
+ * than wiping it. This is what lets the UI keep secret fields write-only.
+ */
+export function mergeGatewaySecrets(
+  existing: Record<string, unknown>,
+  incoming: Record<string, unknown>,
+): Record<string, unknown> {
+  const merged = { ...existing };
+  for (const [k, v] of Object.entries(incoming)) {
+    if (v !== undefined && v !== null && v !== '') merged[k] = v;
+  }
+  return merged;
+}
+
+/**
+ * The SAFE, client-facing view of a gateway config: enablement state, a
+ * configured flag, and only non-secret identifiers (M-Pesa shortcode, Stripe
+ * publishable key — both public by design). Secrets are never included.
+ */
+export function safeGatewayView(
+  gateway: string,
+  config: Record<string, unknown>,
+  row: { is_active: boolean | null; test_mode: boolean | null },
+): Record<string, unknown> {
+  const safe: Record<string, unknown> = {
+    is_enabled: row.is_active ?? false,
+    is_configured: hasGatewaySecrets(config),
+  };
+  if (gateway === 'mpesa') {
+    safe.is_sandbox = row.test_mode ?? true;
+    if (config.business_shortcode)
+      safe.business_shortcode = config.business_shortcode;
+  } else if (gateway === 'stripe' && config.publishable_key) {
+    safe.publishable_key = config.publishable_key;
+  }
+  return safe;
+}

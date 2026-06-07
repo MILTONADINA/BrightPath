@@ -109,8 +109,11 @@ export class CommunicationsRecipientsService {
     if (recipients.length === 0) return { added: 0 };
 
     const ids = [...new Set(recipients.map((r) => r.recipient_id))];
+    // Tenant-scope the validation: a profile id from another tenant must NOT be
+    // accepted as a recipient_id — it falls through to null (design intent),
+    // never linking a foreign profile into this tenant's communication.
     const validProfiles = await this.prisma.profiles.findMany({
-      where: { id: { in: ids } },
+      where: { id: { in: ids }, tenant_id: tenantId },
       select: { id: true },
       take: ids.length,
     });

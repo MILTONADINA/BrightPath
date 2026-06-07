@@ -133,6 +133,7 @@ export class PaymentsQueryService {
         students: {
           select: { first_name: true, last_name: true, admission_number: true },
         },
+        invoices: { select: { invoice_number: true } },
       },
     });
   }

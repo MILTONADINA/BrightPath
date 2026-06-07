@@ -1,4 +1,4 @@
-import { Injectable, ForbiddenException } from '@nestjs/common';
+import { Injectable, ForbiddenException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { InvoicesService } from './invoices.service';
 import { BulkInvoiceDto } from './dto/bulk-invoice.dto';
@@ -11,6 +11,8 @@ const n = (v: unknown) => Number(v ?? 0);
  */
 @Injectable()
 export class FinanceInvoiceOpsService {
+  private readonly logger = new Logger(FinanceInvoiceOpsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly invoices: InvoicesService,
@@ -98,12 +100,13 @@ export class FinanceInvoiceOpsService {
     const total = items.reduce((s, it) => s + it.amount, 0);
     const issueDate = new Date(stamp).toISOString().slice(0, 10);
     let created = 0;
-    let failed = 0;
+    const errors: { studentId: string; error: string }[] = [];
     for (let i = 0; i < dto.studentIds.length; i += 1) {
+      const studentId = dto.studentIds[i];
       try {
         await this.invoices.create(userId, {
           invoice_number: `BULK-${stamp}-${i}`,
-          student_id: dto.studentIds[i],
+          student_id: studentId,
           academic_year_id: dto.academicYearId,
           term_id: dto.termId,
           issue_date: issueDate,
@@ -112,10 +115,14 @@ export class FinanceInvoiceOpsService {
           items,
         });
         created += 1;
-      } catch {
-        failed += 1;
+      } catch (e) {
+        const message = e instanceof Error ? e.message : String(e);
+        this.logger.warn(
+          `Bulk invoice generation failed for student ${studentId}: ${message}`,
+        );
+        errors.push({ studentId, error: message });
       }
     }
-    return { created, failed };
+    return { created, failed: errors.length, errors };
   }
 }

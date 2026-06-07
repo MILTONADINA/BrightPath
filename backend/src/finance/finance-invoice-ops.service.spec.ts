@@ -82,7 +82,7 @@ describe('FinanceInvoiceOpsService', () => {
       },
       1_700_000_000_000,
     );
-    expect(res).toEqual({ created: 2, failed: 0 });
+    expect(res).toEqual({ created: 2, failed: 0, errors: [] });
     expect(invoices.create).toHaveBeenCalledTimes(2);
     const dto = invoices.create.mock.calls[0][1];
     expect(dto.total_amount).toBe(10000);
@@ -107,7 +107,11 @@ describe('FinanceInvoiceOpsService', () => {
       },
       1_700_000_000_000,
     );
-    expect(res).toEqual({ created: 1, failed: 1 });
+    expect(res).toEqual({
+      created: 1,
+      failed: 1,
+      errors: [{ studentId: 's2', error: 'dup' }],
+    });
   });
 
   it('degrades / guards without a tenant', async () => {

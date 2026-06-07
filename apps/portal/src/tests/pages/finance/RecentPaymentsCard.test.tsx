@@ -49,4 +49,37 @@ describe('RecentPaymentsCard', () => {
     const { container } = wrap(<RecentPaymentsCard payments={undefined as any} error={undefined as any} onViewAll={undefined as any} />);
     expect(container).toBeTruthy();
   });
+
+  it('renders the flat student name, payment_method, and linked invoice number', () => {
+    const payments = [
+      {
+        id: 'p1',
+        amount: 5000,
+        payment_method: 'mpesa',
+        payment_date: '2026-06-01T00:00:00.000Z',
+        students: { first_name: 'Ada', last_name: 'Lovelace' },
+        invoices: { invoice_number: 'INV-001' },
+      },
+    ];
+    const { getByText } = wrap(
+      <RecentPaymentsCard payments={payments as any} error={undefined as any} onViewAll={() => {}} />,
+    );
+    // Backend returns flat student fields (not students.profiles.full_name).
+    expect(getByText('Ada Lovelace')).toBeTruthy();
+    // Method comes from payment_method (not payment.method).
+    expect(getByText('mpesa')).toBeTruthy();
+    // Invoice number now comes through the included relation.
+    expect(getByText(/INV-001/)).toBeTruthy();
+  });
+
+  it('falls back to "Unknown Student"/"N/A" when relations are absent', () => {
+    const payments = [
+      { id: 'p2', amount: 1000, payment_method: null, payment_date: '2026-06-02T00:00:00.000Z' },
+    ];
+    const { getByText } = wrap(
+      <RecentPaymentsCard payments={payments as any} error={undefined as any} onViewAll={() => {}} />,
+    );
+    expect(getByText('Unknown Student')).toBeTruthy();
+    expect(getByText(/N\/A/)).toBeTruthy();
+  });
 });

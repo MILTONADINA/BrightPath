@@ -255,7 +255,7 @@ export default function FeeRemindersPage() {
                         </Box>
                       </CardHeader>
                       <CardContent>
-                        <Box component="p" className="line-clamp-3" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                           {template.body}
                         </Box>
                       </CardContent>

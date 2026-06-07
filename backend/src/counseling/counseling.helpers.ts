@@ -73,6 +73,24 @@ export async function assertSessionExists(
   if (!found) throw new NotFoundException(`Counseling session ${id} not found`);
 }
 
+/**
+ * Assert the student belongs to the caller's tenant before writing a record
+ * against it. Prevents creating a counseling/welfare row that references another
+ * tenant's student (the FK alone would not catch a cross-tenant id) and yields a
+ * uniform 404 for both missing and foreign ids (no cross-tenant existence oracle).
+ */
+export async function assertStudentInTenant(
+  prisma: PrismaService,
+  tenantId: string,
+  studentId: string,
+): Promise<void> {
+  const found = await prisma.students.findFirst({
+    where: { id: studentId, tenant_id: tenantId },
+    select: { id: true },
+  });
+  if (!found) throw new NotFoundException(`Student ${studentId} not found`);
+}
+
 /** Load a single session's student and return the normalised response shape. */
 export async function composeSession(prisma: PrismaService, row: SessionRow) {
   const map = await fetchStudentNames(prisma, row.tenant_id, [row.student_id]);

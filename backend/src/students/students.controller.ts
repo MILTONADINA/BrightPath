@@ -74,6 +74,17 @@ export class StudentsController {
     return this.studentsService.getStats(req.user.sub);
   }
 
+  // Declared BEFORE :id so the static 'count' segment isn't captured as an id.
+  @Get('count')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Count students (optionally by enrollment status)' })
+  countStudents(
+    @Request() req: { user: { sub: string } },
+    @Query('enrollment_status') enrollmentStatus?: string,
+  ) {
+    return this.studentsService.countStudents(req.user.sub, enrollmentStatus);
+  }
+
   @Get(':id')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
   @UseGuards(ParentChildGuard)

@@ -53,6 +53,10 @@ export class StudentsService {
     return this.coreSvc.getStats(userId);
   }
 
+  countStudents(userId: string, enrollmentStatus?: string) {
+    return this.coreSvc.countStudents(userId, enrollmentStatus);
+  }
+
   bulkImport(students: unknown[], tenantId: string, userId: string) {
     return this.mutationsSvc.bulkImport(students, tenantId, userId);
   }

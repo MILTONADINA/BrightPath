@@ -688,6 +688,33 @@ describe('StudentsService', () => {
     });
   });
 
+  describe('countStudents', () => {
+    it('counts tenant students filtered by enrollment status', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      };
+      mockPrismaService.students.count.mockResolvedValueOnce(42);
+      const result = await service.countStudents('user-1', 'active');
+      expect(result).toEqual({ count: 42 });
+      expect(mockPrismaService.students.count).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+          current_status: 'active',
+        },
+      });
+    });
+
+    it('throws when the caller has no tenant', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(null),
+      };
+      await expect(service.countStudents('bad')).rejects.toThrow(
+        'User tenant not found',
+      );
+    });
+  });
+
   describe('updateStatus', () => {
     it('should update student status', async () => {
       const mockUser = { tenant_id: 'tenant-1' };

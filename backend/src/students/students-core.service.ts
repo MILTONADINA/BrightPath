@@ -179,4 +179,25 @@ export class StudentsCoreService {
       inactive: total - active - suspended,
     };
   }
+
+  /** Count students in the caller's tenant, optionally by enrollment status. */
+  async countStudents(userId: string, enrollmentStatus?: string) {
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!user?.tenant_id)
+      throw new DomainException(
+        ErrorCode.TENANT_NOT_FOUND,
+        'User tenant not found',
+      );
+    const count = await this.prisma.students.count({
+      where: {
+        tenant_id: user.tenant_id,
+        deleted_at: null,
+        ...(enrollmentStatus ? { current_status: enrollmentStatus } : {}),
+      },
+    });
+    return { count };
+  }
 }

@@ -1,6 +1,7 @@
 import {
   Controller,
   Post,
+  Patch,
   Body,
   Param,
   UseGuards,
@@ -18,6 +19,7 @@ import { GradesService } from './grades.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SetupGradingSystemsDto } from './dto/setup-grading-systems.dto';
 import { PublishBulkGradesDto } from './dto/publish-bulk-grades.dto';
+import { PublishAssessmentsDto } from './dto/publish-assessments.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -70,6 +72,27 @@ export class GradesWorkflowController {
   ) {
     const tenantId = req.user.tenant_id || '';
     return this.gradesService.publishBulk(dto.ids, tenantId, req.user.sub);
+  }
+
+  @Patch('assessments/publish')
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+    UserRole.EXAM_OFFICER,
+  )
+  @ApiOperation({ summary: 'Publish every grade for the given assessments' })
+  publishByAssessments(
+    @Body() dto: PublishAssessmentsDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    const tenantId = req.user.tenant_id || '';
+    return this.gradesService.publishByAssessments(
+      dto.assessmentIds,
+      tenantId,
+      req.user.sub,
+    );
   }
 
   // ============ GRADING SYSTEMS ============

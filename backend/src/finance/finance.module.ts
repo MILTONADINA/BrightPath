@@ -66,6 +66,10 @@ import { FinanceMomoService } from './finance-momo.service';
 import { FinanceDocumentsController } from './finance-documents.controller';
 import { FinancePdfService } from './finance-pdf.service';
 import { FinanceEmailService } from './finance-email.service';
+import { FinanceProcurementController } from './finance-procurement.controller';
+import { FinanceProcurementService } from './finance-procurement.service';
+import { FinanceOrgMgmtController } from './finance-org-mgmt.controller';
+import { FinanceOrgMgmtService } from './finance-org-mgmt.service';
 
 @Module({
   imports: [PrismaModule, CommonModule],
@@ -94,6 +98,8 @@ import { FinanceEmailService } from './finance-email.service';
     FinanceGatewaySettingsController,
     FinanceGatewayPaymentsController,
     FinanceDocumentsController,
+    FinanceProcurementController,
+    FinanceOrgMgmtController,
     FinanceRefundsController,
     FinanceRefundsWorkflowController,
     FinanceReportsController,
@@ -126,6 +132,8 @@ import { FinanceEmailService } from './finance-email.service';
     FinanceMomoService,
     FinancePdfService,
     FinanceEmailService,
+    FinanceProcurementService,
+    FinanceOrgMgmtService,
     ReconciliationService,
     ReconciliationEngineService,
     ReconciliationMatchingService,

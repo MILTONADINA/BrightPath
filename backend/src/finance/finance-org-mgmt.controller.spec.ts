@@ -1,0 +1,57 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { Request } from 'express';
+import { FinanceOrgMgmtController } from './finance-org-mgmt.controller';
+import { FinanceOrgMgmtService } from './finance-org-mgmt.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+const req = { user: { sub: 'u-1' } } as unknown as Request;
+
+describe('FinanceOrgMgmtController', () => {
+  let controller: FinanceOrgMgmtController;
+  let svc: jest.Mocked<FinanceOrgMgmtService>;
+
+  beforeEach(async () => {
+    svc = {
+      getBillingContact: jest.fn().mockResolvedValue(null),
+      setBillingContact: jest.fn().mockResolvedValue({ success: true }),
+      availableTenants: jest.fn().mockResolvedValue([]),
+      removeInstitution: jest.fn().mockResolvedValue({ success: true }),
+    } as unknown as jest.Mocked<FinanceOrgMgmtService>;
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [FinanceOrgMgmtController],
+      providers: [{ provide: FinanceOrgMgmtService, useValue: svc }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(FinanceOrgMgmtController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('billing-contact get/set delegate with the sub', async () => {
+    await controller.getBillingContact(req, 'o-1');
+    expect(svc.getBillingContact).toHaveBeenCalledWith('u-1', 'o-1');
+    const dto = { name: 'Jane', email: 'b@x.com' };
+    await controller.setBillingContact(req, 'o-1', dto);
+    expect(svc.setBillingContact).toHaveBeenCalledWith('u-1', 'o-1', dto);
+  });
+
+  it('available-tenants + remove-institution delegate by ids', async () => {
+    await controller.availableTenants('o-1');
+    expect(svc.availableTenants).toHaveBeenCalledWith('o-1');
+    await controller.removeInstitution('o-1', 't-1');
+    expect(svc.removeInstitution).toHaveBeenCalledWith('o-1', 't-1');
+  });
+
+  it('falls back to empty sub when JWT has none', async () => {
+    await controller.getBillingContact(
+      { user: {} } as unknown as Request,
+      'o-1',
+    );
+    expect(svc.getBillingContact).toHaveBeenCalledWith('', 'o-1');
+  });
+});

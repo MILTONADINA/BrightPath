@@ -110,7 +110,6 @@ export class GradesService {
       assessmentId,
     );
   }
-
   // ---- ASSESSMENTS ----
   createAssessment(data: CreateAssessmentDto, userId: string) {
     return this.assessments.createAssessment(data, userId);
@@ -191,7 +190,6 @@ export class GradesService {
   ) {
     return this.assessments.importGrades(id, grades, tenantId, userId, roles);
   }
-
   // ---- REPORTS ----
   generateReportCard(studentId: string, termId: string, tenantId: string) {
     return this.reports.generateReportCard(studentId, termId, tenantId);

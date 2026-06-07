@@ -27,8 +27,7 @@ import {
   LogSecurityEventDto,
 } from './dto/security.dto';
 
-// Clamp a raw client `limit` into [1, 100] so an attacker cannot ask Prisma
-// for an unbounded `take`. Falls back to `d` when `limit` is absent/invalid.
+// Clamp a client limit to [1, 100] (default d) to bound the Prisma `take`.
 const clamp = (limit: number | undefined, d: number) =>
   Math.min(Math.max(1, Number(limit) || d), 100);
 
@@ -39,7 +38,6 @@ const clamp = (limit: number | undefined, d: number) =>
 export class SecurityController {
   constructor(private readonly securityService: SecurityService) {}
 
-  // Sessions
   @Get('sessions/:userId')
   @ApiOperation({ summary: 'Get active sessions for a user' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
@@ -63,7 +61,6 @@ export class SecurityController {
     const userId = (req.user as { sub?: string })?.sub ?? '';
     return this.securityService.executeTerminateSession(sessionId, userId);
   }
-
   @Post('sessions/:userId/terminate-others')
   @ApiOperation({ summary: 'Terminate all other sessions for a user' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
@@ -115,7 +112,6 @@ export class SecurityController {
     return this.securityService.terminateAllSessions(userId);
   }
 
-  // Security Events
   @Get('events/:userId')
   @ApiOperation({ summary: 'Get security events for a user' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
@@ -130,8 +126,7 @@ export class SecurityController {
   @ApiOperation({ summary: 'Log a security event' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async logEvent(@Body() dto: LogSecurityEventDto, @Req() req: Request) {
-    // tenant_id/user_id are derived from the authenticated caller, never the
-    // body, so a forged dto cannot plant a cross-tenant audit entry.
+    // tenant_id/user_id come from the authenticated caller, never the body.
     const caller = req.user as { sub?: string; tenant_id?: string };
     return this.securityService.logSecurityEvent({
       tenant_id: caller?.tenant_id ?? '',
@@ -143,7 +138,6 @@ export class SecurityController {
     });
   }
 
-  // Audit Logs for Recent Activity
   @Get('audit-logs')
   @ApiOperation({ summary: 'Get recent audit logs' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)

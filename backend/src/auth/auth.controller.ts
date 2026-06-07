@@ -49,14 +49,13 @@ export class AuthController {
     const adminRoles = ['platform_admin', 'super_admin', 'admin', 'owner', 'principal'];
     const teacherRoles = ['teacher', 'hod'];
     try {
-      // Resolve the caller's own roles, scoped to their tenant, first.
+      // Resolve the caller's own tenant-scoped roles first.
       const callerRows = await this.prisma.$queryRaw<Array<{ role: string }>>`
         SELECT role FROM user_roles WHERE user_id = ${callerId}::uuid
           AND (tenant_id = ${tenantId}::uuid OR tenant_id IS NULL)
       `;
       const callerIsAdmin = callerRows.some((r) => adminRoles.includes(r.role));
-      // Only an admin may evaluate another user, scoped to the caller's tenant;
-      // otherwise decide against the caller (no cross-tenant role disclosure).
+      // Only an admin may evaluate another user (no cross-tenant disclosure).
       const target =
         data.userId !== callerId && callerIsAdmin ? data.userId : '';
       let userRoles = callerRows.map((r) => r.role);
@@ -85,15 +84,13 @@ export class AuthController {
       return { allowed: false, roles: [] };
     }
   }
-
   @Get('roles')
-  @ApiOperation({ summary: 'Get current user roles' })
+  @ApiOperation({ summary: 'Get the current user roles' })
   async getCurrentUserRoles(@Request() req: AuthenticatedRequest) {
     try {
       const userId = req.user.sub;
       const tenantId = req.user.tenant_id || null;
-      // Scope to the caller's tenant (plus tenant-global rows), mirroring
-      // checkPermission — never return another tenant's role rows.
+      // Tenant-scoped (plus tenant-global) rows only — no cross-tenant roles.
       const roles = await this.prisma.$queryRaw<Array<{ role: string }>>`
         SELECT role FROM user_roles
         WHERE user_id = ${userId}
@@ -108,7 +105,6 @@ export class AuthController {
       return { roles: [] };
     }
   }
-
   @Patch('session-settings')
   @ApiOperation({ summary: 'Update session settings for tenant' })
   async updateSessionSettings(

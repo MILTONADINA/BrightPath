@@ -7,6 +7,7 @@ import { GradesAssessmentsWorkflowService } from './grades-assessments-workflow.
 import { GradesAssessmentsService } from './grades-assessments.service';
 import { GradesReportsService } from './grades-reports.service';
 import { GradesGradingService } from './grades-grading.service';
+import { GradesOwnershipService } from './grades-ownership.service';
 import { GradesUpsertService } from './grades-upsert.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -73,6 +74,7 @@ describe('GradesService', () => {
         GradesReportsService,
         GradesGradingService,
         GradesUpsertService,
+        GradesOwnershipService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: AuditService, useValue: { log: jest.fn() } },
       ],

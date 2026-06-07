@@ -126,10 +126,7 @@ export async function cancelPlan(reason?: string): Promise<void> {
   await backendApi.post('/organization/plan/cancel', { reason });
 }
 
-// ============================================
 // Country Presets
-// ============================================
-
 export interface CountryPreset {
   id: string;
   country_code: string;
@@ -167,10 +164,7 @@ export async function fetchDetailedCountryPreset(presetId?: string): Promise<Cou
   }
 }
 
-// ============================================================================
-// COUNTRY PRESETS
-// ============================================================================
-
+// Country Preset Info
 export interface CountryPresetInfo {
   id: string;
   country_code: string;
@@ -247,11 +241,8 @@ export interface TransferRequest {
 export async function fetchCurrentTransferRequest(
   tenantId?: string,
 ): Promise<TransferRequest | null> {
-  // There is no per-tenant "current transfer request" endpoint on the backend.
-  // Derive it from the platform transfer-requests list (the only real source),
-  // selecting the most recent still-open request for this tenant. Degrade to
-  // null on any failure (e.g. 403 for non-platform-admin users) so the page
-  // shows an empty state instead of erroring.
+  // No per-tenant endpoint exists; derive the most recent still-open request
+  // from the platform transfer-requests list. Degrade to null on any failure.
   try {
     const { data } = await backendApi.get('/platform/transfer-requests');
     const list: TransferRequest[] = Array.isArray(data)

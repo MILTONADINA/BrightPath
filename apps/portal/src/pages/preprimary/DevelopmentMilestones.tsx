@@ -22,6 +22,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MilestoneRecordDialog } from './MilestoneRecordDialog';
 import { domainConfig, statusConfig, getSampleMilestones } from './milestonesConfig';
+import { domainTextColor, domainBgColor, statusBgColor, statusBadgeVariant } from './milestones-colors';
 import { toast } from 'sonner';
 import { useState } from 'react';
 
@@ -36,46 +37,6 @@ interface Milestone {
   age_range_months_max?: number;
   is_active?: boolean;
 }
-
-interface _ProgressData {
-  status: string;
-  notes: string;
-}
-
-// Map the Tailwind tokens stored in milestonesConfig to MUI palette values
-// so the styling renders (Tailwind is not in this build).
-const domainTextColor: Record<string, string> = {
-  'text-blue-500': 'info.main',
-  'text-green-500': 'success.main',
-  'text-orange-500': 'warning.main',
-  'text-pink-500': 'secondary.main',
-  'text-purple-500': 'secondary.dark',
-  'text-yellow-500': 'warning.light',
-};
-const domainBgColor: Record<string, string> = {
-  'bg-blue-50': 'info.light',
-  'bg-green-50': 'success.light',
-  'bg-orange-50': 'warning.light',
-  'bg-pink-50': 'secondary.light',
-  'bg-purple-50': 'secondary.light',
-  'bg-yellow-50': 'warning.light',
-};
-const statusBgColor: Record<string, string> = {
-  'bg-gray-200': 'grey.300',
-  'bg-yellow-300': 'warning.light',
-  'bg-blue-300': 'info.light',
-  'bg-green-400': 'success.main',
-  'bg-purple-400': 'secondary.main',
-};
-// Map milestone status keys to a Badge variant (the MUI-native way to color a chip).
-const statusBadgeVariant: Record<string, 'secondary' | 'warning' | 'default' | 'success'> = {
-  not_started: 'secondary',
-  emerging: 'warning',
-  developing: 'default',
-  achieved: 'success',
-  exceeded: 'default',
-};
-
 
 const DevelopmentMilestones: React.FC = () => {
   useAuth();
@@ -92,7 +53,6 @@ const DevelopmentMilestones: React.FC = () => {
   const { data: childProgress } = useChildMilestoneProgress(selectedChild || undefined);
   const recordProgressMutation = useRecordMilestoneProgress();
 
-  // Handle recording progress
   const _handleRecordSubmit = () => {
     if (!selectedChild || !selectedMilestone) return;
     recordProgressMutation.mutate({
@@ -108,7 +68,6 @@ const DevelopmentMilestones: React.FC = () => {
     });
   };
 
-  // Filter milestones
   const filteredMilestones = (milestones || getSampleMilestones())?.filter(m => {
     const matchesSearch = m.milestone_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           m.description?.toLowerCase().includes(searchTerm.toLowerCase());
@@ -116,15 +75,12 @@ const DevelopmentMilestones: React.FC = () => {
     return matchesSearch && matchesDomain;
   });
 
-
-  // Group by domain
   const groupedMilestones = filteredMilestones?.reduce((acc, m) => {
     if (!acc[m.domain]) acc[m.domain] = [];
     acc[m.domain].push(m);
     return acc;
   }, {} as Record<string, typeof milestones>);
 
-  // Get progress status for a milestone
   const getProgressStatus = (milestoneId: string) => {
     const progress = childProgress?.find(p => p.milestone_id === milestoneId);
     return progress?.status || 'not_started';
@@ -143,7 +99,6 @@ const DevelopmentMilestones: React.FC = () => {
   return (
     <>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-        {/* Header */}
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
           <div>
             <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -156,7 +111,6 @@ const DevelopmentMilestones: React.FC = () => {
           </div>
         </Box>
 
-        {/* Child Selection */}
         <Card>
           <CardHeader>
             <CardTitle>Select Child</CardTitle>
@@ -182,7 +136,6 @@ const DevelopmentMilestones: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* Filters */}
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2 }}>
           <Box sx={{ flex: 1, position: 'relative' }}>
             <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
@@ -207,7 +160,6 @@ const DevelopmentMilestones: React.FC = () => {
           </Select>
         </Box>
 
-        {/* Progress Overview (if child selected) */}
         {selectedChild && (
           <Card>
             <CardHeader>
@@ -226,7 +178,6 @@ const DevelopmentMilestones: React.FC = () => {
                   ).length || 0;
                   const total = domainMilestones.length;
                   const percent = total ? Math.round((achieved / total) * 100) : 0;
-                  
                   return (
                     <Box key={domain} sx={{ p: 2, borderRadius: '8px', bgcolor: domainBgColor[config.bgColor] }}>
                       <config.icon sx={{ height: 24, width: 24, mb: 1, color: domainTextColor[config.color] }} />
@@ -241,7 +192,6 @@ const DevelopmentMilestones: React.FC = () => {
           </Card>
         )}
 
-        {/* Milestones by Domain */}
         {isLoading ? (
           <Box sx={{ textAlign: 'center', py: 4 }}>Loading milestones...</Box>
         ) : (
@@ -261,7 +211,6 @@ const DevelopmentMilestones: React.FC = () => {
                       {domainMilestones?.map((milestone: Milestone) => {
                         const status = getProgressStatus(milestone.id);
                         const statusInfo = statusConfig[status as keyof typeof statusConfig];
-                        
                         return (
                           <Box
                             key={milestone.id} sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px', cursor: 'pointer', transition: 'box-shadow .2s', '&:hover': { boxShadow: 3 } }}
@@ -303,7 +252,6 @@ const DevelopmentMilestones: React.FC = () => {
           </Box>
         )}
 
-        {/* Record Progress Dialog */}
         <MilestoneRecordDialog
           open={isRecordDialogOpen}
           onOpenChange={setIsRecordDialogOpen}

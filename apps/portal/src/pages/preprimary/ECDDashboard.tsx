@@ -47,21 +47,15 @@ const ECDDashboard: React.FC = () => {
   const tenantId = profile?.tenant_id;
   const today = format(new Date(), 'yyyy-MM-dd');
 
-  // Use existing hooks for ECD data
   const { data: children, isLoading: childrenLoading, error: childrenError } = useECDChildren();
-  
-  // Fetch actual attendance from API
   const { data: attendanceStats, isLoading: attendanceLoading, error: attendanceError } = useECDAttendanceToday(today);
-  
   const classStats = {
     totalChildren: attendanceStats?.total || children?.length || 0,
     presentToday: attendanceStats?.present || 0,
     data: children
   };
 
-  // Fetch today's daily reports status
   const { data: fetchData } = useDailyReportStats(tenantId ?? undefined, today);
-  
   const reportStats = {
       completed: fetchData?.completed || 0,
       pending: (classStats?.totalChildren || 0) - (fetchData?.completed || 0)
@@ -74,13 +68,11 @@ const ECDDashboard: React.FC = () => {
     { title: 'Nap Time', value: '1:00 - 2:30 PM', icon: DarkModeIcon, color: 'text-purple-500', bgColor: 'bg-purple-50' },
   ];
 
-  // Fetch schedule from API
   const { data: scheduleData, isLoading: scheduleLoading, error: scheduleError } = useECDSchedule(today);
 
   const isLoading = childrenLoading || attendanceLoading || scheduleLoading;
   const error = childrenError || attendanceError || scheduleError;
 
-  // Quick actions
   const quickActions = [
     { label: 'Mark Attendance', href: '/attendance/mark', icon: PeopleIcon },
     { label: 'Log Meals', href: '/preprimary/meals', icon: RestaurantIcon },
@@ -100,7 +92,6 @@ const ECDDashboard: React.FC = () => {
   ];
   const dailySchedule = scheduleData?.length ? scheduleData : defaultSchedule;
 
-  // Loading state
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
@@ -109,7 +100,6 @@ const ECDDashboard: React.FC = () => {
     );
   }
 
-  // Error state
   if (error) {
     return (
       <ErrorState
@@ -122,7 +112,6 @@ const ECDDashboard: React.FC = () => {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-        {/* Header */}
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
           <div>
             <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>

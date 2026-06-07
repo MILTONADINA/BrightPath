@@ -33,7 +33,6 @@ const DailyReports: React.FC = () => {
     bathroom_notes: ''
   });
 
-  // Use hooks instead of inline queries
   const { data: children } = useEcdChildrenForReports();
   const { data: todaysReports } = useTodaysReports();
   const { data: existingReport } = useChildReport(selectedChild || undefined);
@@ -48,7 +47,6 @@ const DailyReports: React.FC = () => {
     { value: 'sick', label: '🤒 Not Feeling Well', tint: 'error.light' }
   ];
 
-  // Calculate report stats
   const reportStats = {
     total: children?.length || 0,
     completed: todaysReports?.length || 0,
@@ -62,7 +60,6 @@ const DailyReports: React.FC = () => {
     return 'draft';
   };
 
-  // Load existing report into form when child selected
   React.useEffect(() => {
     if (existingReport) {
       setReportForm({
@@ -90,7 +87,6 @@ const DailyReports: React.FC = () => {
   return (
     <>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-        {/* Header */}
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
           <div>
             <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -103,7 +99,6 @@ const DailyReports: React.FC = () => {
           </div>
         </Box>
 
-        {/* Stats */}
         <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
             <CardHeader sx={{ pb: 1 }}>
@@ -135,7 +130,6 @@ const DailyReports: React.FC = () => {
         </Box>
 
         <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
-          {/* Child List */}
           <Card>
             <CardHeader>
               <CardTitle>Children</CardTitle>
@@ -180,7 +174,6 @@ const DailyReports: React.FC = () => {
             </CardContent>
           </Card>
 
-          {/* Report Form */}
           <Card sx={{ gridColumn: { lg: 'span 2' } }}>
             <CardHeader>
               <CardTitle>
@@ -199,7 +192,6 @@ const DailyReports: React.FC = () => {
             <CardContent>
               {selectedChild ? (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  {/* Mood */}
                   <div>
                     <Label>Overall Mood Today</Label>
                     <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1 }}>
@@ -217,7 +209,6 @@ const DailyReports: React.FC = () => {
                     </Box>
                   </div>
 
-                  {/* Highlights */}
                   <div>
                     <Label>Today's Highlights</Label>
                     <Textarea
@@ -228,7 +219,6 @@ const DailyReports: React.FC = () => {
                     />
                   </div>
 
-                  {/* Areas to Work On */}
                   <div>
                     <Label>Areas to Work On</Label>
                     <Textarea

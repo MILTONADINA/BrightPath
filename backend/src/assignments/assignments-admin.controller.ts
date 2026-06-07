@@ -69,7 +69,7 @@ export class AssignmentsAdminController {
       tenantId,
       updateAssignmentDto,
       req.user?.sub,
-      (req.userRoles as string[] | undefined) ?? [],
+      req.userRoles ?? [],
     );
   }
 
@@ -83,13 +83,16 @@ export class AssignmentsAdminController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiResponse({ status: 404, description: 'Assignment not found' })
-  publish(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) {
+  publish(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.assignmentsService.publish(
       id,
       tenantId,
       req.user?.sub,
-      (req.userRoles as string[] | undefined) ?? [],
+      req.userRoles ?? [],
     );
   }
 
@@ -100,13 +103,16 @@ export class AssignmentsAdminController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiResponse({ status: 404, description: 'Assignment not found' })
-  close(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) {
+  close(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.assignmentsService.close(
       id,
       tenantId,
       req.user?.sub,
-      (req.userRoles as string[] | undefined) ?? [],
+      req.userRoles ?? [],
     );
   }
 
@@ -117,13 +123,16 @@ export class AssignmentsAdminController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiResponse({ status: 404, description: 'Assignment not found' })
-  remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) {
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.assignmentsService.remove(
       id,
       tenantId,
       req.user?.sub,
-      (req.userRoles as string[] | undefined) ?? [],
+      req.userRoles ?? [],
     );
   }
 }

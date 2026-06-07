@@ -396,6 +396,32 @@ describe('FinancialService', () => {
         include: expect.any(Object),
       });
     });
+
+    it('parent scope: restricts to the linked children when no studentId', async () => {
+      (mockPrismaService as any).student_guardians = {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ student_id: 'c1' }, { student_id: 'c2' }]),
+      };
+      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+      await service.findAllInvoices('t1', {}, 'parent-1');
+      expect(
+        mockPrismaService.invoices.findMany.mock.calls[0][0].where,
+      ).toEqual({ tenant_id: 't1', student_id: { in: ['c1', 'c2'] } });
+    });
+
+    it('parent scope: fails closed for a studentId not among the children', async () => {
+      (mockPrismaService as any).student_guardians = {
+        findMany: jest.fn().mockResolvedValue([{ student_id: 'c1' }]),
+      };
+      const result = await service.findAllInvoices(
+        't1',
+        { studentId: 'foreign' },
+        'parent-1',
+      );
+      expect(result).toEqual([]);
+      expect(mockPrismaService.invoices.findMany).not.toHaveBeenCalled();
+    });
   });
 
   describe('findOneInvoice', () => {

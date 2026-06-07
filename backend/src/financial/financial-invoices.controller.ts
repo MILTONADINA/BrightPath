@@ -72,10 +72,27 @@ export class FinancialInvoicesController {
     @Query('studentId') studentId?: string,
     @Query('status') status?: string,
   ) {
-    return this.financialService.findAllInvoices(req.user.tenant_id ?? '', {
-      studentId,
-      status,
-    });
+    // A parent/student (no staff role) must only see their own children's
+    // invoices — otherwise omitting studentId would leak every student's.
+    const roles = req.userRoles ?? [];
+    const isStaff = roles.some((r) =>
+      [
+        'admin',
+        'bursar',
+        'finance',
+        'principal',
+        'school_admin',
+        'owner',
+        'teacher',
+        'hod',
+      ].includes(r),
+    );
+    const parentScopeUserId = !isStaff ? req.user.sub : undefined;
+    return this.financialService.findAllInvoices(
+      req.user.tenant_id ?? '',
+      { studentId, status },
+      parentScopeUserId,
+    );
   }
 
   @Get('invoices/:id')

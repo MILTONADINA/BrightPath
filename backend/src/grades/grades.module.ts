@@ -9,6 +9,7 @@ import { GradesAssessmentsWorkflowService } from './grades-assessments-workflow.
 import { GradesReportsService } from './grades-reports.service';
 import { GradesGradingService } from './grades-grading.service';
 import { GradesStudentReportService } from './grades-student-report.service';
+import { GradesOwnershipService } from './grades-ownership.service';
 import { GradesController } from './grades.controller';
 import { GradesReadController } from './grades-read.controller';
 import { GradesWorkflowController } from './grades-workflow.controller';
@@ -32,6 +33,7 @@ import { AssessmentsController } from './assessments/assessments.controller';
     GradesCrudService,
     GradesReadsService,
     GradesStudentReportService,
+    GradesOwnershipService,
     GradesTranscriptService,
     GradesUpsertService,
     GradesAssessmentsService,

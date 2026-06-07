@@ -1,0 +1,95 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException } from '@nestjs/common';
+import { AdminTablesService } from './admin-tables.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+describe('AdminTablesService', () => {
+  let service: AdminTablesService;
+
+  const mockPrisma = {
+    profiles: { findUnique: jest.fn() },
+    students: { findMany: jest.fn(), count: jest.fn() },
+  };
+
+  beforeEach(async () => {
+    const moduleRef: TestingModule = await Test.createTestingModule({
+      providers: [
+        AdminTablesService,
+        { provide: PrismaService, useValue: mockPrisma },
+      ],
+    }).compile();
+    service = moduleRef.get(AdminTablesService);
+    jest.clearAllMocks();
+  });
+
+  it('rejects tables not on the whitelist', async () => {
+    await expect(
+      service.getTable('user-1', 'auth_users', {}),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(mockPrisma.profiles.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('returns empty when the caller has no tenant', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue(null);
+    const result = await service.getTable('user-1', 'students', {});
+    expect(result).toEqual({ rows: [], total: 0 });
+    expect(mockPrisma.students.findMany).not.toHaveBeenCalled();
+  });
+
+  it('returns empty when the profile has a null tenant_id', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+    const result = await service.getTable('user-1', 'students', {});
+    expect(result).toEqual({ rows: [], total: 0 });
+    expect(mockPrisma.students.findMany).not.toHaveBeenCalled();
+  });
+
+  it('returns paginated tenant-scoped rows with defaults', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'ten-1' });
+    mockPrisma.students.findMany.mockResolvedValue([{ id: 's1' }]);
+    mockPrisma.students.count.mockResolvedValue(1);
+
+    const result = await service.getTable('user-1', 'students', {});
+
+    expect(mockPrisma.students.findMany).toHaveBeenCalledWith({
+      where: { tenant_id: 'ten-1' },
+      skip: 0,
+      take: 25,
+      orderBy: { created_at: 'desc' },
+    });
+    expect(mockPrisma.students.count).toHaveBeenCalledWith({
+      where: { tenant_id: 'ten-1' },
+    });
+    expect(result).toEqual({ rows: [{ id: 's1' }], total: 1 });
+  });
+
+  it('honours page, pageSize and an ascending sort directive', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'ten-1' });
+    mockPrisma.students.findMany.mockResolvedValue([]);
+    mockPrisma.students.count.mockResolvedValue(0);
+
+    await service.getTable('user-1', 'students', {
+      page: 3,
+      pageSize: 10,
+      sort: 'name:asc',
+    });
+
+    expect(mockPrisma.students.findMany).toHaveBeenCalledWith({
+      where: { tenant_id: 'ten-1' },
+      skip: 20,
+      take: 10,
+      orderBy: { name: 'asc' },
+    });
+  });
+
+  it('falls back to created_at:desc when sort has an empty column', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'ten-1' });
+    mockPrisma.students.findMany.mockResolvedValue([]);
+    mockPrisma.students.count.mockResolvedValue(0);
+
+    await service.getTable('user-1', 'students', { sort: ':asc' });
+
+    expect(mockPrisma.students.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ orderBy: { created_at: 'desc' } }),
+    );
+  });
+});

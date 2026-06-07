@@ -891,26 +891,6 @@ describe('GradesService', () => {
     });
   });
 
-  describe('getAssessmentDetailWithStats', () => {
-    it('should return assessment with stats', async () => {
-      mockPrismaService.assessments.findFirst.mockResolvedValue({
-        id: 'a1',
-        name: 'Midterm',
-      });
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { marks_obtained: 70 },
-      ]);
-
-      const result = await service.getAssessmentDetailWithStats(
-        'a1',
-        'tenant-1',
-      );
-
-      expect(result.id).toBe('a1');
-      expect(result.grade_count).toBe(1);
-    });
-  });
-
   describe('verifyAssessmentAsHOD', () => {
     it('should set status to verified when approved', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
@@ -1656,29 +1636,6 @@ describe('GradesService', () => {
 
       expect(result).toHaveLength(1);
       expect(result[0].students.first_name).toBe('John');
-    });
-  });
-
-  describe('getAssessmentDetailWithStats', () => {
-    it('should return assessment with grade count and average', async () => {
-      mockPrismaService.assessments.findFirst.mockResolvedValue({
-        id: 'a1',
-        name: 'Midterm',
-        max_marks: 100,
-      });
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { marks_obtained: 80, max_marks: 100 },
-        { marks_obtained: 60, max_marks: 100 },
-      ]);
-
-      const result = await service.getAssessmentDetailWithStats(
-        'a1',
-        'tenant-1',
-      );
-
-      expect(result.name).toBe('Midterm');
-      expect(result.grade_count).toBe(2);
-      expect(result.average_score).toBe(70);
     });
   });
 

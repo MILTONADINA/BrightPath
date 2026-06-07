@@ -134,16 +134,6 @@ export class GradesAssessmentsService {
     });
   }
 
-  async getAssessmentDetailWithStats(id: string, tenantId: string) {
-    const assessment = await this.findAssessmentById(id, tenantId);
-    const stats = await this.getAssessmentStatistics(id, tenantId);
-    return {
-      ...assessment,
-      grade_count: stats.count,
-      average_score: stats.average,
-    };
-  }
-
   async importGrades(
     id: string,
     grades: { student_id: string; score: number }[],

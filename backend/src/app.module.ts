@@ -77,6 +77,7 @@ import { EntitlementsModule } from './entitlements/entitlements.module';
 import { LmsModule } from './lms/lms.module';
 import { OfflineModule } from './offline/offline.module';
 import { AdminModule } from './admin/admin.module';
+import { AuthCalendarBillingModule } from './auth-calendar-billing/auth-calendar-billing.module';
 import { FilesModule } from './files/files.module';
 import { RealTimeMessagesModule } from './messages/messages.module';
 import { AppVersionModule } from './app-version/app-version.module';
@@ -87,6 +88,7 @@ import { SubscriptionModule } from './subscriptions/subscription.module';
 import { SubscriptionGuard } from './common/guards/subscription.guard';
 import { EventsModule } from './events/events.module';
 import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
+import { ExamsMessagesModule } from './exams-messages/exams-messages.module';
 
 @Module({
   imports: [
@@ -118,9 +120,21 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
       inject: [PrismaService],
       useFactory: (prisma: PrismaService) => ({
         throttlers: [
-          { name: 'short', ttl: 1000, limit: Number(process.env.THROTTLE_SHORT) || 5 },
-          { name: 'medium', ttl: 10000, limit: Number(process.env.THROTTLE_MEDIUM) || 30 },
-          { name: 'long', ttl: 60000, limit: Number(process.env.THROTTLE_LONG) || 120 },
+          {
+            name: 'short',
+            ttl: 1000,
+            limit: Number(process.env.THROTTLE_SHORT) || 5,
+          },
+          {
+            name: 'medium',
+            ttl: 10000,
+            limit: Number(process.env.THROTTLE_MEDIUM) || 30,
+          },
+          {
+            name: 'long',
+            ttl: 60000,
+            limit: Number(process.env.THROTTLE_LONG) || 120,
+          },
         ],
         storage: new PostgresThrottlerStorage(prisma),
       }),
@@ -195,6 +209,7 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
     LmsModule,
     OfflineModule,
     AdminModule,
+    AuthCalendarBillingModule,
     FilesModule,
     // Real-time messaging infrastructure (Batch 10.3)
     RealTimeMessagesModule,
@@ -208,6 +223,9 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
     EventsModule,
     // Feature flags system (SG-10)
     FeatureFlagsModule,
+    // Portal-crawl 404 gap fills: tertiary exams, exam slots, message prefs,
+    // admin DB browser
+    ExamsMessagesModule,
   ],
   controllers: [AppController],
   providers: [

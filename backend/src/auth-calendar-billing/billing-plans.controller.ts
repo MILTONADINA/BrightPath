@@ -1,0 +1,44 @@
+import { Controller, Get, UseGuards } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { CurrentUser } from '../auth/current-user.decorator';
+import {
+  AuthCalendarBillingService,
+  ActivePlanInstanceResult,
+} from './auth-calendar-billing.service';
+
+/**
+ * Billing — the tenant's currently active plan instance, used by the settings
+ * page to show the subscription plan, cadence and pricing.
+ */
+@ApiTags('Billing')
+@ApiBearerAuth('supabase-jwt')
+@Controller('billing')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class BillingPlansController {
+  constructor(private readonly service: AuthCalendarBillingService) {}
+
+  @Get('tenant-plans/active')
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.PLATFORM_ADMIN,
+  )
+  @ApiOperation({ summary: 'Get the active plan instance for the tenant' })
+  @ApiResponse({ status: 200, description: 'Active plan instance returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async getActivePlan(
+    @CurrentUser() user: { sub: string },
+  ): Promise<ActivePlanInstanceResult | null> {
+    const tenantId = await this.service.getTenantId(user.sub);
+    return this.service.getActivePlanInstance(tenantId);
+  }
+}

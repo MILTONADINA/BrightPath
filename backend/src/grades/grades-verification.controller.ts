@@ -117,6 +117,7 @@ export class GradesVerificationController {
       body.grades,
       req.user.tenant_id || '',
       req.user.sub,
+      req.userRoles,
     );
   }
 

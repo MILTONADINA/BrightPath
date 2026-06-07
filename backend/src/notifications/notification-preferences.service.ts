@@ -1,39 +1,31 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class NotificationPreferencesService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getPreferences(userId: string, tenantId?: string) {
-    const whereClause: Prisma.notification_preferencesWhereInput = {
-      user_id: userId,
-      ...(tenantId ? { tenant_id: tenantId } : {}),
-    };
-
-    let prefs = await this.prisma.notification_preferences.findFirst({
-      where: whereClause,
+    // user_id is UNIQUE, so upsert (keyed on user_id alone) avoids both the
+    // get-or-create race and the prior bug where filtering the find by tenant_id
+    // missed an existing row whose tenant_id was null/different → create →
+    // unique(user_id) violation (500).
+    return this.prisma.notification_preferences.upsert({
+      where: { user_id: userId },
+      update: {},
+      create: {
+        user_id: userId,
+        tenant_id: tenantId ?? null,
+        email_enabled: true,
+        sms_enabled: false,
+        push_enabled: true,
+        whatsapp_enabled: false,
+        grade_notifications: true,
+        attendance_notifications: true,
+        fee_notifications: true,
+        announcement_notifications: true,
+      },
     });
-
-    if (!prefs) {
-      prefs = await this.prisma.notification_preferences.create({
-        data: {
-          user_id: userId,
-          tenant_id: tenantId ?? null,
-          email_enabled: true,
-          sms_enabled: false,
-          push_enabled: true,
-          whatsapp_enabled: false,
-          grade_notifications: true,
-          attendance_notifications: true,
-          fee_notifications: true,
-          announcement_notifications: true,
-        },
-      });
-    }
-
-    return prefs;
   }
 
   async updatePreferences(

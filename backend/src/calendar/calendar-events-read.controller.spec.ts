@@ -20,7 +20,7 @@ describe('CalendarEventsReadController', () => {
     },
   };
 
-  const mockUser = { id: 'user-1' };
+  const mockUser = { sub: 'user-1' };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -57,14 +57,14 @@ describe('CalendarEventsReadController', () => {
         tenant_id: null,
       });
       await expect(
-        controller.getEvents({ id: 'user-1' }, {} as any),
+        controller.getEvents({ sub: 'user-1' }, {} as any),
       ).rejects.toThrow(UnauthorizedException);
     });
 
     it('should throw UnauthorizedException when profile not found', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValueOnce(null);
       await expect(
-        controller.getEvents({ id: 'user-1' }, {} as any),
+        controller.getEvents({ sub: 'user-1' }, {} as any),
       ).rejects.toThrow(UnauthorizedException);
     });
   });

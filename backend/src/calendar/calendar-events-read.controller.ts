@@ -62,10 +62,10 @@ export class CalendarEventsReadController {
   })
   @ApiResponse({ status: 200, description: 'Event list' })
   async getEvents(
-    @CurrentUser() user: { id: string },
+    @CurrentUser() user: { sub: string },
     @Query() query: CalendarEventsQueryDto,
   ) {
-    const tenantId = await this.getTenantId(user.id);
+    const tenantId = await this.getTenantId(user.sub);
 
     const start = query.startDate ? new Date(query.startDate) : new Date();
     const end = query.endDate ? new Date(query.endDate) : new Date();
@@ -78,7 +78,7 @@ export class CalendarEventsReadController {
 
     return this.calendarService.getEvents(tenantId, start, end, {
       type: query.type as CalendarEvent['type'],
-      userId: user.id,
+      userId: user.sub,
     });
   }
 
@@ -97,13 +97,13 @@ export class CalendarEventsReadController {
   @ApiOperation({ summary: 'Get upcoming events' })
   @ApiResponse({ status: 200, description: 'List of upcoming events' })
   async getUpcomingEvents(
-    @CurrentUser() user: { id: string },
+    @CurrentUser() user: { sub: string },
     @Query() query: UpcomingEventsQueryDto,
   ) {
-    const tenantId = await this.getTenantId(user.id);
+    const tenantId = await this.getTenantId(user.sub);
     return this.calendarService.getUpcomingEvents(
       tenantId,
-      user.id,
+      user.sub,
       query.limit,
     );
   }

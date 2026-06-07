@@ -63,11 +63,11 @@ export class CalendarToolsController {
   @ApiOperation({ summary: 'Export calendar events as iCal (.ics) file' })
   @ApiResponse({ status: 200, description: 'iCal file download' })
   async exportToICal(
-    @CurrentUser() user: { id: string },
+    @CurrentUser() user: { sub: string },
     @Query() query: ExportCalendarQueryDto,
     @Res() res: Response,
   ) {
-    const tenantId = await this.getTenantId(user.id);
+    const tenantId = await this.getTenantId(user.sub);
     const events = await this.calendarService.getEvents(
       tenantId,
       new Date(query.startDate),
@@ -93,9 +93,9 @@ export class CalendarToolsController {
   })
   async createAcademicYearCalendar(
     @Body() dto: CreateAcademicYearCalendarDto,
-    @CurrentUser() user: { id: string },
+    @CurrentUser() user: { sub: string },
   ) {
-    const tenantId = await this.getTenantId(user.id);
+    const tenantId = await this.getTenantId(user.sub);
     return this.calendarService.createAcademicYearCalendar(tenantId, {
       name: dto.name,
       startDate: new Date(dto.startDate),
@@ -120,9 +120,9 @@ export class CalendarToolsController {
   @ApiResponse({ status: 200, description: 'Conflict check results' })
   async checkConflicts(
     @Body() dto: CheckConflictsDto,
-    @CurrentUser() user: { id: string },
+    @CurrentUser() user: { sub: string },
   ) {
-    const tenantId = await this.getTenantId(user.id);
+    const tenantId = await this.getTenantId(user.sub);
     return this.calendarService.checkConflicts(
       tenantId,
       new Date(dto.startDate),

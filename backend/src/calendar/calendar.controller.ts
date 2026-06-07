@@ -57,9 +57,9 @@ export class CalendarController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   async createEvent(
     @Body() dto: CreateCalendarEventDto,
-    @CurrentUser() user: { id: string; sub?: string },
+    @CurrentUser() user: { sub: string },
   ) {
-    const tenantId = await this.getTenantId(user.id);
+    const tenantId = await this.getTenantId(user.sub);
     return this.calendarService.createEvent({
       title: dto.title,
       description: dto.description,
@@ -70,7 +70,7 @@ export class CalendarController {
       tenantId,
       metadata: {
         ...dto.metadata,
-        created_by: user.sub || user.id,
+        created_by: user.sub,
       },
     });
   }
@@ -84,9 +84,9 @@ export class CalendarController {
   async updateEvent(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateCalendarEventDto,
-    @CurrentUser() user: { id: string },
+    @CurrentUser() user: { sub: string },
   ) {
-    const tenantId = await this.getTenantId(user.id);
+    const tenantId = await this.getTenantId(user.sub);
     return this.calendarService.updateEvent(
       id,
       tenantId,
@@ -101,9 +101,9 @@ export class CalendarController {
   @ApiResponse({ status: 200, description: 'Event deleted' })
   async deleteEvent(
     @Param('id', ParseUUIDPipe) id: string,
-    @CurrentUser() user: { id: string },
+    @CurrentUser() user: { sub: string },
   ) {
-    const tenantId = await this.getTenantId(user.id);
+    const tenantId = await this.getTenantId(user.sub);
     await this.calendarService.deleteEvent(id, tenantId);
     return { success: true };
   }

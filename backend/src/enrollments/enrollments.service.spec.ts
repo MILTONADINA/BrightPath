@@ -27,6 +27,9 @@ describe('EnrollmentsService', () => {
     class_sections: {
       findFirst: jest.fn(),
     },
+    grade_levels: {
+      findFirst: jest.fn(),
+    },
     $transaction: jest.fn((fn: any) => fn(mockPrismaService)),
   };
 
@@ -48,6 +51,12 @@ describe('EnrollmentsService', () => {
     }).compile();
 
     service = module.get<EnrollmentsService>(EnrollmentsService);
+    // Promotion targets default to valid in-tenant rows (assertTargetInTenant);
+    // individual tests override to exercise the cross-tenant reject path.
+    mockPrismaService.class_sections.findFirst.mockResolvedValue({
+      id: 'cs-t',
+    });
+    mockPrismaService.grade_levels.findFirst.mockResolvedValue({ id: 'gl-t' });
   });
 
   afterEach(() => {
@@ -389,6 +398,23 @@ describe('EnrollmentsService', () => {
   });
 
   describe('promote', () => {
+    it('rejects a promotion into a class section outside the tenant', async () => {
+      mockPrismaService.class_sections.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        service.promote('tenant-1', 'from-cs', 'foreign-cs', 'gl', 'ay'),
+      ).rejects.toThrow('Target class section not found');
+      expect(
+        mockPrismaService.student_enrollments.findMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects a promotion into a grade level outside the tenant', async () => {
+      mockPrismaService.grade_levels.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        service.promote('tenant-1', 'from-cs', 'cs', 'foreign-gl', 'ay'),
+      ).rejects.toThrow('Target grade level not found');
+    });
+
     it('should promote all enrolled students from one class to another', async () => {
       const mockEnrollments = [
         {

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 // Promotion flows extracted from EnrollmentsMutationsService for Q-10.
@@ -10,6 +10,28 @@ import { PrismaService } from '../prisma/prisma.service';
 export class EnrollmentsPromotionsService {
   constructor(private prisma: PrismaService) {}
 
+  /**
+   * Promotion targets (destination section + grade) must belong to the caller's
+   * tenant — otherwise an admin could promote students INTO another tenant's
+   * class section. Throws NotFound on a cross-tenant/invalid target.
+   */
+  private async assertTargetInTenant(
+    tenantId: string,
+    toClassSectionId: string,
+    toGradeLevelId: string,
+  ) {
+    const section = await this.prisma.class_sections.findFirst({
+      where: { id: toClassSectionId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!section) throw new NotFoundException('Target class section not found');
+    const grade = await this.prisma.grade_levels.findFirst({
+      where: { id: toGradeLevelId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!grade) throw new NotFoundException('Target grade level not found');
+  }
+
   async promote(
     tenantId: string,
     fromClassSectionId: string,
@@ -17,6 +39,7 @@ export class EnrollmentsPromotionsService {
     toGradeLevelId: string,
     academicYearId: string,
   ) {
+    await this.assertTargetInTenant(tenantId, toClassSectionId, toGradeLevelId);
     const enrollments = await this.prisma.student_enrollments.findMany({
       // prisma-scan-allow-unbounded: bounded by one class section's roster;
       // promotion must process EVERY enrolled student (capping would silently
@@ -85,6 +108,7 @@ export class EnrollmentsPromotionsService {
     academicYearId: string,
   ) {
     if (enrollmentIds.length === 0) return [];
+    await this.assertTargetInTenant(tenantId, toClassSectionId, toGradeLevelId);
     return this.prisma.$transaction(async (tx) => {
       const existingEnrollments = await tx.student_enrollments.findMany({
         // prisma-scan-allow-unbounded: bounded by the caller-supplied id list;

@@ -100,9 +100,11 @@ export class TransportRoutesService {
     });
     if (!route) throw new NotFoundException('Route not found');
 
+    // Scope each stop update to the (validated) route — updateMany accepts a
+    // non-unique filter, so a stopId from another route/tenant won't be touched.
     const updates = stopOrders.map(({ stopId, order }) =>
-      this.prisma.route_stops.update({
-        where: { id: stopId },
+      this.prisma.route_stops.updateMany({
+        where: { id: stopId, route_id: routeId },
         data: { stop_order: order },
       }),
     );

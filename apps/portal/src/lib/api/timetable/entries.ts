@@ -66,7 +66,7 @@ export async function deleteTimetableEntry(id: string): Promise<void> { await ba
 
 export async function bulkCreateTimetableEntries(entries: Array<Omit<TimetableEntryFormData, 'class_section_id'> & { class_section_id?: string }>, _tenantId?: string): Promise<TimetableEntryWithDetails[]> {
   const processedEntries = entries.map(entry => ({ ...entry, day_of_week: typeof entry.day_of_week === 'number' ? dayNumberToName(entry.day_of_week as unknown as number) : entry.day_of_week }));
-  const { data } = await backendApi.post<TimetableEntryWithDetails[]>('/timetable/entries/bulk', processedEntries); return data;
+  const { data } = await backendApi.post<TimetableEntryWithDetails[]>('/timetables/entries/bulk', processedEntries); return data;
 }
 
 export async function clearClassTimetable(classId: string): Promise<void> { await backendApi.delete(`/timetables/class/${classId}/clear`); }

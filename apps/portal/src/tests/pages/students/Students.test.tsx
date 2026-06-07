@@ -20,13 +20,13 @@ vi.mock('@/hooks/useVisibility', () => ({
 }));
 
 vi.mock('@/hooks/useStudents', () => ({
+  // useStudents now returns the students array directly as `data`
+  // (the query maps fetchStudents(...).students), not the old { data, meta } wrapper.
   useStudents: () => ({
-    data: {
-      data: [
-        { id: 's1', full_name: 'Alice Brown', enrollment_status: 'active' },
-        { id: 's2', full_name: 'Bob Green', enrollment_status: 'active' },
-      ]
-    },
+    data: [
+      { id: 's1', full_name: 'Alice Brown', enrollment_status: 'active' },
+      { id: 's2', full_name: 'Bob Green', enrollment_status: 'active' },
+    ],
     isLoading: false,
     error: null,
   })

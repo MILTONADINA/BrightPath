@@ -68,8 +68,11 @@ const mockStudentsHook = {
 };
 
 vi.mock('@/hooks/useStudents', () => ({
+  // useStudents now returns the students array directly as `data`
+  // (the queryFn returns result.students). The component reads it via
+  // Array.isArray(studentsResult) ? studentsResult : [].
   useStudents: () => mockStudentsHook.useStudentsReturn ?? {
-    data: { data: mockStudents },
+    data: mockStudents,
     isLoading: mockStudentsHook.isLoading,
     error: mockStudentsHook.error,
   },

@@ -126,8 +126,9 @@ describe('auth API', () => {
 
   describe('getUserRolesForOAuthCallback', () => {
     it('fetches roles from backend', async () => {
-      mockGet.mockResolvedValue({ data: [{ role: 'admin' }] });
+      mockGet.mockResolvedValue({ data: { roles: ['admin'] } });
       const roles = await getUserRolesForOAuthCallback('u1', 't1');
+      expect(mockGet).toHaveBeenCalledWith('/auth/roles');
       expect(roles).toEqual([{ role: 'admin' }]);
     });
   });

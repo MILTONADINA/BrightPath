@@ -16,11 +16,14 @@ export interface ClassWithGrade { id: string; name: string; code: string | null;
 export async function fetchAvailableSubjects(_tenantId?: string): Promise<Subject[]> { const { data } = await backendApi.get<Subject[]>('/academic/subjects'); return data; }
 export async function fetchAvailableClasses(_tenantId?: string): Promise<ClassWithGrade[]> { const { data } = await backendApi.get<ClassWithGrade[]>('/classes'); return data; }
 export async function getStaffIdFromUserId(userId: string): Promise<string | undefined> { const { data } = await backendApi.get<{ id: string } | null>(`/staff/by-user/${userId}`); return data?.id; }
-export async function fetchTeacherSubjects(userId: string): Promise<Subject[]> { const { data } = await backendApi.get<Subject[]>(`/timetable/teacher/${userId}/subjects`); return data; }
-export async function getActiveTimetableId(_tenantId?: string): Promise<string | undefined> { const { data } = await backendApi.get<{ id: string } | null>('/timetable/active'); return data?.id; }
+// Backend exposes the caller's subjects at GET /teacher/subjects (teacher derived
+// from the JWT); there is no /timetables/teacher/:id/subjects route. userId is
+// kept for signature compatibility but the backend scopes to the caller.
+export async function fetchTeacherSubjects(_userId: string): Promise<Subject[]> { const { data } = await backendApi.get<Subject[]>(`/teacher/subjects`); return data; }
+export async function getActiveTimetableId(_tenantId?: string): Promise<string | undefined> { const { data } = await backendApi.get<{ id: string } | null>('/timetables/active'); return data?.id; }
 
 export async function assignTeacherToSubject(userId: string, subjectId: string, classId: string, _tenantId?: string, timetableId?: string): Promise<TimetableEntryWithDetails | null> {
-  const { data } = await backendApi.post<TimetableEntryWithDetails | null>('/timetable/assign-teacher', { userId, subjectId, classId, timetableId }); return data;
+  const { data } = await backendApi.post<TimetableEntryWithDetails | null>('/timetables/assign-teacher', { userId, subjectId, classId, timetableId }); return data;
 }
 
 // ============================================
@@ -38,7 +41,7 @@ export async function getStudentClassSectionId(studentId: string, _tenantId?: st
 export interface ConflictCheckInput { tenantId: string; class_section_id: string; subject_id?: string | null; teacher_id?: string | null; room?: string | null; day_of_week: string; start_time: string; end_time: string; excludeEntryId?: string; }
 
 export async function checkSlotConflicts(input: ConflictCheckInput): Promise<string[]> {
-  const { data } = await backendApi.post<string[]>('/timetable/check-slot-conflicts', input); return data;
+  const { data } = await backendApi.post<string[]>('/timetables/check-slot-conflicts', input); return data;
 }
 
 // ============================================
@@ -57,7 +60,7 @@ export const STANDARD_PERIODS: AvailableSlot[] = [
 
 export async function fetchAvailableSlots(_tenantId: string, classId: string, teacherId: string, dayOfWeek: string | number): Promise<AvailableSlot[]> {
   const dayName = typeof dayOfWeek === 'number' ? dayNumberToName(dayOfWeek) : dayOfWeek.toLowerCase();
-  const { data } = await backendApi.get<AvailableSlot[]>('/timetable/available-slots', { params: { classId, teacherId, dayOfWeek: dayName } }); return data;
+  const { data } = await backendApi.get<AvailableSlot[]>('/timetables/available-slots', { params: { classId, teacherId, dayOfWeek: dayName } }); return data;
 }
 
 // ============================================

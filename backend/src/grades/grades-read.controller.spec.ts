@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { GradesReadController } from './grades-read.controller';
 import { GradesService } from './grades.service';
+import { GradesStudentReportService } from './grades-student-report.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
@@ -14,6 +15,11 @@ describe('GradesReadController', () => {
     calculateStudentAverage: jest.fn(),
   };
 
+  const mockReportService = {
+    gradeCard: jest.fn().mockResolvedValue({ subjects: [], overallAverage: 0 }),
+    subjectPerformance: jest.fn().mockResolvedValue([]),
+  };
+
   const mockReq = {
     user: { sub: 'user-1', tenant_id: 'tenant-1' },
   } as any;
@@ -21,7 +27,13 @@ describe('GradesReadController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [GradesReadController],
-      providers: [{ provide: GradesService, useValue: mockGradesService }],
+      providers: [
+        { provide: GradesService, useValue: mockGradesService },
+        {
+          provide: GradesStudentReportService,
+          useValue: mockReportService,
+        },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })

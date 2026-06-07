@@ -40,7 +40,7 @@ export interface StudentAttendanceStats {
 }
 
 export async function fetchStudentAttendanceStats(studentId: string): Promise<StudentAttendanceStats> {
-  const { data } = await backendApi.get<StudentAttendanceStats>(`/attendance/student/${studentId}/stats`);
+  const { data } = await backendApi.get<StudentAttendanceStats>(`/attendance/stats/student/${studentId}`);
   return data;
 }
 

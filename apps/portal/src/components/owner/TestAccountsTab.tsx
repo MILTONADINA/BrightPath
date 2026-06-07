@@ -26,12 +26,9 @@ export function TestAccountsTab() {
   const runSeed = async (mode: 'full' | 'smoke') => {
     setIsLoading(true);
     setSeedMode(mode);
-
     toast.info(`Starting ${mode} seed... This may take 1-2 minutes.`);
-
     try {
       const data = await invokeEdgeFunction<SeedResult>('seed-production-test-data', { mode });
-
       const result: SeedResult = data;
       if (result.success && result.test_accounts) {
         setTestAccounts(result.test_accounts as TestAccount[]);
@@ -91,7 +88,6 @@ export function TestAccountsTab() {
           </CardDescription>
         </CardHeader>
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-          {/* Seed Controls */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             <Button
               onClick={() => runSeed('smoke')}
@@ -139,7 +135,6 @@ export function TestAccountsTab() {
             </Alert>
           )}
 
-          {/* Test Data Structure */}
           <Alert>
             <ErrorIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
@@ -156,7 +151,6 @@ export function TestAccountsTab() {
             </AlertDescription>
           </Alert>
 
-          {/* Accounts Table */}
           {testAccounts.length > 0 && (
             <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2 }}>
               <Table>
@@ -233,7 +227,6 @@ export function TestAccountsTab() {
         </CardContent>
       </Card>
 
-      {/* Integration Status */}
       <Card>
         <CardHeader>
           <CardTitle>Integration Status</CardTitle>

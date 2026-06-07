@@ -16,13 +16,10 @@ export interface ActivityItem {
   type: string;
   description: string;
   timestamp: string;
-  // Icon and Color will be handled by the UI based on type
   score?: string;
   amount?: string;
   metadata?: Record<string, unknown>;
 }
-
-// ... existing code ...
 
 export interface Student {
   id: string;
@@ -103,17 +100,13 @@ export async function fetchStudents(params: StudentsListParams = {}): Promise<{
   };
 }
 
-/**
- * Fetch single student by ID
- */
+/** Fetch single student by ID */
 export async function fetchStudentById(id: string): Promise<Student> {
   const { data } = await backendApi.get<Student>(`/students/${id}`);
   return data;
 }
 
-/**
- * Create new student
- */
+/** Create new student */
 export async function createStudent(input: CreateStudentInput): Promise<Student> {
   const { data } = await backendApi.post<Student>('/students', input);
   return data;
@@ -127,24 +120,18 @@ export async function updateStudent(id: string, input: UpdateStudentInput): Prom
   return data;
 }
 
-/**
- * Soft delete student
- */
+/** Soft delete student */
 export async function deleteStudent(id: string): Promise<void> {
   await backendApi.delete(`/students/${id}`);
 }
 
-/**
- * Get student statistics
- */
+/** Get student statistics */
 export async function getStudentStats(_organizationId?: string): Promise<{ total: number }> {
   const { data } = await backendApi.get<{ total: number }>('/students/stats');
   return data;
 }
 
-/**
- * Bulk import students
- */
+/** Bulk import students */
 export async function bulkImportStudents(students: CreateStudentInput[]): Promise<Student[]> {
   const { data } = await backendApi.post<Student[]>('/students/bulk', { students });
   return data;
@@ -303,5 +290,3 @@ export async function importStudentsViaEdgeFunction(
   );
   return data;
 }
-
-// ============================================================================

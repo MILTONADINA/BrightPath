@@ -20,6 +20,9 @@ describe('AttendanceService', () => {
       create: jest.fn(),
       update: jest.fn(),
     },
+    attendance: {
+      findMany: jest.fn(),
+    },
     attendance_entries: {
       findMany: jest.fn(),
       create: jest.fn(),
@@ -359,6 +362,41 @@ describe('AttendanceService', () => {
       const call =
         mockPrismaService.attendance_records.findMany.mock.calls[0][0];
       expect(call.take).toBe(100);
+    });
+  });
+
+  // ===== findStudentRecords =====
+  describe('findStudentRecords', () => {
+    it("returns a student's daily attendance scoped to tenant + date range", async () => {
+      mockUserProfile('tenant-1');
+      mockPrismaService.attendance.findMany.mockResolvedValue([
+        { id: 'att-1', status: 'present' },
+      ]);
+      const from = new Date('2026-04-01');
+      const to = new Date('2026-04-30');
+      const result = await service.findStudentRecords(
+        'user-1',
+        'stu-1',
+        from,
+        to,
+      );
+      expect(result).toHaveLength(1);
+      expect(mockPrismaService.attendance.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            tenant_id: 'tenant-1',
+            student_id: 'stu-1',
+            date: { gte: from, lte: to },
+          },
+        }),
+      );
+    });
+
+    it('throws when the caller has no tenant', async () => {
+      mockUserProfile(null);
+      await expect(
+        service.findStudentRecords('user-1', 'stu-1'),
+      ).rejects.toThrow('User not found or no tenant associated');
     });
   });
 

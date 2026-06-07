@@ -69,6 +69,20 @@ export class AttendanceService {
     );
   }
 
+  findStudentRecords(
+    userId: string,
+    studentId: string,
+    fromDate?: Date,
+    toDate?: Date,
+  ) {
+    return this.recordsSvc.findStudentRecords(
+      userId,
+      studentId,
+      fromDate,
+      toDate,
+    );
+  }
+
   updateRecord(
     id: string,
     data: Prisma.attendance_recordsUncheckedUpdateInput,

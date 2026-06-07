@@ -2315,11 +2315,20 @@ describe('FinanceController', () => {
 
     it('getPaymentsByInvoices splits the comma list and delegates', async () => {
       mockPaymentService.findByInvoiceIds.mockResolvedValue([]);
-      await controller.getPaymentsByInvoices(mockReq, ' a , b ,, c ');
+      const a = '11111111-1111-4111-8111-111111111111';
+      const b = '22222222-2222-4222-8222-222222222222';
+      const c = '33333333-3333-4333-8333-333333333333';
+      await controller.getPaymentsByInvoices(mockReq, ` ${a} , ${b} ,, ${c} `);
       expect(mockPaymentService.findByInvoiceIds).toHaveBeenCalledWith(
         'user-1',
-        ['a', 'b', 'c'],
+        [a, b, c],
       );
+    });
+
+    it('getPaymentsByInvoices rejects a non-UUID id with 400', () => {
+      expect(() =>
+        controller.getPaymentsByInvoices(mockReq, 'not-a-uuid'),
+      ).toThrow('invoiceIds must be a list of UUIDs');
     });
 
     it('getPaymentsByInvoices tolerates an absent list', async () => {

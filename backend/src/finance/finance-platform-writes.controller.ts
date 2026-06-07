@@ -46,8 +46,11 @@ export class FinancePlatformWritesController {
   @Roles(UserRole.PLATFORM_ADMIN)
   @ApiOperation({ summary: 'Delete a subscription plan (platform admin)' })
   @ApiParam({ name: 'planId', format: 'uuid' })
-  deletePlan(@Param('planId', ParseUUIDPipe) planId: string) {
-    return this.writes.deleteSubscriptionPlan(planId);
+  deletePlan(
+    @Req() req: Request,
+    @Param('planId', ParseUUIDPipe) planId: string,
+  ) {
+    return this.writes.deleteSubscriptionPlan(this.sub(req), planId);
   }
 
   @Post('tenants/:tenantId/invoices')

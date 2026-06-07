@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { FinancePlatformWritesService } from './finance-platform-writes.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 
 const U = 'user-1';
 const T = 'tenant-1';
@@ -15,6 +16,9 @@ describe('FinancePlatformWritesService', () => {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       fee_profiles: { create: jest.fn().mockResolvedValue({ id: 'fp-1' }) },
       subscription_plans: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ id: 'p-1', tenant_id: T, name: 'Pro' }),
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       subscription_invoices: {
@@ -25,6 +29,7 @@ describe('FinancePlatformWritesService', () => {
       providers: [
         FinancePlatformWritesService,
         { provide: PrismaService, useValue: prisma },
+        { provide: AuditService, useValue: { log: jest.fn() } },
       ],
     }).compile();
     service = module.get(FinancePlatformWritesService);
@@ -55,14 +60,17 @@ describe('FinancePlatformWritesService', () => {
     ).rejects.toThrow(ForbiddenException);
   });
 
-  it('deleteSubscriptionPlan 404s when nothing matched', async () => {
-    expect(await service.deleteSubscriptionPlan('p-1')).toEqual({
+  it('deleteSubscriptionPlan deletes + audits, 404s when absent', async () => {
+    expect(await service.deleteSubscriptionPlan('admin-1', 'p-1')).toEqual({
       success: true,
     });
-    prisma.subscription_plans.deleteMany.mockResolvedValueOnce({ count: 0 });
-    await expect(service.deleteSubscriptionPlan('p-x')).rejects.toThrow(
-      NotFoundException,
-    );
+    expect(prisma.subscription_plans.deleteMany).toHaveBeenCalledWith({
+      where: { id: 'p-1' },
+    });
+    prisma.subscription_plans.findUnique.mockResolvedValueOnce(null);
+    await expect(
+      service.deleteSubscriptionPlan('admin-1', 'p-x'),
+    ).rejects.toThrow(NotFoundException);
   });
 
   it('createTenantInvoice builds a subscription invoice for the tenant', async () => {

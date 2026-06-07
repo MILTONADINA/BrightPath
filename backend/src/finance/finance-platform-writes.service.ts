@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 import {
   CreateFeeProfileDto,
   CreateTenantInvoiceDto,
@@ -16,7 +17,10 @@ import {
  */
 @Injectable()
 export class FinancePlatformWritesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
 
   private async tenant(userId: string): Promise<string | null> {
     const u = await this.prisma.profiles.findUnique({
@@ -45,12 +49,22 @@ export class FinancePlatformWritesService {
     });
   }
 
-  /** Platform admin: delete a global subscription plan. */
-  async deleteSubscriptionPlan(planId: string) {
-    const { count } = await this.prisma.subscription_plans.deleteMany({
+  /** Platform admin: delete a global subscription plan (audited). */
+  async deleteSubscriptionPlan(userId: string, planId: string) {
+    // Snapshot the plan before deleting so the audit trail records what was lost.
+    const plan = await this.prisma.subscription_plans.findUnique({
       where: { id: planId },
     });
-    if (count === 0) throw new NotFoundException('Plan not found');
+    if (!plan) throw new NotFoundException('Plan not found');
+    await this.prisma.subscription_plans.deleteMany({ where: { id: planId } });
+    this.audit.log({
+      tenantId: (plan as { tenant_id?: string }).tenant_id ?? '',
+      userId,
+      action: 'DELETE',
+      resourceType: 'SubscriptionPlan',
+      resourceId: planId,
+      changes: { name: (plan as { name?: string }).name },
+    });
     return { success: true };
   }
 

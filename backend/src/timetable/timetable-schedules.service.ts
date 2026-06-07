@@ -148,27 +148,31 @@ export class TimetableSchedulesService {
       classId: string;
       timetableId?: string;
     },
-    activeTimetableId: string | null,
+    _activeTimetableId: string | null,
   ) {
+    // Verify the teacher is a staff member of this tenant.
     const staff = await this.prisma.staff.findFirst({
       where: { user_id: data.userId, tenant_id: tenantId },
+      select: { id: true },
     });
     if (!staff) throw new NotFoundException('Staff profile not found');
 
-    const timetableId = data.timetableId ?? activeTimetableId;
-    if (!timetableId) throw new NotFoundException('No active timetable found');
-
-    return this.prisma.timetable_entries.create({
-      data: {
+    // Persist the teacher↔subject↔class assignment in the purpose-built
+    // class_subjects table (upsert on the unique class+subject) instead of
+    // polluting timetable_entries with a junk monday/00:00/period-0 row.
+    return this.prisma.class_subjects.upsert({
+      where: {
+        class_section_id_subject_id: {
+          class_section_id: data.classId,
+          subject_id: data.subjectId,
+        },
+      },
+      update: { teacher_id: data.userId },
+      create: {
         tenant_id: tenantId,
-        timetable_id: timetableId,
         class_section_id: data.classId,
         subject_id: data.subjectId,
-        teacher_id: staff.id,
-        day_of_week: 'monday',
-        start_time: '00:00',
-        end_time: '00:00',
-        period_number: 0,
+        teacher_id: data.userId,
       },
     });
   }

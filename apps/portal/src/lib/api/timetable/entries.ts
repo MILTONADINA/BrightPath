@@ -39,12 +39,13 @@ export async function fetchTimetableEntries(filters?: { classId?: string; teache
   if (filters?.classId) params.classId = filters.classId;
   if (filters?.teacherId) params.teacherId = filters.teacherId;
   if (filters?.dayOfWeek) params.dayOfWeek = typeof filters.dayOfWeek === 'number' ? dayNumberToName(filters.dayOfWeek) : filters.dayOfWeek;
-  const { data } = await backendApi.get<TimetableEntryWithDetails[]>('/timetable/entries', { params }); return data;
+  const { data } = await backendApi.get<TimetableEntryWithDetails[]>('/timetables/entries', { params }); return data;
 }
 
-export async function fetchClassTimetable(classId: string): Promise<TimetableEntryWithDetails[]> { const { data } = await backendApi.get<TimetableEntryWithDetails[]>(`/timetable/class/${classId}`); return data; }
-export async function fetchTeacherTimetable(userId: string): Promise<TimetableEntryWithDetails[]> { const { data } = await backendApi.get<TimetableEntryWithDetails[]>(`/timetable/teacher/${userId}`); return data; }
-export async function fetchStudentTimetable(studentId: string): Promise<TimetableEntryWithDetails[]> { const { data } = await backendApi.get<TimetableEntryWithDetails[]>(`/timetable/student/${studentId}`); return data; }
+export async function fetchClassTimetable(classId: string): Promise<TimetableEntryWithDetails[]> { const { data } = await backendApi.get<TimetableEntryWithDetails[]>(`/timetables/class/${classId}/schedule`); return data; }
+export async function fetchTeacherTimetable(userId: string): Promise<TimetableEntryWithDetails[]> { const { data } = await backendApi.get<TimetableEntryWithDetails[]>(`/timetables/teacher/${userId}/schedule`); return data; }
+// NOTE: there is no per-student timetable route yet; a student's timetable is their class's schedule. Prefix corrected for consistency pending a backend route.
+export async function fetchStudentTimetable(studentId: string): Promise<TimetableEntryWithDetails[]> { const { data } = await backendApi.get<TimetableEntryWithDetails[]>(`/timetables/student/${studentId}`); return data; }
 
 // ============================================
 // Mutation Functions
@@ -52,28 +53,28 @@ export async function fetchStudentTimetable(studentId: string): Promise<Timetabl
 
 export async function createTimetableEntry(data: Omit<TimetableEntryFormData, 'class_section_id'> & { class_section_id?: string; class_id?: string }, _tenantId?: string): Promise<TimetableEntryWithDetails> {
   const payload = { ...data, day_of_week: typeof data.day_of_week === 'number' ? dayNumberToName(data.day_of_week as unknown as number) : data.day_of_week };
-  const { data: result } = await backendApi.post<TimetableEntryWithDetails>('/timetable/entries', payload); return result;
+  const { data: result } = await backendApi.post<TimetableEntryWithDetails>('/timetables/entries', payload); return result;
 }
 
 export async function updateTimetableEntry(id: string, data: Partial<TimetableEntryFormData>): Promise<TimetableEntryWithDetails> {
   const updateData: Record<string, unknown> = { ...data };
   if (data.day_of_week && typeof data.day_of_week === 'number') updateData.day_of_week = dayNumberToName(data.day_of_week as unknown as number);
-  const { data: result } = await backendApi.patch<TimetableEntryWithDetails>(`/timetable/entries/${id}`, updateData); return result;
+  const { data: result } = await backendApi.patch<TimetableEntryWithDetails>(`/timetables/entries/${id}`, updateData); return result;
 }
 
-export async function deleteTimetableEntry(id: string): Promise<void> { await backendApi.delete(`/timetable/entries/${id}`); }
+export async function deleteTimetableEntry(id: string): Promise<void> { await backendApi.delete(`/timetables/entries/${id}`); }
 
 export async function bulkCreateTimetableEntries(entries: Array<Omit<TimetableEntryFormData, 'class_section_id'> & { class_section_id?: string }>, _tenantId?: string): Promise<TimetableEntryWithDetails[]> {
   const processedEntries = entries.map(entry => ({ ...entry, day_of_week: typeof entry.day_of_week === 'number' ? dayNumberToName(entry.day_of_week as unknown as number) : entry.day_of_week }));
   const { data } = await backendApi.post<TimetableEntryWithDetails[]>('/timetable/entries/bulk', processedEntries); return data;
 }
 
-export async function clearClassTimetable(classId: string): Promise<void> { await backendApi.delete(`/timetable/class/${classId}/clear`); }
+export async function clearClassTimetable(classId: string): Promise<void> { await backendApi.delete(`/timetables/class/${classId}/clear`); }
 
 export async function checkTimetableConflict(data: { classId?: string; teacherId?: string; dayOfWeek: string; startTime: string; endTime: string; excludeId?: string }): Promise<boolean> {
-  const { data: result } = await backendApi.post<{ hasConflict: boolean }>('/timetable/check-conflict', data); return result.hasConflict;
+  const { data: result } = await backendApi.post<{ hasConflict: boolean }>('/timetables/check-conflict', data); return result.hasConflict;
 }
 
 export async function getTimetableStats(classId?: string): Promise<{ totalEntries: number; byDay: Record<string, number>; uniqueSubjects: number }> {
-  const { data } = await backendApi.get<{ totalEntries: number; byDay: Record<string, number>; uniqueSubjects: number }>('/timetable/stats', { params: classId ? { classId } : undefined }); return data;
+  const { data } = await backendApi.get<{ totalEntries: number; byDay: Record<string, number>; uniqueSubjects: number }>('/timetables/stats', { params: classId ? { classId } : undefined }); return data;
 }

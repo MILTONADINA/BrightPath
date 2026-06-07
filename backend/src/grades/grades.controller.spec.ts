@@ -2,6 +2,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { GradesController } from './grades.controller';
 import { GradesReadController } from './grades-read.controller';
 import { GradesService } from './grades.service';
+import { GradesOwnershipService } from './grades-ownership.service';
+import { GradesStudentReportService } from './grades-student-report.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
@@ -29,7 +31,20 @@ describe('GradesController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [GradesController, GradesReadController],
-      providers: [{ provide: GradesService, useValue: mockGradesService }],
+      providers: [
+        { provide: GradesService, useValue: mockGradesService },
+        {
+          provide: GradesOwnershipService,
+          useValue: {
+            assertCanMutate: jest.fn(),
+            assertCanMutateMany: jest.fn(),
+          },
+        },
+        {
+          provide: GradesStudentReportService,
+          useValue: { gradeCard: jest.fn(), subjectPerformance: jest.fn() },
+        },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -170,9 +185,13 @@ describe('GradesController', () => {
   });
 
   describe('update', () => {
-    it('should update a grade entry', () => {
+    it('should update a grade entry', async () => {
       mockGradesService.update.mockReturnValue({ id: 'g-1', score: 95 });
-      const result = controller.update('g-1', { score: 95 } as any, mockReq);
+      const result = await controller.update(
+        'g-1',
+        { score: 95 } as any,
+        mockReq,
+      );
       expect(result).toEqual({ id: 'g-1', score: 95 });
       expect(mockGradesService.update).toHaveBeenCalledWith('g-1', 'tenant-1', {
         score: 95,
@@ -181,9 +200,9 @@ describe('GradesController', () => {
   });
 
   describe('remove', () => {
-    it('should delete a grade entry', () => {
+    it('should delete a grade entry', async () => {
       mockGradesService.remove.mockReturnValue({ success: true });
-      const result = controller.remove('g-1', mockReq);
+      const result = await controller.remove('g-1', mockReq);
       expect(result).toEqual({ success: true });
       expect(mockGradesService.remove).toHaveBeenCalledWith('g-1', 'tenant-1');
     });
@@ -234,17 +253,17 @@ describe('GradesController', () => {
   });
 
   describe('branch: update with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('should fall back to empty string', async () => {
       mockGradesService.update.mockReturnValue({});
-      controller.update('g1', {} as any, noTenantReq2);
+      await controller.update('g1', {} as any, noTenantReq2);
       expect(mockGradesService.update).toHaveBeenCalledWith('g1', '', {});
     });
   });
 
   describe('branch: remove with no tenant_id', () => {
-    it('should fall back to empty string', () => {
+    it('should fall back to empty string', async () => {
       mockGradesService.remove.mockReturnValue({});
-      controller.remove('g1', noTenantReq2);
+      await controller.remove('g1', noTenantReq2);
       expect(mockGradesService.remove).toHaveBeenCalledWith('g1', '');
     });
   });
@@ -329,9 +348,9 @@ describe('GradesController', () => {
       );
     });
 
-    it('update with tenant present', () => {
+    it('update with tenant present', async () => {
       mockGradesService.update.mockReturnValue({});
-      controller.update('g1', {} as any, mockReq);
+      await controller.update('g1', {} as any, mockReq);
       expect(mockGradesService.update).toHaveBeenCalledWith(
         'g1',
         'tenant-1',
@@ -339,9 +358,9 @@ describe('GradesController', () => {
       );
     });
 
-    it('remove with tenant present', () => {
+    it('remove with tenant present', async () => {
       mockGradesService.remove.mockReturnValue({});
-      controller.remove('g1', mockReq);
+      await controller.remove('g1', mockReq);
       expect(mockGradesService.remove).toHaveBeenCalledWith('g1', 'tenant-1');
     });
   });

@@ -16,6 +16,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { GradesService } from './grades.service';
+import { GradesOwnershipService } from './grades-ownership.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SetupGradingSystemsDto } from './dto/setup-grading-systems.dto';
 import { PublishBulkGradesDto } from './dto/publish-bulk-grades.dto';
@@ -33,7 +34,10 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 @Controller('grades')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GradesWorkflowController {
-  constructor(private readonly gradesService: GradesService) {}
+  constructor(
+    private readonly gradesService: GradesService,
+    private readonly ownership: GradesOwnershipService,
+  ) {}
 
   // ============ PUBLISHING & WORKFLOW ============
 
@@ -49,11 +53,17 @@ export class GradesWorkflowController {
     summary: 'Publish a grade (make visible to students/parents)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  publish(
+  async publish(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
+    await this.ownership.assertCanMutate(
+      id,
+      tenantId,
+      req.user.sub,
+      req.userRoles,
+    );
     return this.gradesService.publish(id, tenantId, req.user.sub);
   }
 
@@ -66,11 +76,17 @@ export class GradesWorkflowController {
     UserRole.HOD,
   )
   @ApiOperation({ summary: 'Bulk publish multiple grades' })
-  publishBulk(
+  async publishBulk(
     @Body() dto: PublishBulkGradesDto,
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
+    await this.ownership.assertCanMutateMany(
+      dto.ids,
+      tenantId,
+      req.user.sub,
+      req.userRoles,
+    );
     return this.gradesService.publishBulk(dto.ids, tenantId, req.user.sub);
   }
 

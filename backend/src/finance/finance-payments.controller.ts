@@ -8,7 +8,9 @@ import {
   UseGuards,
   Request,
   ParseUUIDPipe,
+  BadRequestException,
 } from '@nestjs/common';
+import { isUUID } from 'class-validator';
 import { Throttle } from '@nestjs/throttler';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
@@ -102,6 +104,10 @@ export class FinancePaymentsController {
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
+    // Reject malformed ids with a clean 400 instead of leaking a Prisma 500.
+    if (ids.some((id) => !isUUID(id))) {
+      throw new BadRequestException('invoiceIds must be a list of UUIDs');
+    }
     return this.paymentService.findByInvoiceIds(req.user.sub, ids);
   }
 

@@ -52,7 +52,7 @@ const SettingsPage = () => {
         {/* Quick Settings Cards */}
         <Box sx={{ display: 'grid', gap: { xs: 2.5, sm: 2 }, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, 1fr)' } }}>
           <Card
-            className="hover:shadow-lg active:scale-95 hover:border-primary" sx={{ cursor: 'pointer', transition: 'all 150ms', minHeight: { sm: '100px' } }}
+            sx={{ cursor: 'pointer', transition: 'all 150ms', minHeight: { sm: '100px' }, '&:hover': { boxShadow: 3, borderColor: 'primary.main' }, '&:active': { transform: 'scale(0.95)' } }}
             onClick={() => setActiveTab("school")}
           >
             <CardHeader sx={{ pb: { sm: 1.5 }, p: { md: 3 } }}>
@@ -66,7 +66,7 @@ const SettingsPage = () => {
             </CardContent>
           </Card>
           <Card
-            className="hover:shadow-lg active:scale-95 hover:border-primary" sx={{ cursor: 'pointer', transition: 'all 150ms', minHeight: { sm: '100px' } }}
+            sx={{ cursor: 'pointer', transition: 'all 150ms', minHeight: { sm: '100px' }, '&:hover': { boxShadow: 3, borderColor: 'primary.main' }, '&:active': { transform: 'scale(0.95)' } }}
             onClick={() => setActiveTab("user")}
           >
             <CardHeader sx={{ pb: { sm: 1.5 }, p: { md: 3 } }}>
@@ -80,7 +80,7 @@ const SettingsPage = () => {
             </CardContent>
           </Card>
           <Card
-            className="hover:shadow-lg active:scale-95 hover:border-primary" sx={{ cursor: 'pointer', transition: 'all 150ms', minHeight: { sm: '100px' } }}
+            sx={{ cursor: 'pointer', transition: 'all 150ms', minHeight: { sm: '100px' }, '&:hover': { boxShadow: 3, borderColor: 'primary.main' }, '&:active': { transform: 'scale(0.95)' } }}
             onClick={() => setActiveTab("notifications")}
           >
             <CardHeader sx={{ pb: { sm: 1.5 }, p: { md: 3 } }}>
@@ -94,7 +94,7 @@ const SettingsPage = () => {
             </CardContent>
           </Card>
           <Card
-            className="hover:shadow-lg active:scale-95 hover:border-primary" sx={{ cursor: 'pointer', transition: 'all 150ms', minHeight: { sm: '100px' } }}
+            sx={{ cursor: 'pointer', transition: 'all 150ms', minHeight: { sm: '100px' }, '&:hover': { boxShadow: 3, borderColor: 'primary.main' }, '&:active': { transform: 'scale(0.95)' } }}
             onClick={() => setActiveTab("security")}
           >
             <CardHeader sx={{ pb: { sm: 1.5 }, p: { md: 3 } }}>
@@ -113,8 +113,8 @@ const SettingsPage = () => {
         <Tabs value={activeTab} onValueChange={setActiveTab} sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } }}>
           <Box sx={{ position: 'relative' }}>
             {/* Fade indicators for scrollability */}
-            <Box sx={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: { xs: '40px', sm: 32 }, zIndex: 10, pointerEvents: 'none', display: { md: 'none' }, background: 'linear-gradient(to right, var(--background), transparent)', borderRadius: '4px 0 0 4px' }}/>
-            <Box sx={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: { xs: '40px', sm: 32 }, zIndex: 10, pointerEvents: 'none', display: { md: 'none' }, background: 'linear-gradient(to left, var(--background), transparent)', borderRadius: '0 4px 4px 0' }}/>
+            <Box sx={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: { xs: '40px', sm: 32 }, zIndex: 10, pointerEvents: 'none', display: { md: 'none' }, background: (theme) => `linear-gradient(to right, ${theme.palette.background.default}, transparent)`, borderRadius: '4px 0 0 4px' }}/>
+            <Box sx={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: { xs: '40px', sm: 32 }, zIndex: 10, pointerEvents: 'none', display: { md: 'none' }, background: (theme) => `linear-gradient(to left, ${theme.palette.background.default}, transparent)`, borderRadius: '0 4px 4px 0' }}/>
 
             <ScrollArea sx={{ width: '100%', borderRadius: 2 }}>
               <TabsList sx={{ display: 'inline-flex', width: { md: 'auto' }, justifyContent: 'flex-start', gap: { sm: 0.5 }, p: { sm: 0.5 } }}>

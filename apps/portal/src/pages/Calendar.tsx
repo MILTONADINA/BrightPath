@@ -61,19 +61,19 @@ const Calendar = () => {
     return weekendDays.includes(date.getDay());
   };
 
-  // Get event type color
+  // Get event type color (returns a theme palette token for use via sx bgcolor)
   const getEventTypeColor = (type: string) => {
     const colors: Record<string, string> = {
-      holiday: "bg-red-500",
-      exam: "bg-orange-500",
-      term_start: "bg-green-500",
-      term_end: "bg-indigo-500",
-      meeting: "bg-purple-500",
-      sports: "bg-cyan-500",
-      cultural: "bg-pink-500",
-      custom: "bg-slate-500",
+      holiday: "error.main",
+      exam: "warning.main",
+      term_start: "success.main",
+      term_end: "info.main",
+      meeting: "secondary.main",
+      sports: "info.main",
+      cultural: "secondary.main",
+      custom: "grey.500",
     };
-    return colors[type] || "bg-slate-500";
+    return colors[type] || "grey.500";
   };
 
   const handleCreateEvent = () => {
@@ -177,13 +177,13 @@ const Calendar = () => {
                 selectedDateEvents.map((event) => (
                   <Box
                     key={event.id}
-                    className="hover:bg-accent" sx={{ p: { sm: 2 }, border: 1, borderColor: 'divider', borderRadius: 2, display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 }, transition: 'color 150ms, background-color 150ms' }}
+                    sx={{ p: { sm: 2 }, border: 1, borderColor: 'divider', borderRadius: 2, display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 }, transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'action.hover' } }}
                   >
                     <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: { sm: 1 } }}>
                       <Box sx={{ flex: 1 }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 } }}>
-                          <div
-                            className={`w-4 h-4 sm:w-3 sm:h-3 rounded-full ${getEventTypeColor(event.event_type)}`}
+                          <Box
+                            sx={{ width: { xs: 16, sm: 12 }, height: { xs: 16, sm: 12 }, borderRadius: '50%', bgcolor: getEventTypeColor(event.event_type) }}
                           />
                           <Box component="h4" sx={{ fontWeight: 600, fontSize: { sm: '1rem' } }}>{event.title}</Box>
                         </Box>
@@ -262,7 +262,7 @@ const Calendar = () => {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="text-destructive-foreground hover:bg-destructive/90" sx={{ bgcolor: 'error.main' }}>
+            <AlertDialogAction onClick={handleDelete} sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}>
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>

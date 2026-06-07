@@ -1,4 +1,5 @@
 import Box from "@mui/material/Box";
+import { useTheme } from "@mui/material/styles";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import PeopleIcon from "@mui/icons-material/People";
@@ -13,6 +14,7 @@ interface EngagementDashboardProps {
 }
 
 export function EngagementDashboard({ days = 30 }: EngagementDashboardProps) {
+    const theme = useTheme();
     const { data: engagementData, isLoading } = useEngagementMetrics(days);
     const { dau, wau, mau } = useActiveUserMetrics();
 
@@ -149,7 +151,7 @@ export function EngagementDashboard({ days = 30 }: EngagementDashboardProps) {
                             <Line
                                 type="monotone"
                                 dataKey="activeUsers"
-                                stroke="#3b82f6"
+                                stroke={theme.palette.info.main}
                                 strokeWidth={2}
                                 name="Active Users"
                                 dot={{ r: 3 }}
@@ -157,7 +159,7 @@ export function EngagementDashboard({ days = 30 }: EngagementDashboardProps) {
                             <Line
                                 type="monotone"
                                 dataKey="engagedUsers"
-                                stroke="#10b981"
+                                stroke={theme.palette.success.main}
                                 strokeWidth={2}
                                 name="Engaged Users"
                                 dot={{ r: 3 }}
@@ -177,9 +179,9 @@ export function EngagementDashboard({ days = 30 }: EngagementDashboardProps) {
                     <CardContent>
                         <Box sx={{ fontSize: '2.25rem', fontWeight: 700 }}>{engagementRate.toFixed(1)}%</Box>
                         <Box sx={{ mt: 2 }}>
-                            <Box sx={{ width: '100%', bgcolor: 'grey.200', borderRadius: '9999px', height: 12 }}>
+                            <Box sx={{ width: '100%', bgcolor: 'grey.200', borderRadius: 999, height: 12 }}>
                                 <Box
-                                    sx={{ bgcolor: 'primary.main', height: 12, borderRadius: '9999px', transition: 'all 0.2s', width: `${Math.min(engagementRate, 100)}%` }}
+                                    sx={{ bgcolor: 'primary.main', height: 12, borderRadius: 999, transition: 'all 0.2s', width: `${Math.min(engagementRate, 100)}%` }}
                                 />
                             </Box>
                         </Box>

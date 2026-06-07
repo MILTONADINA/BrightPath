@@ -23,14 +23,14 @@ export function OfflineIndicator() {
 
     return (
         <Box sx={{ position: 'fixed', bottom: 2, right: 2, zIndex: 50, '@keyframes slideInFromBottom': { from: { transform: 'translateY(100%)' }, to: { transform: 'translateY(0)' } }, animation: 'slideInFromBottom 0.3s ease-out' }}>
-            <Alert sx={isOnline ? { bgcolor: '#f0fdf4', borderColor: '#bbf7d0' } : { bgcolor: '#fff7ed', borderColor: '#fed7aa' }}>
+            <Alert sx={isOnline ? { bgcolor: 'success.light', borderColor: 'success.light' } : { bgcolor: 'warning.light', borderColor: 'warning.light' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     {isOnline ? (
                         <WifiIcon sx={{  color: 'success.main' ,  height: '16px', width: '16px'  }} />
                     ) : (
                         <WifiOffIcon sx={{  color: 'warning.main' ,  height: '16px', width: '16px'  }} />
                     )}
-                    <AlertDescription sx={{ color: isOnline ? '#166534' : '#9a3412' }}>
+                    <AlertDescription sx={{ color: isOnline ? 'success.main' : 'warning.main' }}>
                         {isOnline ? (
                             <>
                                 <strong>Back online!</strong> Syncing changes...

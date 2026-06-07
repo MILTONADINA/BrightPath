@@ -18,7 +18,7 @@ export function SocialSignupButtons({ onSocialSignup }: SocialSignupButtonsProps
           onClick={() => onSocialSignup("google")}
           sx={{ width: '100%', height: { sm: 48 }, fontSize: { sm: '1rem' } }}
         >
-          <Box component="span" sx={{ mr: '8px', height: 20, width: 20, display: 'inline-flex' }}><FcGoogle /></Box>
+          <Box component="span" sx={{ mr: 1, height: 20, width: 20, display: 'inline-flex' }}><FcGoogle /></Box>
           <Box component="span" sx={{ display: { sm: 'inline' } }}>Google</Box>
         </Button>
         <Button
@@ -27,7 +27,7 @@ export function SocialSignupButtons({ onSocialSignup }: SocialSignupButtonsProps
           onClick={() => onSocialSignup("azure")}
           sx={{ width: '100%', height: { sm: 48 }, fontSize: { sm: '1rem' } }}
         >
-          <Box component="span" sx={{ mr: '8px', height: 16, width: 16, display: 'inline-flex', color: '#0A0A0A' }}><FaMicrosoft /></Box>
+          <Box component="span" sx={{ mr: 1, height: 16, width: 16, display: 'inline-flex', color: 'text.primary' }}><FaMicrosoft /></Box>
           <Box component="span" sx={{ display: { sm: 'inline' } }}>Microsoft</Box>
         </Button>
       </Box>
@@ -40,7 +40,7 @@ export function SocialSignupButtons({ onSocialSignup }: SocialSignupButtonsProps
           sx={{ width: '100%', height: { sm: 48 } }}
           aria-label="Sign up with Facebook"
         >
-          <Box component="span" sx={{ height: 20, width: 20, display: 'inline-flex', color: '#0A0A0A' }} aria-hidden="true">
+          <Box component="span" sx={{ height: 20, width: 20, display: 'inline-flex', color: 'text.primary' }} aria-hidden="true">
             <FaFacebook />
           </Box>
           <Box component="span" sx={visuallyHidden}>Facebook</Box>

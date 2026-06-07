@@ -146,40 +146,40 @@ const CompletenessCheck = () => {
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
         <Card>
           <CardHeader sx={{ pb: 1 }}>
-            <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>Total Combinations</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', color: 'text.secondary', fontWeight: 500 }}>Total Combinations</CardTitle>
           </CardHeader>
           <CardContent>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <DescriptionIcon className="text-muted-foreground" sx={{ height: 20, width: 20 }} />
+              <DescriptionIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
               <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.total}</Box>
             </Box>
           </CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ pb: 1 }}>
-            <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>Complete</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', color: 'text.secondary', fontWeight: 500 }}>Complete</CardTitle>
           </CardHeader>
           <CardContent>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <CheckCircleIcon className="text-green-600" sx={{ height: 20, width: 20 }} />
+              <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
               <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{stats.complete}</Box>
             </Box>
           </CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ pb: 1 }}>
-            <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>Incomplete</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', color: 'text.secondary', fontWeight: 500 }}>Incomplete</CardTitle>
           </CardHeader>
           <CardContent>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <WarningIcon className="text-orange-600" sx={{ height: 20, width: 20 }} />
+              <WarningIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />
               <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>{stats.incomplete}</Box>
             </Box>
           </CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ pb: 1 }}>
-            <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>Average Completion</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', color: 'text.secondary', fontWeight: 500 }}>Average Completion</CardTitle>
           </CardHeader>
           <CardContent>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -194,7 +194,7 @@ const CompletenessCheck = () => {
 
       {/* Missing Grades Dialog */}
       <Dialog open={missingGradesOpen} onOpenChange={setMissingGradesOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent maxWidth="sm">
           <DialogHeader>
             <DialogTitle>Missing Grades</DialogTitle>
             <DialogDescription>

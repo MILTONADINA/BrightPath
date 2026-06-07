@@ -9,7 +9,7 @@ export function ReportCardTemplatePreview() {
         <CardDescription>Preview of the report card layout</CardDescription>
       </CardHeader>
       <CardContent>
-        <Box className="bg-muted/30" sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: 3, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box sx={{ bgcolor: 'action.hover', border: 1, borderColor: 'divider', borderRadius: 1, p: 3, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box sx={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Box component="h3" sx={{ fontSize: '1.25rem', fontWeight: 700 }}>School Name</Box>
             <Box component="p" sx={{ fontSize: '0.875rem' }}>Student Report Card - Term [X] 2024</Box>

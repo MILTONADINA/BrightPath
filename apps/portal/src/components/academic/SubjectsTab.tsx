@@ -157,7 +157,7 @@ export function SubjectsTab() {
                                         <TableCell sx={{ fontWeight: 500 }}>{subject.subject_code}</TableCell>
                                         <TableCell>{subject.name}</TableCell>
                                         <TableCell>
-                                            <Box component="span" sx={{ px: 1, py: 0.5, borderRadius: '999px', fontSize: '0.75rem', ...getCategoryBadgeSx(subject.category) }}>
+                                            <Box component="span" sx={{ px: 1, py: 0.5, borderRadius: 999, fontSize: '0.75rem', ...getCategoryBadgeSx(subject.category) }}>
                                                 {getCategoryLabel(subject.category)}
                                             </Box>
                                         </TableCell>

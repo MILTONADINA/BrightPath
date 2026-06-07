@@ -20,25 +20,25 @@ export default function AssessmentStats() {
       title: "Total Assessments",
       value: stats?.total || 0,
       icon: AssignmentIcon,
-      color: "#3b82f6",
+      color: "info.main",
     },
     {
       title: "Completed",
       value: stats?.completed || 0,
       icon: CheckCircleIcon,
-      color: "#22c55e",
+      color: "success.main",
     },
     {
       title: "Pending",
       value: stats?.pending || 0,
       icon: AccessTimeIcon,
-      color: "#eab308",
+      color: "warning.main",
     },
     {
       title: "In Review",
       value: stats?.inReview || 0,
       icon: ErrorIcon,
-      color: "#f97316",
+      color: "warning.main",
     },
   ];
 

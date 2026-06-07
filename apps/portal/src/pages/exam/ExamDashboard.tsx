@@ -60,29 +60,29 @@ export default function ExamDashboard() {
   }, [assessments]);
 
   const statCards = [
-    { 
-      label: "Total Assessments", 
-      value: stats.totalAssessments.toString(), 
-      icon: AssignmentTurnedInIcon, 
-      color: "text-primary" 
+    {
+      label: "Total Assessments",
+      value: stats.totalAssessments.toString(),
+      icon: AssignmentTurnedInIcon,
+      color: "primary.main"
     },
-    { 
-      label: "Pending Verification", 
-      value: stats.pendingVerification.toString(), 
-      icon: ErrorIcon, 
-      color: "text-warning" 
+    {
+      label: "Pending Verification",
+      value: stats.pendingVerification.toString(),
+      icon: ErrorIcon,
+      color: "warning.main"
     },
-    { 
-      label: "Verified", 
-      value: stats.verified.toString(), 
-      icon: CheckCircleIcon, 
-      color: "text-success" 
+    {
+      label: "Verified",
+      value: stats.verified.toString(),
+      icon: CheckCircleIcon,
+      color: "success.main"
     },
-    { 
-      label: "Upcoming Exams", 
-      value: stats.upcomingExams.toString(), 
-      icon: CalendarTodayIcon, 
-      color: "text-accent" 
+    {
+      label: "Upcoming Exams",
+      value: stats.upcomingExams.toString(),
+      icon: CalendarTodayIcon,
+      color: "secondary.main"
     },
   ];
 
@@ -101,7 +101,7 @@ export default function ExamDashboard() {
           title="Exam Officer Dashboard"
           description="Manage school-wide assessments and verification"
         />
-        <Card className="border-destructive">
+        <Card sx={{ borderColor: 'error.main' }}>
           <CardContent sx={{ pt: 3 }}>
             <Box component="p" sx={{ color: 'error.main' }}>Failed to load assessment data. Please try again.</Box>
           </CardContent>
@@ -125,7 +125,7 @@ export default function ExamDashboard() {
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                 {stat.label}
               </CardTitle>
-              <stat.icon className={`h-5 w-5 ${stat.color}`} />
+              <stat.icon sx={{ height: 20, width: 20, color: stat.color }} />
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stat.value}</Box>
@@ -149,7 +149,7 @@ export default function ExamDashboard() {
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {recentAssessments.map((assessment) => (
                 <Box 
-                  key={assessment.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                  key={assessment.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 1 }}>
                   <div>
                     <Box component="p" sx={{ fontWeight: 500 }}>{assessment.name}</Box>
                     <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>

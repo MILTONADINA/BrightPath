@@ -188,7 +188,7 @@ export function SendInvitationDialog({
                 }}
                 placeholder="John Doe"
                 required
-                style={validationErrors.fullName ? { borderColor: 'var(--destructive)' } : undefined}
+                style={validationErrors.fullName ? { borderColor: 'hsl(var(--destructive))' } : undefined}
               />
               {validationErrors.fullName && (
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
@@ -212,7 +212,7 @@ export function SendInvitationDialog({
                 }}
                 placeholder="john@example.com"
                 required
-                style={validationErrors.email ? { borderColor: 'var(--destructive)' } : undefined}
+                style={validationErrors.email ? { borderColor: 'hsl(var(--destructive))' } : undefined}
               />
               {validationErrors.email && (
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
@@ -233,7 +233,7 @@ export function SendInvitationDialog({
                   }
                 }}
                 placeholder="+254712345678"
-                style={validationErrors.phone ? { borderColor: 'var(--destructive)' } : undefined}
+                style={validationErrors.phone ? { borderColor: 'hsl(var(--destructive))' } : undefined}
               />
               {validationErrors.phone && (
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
@@ -256,7 +256,7 @@ export function SendInvitationDialog({
               >
                 <SelectTrigger
                   id="role"
-                  style={validationErrors.role ? { borderColor: 'var(--destructive)' } : undefined}
+                  style={validationErrors.role ? { borderColor: 'hsl(var(--destructive))' } : undefined}
                 >
                   <SelectValue placeholder="Select role" />
                 </SelectTrigger>

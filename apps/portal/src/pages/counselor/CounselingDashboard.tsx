@@ -48,9 +48,10 @@ export default function CounselingDashboard() {
   const scheduled = typedSessions.filter(s => s.status === "scheduled");
   const critical = typedWelfare.filter(w => w.severity === "critical" || w.severity === "high");
 
-  const sessionStatusColors: Record<string, string> = { scheduled: "bg-blue-100 text-blue-800", completed: "bg-green-100 text-green-800", cancelled: "bg-gray-100 text-gray-800", no_show: "bg-red-100 text-red-800" };
-  const severityColors: Record<string, string> = { low: "bg-green-100 text-green-800", medium: "bg-yellow-100 text-yellow-800", high: "bg-orange-100 text-orange-800", critical: "bg-red-100 text-red-800" };
-  const typeColors: Record<string, string> = { academic: "bg-blue-100 text-blue-800", behavioral: "bg-purple-100 text-purple-800", career: "bg-teal-100 text-teal-800", personal: "bg-pink-100 text-pink-800" };
+  type BadgeVariant = "default" | "secondary" | "destructive" | "outline" | "success" | "warning";
+  const sessionStatusVariants: Record<string, BadgeVariant> = { scheduled: "default", completed: "success", cancelled: "secondary", no_show: "destructive" };
+  const severityVariants: Record<string, BadgeVariant> = { low: "success", medium: "warning", high: "warning", critical: "destructive" };
+  const typeVariants: Record<string, BadgeVariant> = { academic: "default", behavioral: "secondary", career: "outline", personal: "outline" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -69,21 +70,21 @@ export default function CounselingDashboard() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Scheduled</CardTitle>
             <EventIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{scheduled.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{scheduled.length}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Welfare Cases</CardTitle>
-            <FavoriteIcon className="text-pink-500" sx={{ height: 16, width: 16 }} />
+            <FavoriteIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'pink.600' }}>{typedWelfare.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'secondary.main' }}>{typedWelfare.length}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Critical/High</CardTitle>
             <AssignmentIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{critical.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>{critical.length}</Box></CardContent>
         </Card>
       </Box>
 
@@ -102,9 +103,9 @@ export default function CounselingDashboard() {
                       <TableRow key={s.id}>
                         <TableCell>{format(new Date(s.date), "MMM d, yyyy")}</TableCell>
                         <TableCell sx={{ fontWeight: 500 }}>{s.student ? `${s.student.first_name} ${s.student.last_name}` : s.student_id}</TableCell>
-                        <TableCell><Badge className={typeColors[s.type] || ""}>{s.type}</Badge></TableCell>
+                        <TableCell><Badge variant={typeVariants[s.type] || "outline"}>{s.type}</Badge></TableCell>
                         <TableCell>{s.notes?.slice(0, 30) || "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={sessionStatusColors[s.status] || ""}>{s.status}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={sessionStatusVariants[s.status] || "outline"}>{s.status}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -127,8 +128,8 @@ export default function CounselingDashboard() {
                         <TableCell>{format(new Date(w.reported_at), "MMM d, yyyy")}</TableCell>
                         <TableCell sx={{ fontWeight: 500 }}>{w.student ? `${w.student.first_name} ${w.student.last_name}` : w.student_id}</TableCell>
                         <TableCell>{w.category}</TableCell>
-                        <TableCell><Badge className={severityColors[w.severity] || ""}>{w.severity}</Badge></TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={sessionStatusColors[w.status] || ""}>{w.status}</Badge></TableCell>
+                        <TableCell><Badge variant={severityVariants[w.severity] || "outline"}>{w.severity}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={sessionStatusVariants[w.status] || "outline"}>{w.status}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

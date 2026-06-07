@@ -39,17 +39,18 @@ import { Label } from "@/components/ui/label";
 import { useFeeStructures, type FeeStructure, type CreateFeeStructureInput } from "@/hooks/useFees";
 
 import Box from "@mui/material/Box";
+import type { SxProps, Theme } from "@mui/material/styles";
 
-const categoryColors: Record<string, string> = {
-  tuition: "bg-blue-100 text-blue-800",
-  boarding: "bg-green-100 text-green-800",
-  transport: "bg-orange-100 text-orange-800",
-  activity: "bg-purple-100 text-purple-800",
-  exam: "bg-red-100 text-red-800",
-  uniform: "bg-yellow-100 text-yellow-800",
-  books: "bg-indigo-100 text-indigo-800",
-  lunch: "bg-pink-100 text-pink-800",
-  miscellaneous: "bg-gray-100 text-gray-800",
+const categoryColors: Record<string, SxProps<Theme>> = {
+  tuition: { bgcolor: 'info.light', color: 'info.main' },
+  boarding: { bgcolor: 'success.light', color: 'success.main' },
+  transport: { bgcolor: 'warning.light', color: 'warning.main' },
+  activity: { bgcolor: 'secondary.light', color: 'secondary.main' },
+  exam: { bgcolor: 'error.light', color: 'error.main' },
+  uniform: { bgcolor: 'warning.light', color: 'warning.main' },
+  books: { bgcolor: 'info.light', color: 'info.main' },
+  lunch: { bgcolor: 'secondary.light', color: 'secondary.main' },
+  miscellaneous: { bgcolor: 'action.hover', color: 'text.secondary' },
 };
 
 const frequencyLabels: Record<string, string> = {
@@ -139,7 +140,7 @@ export default function FeeStructureManagement() {
             <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{activeFees.length}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{activeFees.length}</Box>
           </CardContent>
         </Card>
         <Card>
@@ -180,7 +181,7 @@ export default function FeeStructureManagement() {
                   <TableRow key={fee.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{fee.name}</TableCell>
                     <TableCell>
-                      <Badge className={categoryColors[fee.category] || ""}>
+                      <Badge sx={categoryColors[fee.category]}>
                         {fee.category}
                       </Badge>
                     </TableCell>

@@ -112,7 +112,7 @@ const ExamReports = () => {
           </CardTitle>
           <CardDescription>Select criteria to generate exam reports</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Term *</Box>
@@ -165,7 +165,7 @@ const ExamReports = () => {
             </Box>
           </Box>
 
-          <Button onClick={handleExportReport} disabled={!selectedTerm} className="md:w-auto" sx={{ width: '100%' }}>
+          <Button onClick={handleExportReport} disabled={!selectedTerm} sx={{ width: { xs: '100%', md: 'auto' } }}>
             <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Export PDF Report
           </Button>
@@ -200,7 +200,7 @@ const ExamReports = () => {
               <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
                 <Card>
                   <CardHeader sx={{ pb: 1 }}>
-                    <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>
+                    <CardTitle sx={{ fontSize: '0.875rem', color: 'text.secondary', fontWeight: 500 }}>
                       Total Students
                     </CardTitle>
                   </CardHeader>
@@ -211,7 +211,7 @@ const ExamReports = () => {
 
                 <Card>
                   <CardHeader sx={{ pb: 1 }}>
-                    <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>
+                    <CardTitle sx={{ fontSize: '0.875rem', color: 'text.secondary', fontWeight: 500 }}>
                       Average Score
                     </CardTitle>
                   </CardHeader>
@@ -222,7 +222,7 @@ const ExamReports = () => {
 
                 <Card>
                   <CardHeader sx={{ pb: 1 }}>
-                    <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>
+                    <CardTitle sx={{ fontSize: '0.875rem', color: 'text.secondary', fontWeight: 500 }}>
                       Pass Rate
                     </CardTitle>
                   </CardHeader>
@@ -236,7 +236,7 @@ const ExamReports = () => {
 
                 <Card>
                   <CardHeader sx={{ pb: 1 }}>
-                    <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>
+                    <CardTitle sx={{ fontSize: '0.875rem', color: 'text.secondary', fontWeight: 500 }}>
                       Score Range
                     </CardTitle>
                   </CardHeader>

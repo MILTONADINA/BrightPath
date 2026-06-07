@@ -1,0 +1,111 @@
+import { Injectable } from '@nestjs/common';
+import PDFDocument from 'pdfkit';
+import { PrismaService } from '../prisma/prisma.service';
+
+const money = (v: unknown) => Number(v ?? 0).toFixed(2);
+
+/**
+ * Invoice / receipt PDF generation via pdfkit. Returns a base64 data-url (no
+ * object storage is wired up) the client can open or download. Tenant-scoped.
+ */
+@Injectable()
+export class FinancePdfService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private async tenant(userId: string): Promise<string | null> {
+    const u = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    return u?.tenant_id ?? null;
+  }
+
+  private render(write: (doc: PDFKit.PDFDocument) => void): Promise<Buffer> {
+    return new Promise<Buffer>((resolve, reject) => {
+      try {
+        const doc = new PDFDocument({ margin: 50 });
+        const chunks: Buffer[] = [];
+        doc.on('data', (c: Buffer) => chunks.push(c));
+        doc.on('end', () => resolve(Buffer.concat(chunks)));
+        write(doc);
+        doc.end();
+      } catch (e) {
+        reject(e instanceof Error ? e : new Error('PDF generation failed'));
+      }
+    });
+  }
+
+  private dataUrl(buf: Buffer): { url: string } {
+    return { url: `data:application/pdf;base64,${buf.toString('base64')}` };
+  }
+
+  async invoicePdf(userId: string, invoiceId: string) {
+    const t = await this.tenant(userId);
+    if (!t) return null;
+    const inv = await this.prisma.invoices.findFirst({
+      where: { id: invoiceId, tenant_id: t, deleted_at: null },
+      include: {
+        invoiceItems: true,
+        students: {
+          select: { first_name: true, last_name: true, admission_number: true },
+        },
+      },
+    });
+    if (!inv) return null;
+    const buf = await this.render((doc) => {
+      doc.fontSize(20).text('INVOICE', { align: 'center' });
+      doc.moveDown();
+      doc.fontSize(11);
+      doc.text(`Invoice #: ${inv.invoice_number}`);
+      if (inv.students) {
+        doc.text(
+          `Student: ${inv.students.first_name} ${inv.students.last_name} (${inv.students.admission_number})`,
+        );
+      }
+      doc.text(`Status: ${inv.status}`);
+      doc.text(`Due: ${inv.due_date?.toISOString().slice(0, 10) ?? ''}`);
+      doc.moveDown();
+      for (const it of inv.invoiceItems ?? []) {
+        doc.text(`${it.description}  —  ${money(it.amount)}`);
+      }
+      doc.moveDown();
+      doc.fontSize(13).text(`Total: ${money(inv.total_amount)}`);
+      doc.text(`Paid: ${money(inv.amount_paid)}`);
+      doc.text(
+        `Balance: ${money(Number(inv.total_amount) - Number(inv.amount_paid))}`,
+      );
+    });
+    return this.dataUrl(buf);
+  }
+
+  async receiptPdf(userId: string, paymentId: string) {
+    const t = await this.tenant(userId);
+    if (!t) return null;
+    const pay = await this.prisma.payments.findFirst({
+      where: { id: paymentId, tenant_id: t },
+      include: {
+        students: {
+          select: { first_name: true, last_name: true, admission_number: true },
+        },
+      },
+    });
+    if (!pay) return null;
+    const buf = await this.render((doc) => {
+      doc.fontSize(20).text('PAYMENT RECEIPT', { align: 'center' });
+      doc.moveDown();
+      doc.fontSize(11);
+      doc.text(`Receipt #: ${pay.receipt_number}`);
+      if (pay.students) {
+        doc.text(
+          `Student: ${pay.students.first_name} ${pay.students.last_name} (${pay.students.admission_number})`,
+        );
+      }
+      doc.text(`Method: ${pay.payment_method}`);
+      doc.text(`Status: ${pay.status}`);
+      doc.text(`Date: ${pay.payment_date?.toISOString().slice(0, 10) ?? ''}`);
+      doc.moveDown();
+      doc.fontSize(15).text(`Amount: ${money(pay.amount)}`);
+    });
+    return this.dataUrl(buf);
+  }
+}

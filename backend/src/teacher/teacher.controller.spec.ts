@@ -557,6 +557,7 @@ describe('TeacherController', () => {
       const result = await controller.getParentsByIds(mockReq, dto);
       expect(mockTeacherService.getParentsByIds).toHaveBeenCalledWith(
         ['p-1', 'p-2'],
+        'user-1',
         'tenant-1',
       );
       expect(result).toEqual([]);
@@ -940,6 +941,7 @@ describe('TeacherController', () => {
       await controller.getParentsByIds(reqNoTenant, { ids: ['p1'] } as any);
       expect(mockTeacherService.getParentsByIds).toHaveBeenCalledWith(
         ['p1'],
+        'u1',
         '',
       );
     });
@@ -1352,6 +1354,7 @@ describe('TeacherController', () => {
       await controller.getParentsByIds(mockReq, { ids: ['p1'] } as any);
       expect(mockTeacherService.getParentsByIds).toHaveBeenCalledWith(
         ['p1'],
+        'user-1',
         'tenant-1',
       );
     });

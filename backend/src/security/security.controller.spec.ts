@@ -89,21 +89,24 @@ describe('SecurityController', () => {
   // ========== SESSIONS ==========
 
   describe('getUserSessions', () => {
-    it('should return active sessions for a user', async () => {
+    it('returns sessions, passing the caller tenant for the ownership check', async () => {
       const sessions = [{ id: 's-1', device: 'Chrome' }];
+      const req = { user: { tenant_id: 'tenant-1' } } as any;
       mockSecurityService.executeFetchUserSessions.mockResolvedValue(sessions);
-      const result = await controller.getUserSessions('user-1');
+      const result = await controller.getUserSessions(req, 'user-1');
       expect(result).toEqual(sessions);
       expect(mockSecurityService.executeFetchUserSessions).toHaveBeenCalledWith(
         'user-1',
+        'tenant-1',
       );
     });
 
     it('should propagate errors', async () => {
+      const req = { user: { tenant_id: 'tenant-1' } } as any;
       mockSecurityService.executeFetchUserSessions.mockRejectedValue(
         new Error('fail'),
       );
-      await expect(controller.getUserSessions('user-1')).rejects.toThrow(
+      await expect(controller.getUserSessions(req, 'user-1')).rejects.toThrow(
         'fail',
       );
     });
@@ -493,28 +496,39 @@ describe('SecurityController', () => {
   // ========== AUDIT LOGS ==========
 
   describe('getAuditLogs', () => {
-    it('should default limit to 5 when not provided', async () => {
+    const req = { user: { tenant_id: 'tenant-1' } } as any;
+
+    it('default limit 5, scoped to the caller tenant', async () => {
       mockSecurityService.fetchAuditLogs.mockResolvedValue([]);
-      await controller.getAuditLogs();
-      expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(5);
+      await controller.getAuditLogs(req);
+      expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(
+        'tenant-1',
+        5,
+      );
     });
 
     it('should pass custom limit when provided', async () => {
       mockSecurityService.fetchAuditLogs.mockResolvedValue([]);
-      await controller.getAuditLogs(20);
-      expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(20);
+      await controller.getAuditLogs(req, 20);
+      expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(
+        'tenant-1',
+        20,
+      );
     });
 
     it('should clamp an over-large limit down to the 100 max', async () => {
       mockSecurityService.fetchAuditLogs.mockResolvedValue([]);
-      await controller.getAuditLogs(100000 as any);
-      expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(100);
+      await controller.getAuditLogs(req, 100000 as any);
+      expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(
+        'tenant-1',
+        100,
+      );
     });
 
     it('should return audit log entries', async () => {
       const logs = [{ id: 'log-1', action: 'login' }];
       mockSecurityService.fetchAuditLogs.mockResolvedValue(logs);
-      const result = await controller.getAuditLogs(10);
+      const result = await controller.getAuditLogs(req, 10);
       expect(result).toEqual(logs);
     });
   });

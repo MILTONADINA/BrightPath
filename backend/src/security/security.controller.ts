@@ -43,8 +43,14 @@ export class SecurityController {
   @Get('sessions/:userId')
   @ApiOperation({ summary: 'Get active sessions for a user' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
-  async getUserSessions(@Param('userId', ParseUUIDPipe) userId: string) {
-    return this.securityService.executeFetchUserSessions(userId);
+  async getUserSessions(
+    @Req() req: Request,
+    @Param('userId', ParseUUIDPipe) userId: string,
+  ) {
+    return this.securityService.executeFetchUserSessions(
+      userId,
+      req.user?.tenant_id ?? '',
+    );
   }
 
   @Delete('sessions/:sessionId')
@@ -141,7 +147,10 @@ export class SecurityController {
   @Get('audit-logs')
   @ApiOperation({ summary: 'Get recent audit logs' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
-  async getAuditLogs(@Query('limit') limit?: number) {
-    return this.securityService.fetchAuditLogs(clamp(limit, 5));
+  async getAuditLogs(@Req() req: Request, @Query('limit') limit?: number) {
+    return this.securityService.fetchAuditLogs(
+      req.user?.tenant_id ?? '',
+      clamp(limit, 5),
+    );
   }
 }

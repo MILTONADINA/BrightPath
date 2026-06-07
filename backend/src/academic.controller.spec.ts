@@ -160,8 +160,12 @@ describe('AcademicController', () => {
   describe('createYear', () => {
     it('should delegate to yearsService.create', () => {
       mockYearsService.create.mockResolvedValue({ id: 'ay-1' });
-      const result = controller.createYear({ name: '2025' } as any);
-      expect(mockYearsService.create).toHaveBeenCalled();
+      const req = { user: { tenant_id: 'tenant-1' } } as any;
+      const result = controller.createYear({ name: '2025' } as any, req);
+      // tenant_id is forced from the JWT, never the body.
+      expect(mockYearsService.create).toHaveBeenCalledWith(
+        expect.objectContaining({ tenant_id: 'tenant-1' }),
+      );
       return expect(result).resolves.toEqual({ id: 'ay-1' });
     });
   });
@@ -911,12 +915,12 @@ describe('AcademicController', () => {
   describe('null user / empty user — falsy arm of every ?? || ?. operator', () => {
     it('createYear null user', async () => {
       try {
-        await controller.createYear({} as any);
+        await controller.createYear({} as any, { user: {} } as any);
       } catch {}
     });
     it('createYear empty user', async () => {
       try {
-        await controller.createYear({ user: {} } as any);
+        await controller.createYear({ user: {} } as any, { user: {} } as any);
       } catch {}
     });
     it('findAllYears null user', async () => {

@@ -75,18 +75,29 @@ describe('SecurityService', () => {
   afterEach(() => jest.clearAllMocks());
 
   describe('executeFetchUserSessions', () => {
-    it('should return active sessions for a user', async () => {
+    it('returns sessions only when the target user is in the caller tenant', async () => {
       const mockSessions = [{ id: 's1', user_id: 'u1', is_active: true }];
+      prisma.profiles = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'u1' }),
+      } as any;
       prisma.user_sessions.findMany.mockResolvedValue(mockSessions);
 
-      const result = await service.executeFetchUserSessions('u1');
+      const result = await service.executeFetchUserSessions('u1', 'tenant-1');
 
       expect(result).toEqual(mockSessions);
-      expect(prisma.user_sessions.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { user_id: 'u1', is_active: true },
-        }),
-      );
+      expect(prisma.profiles.findFirst).toHaveBeenCalledWith({
+        where: { id: 'u1', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+    });
+
+    it('returns [] for a cross-tenant target (no session read)', async () => {
+      prisma.profiles = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      } as any;
+      const result = await service.executeFetchUserSessions('u-foreign', 't-1');
+      expect(result).toEqual([]);
+      expect(prisma.user_sessions.findMany).not.toHaveBeenCalled();
     });
   });
 
@@ -812,11 +823,14 @@ describe('SecurityService', () => {
   });
 
   describe('fetchAuditLogs', () => {
-    it('should return recent audit logs', async () => {
+    it('should return recent audit logs scoped to the tenant', async () => {
       prisma.security_audit_events.findMany.mockResolvedValue([]);
-      await service.fetchAuditLogs(10);
+      await service.fetchAuditLogs('tenant-1', 10);
       expect(prisma.security_audit_events.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 10 }),
+        expect.objectContaining({
+          take: 10,
+          where: { tenant_id: 'tenant-1' },
+        }),
       );
     });
   });
@@ -840,7 +854,7 @@ describe('SecurityService', () => {
 
     it('fetchAuditLogs defaults limit to 5', async () => {
       prisma.security_audit_events.findMany.mockResolvedValue([]);
-      await sessionsSvc.fetchAuditLogs();
+      await sessionsSvc.fetchAuditLogs('tenant-1');
       expect(prisma.security_audit_events.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ take: 5 }),
       );

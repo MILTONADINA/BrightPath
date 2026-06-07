@@ -24,8 +24,10 @@ export class SettingsAdminController {
   @ApiOperation({ summary: 'List all tenants' })
   @ApiResponse({ status: 200, description: 'List of tenants' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
-  @Roles(UserRole.ADMIN)
+  @ApiResponse({ status: 403, description: 'Forbidden - platform admin only' })
+  // Listing ALL tenants is a platform-operator action — a tenant ADMIN must not
+  // see other tenants (matches the canonical platform-tenants.controller).
+  @Roles(UserRole.PLATFORM_ADMIN)
   findAllTenants() {
     return this.settingsService.findAllTenants();
   }

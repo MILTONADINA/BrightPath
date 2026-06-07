@@ -30,6 +30,7 @@ export class NotificationTriggersService {
         ? await this.prisma.profiles.findMany({
             where: { id: { in: userIds }, tenant_id: tenantId },
             select: { id: true },
+            take: userIds.length,
           })
         : [];
       const valid = new Set(members.map((m) => m.id));

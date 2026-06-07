@@ -349,6 +349,44 @@ describe('AssignmentsService', () => {
       ).rejects.toThrow(NotFoundException);
     });
 
+    it('forbids a plain teacher editing another teacher assignment', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'assign-1',
+        tenant_id: 'tenant-1',
+        created_by: 'other-teacher',
+      });
+      await expect(
+        service.update('assign-1', 'tenant-1', {} as any, 'me', ['teacher']),
+      ).rejects.toThrow('You can only modify your own assignments');
+      expect(mockPrismaService.lms_assignments.update).not.toHaveBeenCalled();
+    });
+
+    it('allows the creator to edit their own assignment', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'assign-1',
+        tenant_id: 'tenant-1',
+        created_by: 'me',
+      });
+      mockPrismaService.lms_assignments.update.mockResolvedValue({ id: 'a' });
+      await expect(
+        service.update('assign-1', 'tenant-1', {} as any, 'me', ['teacher']),
+      ).resolves.toBeDefined();
+    });
+
+    it('allows a privileged role (admin) to edit any assignment', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'assign-1',
+        tenant_id: 'tenant-1',
+        created_by: 'someone-else',
+      });
+      mockPrismaService.lms_assignments.update.mockResolvedValue({ id: 'a' });
+      await expect(
+        service.update('assign-1', 'tenant-1', {} as any, 'admin-user', [
+          'admin',
+        ]),
+      ).resolves.toBeDefined();
+    });
+
     it('should map class_section_id to class_id and total_points to max_score', async () => {
       mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
         id: 'a-1',

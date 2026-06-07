@@ -64,7 +64,13 @@ export class AssignmentsAdminController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.assignmentsService.update(id, tenantId, updateAssignmentDto);
+    return this.assignmentsService.update(
+      id,
+      tenantId,
+      updateAssignmentDto,
+      req.user?.sub,
+      (req.userRoles as string[] | undefined) ?? [],
+    );
   }
 
   @Patch(':id/publish')
@@ -79,7 +85,12 @@ export class AssignmentsAdminController {
   @ApiResponse({ status: 404, description: 'Assignment not found' })
   publish(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.assignmentsService.publish(id, tenantId);
+    return this.assignmentsService.publish(
+      id,
+      tenantId,
+      req.user?.sub,
+      (req.userRoles as string[] | undefined) ?? [],
+    );
   }
 
   @Patch(':id/close')
@@ -91,7 +102,12 @@ export class AssignmentsAdminController {
   @ApiResponse({ status: 404, description: 'Assignment not found' })
   close(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.assignmentsService.close(id, tenantId);
+    return this.assignmentsService.close(
+      id,
+      tenantId,
+      req.user?.sub,
+      (req.userRoles as string[] | undefined) ?? [],
+    );
   }
 
   @Delete(':id')
@@ -103,6 +119,11 @@ export class AssignmentsAdminController {
   @ApiResponse({ status: 404, description: 'Assignment not found' })
   remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.assignmentsService.remove(id, tenantId);
+    return this.assignmentsService.remove(
+      id,
+      tenantId,
+      req.user?.sub,
+      (req.userRoles as string[] | undefined) ?? [],
+    );
   }
 }

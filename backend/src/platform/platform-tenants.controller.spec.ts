@@ -48,11 +48,14 @@ describe('PlatformTenantsController', () => {
     expect(result).toEqual({ id: 'uuid-1' });
   });
 
-  it('updateTenant forwards id and body', async () => {
-    await controller.updateTenant('uuid-1', { name: 'New' } as any);
-    expect(platform.updateTenant).toHaveBeenCalledWith('uuid-1', {
-      name: 'New',
-    });
+  it('updateTenant forwards id, body, and actor', async () => {
+    const req = { user: { sub: 'admin-1' } } as any;
+    await controller.updateTenant(req, 'uuid-1', { name: 'New' } as any);
+    expect(platform.updateTenant).toHaveBeenCalledWith(
+      'uuid-1',
+      { name: 'New' },
+      'admin-1',
+    );
   });
 
   it('getTenantAnalytics passes the id', async () => {

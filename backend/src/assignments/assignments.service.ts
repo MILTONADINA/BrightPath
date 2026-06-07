@@ -46,7 +46,9 @@ export class AssignmentsService {
         due_date: createAssignmentDto.due_date,
         max_score: createAssignmentDto.total_points,
         created_by: userId,
-        status: createAssignmentDto.status || 'draft',
+        // lms_assignments has no `status` column — publication state is the
+        // boolean is_published (the read layer maps it back to status).
+        is_published: createAssignmentDto.status === 'published',
       } as Prisma.lms_assignmentsUncheckedCreateInput,
     });
   }
@@ -173,8 +175,11 @@ export class AssignmentsService {
         due_date: updateAssignmentDto.due_date,
         class_id: updateAssignmentDto.class_section_id,
         max_score: updateAssignmentDto.total_points,
-        status: updateAssignmentDto.status,
-      } as Prisma.lms_assignmentsUncheckedUpdateInput,
+        // Map status → is_published (the real column); skip when not provided.
+        ...(updateAssignmentDto.status !== undefined
+          ? { is_published: updateAssignmentDto.status === 'published' }
+          : {}),
+      },
     });
   }
 

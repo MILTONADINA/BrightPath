@@ -98,7 +98,7 @@ const JSSPrincipalDashboard: React.FC = () => {
               Principal Overview • {format(new Date(), 'EEEE, MMMM d, yyyy')}
             </Box>
           </div>
-          <Box sx={{ mt: { md: 0 } ,  mt: 2, display: 'flex', gap: 1 }}>
+          <Box sx={{ mt: { xs: 2, md: 0 }, display: 'flex', gap: 1 }}>
             <Button variant="outline" asChild>
               <Link to="/admin/announcements">Announcements</Link>
             </Button>

@@ -34,12 +34,12 @@ export default function VCDashboard() {
   const { data: announcements, } = useVCAnnouncements(tenantId);
 
   const statCards = [
-    { label: "Total Students", value: stats?.students || 0, icon: SchoolIcon, color: "text-blue-600" },
-    { label: "Academic Staff", value: stats?.staff || 0, icon: PeopleIcon, color: "text-green-600" },
-    { label: "Faculties", value: stats?.faculties || 0, icon: BusinessIcon, color: "text-purple-600" },
-    { label: "Departments", value: stats?.departments || 0, icon: MenuBookIcon, color: "text-orange-600" },
-    { label: "Programs", value: stats?.programs || 0, icon: DescriptionIcon, color: "text-cyan-600" },
-    { label: "Active Courses", value: stats?.courses || 0, icon: BarChartIcon, color: "text-pink-600" },
+    { label: "Total Students", value: stats?.students || 0, icon: SchoolIcon, color: "#2563eb" },
+    { label: "Academic Staff", value: stats?.staff || 0, icon: PeopleIcon, color: "#16a34a" },
+    { label: "Faculties", value: stats?.faculties || 0, icon: BusinessIcon, color: "#9333ea" },
+    { label: "Departments", value: stats?.departments || 0, icon: MenuBookIcon, color: "#ea580c" },
+    { label: "Programs", value: stats?.programs || 0, icon: DescriptionIcon, color: "#0891b2" },
+    { label: "Active Courses", value: stats?.courses || 0, icon: BarChartIcon, color: "#db2777" },
   ];
 
   return (
@@ -47,7 +47,7 @@ export default function VCDashboard() {
       {/* Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Vice Chancellor Dashboard</Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Vice Chancellor Dashboard</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
             Welcome back, {user?.email?.split("@")[0]}. Here's your institution overview.
           </Box>
@@ -70,7 +70,7 @@ export default function VCDashboard() {
           <Card key={stat.label}>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
-              <stat.icon className={`h-4 w-4 ${stat.color}`} />
+              <stat.icon sx={{ fontSize: 16, color: stat.color }} />
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
@@ -109,7 +109,7 @@ export default function VCDashboard() {
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     {faculties.map((faculty) => (
                       <Box
-                        key={faculty.id} className="hover:bg-muted/50" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px', cursor: 'pointer' }}>
+                        key={faculty.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px', cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}>
                         <div>
                           <Box component="p" sx={{ fontWeight: 500 }}>{faculty.name}</Box>
                           <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{faculty.code}</Box>

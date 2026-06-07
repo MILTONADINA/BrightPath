@@ -64,7 +64,7 @@ export function MaterialsListCard({
                     )}
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 0.5, fontSize: '0.75rem', color: 'text.secondary' }}>
                       {material.courses && (
-                        <Badge variant="outline" className="text-xs">
+                        <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
                           <MenuBookIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                           {material.courses.code}
                         </Badge>
@@ -88,7 +88,7 @@ export function MaterialsListCard({
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="text-destructive hover:text-destructive"
+                    sx={{ color: 'error.main', '&:hover': { color: 'error.main' } }}
                     onClick={() => onDelete(material)}
                   >
                     <DeleteIcon sx={{ height: 16, width: 16 }} />

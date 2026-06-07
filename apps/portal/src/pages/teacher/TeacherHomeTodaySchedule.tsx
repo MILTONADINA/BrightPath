@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Box from "@mui/material/Box";
+import { alpha } from "@mui/material/styles";
 
 export type TimetableSlotWithTime = { start_time: string; end_time: string; day_of_week?: number; id?: string; subjects?: { name?: string }; classes?: { name?: string }; room?: string; [key: string]: unknown };
 
@@ -49,7 +50,7 @@ export function TodaySchedule({ todaySlots, currentPeriod, nextPeriod }: TodaySc
         {nextPeriod && !currentPeriod && (
           <Box sx={{ mb: 2, p: 2, borderRadius: '8px', border: 1, borderColor: 'divider' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-              <AccessTimeIcon className="text-accent" sx={{ height: 20, width: 20 }} />
+              <AccessTimeIcon sx={{ height: 20, width: 20, color: 'secondary.main' }} />
               <Box component="span" sx={{ fontWeight: 600 }}>Next</Box>
             </Box>
             <Box component="p" sx={{ fontSize: '1.125rem', fontWeight: 500 }}>
@@ -64,10 +65,18 @@ export function TodaySchedule({ todaySlots, currentPeriod, nextPeriod }: TodaySc
         {todaySlots.length > 0 ? (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             {todaySlots.map((slot: TimetableSlotWithTime, index: number) => (
-              <div
+              <Box
                 key={index}
-                className={`flex items-center justify-between p-3 border rounded-lg ${currentPeriod?.id === slot.id ? "bg-primary/5 border-primary" : ""
-                  }`}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  p: 1.5,
+                  border: 1,
+                  borderColor: currentPeriod?.id === slot.id ? 'primary.main' : 'divider',
+                  borderRadius: 2,
+                  bgcolor: currentPeriod?.id === slot.id ? (t) => alpha(t.palette.primary.main, 0.05) : 'transparent',
+                }}
               >
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                   <Box sx={{ fontFamily: 'monospace', fontSize: '0.875rem', bgcolor: 'action.hover', px: 1, py: 0.5, borderRadius: 1 }}>
@@ -83,7 +92,7 @@ export function TodaySchedule({ todaySlots, currentPeriod, nextPeriod }: TodaySc
                 {currentPeriod?.id === slot.id && (
                   <Badge variant="default">Current</Badge>
                 )}
-              </div>
+              </Box>
             ))}
           </Box>
         ) : (

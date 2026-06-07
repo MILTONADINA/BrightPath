@@ -81,12 +81,12 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, py: 2.5 ,  display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2.5 }, py: { sm: 2 } }}>
+          <Box sx={{ display: { xs: 'flex', sm: 'flex' }, flexDirection: { xs: 'column', sm: 'column' }, gap: { xs: 2.5, sm: 2.5 }, py: { xs: 2.5, sm: 2 } }}>
             {/* Student Information */}
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 ,  display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 } }}>
+            <Box sx={{ display: { xs: 'flex', sm: 'flex' }, flexDirection: { xs: 'column', sm: 'column' }, gap: { xs: 2, sm: 1.5 } }}>
               <Box component="h3" sx={{ fontWeight: 600, fontSize: { sm: '1rem' } }}>Student Information</Box>
-              <Box sx={{ display: 'grid', gap: 2 ,  gridTemplateColumns: { sm: 'repeat(2, 1fr)' }, gap: { sm: 2 } }}>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 ,  display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: { sm: 'repeat(2, 1fr)' }, gap: { xs: 2, sm: 2 } }}>
+                <Box sx={{ display: { xs: 'flex', sm: 'flex' }, flexDirection: { xs: 'column', sm: 'column' }, gap: { xs: 1, sm: 1 } }}>
                   <Label htmlFor="full_name" sx={{ fontSize: { sm: '0.875rem' } }}>Full Name *</Label>
                   <Input
                     id="full_name"
@@ -163,9 +163,9 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
             </Box>
 
             {/* Guardian Information */}
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 ,  display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 } }}>
+            <Box sx={{ display: { xs: 'flex', sm: 'flex' }, flexDirection: { xs: 'column', sm: 'column' }, gap: { xs: 2, sm: 1.5 } }}>
               <Box component="h3" sx={{ fontWeight: 600, fontSize: { sm: '1rem' } }}>Guardian Information</Box>
-              <Box sx={{ display: 'grid', gap: 2 ,  gridTemplateColumns: { sm: 'repeat(2, 1fr)' }, gap: { sm: 2 } }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: { sm: 'repeat(2, 1fr)' }, gap: { xs: 2, sm: 2 } }}>
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="guardian_name">Guardian Name</Label>
                   <Input
@@ -215,7 +215,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
             </Box>
 
             {/* Medical Information */}
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 ,  display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } }}>
+            <Box sx={{ display: { xs: 'flex', sm: 'flex' }, flexDirection: { xs: 'column', sm: 'column' }, gap: { xs: 1, sm: 1 } }}>
               <Label htmlFor="medical_info" sx={{ fontSize: { sm: '0.875rem' } }}>Medical Information</Label>
               <Textarea
                 id="medical_info"

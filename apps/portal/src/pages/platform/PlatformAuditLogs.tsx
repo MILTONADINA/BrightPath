@@ -169,7 +169,7 @@ export default function PlatformAuditLogs() {
         <CardContent>
           {isLoading ? (
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
-              <CircularProgress className="animate-spin" sx={{ height: 32, width: 32 }} />
+              <CircularProgress sx={{ height: 32, width: 32 }} />
             </Box>
           ) : (
             <Box sx={{ overflowX: 'auto' }}>
@@ -188,14 +188,14 @@ export default function PlatformAuditLogs() {
                 <TableBody>
                   {logs?.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={7} className="text-muted-foreground" sx={{ textAlign: 'center', py: 6 }}>
+                      <TableCell colSpan={7} sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
                         No audit logs found
                       </TableCell>
                     </TableRow>
                   ) : (
                     logs?.map((log) => (
                       <TableRow key={log.id} sx={{ cursor: 'pointer' }} onClick={() => setSelectedLog(log)}>
-                        <TableCell className="font-mono text-sm">
+                        <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
                           {format(new Date(log.created_at), "yyyy-MM-dd HH:mm:ss")}
                         </TableCell>
                         <TableCell><Badge variant="outline">{log.action}</Badge></TableCell>
@@ -211,13 +211,13 @@ export default function PlatformAuditLogs() {
                             </Box>
                           )}
                         </TableCell>
-                        <TableCell className="font-mono text-sm">
+                        <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
                           {log.user_id ? log.user_id.slice(0, 8) + "..." : "System"}
                         </TableCell>
-                        <TableCell className="font-mono text-sm">
+                        <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
                           {log.tenant_id ? log.tenant_id.slice(0, 8) + "..." : "N/A"}
                         </TableCell>
-                        <TableCell className="font-mono text-xs">{log.ip_address || "N/A"}</TableCell>
+                        <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>{log.ip_address || "N/A"}</TableCell>
                         <TableCell><Button variant="ghost" size="sm">View</Button></TableCell>
                       </TableRow>
                     ))

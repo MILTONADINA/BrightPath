@@ -41,11 +41,11 @@ const DailyReports: React.FC = () => {
   const sendReportMutation = useSendReportToParent(selectedChild);
 
   const moods = [
-    { value: 'happy', label: '😊 Happy', color: 'bg-green-100' },
-    { value: 'calm', label: '😌 Calm', color: 'bg-blue-100' },
-    { value: 'tired', label: '😴 Tired', color: 'bg-purple-100' },
-    { value: 'fussy', label: '😢 Fussy', color: 'bg-yellow-100' },
-    { value: 'sick', label: '🤒 Not Feeling Well', color: 'bg-red-100' }
+    { value: 'happy', label: '😊 Happy', tint: 'success.light' },
+    { value: 'calm', label: '😌 Calm', tint: 'info.light' },
+    { value: 'tired', label: '😴 Tired', tint: 'secondary.light' },
+    { value: 'fussy', label: '😢 Fussy', tint: 'warning.light' },
+    { value: 'sick', label: '🤒 Not Feeling Well', tint: 'error.light' }
   ];
 
   // Calculate report stats
@@ -93,7 +93,7 @@ const DailyReports: React.FC = () => {
         {/* Header */}
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
           <div>
-            <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
               <AssignmentIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
               Daily Reports
             </Box>
@@ -146,13 +146,20 @@ const DailyReports: React.FC = () => {
                 {children?.map(child => {
                   const status = getReportStatus(child.id);
                   return (
-                    <div
+                    <Box
                       key={child.id}
-                      className={`flex items-center justify-between p-3 rounded-lg cursor-pointer transition-colors ${
-                        selectedChild === child.id 
-                          ? 'bg-primary text-primary-foreground' 
-                          : 'bg-gray-50 hover:bg-gray-100'
-                      }`}
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        p: 1.5,
+                        borderRadius: '8px',
+                        cursor: 'pointer',
+                        transition: 'background-color .2s',
+                        ...(selectedChild === child.id
+                          ? { bgcolor: 'primary.main', color: 'primary.contrastText' }
+                          : { bgcolor: 'action.hover', '&:hover': { bgcolor: 'action.selected' } }),
+                      }}
                       onClick={() => setSelectedChild(child.id)}
                     >
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -166,7 +173,7 @@ const DailyReports: React.FC = () => {
                         {status === 'sent' ? '✓ Sent' :
                          status === 'draft' ? 'Draft' : 'Pending'}
                       </Badge>
-                    </div>
+                    </Box>
                   );
                 })}
               </Box>
@@ -202,7 +209,7 @@ const DailyReports: React.FC = () => {
                           variant={reportForm.mood === mood.value ? 'default' : 'outline'}
                           size="sm"
                           onClick={() => setReportForm(prev => ({ ...prev, mood: mood.value }))}
-                          className={reportForm.mood === mood.value ? '' : mood.color}
+                          sx={reportForm.mood === mood.value ? undefined : { bgcolor: mood.tint }}
                         >
                           {mood.label}
                         </Button>

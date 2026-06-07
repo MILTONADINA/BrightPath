@@ -22,7 +22,7 @@ export function TeacherAssessmentsStatCards({
     <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(4, 1fr)' } }}>
       <Card>
         <CardHeader sx={{ pb: 1 }}>
-          <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>
+          <CardTitle sx={{ fontSize: '0.875rem', color: 'text.secondary', fontWeight: 500 }}>
             Total Assessments
           </CardTitle>
         </CardHeader>
@@ -32,7 +32,7 @@ export function TeacherAssessmentsStatCards({
       </Card>
       <Card>
         <CardHeader sx={{ pb: 1 }}>
-          <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>
+          <CardTitle sx={{ fontSize: '0.875rem', color: 'text.secondary', fontWeight: 500 }}>
             Draft
           </CardTitle>
         </CardHeader>
@@ -42,7 +42,7 @@ export function TeacherAssessmentsStatCards({
       </Card>
       <Card>
         <CardHeader sx={{ pb: 1 }}>
-          <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>
+          <CardTitle sx={{ fontSize: '0.875rem', color: 'text.secondary', fontWeight: 500 }}>
             Published
           </CardTitle>
         </CardHeader>
@@ -52,7 +52,7 @@ export function TeacherAssessmentsStatCards({
       </Card>
       <Card>
         <CardHeader sx={{ pb: 1 }}>
-          <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>
+          <CardTitle sx={{ fontSize: '0.875rem', color: 'text.secondary', fontWeight: 500 }}>
             Courses
           </CardTitle>
         </CardHeader>

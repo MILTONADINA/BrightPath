@@ -113,8 +113,8 @@ export function ZoomIntegration() {
                         <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
                             Connect Zoom to schedule virtual classes and meetings
                         </Box>
-                        <Button onClick={connectZoom} className="gap-2">
-                            <OpenInNewIcon className="h-4 w-4" />
+                        <Button onClick={connectZoom} sx={{ gap: 1 }}>
+                            <OpenInNewIcon sx={{ fontSize: 16 }} />
                             Connect Zoom
                         </Button>
                     </Box>

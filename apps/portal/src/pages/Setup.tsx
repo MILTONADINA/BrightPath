@@ -96,7 +96,7 @@ export default function Setup() {
 
                     <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
                         <Card
-                            className="hover:border-primary hover:shadow-lg border-2" sx={{ cursor: 'pointer', transition: 'all 150ms' }}
+                            sx={{ cursor: 'pointer', transition: 'all 150ms', border: 2, borderColor: 'divider', '&:hover': { borderColor: 'primary.main', boxShadow: 6 } }}
                             onClick={() => handleSetupChoice('standalone')}
                         >
                             <CardContent sx={{ p: 3 }}>
@@ -116,7 +116,7 @@ export default function Setup() {
                         </Card>
 
                         <Card
-                            className="hover:border-primary hover:shadow-lg border-2" sx={{ cursor: 'pointer', transition: 'all 150ms' }}
+                            sx={{ cursor: 'pointer', transition: 'all 150ms', border: 2, borderColor: 'divider', '&:hover': { borderColor: 'primary.main', boxShadow: 6 } }}
                             onClick={() => handleSetupChoice('group')}
                         >
                             <CardContent sx={{ p: 3 }}>

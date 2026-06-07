@@ -96,7 +96,7 @@ export function AssessmentsList({
               />
             </Box>
             <Select value={statusFilter} onValueChange={onStatusFilterChange}>
-              <SelectTrigger className="md:w-[150px]" sx={{ width: '100%' }}>
+              <SelectTrigger sx={{ width: { xs: '100%', md: 150 } }}>
                 <SelectValue placeholder="All Status" />
               </SelectTrigger>
               <SelectContent>
@@ -132,7 +132,7 @@ export function AssessmentsList({
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
                       <Box component="h3" sx={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{assessment.title || assessment.name}</Box>
                       {getStatusBadge(assessment)}
-                      <Badge variant="outline" className="text-xs">
+                      <Badge variant="outline">
                         {assessment.type || assessment.assessment_type}
                       </Badge>
                     </Box>
@@ -165,7 +165,7 @@ export function AssessmentsList({
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="text-destructive hover:text-destructive"
+                        sx={{ color: 'error.main', '&:hover': { color: 'error.main' } }}
                         onClick={() => onDelete(assessment.id)}
                       >
                         <DeleteIcon sx={{ height: 16, width: 16 }} />

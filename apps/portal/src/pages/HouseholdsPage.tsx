@@ -8,7 +8,7 @@ import Box from "@mui/material/Box";
 
 export default function HouseholdsPage() {
   return (
-    <Box sx={{ px: { sm: 2 }, py: { sm: 4 } ,  maxWidth: '80rem', mx: 'auto', px: 3, py: 5 }}>
+    <Box sx={{ maxWidth: '80rem', mx: 'auto', px: { xs: 3, sm: 2 }, py: { xs: 5, sm: 4 } }}>
       <HouseholdManagement />
     </Box>
   );

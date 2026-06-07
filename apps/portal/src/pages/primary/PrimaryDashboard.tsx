@@ -27,34 +27,34 @@ const PrimaryDashboard: React.FC = () => {
 
   // Quick stats cards
   const statsCards = [
-    { 
-      title: 'Total Students', 
+    {
+      title: 'Total Students',
       value: schoolStats?.totalStudents || 0,
       icon: PeopleIcon,
-      color: 'text-blue-500',
-      bgColor: 'bg-blue-50',
+      color: '#3b82f6',
+      bgColor: '#eff6ff',
       change: '+12 this term'
     },
-    { 
-      title: 'Teaching Staff', 
+    {
+      title: 'Teaching Staff',
       value: schoolStats?.totalStaff || 0,
       icon: SchoolIcon,
-      color: 'text-green-500',
-      bgColor: 'bg-green-50'
+      color: '#22c55e',
+      bgColor: '#f0fdf4'
     },
-    { 
-      title: 'Classes', 
+    {
+      title: 'Classes',
       value: schoolStats?.totalClasses || 0,
       icon: MenuBookIcon,
-      color: 'text-purple-500',
-      bgColor: 'bg-purple-50'
+      color: '#a855f7',
+      bgColor: '#faf5ff'
     },
-    { 
-      title: 'Attendance Rate', 
+    {
+      title: 'Attendance Rate',
       value: `${schoolStats?.attendanceRate || 0}%`,
       icon: AssignmentTurnedInIcon,
-      color: 'text-orange-500',
-      bgColor: 'bg-orange-50'
+      color: '#f97316',
+      bgColor: '#fff7ed'
     }
   ];
 
@@ -91,7 +91,7 @@ const PrimaryDashboard: React.FC = () => {
         {/* Header */}
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
           <div>
-            <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, letterSpacing: '-0.015em', display: 'flex', alignItems: 'center', gap: 1 }}>
               <SchoolIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
               Primary School Dashboard
             </Box>
@@ -99,7 +99,7 @@ const PrimaryDashboard: React.FC = () => {
               Headteacher Overview • {format(new Date(), 'EEEE, MMMM d, yyyy')}
             </Box>
           </div>
-          <Box sx={{ mt: { md: 0 } ,  mt: 2, display: 'flex', gap: 1 }}>
+          <Box sx={{ mt: { xs: 2, md: 0 }, display: 'flex', gap: 1 }}>
             <Button variant="outline" asChild>
               <Link to="/admin/announcements">
                 <NotificationsIcon sx={{ mr: 1, height: 16, width: 16 }} />
@@ -121,9 +121,9 @@ const PrimaryDashboard: React.FC = () => {
             <Card key={stat.title}>
               <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
                 <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.title}</CardTitle>
-                <div className={`p-2 rounded-lg ${stat.bgColor}`}>
-                  <stat.icon className={`h-4 w-4 ${stat.color}`} />
-                </div>
+                <Box sx={{ p: 1, borderRadius: '8px', bgcolor: stat.bgColor }}>
+                  <stat.icon sx={{ height: 16, width: 16, color: stat.color }} />
+                </Box>
               </CardHeader>
               <CardContent>
                 <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stat.value}</Box>

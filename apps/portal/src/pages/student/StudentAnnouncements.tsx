@@ -213,7 +213,7 @@ const StudentAnnouncements = () => {
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
                         <Box component="h3" sx={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{message.subject}</Box>
                         {!message.read_at && (
-                          <Badge variant="default" className="text-xs">New</Badge>
+                          <Badge variant="default" sx={{ fontSize: '0.75rem' }}>New</Badge>
                         )}
                       </Box>
                       <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
@@ -248,7 +248,7 @@ const StudentAnnouncements = () => {
 
       {/* Announcement Detail Dialog */}
       <Dialog open={detailDialogOpen} onOpenChange={setDetailDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[80vh]" sx={{ overflowY: 'auto' }}>
+        <DialogContent sx={{ maxWidth: 672, maxHeight: '80vh', overflowY: 'auto' }}>
           {selectedAnnouncement && (
             <>
               <DialogHeader>

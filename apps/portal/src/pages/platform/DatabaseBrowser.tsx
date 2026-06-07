@@ -155,7 +155,7 @@ export default function DatabaseBrowser() {
               </div>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Box sx={{ position: 'relative' }}>
-                  <SearchIcon className="top-2.5" sx={{ position: 'absolute', left: 8, height: 16, width: 16, color: 'text.secondary' }} />
+                  <SearchIcon sx={{ position: 'absolute', left: 8, top: 10, height: 16, width: 16, color: 'text.secondary' }} />
                   <Input
                     placeholder="Search..."
                     value={searchQuery}

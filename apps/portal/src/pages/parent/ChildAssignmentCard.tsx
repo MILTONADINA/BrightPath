@@ -59,9 +59,9 @@ export function ChildAssignmentCard({ assignment }: ChildAssignmentCardProps) {
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: 'text.secondary' }}>
               <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
-              <span className={dueInfo.urgent ? "text-destructive font-medium" : ""}>
+              <Box component="span" sx={dueInfo.urgent ? { color: 'error.main', fontWeight: 500 } : undefined}>
                 {dueInfo.text}
-              </span>
+              </Box>
             </Box>
             {assignment.total_points && (
               <Box sx={{ color: 'text.secondary' }}>{assignment.total_points} points</Box>
@@ -75,7 +75,7 @@ export function ChildAssignmentCard({ assignment }: ChildAssignmentCardProps) {
           )}
         </Box>
         {assignment.description && (
-          <Box component="p" className="line-clamp-2" sx={{ mt: 1.5, fontSize: '0.875rem', color: 'text.secondary' }}>
+          <Box component="p" sx={{ mt: 1.5, fontSize: '0.875rem', color: 'text.secondary', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
             {assignment.description}
           </Box>
         )}

@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import PublicIcon from "@mui/icons-material/Public";
 import { Button } from "@/components/ui/button";
 import { Box } from "@mui/material";
+import { visuallyHidden } from "@mui/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -34,7 +35,7 @@ export function LanguageSwitcher() {
         >
           <PublicIcon sx={{ height: { lg: 16 }, width: { lg: 16 } }} />
           <Box component="span" sx={{ display: { lg: 'inline' }, fontSize: { md: '0.875rem' } }}>{currentLanguage.flag} {currentLanguage.name}</Box>
-          <Box component="span" className="sr-only" sx={{ display: { lg: 'none' } }}>{currentLanguage.flag}</Box>
+          <Box component="span" sx={{ ...visuallyHidden, display: { lg: 'none' } }}>{currentLanguage.flag}</Box>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sx={{ zIndex: 50, minWidth: { lg: '160px' }, bgcolor: 'background.paper' }}>

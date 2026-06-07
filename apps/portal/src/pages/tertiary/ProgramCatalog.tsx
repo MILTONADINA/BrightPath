@@ -69,7 +69,7 @@ export default function ProgramCatalog() {
       {typedPrograms.length > 0 ? (
         <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
           {typedPrograms.map((program) => (
-            <Card key={program.id} className="hover:shadow-lg transition-shadow">
+            <Card key={program.id} sx={{ transition: 'box-shadow .2s', '&:hover': { boxShadow: 4 } }}>
               <CardHeader>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Badge variant="outline">{program.code}</Badge>
@@ -79,7 +79,7 @@ export default function ProgramCatalog() {
                 {program.department && <CardDescription>{program.department}</CardDescription>}
               </CardHeader>
               <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                {program.description && <Box component="p" className="line-clamp-2" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{program.description}</Box>}
+                {program.description && <Box component="p" sx={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: '0.875rem', color: 'text.secondary' }}>{program.description}</Box>}
                 <Box sx={{ display: 'flex', gap: 2, fontSize: '0.875rem', color: 'text.secondary' }}>
                   {program.duration_years && (
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}><AccessTimeIcon sx={{ height: 16, width: 16 }} />{program.duration_years} years</Box>

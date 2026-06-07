@@ -18,6 +18,7 @@ import {
     fetchGoogleGrades
 } from '@/lib/api/integrations';
 import { prodConsole } from "@/lib/production-logger";
+import { spin } from "@/theme/motion";
 
 export function GoogleClassroomSync() {
     const [syncing, setSyncing] = useState(false);
@@ -104,8 +105,8 @@ export function GoogleClassroomSync() {
                         <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
                             Connect Google Classroom to automatically import classes and sync grades
                         </Box>
-                        <Button onClick={connectGoogleClassroom} className="gap-2">
-                            <OpenInNewIcon className="h-4 w-4" />
+                        <Button onClick={connectGoogleClassroom} sx={{ gap: 1 }}>
+                            <OpenInNewIcon sx={{ fontSize: 16 }} />
                             Connect Google Classroom
                         </Button>
                     </Box>
@@ -122,13 +123,13 @@ export function GoogleClassroomSync() {
                         <CardTitle>Google Classroom</CardTitle>
                         <CardDescription>Connected and syncing</CardDescription>
                     </Box>
-                    <Badge variant="default" className="gap-1">
-                        <CheckCircleIcon className="h-3 w-3" />
+                    <Badge variant="default">
+                        <CheckCircleIcon sx={{ fontSize: 12 }} />
                         Connected
                     </Badge>
                 </Box>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent sx={{ '& > * + *': { mt: 2 } }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <Box>
                         <Box component="p" sx={{ fontWeight: 500 }}>Auto-sync classes</Box>
@@ -149,17 +150,17 @@ export function GoogleClassroomSync() {
                     <Button
                         onClick={() => syncCourses.mutate()}
                         disabled={syncing}
-                        className="gap-2"
+                        sx={{ gap: 1 }}
                     >
-                        <RefreshIcon className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
+                        <RefreshIcon sx={{ fontSize: 16, animation: syncing ? `${spin} 1s linear infinite` : 'none' }} />
                         Sync Classes Now
                     </Button>
                     <Button
                         variant="outline"
                         onClick={() => syncGrades.mutate()}
-                        className="gap-2"
+                        sx={{ gap: 1 }}
                     >
-                        <RefreshIcon className="h-4 w-4" />
+                        <RefreshIcon sx={{ fontSize: 16 }} />
                         Sync Grades
                     </Button>
                 </Box>

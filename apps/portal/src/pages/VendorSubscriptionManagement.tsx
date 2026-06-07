@@ -86,7 +86,7 @@ const VendorSubscriptionManagement = () => {
                       const limits = (plan.limits as Record<string, number>) || {};
                       return (
                         <Card key={plan.id} sx={{ overflow: 'hidden' }}>
-                          <CardHeader className="bg-muted/50">
+                          <CardHeader sx={{ bgcolor: 'action.hover' }}>
                             <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                               <div>
                                 <CardTitle sx={{ fontSize: '1.125rem' }}>{plan.name}</CardTitle>

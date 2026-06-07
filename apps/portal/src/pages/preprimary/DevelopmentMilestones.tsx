@@ -42,6 +42,40 @@ interface _ProgressData {
   notes: string;
 }
 
+// Map the Tailwind tokens stored in milestonesConfig to MUI palette values
+// so the styling renders (Tailwind is not in this build).
+const domainTextColor: Record<string, string> = {
+  'text-blue-500': 'info.main',
+  'text-green-500': 'success.main',
+  'text-orange-500': 'warning.main',
+  'text-pink-500': 'secondary.main',
+  'text-purple-500': 'secondary.dark',
+  'text-yellow-500': 'warning.light',
+};
+const domainBgColor: Record<string, string> = {
+  'bg-blue-50': 'info.light',
+  'bg-green-50': 'success.light',
+  'bg-orange-50': 'warning.light',
+  'bg-pink-50': 'secondary.light',
+  'bg-purple-50': 'secondary.light',
+  'bg-yellow-50': 'warning.light',
+};
+const statusBgColor: Record<string, string> = {
+  'bg-gray-200': 'grey.300',
+  'bg-yellow-300': 'warning.light',
+  'bg-blue-300': 'info.light',
+  'bg-green-400': 'success.main',
+  'bg-purple-400': 'secondary.main',
+};
+// Map milestone status keys to a Badge variant (the MUI-native way to color a chip).
+const statusBadgeVariant: Record<string, 'secondary' | 'warning' | 'default' | 'success'> = {
+  not_started: 'secondary',
+  emerging: 'warning',
+  developing: 'default',
+  achieved: 'success',
+  exceeded: 'default',
+};
+
 
 const DevelopmentMilestones: React.FC = () => {
   useAuth();
@@ -112,7 +146,7 @@ const DevelopmentMilestones: React.FC = () => {
         {/* Header */}
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
           <div>
-            <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
               <StarIcon sx={{ height: 32, width: 32, color: 'warning.main' }} />
               Developmental Milestones
             </Box>
@@ -151,7 +185,7 @@ const DevelopmentMilestones: React.FC = () => {
         {/* Filters */}
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2 }}>
           <Box sx={{ flex: 1, position: 'relative' }}>
-            <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
+            <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
             <Input
               placeholder="Search milestones..."
               value={searchTerm}
@@ -194,12 +228,12 @@ const DevelopmentMilestones: React.FC = () => {
                   const percent = total ? Math.round((achieved / total) * 100) : 0;
                   
                   return (
-                    <div key={domain} className={`p-4 rounded-lg ${config.bgColor}`}>
-                      <config.icon className={`h-6 w-6 ${config.color} mb-2`} />
+                    <Box key={domain} sx={{ p: 2, borderRadius: '8px', bgcolor: domainBgColor[config.bgColor] }}>
+                      <config.icon sx={{ height: 24, width: 24, mb: 1, color: domainTextColor[config.color] }} />
                       <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{config.label}</Box>
                       <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{percent}%</Box>
                       <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{achieved}/{total} achieved</Box>
-                    </div>
+                    </Box>
                   );
                 })}
               </Box>
@@ -218,7 +252,7 @@ const DevelopmentMilestones: React.FC = () => {
                 <Card key={domain}>
                   <CardHeader>
                     <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      {config && <config.icon className={`h-5 w-5 ${config.color}`} />}
+                      {config && <config.icon sx={{ height: 20, width: 20, color: domainTextColor[config.color] }} />}
                       {config?.label || domain}
                     </CardTitle>
                   </CardHeader>
@@ -229,8 +263,8 @@ const DevelopmentMilestones: React.FC = () => {
                         const statusInfo = statusConfig[status as keyof typeof statusConfig];
                         
                         return (
-                          <Box 
-                            key={milestone.id} className="hover:shadow-md transition-shadow" sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px', cursor: 'pointer' }}
+                          <Box
+                            key={milestone.id} sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px', cursor: 'pointer', transition: 'box-shadow .2s', '&:hover': { boxShadow: 3 } }}
                             onClick={() => handleRecordProgress(milestone)}
                           >
                             <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
@@ -247,14 +281,16 @@ const DevelopmentMilestones: React.FC = () => {
                                 {status === 'achieved' || status === 'exceeded' ? (
                                   <CheckCircleIcon sx={{ height: 24, width: 24, color: 'success.main' }} />
                                 ) : (
-                                  <CircleIcon className={`h-6 w-6 ${statusInfo?.color.replace('bg-', 'text-')}`} />
+                                  <CircleIcon sx={{ height: 24, width: 24, color: statusInfo ? statusBgColor[statusInfo.color] : undefined }} />
                                 )}
                               </Box>
                             </Box>
                             {selectedChild && (
-                              <Badge className={`mt-2 ${statusInfo?.color}`}>
-                                {statusInfo?.label}
-                              </Badge>
+                              <Box sx={{ mt: 1 }}>
+                                <Badge variant={statusBadgeVariant[status] || 'secondary'}>
+                                  {statusInfo?.label}
+                                </Badge>
+                              </Box>
                             )}
                           </Box>
                         );

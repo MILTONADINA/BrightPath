@@ -30,6 +30,7 @@ import { toast } from "sonner";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { usePayments, useReconcilePayment } from "@/hooks/useFinance";
 import Box from "@mui/material/Box";
+import { visuallyHidden } from "@mui/utils";
 import { RecentReconciledTable } from "./RecentReconciledTable";
 
 const PaymentsReceipts = () => {
@@ -111,7 +112,7 @@ const PaymentsReceipts = () => {
       </Box>
 
       <section aria-labelledby="payment-options-heading">
-        <h2 id="payment-options-heading" className="sr-only">Payment Options</h2>
+        <Box component="h2" id="payment-options-heading" sx={visuallyHidden}>Payment Options</Box>
         <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
             <CardHeader>

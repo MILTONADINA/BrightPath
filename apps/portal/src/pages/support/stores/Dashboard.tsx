@@ -75,7 +75,7 @@ export default function StoresDashboard() {
       {/* Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Store Keeper Dashboard</Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Store Keeper Dashboard</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>Inventory management, stock control, and requisitions</Box>
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>
@@ -90,7 +90,7 @@ export default function StoresDashboard() {
 
       {/* Alerts */}
       {(stats?.lowStock || 0) > 0 && (
-        <Card className="border-orange-200" sx={{ bgcolor: 'warning.light' }}>
+        <Card sx={{ borderColor: 'warning.light', bgcolor: 'warning.light' }}>
           <CardHeader sx={{ pb: 1 }}>
             <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'warning.main' }}>
               <WarningIcon sx={{ height: 20, width: 20 }} />
@@ -110,7 +110,7 @@ export default function StoresDashboard() {
           <Card key={stat.label}>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
-              <stat.icon className={`h-4 w-4 ${stat.color}`} />
+              <stat.icon sx={{ fontSize: 16 }} />
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{statsLoading ? "..." : stat.value}</Box>

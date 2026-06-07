@@ -73,7 +73,7 @@ const KCSEAnalytics: React.FC = () => {
       {/* Header */}
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
         <div>
-          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
             <BarChartIcon sx={{ height: 32, width: 32, color: 'success.main' }} />
             KCSE Analytics
           </Box>
@@ -200,16 +200,14 @@ const KCSEAnalytics: React.FC = () => {
                     </Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{subject.mean}%</Box>
-                      <span className={`flex items-center gap-1 text-sm ${
-                        subject.improvement.startsWith('+') ? 'text-green-600' : 'text-red-600'
-                      }`}>
+                      <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.875rem', color: subject.improvement.startsWith('+') ? 'success.main' : 'error.main' }}>
                         {subject.improvement.startsWith('+') ? (
                           <TrendingUpIcon sx={{ height: 16, width: 16 }} />
                         ) : (
                           <TrendingDownIcon sx={{ height: 16, width: 16 }} />
                         )}
                         {subject.improvement}
-                      </span>
+                      </Box>
                     </Box>
                     <Box sx={{ mt: 1, height: '8px', bgcolor: 'action.hover', borderRadius: '9999px' }}>
                       <Box
@@ -269,8 +267,8 @@ const KCSEAnalytics: React.FC = () => {
               <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: '256px' }}>
                 {kcseStats.yearlyTrend.map((year) => (
                   <Box key={year.year} sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                    <Box 
-                      className="rounded-t" sx={{ width: '100%', bgcolor: 'primary.main', transition: 'all 150ms', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', height: `${year.mean * 3}px` }}
+                    <Box
+                      sx={{ width: '100%', bgcolor: 'primary.main', borderTopLeftRadius: 4, borderTopRightRadius: 4, transition: 'all 150ms', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', height: `${year.mean * 3}px` }}
                     >
                       <Box component="span" sx={{ color: 'common.white', fontSize: '0.875rem', fontWeight: 700, mb: 1 }}>{year.mean}%</Box>
                     </Box>

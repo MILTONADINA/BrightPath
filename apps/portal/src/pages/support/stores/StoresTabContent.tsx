@@ -23,6 +23,7 @@ import {
   StoreRequisition,
 } from "@/hooks/useStores";
 import Box from "@mui/material/Box";
+import { alpha } from "@mui/material/styles";
 
 interface StoresTabContentProps {
   inventory: StoreItem[] | undefined;
@@ -63,7 +64,7 @@ export function StoresTabContent({
                 <CardDescription>All items in storage</CardDescription>
               </div>
               <Box sx={{ position: 'relative' }}>
-                <SearchIcon className="top-2.5" sx={{ position: 'absolute', left: 8, height: 16, width: 16, color: 'text.secondary' }} />
+                <SearchIcon sx={{ position: 'absolute', top: 10, left: 8, height: 16, width: 16, color: 'text.secondary' }} />
                 <Input
                   placeholder="Search items..."
                   value={searchTerm}
@@ -81,9 +82,18 @@ export function StoresTabContent({
                 {inventory.map((item: StoreItem) => {
                   const status = getStockStatus(item.current_quantity, item.min_stock_level || 10);
                   return (
-                    <div
+                    <Box
                       key={item.id}
-                      className={`flex items-center justify-between p-4 border rounded-lg ${item.current_quantity === 0 ? "border-red-200 bg-red-50" : item.current_quantity < (item.min_stock_level || 10) ? "border-orange-200 bg-orange-50" : ""}`}
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        p: 2,
+                        border: 1,
+                        borderRadius: '8px',
+                        borderColor: item.current_quantity === 0 ? 'error.light' : item.current_quantity < (item.min_stock_level || 10) ? 'warning.light' : 'divider',
+                        bgcolor: item.current_quantity === 0 ? (t) => alpha(t.palette.error.main, 0.08) : item.current_quantity < (item.min_stock_level || 10) ? (t) => alpha(t.palette.warning.main, 0.08) : 'transparent',
+                      }}
                     >
                       <div>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -100,12 +110,19 @@ export function StoresTabContent({
                         )}
                       </div>
                       <Box sx={{ textAlign: 'right' }}>
-                        <p className={`text-2xl font-bold ${item.current_quantity === 0 ? "text-red-600" : item.current_quantity < (item.min_stock_level || 10) ? "text-orange-600" : ""}`}>
+                        <Box
+                          component="p"
+                          sx={{
+                            fontSize: '1.5rem',
+                            fontWeight: 700,
+                            color: item.current_quantity === 0 ? 'error.main' : item.current_quantity < (item.min_stock_level || 10) ? 'warning.main' : 'inherit',
+                          }}
+                        >
                           {item.current_quantity}
-                        </p>
+                        </Box>
                         <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{item.unit || "units"}</Box>
                       </Box>
-                    </div>
+                    </Box>
                   );
                 })}
               </Box>
@@ -149,9 +166,9 @@ export function StoresTabContent({
                         </Box>
                       </div>
                     </Box>
-                    <div className={`text-right font-bold ${tx.type === "stock_in" ? "text-green-600" : "text-red-600"}`}>
+                    <Box sx={{ textAlign: 'right', fontWeight: 700, color: tx.type === "stock_in" ? 'success.main' : 'error.main' }}>
                       {tx.type === "stock_in" ? "+" : "-"}{tx.quantity}
-                    </div>
+                    </Box>
                   </Box>
                 ))}
               </Box>

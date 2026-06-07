@@ -13,13 +13,13 @@ import { format } from "date-fns";
 import Box from "@mui/material/Box";
 
 function getFileIcon(fileType: string) {
-  if (fileType.includes("image")) return <ImageIcon sx={{ height: 20, width: 20, color: "#388e3c" }} />;
-  if (fileType.includes("video")) return <VideocamIcon sx={{ height: 20, width: 20, color: "secondary.dark" }} />;
-  if (fileType.includes("audio")) return <ImageIcon sx={{ height: 20, width: 20, color: "#e91e63" }} />;
-  if (fileType.includes("pdf")) return <DescriptionIcon sx={{ height: 20, width: 20, color: "error.main" }} />;
+  if (fileType.includes("image")) return <ImageIcon sx={{ fontSize: 20, color: "#388e3c" }} />;
+  if (fileType.includes("video")) return <VideocamIcon sx={{ fontSize: 20, color: "secondary.dark" }} />;
+  if (fileType.includes("audio")) return <ImageIcon sx={{ fontSize: 20, color: "#e91e63" }} />;
+  if (fileType.includes("pdf")) return <DescriptionIcon sx={{ fontSize: 20, color: "error.main" }} />;
   if (fileType.includes("document") || fileType.includes("word"))
-    return <DescriptionIcon sx={{ height: 20, width: 20, color: "primary.main" }} />;
-  return <InsertDriveFileIcon sx={{ height: 20, width: 20, color: "text.secondary" }} />;
+    return <DescriptionIcon sx={{ fontSize: 20, color: "primary.main" }} />;
+  return <InsertDriveFileIcon sx={{ fontSize: 20, color: "text.secondary" }} />;
 }
 
 function formatFileSize(bytes: number): string {
@@ -40,7 +40,7 @@ export function StudentMaterialsList({ materials, searchQuery, courseFilter, onD
     <Card>
       <CardHeader>
         <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <FolderOpenIcon sx={{ height: 20, width: 20 }} />
+          <FolderOpenIcon sx={{ fontSize: 20 }} />
           Course Materials
         </CardTitle>
         <CardDescription>
@@ -68,13 +68,13 @@ export function StudentMaterialsList({ materials, searchQuery, courseFilter, onD
                     )}
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 0.5, fontSize: '0.75rem', color: 'text.secondary' }}>
                       {material.course && (
-                        <Badge variant="outline" className="text-xs">
+                        <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
                           {material.course.code}
                         </Badge>
                       )}
                       <span>{formatFileSize(material.file_size)}</span>
                       <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                        <CalendarTodayIcon sx={{ height: 12, width: 12 }} />
+                        <CalendarTodayIcon sx={{ fontSize: 12 }} />
                         {format(new Date(material.created_at), "MMM d, yyyy")}
                       </Box>
                     </Box>
@@ -85,7 +85,7 @@ export function StudentMaterialsList({ materials, searchQuery, courseFilter, onD
                   variant="outline"
                   onClick={() => onDownload(material)}
                 >
-                  <DownloadIcon sx={{ height: 16, width: 16, mr: 1.0 }} />
+                  <DownloadIcon sx={{ fontSize: 16, mr: 1.0 }} />
                   Download
                 </Button>
               </Box>
@@ -93,7 +93,7 @@ export function StudentMaterialsList({ materials, searchQuery, courseFilter, onD
           </Box>
         ) : (
           <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
-            <FolderOpenIcon sx={{ height: 48, width: 48, mx: "auto", mb: 2, opacity: 0.5 }} />
+            <FolderOpenIcon sx={{ fontSize: 48, mx: "auto", mb: 2, opacity: 0.5, display: 'block' }} />
             <p>
               {searchQuery || courseFilter !== "all"
                 ? "No materials match your search"

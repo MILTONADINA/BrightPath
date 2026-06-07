@@ -19,6 +19,7 @@ import { fetchSubjectCombinations } from '@/lib/api/institution';
 import { SubjectCombinationDialog } from './SubjectCombinationDialog';
 
 import Box from "@mui/material/Box";
+import { alpha } from "@mui/material/styles";
 
 const SubjectCombinations: React.FC = () => {
   const { profile } = useAuth();
@@ -112,8 +113,15 @@ const SubjectCombinations: React.FC = () => {
     totalStudents: combinations?.reduce((acc, c) => acc + (c.student_count || 0), 0) || 0
   };
 
+  const streamBgColors: Record<string, string> = {
+    science: '#3b82f6',
+    arts: '#a855f7',
+    commerce: '#22c55e',
+    technical: '#f97316',
+  };
+
   const getStreamColor = (stream: string) => {
-    return streamTypes.find(s => s.value === stream)?.color || 'bg-gray-500';
+    return streamBgColors[stream] || '#6b7280';
   };
 
   return (
@@ -121,7 +129,7 @@ const SubjectCombinations: React.FC = () => {
       {/* Header */}
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
         <div>
-          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
             <LayersIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
             Subject Combinations
           </Box>
@@ -184,7 +192,7 @@ const SubjectCombinations: React.FC = () => {
         <CardContent sx={{ pt: 3 }}>
           <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2 }}>
             <Box sx={{ flex: 1, position: 'relative' }}>
-              <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
+              <SearchIcon sx={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
               <Input
                 placeholder="Search combinations..."
                 value={searchTerm}
@@ -213,7 +221,7 @@ const SubjectCombinations: React.FC = () => {
       {isLoading ? (
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
           <Box sx={{ textAlign: 'center' }}>
-            <Box className="border-b-2" sx={{  animation: 'spin 1s linear infinite' ,  borderRadius: '9999px', height: '32px', width: '32px', borderColor: 'primary.main', mx: 'auto', mb: 2  }}></Box>
+            <Box sx={{  animation: 'spin 1s linear infinite' ,  borderRadius: '9999px', height: '32px', width: '32px', borderBottom: '2px solid', borderColor: 'primary.main', mx: 'auto', mb: 2  }}></Box>
             <Box component="p" sx={{ color: 'text.secondary' }}>Loading combinations...</Box>
           </Box>
         </Box>
@@ -232,14 +240,14 @@ const SubjectCombinations: React.FC = () => {
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', lg: 'repeat(3, 1fr)' }, gap: 2 }}>
           {filteredCombinations.map((combo) => (
             <Card key={combo.id || combo.code} sx={{ overflow: 'hidden' }}>
-              <div className={`${getStreamColor(combo.stream as string)} p-3 text-white`}>
+              <Box sx={{ bgcolor: getStreamColor(combo.stream as string), p: 1.5, color: 'common.white' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Box component="h3" sx={{ fontWeight: 700 }}>{combo.name}</Box>
-                  <Badge variant="secondary" className="bg-white/20" sx={{ color: 'common.white' }}>
+                  <Badge variant="secondary" sx={{ color: 'common.white', bgcolor: (t) => alpha(t.palette.common.white, 0.2) }}>
                     {combo.code}
                   </Badge>
                 </Box>
-              </div>
+              </Box>
               <CardContent sx={{ pt: 2 }}>
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {combo.compulsory_subjects && (

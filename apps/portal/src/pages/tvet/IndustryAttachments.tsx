@@ -127,7 +127,7 @@ export default function IndustryAttachments() {
       {/* Actions Bar */}
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
         <Box sx={{ position: 'relative', flex: 1, maxWidth: '24rem' }}>
-          <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
+          <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
           <Input
             placeholder="Search by student or company..."
             value={searchQuery}
@@ -186,7 +186,7 @@ export default function IndustryAttachments() {
               : 0;
 
             return (
-              <Card key={attachment.id} className="hover:shadow-md transition-shadow">
+              <Card key={attachment.id} sx={{ transition: 'box-shadow .2s', '&:hover': { boxShadow: 3 } }}>
                 <CardHeader sx={{ pb: 1 }}>
                   <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

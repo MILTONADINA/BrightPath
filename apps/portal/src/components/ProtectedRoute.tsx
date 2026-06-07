@@ -1,6 +1,7 @@
 import { Navigate, useLocation, Outlet } from "react-router-dom";
 import CircularProgress from "@mui/material/CircularProgress";
 import Box from "@mui/material/Box";
+import { visuallyHidden } from "@mui/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
@@ -77,10 +78,10 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
         aria-label="Loading"
       >
         <CircularProgress
-          sx={{ height: { md: 32 }, width: { md: 32 }, animation: 'spin 1s linear infinite', color: 'primary.main' ,  height: '48px', width: '48px' }}
+          sx={{ height: { xs: '48px', md: 32 }, width: { xs: '48px', md: 32 }, animation: 'spin 1s linear infinite', color: 'primary.main' }}
           aria-hidden="true"
         />
-        <span className="sr-only">Loading...</span>
+        <Box component="span" sx={visuallyHidden}>Loading...</Box>
       </Box>
     );
   }

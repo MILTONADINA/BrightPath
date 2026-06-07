@@ -28,10 +28,10 @@ export function ParentHomeStatCards({
 }: ParentHomeStatCardsProps) {
   return (
     <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' }, display: 'grid', gap: 2 }}>
-      <Card className="hover:bg-accent/50" sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} onClick={() => onNavigate("/parent/child-fees")}>
+      <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'action.hover' } }} onClick={() => onNavigate("/parent/child-fees")}>
         <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
           <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Fee Summary</CardTitle>
-          <AttachMoneyIcon className={`h-5 w-5 ${feeSummary && feeSummary.balance > 0 ? "text-destructive" : "text-success"}`} />
+          <AttachMoneyIcon sx={{ height: 20, width: 20, color: feeSummary && feeSummary.balance > 0 ? 'error.main' : 'success.main' }} />
         </CardHeader>
         <CardContent>
           <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
@@ -43,7 +43,7 @@ export function ParentHomeStatCards({
         </CardContent>
       </Card>
 
-      <Card className="hover:bg-accent/50" sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} onClick={() => onNavigate("/parent/child-grades")}>
+      <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'action.hover' } }} onClick={() => onNavigate("/parent/child-grades")}>
         <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
           <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Academic Performance</CardTitle>
           <TrendingUpIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
@@ -67,7 +67,7 @@ export function ParentHomeStatCards({
         </CardContent>
       </Card>
 
-      <Card className="hover:bg-accent/50" sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} onClick={() => onNavigate("/parent/child-attendance")}>
+      <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'action.hover' } }} onClick={() => onNavigate("/parent/child-attendance")}>
         <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
           <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Attendance</CardTitle>
           <AssignmentTurnedInIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
@@ -80,10 +80,10 @@ export function ParentHomeStatCards({
         </CardContent>
       </Card>
 
-      <Card className="hover:bg-accent/50" sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} onClick={() => onNavigate("/parent/messages")}>
+      <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'action.hover' } }} onClick={() => onNavigate("/parent/messages")}>
         <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
           <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Unread Messages</CardTitle>
-          <ChatIcon className="text-accent" sx={{ height: 20, width: 20 }} />
+          <ChatIcon sx={{ height: 20, width: 20, color: 'secondary.main' }} />
         </CardHeader>
         <CardContent>
           <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>

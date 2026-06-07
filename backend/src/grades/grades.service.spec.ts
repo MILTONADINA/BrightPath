@@ -315,6 +315,18 @@ describe('GradesService', () => {
         service.update('nonexistent', 'tenant-1', { marks_obtained: 90 }),
       ).rejects.toThrow('Grade with ID nonexistent not found');
     });
+
+    it('refuses to modify a VERIFIED grade (locked)', async () => {
+      mockPrismaService.grades.findFirst.mockResolvedValue({
+        id: 'g1',
+        tenant_id: 'tenant-1',
+        verified_at: new Date(),
+      });
+      await expect(
+        service.update('g1', 'tenant-1', { marks_obtained: 90 }),
+      ).rejects.toThrow('is verified and cannot be modified');
+      expect(mockPrismaService.grades.update).not.toHaveBeenCalled();
+    });
   });
 
   describe('publish', () => {
@@ -372,6 +384,16 @@ describe('GradesService', () => {
 
       await expect(service.remove('nonexistent', 'tenant-1')).rejects.toThrow(
         'Grade with ID nonexistent not found',
+      );
+    });
+
+    it('refuses to delete a VERIFIED grade (locked)', async () => {
+      mockPrismaService.grades.findFirst.mockResolvedValue({
+        id: 'g1',
+        verified_at: new Date(),
+      });
+      await expect(service.remove('g1', 'tenant-1')).rejects.toThrow(
+        'is verified and cannot be deleted',
       );
     });
   });
@@ -478,6 +500,8 @@ describe('GradesService', () => {
       expect(result.count).toBe(3);
       expect(result.average).toBe(60);
       expect(result.passRate).toBe(67); // 2 out of 3 >= 50%
+      expect(result.highest).toBe(80);
+      expect(result.lowest).toBe(40);
     });
 
     it('should return zeros when no grades exist', async () => {
@@ -490,7 +514,13 @@ describe('GradesService', () => {
         'a1',
       );
 
-      expect(result).toEqual({ count: 0, average: 0, passRate: 0 });
+      expect(result).toEqual({
+        count: 0,
+        average: 0,
+        passRate: 0,
+        highest: 0,
+        lowest: 0,
+      });
     });
   });
 
@@ -514,6 +544,29 @@ describe('GradesService', () => {
       expect(result.average).toBe(70);
       expect(result.totalWeight).toBe(2);
       expect(result.letterGrade).toBe('C');
+    });
+
+    it('applies per-assessment weights (exam weighted heavier than quiz)', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { marks_obtained: 90, max_marks: 100, assessment_id: 'exam' }, // 90% * 3
+        { marks_obtained: 50, max_marks: 100, assessment_id: 'quiz' }, // 50% * 1
+      ]);
+      mockPrismaService.assessments.findMany.mockResolvedValue([
+        { id: 'exam', weight: 3 },
+        { id: 'quiz', weight: 1 },
+      ]);
+      (mockPrismaService as any).grading_systems = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+      const result = await service.calculateStudentAverage(
+        's1',
+        'sub1',
+        'term1',
+        'tenant-1',
+      );
+      // (90*3 + 50*1) / (3+1) = 320/4 = 80 — NOT the unweighted 70
+      expect(result.average).toBe(80);
+      expect(result.totalWeight).toBe(4);
     });
 
     it('should return zeros when no grades exist', async () => {

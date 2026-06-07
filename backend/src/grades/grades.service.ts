@@ -187,8 +187,9 @@ export class GradesService {
     grades: { student_id: string; score: number }[],
     tenantId: string,
     userId: string,
+    roles?: string[],
   ) {
-    return this.assessments.importGrades(id, grades, tenantId, userId);
+    return this.assessments.importGrades(id, grades, tenantId, userId, roles);
   }
 
   // ---- REPORTS ----

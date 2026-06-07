@@ -47,6 +47,10 @@ describe('GradesService', () => {
       update: jest.fn(),
       deleteMany: jest.fn(),
     },
+    class_subjects: {
+      // default: the importing teacher IS assigned to the class+subject
+      findFirst: jest.fn().mockResolvedValue({ id: 'cs-assigned' }),
+    },
     grading_systems: {
       findFirst: jest.fn(),
     },
@@ -75,6 +79,11 @@ describe('GradesService', () => {
     }).compile();
 
     service = module.get<GradesService>(GradesService);
+    // importGrades verifies the teacher is assigned to the class+subject —
+    // default to "assigned" so existing import tests exercise the happy path.
+    mockPrismaService.class_subjects.findFirst.mockResolvedValue({
+      id: 'cs-assigned',
+    });
   });
 
   afterEach(() => {
@@ -1016,6 +1025,42 @@ describe('GradesService', () => {
   });
 
   describe('importGrades', () => {
+    it('forbids a teacher importing for a class/subject they do not teach', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        subject_id: 'sub1',
+        class_section_id: 'cs1',
+        term_id: 'term1',
+        max_marks: 100,
+      });
+      mockPrismaService.class_subjects.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        service.importGrades(
+          'a1',
+          [{ student_id: 's', score: 10 }],
+          't1',
+          'u',
+          ['teacher'],
+        ),
+      ).rejects.toThrow('you are assigned to');
+    });
+
+    it('privileged role skips the assignment check', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        subject_id: 'sub1',
+        class_section_id: 'cs1',
+        term_id: 'term1',
+        max_marks: 100,
+      });
+      // empty grade list → no upsert path; just exercise the bypass branch.
+      const res = await service.importGrades('a1', [], 't1', 'admin-user', [
+        'admin',
+      ]);
+      expect(res.imported_count).toBe(0);
+      expect(mockPrismaService.class_subjects.findFirst).not.toHaveBeenCalled();
+    });
+
     it('should import grades and return counts', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         id: 'a1',

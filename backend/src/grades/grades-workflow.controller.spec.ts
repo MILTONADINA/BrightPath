@@ -206,6 +206,7 @@ describe('GradesWorkflowController', () => {
       [],
       'tenant-1',
       'user-1',
+      mockReq.userRoles,
     );
   });
 

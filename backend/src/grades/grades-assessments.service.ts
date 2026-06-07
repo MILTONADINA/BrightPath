@@ -1,7 +1,18 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+
+// Roles allowed to import grades for any class. A plain teacher may only import
+// for a class+subject they are assigned to.
+const PRIVILEGED_IMPORT_ROLES = [
+  'admin',
+  'school_admin',
+  'principal',
+  'owner',
+  'hod',
+  'exam_officer',
+];
 import { CreateAssessmentDto } from './dto/create-assessment.dto';
 import { UpdateAssessmentDto } from './dto/update-assessment.dto';
 import { Prisma } from '@prisma/client';
@@ -147,8 +158,29 @@ export class GradesAssessmentsService {
     grades: { student_id: string; score: number }[],
     tenantId: string,
     userId: string,
+    roles?: string[],
   ) {
     const assessment = await this.findAssessmentById(id, tenantId);
+    // A plain teacher may only import grades for a class+subject they teach.
+    const privileged = (roles ?? []).some((r) =>
+      PRIVILEGED_IMPORT_ROLES.includes(r),
+    );
+    if (userId && !privileged) {
+      const assigned = await this.prisma.class_subjects.findFirst({
+        where: {
+          tenant_id: tenantId,
+          class_section_id: assessment.class_section_id ?? '',
+          subject_id: assessment.subject_id ?? '',
+          teacher_id: userId,
+        },
+        select: { id: true },
+      });
+      if (!assigned) {
+        throw new ForbiddenException(
+          'You can only import grades for a class/subject you are assigned to',
+        );
+      }
+    }
     const gradeRanges = await this.gradesCrud.loadGradeRanges(tenantId);
     let imported = 0;
     let errors = 0;

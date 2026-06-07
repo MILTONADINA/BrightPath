@@ -38,12 +38,12 @@ interface GPARecord {
   terms?: { name: string } | null;
 }
 
-const standingConfig: Record<string, { label: string; color: string; icon: React.ElementType }> = {
-  good: { label: "Good Standing", color: "bg-green-100 text-green-800", icon: SchoolIcon },
-  probation: { label: "Academic Probation", color: "bg-yellow-100 text-yellow-800", icon: WarningIcon },
-  suspension: { label: "Academic Suspension", color: "bg-red-100 text-red-800", icon: WarningIcon },
-  dean_list: { label: "Dean's List", color: "bg-blue-100 text-blue-800", icon: EmojiEventsIcon },
-  president_list: { label: "President's List", color: "bg-purple-100 text-purple-800", icon: EmojiEventsIcon },
+const standingConfig: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" | "success" | "warning"; icon: React.ElementType }> = {
+  good: { label: "Good Standing", variant: "success", icon: SchoolIcon },
+  probation: { label: "Academic Probation", variant: "warning", icon: WarningIcon },
+  suspension: { label: "Academic Suspension", variant: "destructive", icon: WarningIcon },
+  dean_list: { label: "Dean's List", variant: "secondary", icon: EmojiEventsIcon },
+  president_list: { label: "President's List", variant: "secondary", icon: EmojiEventsIcon },
 };
 
 export default function AcademicStanding() {
@@ -97,7 +97,7 @@ export default function AcademicStanding() {
               <CardTitle>Current Standing</CardTitle>
               <CardDescription>Based on cumulative GPA</CardDescription>
             </div>
-            <Badge className={standingInfo?.color || "bg-gray-100"}>
+            <Badge variant={standingInfo?.variant || "outline"}>
               {standingInfo?.label || "Unknown"}
             </Badge>
           </Box>
@@ -189,7 +189,7 @@ export default function AcademicStanding() {
                     <TableCell sx={{ textAlign: 'center' }}>{record.credits_earned}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{record.credits_attempted}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
-                      <Badge className={standingConfig[record.academic_standing]?.color || "bg-gray-100"}>
+                      <Badge variant={standingConfig[record.academic_standing]?.variant || "outline"}>
                         {standingConfig[record.academic_standing]?.label || record.academic_standing}
                       </Badge>
                     </TableCell>

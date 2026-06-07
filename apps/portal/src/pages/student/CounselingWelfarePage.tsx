@@ -33,8 +33,8 @@ export default function CounselingWelfarePage() {
   const typedSessions = (sessions || []) as CounselingSession[];
   const typedWelfare = (welfare || []) as WelfareRecord[];
 
-  const sessionStatusColors: Record<string, string> = { scheduled: "bg-blue-100 text-blue-800", completed: "bg-green-100 text-green-800", cancelled: "bg-gray-100 text-gray-800", no_show: "bg-red-100 text-red-800" };
-  const sevColors: Record<string, string> = { low: "bg-green-100 text-green-800", medium: "bg-yellow-100 text-yellow-800", high: "bg-orange-100 text-orange-800", critical: "bg-red-100 text-red-800" };
+  const sessionStatusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { scheduled: "secondary", completed: "success", cancelled: "outline", no_show: "destructive" };
+  const sevColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { low: "success", medium: "warning", high: "warning", critical: "destructive" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -87,7 +87,7 @@ export default function CounselingWelfarePage() {
                         <TableCell>{format(new Date(session.date), "MMM d, yyyy")}</TableCell>
                         <TableCell sx={{ fontWeight: 500 }}>{session.student ? `${session.student.first_name} ${session.student.last_name}` : "-"}</TableCell>
                         <TableCell><Badge variant="outline">{session.type}</Badge></TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={sessionStatusColors[session.status] || ""}>{session.status}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={sessionStatusColors[session.status] || "outline"}>{session.status}</Badge></TableCell>
                         <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary', maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{session.notes || "-"}</TableCell>
                       </TableRow>
                     ))}
@@ -111,7 +111,7 @@ export default function CounselingWelfarePage() {
                         <TableCell>{format(new Date(record.reported_at), "MMM d, yyyy")}</TableCell>
                         <TableCell sx={{ fontWeight: 500 }}>{record.student ? `${record.student.first_name} ${record.student.last_name}` : "-"}</TableCell>
                         <TableCell><Badge variant="outline">{record.category}</Badge></TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={sevColors[record.severity] || ""}>{record.severity}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={sevColors[record.severity] || "outline"}>{record.severity}</Badge></TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant="outline">{record.status}</Badge></TableCell>
                       </TableRow>
                     ))}

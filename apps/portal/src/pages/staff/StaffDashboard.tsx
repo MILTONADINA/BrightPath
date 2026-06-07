@@ -54,7 +54,7 @@ export default function StaffDashboard() {
   const typedDepts = (departments || []) as Department[];
   const activeStaff = typedStaff.filter(s => s.employment_status === "active" || !s.employment_status);
 
-  const statusColors: Record<string, string> = { active: "bg-green-100 text-green-800", inactive: "bg-gray-100 text-gray-800", on_leave: "bg-yellow-100 text-yellow-800", terminated: "bg-red-100 text-red-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { active: "success", inactive: "outline", on_leave: "warning", terminated: "destructive" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -108,7 +108,7 @@ export default function StaffDashboard() {
                         <TableCell>{s.email || "-"}</TableCell>
                         <TableCell>{s.department?.name || "-"}</TableCell>
                         <TableCell>{s.hire_date ? format(new Date(s.hire_date), "MMM d, yyyy") : "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[s.employment_status || "active"] || ""}>{s.employment_status || "active"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[s.employment_status || "active"] || "outline"}>{s.employment_status || "active"}</Badge></TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>
                           <Button size="sm" variant="outline" onClick={() => deleteStaff.mutate(s.id)} sx={{ color: 'error.main' }}>
                             <DeleteIcon sx={{ height: 16, width: 16 }} />

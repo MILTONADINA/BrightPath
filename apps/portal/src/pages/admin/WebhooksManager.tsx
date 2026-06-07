@@ -37,7 +37,7 @@ export default function WebhooksManager() {
   const typedDeliveries = (deliveries || []) as Delivery[];
   const active = typedWebhooks.filter(w => w.is_active);
 
-  const statusColors: Record<string, string> = { success: "bg-green-100 text-green-800", pending: "bg-yellow-100 text-yellow-800", failed: "bg-red-100 text-red-800", retrying: "bg-orange-100 text-orange-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { success: "success", pending: "warning", failed: "destructive", retrying: "warning" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -100,7 +100,7 @@ export default function WebhooksManager() {
                 {typedDeliveries.slice(0, 20).map((del) => (
                   <TableRow key={del.id}>
                     <TableCell><Badge variant="outline">{del.event_type}</Badge></TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[del.status] || ""}>{del.status}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[del.status]}>{del.status}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{del.response_code ? <Badge variant="outline">{del.response_code}</Badge> : "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{del.attempts}</TableCell>
                     <TableCell>{format(new Date(del.created_at), "MMM d, HH:mm")}</TableCell>

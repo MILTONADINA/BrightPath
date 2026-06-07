@@ -20,7 +20,7 @@ import Box from "@mui/material/Box";
 interface TimetableEntry { id: string; day_of_week: string; period_number: number; start_time: string; end_time: string; room?: string; classes?: { name?: string }; subjects?: { name?: string; code?: string }; staff?: { profiles?: { full_name?: string } } }
 
 const _DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
-const dayColors: Record<string, string> = { monday: "bg-blue-100 text-blue-800", tuesday: "bg-green-100 text-green-800", wednesday: "bg-purple-100 text-purple-800", thursday: "bg-orange-100 text-orange-800", friday: "bg-pink-100 text-pink-800" };
+const dayColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { monday: "secondary", tuesday: "success", wednesday: "secondary", thursday: "warning", friday: "secondary" };
 
 export default function TimetableDashboard() {
   const { data: slots, isLoading, error, } = useTimetableSlots();
@@ -89,7 +89,7 @@ export default function TimetableDashboard() {
               <TableBody>
                 {typedSlots.slice(0, 20).map((s) => (
                   <TableRow key={s.id}>
-                    <TableCell><Badge className={dayColors[s.day_of_week?.toLowerCase()] || ""}>{s.day_of_week}</Badge></TableCell>
+                    <TableCell><Badge variant={dayColors[s.day_of_week?.toLowerCase()] || "outline"}>{s.day_of_week}</Badge></TableCell>
                     <TableCell>{s.period_number}</TableCell>
                     <TableCell>{s.start_time} - {s.end_time}</TableCell>
                     <TableCell sx={{ fontWeight: 500 }}>{s.classes?.name || "-"}</TableCell>

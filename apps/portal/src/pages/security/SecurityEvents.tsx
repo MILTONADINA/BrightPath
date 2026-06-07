@@ -42,10 +42,10 @@ const severityIcons: Record<string, React.ElementType> = {
   critical: ErrorIcon,
 };
 
-const severityColors: Record<string, string> = {
-  info: "bg-blue-100 text-blue-800",
-  warning: "bg-yellow-100 text-yellow-800",
-  critical: "bg-red-100 text-red-800",
+const severityColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
+  info: "secondary",
+  warning: "warning",
+  critical: "destructive",
 };
 
 export default function SecurityEvents() {
@@ -209,7 +209,7 @@ export default function SecurityEvents() {
                                     : "text-blue-500"
                                 }`}
                               />
-                              <Badge className={severityColors[event.severity]}>
+                              <Badge variant={severityColors[event.severity]}>
                                 {event.severity}
                               </Badge>
                             </Box>

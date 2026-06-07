@@ -34,7 +34,7 @@ export default function CompetencySummaryPage() {
   const pending = typedCompetencies.filter(c => c.status === "pending" || c.status !== "completed");
   const completionRate = typedCompetencies.length > 0 ? (completed.length / typedCompetencies.length) * 100 : 0;
 
-  const statusColors: Record<string, string> = { completed: "bg-green-100 text-green-800", competent: "bg-green-100 text-green-800", pending: "bg-yellow-100 text-yellow-800", "not-yet-competent": "bg-red-100 text-red-800", "in-progress": "bg-blue-100 text-blue-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { completed: "success", competent: "success", pending: "warning", "not-yet-competent": "destructive", "in-progress": "secondary" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -104,7 +104,7 @@ export default function CompetencySummaryPage() {
                         </Box>
                         {unit.assessor_name && <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>Assessed by: {unit.assessor_name}</Box>}
                       </div>
-                      <Badge className={statusColors[unit.status] || ""}>{unit.status}</Badge>
+                      <Badge variant={statusColors[unit.status] || "outline"}>{unit.status}</Badge>
                     </Box>
                   ))}
                 </Box>

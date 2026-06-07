@@ -29,7 +29,7 @@ export default function DataToolsPage() {
   const failedChecks = typedChecks.filter(c => c.status === "failed" || c.status === "error");
   const passedChecks = typedChecks.filter(c => c.status === "passed" || c.status === "ok");
 
-  const statusColors: Record<string, string> = { passed: "bg-green-100 text-green-800", ok: "bg-green-100 text-green-800", warning: "bg-yellow-100 text-yellow-800", failed: "bg-red-100 text-red-800", error: "bg-red-100 text-red-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { passed: "success", ok: "success", warning: "warning", failed: "destructive", error: "destructive" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -77,7 +77,7 @@ export default function DataToolsPage() {
                   <TableRow key={c.id || i}>
                     <TableCell sx={{ fontWeight: 500 }}>{c.check_name || "-"}</TableCell>
                     <TableCell sx={{ color: 'text.secondary' }}>{c.message || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[c.status || ""] || ""}>{c.status || "-"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[c.status || ""] || "outline"}>{c.status || "-"}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

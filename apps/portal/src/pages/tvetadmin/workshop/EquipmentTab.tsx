@@ -12,13 +12,13 @@ import { Input } from "@/components/ui/input";
 import type { Equipment } from "@/hooks/useTvet";
 import Box from "@mui/material/Box";
 
-const getStatusColor = (status: string) => {
+const getStatusColor = (status: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
   switch (status) {
-    case "available": return "bg-green-100 text-green-800";
-    case "in_use": return "bg-blue-100 text-blue-800";
-    case "maintenance": return "bg-yellow-100 text-yellow-800";
-    case "repair": return "bg-red-100 text-red-800";
-    default: return "bg-gray-100 text-gray-800";
+    case "available": return "success";
+    case "in_use": return "secondary";
+    case "maintenance": return "warning";
+    case "repair": return "destructive";
+    default: return "outline";
   }
 };
 
@@ -95,7 +95,7 @@ export function EquipmentTab({ equipment, equipmentLoading, searchTerm, onSearch
                     <td sx={{ py: 1.5, px: 2 }}>{item.equipment_code}</td>
                     <td sx={{ py: 1.5, px: 2 }}>{item.category}</td>
                     <td sx={{ py: 1.5, px: 2 }}>
-                      <Badge className={getStatusColor(item.status)}>
+                      <Badge variant={getStatusColor(item.status)}>
                         {item.status?.replace("_", " ")}
                       </Badge>
                     </td>

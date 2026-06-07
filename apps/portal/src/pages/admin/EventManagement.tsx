@@ -45,13 +45,13 @@ import { CreateEventDialog } from "./CreateEventDialog";
 
 import Box from "@mui/material/Box";
 
-const eventTypeColors: Record<string, string> = {
-  academic: "bg-blue-100 text-blue-800",
-  sports: "bg-green-100 text-green-800",
-  cultural: "bg-purple-100 text-purple-800",
-  meeting: "bg-orange-100 text-orange-800",
-  holiday: "bg-red-100 text-red-800",
-  other: "bg-gray-100 text-gray-800",
+const eventTypeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
+  academic: "secondary",
+  sports: "success",
+  cultural: "secondary",
+  meeting: "warning",
+  holiday: "destructive",
+  other: "outline",
 };
 
 export default function EventManagement() {
@@ -211,7 +211,7 @@ export default function EventManagement() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge className={eventTypeColors[event.event_type] || eventTypeColors.other}>
+                      <Badge variant={eventTypeColors[event.event_type] || eventTypeColors.other}>
                         {event.event_type}
                       </Badge>
                     </TableCell>

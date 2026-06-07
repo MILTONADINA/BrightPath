@@ -45,7 +45,7 @@ export default function NotificationCenter() {
   const unread = typedNotifications.filter(n => n.status === "pending");
   const read = typedNotifications.filter(n => n.status !== "pending");
 
-  const channelColors: Record<string, string> = { email: "bg-blue-100 text-blue-800", sms: "bg-green-100 text-green-800", push: "bg-purple-100 text-purple-800", in_app: "bg-orange-100 text-orange-800" };
+  const channelColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { email: "secondary", sms: "success", push: "secondary", in_app: "warning" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -93,7 +93,7 @@ export default function NotificationCenter() {
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         {notif.status === "pending" && <Box component="span" sx={{ height: 8, width: 8, borderRadius: '50%', bgcolor: 'primary.main' }} />}
                         <Box component="span" sx={{ fontWeight: 500 }}>{notif.subject || "Notification"}</Box>
-                        <Badge className={channelColors[notif.channel] || ""} variant="outline">{notif.channel}</Badge>
+                        <Badge variant={channelColors[notif.channel] || "outline"}>{notif.channel}</Badge>
                       </Box>
                       <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{notif.body}</Box>
                       <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{format(new Date(notif.sent_at || notif.created_at), "MMM d, yyyy h:mm a")}</Box>

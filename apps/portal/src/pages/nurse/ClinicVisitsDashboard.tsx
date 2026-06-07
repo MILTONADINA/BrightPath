@@ -43,7 +43,7 @@ export default function ClinicVisitsDashboard() {
   const discharged = typedVisits.filter(v => v.status === "discharged");
   const referred = typedVisits.filter(v => v.status === "referred");
 
-  const statusColors: Record<string, string> = { observation: "bg-yellow-100 text-yellow-800", discharged: "bg-green-100 text-green-800", admitted: "bg-red-100 text-red-800", referred: "bg-blue-100 text-blue-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { observation: "warning", discharged: "success", admitted: "destructive", referred: "secondary" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -93,7 +93,7 @@ export default function ClinicVisitsDashboard() {
                     <TableCell sx={{ fontWeight: 500 }}>{v.student ? `${v.student.first_name} ${v.student.last_name}` : v.student_id}</TableCell>
                     <TableCell>{v.reason}</TableCell>
                     <TableCell>{v.treatment || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[v.status] || ""}>{v.status}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[v.status] || "outline"}>{v.status}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

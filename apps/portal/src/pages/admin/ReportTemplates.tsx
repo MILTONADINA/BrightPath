@@ -30,12 +30,12 @@ import { IconButton, Tooltip } from "@mui/material";
 
 import Box from "@mui/material/Box";
 
-const reportTypeColors: Record<string, string> = {
-  finance: "bg-green-100 text-green-800",
-  academic: "bg-blue-100 text-blue-800",
-  attendance: "bg-purple-100 text-purple-800",
-  enrollment: "bg-orange-100 text-orange-800",
-  custom: "bg-gray-100 text-gray-800",
+const reportTypeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
+  finance: "success",
+  academic: "secondary",
+  attendance: "secondary",
+  enrollment: "warning",
+  custom: "outline",
 };
 
 export default function ReportTemplates() {
@@ -196,7 +196,7 @@ export default function ReportTemplates() {
                       {template.description || "-"}
                     </TableCell>
                     <TableCell>
-                      <Badge className={reportTypeColors[template.report_type]}>
+                      <Badge variant={reportTypeColors[template.report_type]}>
                         {template.report_type}
                       </Badge>
                     </TableCell>

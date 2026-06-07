@@ -55,9 +55,16 @@ const ReadingProgram: React.FC = () => {
     ? Math.round(filteredStudents.reduce((sum, s) => sum + (s.fluency_wpm || 0), 0) / filteredStudents.length)
     : 0;
 
-  const getLevelColor = (level: string) => {
-    const found = readingLevels.find(l => l.level === level);
-    return found?.color || 'bg-gray-100';
+  const getLevelColor = (level: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
+    const levelVariants: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
+      'Pre-emergent': 'outline',
+      'Emergent': 'destructive',
+      'Early': 'warning',
+      'Transitional': 'warning',
+      'Fluent': 'success',
+      'Advanced': 'secondary',
+    };
+    return levelVariants[level] || 'outline';
   };
 
   return (
@@ -198,7 +205,7 @@ const ReadingProgram: React.FC = () => {
                         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Accuracy</Box>
                         <Box component="p" sx={{ fontWeight: 500 }}>{student.accuracy_percent || '-'}%</Box>
                       </Box>
-                      <Badge className={getLevelColor(student.reading_level)}>
+                      <Badge variant={getLevelColor(student.reading_level)}>
                         {student.reading_level}
                       </Badge>
                       <Button variant="ghost" size="sm">

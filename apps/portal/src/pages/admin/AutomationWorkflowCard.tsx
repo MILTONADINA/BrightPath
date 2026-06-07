@@ -15,11 +15,11 @@ import { IconButton, Tooltip } from "@mui/material";
 import { formatDistanceToNow } from "date-fns";
 import Box from "@mui/material/Box";
 
-const triggerColors: Record<string, string> = {
-  schedule: "bg-blue-100 text-blue-800",
-  event: "bg-purple-100 text-purple-800",
-  webhook: "bg-green-100 text-green-800",
-  threshold: "bg-orange-100 text-orange-800",
+const triggerColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
+  schedule: "secondary",
+  event: "secondary",
+  webhook: "success",
+  threshold: "warning",
 };
 
 interface Workflow {
@@ -58,7 +58,7 @@ export function AutomationWorkflowCard({ workflow, onToggle, onDelete }: Automat
       </CardHeader>
       <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Badge className={triggerColors[workflow.trigger_type] || "bg-gray-100"}>
+          <Badge variant={triggerColors[workflow.trigger_type] || "outline"}>
             {workflow.trigger_type}
           </Badge>
           <Badge variant={workflow.is_active ? "default" : "secondary"}>

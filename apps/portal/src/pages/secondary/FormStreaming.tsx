@@ -62,22 +62,22 @@ const FormStreaming: React.FC = () => {
     return colors[streamType || ''] || 'bg-gray-500';
   };
 
-  const getGradeBadge = (grade?: string) => {
-    const colors: Record<string, string> = {
-      'A': 'bg-green-100 text-green-800',
-      'A-': 'bg-green-100 text-green-800',
-      'B+': 'bg-blue-100 text-blue-800',
-      'B': 'bg-blue-100 text-blue-800',
-      'B-': 'bg-blue-100 text-blue-800',
-      'C+': 'bg-yellow-100 text-yellow-800',
-      'C': 'bg-yellow-100 text-yellow-800',
-      'C-': 'bg-orange-100 text-orange-800',
-      'D+': 'bg-orange-100 text-orange-800',
-      'D': 'bg-red-100 text-red-800',
-      'D-': 'bg-red-100 text-red-800',
-      'E': 'bg-red-100 text-red-800'
+  const getGradeBadge = (grade?: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
+    const colors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
+      'A': 'success',
+      'A-': 'success',
+      'B+': 'secondary',
+      'B': 'secondary',
+      'B-': 'secondary',
+      'C+': 'warning',
+      'C': 'warning',
+      'C-': 'warning',
+      'D+': 'warning',
+      'D': 'destructive',
+      'D-': 'destructive',
+      'E': 'destructive'
     };
-    return colors[grade || ''] || 'bg-gray-100 text-gray-800';
+    return colors[grade || ''] || 'outline';
   };
 
   return (
@@ -245,7 +245,7 @@ const FormStreaming: React.FC = () => {
                         <TableCell sx={{ textAlign: 'right' }}>{ranking.total_marks?.toFixed(1)}</TableCell>
                         <TableCell sx={{ textAlign: 'right' }}>{ranking.average_marks?.toFixed(2)}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>
-                          <Badge className={getGradeBadge(ranking.grade)}>
+                          <Badge variant={getGradeBadge(ranking.grade)}>
                             {ranking.grade || '-'}
                           </Badge>
                         </TableCell>

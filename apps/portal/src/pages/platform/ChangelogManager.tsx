@@ -55,13 +55,13 @@ export default function ChangelogManager() {
     setDialogOpen(true);
   };
 
-  const getTypeColor = (type: string) => {
+  const getTypeColor = (type: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
     switch (type) {
-      case "feature": return "bg-green-100 text-green-800";
-      case "improvement": return "bg-blue-100 text-blue-800";
-      case "bugfix": return "bg-yellow-100 text-yellow-800";
-      case "security": return "bg-red-100 text-red-800";
-      default: return "";
+      case "feature": return "success";
+      case "improvement": return "secondary";
+      case "bugfix": return "warning";
+      case "security": return "destructive";
+      default: return "outline";
     }
   };
 
@@ -144,7 +144,7 @@ export default function ChangelogManager() {
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                     <Badge variant="outline" sx={{ fontFamily: 'monospace' }}>{entry.version}</Badge>
                     <CardTitle>{entry.title}</CardTitle>
-                    <Badge className={getTypeColor(entry.type)}>{entry.type}</Badge>
+                    <Badge variant={getTypeColor(entry.type)}>{entry.type}</Badge>
                     {!entry.is_published && <Badge variant="secondary">Draft</Badge>}
                   </Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

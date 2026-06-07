@@ -26,7 +26,7 @@ interface ScheduledJobsTableProps {
   runningJob: string | null;
   onRunNow: (job: ScheduledJob) => void;
   onToggle: (jobId: string) => void;
-  getCategoryColor: (category: string) => string;
+  getCategoryColor: (category: string) => "default" | "secondary" | "destructive" | "outline" | "success" | "warning";
 }
 
 export function ScheduledJobsTable({ jobs, runningJob, onRunNow, onToggle, getCategoryColor }: ScheduledJobsTableProps) {
@@ -59,7 +59,7 @@ export function ScheduledJobsTable({ jobs, runningJob, onRunNow, onToggle, getCa
                   </div>
                 </TableCell>
                 <TableCell>
-                  <Badge className={getCategoryColor(job.category)}>
+                  <Badge variant={getCategoryColor(job.category)}>
                     {job.category}
                   </Badge>
                 </TableCell>

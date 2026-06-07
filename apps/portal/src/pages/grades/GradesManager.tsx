@@ -42,8 +42,8 @@ export default function GradesManager() {
   const drafts = typedGrades.filter(g => g.status === "draft");
   const avgScore = typedGrades.length > 0 ? (typedGrades.reduce((s, g) => s + (g.score / g.max_score) * 100, 0) / typedGrades.length).toFixed(1) : "0";
 
-  const statusColors: Record<string, string> = { draft: "bg-yellow-100 text-yellow-800", published: "bg-green-100 text-green-800", verified: "bg-blue-100 text-blue-800" };
-  const typeColors: Record<string, string> = { exam: "bg-red-100 text-red-800", test: "bg-purple-100 text-purple-800", quiz: "bg-blue-100 text-blue-800", homework: "bg-green-100 text-green-800", project: "bg-orange-100 text-orange-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { draft: "warning", published: "success", verified: "secondary" };
+  const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { exam: "destructive", test: "secondary", quiz: "secondary", homework: "success", project: "warning" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -90,10 +90,10 @@ export default function GradesManager() {
                 {typedGrades.slice(0, 30).map((grade) => (
                   <TableRow key={grade.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{grade.assessment_name}</TableCell>
-                    <TableCell><Badge className={typeColors[grade.assessment_type || ""] || ""}>{grade.assessment_type || "N/A"}</Badge></TableCell>
+                    <TableCell><Badge variant={typeColors[grade.assessment_type || ""] || "outline"}>{grade.assessment_type || "N/A"}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{grade.score}/{grade.max_score}</TableCell>
                     <TableCell>{grade.grade_letter || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[grade.status || ""] || ""}>{grade.status || "draft"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[grade.status || ""] || "outline"}>{grade.status || "draft"}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

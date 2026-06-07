@@ -149,14 +149,14 @@ export default function ScheduledJobsManager() {
     }
   };
 
-  const getCategoryColor = (category: string) => {
+  const getCategoryColor = (category: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
     switch (category) {
-      case "billing": return "bg-green-100 text-green-800";
-      case "reports": return "bg-blue-100 text-blue-800";
-      case "cleanup": return "bg-yellow-100 text-yellow-800";
-      case "notifications": return "bg-purple-100 text-purple-800";
-      case "sync": return "bg-gray-100 text-gray-800";
-      default: return "";
+      case "billing": return "success";
+      case "reports": return "secondary";
+      case "cleanup": return "warning";
+      case "notifications": return "secondary";
+      case "sync": return "outline";
+      default: return "outline";
     }
   };
 

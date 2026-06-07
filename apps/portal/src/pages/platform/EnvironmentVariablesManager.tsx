@@ -93,14 +93,14 @@ export default function EnvironmentVariablesManager() {
     ? variables
     : variables?.filter(v => v.category === filterCategory);
 
-  const getCategoryColor = (category: string) => {
+  const getCategoryColor = (category: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
     switch (category) {
-      case "api": return "bg-blue-100 text-blue-800";
-      case "email": return "bg-green-100 text-green-800";
-      case "sms": return "bg-purple-100 text-purple-800";
-      case "payment": return "bg-yellow-100 text-yellow-800";
-      case "storage": return "bg-orange-100 text-orange-800";
-      default: return "bg-gray-100 text-gray-800";
+      case "api": return "secondary";
+      case "email": return "success";
+      case "sms": return "secondary";
+      case "payment": return "warning";
+      case "storage": return "warning";
+      default: return "outline";
     }
   };
 
@@ -215,7 +215,7 @@ export default function EnvironmentVariablesManager() {
                       </Box>
                     </TableCell>
                     <TableCell>
-                      <Badge className={getCategoryColor(variable.category)}>
+                      <Badge variant={getCategoryColor(variable.category)}>
                         {variable.category}
                       </Badge>
                     </TableCell>

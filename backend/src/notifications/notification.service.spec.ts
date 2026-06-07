@@ -37,6 +37,7 @@ describe('NotificationService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      upsert: jest.fn(),
     },
     profiles: {
       findUnique: jest.fn(),
@@ -733,21 +734,23 @@ describe('NotificationService', () => {
   // getPreferences
   // =========================================================================
   describe('getPreferences', () => {
-    it('should return existing preferences', async () => {
+    it('should return existing preferences (upsert keyed on user_id)', async () => {
       const prefs = { id: 'p1', user_id: 'user-1', push_enabled: true };
-      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
+      mockPrismaService.notification_preferences.upsert.mockResolvedValue(
         prefs,
       );
 
       const result = await service.getPreferences('user-1');
 
       expect(result).toEqual(prefs);
+      expect(
+        mockPrismaService.notification_preferences.upsert,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { user_id: 'user-1' } }),
+      );
     });
 
     it('should create default preferences when none exist', async () => {
-      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
-        null,
-      );
       const created = {
         id: 'p-new',
         user_id: 'user-1',
@@ -755,7 +758,7 @@ describe('NotificationService', () => {
         email_enabled: true,
         sms_enabled: false,
       };
-      mockPrismaService.notification_preferences.create.mockResolvedValue(
+      mockPrismaService.notification_preferences.upsert.mockResolvedValue(
         created,
       );
 
@@ -763,10 +766,11 @@ describe('NotificationService', () => {
 
       expect(result).toEqual(created);
       expect(
-        mockPrismaService.notification_preferences.create,
+        mockPrismaService.notification_preferences.upsert,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({
+          where: { user_id: 'user-1' },
+          create: expect.objectContaining({
             user_id: 'user-1',
             push_enabled: true,
             email_enabled: true,
@@ -776,45 +780,19 @@ describe('NotificationService', () => {
       );
     });
 
-    it('should scope by tenantId when provided', async () => {
-      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
-        null,
-      );
-      mockPrismaService.notification_preferences.create.mockResolvedValue({
+    it('should pass tenantId into the create defaults when provided', async () => {
+      mockPrismaService.notification_preferences.upsert.mockResolvedValue({
         id: 'p-new',
       });
 
       await service.getPreferences('user-1', 'tenant-1');
 
       expect(
-        mockPrismaService.notification_preferences.findFirst,
-      ).toHaveBeenCalledWith({
-        where: expect.objectContaining({
-          user_id: 'user-1',
-          tenant_id: 'tenant-1',
-        }),
-      });
-    });
-
-    it('should create default preferences when none exist', async () => {
-      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
-        null,
-      );
-      mockPrismaService.notification_preferences.create.mockResolvedValue({
-        id: 'p-new',
-      });
-
-      await service.getPreferences('user-1');
-
-      expect(
-        mockPrismaService.notification_preferences.create,
+        mockPrismaService.notification_preferences.upsert,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({
-            user_id: 'user-1',
-            email_enabled: true,
-            push_enabled: true,
-          }),
+          where: { user_id: 'user-1' },
+          create: expect.objectContaining({ tenant_id: 'tenant-1' }),
         }),
       );
     });
@@ -826,7 +804,7 @@ describe('NotificationService', () => {
   describe('updatePreferences', () => {
     it('should update notification preferences', async () => {
       const existing = { id: 'p1', user_id: 'user-1' };
-      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
+      mockPrismaService.notification_preferences.upsert.mockResolvedValue(
         existing,
       );
       const updated = { ...existing, sms_enabled: true };
@@ -852,7 +830,7 @@ describe('NotificationService', () => {
 
     it('should update quiet hours settings', async () => {
       const existing = { id: 'p1', user_id: 'user-1' };
-      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
+      mockPrismaService.notification_preferences.upsert.mockResolvedValue(
         existing,
       );
       mockPrismaService.notification_preferences.update.mockResolvedValue({
@@ -1125,7 +1103,7 @@ describe('NotificationService', () => {
   describe('updatePreferences — tenant scoped', () => {
     it('should pass tenantId through to getPreferences', async () => {
       const existing = { id: 'p1', user_id: 'user-1' };
-      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
+      mockPrismaService.notification_preferences.upsert.mockResolvedValue(
         existing,
       );
       mockPrismaService.notification_preferences.update.mockResolvedValue({
@@ -1140,13 +1118,16 @@ describe('NotificationService', () => {
       );
 
       expect(
-        mockPrismaService.notification_preferences.findFirst,
-      ).toHaveBeenCalledWith({
-        where: expect.objectContaining({
-          user_id: 'user-1',
-          tenant_id: 'tenant-1',
+        mockPrismaService.notification_preferences.upsert,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { user_id: 'user-1' },
+          create: expect.objectContaining({ tenant_id: 'tenant-1' }),
         }),
-      });
+      );
+      expect(
+        mockPrismaService.notification_preferences.update,
+      ).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'p1' } }));
     });
   });
 
@@ -1486,10 +1467,7 @@ describe('NotificationService', () => {
     it('should create defaults then update when no prefs exist', async () => {
       const created = { id: 'pref1', user_id: 'u1' };
       const updated = { id: 'pref1', push_enabled: false };
-      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
-        null,
-      );
-      mockPrismaService.notification_preferences.create.mockResolvedValue(
+      mockPrismaService.notification_preferences.upsert.mockResolvedValue(
         created,
       );
       mockPrismaService.notification_preferences.update.mockResolvedValue(
@@ -1503,8 +1481,13 @@ describe('NotificationService', () => {
       );
 
       expect(
-        mockPrismaService.notification_preferences.create,
-      ).toHaveBeenCalled();
+        mockPrismaService.notification_preferences.upsert,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { user_id: 'u1' },
+          create: expect.objectContaining({ tenant_id: 't1' }),
+        }),
+      );
       expect(
         mockPrismaService.notification_preferences.update,
       ).toHaveBeenCalledWith(

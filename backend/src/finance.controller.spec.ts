@@ -384,13 +384,11 @@ describe('FinanceController', () => {
   describe('findAllPayments', () => {
     it('should call paymentService.findAll with user sub and filters', () => {
       mockPaymentService.findAll.mockResolvedValue([]);
-      const result = controller.findAllPayments(
-        mockReq,
-        {} as any,
-        's-1',
-        'completed',
-        'mpesa',
-      );
+      const result = controller.findAllPayments(mockReq, {
+        student_id: 's-1',
+        status: 'completed',
+        method: 'mpesa',
+      } as any);
       expect(mockPaymentService.findAll).toHaveBeenCalledWith(
         'user-1',
         's-1',
@@ -1445,13 +1443,11 @@ describe('FinanceController', () => {
 
     it('findAllPayments with all params', async () => {
       mockPaymentService.findAll.mockResolvedValue([]);
-      await controller.findAllPayments(
-        mockReq,
-        {} as any,
-        'stu-1',
-        'completed',
-        'mpesa',
-      );
+      await controller.findAllPayments(mockReq, {
+        student_id: 'stu-1',
+        status: 'completed',
+        method: 'mpesa',
+      } as any);
       expect(mockPaymentService.findAll).toHaveBeenCalledWith(
         'user-1',
         'stu-1',

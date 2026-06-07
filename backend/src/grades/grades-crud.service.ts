@@ -115,7 +115,7 @@ export class GradesCrudService {
     return grade;
   }
 
-  async update(id: string, tenantId: string, updateDto: UpdateGradeDto) {
+  private async findGradeOrThrow(id: string, tenantId: string) {
     const grade = await this.prisma.grades.findFirst({
       where: { id, tenant_id: tenantId },
     });
@@ -125,8 +125,13 @@ export class GradesCrudService {
         `Grade with ID ${id} not found`,
         { gradeId: id },
       );
-    // A verified (published) grade is locked — it must be un-verified before it
-    // can be changed, so results can't be silently altered after release.
+    return grade;
+  }
+
+  async update(id: string, tenantId: string, updateDto: UpdateGradeDto) {
+    const grade = await this.findGradeOrThrow(id, tenantId);
+    // A verified (published) grade is locked — un-verify before changing, so
+    // results can't be silently altered after release.
     if (grade.verified_at)
       throw new DomainException(
         ErrorCode.GRADE_LOCKED,
@@ -147,15 +152,7 @@ export class GradesCrudService {
   }
 
   async publish(id: string, tenantId: string, userId: string) {
-    const grade = await this.prisma.grades.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!grade)
-      throw new DomainException(
-        ErrorCode.RESOURCE_NOT_FOUND,
-        `Grade with ID ${id} not found`,
-        { gradeId: id },
-      );
+    await this.findGradeOrThrow(id, tenantId);
     return this.prisma.grades.update({
       where: { id },
       data: {
@@ -178,15 +175,7 @@ export class GradesCrudService {
   }
 
   async remove(id: string, tenantId: string) {
-    const grade = await this.prisma.grades.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!grade)
-      throw new DomainException(
-        ErrorCode.RESOURCE_NOT_FOUND,
-        `Grade with ID ${id} not found`,
-        { gradeId: id },
-      );
+    const grade = await this.findGradeOrThrow(id, tenantId);
     if (grade.verified_at)
       throw new DomainException(
         ErrorCode.GRADE_LOCKED,

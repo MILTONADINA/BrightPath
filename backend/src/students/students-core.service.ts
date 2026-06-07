@@ -56,10 +56,8 @@ export class StudentsCoreService {
             where: { status: 'active' },
             include: { class_sections: { include: { classes: true } } },
           },
-          // Medical PII is intentionally NOT eager-loaded here: it is encrypted
-          // at rest and must only be served (decrypted) via the access-controlled
-          // /medical-records endpoints, never bulk-returned undecrypted from GET
-          // /students.
+          // Medical PII is intentionally NOT eager-loaded: it is encrypted at
+          // rest and only served (decrypted) via /medical-records endpoints.
           student_guardians: { include: { guardians: true } },
         },
         skip: (page - 1) * limit,
@@ -180,7 +178,6 @@ export class StudentsCoreService {
     };
   }
 
-  /** Count students in the caller's tenant, optionally by enrollment status. */
   async countStudents(userId: string, enrollmentStatus?: string) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },

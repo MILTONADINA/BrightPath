@@ -82,10 +82,6 @@ export class EntitlementsController {
       increment ? parseInt(increment, 10) : 1,
     );
   }
-
-  /**
-   * Increment usage counter
-   */
   @Post('quota/increment')
   @ApiOperation({ summary: 'Increment a usage counter' })
   async incrementUsage(

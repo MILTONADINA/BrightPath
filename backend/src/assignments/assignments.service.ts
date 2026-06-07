@@ -28,12 +28,7 @@ export class AssignmentsService {
     tenantId: string,
     userId: string,
   ) {
-    // Resolve user UUID from auth ID if needed. Assuming userId is auth ID (sub).
-    // Prisma requires 'created_by' as UUID string pointing to public_users.id.
-    // If auth ID is same as public_users.id, use it.
-    // If auth ID is Supabase Auth ID, I might need to find the user first.
-    // Usually in this codebase, req.user.sub IS the user ID.
-
+    // created_by is req.user.sub (= public_users.id in this codebase).
     return this.prisma.lms_assignments.create({
       data: {
         tenant_id: tenantId,
@@ -66,22 +61,8 @@ export class AssignmentsService {
 
     if (courseId) where.course_id = courseId;
     if (classId) where.class_id = classId;
-    // termId is NOT on lms_assignments directly?
-    // Schema check (Step 17166): course_id, course_offering_id, subject_id, class_id. No term_id.
-    // Frontend passes termId. Maybe filtered by course_offering or join?
-    // I'll skip termId for now or verify if course_offering has it.
-
-    // status: Schema has is_published (Boolean) but frontend sends 'published'/'draft'.
-    // And lms_assignments has no 'status' string field visible in lines 2794-2825?
-    // Wait, line 2809: is_published Boolean.
-    // Assignments.ts uses 'status': 'draft', 'published', 'closed'.
-    // If database only has is_published, migration is tricky.
-    // However, I see `assessments` table has `status`.
-    // Maybe `assignments.ts` WAS using `assessments` table logic by mistake or misnamed?
-    // But `assignments.ts` definitely queries `assignments`.
-
-    // I will return mapping.
-
+    // termId is not a column on lms_assignments, so it is not filtered.
+    // status is stored as the boolean is_published (no string status column).
     if (status) {
       if (status === 'published') where.is_published = true;
       if (status === 'draft') where.is_published = false;
@@ -198,9 +179,7 @@ export class AssignmentsService {
 
   async close(id: string, tenantId: string, userId?: string, roles?: string[]) {
     await this.verifyOwnership(id, tenantId, userId, roles);
-    // No 'closed' status/boolean in schema?
-    // Maybe set is_published = false? Or add new field?
-    // For now, toggle is_published false.
+    // No 'closed' state in the schema; closing simply unpublishes.
     return this.prisma.lms_assignments.update({
       where: { id },
       data: { is_published: false },

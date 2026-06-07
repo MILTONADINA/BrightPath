@@ -42,6 +42,35 @@ export class GradesOwnershipService {
     }
   }
 
+  /**
+   * Throw unless the caller may import grades for this class+subject. A plain
+   * teacher must be assigned to it (class_subjects.teacher_id); privileged
+   * roles bypass.
+   */
+  async assertCanImport(
+    classSectionId: string,
+    subjectId: string,
+    tenantId: string,
+    userId?: string,
+    roles?: string[],
+  ): Promise<void> {
+    if (!userId || this.privileged(roles)) return;
+    const assigned = await this.prisma.class_subjects.findFirst({
+      where: {
+        tenant_id: tenantId,
+        class_section_id: classSectionId,
+        subject_id: subjectId,
+        teacher_id: userId,
+      },
+      select: { id: true },
+    });
+    if (!assigned) {
+      throw new ForbiddenException(
+        'You can only import grades for a class/subject you are assigned to',
+      );
+    }
+  }
+
   /** Throw unless the caller may mutate ALL the given grades. */
   async assertCanMutateMany(
     gradeIds: string[],

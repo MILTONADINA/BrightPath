@@ -12,6 +12,7 @@ import { GradesStudentReportService } from './grades-student-report.service';
 import { GradesOwnershipService } from './grades-ownership.service';
 import { GradesController } from './grades.controller';
 import { GradesReadController } from './grades-read.controller';
+import { GradesStudentReportController } from './grades-student-report.controller';
 import { GradesWorkflowController } from './grades-workflow.controller';
 import { GradesReportsController } from './grades-reports.controller';
 import { GradesVerificationController } from './grades-verification.controller';
@@ -23,6 +24,7 @@ import { AssessmentsController } from './assessments/assessments.controller';
   controllers: [
     GradesController,
     GradesReadController,
+    GradesStudentReportController,
     GradesWorkflowController,
     GradesReportsController,
     GradesVerificationController,

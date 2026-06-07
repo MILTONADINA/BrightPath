@@ -6205,3 +6205,87 @@ model message_templates {
   @@index([tenant_id])
   @@schema("public")
 }
+
+model subscription_invoices {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String    @db.Uuid
+  invoice_number       String
+  amount               Decimal   @db.Decimal(15, 2)
+  tax_amount           Decimal?  @default(0) @db.Decimal(15, 2)
+  total_amount         Decimal   @db.Decimal(15, 2)
+  currency             String?   @default("USD")
+  billing_period_start DateTime  @db.Date
+  billing_period_end   DateTime  @db.Date
+  due_date             DateTime  @db.Date
+  status               String?   @default("draft")
+  line_items           Json      @default("[]")
+  paid_at              DateTime? @db.Timestamptz(6)
+  created_at           DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id])
+  @@schema("public")
+}
+
+model subscription_payments {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  invoice_id        String?   @db.Uuid
+  amount            Decimal   @db.Decimal(15, 2)
+  currency          String?   @default("USD")
+  payment_method    String
+  payment_reference String?
+  status            String?   @default("pending")
+  processed_at      DateTime? @db.Timestamptz(6)
+  created_at        DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id])
+  @@schema("public")
+}
+
+model subscription_addons {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name          String
+  code          String
+  description   String?
+  price_monthly Decimal   @db.Decimal(15, 2)
+  unit_type     String?
+  features      Json?     @default("[]")
+  is_active     Boolean?  @default(true)
+  created_at    DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model plan_instances {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String    @db.Uuid
+  plan_definition_id String?   @db.Uuid
+  status             String?   @default("active")
+  started_at         DateTime? @default(now()) @db.Timestamptz(6)
+  expires_at         DateTime? @db.Timestamptz(6)
+  billing_cycle      String?   @default("monthly")
+  next_billing_date  DateTime? @db.Date
+  created_at         DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id])
+  @@schema("public")
+}
+
+model fee_profiles {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String    @db.Uuid
+  name           String
+  description    String?
+  fee_structures Json?     @default("[]")
+  discount_rules Json?     @default("[]")
+  is_active      Boolean?  @default(true)
+  created_at     DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id])
+  @@schema("public")
+}

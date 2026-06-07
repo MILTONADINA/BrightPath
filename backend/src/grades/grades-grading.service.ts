@@ -91,13 +91,34 @@ export class GradesGradingService {
     });
     if (grades.length === 0)
       return { average: 0, totalWeight: 0, letterGrade: 'N/A' };
+    // Load each assessment's configured weight so the average reflects exam vs
+    // quiz weighting instead of treating every grade equally.
+    const assessmentIds = [
+      ...new Set(
+        grades
+          .map((g) => g.assessment_id)
+          .filter((x): x is string => x != null),
+      ),
+    ];
+    const assessments = assessmentIds.length
+      ? ((await this.prisma.assessments.findMany({
+          where: { id: { in: assessmentIds } },
+          select: { id: true, weight: true },
+          take: 500,
+        })) ?? [])
+      : [];
+    const weightMap = new Map(
+      assessments.map((a) => [a.id, a.weight != null ? Number(a.weight) : 1]),
+    );
     let weightedSum = 0;
     let totalWeight = 0;
     grades.forEach((grade) => {
       const maxMarks = Number(grade.max_marks);
       if (maxMarks <= 0) return;
       const percentage = (Number(grade.marks_obtained) / maxMarks) * 100;
-      const weight = 1;
+      const weight = grade.assessment_id
+        ? (weightMap.get(grade.assessment_id) ?? 1)
+        : 1;
       weightedSum += percentage * weight;
       totalWeight += weight;
     });

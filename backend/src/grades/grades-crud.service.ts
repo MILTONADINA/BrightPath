@@ -125,6 +125,14 @@ export class GradesCrudService {
         `Grade with ID ${id} not found`,
         { gradeId: id },
       );
+    // A verified (published) grade is locked — it must be un-verified before it
+    // can be changed, so results can't be silently altered after release.
+    if (grade.verified_at)
+      throw new DomainException(
+        ErrorCode.GRADE_LOCKED,
+        `Grade ${id} is verified and cannot be modified`,
+        { gradeId: id },
+      );
     return this.prisma.grades.update({
       where: { id },
       data: {
@@ -177,6 +185,12 @@ export class GradesCrudService {
       throw new DomainException(
         ErrorCode.RESOURCE_NOT_FOUND,
         `Grade with ID ${id} not found`,
+        { gradeId: id },
+      );
+    if (grade.verified_at)
+      throw new DomainException(
+        ErrorCode.GRADE_LOCKED,
+        `Grade ${id} is verified and cannot be deleted`,
         { gradeId: id },
       );
     return this.prisma.grades.deleteMany({

@@ -3,6 +3,9 @@ import { AnalyticsController } from './analytics.controller';
 import { AnalyticsOnboardingController } from './analytics-onboarding.controller';
 import { AnalyticsMetricsController } from './analytics-metrics.controller';
 import { AnalyticsEngagementController } from './analytics-engagement.controller';
+import { AnalyticsActivityController } from './analytics-activity.controller';
+import { ReportTemplatesController } from './report-templates.controller';
+import { ActivityFeedService } from './activity-feed.service';
 import { StatsService } from './stats.service';
 import { StatsDashboardService } from './stats-dashboard.service';
 import { StatsMetricsService } from './stats-metrics.service';
@@ -25,9 +28,12 @@ import { PrismaModule } from '../prisma/prisma.module';
     AnalyticsOnboardingController,
     AnalyticsMetricsController,
     AnalyticsEngagementController,
+    AnalyticsActivityController,
+    ReportTemplatesController,
     AdvancedAnalyticsController,
   ],
   providers: [
+    ActivityFeedService,
     StatsService,
     StatsDashboardService,
     StatsMetricsService,

@@ -16,6 +16,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { GradesService } from './grades.service';
+import { GradesStudentReportService } from './grades-student-report.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { GradesQueryDto } from './dto/grades-query.dto';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
@@ -30,7 +31,10 @@ import { ROLE_HIERARCHY } from '../auth/app-roles';
 @Controller('grades')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GradesReadController {
-  constructor(private readonly gradesService: GradesService) {}
+  constructor(
+    private readonly gradesService: GradesService,
+    private readonly reportService: GradesStudentReportService,
+  ) {}
 
   // ============ GRADE READS ============
 
@@ -101,6 +105,46 @@ export class GradesReadController {
   ) {
     const tenantId = req.user.tenant_id || '';
     return this.gradesService.findByStudent(studentId, tenantId, termId);
+  }
+
+  @Get('student/:studentId/card')
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+  )
+  @UseGuards(ParentChildGuard)
+  @ApiOperation({ summary: 'Student grade card (per-subject averages)' })
+  @ApiParam({ name: 'studentId', format: 'uuid' })
+  studentGradeCard(
+    @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.reportService.gradeCard(req.user.sub, studentId);
+  }
+
+  @Get('student/:studentId/subject-performance')
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+  )
+  @UseGuards(ParentChildGuard)
+  @ApiOperation({ summary: 'Per-subject term performance + class position' })
+  @ApiParam({ name: 'studentId', format: 'uuid' })
+  studentSubjectPerformance(
+    @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.reportService.subjectPerformance(req.user.sub, studentId);
   }
 
   @Get('average/:studentId/:subjectId/:termId')

@@ -1,0 +1,120 @@
+import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiQuery,
+} from '@nestjs/swagger';
+import { Request } from 'express';
+import { FinanceSubscriptionsService } from './finance-subscriptions.service';
+import { FinanceSubscriptionCatalogService } from './finance-subscription-catalog.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+
+const BILLING_ROLES = [
+  UserRole.ADMIN,
+  UserRole.FINANCE,
+  UserRole.PLATFORM_ADMIN,
+];
+
+/**
+ * Platform-billing subscription endpoints. Tenant-scoped reads (a school's own
+ * subscription) derive tenant from the JWT; the catalog (plans/addons) is global;
+ * GET /finance/tenants is PLATFORM_ADMIN-only (cross-tenant).
+ */
+@ApiTags('Finance')
+@ApiBearerAuth('supabase-jwt')
+@Controller('finance')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class FinanceSubscriptionsController {
+  constructor(
+    private readonly subs: FinanceSubscriptionsService,
+    private readonly catalog: FinanceSubscriptionCatalogService,
+  ) {}
+
+  private sub(req: Request): string {
+    return req.user?.sub ?? '';
+  }
+
+  @Get('subscription-invoices')
+  @Roles(...BILLING_ROLES)
+  @ApiOperation({ summary: "Current tenant's subscription invoices" })
+  invoices(@Req() req: Request) {
+    return this.subs.listInvoices(this.sub(req));
+  }
+
+  @Get('subscription-invoices/all')
+  @Roles(...BILLING_ROLES)
+  @ApiOperation({ summary: 'All subscription invoices (current tenant)' })
+  allInvoices(@Req() req: Request) {
+    return this.subs.listInvoices(this.sub(req), 500);
+  }
+
+  @Get('subscription-invoices/recent')
+  @Roles(...BILLING_ROLES)
+  @ApiOperation({ summary: 'Recent subscription invoices' })
+  @ApiQuery({ name: 'limit', required: false })
+  recentInvoices(@Req() req: Request, @Query('limit') limit?: string) {
+    const nLimit = limit ? parseInt(limit, 10) : 10;
+    return this.subs.listInvoices(
+      this.sub(req),
+      Number.isNaN(nLimit) ? 10 : nLimit,
+    );
+  }
+
+  @Get('subscription-invoices/upcoming')
+  @Roles(...BILLING_ROLES)
+  @ApiOperation({ summary: 'Upcoming due subscription invoices' })
+  @ApiQuery({ name: 'days', required: false })
+  upcomingInvoices(@Req() req: Request, @Query('days') days?: string) {
+    const nDays = days ? parseInt(days, 10) : 30;
+    return this.subs.upcomingInvoices(
+      this.sub(req),
+      Number.isNaN(nDays) ? 30 : nDays,
+    );
+  }
+
+  @Get('subscription-payments')
+  @Roles(...BILLING_ROLES)
+  @ApiOperation({ summary: 'Subscription payments (current tenant)' })
+  @ApiQuery({ name: 'status', required: false })
+  payments(@Req() req: Request, @Query('status') status?: string) {
+    return this.subs.listPayments(this.sub(req), status);
+  }
+
+  @Get('plan-instances')
+  @Roles(...BILLING_ROLES)
+  @ApiOperation({ summary: 'Plan instances (current tenant)' })
+  planInstances(@Req() req: Request) {
+    return this.subs.listPlanInstances(this.sub(req));
+  }
+
+  @Get('billing-history')
+  @Roles(...BILLING_ROLES)
+  @ApiOperation({ summary: 'Billing history timeline (current tenant)' })
+  billingHistory(@Req() req: Request) {
+    return this.subs.billingHistory(this.sub(req));
+  }
+
+  @Get('subscription-plans')
+  @Roles(...BILLING_ROLES)
+  @ApiOperation({ summary: 'Subscription plan catalog' })
+  plans() {
+    return this.catalog.listPlans();
+  }
+
+  @Get('subscription-addons')
+  @Roles(...BILLING_ROLES)
+  @ApiOperation({ summary: 'Subscription addon catalog' })
+  addons() {
+    return this.catalog.listAddons();
+  }
+
+  @Get('tenants')
+  @Roles(UserRole.PLATFORM_ADMIN)
+  @ApiOperation({ summary: 'All tenants (platform admin)' })
+  tenants() {
+    return this.catalog.listTenants();
+  }
+}

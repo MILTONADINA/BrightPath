@@ -1,0 +1,145 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { FinanceSubscriptionsService } from './finance-subscriptions.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+const U = 'user-1';
+const T = 'tenant-1';
+
+describe('FinanceSubscriptionsService', () => {
+  let service: FinanceSubscriptionsService;
+  let prisma: any;
+
+  beforeEach(async () => {
+    prisma = {
+      profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
+      subscription_invoices: { findMany: jest.fn().mockResolvedValue([]) },
+      subscription_payments: { findMany: jest.fn().mockResolvedValue([]) },
+      plan_instances: { findMany: jest.fn().mockResolvedValue([]) },
+      plan_definitions: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        FinanceSubscriptionsService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile();
+    service = module.get(FinanceSubscriptionsService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('listInvoices maps total_amount → amount + paid_at → paid_date', async () => {
+    prisma.subscription_invoices.findMany.mockResolvedValueOnce([
+      {
+        id: 'i1',
+        tenant_id: T,
+        amount: 90,
+        total_amount: 100,
+        status: 'paid',
+        due_date: null,
+        paid_at: new Date(0),
+        created_at: null,
+      },
+    ]);
+    const res = await service.listInvoices(U);
+    expect(res[0]).toMatchObject({ id: 'i1', amount: 100, status: 'paid' });
+    expect(res[0].paid_date).toBeInstanceOf(Date);
+  });
+
+  it('upcomingInvoices filters not-paid within the day window', async () => {
+    await service.upcomingInvoices(U, 15);
+    const where =
+      prisma.subscription_invoices.findMany.mock.calls.at(-1)[0].where;
+    expect(where.status).toEqual({ not: 'paid' });
+    expect(where.due_date.gte).toBeInstanceOf(Date);
+    expect(where.due_date.lte).toBeInstanceOf(Date);
+  });
+
+  it('listPayments maps payment_method→method + reference→transaction_id + filters status', async () => {
+    prisma.subscription_payments.findMany.mockResolvedValueOnce([
+      {
+        id: 'p1',
+        invoice_id: 'i1',
+        tenant_id: T,
+        amount: 50,
+        payment_method: 'card',
+        payment_reference: 'tx_1',
+        status: 'completed',
+        created_at: null,
+      },
+    ]);
+    const res = await service.listPayments(U, 'completed');
+    expect(res[0]).toMatchObject({
+      method: 'card',
+      transaction_id: 'tx_1',
+      amount: 50,
+    });
+    expect(
+      prisma.subscription_payments.findMany.mock.calls.at(-1)[0].where,
+    ).toMatchObject({ tenant_id: T, status: 'completed' });
+  });
+
+  it('listPlanInstances resolves plan_name from plan_definitions', async () => {
+    prisma.plan_instances.findMany.mockResolvedValueOnce([
+      {
+        id: 'pi1',
+        tenant_id: T,
+        plan_definition_id: 'pd1',
+        status: 'active',
+        started_at: null,
+        expires_at: null,
+      },
+    ]);
+    prisma.plan_definitions.findMany.mockResolvedValueOnce([
+      { id: 'pd1', name: 'Pro' },
+    ]);
+    const res = await service.listPlanInstances(U);
+    expect(res[0]).toMatchObject({
+      plan_id: 'pd1',
+      plan_name: 'Pro',
+      status: 'active',
+    });
+  });
+
+  it('billingHistory merges invoices + payments with a running balance, newest first', async () => {
+    prisma.subscription_invoices.findMany.mockResolvedValueOnce([
+      {
+        id: 'i1',
+        tenant_id: T,
+        invoice_number: 'INV1',
+        total_amount: 100,
+        created_at: new Date(1000),
+      },
+    ]);
+    prisma.subscription_payments.findMany.mockResolvedValueOnce([
+      {
+        id: 'p1',
+        tenant_id: T,
+        payment_reference: 'tx1',
+        amount: 40,
+        created_at: new Date(2000),
+      },
+    ]);
+    const res = await service.billingHistory(U);
+    // newest first: payment then invoice
+    expect(res[0]).toMatchObject({
+      type: 'payment',
+      amount: 40,
+      balance_after: 60,
+    });
+    expect(res[1]).toMatchObject({
+      type: 'invoice',
+      amount: 100,
+      balance_after: 100,
+    });
+  });
+
+  it('degrades without a tenant', async () => {
+    prisma.profiles.findUnique.mockResolvedValue(null);
+    expect(await service.listInvoices(U)).toEqual([]);
+    expect(await service.upcomingInvoices(U)).toEqual([]);
+    expect(await service.listPayments(U)).toEqual([]);
+    expect(await service.listPlanInstances(U)).toEqual([]);
+    expect(await service.billingHistory(U)).toEqual([]);
+  });
+});

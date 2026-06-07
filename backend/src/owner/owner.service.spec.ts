@@ -466,14 +466,43 @@ describe('OwnerService', () => {
   });
 
   describe('invitePrincipal', () => {
-    it('should return success with invited email', async () => {
+    it('creates a pending principal invitation scoped to the tenant', async () => {
+      mockPrisma.schools.findFirst.mockResolvedValueOnce({ id: 'school-1' });
+      (mockPrisma as any).user_invitations = {
+        create: jest.fn().mockResolvedValue({ id: 'inv-1' }),
+      };
       const result = await service.invitePrincipal(
         'school-1',
         'test@test.com',
         'Test',
+        'owner-1',
+        'tenant-1',
       );
 
-      expect(result).toEqual({ success: true, invited: 'test@test.com' });
+      expect(result).toEqual({
+        success: true,
+        invited: 'test@test.com',
+        invitationId: 'inv-1',
+      });
+      const data = (mockPrisma as any).user_invitations.create.mock.calls[0][0]
+        .data;
+      expect(data).toMatchObject({
+        tenant_id: 'tenant-1',
+        email: 'test@test.com',
+        role: 'principal',
+        invited_by: 'owner-1',
+        status: 'pending',
+      });
+    });
+
+    it('throws without a tenant + 404s a foreign school', async () => {
+      await expect(
+        service.invitePrincipal('s', 'e@x.com', 'n', 'u', ''),
+      ).rejects.toThrow('Tenant context required');
+      mockPrisma.schools.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        service.invitePrincipal('s', 'e@x.com', 'n', 'u', 'tenant-1'),
+      ).rejects.toThrow('School not found');
     });
   });
 

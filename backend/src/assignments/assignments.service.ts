@@ -1,8 +1,23 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateAssignmentDto } from './dto/create-assignment.dto';
 import { UpdateAssignmentDto } from './dto/update-assignment.dto';
 import { Prisma } from '@prisma/client';
+
+// Roles allowed to manage ANY assignment in the tenant. A plain teacher may
+// only manage assignments they created.
+const PRIVILEGED_ASSIGNMENT_ROLES = [
+  'admin',
+  'school_admin',
+  'principal',
+  'owner',
+  'hod',
+  'exam_officer',
+];
 
 @Injectable()
 export class AssignmentsService {
@@ -118,12 +133,25 @@ export class AssignmentsService {
     };
   }
 
-  private async verifyOwnership(id: string, tenantId: string) {
+  private async verifyOwnership(
+    id: string,
+    tenantId: string,
+    userId?: string,
+    roles?: string[],
+  ) {
     const assignment = await this.prisma.lms_assignments.findFirst({
       where: { id, tenant_id: tenantId },
     });
     if (!assignment) {
       throw new NotFoundException(`Assignment not found`);
+    }
+    // Object-level authz: a non-privileged caller (plain teacher) may only
+    // mutate assignments they created. Privileged roles can manage any.
+    const privileged = (roles ?? []).some((r) =>
+      PRIVILEGED_ASSIGNMENT_ROLES.includes(r),
+    );
+    if (userId && !privileged && assignment.created_by !== userId) {
+      throw new ForbiddenException('You can only modify your own assignments');
     }
     return assignment;
   }
@@ -132,8 +160,10 @@ export class AssignmentsService {
     id: string,
     tenantId: string,
     updateAssignmentDto: UpdateAssignmentDto,
+    userId?: string,
+    roles?: string[],
   ) {
-    await this.verifyOwnership(id, tenantId);
+    await this.verifyOwnership(id, tenantId, userId, roles);
     return this.prisma.lms_assignments.update({
       where: { id },
       data: {
@@ -148,16 +178,21 @@ export class AssignmentsService {
     });
   }
 
-  async publish(id: string, tenantId: string) {
-    await this.verifyOwnership(id, tenantId);
+  async publish(
+    id: string,
+    tenantId: string,
+    userId?: string,
+    roles?: string[],
+  ) {
+    await this.verifyOwnership(id, tenantId, userId, roles);
     return this.prisma.lms_assignments.update({
       where: { id },
       data: { is_published: true },
     });
   }
 
-  async close(id: string, tenantId: string) {
-    await this.verifyOwnership(id, tenantId);
+  async close(id: string, tenantId: string, userId?: string, roles?: string[]) {
+    await this.verifyOwnership(id, tenantId, userId, roles);
     // No 'closed' status/boolean in schema?
     // Maybe set is_published = false? Or add new field?
     // For now, toggle is_published false.
@@ -167,8 +202,13 @@ export class AssignmentsService {
     });
   }
 
-  async remove(id: string, tenantId: string) {
-    await this.verifyOwnership(id, tenantId);
+  async remove(
+    id: string,
+    tenantId: string,
+    userId?: string,
+    roles?: string[],
+  ) {
+    await this.verifyOwnership(id, tenantId, userId, roles);
     return this.prisma.lms_assignments.deleteMany({
       where: { id, tenant_id: tenantId },
     });

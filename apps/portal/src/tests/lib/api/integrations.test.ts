@@ -45,7 +45,7 @@ describe('Integrations API', () => {
       mockGet.mockResolvedValue({ data: settings });
 
       const result = await fetchMpesaSettings();
-      expect(mockGet).toHaveBeenCalledWith('/integrations/mpesa');
+      expect(mockGet).toHaveBeenCalledWith('/settings/integrations/mpesa');
       expect(result).toEqual(settings);
     });
 
@@ -67,7 +67,7 @@ describe('Integrations API', () => {
         is_enabled: true,
       });
 
-      expect(mockPost).toHaveBeenCalledWith('/integrations/mpesa', {
+      expect(mockPost).toHaveBeenCalledWith('/settings/integrations/mpesa', {
         shortcode: '174379',
         consumer_key: 'key',
         consumer_secret: 'secret',
@@ -77,9 +77,11 @@ describe('Integrations API', () => {
       });
     });
 
-    it('saveMpesaSettings updates existing settings', async () => {
-      mockPatch.mockResolvedValue({ data: {} });
+    it('saveMpesaSettings upserts via POST even when an existing id is supplied', async () => {
+      mockPost.mockResolvedValue({ data: {} });
 
+      // Backend exposes a single upsert route (POST /settings/integrations/mpesa)
+      // keyed by tenant; there is no per-id PATCH route, so existingId is ignored.
       await saveMpesaSettings('tenant-1', {
         shortcode: '174379',
         consumer_key: 'key',
@@ -89,7 +91,8 @@ describe('Integrations API', () => {
         is_enabled: true,
       }, 'existing-id');
 
-      expect(mockPatch).toHaveBeenCalledWith('/integrations/mpesa/existing-id', {
+      expect(mockPatch).not.toHaveBeenCalled();
+      expect(mockPost).toHaveBeenCalledWith('/settings/integrations/mpesa', {
         shortcode: '174379',
         consumer_key: 'key',
         consumer_secret: 'secret',
@@ -129,14 +132,14 @@ describe('Integrations API', () => {
         is_sandbox: true,
       });
 
-      expect(mockPost).toHaveBeenCalledWith('/integrations/mpesa/test', expect.objectContaining({
-        shortcode: '174379',
-      }));
+      // Backend tests the stored gateway config (no ad-hoc params in the body).
+      expect(mockPost).toHaveBeenCalledWith('/finance/settings/mpesa/test');
       expect(result.success).toBe(true);
     });
 
     it('testMpesaConnection returns failure with error', async () => {
-      const testResult = { success: false, error: 'Invalid credentials' };
+      // Backend returns the failure reason in `message`; the service maps it to `error`.
+      const testResult = { success: false, message: 'Invalid credentials' };
       mockPost.mockResolvedValue({ data: testResult });
 
       const result = await testMpesaConnection({

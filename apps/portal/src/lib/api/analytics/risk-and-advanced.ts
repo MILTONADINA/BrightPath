@@ -196,8 +196,20 @@ export interface PolicyTemplate {
 }
 
 export async function fetchDashboardOverview(): Promise<DashboardOverview> {
-  const { data } = await backendApi.get<DashboardOverview>('/analytics/dashboard/overview');
-  return data;
+  // Backend exposes the dashboard summary at /analytics/dashboard/stats (flat shape).
+  // Map it into the DashboardOverview contract; tolerate an unexpected shape.
+  const { data } = await backendApi.get<Record<string, unknown>>('/analytics/dashboard/stats');
+  const d = (data ?? {}) as Record<string, unknown>;
+  const num = (v: unknown): number => Number(v) || 0;
+  return {
+    total_students: num(d.totalStudents),
+    total_staff: num(d.totalStaff),
+    total_classes: num(d.totalClasses),
+    attendance_rate: num(d.attendanceRate),
+    collection_rate: num(d.collectionRate),
+    pending_enrollments: num(d.pendingInvites),
+    recent_activity: Array.isArray(d.recent_activity) ? (d.recent_activity as DashboardOverview['recent_activity']) : [],
+  };
 }
 
 export async function fetchRecentAlerts(limit = 10): Promise<AlertItem[]> {
@@ -232,8 +244,22 @@ export interface AnalyticsOverviewData {
 }
 
 export async function fetchAnalyticsOverview(): Promise<AnalyticsOverviewData> {
-  const { data } = await backendApi.get<AnalyticsOverviewData>('/analytics/overview');
-  return data;
+  // Backend has no bare /analytics/overview; derive the overview KPIs from
+  // /analytics/dashboard/stats. Period-over-period deltas are not provided, so
+  // change fields default to "+0%".
+  const { data } = await backendApi.get<Record<string, unknown>>('/analytics/dashboard/stats');
+  const d = (data ?? {}) as Record<string, unknown>;
+  const num = (v: unknown): number => Number(v) || 0;
+  return {
+    totalStudents: num(d.totalStudents),
+    attendanceRate: num(d.attendanceRate),
+    averageGPA: num(d.averageGPA),
+    collectionRate: num(d.collectionRate),
+    changeStudents: '+0%',
+    changeAttendance: '+0%',
+    changeGPA: '+0.00',
+    changeCollection: '+0%',
+  };
 }
 
 // ============================================================================

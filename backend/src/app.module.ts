@@ -118,9 +118,9 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
       inject: [PrismaService],
       useFactory: (prisma: PrismaService) => ({
         throttlers: [
-          { name: 'short', ttl: 1000, limit: 5 }, // 5 req/sec burst protection
-          { name: 'medium', ttl: 10000, limit: 30 }, // 30 req/10sec
-          { name: 'long', ttl: 60000, limit: 120 }, // 120 req/min sustained
+          { name: 'short', ttl: 1000, limit: Number(process.env.THROTTLE_SHORT) || 5 },
+          { name: 'medium', ttl: 10000, limit: Number(process.env.THROTTLE_MEDIUM) || 30 },
+          { name: 'long', ttl: 60000, limit: Number(process.env.THROTTLE_LONG) || 120 },
         ],
         storage: new PostgresThrottlerStorage(prisma),
       }),

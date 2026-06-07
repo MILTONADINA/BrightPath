@@ -136,14 +136,30 @@ export interface MessageDelivery {
   error_message: string | null;
 }
 
+function asArray<T>(payload: unknown): T[] {
+  if (Array.isArray(payload)) return payload as T[];
+  const inner = (payload as { data?: unknown } | null)?.data;
+  return Array.isArray(inner) ? (inner as T[]) : [];
+}
+
 export async function fetchMessageChannels(_tenantId?: string): Promise<MessageChannel[]> {
-  const { data } = await backendApi.get<MessageChannel[]>('/messages/channels');
-  return data;
+  // NOTE: GET /messages/channels does not exist on the backend yet — degrade to [].
+  try {
+    const { data } = await backendApi.get<MessageChannel[]>('/messages/channels');
+    return asArray<MessageChannel>(data);
+  } catch {
+    return [];
+  }
 }
 
 export async function fetchMessageOptIns(userId: string): Promise<MessageOptIn[]> {
-  const { data } = await backendApi.get<MessageOptIn[]>(`/messages/opt-ins/${userId}`);
-  return data;
+  // NOTE: GET /messages/opt-ins/:userId does not exist on the backend yet — degrade to [].
+  try {
+    const { data } = await backendApi.get<MessageOptIn[]>(`/messages/opt-ins/${userId}`);
+    return asArray<MessageOptIn>(data);
+  } catch {
+    return [];
+  }
 }
 
 export async function updateMessageOptIn(

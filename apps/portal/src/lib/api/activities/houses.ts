@@ -3,7 +3,6 @@
  */
 
 import { backendApi } from '../backendApi';
-import type { Activity, ActivityType } from './core';
 
 // ============================================================================
 // HOUSES & POINTS
@@ -69,17 +68,44 @@ export interface ActivityFeedItem {
   entity_type: string; entity_id: string; details?: Record<string, unknown>; created_at: string;
 }
 
+// NOTE: there is no system-wide audit-style activity-feed endpoint on the
+// backend yet. These resolve to an empty feed (graceful) instead of 404-ing.
+function unwrapList<T>(payload: unknown): T[] {
+  if (Array.isArray(payload)) return payload as T[];
+  const data = (payload as { data?: unknown })?.data;
+  return Array.isArray(data) ? (data as T[]) : [];
+}
+
 export async function fetchActivityFeed(limit = 20, offset = 0): Promise<ActivityFeedItem[]> {
-  const { data } = await backendApi.get<ActivityFeedItem[]>('/analytics/activity-feed', { params: { limit, offset } });
-  return data;
+  try {
+    const { data } = await backendApi.get<ActivityFeedItem[] | { data: ActivityFeedItem[] }>(
+      '/analytics/activity-feed',
+      { params: { limit, offset } },
+    );
+    return unwrapList<ActivityFeedItem>(data);
+  } catch {
+    return [];
+  }
 }
 
 export async function fetchTeacherActivityFeed(limit = 20, offset = 0): Promise<ActivityFeedItem[]> {
-  const { data } = await backendApi.get<ActivityFeedItem[]>('/teacher/activity-feed', { params: { limit, offset } });
-  return data;
+  try {
+    const { data } = await backendApi.get<ActivityFeedItem[] | { data: ActivityFeedItem[] }>(
+      '/teacher/activity-feed',
+      { params: { limit, offset } },
+    );
+    return unwrapList<ActivityFeedItem>(data);
+  } catch {
+    return [];
+  }
 }
 
-export async function fetchActivitiesByType(type: ActivityType, limit = 20): Promise<Activity[]> {
-  const { data } = await backendApi.get<Activity[]>('/activities', { params: { category: type, limit } });
-  return data;
+// The activity-feed filter operates over audit-style feed items (same missing
+// backend endpoint as fetchActivityFeed). Fetch the feed and filter client-side
+// by action so the consumer always receives ActivityFeedItem[] (not the
+// unrelated extra-curricular Activity shape).
+export async function fetchActivitiesByType(type: string, limit = 20): Promise<ActivityFeedItem[]> {
+  const feed = await fetchActivityFeed(limit);
+  if (!type || type === 'all') return feed;
+  return feed.filter((item) => item.action === type);
 }

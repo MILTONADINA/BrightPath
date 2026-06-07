@@ -28,11 +28,14 @@ export function useSubscriptionAnalytics() {
     enabled: !!profile?.tenant_id || !!profile?.id,
   });
 
-  // MRR (Monthly Recurring Revenue)
+  // MRR (Monthly Recurring Revenue) — backend returns
+  // { current_mrr, previous_mrr, growth_percentage }; the dashboard needs the
+  // numeric current MRR.
   const { data: mrr } = useQuery({
     queryKey: ["subscription-mrr", profile?.tenant_id],
     queryFn: async () => {
-      return financialApi.fetchMRR(profile?.tenant_id);
+      const res = await financialApi.fetchMRR(profile?.tenant_id);
+      return Number(res?.current_mrr) || 0;
     },
     enabled: !!profile?.tenant_id || !!profile?.id,
   });
@@ -40,20 +43,23 @@ export function useSubscriptionAnalytics() {
   // ARR (Annual Recurring Revenue)
   const arr = mrr ? mrr * 12 : 0;
 
-  // Average invoice amount
+  // Average invoice amount — backend returns { average_amount, ... }.
   const { data: avgInvoice } = useQuery({
     queryKey: ["subscription-avg-invoice", profile?.tenant_id],
     queryFn: async () => {
-      return financialApi.fetchAvgInvoice(profile?.tenant_id);
+      const res = await financialApi.fetchAvgInvoice(profile?.tenant_id);
+      return Number(res?.average_amount) || 0;
     },
     enabled: !!profile?.tenant_id || !!profile?.id,
   });
 
-  // Collection rate
+  // Collection rate — backend returns { collection_rate, ... }; the dashboard
+  // calls .toFixed() on this, so it must be a plain number (not the object).
   const { data: collectionRate } = useQuery({
     queryKey: ["subscription-collection-rate", profile?.tenant_id],
     queryFn: async () => {
-      return financialApi.fetchCollectionRate(profile?.tenant_id);
+      const res = await financialApi.fetchCollectionRate(profile?.tenant_id);
+      return Number(res?.collection_rate) || 0;
     },
     enabled: !!profile?.tenant_id || !!profile?.id,
   });
@@ -67,12 +73,17 @@ export function useSubscriptionAnalytics() {
     enabled: !!profile?.tenant_id || !!profile?.id,
   });
 
-  // Payment method distribution
+  // Payment method distribution — backend returns
+  // { method, count, total_amount, percentage }; the dashboard reads `amount`.
   const { data: paymentMethods } = useQuery({
     queryKey: ["subscription-payment-methods", profile?.tenant_id, invoices?.map(i => i.id)],
     queryFn: async () => {
       const invoiceIds = invoices?.map((inv) => inv.id) || [];
-      return financialApi.fetchPaymentMethodDistribution(profile?.tenant_id, invoiceIds);
+      const rows = await financialApi.fetchPaymentMethodDistribution(profile?.tenant_id, invoiceIds);
+      return (Array.isArray(rows) ? rows : []).map((r) => ({
+        method: r.method,
+        amount: Number(r.total_amount) || 0,
+      }));
     },
     enabled: (!!profile?.tenant_id || !!profile?.id) && !!invoices,
   });

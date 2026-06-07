@@ -5,6 +5,7 @@
  * All endpoints are authenticated via JWT - tenant context is derived from token.
  */
 
+import axios from 'axios';
 import { backendApi } from '../backendApi';
 
 // ============================================
@@ -152,8 +153,17 @@ export interface APIKey {
 }
 
 export async function fetchAPIKeys(): Promise<APIKey[]> {
-  const { data } = await backendApi.get<APIKey[]>('/security/api-keys');
-  return data;
+  try {
+    const { data } = await backendApi.get<APIKey[]>('/security/api-keys');
+    return Array.isArray(data) ? data : [];
+  } catch (error) {
+    // Tenant API-key management is not yet implemented on the backend;
+    // degrade to an empty list so the page renders an empty state.
+    if (axios.isAxiosError(error) && error.response?.status === 404) {
+      return [];
+    }
+    throw error;
+  }
 }
 
 export async function createAPIKey(params: {

@@ -49,7 +49,7 @@ export function useActivities(limit: number = 20) {
     queryKey: ["activities", profile?.tenant_id, limit],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-      const activities = await activitiesApi.fetchActivityFeed(profile.tenant_id, limit);
+      const activities = await activitiesApi.fetchActivityFeed(limit);
       return activities.map(transformActivity);
     },
     enabled: !!profile?.tenant_id,
@@ -69,11 +69,7 @@ export function useRecentTeacherActivity(
     queryKey: ["recent_teacher_activity", teacherId, limit],
     queryFn: async () => {
       if (!teacherId || !profile?.tenant_id) return [];
-      const activities = await activitiesApi.fetchTeacherActivityFeed(
-        profile.tenant_id,
-        teacherId,
-        limit
-      );
+      const activities = await activitiesApi.fetchTeacherActivityFeed(limit);
       return activities.map(transformActivity);
     },
     enabled: !!teacherId && !!profile?.tenant_id,
@@ -90,11 +86,7 @@ export function useActivitiesByType(type: string, limit: number = 20) {
     queryKey: ["activities_by_type", type, limit],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-      const activities = await activitiesApi.fetchActivitiesByType(
-        profile.tenant_id,
-        type,
-        limit
-      );
+      const activities = await activitiesApi.fetchActivitiesByType(type, limit);
       return activities.map(transformActivity);
     },
     enabled: !!profile?.tenant_id,

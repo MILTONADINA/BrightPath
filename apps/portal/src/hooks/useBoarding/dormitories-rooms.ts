@@ -18,7 +18,9 @@ export function useDormitories(filters?: { type?: string; status?: string }) {
       if (filters?.type) params.append("type", filters.type);
       if (filters?.status) params.append("status", filters.status);
       const { data } = await backendApi.get(`/boarding/dormitories?${params}`);
-      return data.data as Dormitory[];
+      // backendApi already unwraps the {success,data} envelope, so `data` is
+      // the array (or a paginated {data,meta}); tolerate both shapes.
+      return (Array.isArray(data) ? data : (data?.data ?? [])) as Dormitory[];
     },
   });
 }
@@ -28,7 +30,7 @@ export function useDormitory(id: string) {
     queryKey: ["dormitory", id],
     queryFn: async () => {
       const { data } = await backendApi.get(`/boarding/dormitories/${id}`);
-      return data.data;
+      return data?.data ?? data ?? null;
     },
     enabled: !!id,
   });
@@ -110,7 +112,7 @@ export function useDormitoryRooms(dormitoryId?: string) {
       const params = new URLSearchParams();
       if (dormitoryId) params.append("dormitoryId", dormitoryId);
       const { data } = await backendApi.get(`/boarding/rooms?${params}`);
-      return data.data as DormitoryRoom[];
+      return (Array.isArray(data) ? data : (data?.data ?? [])) as DormitoryRoom[];
     },
   });
 }

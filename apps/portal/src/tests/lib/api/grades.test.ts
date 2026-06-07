@@ -661,11 +661,11 @@ describe('grades API', () => {
   // ============================
 
   describe('fetchAssessmentWithRelations', () => {
-    it('should GET /grades/assessments/:id/full', async () => {
+    it('should GET /grades/assessments/:id/detail', async () => {
       mockGet.mockResolvedValue({ data: { id: 'a1', course: 'Math' } });
 
       const result = await fetchAssessmentWithRelations('a1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/assessments/a1/full');
+      expect(mockGet).toHaveBeenCalledWith('/grades/assessments/a1/detail');
       expect(result?.id).toBe('a1');
     });
   });

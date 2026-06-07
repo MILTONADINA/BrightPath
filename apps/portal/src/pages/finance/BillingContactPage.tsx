@@ -22,10 +22,10 @@ import Box from "@mui/material/Box";
 export default function BillingContactPage() {
   const { contact, isLoading, upsertContact, error } = useOrganizationBillingContact();
   const [formData, setFormData] = useState({
-    billing_email: contact?.billing_email || "",
-    billing_phone: contact?.billing_phone || "",
-    billing_contact_name: contact?.billing_contact_name || "",
-    finance_email: contact?.finance_email || "",
+    billing_email: contact?.email || "",
+    billing_phone: contact?.phone || "",
+    billing_contact_name: contact?.name || "",
+    finance_email: "",
   });
 
   if (isLoading) {
@@ -44,10 +44,7 @@ export default function BillingContactPage() {
     );
   }
   const handleSave = () => {
-    upsertContact.mutate({
-      ...formData,
-      id: contact?.id,
-    });
+    upsertContact.mutate({ ...formData });
   };
 
   return (
@@ -60,21 +57,21 @@ export default function BillingContactPage() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Contact</CardTitle>
             <PersonIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.125rem', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{contact?.billing_contact_name || "-"}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.125rem', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{contact?.name || "-"}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Email</CardTitle>
             <EmailIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.125rem', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{contact?.billing_email || "-"}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.125rem', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{contact?.email || "-"}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Phone</CardTitle>
             <PhoneIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.125rem', fontWeight: 700 }}>{contact?.billing_phone || "-"}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.125rem', fontWeight: 700 }}>{contact?.phone || "-"}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>

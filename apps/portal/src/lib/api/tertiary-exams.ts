@@ -5,7 +5,20 @@
  * All endpoints are authenticated via JWT - tenant context is derived from token.
  */
 
+import axios from 'axios';
 import { backendApi } from './backendApi';
+
+/**
+ * Tertiary exam endpoints are not yet implemented on the backend.
+ * Treat 404 (feature absent) as an empty result so pages render an
+ * empty state instead of a hard error / crash.
+ */
+function emptyOn404<T>(error: unknown, fallback: T): T {
+  if (axios.isAxiosError(error) && error.response?.status === 404) {
+    return fallback;
+  }
+  throw error;
+}
 
 // ============================================================================
 // TYPES
@@ -53,11 +66,16 @@ export interface InvigilatorInput {
 // EXAM PERIODS
 // ============================================================================
 
-export async function fetchExamPeriods(semesterId?: string) {
-  const { data } = await backendApi.get('/university/exams/periods', {
-    params: semesterId ? { semesterId } : undefined,
-  });
-  return data;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function fetchExamPeriods(semesterId?: string): Promise<any[]> {
+  try {
+    const { data } = await backendApi.get('/university/exams/periods', {
+      params: semesterId ? { semesterId } : undefined,
+    });
+    return Array.isArray(data) ? data : (data?.data ?? []);
+  } catch (error) {
+    return emptyOn404(error, []);
+  }
 }
 
 export async function createExamPeriod(period: ExamPeriodInput) {
@@ -85,11 +103,16 @@ export async function registerForExam(registration: ExamRegistrationInput) {
 // EXAM TIMETABLE
 // ============================================================================
 
-export async function fetchTertiaryExamTimetable(examPeriodId?: string) {
-  const { data } = await backendApi.get('/university/exams/timetable', {
-    params: examPeriodId ? { examPeriodId } : undefined,
-  });
-  return data;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function fetchTertiaryExamTimetable(examPeriodId?: string): Promise<any[]> {
+  try {
+    const { data } = await backendApi.get('/university/exams/timetable', {
+      params: examPeriodId ? { examPeriodId } : undefined,
+    });
+    return Array.isArray(data) ? data : (data?.data ?? []);
+  } catch (error) {
+    return emptyOn404(error, []);
+  }
 }
 
 export async function createExamTimetableEntry(entry: ExamTimetableInput) {

@@ -182,12 +182,31 @@ export async function fetchStudentsBasicList(): Promise<Array<{
   admission_number: string;
   full_name: string;
 }>> {
-  const { data } = await backendApi.get<Array<{
+  // There is no /students/basic-list endpoint (it would be captured by the
+  // /students/:id route and 400 on the UUID pipe). Derive the lightweight list
+  // from the paginated /students endpoint instead.
+  interface RawStudent {
     id: string;
-    admission_number: string;
-    full_name: string;
-  }>>('/students/basic-list');
-  return data || [];
+    admission_number?: string;
+    first_name?: string;
+    last_name?: string;
+    full_name?: string;
+  }
+  const { data } = await backendApi.get<RawStudent[] | { data?: RawStudent[] }>(
+    '/students',
+    { params: { limit: 100 } },
+  );
+  const rows: RawStudent[] = Array.isArray(data)
+    ? data
+    : Array.isArray((data as { data?: RawStudent[] })?.data)
+      ? (data as { data: RawStudent[] }).data
+      : [];
+  return rows.map((s) => ({
+    id: s.id,
+    admission_number: s.admission_number ?? '',
+    full_name:
+      s.full_name ?? `${s.first_name ?? ''} ${s.last_name ?? ''}`.trim(),
+  }));
 }
 
 // ============================================================================

@@ -15,23 +15,37 @@ export function useOrganizationBillingContact(organizationId?: string) {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
 
-  const { data: contact, isLoading } = useQuery({
-    queryKey: ["org-billing-contact", organizationId || profile?.tenant_id],
-    queryFn: async () => financialApi.fetchOrganizationBillingContact(organizationId, profile?.tenant_id),
-    enabled: !!(organizationId || profile?.tenant_id),
+  // The backend resolves the billing contact by organization id
+  // (GET /finance/organizations/:orgId/billing-contact, orgId must be a UUID).
+  // Resolve it from the caller's profile when the page doesn't pass one —
+  // prefer the canonical organization_id, fall back to legacy school_id.
+  const orgId = organizationId ?? profile?.organization_id ?? profile?.school_id ?? undefined;
+
+  const { data: contact, isLoading, error } = useQuery({
+    queryKey: ["org-billing-contact", orgId],
+    queryFn: async () => {
+      if (!orgId) return null;
+      return financialApi.fetchOrganizationBillingContact(orgId);
+    },
+    enabled: !!orgId,
   });
 
   const upsertContact = useMutation({
-    mutationFn: async (contactData: Partial<financialApi.OrganizationBillingContact>) => {
+    mutationFn: async (contactData: { billing_contact_name?: string; billing_email?: string; billing_phone?: string; finance_email?: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      if (!orgId) throw new Error("No organization context");
       await requirePermission(profile.id, "update", "billing_contacts");
-      const result = await financialApi.upsertOrganizationBillingContact(contactData);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "billing_contact.upserted", entityType: "billing_contact", entityId: contactData.organization_id, details: { email: contactData.contact_email } });
+      const result = await financialApi.upsertOrganizationBillingContact(orgId, {
+        name: contactData.billing_contact_name ?? "",
+        email: contactData.billing_email ?? "",
+        phone: contactData.billing_phone,
+      });
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "billing_contact.upserted", entityType: "billing_contact", entityId: orgId, details: { email: contactData.billing_email } });
       return result;
     },
     onSuccess: () => { toast.success("Billing contact updated"); queryClient.invalidateQueries({ queryKey: ["org-billing-contact"] }); },
     onError: (error: Error) => { toast.error(`Failed to update contact: ${error.message}`); },
   });
 
-  return { contact, isLoading, upsertContact };
+  return { contact, isLoading, error, upsertContact };
 }

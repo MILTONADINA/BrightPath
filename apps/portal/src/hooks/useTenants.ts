@@ -28,13 +28,18 @@ export function useTenants() {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
 
-  const { data: tenants, isLoading } = useQuery({
+  const { data: tenants, isLoading, error } = useQuery({
     queryKey: ["tenants"],
     queryFn: async () => {
       // Use backend API for tenant management (platform admin only)
       try {
-        const response = await backendApi.get('/tenants');
-        return response.data as Tenant[];
+        const response = await backendApi.get('/platform/tenants');
+        const body = response.data as unknown;
+        // backendApi unwraps {success,data}; paginated endpoints nest {data,meta}
+        const list = Array.isArray(body)
+          ? body
+          : ((body as { data?: Tenant[] })?.data ?? []);
+        return list as Tenant[];
       } catch (error) {
         prodConsole.error('Failed to fetch tenants:', error);
         throw error;
@@ -86,7 +91,7 @@ export function useTenants() {
       // Authorization check - platform admin only
       await requirePermission(profile.id, "update", "tenants", id);
 
-      const response = await backendApi.patch(`/tenants/${id}`, updates);
+      const response = await backendApi.patch(`/platform/tenants/${id}`, updates);
 
       // Audit log
       await logAuditEvent({
@@ -154,6 +159,7 @@ export function useTenants() {
   return {
     tenants,
     isLoading,
+    error,
     createTenant,
     updateTenant,
     deleteTenant,

@@ -35,8 +35,8 @@ export interface MpesaFormData {
 // ============================================================================
 
 export async function fetchMpesaSettings(_tenantId?: string): Promise<MpesaSettings | null> {
-  const { data } = await backendApi.get<MpesaSettings | null>('/integrations/mpesa');
-  return data;
+  const { data } = await backendApi.get<MpesaSettings | null>('/settings/integrations/mpesa');
+  return data ?? null;
 }
 
 export async function saveMpesaSettings(
@@ -53,24 +53,22 @@ export async function saveMpesaSettings(
     is_enabled: formData.is_enabled,
   };
 
-  if (existingId) {
-    await backendApi.patch(`/integrations/mpesa/${existingId}`, payload);
-  } else {
-    await backendApi.post('/integrations/mpesa', payload);
-  }
+  // Backend endpoint is an upsert keyed by tenant; no per-id PATCH route exists.
+  void existingId;
+  await backendApi.post('/settings/integrations/mpesa', payload);
 }
 
-export async function testMpesaConnection(params: {
+export async function testMpesaConnection(_params: {
   shortcode: string;
   consumer_key: string;
   consumer_secret: string;
   is_sandbox: boolean;
 }): Promise<{ success: boolean; error?: string }> {
-  const { data } = await backendApi.post<{ success: boolean; error?: string }>(
-    '/integrations/mpesa/test',
-    params
+  // Backend tests the stored gateway config (saved credentials), not ad-hoc params.
+  const { data } = await backendApi.post<{ success: boolean; message?: string }>(
+    '/finance/settings/mpesa/test',
   );
-  return data;
+  return { success: !!data?.success, error: data?.success ? undefined : data?.message };
 }
 
 // ============================================================================

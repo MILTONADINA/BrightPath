@@ -188,8 +188,18 @@ export function exportToCSV(data: Record<string, unknown>[], filename: string): 
 export async function fetchReportTemplates(
   _tenantId?: string
 ): Promise<ReportTemplate[]> {
-  const { data } = await backendApi.get<ReportTemplate[]>('/reports/templates');
-  return data;
+  // No /reports/templates endpoint exists on the backend yet — degrade to an
+  // empty list so the manager renders its empty state instead of crashing.
+  try {
+    const { data } = await backendApi.get<ReportTemplate[] | { data?: ReportTemplate[] }>(
+      '/reports/templates',
+    );
+    if (Array.isArray(data)) return data;
+    const inner = (data as { data?: ReportTemplate[] })?.data;
+    return Array.isArray(inner) ? inner : [];
+  } catch {
+    return [];
+  }
 }
 
 export async function createReportTemplate(

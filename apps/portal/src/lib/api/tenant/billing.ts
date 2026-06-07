@@ -244,10 +244,26 @@ export interface TransferRequest {
   decided_by?: string;
 }
 
-export async function fetchCurrentTransferRequest(): Promise<TransferRequest | null> {
+export async function fetchCurrentTransferRequest(
+  tenantId?: string,
+): Promise<TransferRequest | null> {
+  // There is no per-tenant "current transfer request" endpoint on the backend.
+  // Derive it from the platform transfer-requests list (the only real source),
+  // selecting the most recent still-open request for this tenant. Degrade to
+  // null on any failure (e.g. 403 for non-platform-admin users) so the page
+  // shows an empty state instead of erroring.
   try {
-    const { data } = await backendApi.get<TransferRequest>('/organization/transfer-request/current');
-    return data;
+    const { data } = await backendApi.get('/platform/transfer-requests');
+    const list: TransferRequest[] = Array.isArray(data)
+      ? (data as TransferRequest[])
+      : ((data as { data?: TransferRequest[] })?.data ?? []);
+    const scoped = tenantId
+      ? list.filter((r) => r.tenant_id === tenantId)
+      : list;
+    const open = scoped.find(
+      (r) => r.status === 'pending' || r.status === 'approved',
+    );
+    return open ?? scoped[0] ?? null;
   } catch {
     return null;
   }

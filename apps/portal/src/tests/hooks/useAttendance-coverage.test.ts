@@ -85,15 +85,22 @@ describe('useAttendance hook', () => {
     it('should pass filter params to the API', async () => {
       mockGet.mockResolvedValue({ data: [] } as any);
 
-      renderHook(() => useAttendance({ classId: 'class-1', date: '2025-01-15' }), {
+      // class_id is @IsUUID() on the backend, so the hook only appends it when
+      // the supplied classId is a valid UUID (otherwise it would 400). Use a
+      // real UUID so the filter is forwarded.
+      const classUuid = '11111111-1111-4111-8111-111111111111';
+      renderHook(() => useAttendance({ classId: classUuid, date: '2025-01-15' }), {
         wrapper: createWrapper(),
       });
 
       await waitFor(() => {
         expect(mockGet).toHaveBeenCalledWith(
-          expect.stringContaining('class_id=class-1')
+          expect.stringContaining(`class_id=${classUuid}`)
         );
       });
+      expect(mockGet).toHaveBeenCalledWith(
+        expect.stringContaining('date=2025-01-15')
+      );
     });
 
     it('should return empty array when data is non-array', async () => {

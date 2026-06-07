@@ -99,10 +99,9 @@ export async function createHouse(input: {
   return data;
 }
 
-export async function fetchHouses(organizationId?: string) {
-  const { data } = await backendApi.get('/activities/houses', {
-    params: organizationId ? { organizationId } : undefined,
-  });
+export async function fetchHouses(_organizationId?: string) {
+  // Backend scopes houses by tenant from the JWT; org param is not used.
+  const { data } = await backendApi.get('/activities/houses/list');
   return data;
 }
 
@@ -114,13 +113,22 @@ export async function awardHousePoints(input: {
   category: HousePoint['category'];
   awarded_by: string;
 }): Promise<HousePoint> {
-  const { data } = await backendApi.post<HousePoint>('/activities/house-points', input);
+  const { data } = await backendApi.post<HousePoint>(
+    `/activities/houses/${input.house_id}/points`,
+    {
+      studentId: input.student_id,
+      points: input.points,
+      reason: input.reason,
+      category: input.category,
+    }
+  );
   return data;
 }
 
-export async function getHousePointsLeaderboard(_academicYearId?: string) {
+export async function getHousePointsLeaderboard(academicYearId?: string) {
   const { data } = await backendApi.get<Record<string, number>>(
-    '/activities/house-points/leaderboard'
+    '/activities/houses/leaderboard',
+    { params: academicYearId ? { academicYearId } : undefined }
   );
   return data;
 }

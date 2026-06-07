@@ -20,7 +20,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { ReconcileWithReceiptDto } from './dto/reconcile-with-receipt.dto';
-import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { PaymentsQueryDto } from './dto/payments-query.dto';
 
 interface AuthenticatedRequest {
   user: { sub: string; tenant_id?: string };
@@ -63,12 +63,14 @@ export class FinancePaymentsController {
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   findAllPayments(
     @Request() req: AuthenticatedRequest,
-    @Query() _pagination: PaginationQueryDto,
-    @Query('student_id') studentId?: string,
-    @Query('status') status?: string,
-    @Query('method') method?: string,
+    @Query() query: PaymentsQueryDto,
   ) {
-    return this.paymentService.findAll(req.user.sub, studentId, status, method);
+    return this.paymentService.findAll(
+      req.user.sub,
+      query.student_id,
+      query.status,
+      query.method,
+    );
   }
 
   // Specific routes MUST come before :id to avoid matching 'recent' as an ID

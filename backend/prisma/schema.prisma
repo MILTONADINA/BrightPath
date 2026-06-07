@@ -5534,6 +5534,8 @@ model user_roles {
   tenant_id       String?        @db.Uuid
   organization_id String?        @db.Uuid
   role            String         @db.VarChar(100)
+  department      String?
+  title           String?
   created_at      DateTime?      @default(now()) @db.Timestamptz(6)
   updated_at      DateTime?      @default(now()) @db.Timestamptz(6)
   organizations   organizations? @relation(fields: [organization_id], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "user_roles_organization_id_fkey")

@@ -36,6 +36,8 @@ import { FinanceDashboardController } from './finance-dashboard.controller';
 import { FinanceDashboardService } from './finance-dashboard.service';
 import { FinanceInvoiceOpsController } from './finance-invoice-ops.controller';
 import { FinanceInvoiceOpsService } from './finance-invoice-ops.service';
+import { FinancePlatformWritesController } from './finance-platform-writes.controller';
+import { FinancePlatformWritesService } from './finance-platform-writes.service';
 import { FinanceRefundsController } from './finance-refunds.controller';
 import { FinanceRefundsWorkflowController } from './finance-refunds-workflow.controller';
 import { FinanceReportsController } from './finance-reports.controller';
@@ -79,6 +81,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     FinanceFeeRemindersController,
     FinanceSubscriptionsController,
     FinanceDashboardController,
+    FinancePlatformWritesController,
     FinanceRefundsController,
     FinanceRefundsWorkflowController,
     FinanceReportsController,
@@ -105,6 +108,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     FinanceSubscriptionCatalogService,
     FinanceDashboardService,
     FinanceInvoiceOpsService,
+    FinancePlatformWritesService,
     ReconciliationService,
     ReconciliationEngineService,
     ReconciliationMatchingService,

@@ -39,7 +39,7 @@ export function PaymentHistoryCard({ invoiceId }: PaymentHistoryCardProps) {
     return (
       <Card>
         <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
-          <CircularProgress sx={{  height: '1.5rem', width: '1.5rem', color: 'text.secondary' ,  animation: 'spin 1s linear infinite'  }} />
+          <CircularProgress sx={{  height: '1.5rem', width: '1.5rem', color: 'text.secondary'  }} />
         </CardContent>
       </Card>
     );

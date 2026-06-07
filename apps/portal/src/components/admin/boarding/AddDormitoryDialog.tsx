@@ -248,7 +248,7 @@ export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormito
                             Cancel
                         </Button>
                         <Button type="submit" disabled={isSubmitting}>
-                            {isSubmitting && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+                            {isSubmitting && <CircularProgress size={16} sx={{ mr: 1 }} />}
                             {isEditMode ? 'Update' : 'Create'}
                         </Button>
                     </DialogFooter>

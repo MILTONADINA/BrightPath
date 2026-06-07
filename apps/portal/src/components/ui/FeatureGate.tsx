@@ -56,7 +56,7 @@ export function FeatureGate({
   action,
   children,
   fallback = null,
-  loading = <CircularProgress sx={{ height: 16, width: 16, animation: 'spin 1s linear infinite' }} />,
+  loading = <CircularProgress size={16} />,
 }: FeatureGateProps) {
   const { canUseFeature, canPerformAction } = useCapabilities();
   const [isAllowed, setIsAllowed] = useState(false);

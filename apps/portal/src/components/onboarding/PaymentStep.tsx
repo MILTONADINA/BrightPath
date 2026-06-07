@@ -250,7 +250,7 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
       <Box sx={{ display: 'flex', justifyContent: 'space-between', pt: 3 }}>
         <Button variant="outline" onClick={onBack} disabled={isProcessing}>Back</Button>
         <Button onClick={handlePayment} disabled={isProcessing}>
-          {isProcessing ? (<><CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />Processing...</>) : `Pay ${amount.toLocaleString()} KES`}
+          {isProcessing ? (<><CircularProgress size={16} sx={{ mr: 1 }} />Processing...</>) : `Pay ${amount.toLocaleString()} KES`}
         </Button>
       </Box>
     </Box>

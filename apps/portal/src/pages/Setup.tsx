@@ -68,7 +68,7 @@ export default function Setup() {
             <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Card sx={{ width: '100%', maxWidth: 'md' }}>
                     <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
-                        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+                        <CircularProgress size={32} sx={{ color: 'primary.main' }} />
                     </CardContent>
                 </Card>
             </Box>

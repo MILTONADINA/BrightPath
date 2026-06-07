@@ -276,7 +276,7 @@ export default function NewSignupFlow() {
                         </Box>
 
                         <Button type="submit" sx={{ width: '100%' }} disabled={isLoading}>
-                            {isLoading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+                            {isLoading && <CircularProgress size={16} sx={{ mr: 1 }} />}
                             {isLoading ? "Creating Account..." : "Continue"}
                         </Button>
 

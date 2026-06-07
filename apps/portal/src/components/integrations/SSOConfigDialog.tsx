@@ -206,7 +206,7 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
               {(oauthFormData.provider === "google" || oauthFormData.provider === "microsoft") && (
                 <Button variant="outline" onClick={handleTestOAuth} disabled={isTesting}>
                   {isTesting ? (
-                    <><CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />Testing...</>
+                    <><CircularProgress size={16} sx={{ mr: 1 }} />Testing...</>
                   ) : (
                     <><CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />Test Connection</>
                   )}
@@ -217,7 +217,7 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
                 disabled={saveOAuthMutation.isPending || (oauthFormData.provider === "custom" && (!oauthFormData.client_id || !oauthFormData.client_secret))}
               >
                 {saveOAuthMutation.isPending ? (
-                  <><CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />Saving...</>
+                  <><CircularProgress size={16} sx={{ mr: 1 }} />Saving...</>
                 ) : "Save OAuth Configuration"}
               </Button>
             </>
@@ -228,7 +228,7 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
               disabled={saveSAMLMutation.isPending || !samlFormData.entity_id || !samlFormData.sso_url || !samlFormData.certificate}
             >
               {saveSAMLMutation.isPending ? (
-                <><CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />Saving...</>
+                <><CircularProgress size={16} sx={{ mr: 1 }} />Saving...</>
               ) : "Save SAML Configuration"}
             </Button>
           )}

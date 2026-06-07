@@ -181,7 +181,7 @@ export function MFASetup() {
                           disabled={verificationCode.length !== 6 || isVerifying}
                           sx={{ width: '100%' }}
                         >
-                          {isVerifying && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+                          {isVerifying && <CircularProgress size={16} sx={{ mr: 1 }} />}
                           Verify
                         </Button>
                       </Box>

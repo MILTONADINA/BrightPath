@@ -59,7 +59,7 @@ export function StudentImportUpload({
 
       {isValidating && (
         <Alert>
-          <CircularProgress sx={{ height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+          <CircularProgress size={16} />
           <AlertDescription>Validating file...</AlertDescription>
         </Alert>
       )}

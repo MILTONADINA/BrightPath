@@ -268,7 +268,7 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
           >
             {isTesting ? (
               <>
-                <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+                <CircularProgress size={16} sx={{ mr: 1 }} />
                 Testing...
               </>
             ) : (
@@ -284,7 +284,7 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
           >
             {saveMutation.isPending ? (
               <>
-                <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+                <CircularProgress size={16} sx={{ mr: 1 }} />
                 Saving...
               </>
             ) : (

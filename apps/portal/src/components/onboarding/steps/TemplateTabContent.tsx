@@ -39,7 +39,7 @@ export function SmsTemplateCard({ value, onChange, onTest, isTesting, maxLength 
             disabled={isTesting}
           >
             {isTesting ? (
-              <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+              <CircularProgress size={16} sx={{ mr: 1 }} />
             ) : (
               <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
             )}
@@ -91,7 +91,7 @@ export function EmailTemplateCard({ subject, body, onSubjectChange, onBodyChange
             disabled={isTesting}
           >
             {isTesting ? (
-              <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+              <CircularProgress size={16} sx={{ mr: 1 }} />
             ) : (
               <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
             )}

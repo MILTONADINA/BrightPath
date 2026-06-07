@@ -34,7 +34,7 @@ export function ValidationSettings() {
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', p: 4 }}>
-        <CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite' }} />
+        <CircularProgress size={24} />
       </Box>
     );
   }
@@ -242,7 +242,7 @@ export function ValidationSettings() {
       <Button onClick={handleSave} disabled={isSaving}>
         {isSaving ? (
           <>
-            <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+            <CircularProgress size={16} sx={{ mr: 1 }} />
             Saving...
           </>
         ) : (

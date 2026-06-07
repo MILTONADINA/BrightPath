@@ -154,7 +154,7 @@ export function MTNMobileMoneyPaymentDialog({ open, onOpenChange, invoice, balan
             <Alert variant={paymentStatus?.status === "completed" ? "default" : paymentStatus?.status === "failed" ? "destructive" : "default"}>
               {isCheckingStatus ? (
                 <>
-                  <CircularProgress sx={{ height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+                  <CircularProgress size={16} />
                   <AlertDescription>Checking payment status...</AlertDescription>
                 </>
               ) : paymentStatus?.status === "completed" ? (
@@ -169,7 +169,7 @@ export function MTNMobileMoneyPaymentDialog({ open, onOpenChange, invoice, balan
                 </>
               ) : (
                 <>
-                  <CircularProgress sx={{ height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+                  <CircularProgress size={16} />
                   <AlertDescription>
                     Waiting for MTN Mobile Money confirmation. Please complete the payment on your phone.
                   </AlertDescription>
@@ -273,7 +273,7 @@ export function MTNMobileMoneyPaymentDialog({ open, onOpenChange, invoice, balan
               >
                 {initiateMTNMutation.isPending ? (
                   <>
-                    <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+                    <CircularProgress size={16} sx={{ mr: 1 }} />
                     Sending...
                   </>
                 ) : (

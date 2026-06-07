@@ -85,7 +85,7 @@ export default function MaintenanceMode() {
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
-        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        <CircularProgress size={32} />
       </Box>
     );
   }
@@ -205,7 +205,7 @@ export default function MaintenanceMode() {
             <Button onClick={handleSave} disabled={updateMutation.isPending}>
               {updateMutation.isPending ? (
                 <>
-                  <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+                  <CircularProgress size={16} sx={{ mr: 1 }} />
                   Saving...
                 </>
               ) : (

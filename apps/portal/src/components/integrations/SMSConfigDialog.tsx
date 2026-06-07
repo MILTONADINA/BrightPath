@@ -233,7 +233,7 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
           >
             {isTesting ? (
               <>
-                <CircularProgress sx={{  mr: 1, height: '1rem', width: '1rem' ,  animation: 'spin 1s linear infinite'  }} />
+                <CircularProgress sx={{ mr: 1, height: '1rem', width: '1rem' }} />
                 Testing...
               </>
             ) : (
@@ -253,7 +253,7 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
           >
             {saveMutation.isPending ? (
               <>
-                <CircularProgress sx={{  mr: 1, height: '1rem', width: '1rem' ,  animation: 'spin 1s linear infinite'  }} />
+                <CircularProgress sx={{ mr: 1, height: '1rem', width: '1rem' }} />
                 Saving...
               </>
             ) : (

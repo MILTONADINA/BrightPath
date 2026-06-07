@@ -148,7 +148,7 @@ export function PaymentHistoryView() {
 
         {isLoading ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
-            <CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite' }} />
+            <CircularProgress size={24} />
           </Box>
         ) : (
           <Box sx={{ borderRadius: 1, border: 1, borderColor: 'divider' }}>

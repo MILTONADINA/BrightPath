@@ -114,7 +114,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 400 }}>
-        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+        <CircularProgress size={32} sx={{ color: 'primary.main' }} />
       </Box>
     );
   }
@@ -166,7 +166,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
         <Button onClick={handleContinue} disabled={!selectedPlan || isSubmitting}>
           {isSubmitting ? (
             <>
-              <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+              <CircularProgress size={16} sx={{ mr: 1 }} />
               {t('processing', 'Processing...')}
             </>
           ) : (

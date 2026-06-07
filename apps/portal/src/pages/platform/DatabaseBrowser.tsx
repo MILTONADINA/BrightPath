@@ -178,7 +178,7 @@ export default function DatabaseBrowser() {
           <CardContent>
             {isLoading ? (
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
-                <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+                <CircularProgress size={32} />
               </Box>
             ) : (
               <>

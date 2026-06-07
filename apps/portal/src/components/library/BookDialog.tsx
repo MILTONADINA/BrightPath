@@ -262,7 +262,7 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
                 Cancel
               </Button>
               <Button type="submit" disabled={addBook.isPending}>
-                {addBook.isPending && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+                {addBook.isPending && <CircularProgress size={16} sx={{ mr: 1 }} />}
                 Add Book
               </Button>
             </DialogFooter>

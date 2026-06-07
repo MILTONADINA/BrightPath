@@ -197,7 +197,7 @@ export function EditUserRoleDialog({
                 }}
                 placeholder="John Doe"
                 required
-                style={validationErrors.full_name ? { borderColor: 'var(--destructive)' } : undefined}
+                sx={validationErrors.full_name ? { '& .MuiOutlinedInput-notchedOutline': { borderColor: 'error.main' } } : undefined}
               />
               {validationErrors.full_name && (
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
@@ -222,7 +222,7 @@ export function EditUserRoleDialog({
                 }}
                 placeholder="john@example.com"
                 required
-                style={validationErrors.email ? { borderColor: 'var(--destructive)' } : undefined}
+                sx={validationErrors.email ? { '& .MuiOutlinedInput-notchedOutline': { borderColor: 'error.main' } } : undefined}
               />
               {validationErrors.email && (
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
@@ -244,7 +244,7 @@ export function EditUserRoleDialog({
                   }
                 }}
                 placeholder="+254712345678"
-                style={validationErrors.phone ? { borderColor: 'var(--destructive)' } : undefined}
+                sx={validationErrors.phone ? { '& .MuiOutlinedInput-notchedOutline': { borderColor: 'error.main' } } : undefined}
               />
               {validationErrors.phone && (
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>

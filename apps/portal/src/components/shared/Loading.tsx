@@ -31,7 +31,7 @@ export function Loading({
 
     if (fullScreen) {
         return (
-            <Box sx={{ position: 'fixed', top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'rgba(var(--background), 0.8)', backdropFilter: 'blur(4px)' }}>
+            <Box sx={{ position: 'fixed', top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'background.default', backdropFilter: 'blur(4px)' }}>
                 {content}
             </Box>
         );

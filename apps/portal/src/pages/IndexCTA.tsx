@@ -2,6 +2,7 @@ import { RefObject } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import Box from "@mui/material/Box";
+import { alpha } from "@mui/material/styles";
 import SchoolIcon from "@mui/icons-material/School";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
@@ -20,7 +21,7 @@ export const IndexCTA = ({ pricingRef }: IndexCTAProps) => {
   return (
     <>
       {/* CTA Section */}
-      <Box component="section" sx={{ borderBottom: 1, borderColor: 'divider', py: { md: 16 }, background: 'linear-gradient(to bottom right, hsl(var(--primary) / 0.05), hsl(var(--accent) / 0.05), hsl(var(--primary) / 0.05))' }}>
+      <Box component="section" sx={{ borderBottom: 1, borderColor: 'divider', py: { md: 16 }, background: (theme) => `linear-gradient(to bottom right, ${alpha(theme.palette.primary.main, 0.05)}, ${alpha(theme.palette.action.selected, 0.05)}, ${alpha(theme.palette.primary.main, 0.05)})` }}>
         <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2 }}>
           <Box sx={{ mx: 'auto', maxWidth: '48rem', textAlign: 'center' }}>
             <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, px: 2, py: 1, borderRadius: '9999px', color: 'primary.main', fontSize: '0.875rem', fontWeight: 500, mb: 3, bgcolor: 'primary.50' }}>

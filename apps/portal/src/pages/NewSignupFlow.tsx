@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { z } from "zod";
 import Box from "@mui/material/Box";
+import { alpha } from "@mui/material/styles";
 import { NewSignupPasswordStep } from "./NewSignupPasswordStep";
 
 // Simplified signup schema - just email, first name, last name
@@ -174,7 +175,7 @@ export default function NewSignupFlow() {
     // Render based on current step
     if (currentStep === "email_verification" && userId) {
         return (
-            <Box sx={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', p: 2, background: 'linear-gradient(to bottom right, hsl(var(--primary) / 0.05), var(--background), hsl(var(--secondary) / 0.05))' }}>
+            <Box sx={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', p: 2, background: (theme) => `linear-gradient(to bottom right, ${alpha(theme.palette.primary.main, 0.05)}, ${theme.palette.background.default}, ${alpha(theme.palette.secondary.main, 0.05)})` }}>
                 <EmailVerificationStep
                     email={formData.email}
                     userId={userId}
@@ -187,7 +188,7 @@ export default function NewSignupFlow() {
 
     if (currentStep === "password_creation") {
         return (
-            <Box sx={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', p: 2, background: 'linear-gradient(to bottom right, hsl(var(--primary) / 0.05), var(--background), hsl(var(--secondary) / 0.05))' }}>
+            <Box sx={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', p: 2, background: (theme) => `linear-gradient(to bottom right, ${alpha(theme.palette.primary.main, 0.05)}, ${theme.palette.background.default}, ${alpha(theme.palette.secondary.main, 0.05)})` }}>
                 <NewSignupPasswordStep
                     password={password}
                     onPasswordChange={setPassword}
@@ -202,7 +203,7 @@ export default function NewSignupFlow() {
 
     // Initial signup form (Step 1)
     return (
-        <Box sx={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', p: 2, background: 'linear-gradient(to bottom right, hsl(var(--primary) / 0.05), var(--background), hsl(var(--secondary) / 0.05))' }}>
+        <Box sx={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', p: 2, background: (theme) => `linear-gradient(to bottom right, ${alpha(theme.palette.primary.main, 0.05)}, ${theme.palette.background.default}, ${alpha(theme.palette.secondary.main, 0.05)})` }}>
             <Card sx={{ maxWidth: 'md', width: '100%' }}>
                 <CardHeader sx={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>

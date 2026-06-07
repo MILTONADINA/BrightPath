@@ -126,7 +126,7 @@ const MyClasses = () => {
       <Card>
         <CardContent sx={{ pt: 3 }}>
           <Box sx={{ position: 'relative' }}>
-            <SearchIcon className="top-1/2 transform -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
+            <SearchIcon sx={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
             <Input
               placeholder="Search classes or courses..."
               value={searchQuery}
@@ -140,7 +140,7 @@ const MyClasses = () => {
       {/* Class Grid */}
       <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {filteredClasses.map((classData) => (
-          <Card key={classData.id} className="hover:shadow-md transition-shadow">
+          <Card key={classData.id} sx={{ transition: 'box-shadow .2s', '&:hover': { boxShadow: 3 } }}>
             <CardHeader>
               <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                 <div>

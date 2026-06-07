@@ -40,20 +40,20 @@ export default function SportsCoachDashboard() {
   const getResultBadge = (result: string) => { switch (result) { case "win": return <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Won</Badge>; case "loss": return <Badge sx={{ bgcolor: 'error.light', color: 'error.main' }}>Lost</Badge>; case "draw": return <Badge sx={{ bgcolor: 'warning.light', color: 'warning.main' }}>Draw</Badge>; default: return <Badge variant="secondary">{result}</Badge>; } };
 
   const statCards = [
-    { label: "Active Teams", value: stats?.teams || 0, icon: PeopleIcon, color: "text-blue-600" },
-    { label: "Athletes", value: stats?.athletes || 0, icon: TimelineIcon, color: "text-green-600" },
-    { label: "Upcoming Events", value: stats?.upcomingEvents || 0, icon: CalendarTodayIcon, color: "text-purple-600" },
-    { label: "Season Wins", value: stats?.recentWins || 0, icon: EmojiEventsIcon, color: "text-yellow-600" },
+    { label: "Active Teams", value: stats?.teams || 0, icon: PeopleIcon, color: "info.main" },
+    { label: "Athletes", value: stats?.athletes || 0, icon: TimelineIcon, color: "success.main" },
+    { label: "Upcoming Events", value: stats?.upcomingEvents || 0, icon: CalendarTodayIcon, color: "secondary.main" },
+    { label: "Season Wins", value: stats?.recentWins || 0, icon: EmojiEventsIcon, color: "warning.main" },
   ];
 
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <div><Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Sports Coach Dashboard</Box><Box component="p" sx={{ color: 'text.secondary' }}>Teams, fixtures, training schedules, and performance tracking</Box></div>
+        <div><Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, letterSpacing: '-0.015em' }}>Sports Coach Dashboard</Box><Box component="p" sx={{ color: 'text.secondary' }}>Teams, fixtures, training schedules, and performance tracking</Box></div>
         <Box sx={{ display: 'flex', gap: 1 }}><Button variant="outline"><AssignmentIcon sx={{ mr: 1, height: 16, width: 16 }} />Training Plan</Button><Button onClick={() => setIsEventDialogOpen(true)}><AddIcon sx={{ mr: 1, height: 16, width: 16 }} />Schedule Event</Button></Box>
       </Box>
 
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { lg: 'repeat(4, 1fr)' } }}>{statCards.map((stat) => (<Card key={stat.label}><CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}><CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle><stat.icon className={`h-4 w-4 ${stat.color}`} /></CardHeader><CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{isLoading ? "..." : stat.value.toLocaleString()}</Box></CardContent></Card>))}</Box>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { lg: 'repeat(4, 1fr)' } }}>{statCards.map((stat) => (<Card key={stat.label}><CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}><CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle><stat.icon sx={{ fontSize: 16, color: stat.color }} /></CardHeader><CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{isLoading ? "..." : stat.value.toLocaleString()}</Box></CardContent></Card>))}</Box>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList><TabsTrigger value="teams">Teams</TabsTrigger><TabsTrigger value="fixtures">Fixtures</TabsTrigger><TabsTrigger value="results">Results</TabsTrigger><TabsTrigger value="training">Training</TabsTrigger></TabsList>

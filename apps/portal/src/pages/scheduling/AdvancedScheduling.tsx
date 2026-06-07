@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchAllTimetableEntries, type ScheduleCreatorEntry } from "@/lib/api/scheduling";
 import Box from "@mui/material/Box";
+import { alpha } from "@mui/material/styles";
 
 const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const dayNames = ["monday", "tuesday", "wednesday", "thursday", "friday"];
@@ -70,7 +71,7 @@ export default function AdvancedScheduling() {
             <Box sx={{ textAlign: 'center', py: 4 }}>Loading schedule...</Box>
           ) : (
             <Box sx={{ overflowX: 'auto' }}>
-              <table className="border-collapse" sx={{ width: '100%' }}>
+              <table style={{ borderCollapse: 'collapse', width: '100%' }}>
                 <thead>
                   <tr>
                     <th sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100' }}>
@@ -93,7 +94,7 @@ export default function AdvancedScheduling() {
                           <td key={`${day}-${slot}`} sx={{ border: 1, borderColor: 'divider', p: 1, minWidth: '150px' }}>
                             {daySchedules.map((schedule) => (
                               <Box
-                                key={schedule.id} className="bg-primary/10" sx={{ mb: 1, p: 1, borderRadius: 1, fontSize: '0.875rem' }}>
+                                key={schedule.id} sx={{ mb: 1, p: 1, borderRadius: 1, fontSize: '0.875rem', bgcolor: (t) => alpha(t.palette.primary.main, 0.1) }}>
                                 <Box sx={{ fontWeight: 500 }}>
                                   {schedule.subjects?.code}
                                 </Box>

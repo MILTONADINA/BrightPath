@@ -13,7 +13,7 @@ import Box from "@mui/material/Box";
 
 export default function MonitoringDashboard() {
   return (
-    <Box data-testid="monitoring-dashboard-root" sx={{ px: { sm: 2 }, py: { sm: 4 } ,  maxWidth: '80rem', mx: 'auto', px: 3, py: 5 }}>
+    <Box data-testid="monitoring-dashboard-root" sx={{ maxWidth: '80rem', mx: 'auto', px: { xs: 3, sm: 2 }, py: { xs: 5, sm: 4 } }}>
       <Box sx={{ mb: { xs: 4, sm: 3 } }}>
         <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700, display: 'flex', alignItems: 'center', gap: { sm: 1 } }}>
           <TimelineIcon sx={{ height: { sm: 32 }, width: { sm: 32 } }} />

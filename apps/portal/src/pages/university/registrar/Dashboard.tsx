@@ -31,10 +31,10 @@ export default function RegistrarDashboard() {
   const { data: transcriptRequests, } = useTranscriptRequests(tenantId);
 
   const statCards = [
-    { label: "Total Students", value: stats?.totalStudents || 0, icon: PeopleIcon, color: "text-blue-600" },
-    { label: "Active Students", value: stats?.activeStudents || 0, icon: SchoolIcon, color: "text-green-600" },
-    { label: "Pending Admissions", value: stats?.pendingAdmissions || 0, icon: PersonAddIcon, color: "text-orange-600" },
-    { label: "Transcript Requests", value: stats?.transcriptRequests || 0, icon: DescriptionIcon, color: "text-purple-600" },
+    { label: "Total Students", value: stats?.totalStudents || 0, icon: PeopleIcon, color: "#2563eb" },
+    { label: "Active Students", value: stats?.activeStudents || 0, icon: SchoolIcon, color: "#16a34a" },
+    { label: "Pending Admissions", value: stats?.pendingAdmissions || 0, icon: PersonAddIcon, color: "#ea580c" },
+    { label: "Transcript Requests", value: stats?.transcriptRequests || 0, icon: DescriptionIcon, color: "#9333ea" },
   ];
 
   return (
@@ -42,7 +42,7 @@ export default function RegistrarDashboard() {
       {/* Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Registrar Dashboard</Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Registrar Dashboard</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
             Student records, admissions, and academic administration
           </Box>
@@ -65,7 +65,7 @@ export default function RegistrarDashboard() {
           <Card key={stat.label}>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
-              <stat.icon className={`h-4 w-4 ${stat.color}`} />
+              <stat.icon sx={{ fontSize: 16, color: stat.color }} />
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
@@ -131,7 +131,7 @@ export default function RegistrarDashboard() {
                     </thead>
                     <tbody>
                       {recentStudents.map((student: Student) => (
-                        <tr key={student.id} className="hover:bg-muted/50" sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                        <tr key={student.id} sx={{ borderBottom: 1, borderColor: 'divider', '&:hover': { bgcolor: 'action.hover' } }}>
                           <td sx={{ py: 1, px: 2, fontWeight: 500 }}>
                             {student.first_name} {student.last_name}
                           </td>

@@ -53,10 +53,10 @@ export default function ITSupportDashboard() {
   };
 
   const statCards = [
-    { label: "Open Tickets", value: stats?.openTickets || 0, icon: AccessTimeIcon, color: "text-yellow-600" },
-    { label: "Resolved Today", value: stats?.resolvedToday || 0, icon: CheckCircleIcon, color: "text-green-600" },
-    { label: "Active Devices", value: stats?.activeDevices || 0, icon: DesktopWindowsIcon, color: "text-blue-600" },
-    { label: "Critical Issues", value: stats?.criticalIssues || 0, icon: WarningIcon, color: "text-red-600" },
+    { label: "Open Tickets", value: stats?.openTickets || 0, icon: AccessTimeIcon, color: "warning.main" },
+    { label: "Resolved Today", value: stats?.resolvedToday || 0, icon: CheckCircleIcon, color: "success.main" },
+    { label: "Active Devices", value: stats?.activeDevices || 0, icon: DesktopWindowsIcon, color: "info.main" },
+    { label: "Critical Issues", value: stats?.criticalIssues || 0, icon: WarningIcon, color: "error.main" },
   ];
 
   return (
@@ -64,7 +64,7 @@ export default function ITSupportDashboard() {
       {/* Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>IT Support Dashboard</Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>IT Support Dashboard</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>Helpdesk, device management, and network monitoring</Box>
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>
@@ -81,7 +81,7 @@ export default function ITSupportDashboard() {
 
       {/* Critical Alert */}
       {stats?.criticalIssues && stats.criticalIssues > 0 && (
-        <Card className="border-red-200" sx={{ bgcolor: 'error.light' }}>
+        <Card sx={{ bgcolor: 'error.light', border: 1, borderColor: 'error.light' }}>
           <CardHeader sx={{ pb: 1 }}>
             <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'error.main' }}>
               <WarningIcon sx={{ height: 20, width: 20 }} />
@@ -100,7 +100,7 @@ export default function ITSupportDashboard() {
           <Card key={stat.label}>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
-              <stat.icon className={`h-4 w-4 ${stat.color}`} />
+              <stat.icon sx={{ fontSize: 16, color: stat.color }} />
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{statsLoading ? "..." : stat.value}</Box>

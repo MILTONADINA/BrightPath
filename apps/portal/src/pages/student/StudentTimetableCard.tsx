@@ -14,6 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Box from "@mui/material/Box";
+import { alpha } from "@mui/material/styles";
 
 type TimetableSlot = {
   id?: string;
@@ -39,7 +40,7 @@ export function TimetableCard({ currentClass, currentPeriod, nextPeriod, todaySl
     <Card>
       <CardHeader>
         <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
+          <CalendarTodayIcon sx={{ fontSize: 20 }} />
           Today's Timetable
         </CardTitle>
         <CardDescription>{currentClass || "Your classes for today"}</CardDescription>
@@ -48,7 +49,7 @@ export function TimetableCard({ currentClass, currentPeriod, nextPeriod, todaySl
         {currentPeriod && (
           <Box sx={{ mb: 2, p: 2, borderRadius: '8px', borderColor: 'primary.main' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-              <AccessTimeIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
+              <AccessTimeIcon sx={{ fontSize: 20, color: 'primary.main' }} />
               <Box component="span" sx={{ fontWeight: 600, color: 'primary.main' }}>Now</Box>
             </Box>
             <Box component="p" sx={{ fontSize: '1.125rem', fontWeight: 500 }}>
@@ -63,7 +64,7 @@ export function TimetableCard({ currentClass, currentPeriod, nextPeriod, todaySl
         {nextPeriod && !currentPeriod && (
           <Box sx={{ mb: 2, p: 2, borderRadius: '8px', border: 1, borderColor: 'divider' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-              <AccessTimeIcon className="text-accent" sx={{ height: 20, width: 20 }} />
+              <AccessTimeIcon sx={{ fontSize: 20, color: 'secondary.main' }} />
               <Box component="span" sx={{ fontWeight: 600 }}>Next</Box>
             </Box>
             <Box component="p" sx={{ fontSize: '1.125rem', fontWeight: 500 }}>
@@ -78,10 +79,20 @@ export function TimetableCard({ currentClass, currentPeriod, nextPeriod, todaySl
         {todaySlots.length > 0 ? (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             {todaySlots.map((slot: TimetableSlot, index: number) => (
-              <div
+              <Box
                 key={index}
-                className={`flex items-center justify-between p-3 border rounded-lg ${currentPeriod?.id === slot.id ? "bg-primary/5 border-primary" : ""
-                  }`}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  p: 1.5,
+                  border: 1,
+                  borderColor: currentPeriod?.id === slot.id ? 'primary.main' : 'divider',
+                  borderRadius: 2,
+                  bgcolor: currentPeriod?.id === slot.id
+                    ? (t) => alpha(t.palette.primary.main, 0.05)
+                    : undefined,
+                }}
               >
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                   <Box sx={{ fontFamily: 'monospace', fontSize: '0.875rem', bgcolor: 'action.hover', px: 1, py: 0.5, borderRadius: 1 }}>
@@ -97,7 +108,7 @@ export function TimetableCard({ currentClass, currentPeriod, nextPeriod, todaySl
                 {currentPeriod?.id === slot.id && (
                   <Badge variant="default">Current</Badge>
                 )}
-              </div>
+              </Box>
             ))}
           </Box>
         ) : (
@@ -111,7 +122,7 @@ export function TimetableCard({ currentClass, currentPeriod, nextPeriod, todaySl
           sx={{ width: '100%', mt: 2 }}
           onClick={() => navigate("/timetable")}
         >
-          View Full Timetable <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
+          View Full Timetable <ArrowForwardIcon sx={{ ml: 1, fontSize: 16 }} />
         </Button>
       </CardContent>
     </Card>
@@ -133,7 +144,7 @@ export function StudentStatsCards({ coursesCount, todaySlotsCount, recentGradesC
       <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} onClick={() => navigate("/student/grades")}>
         <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
           <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>My Courses</CardTitle>
-          <MenuBookIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
+          <MenuBookIcon sx={{ fontSize: 20, color: 'primary.main' }} />
         </CardHeader>
         <CardContent>
           <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{coursesCount || 0}</Box>
@@ -144,7 +155,7 @@ export function StudentStatsCards({ coursesCount, todaySlotsCount, recentGradesC
       <Card>
         <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
           <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Today's Classes</CardTitle>
-          <CalendarTodayIcon className="text-accent" sx={{ height: 20, width: 20 }} />
+          <CalendarTodayIcon sx={{ fontSize: 20, color: 'secondary.main' }} />
         </CardHeader>
         <CardContent>
           <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{todaySlotsCount}</Box>
@@ -155,7 +166,7 @@ export function StudentStatsCards({ coursesCount, todaySlotsCount, recentGradesC
       <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} onClick={() => navigate("/student/grades")}>
         <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
           <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Recent Grades</CardTitle>
-          <DescriptionIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
+          <DescriptionIcon sx={{ fontSize: 20, color: 'success.main' }} />
         </CardHeader>
         <CardContent>
           <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{recentGradesCount}</Box>
@@ -166,7 +177,7 @@ export function StudentStatsCards({ coursesCount, todaySlotsCount, recentGradesC
       <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} onClick={() => navigate("/student/fees")}>
         <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
           <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Outstanding Fees</CardTitle>
-          <AttachMoneyIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />
+          <AttachMoneyIcon sx={{ fontSize: 20, color: 'warning.main' }} />
         </CardHeader>
         <CardContent>
           <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>

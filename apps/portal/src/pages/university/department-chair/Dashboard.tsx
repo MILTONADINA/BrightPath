@@ -88,10 +88,10 @@ export default function DepartmentChairDashboard() {
   });
 
   const statCards = [
-    { label: "Active Courses", value: stats?.courses || 0, icon: MenuBookIcon, color: "text-blue-600" },
-    { label: "Course Sections", value: stats?.sections || 0, icon: CalendarTodayIcon, color: "text-green-600" },
-    { label: "Staff Members", value: stats?.staff || 0, icon: PeopleIcon, color: "text-purple-600" },
-    { label: "Total Enrollments", value: stats?.enrollments || 0, icon: BarChartIcon, color: "text-orange-600" },
+    { label: "Active Courses", value: stats?.courses || 0, icon: MenuBookIcon, color: "#2563eb" },
+    { label: "Course Sections", value: stats?.sections || 0, icon: CalendarTodayIcon, color: "#16a34a" },
+    { label: "Staff Members", value: stats?.staff || 0, icon: PeopleIcon, color: "#9333ea" },
+    { label: "Total Enrollments", value: stats?.enrollments || 0, icon: BarChartIcon, color: "#ea580c" },
   ];
 
   return (
@@ -99,7 +99,7 @@ export default function DepartmentChairDashboard() {
       {/* Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Department Chair Dashboard</Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Department Chair Dashboard</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage courses, schedules, and staff assignments
           </Box>
@@ -128,7 +128,7 @@ export default function DepartmentChairDashboard() {
           <Card key={stat.label}>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
-              <stat.icon className={`h-4 w-4 ${stat.color}`} />
+              <stat.icon sx={{ fontSize: 16, color: stat.color }} />
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
@@ -184,7 +184,7 @@ export default function DepartmentChairDashboard() {
                         <Box key={time} sx={{ py: 1, borderTop: 1, borderColor: 'divider' }}>{time}</Box>
                         {[1, 2, 3, 4, 5].map((day) => (
                           <Box
-                            key={`${time}-${day}`} className="hover:bg-muted" sx={{ py: 1, borderTop: 1, borderColor: 'divider', borderLeft: 1, textAlign: 'center', cursor: 'pointer' }}>
+                            key={`${time}-${day}`} sx={{ py: 1, borderTop: 1, borderColor: 'divider', borderLeft: 1, textAlign: 'center', cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}>
                             -
                           </Box>
                         ))}

@@ -140,7 +140,7 @@ const StudentMaterials = () => {
           description="View and download course resources"
         />
         <Alert>
-          <ErrorIcon sx={{ height: 16, width: 16 }} />
+          <ErrorIcon sx={{ fontSize: 16 }} />
           <AlertDescription>
             Student profile not found. Please contact your administrator.
           </AlertDescription>
@@ -160,7 +160,7 @@ const StudentMaterials = () => {
       <Card>
         <CardHeader>
           <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <MenuBookIcon sx={{ height: 20, width: 20 }} />
+            <MenuBookIcon sx={{ fontSize: 20 }} />
             My Courses
           </CardTitle>
           <CardDescription>Courses you are enrolled in</CardDescription>
@@ -169,7 +169,7 @@ const StudentMaterials = () => {
           {enrolledCourses && enrolledCourses.length > 0 ? (
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
               {enrolledCourses.map((course) => (
-                <Badge key={course.id} variant="outline" className="text-sm" sx={{ py: 0.5, px: 1.5 }}>
+                <Badge key={course.id} variant="outline" sx={{ py: 0.5, px: 1.5, fontSize: '0.875rem' }}>
                   {course.name} ({course.code})
                 </Badge>
               ))}
@@ -185,7 +185,7 @@ const StudentMaterials = () => {
         <CardContent sx={{ pt: 3 }}>
           <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2 }}>
             <Box sx={{ position: 'relative', flex: 1 }}>
-              <SearchIcon sx={{ height: 16, width: 16, color: "text.secondary" }} />
+              <SearchIcon sx={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', left: 12, fontSize: 16, color: "text.secondary" }} />
               <Input
                 placeholder="Search materials..."
                 value={searchQuery}
@@ -194,7 +194,7 @@ const StudentMaterials = () => {
               />
             </Box>
             <Select value={courseFilter} onValueChange={setCourseFilter}>
-              <SelectTrigger className="md:w-[200px]" sx={{ width: '100%' }}>
+              <SelectTrigger sx={{ width: { xs: '100%', md: 200 } }}>
                 <SelectValue placeholder="All Courses" />
               </SelectTrigger>
               <SelectContent>

@@ -29,6 +29,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useStudents } from "@/hooks/useStudents";
 import Box from "@mui/material/Box";
+import { alpha } from "@mui/material/styles";
 
 const Students = () => {
   useAuth();
@@ -153,7 +154,7 @@ const Students = () => {
         {/* Search and Filters */}
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5 }}>
           <Box sx={{ position: 'relative', flex: 1 }}>
-            <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
+            <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', fontSize: 16, color: 'text.secondary' }} />
             <Input
               ref={searchInputRef}
               placeholder="Search students... (Ctrl+K)"
@@ -180,7 +181,7 @@ const Students = () => {
 
         {/* Filters Panel */}
         {showFilters && (
-          <Box className="bg-muted/30 animate-accordion-down" sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5, p: 2, borderRadius: '8px', border: 1, borderColor: 'divider' }}>
+          <Box sx={{ bgcolor: 'action.hover', display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5, p: 2, borderRadius: '8px', border: 1, borderColor: 'divider' }}>
             <Select value={classFilter} onValueChange={setClassFilter}>
               <SelectTrigger sx={{ width: { sm: '200px' }, minHeight: '44px' }}>
                 <SelectValue placeholder="Filter by class" />
@@ -223,7 +224,7 @@ const Students = () => {
 
         {/* Batch Actions */}
         {selectedStudents.length > 0 && (
-          <Box className="bg-primary/10 border-primary/20 animate-fade-in" sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1.5, borderRadius: '8px', border: 1, borderColor: 'divider' }}>
+          <Box sx={{ bgcolor: (t) => alpha(t.palette.primary.main, 0.1), display: 'flex', alignItems: 'center', gap: 1.5, p: 1.5, borderRadius: '8px', border: 1, borderColor: (t) => alpha(t.palette.primary.main, 0.2) }}>
             <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
               {selectedStudents.length} selected
             </Box>

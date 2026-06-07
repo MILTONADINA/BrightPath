@@ -164,8 +164,12 @@ const TeacherAttendance = () => {
                 return (
                   <Card
                     key={classItem.id}
-                    className={`cursor-pointer hover:bg-accent/50 transition-colors ${isMarked ? "border-success" : ""
-                      }`}
+                    sx={{
+                      cursor: 'pointer',
+                      transition: 'background-color .2s',
+                      '&:hover': { bgcolor: 'action.hover' },
+                      ...(isMarked && { borderColor: 'success.main' }),
+                    }}
                     onClick={() => navigate(`/attendance/mark/${classItem.id}?date=${selectedDate}`)}
                   >
                     <CardContent sx={{ p: 2 }}>
@@ -174,7 +178,7 @@ const TeacherAttendance = () => {
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
                             <Box component="h3" sx={{ fontWeight: 600 }}>{classItem.name}</Box>
                             {isMarked && (
-                              <Badge variant="default" className="bg-success">
+                              <Badge variant="default" sx={{ bgcolor: 'success.main' }}>
                                 <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                                 Marked
                               </Badge>

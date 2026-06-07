@@ -81,7 +81,7 @@ export function EnrollStudentDialog({
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 ,  display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 }, py: { sm: 2 } }}>
+          <Box sx={{ display: { xs: 'flex', sm: 'flex' }, flexDirection: { xs: 'column', sm: 'column' }, gap: { xs: 2, sm: 2 }, py: { xs: 2, sm: 2 } }}>
             {!academicYears || academicYears.length === 0 ? (
               <Box sx={{ borderRadius: 1, border: 1, borderColor: 'error.main', p: 2, bgcolor: 'error.light', opacity: 0.9 }}>
                 <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'error.main' }}>

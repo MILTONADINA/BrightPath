@@ -51,10 +51,10 @@ export default function MaintenanceDashboard() {
   };
 
   const statCards = [
-    { label: "Pending", value: stats?.pending || 0, icon: AccessTimeIcon, color: "text-yellow-600" },
-    { label: "In Progress", value: stats?.inProgress || 0, icon: BuildIcon, color: "text-blue-600" },
-    { label: "Completed (Month)", value: stats?.completedThisMonth || 0, icon: CheckCircleIcon, color: "text-green-600" },
-    { label: "Urgent", value: stats?.urgent || 0, icon: WarningIcon, color: "text-red-600" },
+    { label: "Pending", value: stats?.pending || 0, icon: AccessTimeIcon, color: "warning.main" },
+    { label: "In Progress", value: stats?.inProgress || 0, icon: BuildIcon, color: "info.main" },
+    { label: "Completed (Month)", value: stats?.completedThisMonth || 0, icon: CheckCircleIcon, color: "success.main" },
+    { label: "Urgent", value: stats?.urgent || 0, icon: WarningIcon, color: "error.main" },
   ];
 
   return (
@@ -62,7 +62,7 @@ export default function MaintenanceDashboard() {
       {/* Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Maintenance Dashboard</Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, letterSpacing: '-0.015em' }}>Maintenance Dashboard</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
             Work orders, facility maintenance, and repairs
           </Box>
@@ -81,7 +81,7 @@ export default function MaintenanceDashboard() {
 
       {/* Urgent Alert */}
       {stats?.urgent && stats.urgent > 0 && (
-        <Card className="border-red-200" sx={{ bgcolor: 'error.light' }}>
+        <Card sx={{ bgcolor: 'error.light', borderColor: 'error.light' }}>
           <CardHeader sx={{ pb: 1 }}>
             <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'error.main' }}>
               <WarningIcon sx={{ height: 20, width: 20 }} />
@@ -102,7 +102,7 @@ export default function MaintenanceDashboard() {
           <Card key={stat.label}>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
-              <stat.icon className={`h-4 w-4 ${stat.color}`} />
+              <stat.icon sx={{ fontSize: 16, color: stat.color }} />
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>

@@ -34,6 +34,7 @@ import {
 // Use theme tokens instead of hardcoded colors
 import { chartPalette } from "@/theme/muiTheme";
 import Box from "@mui/material/Box";
+import { alpha } from "@mui/material/styles";
 
 const PLAN_COLORS = {
   free: chartPalette.free,
@@ -226,7 +227,7 @@ export default function VendorDashboard() {
       </Card>
 
       {/* Security Notice */}
-      <Card className="border-blue-200 bg-blue-50/50">
+      <Card sx={{ borderColor: 'info.light', bgcolor: (t) => alpha(t.palette.info.main, 0.06) }}>
         <CardContent sx={{ py: 2 }}>
           <Box component="p" sx={{ fontSize: '0.875rem', color: 'primary.main', display: 'flex', alignItems: 'center', gap: 1 }}>
             <PeopleIcon sx={{ height: 16, width: 16 }} />

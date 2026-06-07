@@ -78,7 +78,7 @@ export function FeeStructureTable({
             <CardDescription>Manage tuition, boarding, and other fees</CardDescription>
           </div>
           <Box sx={{ position: 'relative', width: '256px' }}>
-            <SearchIcon className="top-2.5" sx={{ position: 'absolute', left: 8, height: 16, width: 16, color: 'text.secondary' }} />
+            <SearchIcon sx={{ position: 'absolute', top: 10, left: 8, fontSize: 16, color: 'text.secondary' }} />
             <Input
               placeholder="Search fees..."
               sx={{ pl: 4 }}

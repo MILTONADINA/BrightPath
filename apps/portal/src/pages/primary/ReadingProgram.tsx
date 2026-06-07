@@ -32,12 +32,12 @@ const ReadingProgram: React.FC = () => {
 
   // Reading level definitions
   const readingLevels = [
-    { level: 'Pre-emergent', color: 'bg-gray-100', description: 'Beginning reader', min: 0 },
-    { level: 'Emergent', color: 'bg-red-100', description: 'Learning letter sounds', min: 1 },
-    { level: 'Early', color: 'bg-orange-100', description: 'Simple words and sentences', min: 2 },
-    { level: 'Transitional', color: 'bg-yellow-100', description: 'Short stories', min: 3 },
-    { level: 'Fluent', color: 'bg-green-100', description: 'Reading independently', min: 4 },
-    { level: 'Advanced', color: 'bg-blue-100', description: 'Complex texts', min: 5 }
+    { level: 'Pre-emergent', color: '#f3f4f6', description: 'Beginning reader', min: 0 },
+    { level: 'Emergent', color: '#fee2e2', description: 'Learning letter sounds', min: 1 },
+    { level: 'Early', color: '#ffedd5', description: 'Simple words and sentences', min: 2 },
+    { level: 'Transitional', color: '#fef9c3', description: 'Short stories', min: 3 },
+    { level: 'Fluent', color: '#dcfce7', description: 'Reading independently', min: 4 },
+    { level: 'Advanced', color: '#dbeafe', description: 'Complex texts', min: 5 }
   ];
 
   // Filter students
@@ -73,7 +73,7 @@ const ReadingProgram: React.FC = () => {
         {/* Header */}
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
           <div>
-            <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, letterSpacing: '-0.015em', display: 'flex', alignItems: 'center', gap: 1 }}>
               <MenuBookIcon sx={{ height: 32, width: 32, color: 'secondary.main' }} />
               Reading Program
             </Box>
@@ -138,11 +138,11 @@ const ReadingProgram: React.FC = () => {
           <CardContent>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(6, 1fr)' }, gap: 2 }}>
               {levelDistribution.map((level) => (
-                <div key={level.level} className={`p-4 rounded-lg ${level.color}`}>
+                <Box key={level.level} sx={{ p: 2, borderRadius: '8px', bgcolor: level.color }}>
                   <Box component="p" sx={{ fontWeight: 500 }}>{level.level}</Box>
                   <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{level.count}</Box>
                   <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{level.description}</Box>
-                </div>
+                </Box>
               ))}
             </Box>
           </CardContent>
@@ -151,7 +151,7 @@ const ReadingProgram: React.FC = () => {
         {/* Filters */}
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2 }}>
           <Box sx={{ flex: 1, position: 'relative' }}>
-            <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
+            <SearchIcon sx={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
             <Input
               placeholder="Search students..."
               value={searchTerm}
@@ -183,8 +183,8 @@ const ReadingProgram: React.FC = () => {
             ) : filteredStudents?.length ? (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 {filteredStudents.map((student) => (
-                  <Box 
-                    key={student.id} className="hover:bg-gray-50" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                  <Box
+                    key={student.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px', '&:hover': { bgcolor: 'action.hover' } }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                       <Box sx={{ width: '40px', height: '40px', borderRadius: '9999px', bgcolor: 'gray.200', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         <PersonIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />

@@ -93,7 +93,7 @@ export default function StandaloneSchool() {
   };
 
   return (
-    <Box sx={{ p: { md: 4 } ,  minHeight: '100vh', bgcolor: 'background.default', p: 2 }}>
+    <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', p: { xs: 2, md: 4 } }}>
       <Box sx={{ maxWidth: '48rem', mx: 'auto' }}>
         <Button variant="ghost" onClick={() => navigate("/onboarding/welcome")} sx={{ mb: 3 }}>
           <ArrowBackIcon sx={{ height: 16, width: 16, mr: 1 }} />

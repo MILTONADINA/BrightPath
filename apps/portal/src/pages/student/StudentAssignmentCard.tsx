@@ -40,8 +40,7 @@ interface StudentAssignmentCardProps {
 export function StudentAssignmentCard({ assignment, onNavigate }: StudentAssignmentCardProps) {
   return (
     <Card
-      className="hover:bg-accent/50"
-      sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }}
+      sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'action.hover' } }}
       onClick={() => onNavigate(`/student/assignments/${assignment.id}`)}
     >
       <CardContent sx={{ p: 2 }}>

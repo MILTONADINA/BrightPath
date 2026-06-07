@@ -54,12 +54,12 @@ const FormStreaming: React.FC = () => {
 
   const getStreamColor = (streamType?: string) => {
     const colors: Record<string, string> = {
-      science: 'bg-blue-500',
-      arts: 'bg-purple-500',
-      commerce: 'bg-green-500',
-      technical: 'bg-orange-500'
+      science: '#3b82f6',
+      arts: '#a855f7',
+      commerce: '#22c55e',
+      technical: '#f97316'
     };
-    return colors[streamType || ''] || 'bg-gray-500';
+    return colors[streamType || ''] || '#6b7280';
   };
 
   const getGradeBadge = (grade?: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
@@ -85,7 +85,7 @@ const FormStreaming: React.FC = () => {
       {/* Header */}
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
         <div>
-          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
             <GridViewIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
             Form Streaming & Rankings
           </Box>
@@ -173,7 +173,7 @@ const FormStreaming: React.FC = () => {
             <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
               {streams?.map((stream: FormStream) => (
                 <Card key={stream.id} sx={{ overflow: 'hidden' }}>
-                  <div className={`h-2 ${getStreamColor(stream.combination?.stream_type)}`} />
+                  <Box sx={{ height: 8, bgcolor: getStreamColor(stream.combination?.stream_type) }} />
                   <CardHeader>
                     <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                       <div>

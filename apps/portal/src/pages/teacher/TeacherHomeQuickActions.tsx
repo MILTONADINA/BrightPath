@@ -112,7 +112,7 @@ export function QuickActionsAndStats({
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Today's Lessons</CardTitle>
-            <CalendarTodayIcon className="text-accent" sx={{ height: 20, width: 20 }} />
+            <CalendarTodayIcon sx={{ height: 20, width: 20, color: 'secondary.main' }} />
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{todaySlotsCount}</Box>

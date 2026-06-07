@@ -9,6 +9,7 @@ import HomeIcon from "@mui/icons-material/Home";
 import LockIcon from "@mui/icons-material/Lock";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import Box from "@mui/material/Box";
+import { alpha } from "@mui/material/styles";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -37,7 +38,7 @@ export default function Forbidden() {
       <Card sx={{ maxWidth: '2xl', width: '100%' }}>
         <CardHeader>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <Box className="bg-destructive/10" sx={{ height: '64px', width: '64px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Box sx={{ bgcolor: (t) => alpha(t.palette.error.main, 0.1), height: '64px', width: '64px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <LockIcon sx={{  color: 'error.main' ,  height: '32px', width: '32px'  }} />
             </Box>
             <Box>
@@ -71,7 +72,7 @@ export default function Forbidden() {
               </Alert>
             }
           >
-            <Box className="border-primary/20 bg-primary/5" sx={{ borderRadius: '8px', border: 1, p: 2 }}>
+            <Box sx={{ borderRadius: '8px', border: 1, borderColor: (t) => alpha(t.palette.primary.main, 0.2), bgcolor: (t) => alpha(t.palette.primary.main, 0.05), p: 2 }}>
               <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
                 <TrendingUpIcon sx={{  color: 'primary.main' ,  height: '20px', width: '20px', mt: 0.25  }} />
                 <Box sx={{ flex: 1 }}>

@@ -104,7 +104,7 @@ export default function RateLimitConfiguration() {
         <CardContent>
           {isLoading ? (
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
-              <CircularProgress className="animate-spin" sx={{ height: 32, width: 32 }} />
+              <CircularProgress sx={{ height: 32, width: 32 }} />
             </Box>
           ) : (
             <Table>
@@ -121,14 +121,14 @@ export default function RateLimitConfiguration() {
               <TableBody>
                 {configs?.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-muted-foreground" sx={{ textAlign: 'center', py: 6 }}>
+                    <TableCell colSpan={6} sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
                       No rate limit configurations found
                     </TableCell>
                   </TableRow>
                 ) : (
                   configs?.map((config) => (
                     <TableRow key={config.id}>
-                      <TableCell className="font-mono text-sm">{config.endpoint_key}</TableCell>
+                      <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{config.endpoint_key}</TableCell>
                       <TableCell>{config.max_requests}</TableCell>
                       <TableCell>{formatWindow(config.window_seconds)}</TableCell>
                       <TableCell>
@@ -160,7 +160,7 @@ export default function RateLimitConfiguration() {
             About Rate Limits
           </CardTitle>
         </CardHeader>
-        <CardContent className="text-sm text-muted-foreground space-y-2">
+        <CardContent sx={{ fontSize: '0.875rem', color: 'text.secondary', '& > * + *': { mt: 1 } }}>
           <Box component="p">
             <strong>Scope:</strong> Determines how rate limits are applied:
           </Box>
@@ -213,15 +213,16 @@ export default function RateLimitConfiguration() {
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Scope</Label>
-              <select
-                className="border" sx={{ width: '100%', px: 1.5, py: 1, borderRadius: 1.5 }}
+              <Box
+                component="select"
+                sx={{ width: '100%', px: 1.5, py: 1, borderRadius: 1.5, border: 1, borderColor: 'divider' }}
                 value={formData.scope}
                 onChange={(e) => setFormData({ ...formData, scope: e.target.value as "ip" | "tenant" | "user" })}
               >
                 <option value="ip">IP Address</option>
                 <option value="tenant">Tenant</option>
                 <option value="user">User</option>
-              </select>
+              </Box>
             </Box>
 
             {formData.max_requests > 0 && formData.window_seconds > 0 && (
@@ -239,7 +240,7 @@ export default function RateLimitConfiguration() {
             <Button onClick={handleSave} disabled={updateMutation.isPending}>
               {updateMutation.isPending ? (
                 <>
-                  <CircularProgress className="animate-spin" sx={{ mr: 1, height: 16, width: 16 }} />
+                  <CircularProgress sx={{ mr: 1, height: 16, width: 16 }} />
                   Saving...
                 </>
               ) : (

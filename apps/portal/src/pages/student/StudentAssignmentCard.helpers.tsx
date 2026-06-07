@@ -44,13 +44,13 @@ export function getStatusBadge(assignment: AssignmentLike | undefined) {
       return <Badge variant="default">Submitted</Badge>;
     case "late":
       return (
-        <Badge variant="default" className="hover:bg-yellow-600" sx={{ bgcolor: 'warning.main' }}>
+        <Badge variant="default" sx={{ bgcolor: 'warning.main', '&:hover': { bgcolor: 'warning.dark' } }}>
           Submitted Late
         </Badge>
       );
     case "graded":
       return (
-        <Badge variant="default" className="hover:bg-green-600" sx={{ bgcolor: 'success.main' }}>
+        <Badge variant="default" sx={{ bgcolor: 'success.main', '&:hover': { bgcolor: 'success.dark' } }}>
           Graded
         </Badge>
       );

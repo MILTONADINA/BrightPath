@@ -156,7 +156,12 @@ export async function updateInvoice(
     await backendApi.patch(`/finance/invoices/${invoiceId}`, input);
 }
 
-export async function createInvoiceFromHook(input: CreateInvoiceInput) {
+export async function createInvoiceFromHook(
+  input: CreateInvoiceInput,
+  // The hook passes the caller userId; the backend derives the actor from the
+  // JWT, so it's accepted but unused here (kept for the hook's call signature).
+  _userId?: string,
+) {
   const { data } = await backendApi.post('/finance/invoices', input);
   return data;
 }

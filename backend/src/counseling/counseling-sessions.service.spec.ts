@@ -36,7 +36,7 @@ describe('CounselingSessionsService', () => {
       findFirst: jest.Mock;
       update: jest.Mock;
     };
-    students: { findMany: jest.Mock };
+    students: { findMany: jest.Mock; findFirst: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -56,6 +56,7 @@ describe('CounselingSessionsService', () => {
             admission_number: 'ADM-1',
           },
         ]),
+        findFirst: jest.fn().mockResolvedValue({ id: 'stu-1' }),
       },
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -70,6 +71,18 @@ describe('CounselingSessionsService', () => {
   afterEach(() => jest.clearAllMocks());
 
   describe('create', () => {
+    it('rejects a student that is not in the caller tenant (404, no insert)', async () => {
+      prisma.students.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        service.create(TENANT, { student_id: 'foreign-stu' }),
+      ).rejects.toThrow('Student foreign-stu not found');
+      expect(prisma.students.findFirst.mock.calls[0][0].where).toEqual({
+        id: 'foreign-stu',
+        tenant_id: TENANT,
+      });
+      expect(prisma.counseling_sessions.create).not.toHaveBeenCalled();
+    });
+
     it('splits a full ISO date into session_date + session_time', async () => {
       await service.create(TENANT, {
         student_id: 'stu-1',

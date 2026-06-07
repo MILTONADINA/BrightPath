@@ -43,18 +43,61 @@ describe('FinanceGatewaySettingsService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('get decrypts settings + merges is_enabled/is_sandbox', async () => {
+  it('get returns a SAFE view (mpesa) — never the secrets', async () => {
     prisma.payment_gateway_settings.findFirst.mockResolvedValueOnce({
-      settings: { _enc: `ENC[${JSON.stringify({ consumer_key: 'ck' })}]` },
+      settings: {
+        _enc: `ENC[${JSON.stringify({
+          consumer_key: 'ck',
+          consumer_secret: 'cs',
+          passkey: 'pk',
+          business_shortcode: '174379',
+        })}]`,
+      },
       is_active: true,
       test_mode: true,
     });
     const res = await service.get(U, 'mpesa');
     expect(res).toEqual({
-      consumer_key: 'ck',
       is_enabled: true,
+      is_configured: true,
       is_sandbox: true,
+      business_shortcode: '174379',
     });
+    // The decrypted secrets must NOT appear in the client-facing payload.
+    const serialized = JSON.stringify(res);
+    expect(serialized).not.toContain('cs');
+    expect(serialized).not.toContain('pk');
+    expect(res).not.toHaveProperty('consumer_secret');
+    expect(res).not.toHaveProperty('passkey');
+  });
+
+  it('get echoes only the non-secret publishable_key (stripe) + is_configured', async () => {
+    prisma.payment_gateway_settings.findFirst.mockResolvedValueOnce({
+      settings: {
+        _enc: `ENC[${JSON.stringify({
+          publishable_key: 'pk_live_1',
+          secret_key: 'sk_live_secret',
+        })}]`,
+      },
+      is_active: false,
+    });
+    const res = await service.get(U, 'stripe');
+    expect(res).toEqual({
+      is_enabled: false,
+      is_configured: true,
+      publishable_key: 'pk_live_1',
+    });
+    expect(JSON.stringify(res)).not.toContain('sk_live_secret');
+  });
+
+  it('get reports is_configured=false when only non-secret fields are stored', async () => {
+    prisma.payment_gateway_settings.findFirst.mockResolvedValueOnce({
+      settings: { _enc: `ENC[${JSON.stringify({ business_shortcode: '1' })}]` },
+      is_active: true,
+      test_mode: false,
+    });
+    const res = await service.get(U, 'mpesa');
+    expect(res).toMatchObject({ is_configured: false, is_sandbox: false });
   });
 
   it('get returns null when unset', async () => {
@@ -87,6 +130,53 @@ describe('FinanceGatewaySettingsService', () => {
     await service.upsert(U, 'stripe', { secret_key: 'sk', is_enabled: false });
     expect(prisma.payment_gateway_settings.update).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: 's-9' } }),
+    );
+  });
+
+  it('upsert PRESERVES stored secrets when omitted (toggle-enable does not wipe)', async () => {
+    prisma.payment_gateway_settings.findFirst.mockResolvedValueOnce({
+      id: 's-9',
+      settings: {
+        _enc: `ENC[${JSON.stringify({
+          consumer_key: 'ck',
+          consumer_secret: 'cs',
+          passkey: 'pk',
+        })}]`,
+      },
+    });
+    // Admin only flips is_enabled; no secret fields re-entered.
+    await service.upsert(U, 'mpesa', { is_enabled: true, is_sandbox: true });
+    expect(enc.encrypt).toHaveBeenCalledWith(
+      JSON.stringify({
+        consumer_key: 'ck',
+        consumer_secret: 'cs',
+        passkey: 'pk',
+      }),
+    );
+  });
+
+  it('upsert overwrites only the re-entered secret, preserving the rest', async () => {
+    prisma.payment_gateway_settings.findFirst.mockResolvedValueOnce({
+      id: 's-9',
+      settings: {
+        _enc: `ENC[${JSON.stringify({
+          consumer_key: 'ck',
+          consumer_secret: 'old',
+          passkey: 'pk',
+        })}]`,
+      },
+    });
+    await service.upsert(U, 'mpesa', {
+      consumer_secret: 'new',
+      is_enabled: true,
+      is_sandbox: false,
+    });
+    expect(enc.encrypt).toHaveBeenCalledWith(
+      JSON.stringify({
+        consumer_key: 'ck',
+        consumer_secret: 'new',
+        passkey: 'pk',
+      }),
     );
   });
 

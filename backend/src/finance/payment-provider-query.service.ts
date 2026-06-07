@@ -1,6 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
+/**
+ * Hard ceiling on every outbound provider call. Without it a hung gateway
+ * socket would stall a reconciliation-cleanup batch indefinitely; on timeout
+ * fetch rejects with a TimeoutError that queryProviderStatus maps to 'unknown'.
+ */
+const PROVIDER_TIMEOUT_MS = 8000;
+
 @Injectable()
 export class PaymentProviderQueryService {
   private readonly logger = new Logger(PaymentProviderQueryService.name);
@@ -53,6 +60,7 @@ export class PaymentProviderQueryService {
       `${baseUrl}/oauth/v1/generate?grant_type=client_credentials`,
       {
         headers: { Authorization: `Basic ${auth}` },
+        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
       },
     );
     const { access_token } = (await tokenRes.json()) as {
@@ -81,6 +89,7 @@ export class PaymentProviderQueryService {
         Timestamp: timestamp,
         CheckoutRequestID: checkoutRequestId,
       }),
+      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
     });
     const data = (await res.json()) as { ResultCode?: string | number };
     const code = String(data.ResultCode ?? '');
@@ -110,6 +119,7 @@ export class PaymentProviderQueryService {
           'Ocp-Apim-Subscription-Key': subscriptionKey,
           'X-Target-Environment': env,
         },
+        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
       },
     );
     const data = (await res.json()) as { status?: string };
@@ -139,6 +149,7 @@ export class PaymentProviderQueryService {
         client_secret: clientSecret,
         grant_type: 'client_credentials',
       }),
+      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
     });
     const { access_token } = (await tokenRes.json()) as {
       access_token: string;
@@ -152,6 +163,7 @@ export class PaymentProviderQueryService {
           'X-Country': 'KE',
           'X-Currency': 'KES',
         },
+        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
       },
     );
     const data = (await res.json()) as {

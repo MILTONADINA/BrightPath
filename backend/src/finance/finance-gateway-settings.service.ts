@@ -6,6 +6,10 @@ import {
 import axios from 'axios';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
+import {
+  mergeGatewaySecrets,
+  safeGatewayView,
+} from './finance-gateway-settings.util';
 
 type Result = { success: boolean; message?: string };
 
@@ -30,7 +34,21 @@ export class FinanceGatewaySettingsService {
     return u?.tenant_id ?? null;
   }
 
-  /** Decrypted gateway config (+ is_enabled/is_sandbox) or null if unset. */
+  private decryptSettings(settings: unknown): Record<string, unknown> {
+    const enc = (settings as { _enc?: string })?._enc;
+    if (!enc) return {};
+    try {
+      return JSON.parse(this.enc.decrypt(enc)) as Record<string, unknown>;
+    } catch {
+      return {};
+    }
+  }
+
+  /**
+   * SAFE, client-facing view. Secrets (consumer_secret, passkey, secret_key,
+   * webhook_secret, …) are write-only and NEVER returned — only enablement
+   * state, a configured flag, and non-secret identifiers. See safeGatewayView.
+   */
   async get(
     userId: string,
     gateway: string,
@@ -41,18 +59,32 @@ export class FinanceGatewaySettingsService {
       where: { tenant_id: t, gateway },
     });
     if (!row) return null;
-    const enc = (row.settings as { _enc?: string })?._enc;
-    const config = enc
-      ? (JSON.parse(this.enc.decrypt(enc)) as Record<string, unknown>)
-      : {};
+    return safeGatewayView(gateway, this.decryptSettings(row.settings), row);
+  }
+
+  /** INTERNAL: fully-decrypted config, used only server-side by test(). */
+  private async getDecrypted(
+    userId: string,
+    gateway: string,
+  ): Promise<Record<string, unknown> | null> {
+    const t = await this.tenant(userId);
+    if (!t) return null;
+    const row = await this.prisma.payment_gateway_settings.findFirst({
+      where: { tenant_id: t, gateway },
+    });
+    if (!row) return null;
     return {
-      ...config,
+      ...this.decryptSettings(row.settings),
       is_enabled: row.is_active ?? false,
       ...(gateway === 'mpesa' ? { is_sandbox: row.test_mode ?? true } : {}),
     };
   }
 
-  /** Encrypt + upsert the gateway credentials. */
+  /**
+   * Encrypt + upsert the gateway credentials. Omitted/blank secret fields
+   * PRESERVE the stored value (mergeGatewaySecrets), so toggling is_enabled
+   * never wipes credentials the admin didn't re-enter.
+   */
   async upsert(
     userId: string,
     gateway: string,
@@ -63,18 +95,21 @@ export class FinanceGatewaySettingsService {
   ): Promise<Result> {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
-    const { is_enabled, is_sandbox, ...secrets } = dto;
-    const settings = { _enc: this.enc.encrypt(JSON.stringify(secrets)) };
+    const { is_enabled, is_sandbox, ...incoming } = dto;
+    const existing = await this.prisma.payment_gateway_settings.findFirst({
+      where: { tenant_id: t, gateway },
+      select: { id: true, settings: true },
+    });
+    const merged = mergeGatewaySecrets(
+      this.decryptSettings(existing?.settings),
+      incoming,
+    );
     const data = {
-      settings,
+      settings: { _enc: this.enc.encrypt(JSON.stringify(merged)) },
       is_active: !!is_enabled,
       test_mode: gateway === 'mpesa' ? !!is_sandbox : true,
       updated_at: new Date(),
     };
-    const existing = await this.prisma.payment_gateway_settings.findFirst({
-      where: { tenant_id: t, gateway },
-      select: { id: true },
-    });
     if (existing) {
       await this.prisma.payment_gateway_settings.update({
         where: { id: existing.id },
@@ -90,7 +125,7 @@ export class FinanceGatewaySettingsService {
 
   /** Live connection test against the gateway using stored credentials. */
   async test(userId: string, gateway: string): Promise<Result> {
-    const cfg = await this.get(userId, gateway);
+    const cfg = await this.getDecrypted(userId, gateway);
     if (!cfg) return { success: false, message: 'Gateway not configured' };
     try {
       if (gateway === 'mpesa') {

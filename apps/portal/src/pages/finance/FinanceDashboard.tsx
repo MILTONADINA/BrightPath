@@ -45,11 +45,16 @@ export default function FinanceDashboard() {
   const safeInvoicesData = Array.isArray(recentInvoicesData) ? recentInvoicesData : [];
   const recentInvoices: InvoiceRow[] = safeInvoicesData.map((inv) => {
     const totalAmount = inv.total_amount || 0;
-    const paidAmount = inv.paid_amount || 0;
+    // Backend returns `amount_paid` (not `paid_amount`).
+    const paidAmount = inv.amount_paid || 0;
+    // Backend returns flat student fields (`first_name`/`last_name`), no nested profile.
+    const studentName = inv.students
+      ? `${inv.students.first_name ?? ""} ${inv.students.last_name ?? ""}`.trim()
+      : "";
     return {
       id: inv.id,
       invoice_number: inv.invoice_number,
-      student_name: inv.students?.profiles?.full_name || "Unknown",
+      student_name: studentName || "Unknown",
       total_amount: totalAmount,
       paid_amount: paidAmount,
       balance: totalAmount - paidAmount,

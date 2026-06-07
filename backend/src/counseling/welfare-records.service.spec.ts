@@ -36,7 +36,7 @@ describe('WelfareRecordsService', () => {
       findFirst: jest.Mock;
       update: jest.Mock;
     };
-    students: { findMany: jest.Mock };
+    students: { findMany: jest.Mock; findFirst: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -56,6 +56,7 @@ describe('WelfareRecordsService', () => {
             admission_number: 'ADM-1',
           },
         ]),
+        findFirst: jest.fn().mockResolvedValue({ id: 'stu-1' }),
       },
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -70,6 +71,22 @@ describe('WelfareRecordsService', () => {
   afterEach(() => jest.clearAllMocks());
 
   describe('create', () => {
+    it('rejects a student outside the caller tenant (404, no insert)', async () => {
+      prisma.students.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        service.create(TENANT, {
+          student_id: 'foreign-stu',
+          category: WelfareCategory.MENTAL_HEALTH,
+          severity: WelfareSeverity.LOW,
+        }),
+      ).rejects.toThrow('Student foreign-stu not found');
+      expect(prisma.students.findFirst.mock.calls[0][0].where).toEqual({
+        id: 'foreign-stu',
+        tenant_id: TENANT,
+      });
+      expect(prisma.welfare_records.create).not.toHaveBeenCalled();
+    });
+
     it('persists a tenant-scoped open case and joins the student', async () => {
       const res = await service.create(TENANT, {
         student_id: 'stu-1',

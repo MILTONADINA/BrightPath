@@ -9,20 +9,28 @@ import type { CreateBankAccountInput } from './types';
 // PAYMENT GATEWAY SETTINGS
 // ============================================================================
 
+// NOTE: secrets are WRITE-ONLY. The GET endpoint returns only enablement state,
+// `is_configured`, and non-secret identifiers (shortcode / publishable key); the
+// secret fields are sent on POST only and omitting them preserves the stored
+// value server-side. Hence every secret field is optional.
 export interface MpesaSettings {
-  consumer_key: string;
-  consumer_secret: string;
-  business_shortcode: string;
-  passkey: string;
+  consumer_key?: string;
+  consumer_secret?: string;
+  business_shortcode?: string;
+  passkey?: string;
   is_sandbox: boolean;
   is_enabled: boolean;
+  /** GET-only: whether credentials are stored (secrets are never returned). */
+  is_configured?: boolean;
 }
 
 export interface StripeSettings {
-  publishable_key: string;
-  secret_key: string;
+  publishable_key?: string;
+  secret_key?: string;
   webhook_secret?: string;
   is_enabled: boolean;
+  /** GET-only: whether credentials are stored (secrets are never returned). */
+  is_configured?: boolean;
 }
 
 export async function fetchMpesaSettings(): Promise<MpesaSettings | null> {

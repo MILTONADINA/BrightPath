@@ -162,21 +162,28 @@ describe('api/classes', () => {
     expect(result).toHaveLength(1);
   });
 
-  it('fetchCoursesWithRelations calls GET /courses with optional search', async () => {
+  it('fetchCoursesWithRelations calls GET /academic/courses with optional search', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'co1', name: 'Mathematics' }] });
     const result = await fetchCoursesWithRelations({ search: 'Math' });
-    expect(mockGet).toHaveBeenCalledWith('/courses', { params: { search: 'Math' } });
+    expect(mockGet).toHaveBeenCalledWith('/academic/courses', { params: { search: 'Math' } });
     expect(result).toHaveLength(1);
   });
 
   it('fetchCoursesWithRelations omits params when no search', async () => {
     mockGet.mockResolvedValue({ data: [] });
     await fetchCoursesWithRelations();
-    expect(mockGet).toHaveBeenCalledWith('/courses', { params: undefined });
+    expect(mockGet).toHaveBeenCalledWith('/academic/courses', { params: undefined });
   });
 
-  it('deleteCourse calls DELETE /courses/:id', async () => {
+  it('fetchCoursesWithRelations unwraps pagination envelope', async () => {
+    mockGet.mockResolvedValue({ data: { data: [{ id: 'co1', name: 'Mathematics' }] } });
+    const result = await fetchCoursesWithRelations();
+    expect(result).toHaveLength(1);
+    expect((result[0] as { name: string }).name).toBe('Mathematics');
+  });
+
+  it('deleteCourse calls DELETE /academic/courses/:id', async () => {
     await deleteCourse('co1');
-    expect(mockDelete).toHaveBeenCalledWith('/courses/co1');
+    expect(mockDelete).toHaveBeenCalledWith('/academic/courses/co1');
   });
 });

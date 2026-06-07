@@ -89,16 +89,18 @@ export async function getStaffStatistics(_organizationId?: string): Promise<Staf
 
 export interface HODDepartment {
   id: string;
-  department_id: string;
-  department_name: string;
-  staff_count: number;
-  course_count: number;
+  name: string;
+  code: string;
+  description?: string | null;
+  type?: string | null;
+  head_of_department_id?: string | null;
 }
 
-export async function fetchUserHODDepartment(userId: string): Promise<HODDepartment | null> {
+export async function fetchUserHODDepartment(_userId?: string): Promise<HODDepartment | null> {
   try {
-    const { data } = await backendApi.get<HODDepartment>(`/staff/${userId}/hod-department`);
-    return data;
+    // Backend resolves the current HOD's department from the JWT (staff id + tenant).
+    const { data } = await backendApi.get<HODDepartment>('/hod/department');
+    return data ?? null;
   } catch { return null; }
 }
 
@@ -114,10 +116,12 @@ export interface DepartmentPreset {
   description?: string;
 }
 
-export async function getSchoolInstitutionLevel(): Promise<string | null> {
+export async function getSchoolInstitutionLevel(schoolId?: string): Promise<string | null> {
+  if (!schoolId) return null;
   try {
-    const { data } = await backendApi.get<{ level: string }>('/staff/institution-level');
-    return data.level;
+    // Institution level is the organization's `type` field.
+    const { data } = await backendApi.get<{ type: string | null }>(`/organization/schools/${schoolId}/basic`);
+    return data.type ?? null;
   } catch { return null; }
 }
 

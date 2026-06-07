@@ -179,9 +179,12 @@ export function useSubscriptionBilling() {
         // Send payment receipt email if invoice is fully paid
         if (status === "paid") {
           try {
-            const billingContact = await financialApi.fetchOrganizationBillingContact(undefined, profile?.tenant_id);
-            const recipientEmail = billingContact?.billing_email || profile?.email;
-            const _recipientName = billingContact?.billing_contact_name || profile?.full_name;
+            const orgId = profile?.organization_id ?? profile?.school_id ?? undefined;
+            const billingContact = orgId
+              ? await financialApi.fetchOrganizationBillingContact(orgId)
+              : null;
+            const recipientEmail = billingContact?.email || profile?.email;
+            const _recipientName = billingContact?.name || profile?.full_name;
 
             if (recipientEmail) {
               // Note: Email sending would be done through a dedicated email API function

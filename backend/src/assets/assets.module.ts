@@ -10,9 +10,12 @@ import { PrismaModule } from '../prisma/prisma.module';
 @Module({
   imports: [PrismaModule],
   controllers: [
+    // AssetCategoriesController must be registered before AssetsController so
+    // that GET /assets/categories matches its handler instead of being
+    // shadowed by AssetsController's GET /assets/:id (ParseUUIDPipe → 400).
+    AssetCategoriesController,
     AssetsController,
     AssetsAssignmentsController,
-    AssetCategoriesController,
   ],
   providers: [AssetsService, AssetCategoriesService, AssetsReadsService],
   exports: [AssetsService],

@@ -147,8 +147,16 @@ export async function createFeatureFlag(
 // ============================================
 
 export async function getTenantIdFromAuth(): Promise<string | null> {
-  const { data } = await backendApi.get<{ tenantId: string | null }>('/auth/context');
-  return data.tenantId;
+  // There is no /auth/context route on the backend; the tenant id is carried
+  // in the JWT and surfaced via the portal AuthContext profile. Tolerate the
+  // missing endpoint (404) so callers fall back to their defaults instead of
+  // throwing.
+  try {
+    const { data } = await backendApi.get<{ tenantId: string | null }>('/auth/context');
+    return data?.tenantId ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export async function fetchTenantConfigTable(_tenantId?: string) {
@@ -221,9 +229,38 @@ export interface PricingTier {
   display_order: number;
 }
 
+interface BackendPlanShape {
+  id: string;
+  name?: string;
+  tier?: string;
+  status?: string;
+  pricing?: { monthly?: number; annual?: number };
+  features?: Record<string, boolean>;
+  parameters?: Record<string, number>;
+}
+
 export async function fetchPricingTiers(): Promise<PricingTier[]> {
-  const { data } = await backendApi.get<PricingTier[]>('/organization/pricing-tiers');
-  return data;
+  // Backend exposes plans via `/platform/plans`; there is no dedicated
+  // pricing-tiers endpoint. Adapt the plan list into the PricingTier shape.
+  const { data } = await backendApi.get('/platform/plans');
+  const plans: BackendPlanShape[] = Array.isArray(data)
+    ? data
+    : ((data as { data?: BackendPlanShape[] })?.data ?? []);
+  return plans.map((p, i) => ({
+    id: p.id,
+    name: p.tier ?? p.name ?? '',
+    display_name: p.name ?? p.tier ?? 'Plan',
+    price_monthly: Number(p.pricing?.monthly) || 0,
+    price_annual: p.pricing?.annual != null ? Number(p.pricing.annual) : null,
+    currency: 'USD',
+    max_students:
+      p.parameters?.max_students != null
+        ? Number(p.parameters.max_students)
+        : null,
+    features: Object.keys(p.features ?? {}).filter((k) => p.features?.[k]),
+    is_active: (p.status ?? 'active') === 'active',
+    display_order: i,
+  }));
 }
 
 // ============================================

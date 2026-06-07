@@ -174,11 +174,18 @@ export async function fetchParentTeacherConversations(
   isParent: boolean,
   status?: 'open' | 'closed' | 'archived'
 ): Promise<ParentTeacherConversation[]> {
-  const { data } = await backendApi.get<ParentTeacherConversation[]>(
-    '/conversations/parent-teacher',
-    { params: { isParent, status } }
-  );
-  return data;
+  // NOTE: GET /conversations/parent-teacher does not exist on the backend yet.
+  // Degrade gracefully to an empty list so the page renders its empty state.
+  try {
+    const { data } = await backendApi.get<
+      ParentTeacherConversation[] | { data?: ParentTeacherConversation[] }
+    >('/conversations/parent-teacher', { params: { isParent, status } });
+    if (Array.isArray(data)) return data;
+    const inner = (data as { data?: ParentTeacherConversation[] } | null)?.data;
+    return Array.isArray(inner) ? inner : [];
+  } catch {
+    return [];
+  }
 }
 
 export async function fetchPTConversation(
@@ -249,9 +256,15 @@ export async function fetchPTUnreadMessageCount(
   _userId: string,
   isParent: boolean
 ): Promise<number> {
-  const { data } = await backendApi.get<{ count: number }>(
-    '/conversations/parent-teacher/unread-count',
-    { params: { isParent } }
-  );
-  return data.count;
+  // NOTE: GET /conversations/parent-teacher/unread-count does not exist yet.
+  // Degrade gracefully to 0 instead of throwing.
+  try {
+    const { data } = await backendApi.get<{ count: number }>(
+      '/conversations/parent-teacher/unread-count',
+      { params: { isParent } }
+    );
+    return Number(data?.count) || 0;
+  } catch {
+    return 0;
+  }
 }

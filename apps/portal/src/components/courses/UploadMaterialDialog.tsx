@@ -78,10 +78,11 @@ export function UploadMaterialDialog({
   const { data: courses } = useQuery({
     queryKey: ["courses-for-upload"],
     queryFn: async () => {
-      const response = await backendApi.get("/courses", {
+      const response = await backendApi.get("/academic/courses", {
         params: { select: "id,name,code" }
       });
-      return response.data;
+      const b = response.data;
+      return Array.isArray(b) ? b : ((b as { data?: unknown[] })?.data ?? []);
     },
     enabled: open,
   });

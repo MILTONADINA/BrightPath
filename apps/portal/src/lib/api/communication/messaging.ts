@@ -104,22 +104,85 @@ export async function sendMessage(input: SendMessageInput, _senderId?: string) {
   return data;
 }
 
-export async function fetchInbox(userId: string, limit = 50) {
-  const { data } = await backendApi.get('/communication/messages/inbox', {
-    params: { userId, limit },
-  });
-  return data;
+// Backend `/communication/messages` row shape (Prisma include). Distinct from
+// the portal `Message` display type used by the inbox page.
+interface BackendMessageRow {
+  id: string;
+  sender_id?: string | null;
+  subject?: string | null;
+  body?: string | null;
+  created_at: string;
+  sent_at?: string | null;
+  users?: { first_name?: string; last_name?: string } | null;
+  message_recipients?: Array<{
+    recipient_id?: string | null;
+    read_at?: string | null;
+    users?: { first_name?: string; last_name?: string } | null;
+  }> | null;
 }
 
-export async function fetchSentMessages(userId: string, limit = 50) {
-  const { data } = await backendApi.get('/communication/messages/sent', {
-    params: { userId, limit },
+interface InboxMessage {
+  id: string;
+  subject: string;
+  content: string;
+  sender_id?: string | null;
+  is_read: boolean;
+  created_at: string;
+  sender?: { first_name?: string; last_name?: string };
+  recipient?: { first_name?: string; last_name?: string };
+}
+
+// Unwrap a paginated `{ data, meta }` envelope (which itself may already have
+// been unwrapped from `{ success, data }` by the backendApi interceptor).
+function unwrapList<T>(payload: unknown): T[] {
+  if (Array.isArray(payload)) return payload as T[];
+  const inner = (payload as { data?: unknown } | null)?.data;
+  return Array.isArray(inner) ? (inner as T[]) : [];
+}
+
+function toInboxMessage(row: BackendMessageRow, currentUserId: string): InboxMessage {
+  const myRecipient = row.message_recipients?.find(
+    (r) => r.recipient_id === currentUserId,
+  );
+  return {
+    id: row.id,
+    subject: row.subject ?? '',
+    content: row.body ?? '',
+    sender_id: row.sender_id,
+    is_read: !!myRecipient?.read_at,
+    created_at: row.created_at ?? row.sent_at ?? new Date().toISOString(),
+    sender: row.users ?? undefined,
+    recipient: row.message_recipients?.[0]?.users ?? undefined,
+  };
+}
+
+// The backend `/communication/messages` endpoint returns every message where the
+// user is sender OR recipient (no server-side inbox/sent split), so we fetch once
+// and partition client-side.
+async function fetchAllMessages(limit: number): Promise<BackendMessageRow[]> {
+  const { data } = await backendApi.get('/communication/messages', {
+    params: { limit },
   });
-  return data;
+  return unwrapList<BackendMessageRow>(data);
+}
+
+export async function fetchInbox(userId: string, limit = 50): Promise<InboxMessage[]> {
+  const rows = await fetchAllMessages(limit);
+  return rows
+    .filter((r) => r.sender_id !== userId)
+    .map((r) => toInboxMessage(r, userId));
+}
+
+export async function fetchSentMessages(userId: string, limit = 50): Promise<InboxMessage[]> {
+  const rows = await fetchAllMessages(limit);
+  return rows
+    .filter((r) => r.sender_id === userId)
+    .map((r) => toInboxMessage(r, userId));
 }
 
 export async function markMessageRead(recipientRecordId: string): Promise<void> {
-  await backendApi.post(`/communication/messages/${recipientRecordId}/read`);
+  // Backend exposes this as PATCH /communication/messages/:id/read.
+  await backendApi.patch(`/communication/messages/${recipientRecordId}/read`);
 }
 
 export async function deleteMessage(recipientRecordId: string): Promise<void> {
@@ -197,11 +260,12 @@ export async function createNotification(
 }
 
 export async function getUnreadNotificationCount(userId: string): Promise<number> {
+  // Backend exposes this at /notifications/unread-count (user derived from JWT).
   const { data } = await backendApi.get<{ count: number }>(
-    '/communication/notifications/unread-count',
+    '/notifications/unread-count',
     { params: { userId } }
   );
-  return data.count;
+  return Number(data?.count) || 0;
 }
 
 // ============================================================================

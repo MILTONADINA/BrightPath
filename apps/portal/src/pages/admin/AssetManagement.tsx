@@ -31,14 +31,20 @@ export default function AssetManagementPage() {
     const [statusFilter, setStatusFilter] = useState<string>('');
     const [categoryFilter, setCategoryFilter] = useState<string>('');
 
-    const { data: assets, isLoading } = useAssets({
+    const { data: assetsResponse, isLoading } = useAssets({
         status: statusFilter || undefined,
         categoryId: categoryFilter || undefined,
     });
 
     const { data: categories } = useAssetCategories();
 
-    const filteredAssets = assets?.filter((asset) =>
+    // useAssets returns the paginated envelope ({ data, meta }); tolerate both
+    // that shape and a bare array so the list never crashes on .filter.
+    const assets = Array.isArray(assetsResponse)
+        ? assetsResponse
+        : (assetsResponse?.data ?? []);
+
+    const filteredAssets = assets.filter((asset) =>
         asset.asset_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         asset.asset_code?.toLowerCase().includes(searchTerm.toLowerCase())
     );

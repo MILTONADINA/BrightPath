@@ -106,8 +106,11 @@ export async function fetchLiveActivityFeed(limit = 50) {
 
 // Transfer Requests
 export async function fetchTransferRequests(): Promise<TransferRequest[]> {
-    const { data } = await backendApi.get<TransferRequest[]>('/platform/transfer-requests');
-    return data;
+    const { data } = await backendApi.get('/platform/transfer-requests');
+    // backendApi unwraps {success,data}; tolerate a paginated {data,meta} body too.
+    return Array.isArray(data)
+        ? (data as TransferRequest[])
+        : (((data as { data?: TransferRequest[] })?.data) ?? []);
 }
 
 export async function reviewTransferRequest(

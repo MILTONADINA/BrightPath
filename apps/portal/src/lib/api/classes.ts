@@ -138,15 +138,15 @@ export async function fetchClassSections(): Promise<Array<{ id: string; name: st
 export async function fetchCoursesWithRelations(params?: {
   search?: string;
 }): Promise<Array<Record<string, unknown>>> {
-  const { data } = await backendApi.get('/courses', {
+  const { data } = await backendApi.get('/academic/courses', {
     params: params?.search ? { search: params.search } : undefined,
   });
-  return data;
+  return Array.isArray(data) ? data : ((data as { data?: Array<Record<string, unknown>> })?.data ?? []);
 }
 
 /**
  * Delete a course
  */
 export async function deleteCourse(id: string): Promise<void> {
-  await backendApi.delete(`/courses/${id}`);
+  await backendApi.delete(`/academic/courses/${id}`);
 }

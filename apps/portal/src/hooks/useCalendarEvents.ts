@@ -18,16 +18,23 @@ export function useCalendarEvents(startDate?: string, endDate?: string) {
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
 
-      const params = new URLSearchParams({ tenantId: profile.tenant_id });
+      // Backend derives tenantId from the JWT; sending it trips forbidNonWhitelisted (400).
+      const params = new URLSearchParams();
       if (startDate) params.append("startDate", startDate);
       if (endDate) params.append("endDate", endDate);
 
       const response = await backendApi.get<Array<{
         id: string; tenantId: string; title: string; description?: string;
         startDate: Date; endDate: Date; type: string;
-      }>>(`/calendar/events?${params.toString()}`);
+      }> | { data: Array<{ id: string; tenantId: string; title: string; description?: string; startDate: Date; endDate: Date; type: string; }> }>(`/calendar/events?${params.toString()}`);
 
-      return response.data.map((e) => {
+      const body = response.data as { data?: unknown } | unknown[];
+      const events = (Array.isArray(body) ? body : (body?.data ?? [])) as Array<{
+        id: string; tenantId: string; title: string; description?: string;
+        startDate: Date; endDate: Date; type: string;
+      }>;
+
+      return events.map((e) => {
         const startDate = e.startDate instanceof Date ? e.startDate : new Date(e.startDate);
         const endDate = e.endDate instanceof Date ? e.endDate : new Date(e.endDate);
         return {

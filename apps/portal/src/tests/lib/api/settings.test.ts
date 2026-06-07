@@ -693,7 +693,7 @@ describe('Settings API', () => {
     it('should get schools with counts', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 's1', student_count: 100 }] });
       const res = await fetchOrgSchoolsWithCounts();
-      expect(mockGet).toHaveBeenCalledWith('/organization/schools-with-counts');
+      expect(mockGet).toHaveBeenCalledWith('/owner/dashboard/schools');
       expect(res[0].student_count).toBe(100);
     });
   });

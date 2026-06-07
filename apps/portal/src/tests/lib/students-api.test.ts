@@ -213,12 +213,13 @@ describe('Students API', () => {
   });
 
   describe('fetchStudentsBasicList', () => {
-    it('should fetch basic list', async () => {
-      const list = [{ id: '1', admission_number: 'A1', full_name: 'Test' }];
-      mockGet.mockResolvedValue({ data: list } as never);
+    it('derives the basic list from the paginated /students endpoint', async () => {
+      mockGet.mockResolvedValue({
+        data: { data: [{ id: '1', admission_number: 'A1', first_name: 'Test', last_name: 'User' }] },
+      } as never);
       const result = await fetchStudentsBasicList();
-      expect(mockGet).toHaveBeenCalledWith('/students/basic-list');
-      expect(result).toEqual(list);
+      expect(mockGet).toHaveBeenCalledWith('/students', { params: { limit: 100 } });
+      expect(result).toEqual([{ id: '1', admission_number: 'A1', full_name: 'Test User' }]);
     });
 
     it('should return empty array when data is null', async () => {

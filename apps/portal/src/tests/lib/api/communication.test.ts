@@ -114,40 +114,52 @@ describe('Communication API', () => {
   });
 
   describe('fetchInbox', () => {
-    it('should get inbox with userId and limit', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'm1' }] });
-      const res = await fetchInbox('user1', 25);
-      expect(mockGet).toHaveBeenCalledWith('/communication/messages/inbox', {
-        params: { userId: 'user1', limit: 25 },
+    it('should fetch /communication/messages and return messages not sent by the user', async () => {
+      mockGet.mockResolvedValue({
+        data: { data: [{ id: 'm1', sender_id: 'other', body: 'hi' }], meta: {} },
       });
-      expect(res).toEqual([{ id: 'm1' }]);
+      const res = await fetchInbox('user1', 25);
+      expect(mockGet).toHaveBeenCalledWith('/communication/messages', {
+        params: { limit: 25 },
+      });
+      expect(res).toHaveLength(1);
+      expect(res[0]).toMatchObject({ id: 'm1', content: 'hi' });
     });
 
     it('should use default limit of 50', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+      mockGet.mockResolvedValue({ data: { data: [], meta: {} } });
       await fetchInbox('user1');
-      expect(mockGet).toHaveBeenCalledWith('/communication/messages/inbox', {
-        params: { userId: 'user1', limit: 50 },
+      expect(mockGet).toHaveBeenCalledWith('/communication/messages', {
+        params: { limit: 50 },
       });
     });
   });
 
   describe('fetchSentMessages', () => {
-    it('should get sent messages', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 's1' }] });
-      const res = await fetchSentMessages('user1', 10);
-      expect(mockGet).toHaveBeenCalledWith('/communication/messages/sent', {
-        params: { userId: 'user1', limit: 10 },
+    it('should return only messages sent by the user', async () => {
+      mockGet.mockResolvedValue({
+        data: {
+          data: [
+            { id: 's1', sender_id: 'user1', body: 'sent' },
+            { id: 'm2', sender_id: 'other', body: 'recv' },
+          ],
+          meta: {},
+        },
       });
-      expect(res).toEqual([{ id: 's1' }]);
+      const res = await fetchSentMessages('user1', 10);
+      expect(mockGet).toHaveBeenCalledWith('/communication/messages', {
+        params: { limit: 10 },
+      });
+      expect(res).toHaveLength(1);
+      expect(res[0]).toMatchObject({ id: 's1' });
     });
   });
 
   describe('markMessageRead', () => {
-    it('should post to mark message read', async () => {
-      mockPost.mockResolvedValue({ data: undefined });
+    it('should patch to mark message read', async () => {
+      mockPatch.mockResolvedValue({ data: undefined });
       await markMessageRead('rec1');
-      expect(mockPost).toHaveBeenCalledWith('/communication/messages/rec1/read');
+      expect(mockPatch).toHaveBeenCalledWith('/communication/messages/rec1/read');
     });
   });
 
@@ -251,10 +263,10 @@ describe('Communication API', () => {
   });
 
   describe('getUnreadNotificationCount', () => {
-    it('should return count', async () => {
+    it('should return count from /notifications/unread-count', async () => {
       mockGet.mockResolvedValue({ data: { count: 5 } });
       const res = await getUnreadNotificationCount('u1');
-      expect(mockGet).toHaveBeenCalledWith('/communication/notifications/unread-count', {
+      expect(mockGet).toHaveBeenCalledWith('/notifications/unread-count', {
         params: { userId: 'u1' },
       });
       expect(res).toBe(5);

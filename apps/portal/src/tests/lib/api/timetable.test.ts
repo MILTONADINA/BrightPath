@@ -124,8 +124,9 @@ describe('Timetable API Service', () => {
     it('passes classId and teacherId params', async () => {
       mockGet.mockResolvedValueOnce({ data: [{ id: 'e1' }] });
       await fetchTimetableEntries({ classId: 'c1', teacherId: 't1' });
+      // Source maps classId -> classSectionId to match backend DTO whitelist.
       expect(mockGet).toHaveBeenCalledWith('/timetables/entries', {
-        params: { classId: 'c1', teacherId: 't1' },
+        params: { classSectionId: 'c1', teacherId: 't1' },
       });
     });
 

@@ -14,9 +14,12 @@ describe('RolesController', () => {
   const mockPrismaService = {
     user_roles: {
       findMany: jest.fn(),
+      findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       delete: jest.fn(),
+      deleteMany: jest.fn(),
     },
     profiles: {
       findFirst: jest.fn(),
@@ -85,28 +88,46 @@ describe('RolesController', () => {
   });
 
   describe('getEffectiveRoles', () => {
-    it('should return effective roles for a specific user', async () => {
+    it('returns effective roles scoped to the caller tenant', async () => {
       const roles = [{ id: 'r-1', role: 'principal', user_id: 'user-2' }];
       mockPrismaService.user_roles.findMany.mockResolvedValue(roles);
-      const result = await controller.getEffectiveRoles('user-2');
+      const result = await controller.getEffectiveRoles(mockReq, 'user-2');
       expect(result).toEqual(roles);
       expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith({
-        where: { user_id: 'user-2' },
+        where: { user_id: 'user-2', tenant_id: 'tenant-1' },
         orderBy: { created_at: 'desc' },
         take: 100,
       });
     });
+
+    it('fails closed (no cross-tenant query) when caller has no tenant', async () => {
+      const result = await controller.getEffectiveRoles(
+        { user: { sub: 'u-1' } } as any,
+        'user-2',
+      );
+      expect(result).toEqual([]);
+      expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
+    });
   });
 
   describe('getUserRoleContexts', () => {
-    it('should return role contexts for a user', async () => {
+    it('returns role contexts scoped to the caller tenant', async () => {
       mockPrismaService.user_roles.findMany.mockResolvedValue([]);
-      await controller.getUserRoleContexts('user-2');
+      await controller.getUserRoleContexts(mockReq, 'user-2');
       expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith({
-        where: { user_id: 'user-2' },
+        where: { user_id: 'user-2', tenant_id: 'tenant-1' },
         orderBy: { created_at: 'desc' },
         take: 100,
       });
+    });
+
+    it('fails closed when caller has no tenant', async () => {
+      const result = await controller.getUserRoleContexts(
+        { user: { sub: 'u-1' } } as any,
+        'user-2',
+      );
+      expect(result).toEqual([]);
+      expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
     });
   });
 
@@ -123,14 +144,11 @@ describe('RolesController', () => {
       });
     });
 
-    it('should return all contexts when tenant_id is undefined', async () => {
-      mockPrismaService.user_roles.findMany.mockResolvedValue([]);
-      await contextsController.getAllContexts({ user: { sub: 'u-1' } } as any);
-      expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith({
-        where: undefined,
-        orderBy: { created_at: 'desc' },
-        take: 200,
-      });
+    it('fails closed (does NOT list all tenants) when caller has no tenant', async () => {
+      await expect(
+        contextsController.getAllContexts({ user: { sub: 'u-1' } } as any),
+      ).rejects.toThrow('No tenant context');
+      expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
     });
   });
 
@@ -154,50 +172,77 @@ describe('RolesController', () => {
       });
     });
 
-    it('should use data.tenant_id when req.user.tenant_id is falsy', async () => {
+    it('IGNORES a body-supplied tenant_id (no spoof) — uses the JWT tenant', async () => {
       const data = {
         user_id: 'user-2',
         role: 'teacher',
         tenant_id: 'custom-tenant',
       };
       mockPrismaService.user_roles.create.mockResolvedValue({ id: 'rc-2' });
-      await contextsController.createRoleContext(
-        { user: { sub: 'u-1' } } as any,
-        data as any,
-      );
+      await contextsController.createRoleContext(mockReq, data as any);
       expect(mockPrismaService.user_roles.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ tenant_id: 'custom-tenant' }),
+        data: expect.objectContaining({ tenant_id: 'tenant-1' }),
       });
+    });
+
+    it('throws Forbidden when caller has no tenant (no fallback to body)', async () => {
+      await expect(
+        contextsController.createRoleContext(
+          { user: { sub: 'u-1' } } as any,
+          { user_id: 'u', role: 'teacher', tenant_id: 'x' } as any,
+        ),
+      ).rejects.toThrow('No tenant context');
+      expect(mockPrismaService.user_roles.create).not.toHaveBeenCalled();
     });
   });
 
   describe('updateRoleContext', () => {
-    it('should update a role context by id', async () => {
-      const data = { role: 'principal' };
-      mockPrismaService.user_roles.update.mockResolvedValue({
+    it('updates only within the caller tenant (updateMany scoped) + returns the row', async () => {
+      mockPrismaService.user_roles.updateMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.user_roles.findUnique.mockResolvedValue({
         id: 'rc-1',
         role: 'principal',
       });
       const result = await contextsController.updateRoleContext(
+        mockReq,
         'rc-1',
-        data as any,
+        { role: 'principal' } as any,
       );
-      expect(result.role).toBe('principal');
-      expect(mockPrismaService.user_roles.update).toHaveBeenCalledWith({
-        where: { id: 'rc-1' },
-        data: expect.any(Object),
+      expect(result?.role).toBe('principal');
+      expect(mockPrismaService.user_roles.updateMany).toHaveBeenCalledWith({
+        where: { id: 'rc-1', tenant_id: 'tenant-1' },
+        data: { role: 'principal' },
       });
+    });
+
+    it('404s a cross-tenant id (count 0)', async () => {
+      mockPrismaService.user_roles.updateMany.mockResolvedValue({ count: 0 });
+      await expect(
+        contextsController.updateRoleContext(mockReq, 'rc-x', {
+          role: 'x',
+        } as any),
+      ).rejects.toThrow('Role context not found');
     });
   });
 
   describe('deleteRoleContext', () => {
-    it('should delete a role context by id', async () => {
-      mockPrismaService.user_roles.delete.mockResolvedValue({ id: 'rc-1' });
-      const result = await contextsController.deleteRoleContext('rc-1');
-      expect(result.id).toBe('rc-1');
-      expect(mockPrismaService.user_roles.delete).toHaveBeenCalledWith({
-        where: { id: 'rc-1' },
+    it('deletes only within the caller tenant (deleteMany scoped)', async () => {
+      mockPrismaService.user_roles.deleteMany.mockResolvedValue({ count: 1 });
+      const result = await contextsController.deleteRoleContext(
+        mockReq,
+        'rc-1',
+      );
+      expect(result).toEqual({ success: true });
+      expect(mockPrismaService.user_roles.deleteMany).toHaveBeenCalledWith({
+        where: { id: 'rc-1', tenant_id: 'tenant-1' },
       });
+    });
+
+    it('404s a cross-tenant id (count 0)', async () => {
+      mockPrismaService.user_roles.deleteMany.mockResolvedValue({ count: 0 });
+      await expect(
+        contextsController.deleteRoleContext(mockReq, 'rc-x'),
+      ).rejects.toThrow('Role context not found');
     });
   });
 

@@ -93,7 +93,7 @@ export default function GradeEntry() {
               {error ? (
                 <ErrorState error={error as Error} title="Failed to load grades" message="Unable to load grades for this selection. Please try again." sx={{ minHeight: '200px' }} />
               ) : isLoading ? (
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>
               ) : typedGrades.length > 0 ? (
                 <Table>
                   <TableHeader><TableRow><TableHead>Student</TableHead><TableHead sx={{ textAlign: 'center' }}>Score</TableHead><TableHead sx={{ textAlign: 'center' }}>Max</TableHead><TableHead sx={{ textAlign: 'center' }}>%</TableHead><TableHead sx={{ textAlign: 'center' }}>Grade</TableHead></TableRow></TableHeader>

@@ -86,7 +86,7 @@ export const IndexPricing = ({
         <Box sx={{ maxWidth: '72rem', mx: 'auto' }}>
           {pricingLoading ? (
             <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-              <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+              <CircularProgress size={32} />
             </Box>
           ) : (
             <Accordion

@@ -86,7 +86,7 @@ export const AccessibleButton = React.forwardRef<
       >
         {isLoading ? (
           <>
-            <CircularProgress sx={{  height: '1rem', width: '1rem' ,  animation: 'spin 1s linear infinite'  }} aria-hidden="true" />
+            <CircularProgress sx={{  height: '1rem', width: '1rem'  }} aria-hidden="true" />
             <Box component="span" sx={{ position: 'absolute', width: '1px', height: '1px', p: '-1px', m: '-1px', overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', borderWidth: 0 }}>{loadingText}</Box>
             {!isIconOnly && children}
           </>

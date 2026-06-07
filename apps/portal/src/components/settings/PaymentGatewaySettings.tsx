@@ -55,7 +55,7 @@ export function PaymentGatewaySettings() {
     return (
       <Card>
         <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
-          <CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite' }} />
+          <CircularProgress size={24} />
         </CardContent>
       </Card>
     );
@@ -179,7 +179,7 @@ export function PaymentGatewaySettings() {
                   disabled={isSaving}
                   sx={{ flex: 1 }}
                 >
-                  {isSaving && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+                  {isSaving && <CircularProgress size={16} sx={{ mr: 1 }} />}
                   Save M-Pesa Settings
                 </Button>
                 <Button
@@ -187,7 +187,7 @@ export function PaymentGatewaySettings() {
                   disabled={!mpesaConfigured || isTesting === "mpesa"}
                   variant="outline"
                 >
-                  {isTesting === "mpesa" && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+                  {isTesting === "mpesa" && <CircularProgress size={16} sx={{ mr: 1 }} />}
                   Test Connection
                 </Button>
               </Box>
@@ -275,7 +275,7 @@ export function PaymentGatewaySettings() {
                   disabled={isSaving}
                   sx={{ flex: 1 }}
                 >
-                  {isSaving && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+                  {isSaving && <CircularProgress size={16} sx={{ mr: 1 }} />}
                   Save Stripe Settings
                 </Button>
                 <Button
@@ -283,7 +283,7 @@ export function PaymentGatewaySettings() {
                   disabled={!stripeConfigured || isTesting === "stripe"}
                   variant="outline"
                 >
-                  {isTesting === "stripe" && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+                  {isTesting === "stripe" && <CircularProgress size={16} sx={{ mr: 1 }} />}
                   Test Connection
                 </Button>
               </Box>

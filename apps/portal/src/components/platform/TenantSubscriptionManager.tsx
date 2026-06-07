@@ -70,7 +70,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
   if (isLoadingSub) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
-        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        <CircularProgress size={32} />
       </Box>
     );
   }
@@ -139,7 +139,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
             disabled={!selectedPlanId || updateSubscription.isPending}
             sx={{ width: '100%' }}
           >
-            {updateSubscription.isPending && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+            {updateSubscription.isPending && <CircularProgress size={16} sx={{ mr: 1 }} />}
             Update Subscription
           </Button>
         </Box>

@@ -185,7 +185,7 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
           >
             {isTesting ? (
               <>
-                <CircularProgress sx={{  mr: 1, height: '1rem', width: '1rem' ,  animation: 'spin 1s linear infinite'  }} />
+                <CircularProgress sx={{ mr: 1, height: '1rem', width: '1rem' }} />
                 Testing...
               </>
             ) : (
@@ -201,7 +201,7 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
           >
             {saveMutation.isPending ? (
               <>
-                <CircularProgress sx={{  mr: 1, height: '1rem', width: '1rem' ,  animation: 'spin 1s linear infinite'  }} />
+                <CircularProgress sx={{ mr: 1, height: '1rem', width: '1rem' }} />
                 Saving...
               </>
             ) : (

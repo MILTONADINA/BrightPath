@@ -207,7 +207,7 @@ export function CalendarEventDialog({
               disabled={isLoading}
               sx={{ minHeight: { sm: '40px' }, width: { sm: 'auto' }, color: 'primary.contrastText', bgcolor: selectedType?.color }}
             >
-              {isLoading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+              {isLoading && <CircularProgress size={16} sx={{ mr: 1 }} />}
               {event ? "Update Event" : "Create Event"}
             </Button>
           </DialogFooter>

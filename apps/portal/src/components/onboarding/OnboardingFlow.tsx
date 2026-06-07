@@ -84,7 +84,7 @@ export function OnboardingFlow({
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
-        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+        <CircularProgress size={32} sx={{ color: 'primary.main' }} />
       </Box>
     );
   }
@@ -97,7 +97,7 @@ export function OnboardingFlow({
     if (!firstStep) {
       return (
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
-          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+          <CircularProgress size={32} sx={{ color: 'primary.main' }} />
         </Box>
       );
     }
@@ -167,7 +167,7 @@ export function OnboardingFlow({
       <Box sx={{ minHeight: 400 }}>
         <Suspense fallback={
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', p: 6 }}>
-            <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+            <CircularProgress size={32} sx={{ color: 'primary.main' }} />
           </Box>
         }>
           <StepComponent

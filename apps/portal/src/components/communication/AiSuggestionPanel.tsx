@@ -32,7 +32,7 @@ export function AiSuggestionButton({
     >
       {isGeneratingAI ? (
         <>
-          <CircularProgress sx={{ mr: 0.5, height: 12, width: 12, animation: 'spin 1s linear infinite' }} />
+          <CircularProgress size={12} sx={{ mr: 0.5 }} />
           Generating...
         </>
       ) : (

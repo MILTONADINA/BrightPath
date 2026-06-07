@@ -136,7 +136,7 @@ export function VerifyParentDialog({ open, onOpenChange, onVerified, studentId }
             </Box>
 
             <Button onClick={requestOTP} disabled={loading} sx={{ width: '100%' }}>
-              {loading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+              {loading && <CircularProgress size={16} sx={{ mr: 1 }} />}
               Send Verification Code
             </Button>
           </Box>
@@ -158,7 +158,7 @@ export function VerifyParentDialog({ open, onOpenChange, onVerified, studentId }
                 Back
               </Button>
               <Button onClick={verifyOTP} disabled={loading} sx={{ flex: 1 }}>
-                {loading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+                {loading && <CircularProgress size={16} sx={{ mr: 1 }} />}
                 Verify
               </Button>
             </Box>

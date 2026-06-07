@@ -67,7 +67,7 @@ export default function TenantDirectory() {
   });
 
   if (isLoading) {
-    return <DashboardLayout><Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} /></Box></DashboardLayout>;
+    return <DashboardLayout><Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} /></Box></DashboardLayout>;
   }
 
   return (

@@ -109,7 +109,7 @@ export function AssignStudentsDialog({
             <ScrollArea sx={{ height: '250px', border: 1, borderColor: 'divider', borderRadius: 1, p: 1 }}>
               {studentsLoading ? (
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
-                  <CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite' }} />
+                  <CircularProgress size={24} />
                 </Box>
               ) : filteredStudents.length === 0 ? (
                 <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
@@ -152,7 +152,7 @@ export function AssignStudentsDialog({
                 sx={{ width: '100%' }}
               >
                 {assignMutation.isPending && (
-                  <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+                  <CircularProgress size={16} sx={{ mr: 1 }} />
                 )}
                 Assign {selectedStudents.length} Student(s)
               </Button>

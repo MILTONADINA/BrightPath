@@ -139,7 +139,7 @@ export default function IntegrationStatusMonitor() {
     return (
       <DashboardLayout>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
-          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+          <CircularProgress size={32} />
         </Box>
       </DashboardLayout>
     );
@@ -156,7 +156,7 @@ export default function IntegrationStatusMonitor() {
             </Box>
           </div>
           <Button onClick={checkAllIntegrations} disabled={checking !== null}>
-            {checking === "all" ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : <RefreshIcon sx={{ height: 16, width: 16, mr: 1 }} />}
+            {checking === "all" ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <RefreshIcon sx={{ height: 16, width: 16, mr: 1 }} />}
             Check All
           </Button>
         </Box>

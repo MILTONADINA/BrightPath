@@ -102,7 +102,7 @@ export function BackupSettings() {
             </Box>
             <Button onClick={handleExportData} disabled={isExporting} variant="outline">
               {isExporting ? (
-                <><CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />Exporting...</>
+                <><CircularProgress size={16} sx={{ mr: 1 }} />Exporting...</>
               ) : (
                 <><DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />Export Data</>
               )}

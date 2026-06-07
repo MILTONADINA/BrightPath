@@ -144,7 +144,7 @@ export function UpgradeRequestDialog({
             disabled={submitRequest.isPending || !reason}
             sx={{ width: '100%' }}
           >
-            {submitRequest.isPending && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+            {submitRequest.isPending && <CircularProgress size={16} sx={{ mr: 1 }} />}
             Submit Request
           </Button>
         </Box>

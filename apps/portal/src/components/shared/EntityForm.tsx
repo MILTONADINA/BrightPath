@@ -40,7 +40,7 @@ export function EntityForm<TFormValues extends FieldValues = FieldValues>({
       <Card className={className}>
         <CardContent sx={{ pt: 3 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
-            <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+            <CircularProgress size={32} sx={{ color: 'primary.main' }} />
             <Box component="span" sx={{ position: 'absolute', width: '1px', height: '1px', p: 0, m: '-1px', overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', borderWidth: 0 }}>Loading form...</Box>
           </Box>
         </CardContent>
@@ -79,7 +79,7 @@ export function EntityForm<TFormValues extends FieldValues = FieldValues>({
                 disabled={isSubmitting}
                 sx={{ flex: { sm: 'none' } }}
               >
-                {isSubmitting && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+                {isSubmitting && <CircularProgress size={16} sx={{ mr: 1 }} />}
                 {submitLabel}
               </Button>
             </Box>
@@ -128,7 +128,7 @@ export function InlineEntityForm<TFormValues extends FieldValues = FieldValues>(
             </Button>
           )}
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+            {isSubmitting && <CircularProgress size={16} sx={{ mr: 1 }} />}
             {submitLabel}
           </Button>
         </Box>
@@ -207,7 +207,7 @@ export function MultiStepEntityForm<TFormValues extends FieldValues = FieldValue
               Back
             </Button>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+              {isSubmitting && <CircularProgress size={16} sx={{ mr: 1 }} />}
               {isLastStep ? "Submit" : "Next"}
             </Button>
           </CardFooter>

@@ -39,7 +39,7 @@ export function InfiniteScroll({
         <Box ref={targetRef} sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
           {isLoading && (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'text.secondary' }}>
-              <CircularProgress sx={{  height: '1rem', width: '1rem' ,  animation: 'spin 1s linear infinite'  }} />
+              <CircularProgress sx={{  height: '1rem', width: '1rem'  }} />
               Loading more...
             </Box>
           )}

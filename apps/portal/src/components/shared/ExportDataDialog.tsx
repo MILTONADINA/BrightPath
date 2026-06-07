@@ -142,7 +142,7 @@ export function ExportDataDialog({
           >
             {isExporting ? (
               <>
-                <CircularProgress sx={{  mr: 1, height: '1rem', width: '1rem' ,  animation: 'spin 1s linear infinite'  }} />
+                <CircularProgress sx={{  mr: 1, height: '1rem', width: '1rem'  }} />
                 Exporting...
               </>
             ) : (

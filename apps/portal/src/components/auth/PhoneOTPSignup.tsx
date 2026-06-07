@@ -147,7 +147,7 @@ export function PhoneOTPSignup() {
             onClick={onVerifyOTP}
             disabled={isLoading || otpCode.length !== 6}
           >
-            {isLoading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+            {isLoading && <CircularProgress size={16} sx={{ mr: 1 }} />}
             Verify Code
           </Button>
           <Button
@@ -172,7 +172,7 @@ export function PhoneOTPSignup() {
         </CardHeader>
         <CardContent>
           <Box sx={{ display: 'flex', justifyContent: 'center' }}>
-            <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+            <CircularProgress size={32} sx={{ color: 'primary.main' }} />
           </Box>
         </CardContent>
       </Card>
@@ -243,7 +243,7 @@ export function PhoneOTPSignup() {
               )}
             />
             <Button type="submit" sx={{ width: '100%' }} disabled={isLoading}>
-              {isLoading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+              {isLoading && <CircularProgress size={16} sx={{ mr: 1 }} />}
               Send Verification Code
             </Button>
             <Box sx={{ textAlign: 'center', fontSize: '0.875rem', color: 'text.secondary' }}>

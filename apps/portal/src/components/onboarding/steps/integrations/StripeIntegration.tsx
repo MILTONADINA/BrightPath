@@ -232,7 +232,7 @@ export function StripeIntegration({ onComplete }: StripeIntegrationProps) {
           <Button variant="outline" onClick={handleTest} disabled={isTesting || isSubmitting}>
             {isTesting ? (
               <>
-                <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+                <CircularProgress size={16} sx={{ mr: 1 }} />
                 Testing...
               </>
             ) : (
@@ -242,7 +242,7 @@ export function StripeIntegration({ onComplete }: StripeIntegrationProps) {
           <Button onClick={handleSave} disabled={isSubmitting || isTesting}>
             {isSubmitting ? (
               <>
-                <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+                <CircularProgress size={16} sx={{ mr: 1 }} />
                 Saving...
               </>
             ) : (

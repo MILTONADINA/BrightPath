@@ -90,7 +90,7 @@ export function FeeStructureTable({
       </CardHeader>
       <CardContent>
         {isLoading ? (
-          <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress sx={{ animation: 'spin 1s linear infinite', height: 32, width: 32 }} /></Box>
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress size={32} /></Box>
         ) : (
           <Table>
             <TableHeader>
@@ -276,7 +276,7 @@ export function FeeStructureDialog({
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>Cancel</Button>
             <Button type="submit" disabled={isBusy}>
-              {isBusy && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+              {isBusy && <CircularProgress size={16} sx={{ mr: 1 }} />}
               {editingId ? "Update" : "Create"}
             </Button>
           </DialogFooter>

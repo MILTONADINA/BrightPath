@@ -56,7 +56,7 @@ export function SyncStatusIndicator() {
             <WifiOffIcon sx={{ height: 16, width: 16, mr: 1 }} />
           )}
           {isSyncing ? (
-            <CircularProgress sx={{ height: 16, width: 16, mr: 1, animation: 'spin 1s linear infinite' }} />
+            <CircularProgress size={16} sx={{ mr: 1 }} />
           ) : (
             <span>{totalPending}</span>
           )}
@@ -85,7 +85,7 @@ export function SyncStatusIndicator() {
             </Box>
             {isSyncing && (
               <Badge variant="secondary" sx={{ gap: 0.5 }}>
-                <CircularProgress sx={{ height: 12, width: 12, animation: 'spin 1s linear infinite' }} />
+                <CircularProgress size={12} />
                 Syncing...
               </Badge>
             )}
@@ -189,7 +189,7 @@ export function SyncStatusBadge() {
       sx={{ gap: 0.5 }}
     >
       {isSyncing ? (
-        <CircularProgress sx={{ height: 12, width: 12, animation: 'spin 1s linear infinite' }} />
+        <CircularProgress size={12} />
       ) : isOnline ? (
         <WifiIcon sx={{ height: 12, width: 12 }} />
       ) : (

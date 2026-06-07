@@ -110,7 +110,7 @@ export function StripePaymentDialog({ open, onOpenChange, invoice, balance }: St
             <Alert variant={paymentStatus?.status === "completed" ? "default" : paymentStatus?.status === "failed" ? "destructive" : "default"}>
               {isCheckingStatus ? (
                 <>
-                  <CircularProgress sx={{ height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+                  <CircularProgress size={16} />
                   <AlertDescription>Processing payment...</AlertDescription>
                 </>
               ) : paymentStatus?.status === "completed" ? (
@@ -125,7 +125,7 @@ export function StripePaymentDialog({ open, onOpenChange, invoice, balance }: St
                 </>
               ) : (
                 <>
-                  <CircularProgress sx={{ height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+                  <CircularProgress size={16} />
                   <AlertDescription>
                     Waiting for payment confirmation...
                   </AlertDescription>
@@ -205,7 +205,7 @@ export function StripePaymentDialog({ open, onOpenChange, invoice, balance }: St
               >
                 {initiateStripeMutation.isPending ? (
                   <>
-                    <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+                    <CircularProgress size={16} sx={{ mr: 1 }} />
                     Processing...
                   </>
                 ) : (

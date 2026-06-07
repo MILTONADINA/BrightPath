@@ -161,7 +161,7 @@ export default function GlobalAnnouncements() {
         <CardContent>
           {isLoading ? (
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
-              <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+              <CircularProgress size={32} />
             </Box>
           ) : (
             <Table>

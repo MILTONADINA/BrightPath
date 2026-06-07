@@ -29,7 +29,7 @@ export default function SecuritySettingsPage() {
   }, [settings]);
 
   if (isLoading || !localSettings) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
   const handleChange = (key: keyof SecuritySettings, value: unknown) => {
@@ -124,7 +124,7 @@ export default function SecuritySettingsPage() {
       </Card>
 
       <Button onClick={handleSave} disabled={updateSettings.isPending}>
-        {updateSettings.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}
+        {updateSettings.isPending ? <CircularProgress size={16} sx={{ mr: 1 }} /> : null}
         Save Settings
       </Button>
     </Box>

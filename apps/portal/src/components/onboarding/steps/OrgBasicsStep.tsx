@@ -34,7 +34,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
     return (
       <Card sx={{ maxWidth: '2xl', mx: 'auto' }}>
         <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
-          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+          <CircularProgress size={32} sx={{ color: 'primary.main' }} />
         </CardContent>
       </Card>
     );
@@ -79,7 +79,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
 
           <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', pt: 2, borderTop: 1, borderColor: 'divider' }}>
             <Button type="submit" disabled={isSaving}>
-              {isSaving && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+              {isSaving && <CircularProgress size={16} sx={{ mr: 1 }} />}
               Continue
             </Button>
           </Box>

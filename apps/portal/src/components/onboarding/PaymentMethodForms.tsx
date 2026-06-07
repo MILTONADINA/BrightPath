@@ -38,7 +38,7 @@ export function CardPaymentForm({
         </StripeProvider>
       ) : stripeInitializing ? (
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', p: 4 }}>
-          <CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite', mr: 1 }} />
+          <CircularProgress size={24} sx={{ mr: 1 }} />
           <Box component="span" sx={{ color: 'text.secondary' }}>Initializing payment...</Box>
         </Box>
       ) : (

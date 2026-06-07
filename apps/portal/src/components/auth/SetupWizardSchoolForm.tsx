@@ -112,7 +112,7 @@ export function SetupWizardSchoolForm({
         <Button type="submit" disabled={isLoading} sx={{ flex: 1 }}>
           {isLoading ? (
             <>
-              <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+              <CircularProgress size={16} sx={{ mr: 1 }} />
               Setting up...
             </>
           ) : (

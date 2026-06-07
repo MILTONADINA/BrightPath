@@ -141,7 +141,7 @@ export default function AuthCallback() {
       <Box sx={{ textAlign: 'center', p: 4, bgcolor: 'background.paper', borderRadius: '8px', boxShadow: 3, maxWidth: '28rem' }}>
         {status === "processing" && (
           <>
-            <CircularProgress sx={{ height: 48, width: 48, animation: 'spin 1s linear infinite', color: 'primary.main', mx: 'auto', mb: 2 }} />
+            <CircularProgress size={48} sx={{ color: 'primary.main', mx: 'auto', mb: 2 }} />
             <Box component="h2" sx={{ fontSize: '1.25rem', fontWeight: 600, mb: 1 }}>Completing Sign In...</Box>
             <Box component="p" sx={{ color: 'text.secondary' }}>Please wait while we set up your account</Box>
           </>

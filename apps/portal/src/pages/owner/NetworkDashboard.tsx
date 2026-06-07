@@ -90,7 +90,7 @@ export default function NetworkDashboard() {
         </CardHeader>
         <CardContent>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            {stats?.institutions.map((inst) => (
+            {(stats?.institutions ?? []).map((inst) => (
               <Box
                 key={inst.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                 <Box component="span" sx={{ fontWeight: 500 }}>{inst.name}</Box>

@@ -92,7 +92,7 @@ export class FeatureFlagsCoreService {
 
     const overrides = await this.prisma.$queryRaw<
       Array<{ feature_key: string; enabled: boolean }>
-    >`SELECT feature_key, enabled FROM tenant_feature_overrides WHERE tenant_id = ${tenantId}::uuid`;
+    >`SELECT feature_key, is_enabled AS enabled FROM tenant_feature_overrides WHERE tenant_id = ${tenantId}::uuid`;
 
     const overrideMap = new Map(
       overrides.map((o) => [o.feature_key, o.enabled]),
@@ -134,7 +134,7 @@ export class FeatureFlagsCoreService {
   ): Promise<boolean | null> {
     const results = await this.prisma.$queryRaw<
       Array<{ enabled: boolean }>
-    >`SELECT enabled FROM tenant_feature_overrides WHERE tenant_id = ${tenantId}::uuid AND feature_key = ${featureKey} LIMIT 1`;
+    >`SELECT is_enabled AS enabled FROM tenant_feature_overrides WHERE tenant_id = ${tenantId}::uuid AND feature_key = ${featureKey} LIMIT 1`;
     return results[0]?.enabled ?? null;
   }
 

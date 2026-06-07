@@ -129,8 +129,8 @@ export function AcademicYearsTab() {
           {!academicYears || academicYears.length === 0 ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { xs: 8, sm: 6 }, textAlign: 'center', px: 2 }}>
               <CalendarTodayIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mb: { sm: 2 } }} />
-              <Box component="h3" sx={{ fontSize: { sm: '1.125rem' } ,  fontSize: '1.5rem', fontWeight: 600, mb: { xs: 1.5, sm: 1 } }}>No Academic Years</Box>
-              <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' ,  fontSize: '1rem', mb: { xs: 3, sm: 2 } }}>
+              <Box component="h3" sx={{ fontSize: { xs: '1.5rem', sm: '1.125rem' }, fontWeight: 600, mb: { xs: 1.5, sm: 1 } }}>No Academic Years</Box>
+              <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, color: 'text.secondary', mb: { xs: 3, sm: 2 } }}>
                 Get started by creating your first academic year
               </Box>
               <Button onClick={handleCreate} sx={{ height: { md: 36 } }}>

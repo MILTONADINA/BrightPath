@@ -30,17 +30,17 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 const riskColors: Record<string, string> = {
-  critical: "bg-red-500",
-  high: "bg-orange-500",
-  moderate: "bg-yellow-500",
-  low: "bg-green-500",
+  critical: "error.main",
+  high: "warning.main",
+  moderate: "warning.main",
+  low: "success.main",
 };
 
-const severityColors: Record<string, string> = {
-  critical: "bg-red-100 text-red-800",
-  high: "bg-orange-100 text-orange-800",
-  medium: "bg-yellow-100 text-yellow-800",
-  low: "bg-blue-100 text-blue-800",
+const severityVariant: Record<string, "destructive" | "warning" | "secondary"> = {
+  critical: "destructive",
+  high: "warning",
+  medium: "warning",
+  low: "secondary",
 };
 
 export default function PredictiveAnalytics() {
@@ -110,36 +110,36 @@ export default function PredictiveAnalytics() {
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.total}</Box>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-red-500">
+        <Card sx={{ borderLeft: 4, borderColor: 'error.main' }}>
           <CardHeader sx={{ pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'error.main' }}>Critical Risk</CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{stats.critical}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>{stats.critical}</Box>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-orange-500">
+        <Card sx={{ borderLeft: 4, borderColor: 'warning.main' }}>
           <CardHeader sx={{ pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'warning.main' }}>High Risk</CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{stats.high}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>{stats.high}</Box>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-yellow-500">
+        <Card sx={{ borderLeft: 4, borderColor: 'warning.main' }}>
           <CardHeader sx={{ pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'warning.main' }}>Moderate</CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{stats.moderate}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>{stats.moderate}</Box>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-green-500">
+        <Card sx={{ borderLeft: 4, borderColor: 'success.main' }}>
           <CardHeader sx={{ pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>Low Risk</CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{stats.low}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{stats.low}</Box>
           </CardContent>
         </Card>
       </Box>
@@ -178,7 +178,7 @@ export default function PredictiveAnalytics() {
                         <Box component="span" sx={{ textTransform: 'capitalize' }}>{level}</Box>
                         <span>{count} ({percent.toFixed(1)}%)</span>
                       </Box>
-                      <Progress value={percent} className={`h-2 ${riskColors[level]}`} />
+                      <Progress value={percent} sx={{ height: 8, '& .MuiLinearProgress-bar': { bgcolor: riskColors[level] } }} />
                     </Box>
                   );
                 })}
@@ -196,17 +196,17 @@ export default function PredictiveAnalytics() {
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     {alerts.slice(0, 5).map((alert) => (
                       <Box key={alert.id} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, p: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}>
-                        <WarningIcon className={`h-5 w-5 ${
-                          alert.severity === "critical" ? "text-red-500" : 
-                          alert.severity === "high" ? "text-orange-500" : "text-yellow-500"
-                        }`} />
+                        <WarningIcon sx={{ height: 20, width: 20, color:
+                          alert.severity === "critical" ? 'error.main' :
+                          alert.severity === "high" ? 'warning.main' : 'warning.main'
+                        }} />
                         <Box sx={{ flex: 1, minWidth: 0 }}>
                           <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{alert.title}</Box>
                           <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                             {alert.students?.first_name} {alert.students?.last_name}
                           </Box>
                         </Box>
-                        <Badge className={severityColors[alert.severity] || "bg-gray-100"}>
+                        <Badge variant={severityVariant[alert.severity] || "secondary"}>
                           {alert.severity}
                         </Badge>
                       </Box>
@@ -253,7 +253,7 @@ export default function PredictiveAnalytics() {
                         <TableCell sx={{ fontWeight: 500 }}>{alert.title}</TableCell>
                         <TableCell sx={{ textTransform: 'capitalize' }}>{alert.alert_type?.replace("_", " ")}</TableCell>
                         <TableCell>
-                          <Badge className={severityColors[alert.severity] || "bg-gray-100"}>
+                          <Badge variant={severityVariant[alert.severity] || "secondary"}>
                             {alert.severity}
                           </Badge>
                         </TableCell>

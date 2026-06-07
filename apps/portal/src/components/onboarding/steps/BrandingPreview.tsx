@@ -31,21 +31,21 @@ export function BrandingPreview({
           <Box
             sx={{ height: 96, borderRadius: 2, border: 1, borderColor: 'divider', bgcolor: activeFilled === "primary" ? primaryColor : secondaryColor }}
           >
-            <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 500 }}>
+            <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'common.white', fontWeight: 500 }}>
               Primary
             </Box>
           </Box>
           <Box
             sx={{ height: 96, borderRadius: 2, border: 1, borderColor: 'divider', bgcolor: activeFilled === "primary" ? secondaryColor : primaryColor }}
           >
-            <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 500 }}>
+            <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'common.white', fontWeight: 500 }}>
               Secondary
             </Box>
           </Box>
           <Box
             sx={{ height: 96, borderRadius: 2, border: 1, borderColor: 'divider', bgcolor: accentColor }}
           >
-            <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 500 }}>
+            <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'common.white', fontWeight: 500 }}>
               Accent
             </Box>
           </Box>

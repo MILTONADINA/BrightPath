@@ -31,28 +31,28 @@ export function StaffPerformanceCard({
       label: "Classes Assigned",
       value: metrics.classesAssigned,
       icon: GpsFixedIcon,
-      color: "#3b82f6",
+      color: "info.main",
     },
     {
       label: "Attendance Rate",
       value: `${metrics.attendanceRate}%`,
       progress: metrics.attendanceRate,
       icon: AccessTimeIcon,
-      color: "#22c55e",
+      color: "success.main",
     },
     {
       label: "Grading Compliance",
       value: `${metrics.gradingCompliance}%`,
       progress: metrics.gradingCompliance,
       icon: EmojiEventsIcon,
-      color: "#a855f7",
+      color: "secondary.main",
     },
     {
       label: "Student Satisfaction",
       value: `${metrics.studentSatisfaction}%`,
       progress: metrics.studentSatisfaction,
       icon: TrendingUpIcon,
-      color: "#f97316",
+      color: "warning.main",
     },
   ];
 

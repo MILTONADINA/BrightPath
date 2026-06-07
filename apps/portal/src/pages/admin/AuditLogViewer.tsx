@@ -89,16 +89,16 @@ export default function AuditLogViewer() {
 
       <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-          <Label>Action</Label>
+          <Label htmlFor="action-filter">Action</Label>
           <Select value={actionFilter || "all"} onValueChange={(v) => setActionFilter(v === "all" ? undefined : v)}>
-            <SelectTrigger sx={{ width: '150px' }}><SelectValue placeholder="All actions" /></SelectTrigger>
+            <SelectTrigger id="action-filter" aria-label="Filter by action" sx={{ width: '150px' }}><SelectValue placeholder="All actions" /></SelectTrigger>
             <SelectContent><SelectItem value="all">All Actions</SelectItem>{actions.map(a => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent>
           </Select>
         </Box>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-          <Label>Entity Type</Label>
+          <Label htmlFor="entity-filter">Entity Type</Label>
           <Select value={entityFilter || "all"} onValueChange={(v) => setEntityFilter(v === "all" ? undefined : v)}>
-            <SelectTrigger sx={{ width: '180px' }}><SelectValue placeholder="All entities" /></SelectTrigger>
+            <SelectTrigger id="entity-filter" aria-label="Filter by entity type" sx={{ width: '180px' }}><SelectValue placeholder="All entities" /></SelectTrigger>
             <SelectContent><SelectItem value="all">All Entities</SelectItem>{entities.map(e => <SelectItem key={e} value={e}>{e}</SelectItem>)}</SelectContent>
           </Select>
         </Box>

@@ -62,7 +62,7 @@ export function CompletenessTable({ filteredData, onViewMissing }: CompletenessT
                   <TableCell>
                     <Box>
                       <Box component="p" sx={{ fontWeight: 500 }}>{item.assessment_name}</Box>
-                      <Badge variant="outline" className="text-xs" sx={{ mt: 0.5 }}>
+                      <Badge variant="outline" style={{ marginTop: 4 }}>
                         {item.assessment_type}
                       </Badge>
                     </Box>
@@ -79,7 +79,7 @@ export function CompletenessTable({ filteredData, onViewMissing }: CompletenessT
                   </TableCell>
                   <TableCell>
                     {item.is_complete ? (
-                      <Badge variant="default" className="bg-green-600">
+                      <Badge variant="success">
                         <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                         Complete
                       </Badge>

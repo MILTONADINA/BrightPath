@@ -33,7 +33,7 @@ interface AuditLogDetailDialogProps {
 export function AuditLogDetailDialog({ selectedLog, onClose }: AuditLogDetailDialogProps) {
   return (
     <Dialog open={!!selectedLog} onOpenChange={() => onClose()}>
-      <DialogContent className="max-w-4xl max-h-[80vh]" sx={{ overflowY: 'auto' }}>
+      <DialogContent maxWidth="lg" sx={{ '& .MuiDialog-paper': { maxHeight: '80vh', overflowY: 'auto' } }}>
         <DialogHeader>
           <DialogTitle>Audit Log Details</DialogTitle>
           <DialogDescription>Complete information about this audit log entry</DialogDescription>
@@ -42,43 +42,43 @@ export function AuditLogDetailDialog({ selectedLog, onClose }: AuditLogDetailDia
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
               <Box>
-                <Label className="text-xs text-muted-foreground">Timestamp</Label>
+                <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Timestamp</Label>
                 <Box component="p" sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
                   {format(new Date(selectedLog.created_at), "PPpp")}
                 </Box>
               </Box>
               <Box>
-                <Label className="text-xs text-muted-foreground">Action</Label>
+                <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Action</Label>
                 <Badge>{selectedLog.action}</Badge>
               </Box>
               <Box>
-                <Label className="text-xs text-muted-foreground">Entity Type</Label>
+                <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Entity Type</Label>
                 <Box component="p">{selectedLog.entity_type || "N/A"}</Box>
               </Box>
               <Box>
-                <Label className="text-xs text-muted-foreground">Entity ID</Label>
+                <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Entity ID</Label>
                 <Box component="p" sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{selectedLog.entity_id || "N/A"}</Box>
               </Box>
               <Box>
-                <Label className="text-xs text-muted-foreground">User ID</Label>
+                <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>User ID</Label>
                 <Box component="p" sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{selectedLog.user_id || "System"}</Box>
               </Box>
               <Box>
-                <Label className="text-xs text-muted-foreground">Tenant ID</Label>
+                <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Tenant ID</Label>
                 <Box component="p" sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{selectedLog.tenant_id || "N/A"}</Box>
               </Box>
               <Box>
-                <Label className="text-xs text-muted-foreground">IP Address</Label>
+                <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>IP Address</Label>
                 <Box component="p" sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{selectedLog.ip_address || "N/A"}</Box>
               </Box>
               <Box>
-                <Label className="text-xs text-muted-foreground">User Agent</Label>
+                <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>User Agent</Label>
                 <Box component="p" sx={{ fontSize: '0.875rem' }}>{selectedLog.user_agent || "N/A"}</Box>
               </Box>
             </Box>
             {selectedLog.old_values && Object.keys(selectedLog.old_values).length > 0 && (
               <Box>
-                <Label className="text-xs text-muted-foreground">Old Values</Label>
+                <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Old Values</Label>
                 <Box component="pre" sx={{ mt: 0.5, p: 1.5, bgcolor: 'action.hover', borderRadius: 1, fontSize: '0.75rem', overflowX: 'auto' }}>
                   {JSON.stringify(selectedLog.old_values, null, 2)}
                 </Box>
@@ -86,7 +86,7 @@ export function AuditLogDetailDialog({ selectedLog, onClose }: AuditLogDetailDia
             )}
             {selectedLog.new_values && Object.keys(selectedLog.new_values).length > 0 && (
               <Box>
-                <Label className="text-xs text-muted-foreground">New Values</Label>
+                <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>New Values</Label>
                 <Box component="pre" sx={{ mt: 0.5, p: 1.5, bgcolor: 'action.hover', borderRadius: 1, fontSize: '0.75rem', overflowX: 'auto' }}>
                   {JSON.stringify(selectedLog.new_values, null, 2)}
                 </Box>
@@ -94,7 +94,7 @@ export function AuditLogDetailDialog({ selectedLog, onClose }: AuditLogDetailDia
             )}
             {selectedLog.metadata && Object.keys(selectedLog.metadata).length > 0 && (
               <Box>
-                <Label className="text-xs text-muted-foreground">Metadata</Label>
+                <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Metadata</Label>
                 <Box component="pre" sx={{ mt: 0.5, p: 1.5, bgcolor: 'action.hover', borderRadius: 1, fontSize: '0.75rem', overflowX: 'auto' }}>
                   {JSON.stringify(selectedLog.metadata, null, 2)}
                 </Box>

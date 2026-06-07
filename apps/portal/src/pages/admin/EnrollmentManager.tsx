@@ -41,8 +41,8 @@ export default function EnrollmentManager() {
       <PageHeader title="Enrollment Manager" description="View and manage class enrollments" />
 
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxWidth: '28rem' }}>
-        <Label>Class ID</Label>
-        <Input value={classId} onChange={(e) => setClassId(e.target.value)} placeholder="Enter class ID to view enrollments..." />
+        <Label htmlFor="class-id">Class ID</Label>
+        <Input id="class-id" value={classId} onChange={(e) => setClassId(e.target.value)} placeholder="Enter class ID to view enrollments..." />
       </Box>
 
       {classId && isLoading && (

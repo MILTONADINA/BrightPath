@@ -67,7 +67,7 @@ export function BankTransferReviewCard({
         </Box>
 
         <div>
-          <label sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1, display: 'block' }}>Verification Notes</label>
+          <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1, display: 'block' }}>Verification Notes</Box>
           <Textarea
             placeholder="Add notes about this verification..."
             value={verificationNotes}

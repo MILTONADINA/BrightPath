@@ -34,6 +34,8 @@ import { FinanceSubscriptionsService } from './finance-subscriptions.service';
 import { FinanceSubscriptionCatalogService } from './finance-subscription-catalog.service';
 import { FinanceDashboardController } from './finance-dashboard.controller';
 import { FinanceDashboardService } from './finance-dashboard.service';
+import { FinanceInvoiceOpsController } from './finance-invoice-ops.controller';
+import { FinanceInvoiceOpsService } from './finance-invoice-ops.service';
 import { FinanceRefundsController } from './finance-refunds.controller';
 import { FinanceRefundsWorkflowController } from './finance-refunds-workflow.controller';
 import { FinanceReportsController } from './finance-reports.controller';
@@ -61,6 +63,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     // routes (payments/unreconciled, invoices/unreconciled, …) register ahead
     // of the :id param routes.
     FinancePaymentsExtraController,
+    FinanceInvoiceOpsController,
     FinanceController,
     BillingController,
     BillingRateLimitController,
@@ -101,6 +104,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     FinanceSubscriptionsService,
     FinanceSubscriptionCatalogService,
     FinanceDashboardService,
+    FinanceInvoiceOpsService,
     ReconciliationService,
     ReconciliationEngineService,
     ReconciliationMatchingService,

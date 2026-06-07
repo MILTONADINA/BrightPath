@@ -83,7 +83,7 @@ describe('useStudents hooks', () => {
     it('fetches students list', async () => {
       const { result } = renderHook(() => useStudents(), { wrapper });
       await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(result.current.data).toEqual({ data: [{ id: 's1', first_name: 'Alice' }], meta: { total: 1 } });
+      expect(result.current.data).toEqual([{ id: 's1', first_name: 'Alice' }]);
       expect(studentsApi.fetchStudents).toHaveBeenCalledWith({});
     });
 

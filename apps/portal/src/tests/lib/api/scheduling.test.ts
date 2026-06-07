@@ -188,11 +188,17 @@ describe('api/scheduling', () => {
     expect(result[0].name).toBe('Mathematics');
   });
 
-  it('fetchScheduleTeachers calls GET /staff with role=teacher', async () => {
+  it('fetchScheduleTeachers calls GET /staff filtering teaching staff', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'st1', user_id: 'u1' }] });
     const result = await fetchScheduleTeachers();
-    expect(mockGet).toHaveBeenCalledWith('/staff', { params: { role: 'teacher' } });
+    expect(mockGet).toHaveBeenCalledWith('/staff', { params: { isTeachingStaff: true } });
     expect(result[0].id).toBe('st1');
+  });
+
+  it('fetchScheduleTeachers unwraps the paginated { data } envelope', async () => {
+    mockGet.mockResolvedValue({ data: { data: [{ id: 'st2', user_id: 'u2' }] } });
+    const result = await fetchScheduleTeachers();
+    expect(result[0].id).toBe('st2');
   });
 
   // ---- Transport ----

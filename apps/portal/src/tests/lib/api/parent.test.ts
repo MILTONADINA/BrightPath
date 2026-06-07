@@ -529,7 +529,7 @@ describe('Parent API', () => {
 
       const result = await fetchStudentAttendanceStats('stu-1');
 
-      expect(mockGet).toHaveBeenCalledWith('/attendance/student/stu-1/stats');
+      expect(mockGet).toHaveBeenCalledWith('/attendance/stats/student/stu-1');
       expect(result).toEqual(stats);
     });
   });

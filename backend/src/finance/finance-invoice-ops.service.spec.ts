@@ -1,0 +1,130 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
+import { FinanceInvoiceOpsService } from './finance-invoice-ops.service';
+import { InvoicesService } from './invoices.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+const U = 'user-1';
+const T = 'tenant-1';
+
+describe('FinanceInvoiceOpsService', () => {
+  let service: FinanceInvoiceOpsService;
+  let prisma: any;
+  let invoices: { create: jest.Mock };
+
+  beforeEach(async () => {
+    prisma = {
+      profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
+      invoices: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      fee_structures: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    invoices = { create: jest.fn().mockResolvedValue({ id: 'inv' }) };
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        FinanceInvoiceOpsService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: InvoicesService, useValue: invoices },
+      ],
+    }).compile();
+    service = module.get(FinanceInvoiceOpsService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('getPdfData scopes by tenant', async () => {
+    prisma.invoices.findFirst.mockResolvedValueOnce({ id: 'inv-1' });
+    await service.getPdfData(U, 'inv-1');
+    expect(prisma.invoices.findFirst.mock.calls.at(-1)[0].where).toMatchObject({
+      id: 'inv-1',
+      tenant_id: T,
+      deleted_at: null,
+    });
+  });
+
+  it('exportInvoices applies a date range + maps flat rows', async () => {
+    prisma.invoices.findMany.mockResolvedValueOnce([
+      {
+        invoice_number: 'INV1',
+        total_amount: 5000,
+        amount_paid: 2000,
+        status: 'partial',
+        issue_date: null,
+        due_date: null,
+        students: { first_name: 'Ada', last_name: 'L', admission_number: 'A1' },
+      },
+    ]);
+    const res = await service.exportInvoices(U, '2026-01-01', '2026-12-31');
+    expect(res[0]).toMatchObject({
+      invoice_number: 'INV1',
+      student_name: 'Ada L',
+      balance: 3000,
+    });
+    const where = prisma.invoices.findMany.mock.calls.at(-1)[0].where;
+    expect(where.issue_date.gte).toBeInstanceOf(Date);
+    expect(where.issue_date.lte).toBeInstanceOf(Date);
+  });
+
+  it('bulkGenerate sums fee structures + creates one invoice per student', async () => {
+    prisma.fee_structures.findMany.mockResolvedValueOnce([
+      { id: 'f1', name: 'Tuition', amount: 8000 },
+      { id: 'f2', name: 'Lab', amount: 2000 },
+    ]);
+    const res = await service.bulkGenerate(
+      U,
+      {
+        studentIds: ['s1', 's2'],
+        academicYearId: 'ay1',
+        feeStructureIds: ['f1', 'f2'],
+        dueDate: '2026-07-31',
+      },
+      1_700_000_000_000,
+    );
+    expect(res).toEqual({ created: 2, failed: 0 });
+    expect(invoices.create).toHaveBeenCalledTimes(2);
+    const dto = invoices.create.mock.calls[0][1];
+    expect(dto.total_amount).toBe(10000);
+    expect(dto.items).toHaveLength(2);
+    expect(dto.invoice_number).toBe('BULK-1700000000000-0');
+  });
+
+  it('bulkGenerate counts failures without aborting', async () => {
+    prisma.fee_structures.findMany.mockResolvedValueOnce([
+      { id: 'f1', name: 'Tuition', amount: 8000 },
+    ]);
+    invoices.create
+      .mockResolvedValueOnce({ id: 'ok' })
+      .mockRejectedValueOnce(new Error('dup'));
+    const res = await service.bulkGenerate(
+      U,
+      {
+        studentIds: ['s1', 's2'],
+        academicYearId: 'ay1',
+        feeStructureIds: ['f1'],
+        dueDate: '2026-07-31',
+      },
+      1_700_000_000_000,
+    );
+    expect(res).toEqual({ created: 1, failed: 1 });
+  });
+
+  it('degrades / guards without a tenant', async () => {
+    prisma.profiles.findUnique.mockResolvedValue(null);
+    expect(await service.getPdfData(U, 'inv-1')).toBeNull();
+    expect(await service.exportInvoices(U)).toEqual([]);
+    await expect(
+      service.bulkGenerate(
+        U,
+        {
+          studentIds: ['s1'],
+          academicYearId: 'ay1',
+          feeStructureIds: ['f1'],
+          dueDate: '2026-07-31',
+        },
+        1,
+      ),
+    ).rejects.toThrow(ForbiddenException);
+  });
+});

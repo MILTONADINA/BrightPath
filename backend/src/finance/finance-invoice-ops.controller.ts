@@ -1,0 +1,73 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Query,
+  Req,
+  UseGuards,
+  ParseUUIDPipe,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiParam,
+  ApiQuery,
+} from '@nestjs/swagger';
+import { Request } from 'express';
+import { FinanceInvoiceOpsService } from './finance-invoice-ops.service';
+import { BulkInvoiceDto } from './dto/bulk-invoice.dto';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+
+const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
+
+/**
+ * Invoice operations (export/bulk/pdf-data).
+ *
+ * Registered BEFORE FinanceInvoicesController in finance.module so the static
+ * GET invoices/export route is matched ahead of GET invoices/:id (which would
+ * otherwise capture "export" as an id and 400 via ParseUUIDPipe).
+ */
+@ApiTags('Finance')
+@ApiBearerAuth('supabase-jwt')
+@Controller('finance')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class FinanceInvoiceOpsController {
+  constructor(private readonly ops: FinanceInvoiceOpsService) {}
+
+  private sub(req: Request): string {
+    return req.user?.sub ?? '';
+  }
+
+  @Get('invoices/export')
+  @Roles(...FIN_ROLES)
+  @ApiOperation({ summary: 'Invoice rows for CSV export' })
+  @ApiQuery({ name: 'fromDate', required: false })
+  @ApiQuery({ name: 'toDate', required: false })
+  exportInvoices(
+    @Req() req: Request,
+    @Query('fromDate') fromDate?: string,
+    @Query('toDate') toDate?: string,
+  ) {
+    return this.ops.exportInvoices(this.sub(req), fromDate, toDate);
+  }
+
+  @Post('invoices/bulk')
+  @Roles(...FIN_ROLES)
+  @ApiOperation({ summary: 'Bulk-generate invoices from fee structures' })
+  bulkInvoices(@Req() req: Request, @Body() dto: BulkInvoiceDto) {
+    return this.ops.bulkGenerate(this.sub(req), dto, Date.now());
+  }
+
+  @Get('invoices/:id/pdf-data')
+  @Roles(...FIN_ROLES)
+  @ApiOperation({ summary: 'Invoice payload for PDF rendering' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  pdfData(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
+    return this.ops.getPdfData(this.sub(req), id);
+  }
+}

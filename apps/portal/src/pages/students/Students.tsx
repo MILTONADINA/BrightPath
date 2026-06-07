@@ -143,6 +143,7 @@ const Students = () => {
         {/* Mobile FAB */}
         {canManageStudents && isMobile && (
           <Button
+            aria-label="Add Student"
             onClick={() => setIsAddDialogOpen(true)}
             sx={{ position: 'fixed', bottom: 80, right: 16, height: 56, width: 56, borderRadius: '50%', boxShadow: 3, zIndex: 40, p: 0 }}
             size="icon"

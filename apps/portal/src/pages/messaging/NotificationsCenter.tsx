@@ -108,7 +108,7 @@ export default function NotificationsCenter() {
                     <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{n.body.slice(0, 100)}{n.body.length > 100 ? "..." : ""}</Box>
                     <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>{format(new Date(n.created_at), "MMM d, yyyy h:mm a")}</Box>
                   </Box>
-                  <Button size="sm" variant="ghost" onClick={() => deleteNotification.mutate(n.id)}>
+                  <Button aria-label="Delete" size="sm" variant="ghost" onClick={() => deleteNotification.mutate(n.id)}>
                     <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                   </Button>
                 </Box>

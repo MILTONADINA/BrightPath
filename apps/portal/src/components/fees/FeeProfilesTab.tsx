@@ -133,6 +133,7 @@ export function FeeProfilesTab() {
                         <Button
                           variant="ghost"
                           size="icon"
+                          aria-label={`Edit ${profile.name}`}
                           onClick={() => handleEdit(profile)}
                         >
                           <EditIcon sx={{ height: 16, width: 16 }} />
@@ -140,6 +141,7 @@ export function FeeProfilesTab() {
                         <Button
                           variant="ghost"
                           size="icon"
+                          aria-label={`Delete ${profile.name}`}
                           onClick={() => handleDelete(profile.id)}
                         >
                           <DeleteIcon sx={{ height: 16, width: 16 }} />

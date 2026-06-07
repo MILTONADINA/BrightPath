@@ -73,7 +73,7 @@ export function RouteStopsDialog({
               }
               sx={{ width: 112 }}
             />
-            <Button onClick={handleAddStop} disabled={createStop.isPending}>
+            <Button onClick={handleAddStop} disabled={createStop.isPending} aria-label="Add stop">
               <Plus sx={{ height: 16, width: 16 }} />
             </Button>
           </Box>
@@ -94,6 +94,7 @@ export function RouteStopsDialog({
                 <Button
                   variant="ghost"
                   size="icon"
+                  aria-label={`Delete ${stop.name}`}
                   onClick={() => deleteStop.mutate(stop.id)}
                   disabled={deleteStop.isPending}
                 >

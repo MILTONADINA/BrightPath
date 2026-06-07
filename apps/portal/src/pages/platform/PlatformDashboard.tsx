@@ -93,10 +93,10 @@ export default function PlatformDashboard() {
       id: "actions", header: "Actions",
       cell: ({ row }: { row: { original: TenantRow } }) => (
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="ghost" size="sm" onClick={() => navigate(`/platform/tenants/${row.original.id}`)}>
+          <Button variant="ghost" size="sm" onClick={() => navigate(`/platform/tenants/${row.original.id}`)} aria-label={`View ${row.original.name}`}>
             <VisibilityIcon sx={{ height: 16, width: 16 }} />
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => navigate(`/platform/tenants/${row.original.id}?action=impersonate`)}>
+          <Button variant="ghost" size="sm" onClick={() => navigate(`/platform/tenants/${row.original.id}?action=impersonate`)} aria-label={`Manage ${row.original.name}`}>
             <ManageAccountsIcon sx={{ height: 16, width: 16 }} />
           </Button>
           {row.original.status === "Active" ? (

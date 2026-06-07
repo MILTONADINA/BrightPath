@@ -239,6 +239,7 @@ export default function OwnerPolicies() {
                       setSelectedTemplate(template.id);
                       setDistributeOpen(true);
                     }}
+                    aria-label="Distribute template"
                     sx={{ minHeight: { sm: '36px' }, minWidth: { sm: '36px' } }}
                   >
                     <SendIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />

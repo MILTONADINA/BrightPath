@@ -213,7 +213,7 @@ const Calendar = () => {
                           <Button
                             size="sm"
                             variant="ghost"
-                            
+                            aria-label={`Edit ${event.title}`}
                             onClick={() => handleEditEvent(event)}
                           >
                             <EditIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
@@ -221,7 +221,7 @@ const Calendar = () => {
                           <Button
                             size="sm"
                             variant="ghost"
-                            
+                            aria-label={`Delete ${event.title}`}
                             onClick={() => setDeleteConfirm(event.id)}
                           >
                             <DeleteIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />

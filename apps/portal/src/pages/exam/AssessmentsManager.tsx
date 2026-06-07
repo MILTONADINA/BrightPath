@@ -204,12 +204,13 @@ const AssessmentsManager = () => {
                   </TableCell>
                   <TableCell sx={{ textAlign: 'right' }}>
                     <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-                      <Button size="icon" variant="ghost" onClick={() => openEditDialog(assessment)}>
+                      <Button size="icon" variant="ghost" aria-label={`Edit ${assessment.name}`} onClick={() => openEditDialog(assessment)}>
                         <EditIcon sx={{ height: 16, width: 16 }} />
                       </Button>
                       <Button
                         size="icon"
                         variant="ghost"
+                        aria-label={`Delete ${assessment.name}`}
                         onClick={() => deleteMutation.mutate(assessment.id)}
                         disabled={deleteMutation.isPending}
                       >

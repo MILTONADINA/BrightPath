@@ -216,6 +216,7 @@ export default function RiskDashboard() {
                           <Button
                             size="sm"
                             variant="ghost"
+                            aria-label="Dismiss"
                             onClick={() => risk.dismissAlert.mutate(alert.id)}
                             disabled={risk.dismissAlert.isPending}
                           >

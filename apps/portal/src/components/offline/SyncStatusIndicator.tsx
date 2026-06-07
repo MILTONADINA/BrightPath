@@ -157,6 +157,7 @@ export function SyncStatusIndicator() {
                 variant="ghost"
                 onClick={clearQueue}
                 sx={{ color: 'error.main', '&:hover': { color: 'error.dark' } }}
+                aria-label="Clear queue"
               >
                 <CloseIcon sx={{ height: 16, width: 16 }} />
               </Button>

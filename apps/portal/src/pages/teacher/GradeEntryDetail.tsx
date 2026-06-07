@@ -239,7 +239,7 @@ export default function GradeEntryDetail() {
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, pb: 10 }}>
             {/* Header */}
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                <Button variant="ghost" size="icon" onClick={() => navigate("/teacher/grade-entry")}>
+                <Button variant="ghost" size="icon" aria-label="Back" onClick={() => navigate("/teacher/grade-entry")}>
                     <ArrowBackIcon sx={{ height: 20, width: 20 }} />
                 </Button>
                 <Box sx={{ flex: 1 }}>

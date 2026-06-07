@@ -109,6 +109,7 @@ export function MFASetup() {
                       variant="ghost"
                       size="sm"
                       onClick={() => removeMFA(method.id)}
+                      aria-label={`Remove ${config.label}`}
                     >
                       <CloseIcon sx={{ height: 16, width: 16 }} />
                     </Button>

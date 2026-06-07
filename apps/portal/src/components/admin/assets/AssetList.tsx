@@ -107,13 +107,13 @@ export function AssetList({ assets, isLoading }: AssetListProps) {
                         </TableCell>
                         <TableCell sx={{ textAlign: 'right' }}>
                             <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-                                <Button variant="ghost" size="icon">
+                                <Button variant="ghost" size="icon" aria-label={`View ${asset.asset_name}`}>
                                     <VisibilityIcon sx={{ height: 16, width: 16 }} />
                                 </Button>
-                                <Button variant="ghost" size="icon">
+                                <Button variant="ghost" size="icon" aria-label={`Edit ${asset.asset_name}`}>
                                     <EditIcon sx={{ height: 16, width: 16 }} />
                                 </Button>
-                                <Button variant="ghost" size="icon">
+                                <Button variant="ghost" size="icon" aria-label={`Delete ${asset.asset_name}`}>
                                     <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                                 </Button>
                             </Box>

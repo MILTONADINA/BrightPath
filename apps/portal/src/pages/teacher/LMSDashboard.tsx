@@ -201,6 +201,7 @@ const LMSDashboard = () => {
                       <Button
                         size="sm"
                         variant="ghost"
+                        aria-label={`View ${assignment.title}`}
                         onClick={() => navigate(`/teacher/assignments/${assignment.id}`)}
                       >
                         <VisibilityIcon sx={{ height: 16, width: 16 }} />
@@ -251,7 +252,7 @@ const LMSDashboard = () => {
                           </span>
                         </Box>
                       </Box>
-                      <Button size="sm" variant="ghost">
+                      <Button size="sm" variant="ghost" aria-label={`View ${forum.title}`}>
                         <VisibilityIcon sx={{ height: 16, width: 16 }} />
                       </Button>
                     </Box>

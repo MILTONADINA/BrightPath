@@ -162,6 +162,7 @@ export default function GroupSchools() {
                     <CardTitle sx={{ fontSize: '1rem' }}>School {index + 1}</CardTitle>
                     {schools.length > 1 && (
                       <Button
+                        aria-label={`Delete School ${index + 1}`}
                         type="button"
                         variant="ghost"
                         size="sm"

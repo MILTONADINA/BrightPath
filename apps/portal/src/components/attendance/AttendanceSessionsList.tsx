@@ -89,6 +89,7 @@ export function AttendanceSessionsList() {
                     <Button
                       size="sm"
                       variant="ghost"
+                      aria-label="View session"
                       onClick={() =>
                         navigate(`/attendance/session/${session.id}`)
                       }
@@ -98,6 +99,7 @@ export function AttendanceSessionsList() {
                     <Button
                       size="sm"
                       variant="ghost"
+                      aria-label="Edit session"
                       onClick={() => navigate(`/attendance/mark/${session.id}`)}
                     >
                       <EditIcon sx={{ height: 16, width: 16 }} />

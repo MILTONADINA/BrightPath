@@ -96,6 +96,7 @@ export function ScheduledJobsTable({ jobs, runningJob, onRunNow, onToggle, getCa
                           size="small"
                           onClick={() => onRunNow(job)}
                           disabled={runningJob !== null || !job.is_enabled}
+                          aria-label={`Run ${job.name} now`}
                         >
                           <PlayArrowIcon fontSize="small" />
                         </IconButton>
@@ -106,6 +107,7 @@ export function ScheduledJobsTable({ jobs, runningJob, onRunNow, onToggle, getCa
                         size="small"
                         onClick={() => onToggle(job.id)}
                         color={job.is_enabled ? "default" : "primary"}
+                        aria-label={job.is_enabled ? `Disable ${job.name}` : `Enable ${job.name}`}
                       >
                         {job.is_enabled ? <PauseIcon fontSize="small" /> : <PlayArrowIcon fontSize="small" />}
                       </IconButton>

@@ -64,10 +64,10 @@ export function SubjectsTable({ subjects, onEdit, onDelete }: SubjectsTableProps
                                 </TableCell>
                                 <TableCell sx={{ textAlign: 'right' }}>
                                     <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-                                        <Button variant="ghost" size="icon" onClick={() => onEdit(subject)}>
+                                        <Button variant="ghost" size="icon" aria-label={`Edit ${subject.name}`} onClick={() => onEdit(subject)}>
                                             <EditIcon sx={{ height: 16, width: 16 }} />
                                         </Button>
-                                        <Button variant="ghost" size="icon" onClick={() => onDelete(subject.id)}>
+                                        <Button variant="ghost" size="icon" aria-label={`Delete ${subject.name}`} onClick={() => onDelete(subject.id)}>
                                             <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                                         </Button>
                                     </Box>

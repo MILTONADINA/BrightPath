@@ -217,10 +217,11 @@ export function MessageTemplates() {
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <Badge variant="outline">{template.category}</Badge>
-                  <Button 
-                    variant="ghost" 
+                  <Button
+                    variant="ghost"
                     size="icon"
                     onClick={() => handleEditTemplate(template)}
+                    aria-label={`Edit ${template.name}`}
                   >
                     <EditIcon sx={{ height: 16, width: 16 }} />
                   </Button>
@@ -228,6 +229,7 @@ export function MessageTemplates() {
                     variant="ghost"
                     size="icon"
                     onClick={() => handleDeleteTemplate(template.id)}
+                    aria-label={`Delete ${template.name}`}
                   >
                     <DeleteIcon sx={{ height: 16, width: 16 }} />
                   </Button>

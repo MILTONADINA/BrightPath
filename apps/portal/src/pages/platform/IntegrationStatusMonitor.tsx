@@ -270,6 +270,7 @@ export default function IntegrationStatusMonitor() {
                             size="small"
                             onClick={() => checkIntegration(integration.id)}
                             disabled={checking !== null}
+                            aria-label={`Check status of ${integration.name}`}
                           >
                             {checking === integration.id ? (
                               <CircularProgress size={16} />

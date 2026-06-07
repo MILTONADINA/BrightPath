@@ -211,6 +211,7 @@ export function TestAccountsTab() {
                           size="sm"
                           variant="ghost"
                           onClick={() => copyCredentials(account.email, account.password || '')}
+                          aria-label={`Copy credentials for ${account.email}`}
                         >
                           <ContentCopyIcon sx={{ height: 16, width: 16 }} />
                         </Button>

@@ -89,6 +89,7 @@ export default function AdvancedAnalytics() {
                            variant="ghost"
                            size="sm"
                            onClick={() => deleteTemplate(template.id)}
+                           aria-label={`Delete ${template.name}`}
                          >
                            <DeleteIcon sx={{ height: 16, width: 16 }} />
                          </Button>

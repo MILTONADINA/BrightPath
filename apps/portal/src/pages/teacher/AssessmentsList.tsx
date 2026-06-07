@@ -165,6 +165,7 @@ export function AssessmentsList({
                       <Button
                         size="sm"
                         variant="ghost"
+                        aria-label="Delete"
                         sx={{ color: 'error.main', '&:hover': { color: 'error.main' } }}
                         onClick={() => onDelete(assessment.id)}
                       >

@@ -86,8 +86,8 @@ export default function InboxMessages() {
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={msg.is_read ? "secondary" : "default"}>{msg.is_read ? "Read" : "Unread"}</Badge></TableCell>
                         <TableCell sx={{ textAlign: 'right' }}>
                           <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
-                            {!msg.is_read && <Button size="sm" variant="ghost" onClick={() => markRead.mutate(msg.id)}><MarkEmailReadIcon sx={{ height: 16, width: 16 }} /></Button>}
-                            <Button size="sm" variant="ghost" onClick={() => deleteMessage.mutate(msg.id)}><DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} /></Button>
+                            {!msg.is_read && <Button aria-label="Mark as read" size="sm" variant="ghost" onClick={() => markRead.mutate(msg.id)}><MarkEmailReadIcon sx={{ height: 16, width: 16 }} /></Button>}
+                            <Button aria-label="Delete" size="sm" variant="ghost" onClick={() => deleteMessage.mutate(msg.id)}><DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} /></Button>
                           </Box>
                         </TableCell>
                       </TableRow>

@@ -184,6 +184,7 @@ export default function CustomReportBuilder() {
                         </Button>
                         <Tooltip title="Delete Report">
                           <IconButton
+                            aria-label="Delete"
                             size="small"
                             onClick={() => deleteMutation.mutate(report.id)}
                             sx={{ color: 'error.main' }}

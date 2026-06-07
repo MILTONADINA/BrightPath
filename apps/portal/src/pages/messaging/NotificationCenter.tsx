@@ -100,11 +100,11 @@ export default function NotificationCenter() {
                     </Box>
                     <Box sx={{ display: 'flex', gap: 0.5 }}>
                       {notif.status === "pending" && (
-                        <Button size="icon" variant="ghost" onClick={() => markRead.mutate(notif.id)} disabled={markRead.isPending}>
+                        <Button aria-label="Mark as read" size="icon" variant="ghost" onClick={() => markRead.mutate(notif.id)} disabled={markRead.isPending}>
                           <MarkEmailReadIcon sx={{ height: 16, width: 16 }} />
                         </Button>
                       )}
-                      <Button size="icon" variant="ghost" onClick={() => deleteNotification.mutate(notif.id)} disabled={deleteNotification.isPending}>
+                      <Button aria-label="Delete" size="icon" variant="ghost" onClick={() => deleteNotification.mutate(notif.id)} disabled={deleteNotification.isPending}>
                         <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                       </Button>
                     </Box>

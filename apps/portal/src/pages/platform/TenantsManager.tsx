@@ -101,6 +101,7 @@ export default function TenantsManager() {
                       <Tooltip title="Delete Tenant">
                         <IconButton
                           size="small"
+                          aria-label={`Delete ${t.name}`}
                           onClick={() => deleteTenant.mutate(t.id)}
                           color="error"
                         >

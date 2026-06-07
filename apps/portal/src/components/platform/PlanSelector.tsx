@@ -88,6 +88,7 @@ export function PlanSelector({
                         variant="ghost"
                         size="icon"
                         onClick={() => onEditPlan(plan)}
+                        aria-label={`Edit ${plan.name}`}
                       >
                         <EditIcon sx={{ height: 16, width: 16 }} />
                       </Button>
@@ -95,6 +96,7 @@ export function PlanSelector({
                         variant="ghost"
                         size="icon"
                         onClick={() => onDeletePlan(plan.id)}
+                        aria-label={`Delete ${plan.name}`}
                       >
                         <DeleteIcon
                           sx={{ height: 16, width: 16, color: "error.main" }}

@@ -255,6 +255,7 @@ export default function BackupRestoreConsole() {
                         <Tooltip title="Download Backup">
                           <span>
                             <IconButton
+                              aria-label="Download"
                               size="small"
                               disabled={backup.status !== "completed"}
                             >
@@ -265,6 +266,7 @@ export default function BackupRestoreConsole() {
                         <Tooltip title="Restore Backup">
                           <span>
                             <IconButton
+                              aria-label="Restore"
                               size="small"
                               onClick={() => {
                                 setSelectedBackup(backup);

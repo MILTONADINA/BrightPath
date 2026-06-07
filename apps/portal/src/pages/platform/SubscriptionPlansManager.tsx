@@ -91,6 +91,7 @@ export default function SubscriptionPlansManager() {
                           size="small"
                           onClick={() => deletePlan.mutate(p.id)}
                           color="error"
+                          aria-label={`Delete ${p.name}`}
                         >
                           <DeleteIcon fontSize="small" />
                         </IconButton>

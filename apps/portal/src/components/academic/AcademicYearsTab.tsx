@@ -169,6 +169,7 @@ export function AcademicYearsTab() {
                           size="icon"
                           onClick={() => handleEdit(year)}
                           sx={{ height: { md: 36 }, width: { md: 36 } }}
+                          aria-label={`Edit ${year.name}`}
                         >
                           <EditIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                         </Button>
@@ -177,6 +178,7 @@ export function AcademicYearsTab() {
                           size="icon"
                           onClick={() => handleDelete(year.id)}
                           sx={{ height: { md: 36 }, width: { md: 36 } }}
+                          aria-label={`Delete ${year.name}`}
                         >
                           <DeleteIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                         </Button>

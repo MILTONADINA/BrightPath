@@ -15,9 +15,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         duration: TOAST_DURATION,
         style: {
-          background: "var(--background, #fff)",
-          color: "var(--foreground, #000)",
-          border: "1px solid var(--border, #e0e0e0)",
+          background: "var(--mui-palette-background-paper, #fff)",
+          color: "var(--mui-palette-text-primary, #000)",
+          border: "1px solid var(--mui-palette-divider, #e0e0e0)",
           boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
         },
       }}

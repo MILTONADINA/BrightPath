@@ -34,7 +34,7 @@ export function MobileNav() {
               component={Link}
               key={item.url}
               to={item.url}
-              sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.5, p: 1, transition: 'all 200ms', textDecoration: 'none', color: isActive ? 'var(--primary)' : 'var(--muted-foreground)' }}
+              sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.5, p: 1, transition: 'all 200ms', textDecoration: 'none', color: isActive ? 'primary.main' : 'text.secondary' }}
             >
               <Icon sx={{ height: 20, width: 20 }} />
               <Box component="span" sx={{ fontSize: '0.75rem' }}>{item.title}</Box>
@@ -70,9 +70,9 @@ export function MobileNav() {
                       sx={{
                         display: 'flex', alignItems: 'center', gap: 1.5, p: 1.5,
                         borderRadius: 2, transition: 'all 300ms', textDecoration: 'none',
-                        bgcolor: isActive ? 'var(--primary)' : undefined,
-                        color: isActive ? 'var(--primary-foreground)' : undefined,
-                        boxShadow: isActive ? '0 4px 6px -1px rgb(0 0 0 / 0.1)' : undefined,
+                        bgcolor: isActive ? 'primary.main' : undefined,
+                        color: isActive ? 'primary.contrastText' : undefined,
+                        boxShadow: isActive ? 3 : undefined,
                       }}
                     >
                       <Icon sx={{ height: 20, width: 20 }} />

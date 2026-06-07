@@ -4,6 +4,7 @@ import { NavBar } from "@/components/shared/NavBar";
 import { EnvironmentSetupBanner } from "@/components/setup/EnvironmentSetupBanner";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
+import { alpha } from "@mui/material/styles";
 import SchoolIcon from "@mui/icons-material/School";
 import CloseIcon from "@mui/icons-material/Close";
 import MenuIcon from "@mui/icons-material/Menu";
@@ -90,7 +91,7 @@ export const IndexHero = ({ scrolled, mobileMenuOpen, setMobileMenuOpen }: Index
       </NavBar>
 
       {/* Hero Section */}
-      <Box component="section" sx={{ position: 'relative', overflow: 'hidden', borderBottom: 1, borderColor: 'divider', background: 'linear-gradient(to bottom, var(--background), var(--background), hsl(var(--muted) / 0.2))' }}>
+      <Box component="section" sx={{ position: 'relative', overflow: 'hidden', borderBottom: 1, borderColor: 'divider', background: (theme) => `linear-gradient(to bottom, ${theme.palette.background.default}, ${theme.palette.background.default}, ${alpha(theme.palette.action.hover, 0.2)})` }}>
         <Box sx={{ position: 'absolute', inset: 0, opacity: 0.02 }}/>
         <Box sx={{ maxWidth: 'lg', mx: 'auto', px: { xs: 2, sm: 3 }, position: 'relative', py: { xs: 8, lg: 20 } }}>
           <Box sx={{ mx: 'auto', maxWidth: '72rem', textAlign: 'center' }}>
@@ -100,7 +101,7 @@ export const IndexHero = ({ scrolled, mobileMenuOpen, setMobileMenuOpen }: Index
                 <br sx={{ display: { sm: 'block' } }} />
                 <Box component="span" sx={{ display: { sm: 'inline' } }}> </Box>management for
                 <br />
-                <Box component="span" sx={{ background: 'linear-gradient(to right, hsl(var(--primary)), hsl(var(--accent)), hsl(var(--primary)))', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
+                <Box component="span" sx={{ background: (theme) => `linear-gradient(to right, ${theme.palette.primary.main}, ${theme.palette.action.selected}, ${theme.palette.primary.main})`, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
                   Africa
                 </Box>
               </Box>

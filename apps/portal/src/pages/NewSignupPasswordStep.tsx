@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import Box from "@mui/material/Box";
+import { alpha } from "@mui/material/styles";
 
 interface NewSignupPasswordStepProps {
   password: string;
@@ -28,7 +29,7 @@ export function NewSignupPasswordStep({
   isLoading,
 }: NewSignupPasswordStepProps) {
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', p: 2, background: 'linear-gradient(to bottom right, hsl(var(--primary) / 0.05), var(--background), hsl(var(--secondary) / 0.05))' }}>
+    <Box sx={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', p: 2, background: (theme) => `linear-gradient(to bottom right, ${alpha(theme.palette.primary.main, 0.05)}, ${theme.palette.background.default}, ${alpha(theme.palette.secondary.main, 0.05)})` }}>
       <Card sx={{ maxWidth: 'md', width: '100%' }}>
         <CardHeader sx={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>

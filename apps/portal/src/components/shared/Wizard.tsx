@@ -55,7 +55,7 @@ export function Wizard({
       </Box>
 
       {/* Header */}
-      <Box component="header" sx={{ borderBottom: 1, borderColor: 'divider', bgcolor: 'rgba(var(--background), 0.8)', backdropFilter: 'blur(4px)' }}>
+      <Box component="header" sx={{ borderBottom: 1, borderColor: 'divider', bgcolor: 'background.default', backdropFilter: 'blur(4px)' }}>
         <Box sx={{ maxWidth: '80rem', mx: 'auto', px: 2, py: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flex: 1, minWidth: 0 }}>
             {canGoBack && onBack && (

@@ -84,6 +84,7 @@ export function NotificationCenter() {
               onClick={() => refetch()}
               disabled={isLoading}
               sx={{ minHeight: { sm: '40px' }, minWidth: { sm: '40px' } }}
+              aria-label="Refresh"
             >
               <RefreshIcon sx={{ height: { sm: 12 }, width: { sm: 12 }, animation: isLoading ? 'spin 1s linear infinite' : 'none' }} />
             </Button>
@@ -174,6 +175,7 @@ export function NotificationCenter() {
                           size="icon"
                           sx={{ height: { sm: 28 }, width: { sm: 28 }, minHeight: { sm: '36px' }, minWidth: { sm: '36px' } }}
                           onClick={() => handleMarkAsRead(notification.id)}
+                          aria-label="Mark as read"
                         >
                           <CheckIcon sx={{ height: { sm: 12 }, width: { sm: 12 } }} />
                         </Button>
@@ -183,6 +185,7 @@ export function NotificationCenter() {
                         size="icon"
                         sx={{ height: { sm: 28 }, width: { sm: 28 }, minHeight: { sm: '36px' }, minWidth: { sm: '36px' } }}
                         onClick={() => handleDelete(notification.id)}
+                        aria-label="Delete"
                       >
                         <DeleteIcon sx={{ height: { sm: 12 }, width: { sm: 12 } }} />
                       </Button>

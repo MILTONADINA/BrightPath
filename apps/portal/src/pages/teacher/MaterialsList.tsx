@@ -81,6 +81,7 @@ export function MaterialsListCard({
                   <Button
                     size="sm"
                     variant="ghost"
+                    aria-label={`Download ${material.title || material.file_name}`}
                     onClick={() => onDownload(material)}
                   >
                     <DownloadIcon sx={{ height: 16, width: 16 }} />
@@ -88,6 +89,7 @@ export function MaterialsListCard({
                   <Button
                     size="sm"
                     variant="ghost"
+                    aria-label={`Delete ${material.title || material.file_name}`}
                     sx={{ color: 'error.main', '&:hover': { color: 'error.main' } }}
                     onClick={() => onDelete(material)}
                   >

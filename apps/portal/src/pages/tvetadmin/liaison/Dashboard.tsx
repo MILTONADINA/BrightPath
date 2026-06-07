@@ -169,7 +169,7 @@ export default function LiaisonDashboard() {
                         View Details
                       </Button>
                       {partner.website && (
-                        <Button variant="outline" size="sm">
+                        <Button variant="outline" size="sm" aria-label="Open website">
                           <OpenInNewIcon sx={{ height: 16, width: 16 }} />
                         </Button>
                       )}

@@ -109,6 +109,7 @@ export function RequestsTab() {
                           sx={{ color: 'success.main' }}
                           onClick={() => handleRequestMutation.mutate({ requestId: request.id, action: 'approve' })}
                           disabled={handleRequestMutation.isPending}
+                          aria-label={`Approve request from ${request.tenant?.name || "Unknown"}`}
                         >
                           <CheckCircleIcon sx={{ height: 16, width: 16 }} />
                         </Button>
@@ -118,6 +119,7 @@ export function RequestsTab() {
                           sx={{ color: 'error.main' }}
                           onClick={() => handleRequestMutation.mutate({ requestId: request.id, action: 'reject' })}
                           disabled={handleRequestMutation.isPending}
+                          aria-label={`Reject request from ${request.tenant?.name || "Unknown"}`}
                         >
                           <CancelIcon sx={{ height: 16, width: 16 }} />
                         </Button>

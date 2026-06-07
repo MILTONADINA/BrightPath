@@ -182,6 +182,7 @@ export function AssignStudentsDialog({
                       <Button
                         variant="ghost"
                         size="icon"
+                        aria-label="Remove student from route"
                         onClick={() => handleRemoveStudent(assignment.id)}
                         disabled={removeMutation.isPending}
                       >

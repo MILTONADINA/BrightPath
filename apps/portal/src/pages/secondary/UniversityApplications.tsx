@@ -233,7 +233,7 @@ const UniversityApplications: React.FC = () => {
                             </TableCell>
                             <TableCell>{getStatusBadge(app.status)}</TableCell>
                             <TableCell>{format(new Date(app.application_date), 'MMM d, yyyy')}</TableCell>
-                            <TableCell><Button variant="ghost" size="sm"><DescriptionIcon sx={{ height: 16, width: 16 }} /></Button></TableCell>
+                            <TableCell><Button variant="ghost" size="sm" aria-label="View application details"><DescriptionIcon sx={{ height: 16, width: 16 }} /></Button></TableCell>
                           </TableRow>
                         ))}
                       </TableBody>

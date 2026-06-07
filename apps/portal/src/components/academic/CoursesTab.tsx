@@ -169,6 +169,7 @@ export function CoursesTab() {
                           size="icon"
                           onClick={() => handleEdit(course)}
                           sx={{ height: { md: 36 }, width: { md: 36 } }}
+                          aria-label={`Edit ${course.name}`}
                         >
                           <EditIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                         </Button>
@@ -177,6 +178,7 @@ export function CoursesTab() {
                           size="icon"
                           onClick={() => handleDelete(course.id)}
                           sx={{ height: { md: 36 }, width: { md: 36 } }}
+                          aria-label={`Delete ${course.name}`}
                         >
                           <DeleteIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                         </Button>

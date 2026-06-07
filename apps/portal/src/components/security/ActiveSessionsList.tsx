@@ -78,6 +78,7 @@ export function ActiveSessionsList() {
                   size="sm"
                   variant="ghost"
                   onClick={() => revokeSession(session.id)}
+                  aria-label="Revoke session"
                 >
                   <CloseIcon sx={{ height: 16, width: 16 }} />
                 </Button>

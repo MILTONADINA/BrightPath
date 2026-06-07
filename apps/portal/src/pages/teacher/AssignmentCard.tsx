@@ -124,7 +124,7 @@ export function AssignmentCard({ assignment, onPublish, onClose, onDelete }: Ass
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="sm" variant="ghost">
+                <Button size="sm" variant="ghost" aria-label="More actions">
                   <MoreVertIcon sx={{ height: 16, width: 16 }} />
                 </Button>
               </DropdownMenuTrigger>

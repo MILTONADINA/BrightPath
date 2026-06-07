@@ -164,7 +164,7 @@ export default function DatabaseBrowser() {
                   />
                 </Box>
                 <Tooltip title="Refresh Data">
-                  <IconButton onClick={() => refetch()}>
+                  <IconButton aria-label="Refresh" onClick={() => refetch()}>
                     <RefreshIcon />
                   </IconButton>
                 </Tooltip>

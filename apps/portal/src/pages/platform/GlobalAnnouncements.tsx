@@ -214,6 +214,7 @@ export default function GlobalAnnouncements() {
                             variant="ghost"
                             size="sm"
                             onClick={() => handleEdit(announcement)}
+                            aria-label={`Edit ${announcement.title}`}
                           >
                             <EditIcon sx={{ height: 16, width: 16 }} />
                           </Button>
@@ -221,6 +222,7 @@ export default function GlobalAnnouncements() {
                             variant="ghost"
                             size="sm"
                             onClick={() => handleDelete(announcement.id)}
+                            aria-label={`Delete ${announcement.title}`}
                           >
                             <DeleteIcon sx={{ height: 16, width: 16 }} />
                           </Button>

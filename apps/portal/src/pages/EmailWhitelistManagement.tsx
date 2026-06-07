@@ -268,6 +268,7 @@ export default function EmailWhitelistManagement() {
                             onClick={() => deleteEmailMutation.mutate(email.id)}
                             disabled={deleteEmailMutation.isPending}
                             sx={{ minHeight: '36px', minWidth: '36px' }}
+                            aria-label={`Delete ${email.email}`}
                           >
                             <DeleteIcon sx={{ height: 16, width: 16 }} />
                           </Button>

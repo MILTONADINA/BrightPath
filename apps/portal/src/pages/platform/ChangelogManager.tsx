@@ -160,6 +160,7 @@ export default function ChangelogManager() {
                     )}
                     <Tooltip title="Edit Entry">
                       <IconButton
+                        aria-label="Edit"
                         size="small"
                         onClick={() => { setEditing(entry); setDialogOpen(true); }}
                       >
@@ -168,6 +169,7 @@ export default function ChangelogManager() {
                     </Tooltip>
                     <Tooltip title="Delete Entry">
                       <IconButton
+                        aria-label="Delete"
                         size="small"
                         onClick={() => deleteMutation.mutate(entry.id)}
                       >

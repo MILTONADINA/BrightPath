@@ -245,6 +245,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                       type="button"
                       variant="ghost"
                       size="icon"
+                      aria-label="Delete item"
                       onClick={() => removeItem(index)}
                     >
                       <DeleteIcon sx={{ height: 16, width: 16 }} />

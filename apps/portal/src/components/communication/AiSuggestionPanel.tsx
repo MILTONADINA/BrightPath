@@ -66,6 +66,7 @@ export function AiSuggestionCard({
             variant="ghost"
             size="sm"
             onClick={onDismiss}
+            aria-label="Dismiss suggestion"
             sx={{ height: 24, width: 24, p: 0 }}
           >
             <CancelIcon sx={{ height: 16, width: 16 }} />

@@ -126,10 +126,10 @@ export function FeeStructureTable({
                       </Box>
                     </TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
-                      <Button variant="ghost" size="icon" onClick={() => onEdit(structure)}>
+                      <Button variant="ghost" size="icon" aria-label={`Edit ${structure.name}`} onClick={() => onEdit(structure)}>
                         <EditIcon sx={{ height: 16, width: 16 }} />
                       </Button>
-                      <Button variant="ghost" size="icon" sx={{ color: 'error.main' }} onClick={() => onDelete(structure.id)}>
+                      <Button variant="ghost" size="icon" aria-label={`Delete ${structure.name}`} sx={{ color: 'error.main' }} onClick={() => onDelete(structure.id)}>
                         <DeleteIcon sx={{ height: 16, width: 16 }} />
                       </Button>
                     </TableCell>

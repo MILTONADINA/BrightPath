@@ -239,7 +239,7 @@ export default function TenantNotesCRM() {
                         sx={{ flex: 1 }}
                       />
                       <Tooltip title="Add Note">
-                        <IconButton onClick={addNote} color="primary" size="small">
+                        <IconButton onClick={addNote} color="primary" size="small" aria-label="Add note">
                           <AddIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>

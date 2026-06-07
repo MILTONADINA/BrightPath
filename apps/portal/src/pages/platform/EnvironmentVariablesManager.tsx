@@ -207,6 +207,7 @@ export default function EnvironmentVariablesManager() {
                             <IconButton
                               size="small"
                               onClick={() => toggleShowSecret(variable.key)}
+                              aria-label={showSecrets[variable.key] ? "Hide secret" : "Show secret"}
                             >
                               {showSecrets[variable.key] ? <VisibilityOffIcon fontSize="small" /> : <VisibilityIcon fontSize="small" />}
                             </IconButton>
@@ -228,6 +229,7 @@ export default function EnvironmentVariablesManager() {
                           size="small"
                           onClick={() => handleDelete(variable.key)}
                           sx={{ color: 'error.main' }}
+                          aria-label={`Delete ${variable.key}`}
                         >
                           <DeleteIcon fontSize="small" />
                         </IconButton>

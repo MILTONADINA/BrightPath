@@ -206,6 +206,7 @@ export default function WebhooksManagement() {
                       <Button
                         variant="ghost"
                         size="icon"
+                        aria-label="Delete"
                         sx={{ height: 32, width: 32, color: 'error.main' }}
                         onClick={() => setDeleteWebhookId(webhook.id)}
                       >

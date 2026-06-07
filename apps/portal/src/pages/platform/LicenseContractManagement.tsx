@@ -237,6 +237,7 @@ export default function LicenseContractManagement() {
                         <IconButton
                           size="small"
                           onClick={() => { setEditing(contract); setDialogOpen(true); }}
+                          aria-label={`Edit contract ${contract.contract_number}`}
                         >
                           <EditIcon fontSize="small" />
                         </IconButton>

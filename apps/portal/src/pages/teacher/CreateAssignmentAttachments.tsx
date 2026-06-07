@@ -66,6 +66,7 @@ export function CreateAssignmentAttachments({
                       type="button"
                       size="sm"
                       variant="ghost"
+                      aria-label={`Download ${file.file_name}`}
                       onClick={() =>
                         window.open(file.file_url || "", "_blank")
                       }
@@ -76,6 +77,7 @@ export function CreateAssignmentAttachments({
                       type="button"
                       size="sm"
                       variant="ghost"
+                      aria-label={`Delete ${file.file_name}`}
                       sx={{ color: 'error.main' }}
                       onClick={() =>
                         handleDeleteExistingFile(
@@ -110,6 +112,7 @@ export function CreateAssignmentAttachments({
                   type="button"
                   size="sm"
                   variant="ghost"
+                  aria-label={`Remove ${file.name}`}
                   sx={{ color: 'error.main' }}
                   onClick={() => removeUploadedFile(index)}
                 >

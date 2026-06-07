@@ -173,6 +173,7 @@ export default function SessionManagementPage() {
                           <Button
                             variant="ghost"
                             size="sm"
+                            aria-label="Revoke session"
                             onClick={() => handleRevokeSession(session.id)}
                             disabled={revokeSession.isPending}
                           >

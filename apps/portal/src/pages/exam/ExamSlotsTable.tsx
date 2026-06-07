@@ -92,6 +92,7 @@ export function ExamSlotsTable({ examSlots, isLoading, onEdit, onDelete }: ExamS
                   <Button
                     variant="ghost"
                     size="sm"
+                    aria-label="Edit"
                     onClick={() => onEdit(exam)}
                   >
                     <EditIcon sx={{ height: 16, width: 16 }} />
@@ -99,6 +100,7 @@ export function ExamSlotsTable({ examSlots, isLoading, onEdit, onDelete }: ExamS
                   <Button
                     variant="ghost"
                     size="sm"
+                    aria-label="Delete"
                     onClick={() => {
                       if (confirm("Are you sure you want to delete this exam?")) {
                         onDelete(exam.id);

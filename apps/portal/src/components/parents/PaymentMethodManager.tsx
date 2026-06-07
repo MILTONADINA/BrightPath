@@ -112,6 +112,7 @@ export function PaymentMethodManager() {
                   variant="ghost"
                   onClick={() => handleRemove(method.id)}
                   disabled={method.is_default}
+                  aria-label={`Remove ${method.label}`}
                 >
                   <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                 </Button>

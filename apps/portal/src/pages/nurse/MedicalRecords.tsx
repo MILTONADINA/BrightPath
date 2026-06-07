@@ -195,6 +195,7 @@ export default function MedicalRecords() {
                                             <TableCell>
                                                 <Box sx={{ display: 'flex', gap: 1 }}>
                                                     <Button
+                                                        aria-label={`Edit ${student?.profiles?.full_name || "record"}`}
                                                         variant="ghost"
                                                         size="icon"
                                                         onClick={() => {
@@ -214,6 +215,7 @@ export default function MedicalRecords() {
                                                         <EditIcon sx={{ height: 16, width: 16 }} />
                                                     </Button>
                                                     <Button
+                                                        aria-label={`Delete ${student?.profiles?.full_name || "record"}`}
                                                         variant="ghost"
                                                         size="icon"
                                                         onClick={() => handleDelete(record.student_id)}

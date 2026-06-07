@@ -161,18 +161,19 @@ export function TemplatesTable({
                   <TableCell sx={{ textAlign: 'right' }}>
                     <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                       <Tooltip title="Preview Template">
-                        <IconButton size="small" onClick={() => onPreview(template)}>
+                        <IconButton size="small" aria-label={`Preview ${template.name}`} onClick={() => onPreview(template)}>
                           <PreviewIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
                       <Tooltip title="Edit Template">
-                        <IconButton size="small" onClick={() => onEdit(template)}>
+                        <IconButton size="small" aria-label={`Edit ${template.name}`} onClick={() => onEdit(template)}>
                           <EditIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
                       <Tooltip title="Delete Template">
                         <IconButton
                           size="small"
+                          aria-label={`Delete ${template.name}`}
                           onClick={() => onDelete(template.id)}
                           sx={{ color: 'error.main' }}
                         >

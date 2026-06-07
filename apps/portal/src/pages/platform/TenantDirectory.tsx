@@ -125,7 +125,7 @@ export default function TenantDirectory() {
                   <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{formatDistanceToNow(new Date(tenant.created_at), { addSuffix: true })}</TableCell>
                   <TableCell sx={{ textAlign: 'right' }}>
                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild><Button variant="ghost" size="sm"><MoreHorizIcon sx={{ height: 16, width: 16 }} /></Button></DropdownMenuTrigger>
+                      <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" aria-label={`More actions for ${tenant.name}`}><MoreHorizIcon sx={{ height: 16, width: 16 }} /></Button></DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
                         <DropdownMenuSeparator />

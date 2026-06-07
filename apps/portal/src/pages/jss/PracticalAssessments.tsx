@@ -80,17 +80,17 @@ const PracticalAssessments: React.FC = () => {
 
   const handleCreate = () => createMutation.mutate();
 
-  const getSubjectColor = (subject: string) => {
-    const colors: Record<string, string> = {
-      'Home Science': 'bg-pink-100 text-pink-800',
-      'Agriculture': 'bg-green-100 text-green-800',
-      'Art & Craft': 'bg-purple-100 text-purple-800',
-      'Music': 'bg-blue-100 text-blue-800',
-      'Physical Education': 'bg-orange-100 text-orange-800',
-      'Computer Studies': 'bg-cyan-100 text-cyan-800',
-      'Pre-Technical Studies': 'bg-yellow-100 text-yellow-800'
+  const getSubjectColor = (subject: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
+    const colors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
+      'Home Science': 'secondary',
+      'Agriculture': 'success',
+      'Art & Craft': 'secondary',
+      'Music': 'secondary',
+      'Physical Education': 'warning',
+      'Computer Studies': 'secondary',
+      'Pre-Technical Studies': 'warning'
     };
-    return colors[subject] || 'bg-gray-100 text-gray-800';
+    return colors[subject] || 'outline';
   };
 
   return (
@@ -182,7 +182,7 @@ const PracticalAssessments: React.FC = () => {
                   <TableRow key={assessment.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{assessment.assessment_name}</TableCell>
                     <TableCell>
-                      <Badge className={getSubjectColor(assessment.subject)}>
+                      <Badge variant={getSubjectColor(assessment.subject)}>
                         {assessment.subject}
                       </Badge>
                     </TableCell>

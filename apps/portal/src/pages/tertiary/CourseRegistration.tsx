@@ -69,11 +69,11 @@ interface _Registration {
   grade?: string;
 }
 
-const statusColors: Record<string, string> = {
-  registered: "bg-blue-100 text-blue-800",
-  dropped: "bg-gray-100 text-gray-800",
-  completed: "bg-green-100 text-green-800",
-  failed: "bg-red-100 text-red-800",
+const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
+  registered: "secondary",
+  dropped: "outline",
+  completed: "success",
+  failed: "destructive",
 };
 
 export default function CourseRegistration() {
@@ -227,7 +227,7 @@ export default function CourseRegistration() {
                     <TableCell sx={{ fontWeight: 500 }}>{reg.course_name}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{reg.credit_hours}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
-                      <Badge className={statusColors[reg.status] || "bg-gray-100"}>
+                      <Badge variant={statusColors[reg.status] || "outline"}>
                         {reg.status}
                       </Badge>
                     </TableCell>

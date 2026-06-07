@@ -30,11 +30,11 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-const statusColors: Record<string, string> = {
-  pending: "bg-yellow-100 text-yellow-800",
-  approved: "bg-green-100 text-green-800",
-  rejected: "bg-red-100 text-red-800",
-  cancelled: "bg-gray-100 text-gray-800",
+const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
+  pending: "warning",
+  approved: "success",
+  rejected: "destructive",
+  cancelled: "outline",
 };
 
 const leaveTypeLabels: Record<string, string> = {
@@ -174,7 +174,7 @@ export default function LeaveBalanceManagement() {
                     <TableCell>{request.days_requested}</TableCell>
                     <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{request.reason}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
-                      <Badge className={statusColors[request.status] || ""}>{request.status}</Badge>
+                      <Badge variant={statusColors[request.status] || "outline"}>{request.status}</Badge>
                     </TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
                       {request.status === "pending" && (

@@ -33,21 +33,21 @@ export default function DVCDashboard() {
   const { data: researchProjects, } = useResearchProjects(tenantId);
   const { data: thesisSubmissions, } = useThesisSubmissions(tenantId);
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
     switch (status) {
       case "approved":
       case "completed":
-        return "bg-green-100 text-green-800";
+        return "success";
       case "in_progress":
       case "under_review":
-        return "bg-blue-100 text-blue-800";
+        return "secondary";
       case "pending":
       case "submitted":
-        return "bg-yellow-100 text-yellow-800";
+        return "warning";
       case "rejected":
-        return "bg-red-100 text-red-800";
+        return "destructive";
       default:
-        return "bg-gray-100 text-gray-800";
+        return "outline";
     }
   };
 
@@ -197,7 +197,7 @@ export default function DVCDashboard() {
                             ${project.funding_amount.toLocaleString()}
                           </Box>
                         )}
-                        <Badge className={getStatusColor(project.status)}>
+                        <Badge variant={getStatusColor(project.status)}>
                           {project.status?.replace("_", " ")}
                         </Badge>
                       </Box>
@@ -235,7 +235,7 @@ export default function DVCDashboard() {
                           {thesis.students?.first_name} {thesis.students?.last_name} • Submitted: {thesis.submission_date && format(new Date(thesis.submission_date), "PP")}
                         </Box>
                       </div>
-                      <Badge className={getStatusColor(thesis.status)}>
+                      <Badge variant={getStatusColor(thesis.status)}>
                         {thesis.status?.replace("_", " ")}
                       </Badge>
                     </Box>

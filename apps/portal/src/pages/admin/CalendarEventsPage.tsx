@@ -49,7 +49,7 @@ export default function CalendarEventsPage() {
     return eventDate >= now && eventDate <= weekEnd;
   });
 
-  const typeColors: Record<string, string> = { holiday: "bg-red-100 text-red-800", exam: "bg-orange-100 text-orange-800", meeting: "bg-blue-100 text-blue-800", event: "bg-purple-100 text-purple-800", deadline: "bg-yellow-100 text-yellow-800" };
+  const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { holiday: "destructive", exam: "warning", meeting: "secondary", event: "secondary", deadline: "warning" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -97,7 +97,7 @@ export default function CalendarEventsPage() {
                   <TableRow key={event.id}>
                     <TableCell>{format(new Date(event.start_date), "MMM d, yyyy")}</TableCell>
                     <TableCell sx={{ fontWeight: 500 }}>{event.title}</TableCell>
-                    <TableCell><Badge className={typeColors[event.event_type || ""] || "bg-gray-100 text-gray-800"}>{event.event_type || "Event"}</Badge></TableCell>
+                    <TableCell><Badge variant={typeColors[event.event_type || ""] || "outline"}>{event.event_type || "Event"}</Badge></TableCell>
                     <TableCell>{event.location || "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{event.is_all_day ? <Badge variant="outline">All Day</Badge> : "-"}</TableCell>
                   </TableRow>

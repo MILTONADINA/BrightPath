@@ -25,12 +25,12 @@ import { useNavigate } from "react-router-dom";
 
 import Box from "@mui/material/Box";
 
-const statusColors: Record<string, string> = {
-  pending: "bg-yellow-100 text-yellow-800",
-  approved: "bg-blue-100 text-blue-800",
-  in_progress: "bg-green-100 text-green-800",
-  completed: "bg-gray-100 text-gray-800",
-  cancelled: "bg-red-100 text-red-800",
+const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
+  pending: "warning",
+  approved: "secondary",
+  in_progress: "success",
+  completed: "outline",
+  cancelled: "destructive",
 };
 
 export default function IndustryAttachments() {
@@ -193,7 +193,7 @@ export default function IndustryAttachments() {
                       <BusinessIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
                       <CardTitle sx={{ fontSize: '1rem' }}>{attachment.company_name}</CardTitle>
                     </Box>
-                    <Badge className={statusColors[attachment.status] || "bg-gray-100"}>
+                    <Badge variant={statusColors[attachment.status] || "outline"}>
                       {attachment.status?.replace("_", " ")}
                     </Badge>
                   </Box>

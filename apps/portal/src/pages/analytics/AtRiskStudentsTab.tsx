@@ -14,11 +14,11 @@ import {
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
 
-const riskBadgeColors: Record<string, string> = {
-  critical: "bg-red-100 text-red-800",
-  high: "bg-orange-100 text-orange-800",
-  moderate: "bg-yellow-100 text-yellow-800",
-  low: "bg-green-100 text-green-800",
+const riskBadgeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
+  critical: "destructive",
+  high: "warning",
+  moderate: "warning",
+  low: "success",
 };
 
 interface RiskScore {
@@ -75,7 +75,7 @@ export function AtRiskStudentsTab({ riskScores }: AtRiskStudentsTabProps) {
                     </TableCell>
                     <TableCell>{score.students?.class?.name || "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
-                      <Badge className={riskBadgeColors[score.overall_risk]}>
+                      <Badge variant={riskBadgeColors[score.overall_risk]}>
                         {score.overall_risk}
                       </Badge>
                     </TableCell>

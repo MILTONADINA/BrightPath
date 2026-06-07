@@ -44,7 +44,7 @@ export default function BroadcastLogsDashboard() {
   const totalDelivered = typedLogs.reduce((s, l) => s + l.delivered_count, 0);
   const totalFailed = typedLogs.reduce((s, l) => s + l.failed_count, 0);
 
-  const typeColors: Record<string, string> = { single_tenant: "bg-blue-100 text-blue-800", multi_tenant: "bg-purple-100 text-purple-800", organization_wide: "bg-green-100 text-green-800" };
+  const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { single_tenant: "secondary", multi_tenant: "secondary", organization_wide: "success" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -94,7 +94,7 @@ export default function BroadcastLogsDashboard() {
                     <TableRow key={l.id}>
                       <TableCell>{format(new Date(l.created_at), "MMM d, h:mm a")}</TableCell>
                       <TableCell sx={{ fontWeight: 500, maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.subject}</TableCell>
-                      <TableCell><Badge className={typeColors[l.broadcast_type] || ""}>{l.broadcast_type}</Badge></TableCell>
+                      <TableCell><Badge variant={typeColors[l.broadcast_type] || "outline"}>{l.broadcast_type}</Badge></TableCell>
                       <TableCell>{l.channels?.join(", ") || "-"}</TableCell>
                       <TableCell sx={{ textAlign: 'center' }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

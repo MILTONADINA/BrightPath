@@ -47,7 +47,7 @@ export default function DormitoryManagement() {
   const typedRooms = (rooms || []) as unknown as Room[];
   const typedStats = (stats || { totalDormitories: 0, totalRooms: 0, totalCapacity: 0, occupiedBeds: 0, availableBeds: 0, occupancyRate: 0, pendingExeats: 0, studentsOnExeat: 0 }) as BoardingStats;
 
-  const statusColors: Record<string, string> = { active: "bg-green-100 text-green-800", inactive: "bg-gray-100 text-gray-800", maintenance: "bg-yellow-100 text-yellow-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { active: "success", inactive: "outline", maintenance: "warning" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -104,7 +104,7 @@ export default function DormitoryManagement() {
                         <TableCell><Badge variant="outline">{dorm.dormitory_type}</Badge></TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{dorm.capacity}</TableCell>
                         <TableCell>{dorm.location || "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[dorm.status] || ""}>{dorm.status}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[dorm.status] || "outline"}>{dorm.status}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

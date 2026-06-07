@@ -45,7 +45,7 @@ export default function CalendarEventsPage() {
   const upcomingEvents = typedEvents.filter(e => isFuture(new Date(e.start_date)));
   const pastEvents = typedEvents.filter(e => isPast(new Date(e.start_date)));
 
-  const typeColors: Record<string, string> = { holiday: "bg-red-100 text-red-800", exam: "bg-purple-100 text-purple-800", meeting: "bg-blue-100 text-blue-800", event: "bg-green-100 text-green-800", deadline: "bg-orange-100 text-orange-800", other: "bg-gray-100 text-gray-800" };
+  const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { holiday: "destructive", exam: "secondary", meeting: "secondary", event: "success", deadline: "warning", other: "outline" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -94,7 +94,7 @@ export default function CalendarEventsPage() {
                     <TableCell>{format(new Date(e.start_date), "MMM d, yyyy")} {!e.is_all_day && format(new Date(e.start_date), "h:mm a")}</TableCell>
                     <TableCell sx={{ fontWeight: 500 }}>{e.title}</TableCell>
                     <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.description || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={typeColors[e.event_type || "other"] || ""}>{e.event_type || "event"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={typeColors[e.event_type || "other"] || "outline"}>{e.event_type || "event"}</Badge></TableCell>
                     <TableCell>{e.location || "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       <Button size="sm" variant="outline" onClick={() => deleteEvent.mutate(e.id)} sx={{ color: 'error.main' }}>

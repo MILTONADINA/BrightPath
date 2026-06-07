@@ -44,7 +44,7 @@ export default function ErrorLogsDashboard() {
   const critical = typedErrors.filter(e => e.severity === "critical");
   const high = typedErrors.filter(e => e.severity === "high");
 
-  const severityColors: Record<string, string> = { critical: "bg-red-100 text-red-800", high: "bg-orange-100 text-orange-800", medium: "bg-yellow-100 text-yellow-800", low: "bg-blue-100 text-blue-800" };
+  const severityColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { critical: "destructive", high: "warning", medium: "warning", low: "secondary" };
   const severityIcons: Record<string, React.ReactNode> = { critical: <ErrorIcon sx={{ height: 16, width: 16, color: 'error.main' }} />, high: <WarningIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />, medium: <BugReportIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />, low: <BugReportIcon sx={{ height: 16, width: 16, color: 'primary.main' }} /> };
 
   return (
@@ -97,7 +97,7 @@ export default function ErrorLogsDashboard() {
                     <TableCell sx={{ textAlign: 'center' }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
                         {severityIcons[e.severity || "low"]}
-                        <Badge className={severityColors[e.severity || "low"] || ""}>{e.severity || "low"}</Badge>
+                        <Badge variant={severityColors[e.severity || "low"] || "outline"}>{e.severity || "low"}</Badge>
                       </Box>
                     </TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge sx={e.resolved ? { bgcolor: 'success.light', color: 'success.dark' } : { bgcolor: 'error.light', color: 'error.dark' }}>{e.resolved ? "Resolved" : "Open"}</Badge></TableCell>

@@ -48,7 +48,7 @@ export default function SubscriptionBillingPage() {
   const pending = typedInvoices.filter(i => i.status === "pending");
   const totalRevenue = paid.reduce((s, i) => s + i.amount, 0);
 
-  const statusColors: Record<string, string> = { paid: "bg-green-100 text-green-800", pending: "bg-yellow-100 text-yellow-800", overdue: "bg-red-100 text-red-800", cancelled: "bg-gray-100 text-gray-800", completed: "bg-green-100 text-green-800", failed: "bg-red-100 text-red-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { paid: "success", pending: "warning", overdue: "destructive", cancelled: "outline", completed: "success", failed: "destructive" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -102,7 +102,7 @@ export default function SubscriptionBillingPage() {
                         <TableCell>{inv.billing_period_start && inv.billing_period_end ? `${format(new Date(inv.billing_period_start), "MMM d")} - ${format(new Date(inv.billing_period_end), "MMM d")}` : "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>${inv.amount.toLocaleString()}</TableCell>
                         <TableCell>{inv.due_date ? format(new Date(inv.due_date), "MMM d, yyyy") : "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[inv.status] || ""}>{inv.status}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[inv.status] || "outline"}>{inv.status}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -125,7 +125,7 @@ export default function SubscriptionBillingPage() {
                         <TableCell>{format(new Date(pay.created_at), "MMM d, yyyy HH:mm")}</TableCell>
                         <TableCell><Badge variant="outline">{pay.payment_method || "Unknown"}</Badge></TableCell>
                         <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>${pay.amount.toLocaleString()}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[pay.status] || ""}>{pay.status}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[pay.status] || "outline"}>{pay.status}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

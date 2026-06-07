@@ -41,7 +41,7 @@ export default function GuardiansManager() {
   const withEmail = typedGuardians.filter(g => g.email);
   const primaryContacts = typedGuardians.filter(g => g.student_guardians?.some(sg => sg.is_primary_contact));
 
-  const contactColors: Record<string, string> = { sms: "bg-green-100 text-green-800", email: "bg-blue-100 text-blue-800", phone_call: "bg-purple-100 text-purple-800", whatsapp: "bg-teal-100 text-teal-800" };
+  const contactColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { sms: "success", email: "secondary", phone_call: "secondary", whatsapp: "success" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -91,7 +91,7 @@ export default function GuardiansManager() {
                     <TableCell>{g.phone_primary}</TableCell>
                     <TableCell>{g.email || "-"}</TableCell>
                     <TableCell>{g.occupation || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={contactColors[g.preferred_contact_method || ""] || ""}>{g.preferred_contact_method || "phone"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={contactColors[g.preferred_contact_method || ""] || "outline"}>{g.preferred_contact_method || "phone"}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

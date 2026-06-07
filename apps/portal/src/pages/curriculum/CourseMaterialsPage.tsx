@@ -51,7 +51,7 @@ export default function CourseMaterialsPage() {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   };
 
-  const categoryColors: Record<string, string> = { notes: "bg-blue-100 text-blue-800", assignment: "bg-green-100 text-green-800", past_paper: "bg-purple-100 text-purple-800", reference: "bg-orange-100 text-orange-800", other: "bg-gray-100 text-gray-800" };
+  const categoryColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { notes: "secondary", assignment: "success", past_paper: "secondary", reference: "warning", other: "outline" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -99,7 +99,7 @@ export default function CourseMaterialsPage() {
                   <TableRow key={m.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{m.title}</TableCell>
                     <TableCell sx={{ maxWidth: '150px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.file_name}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={categoryColors[m.category || "other"] || ""}>{m.category || "other"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={categoryColors[m.category || "other"] || "outline"}>{m.category || "other"}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{formatBytes(m.file_size)}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{m.download_count || 0}</TableCell>
                     <TableCell>{format(new Date(m.created_at), "MMM d, yyyy")}</TableCell>

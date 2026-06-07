@@ -28,21 +28,21 @@ interface SupportTicketTableProps {
   onStatusUpdate: (ticketId: string, status: SupportTicket["status"]) => void;
 }
 
-const getPriorityColor = (priority: string) => {
+const getPriorityColor = (priority: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
   switch (priority) {
-    case "urgent": return "bg-red-100 text-red-800";
-    case "high": return "bg-orange-100 text-orange-800";
-    case "medium": return "bg-yellow-100 text-yellow-800";
-    default: return "bg-gray-100 text-gray-800";
+    case "urgent": return "destructive";
+    case "high": return "warning";
+    case "medium": return "warning";
+    default: return "outline";
   }
 };
 
-const getStatusColor = (status: string) => {
+const getStatusColor = (status: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
   switch (status) {
-    case "open": return "bg-blue-100 text-blue-800";
-    case "in_progress": return "bg-yellow-100 text-yellow-800";
-    case "resolved": return "bg-green-100 text-green-800";
-    default: return "bg-gray-100 text-gray-800";
+    case "open": return "secondary";
+    case "in_progress": return "warning";
+    case "resolved": return "success";
+    default: return "outline";
   }
 };
 
@@ -78,12 +78,12 @@ export function SupportTicketTable({ tickets, onReply, onStatusUpdate }: Support
                   </TableCell>
                   <TableCell>{ticket.tenant_name}</TableCell>
                   <TableCell>
-                    <Badge className={getPriorityColor(ticket.priority)}>
+                    <Badge variant={getPriorityColor(ticket.priority)}>
                       {ticket.priority}
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <Badge className={getStatusColor(ticket.status)}>
+                    <Badge variant={getStatusColor(ticket.status)}>
                       {ticket.status.replace("_", " ")}
                     </Badge>
                   </TableCell>

@@ -38,8 +38,8 @@ export default function DeliveryTrackingPage() {
       />
     );
   }
-  const statusColors: Record<string, string> = { sent: "bg-blue-100 text-blue-800", delivered: "bg-green-100 text-green-800", read: "bg-purple-100 text-purple-800", failed: "bg-red-100 text-red-800" };
-  const channelColors: Record<string, string> = { email: "bg-blue-100 text-blue-800", sms: "bg-green-100 text-green-800", whatsapp: "bg-green-200 text-green-900" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { sent: "secondary", delivered: "success", read: "secondary", failed: "destructive" };
+  const channelColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { email: "secondary", sms: "success", whatsapp: "success" };
 
   if (!messageId) {
     return (
@@ -65,7 +65,7 @@ export default function DeliveryTrackingPage() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Channel</CardTitle>
             <MessageIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><Badge className={channelColors[deliveryStatus?.channel || ""] || ""}>{deliveryStatus?.channel || "-"}</Badge></CardContent>
+          <CardContent><Badge variant={channelColors[deliveryStatus?.channel || ""] || "outline"}>{deliveryStatus?.channel || "-"}</Badge></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
@@ -78,7 +78,7 @@ export default function DeliveryTrackingPage() {
               <ScheduleIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
             )}
           </CardHeader>
-          <CardContent><Badge className={statusColors[deliveryStatus?.status || ""] || ""}>{deliveryStatus?.status || "-"}</Badge></CardContent>
+          <CardContent><Badge variant={statusColors[deliveryStatus?.status || ""] || "outline"}>{deliveryStatus?.status || "-"}</Badge></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>

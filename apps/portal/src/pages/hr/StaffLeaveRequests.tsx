@@ -206,7 +206,7 @@ export default function StaffLeaveRequests() {
                       {request.reason || "-"}
                     </TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
-                      <Badge className={statusColors[request.status] || ""}>
+                      <Badge variant={statusColors[request.status] || "outline"}>
                         {request.status}
                       </Badge>
                     </TableCell>

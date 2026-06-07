@@ -42,8 +42,8 @@ export default function AnnouncementsPage() {
   const published = typedAnnouncements.filter(a => a.is_published);
   const high = typedAnnouncements.filter(a => a.priority === "high");
 
-  const typeColors: Record<string, string> = { info: "bg-blue-100 text-blue-800", warning: "bg-yellow-100 text-yellow-800", error: "bg-red-100 text-red-800", success: "bg-green-100 text-green-800" };
-  const priorityColors: Record<string, string> = { low: "bg-gray-100 text-gray-800", medium: "bg-yellow-100 text-yellow-800", high: "bg-red-100 text-red-800" };
+  const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { info: "secondary", warning: "warning", error: "destructive", success: "success" };
+  const priorityColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { low: "outline", medium: "warning", high: "destructive" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -91,8 +91,8 @@ export default function AnnouncementsPage() {
                   <TableRow key={ann.id}>
                     <TableCell>{format(new Date(ann.created_at), "MMM d, yyyy")}</TableCell>
                     <TableCell sx={{ fontWeight: 500, maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ann.title}</TableCell>
-                    <TableCell><Badge className={typeColors[ann.type || "info"] || ""}>{ann.type || "info"}</Badge></TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={priorityColors[ann.priority || "low"] || ""}>{ann.priority || "low"}</Badge></TableCell>
+                    <TableCell><Badge variant={typeColors[ann.type || "info"] || "outline"}>{ann.type || "info"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={priorityColors[ann.priority || "low"] || "outline"}>{ann.priority || "low"}</Badge></TableCell>
                     <TableCell>{ann.target_audience || "All"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{ann.is_published ? <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Published</Badge> : <Badge variant="outline">Draft</Badge>}</TableCell>
                   </TableRow>

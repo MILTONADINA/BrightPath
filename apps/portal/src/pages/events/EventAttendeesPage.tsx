@@ -35,7 +35,7 @@ export default function EventAttendeesPage() {
   const typedAttendees = (attendees || []) as unknown as Attendee[];
   const typedStats = (stats || { totalInvited: 0, attending: 0, declined: 0, checkedIn: 0 }) as EventStats;
 
-  const statusColors: Record<string, string> = { attending: "bg-green-100 text-green-800", maybe: "bg-yellow-100 text-yellow-800", declined: "bg-red-100 text-red-800", pending: "bg-gray-100 text-gray-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { attending: "success", maybe: "warning", declined: "destructive", pending: "outline" };
 
   const handleMarkAttendance = (attendeeId: string, attended: boolean) => {
     markAttendance.mutate({ attendeeId, attended });
@@ -98,7 +98,7 @@ export default function EventAttendeesPage() {
                       <TableRow key={attendee.id}>
                         <TableCell sx={{ fontWeight: 500 }}>{attendee.name}</TableCell>
                         <TableCell>{attendee.email}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[attendee.rsvp_status] || ""}>{attendee.rsvp_status}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[attendee.rsvp_status] || "outline"}>{attendee.rsvp_status}</Badge></TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{attendee.attended ? <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main', display: 'inline' }} /> : <CancelIcon sx={{ height: 20, width: 20, color: 'text.disabled', display: 'inline' }} />}</TableCell>
                         <TableCell sx={{ textAlign: 'right' }}>
                           <Button size="sm" variant="ghost" onClick={() => handleMarkAttendance(attendee.id, !attendee.attended)} disabled={markAttendance.isPending}>

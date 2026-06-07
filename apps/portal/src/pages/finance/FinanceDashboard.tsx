@@ -108,9 +108,8 @@ export default function FinanceDashboard() {
       header: "Status",
       cell: ({ row }: { row: { original: InvoiceRow } }) => {
         const status = row.original.status;
-        const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = { paid: "default", partial: "secondary", overdue: "destructive", pending: "outline" };
-        const colors: Record<string, string> = { paid: "text-green-600", partial: "text-yellow-600", overdue: "text-red-600", pending: "text-gray-600" };
-        return <Badge variant={variants[status] || "outline"} className={colors[status]}>{status.charAt(0).toUpperCase() + status.slice(1)}</Badge>;
+        const variants: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { paid: "success", partial: "warning", overdue: "destructive", pending: "outline" };
+        return <Badge variant={variants[status] || "outline"}>{status.charAt(0).toUpperCase() + status.slice(1)}</Badge>;
       },
     },
   ];

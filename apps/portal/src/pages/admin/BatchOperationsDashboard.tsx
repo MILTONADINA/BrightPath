@@ -45,7 +45,7 @@ export default function BatchOperationsDashboard() {
   const completed = typedOps.filter(o => o.status === "completed");
   const failed = typedOps.filter(o => o.status === "failed");
 
-  const statusColors: Record<string, string> = { pending: "bg-gray-100 text-gray-800", processing: "bg-blue-100 text-blue-800", completed: "bg-green-100 text-green-800", failed: "bg-red-100 text-red-800", cancelled: "bg-yellow-100 text-yellow-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { pending: "outline", processing: "secondary", completed: "success", failed: "destructive", cancelled: "warning" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -102,7 +102,7 @@ export default function BatchOperationsDashboard() {
                           <Box component="span" sx={{ fontSize: '0.75rem' }}>{op.processed_records || 0}/{op.total_records}</Box>
                         </Box>
                       </TableCell>
-                      <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[op.status] || ""}>{op.status}</Badge></TableCell>
+                      <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[op.status] || "outline"}>{op.status}</Badge></TableCell>
                       <TableCell sx={{ textAlign: 'center' }}>
                         {(op.status === "pending" || op.status === "processing") && (
                           <Button size="sm" variant="destructive" onClick={() => cancelBatchOperation(op.id)} aria-label="Cancel operations">Cancel</Button>

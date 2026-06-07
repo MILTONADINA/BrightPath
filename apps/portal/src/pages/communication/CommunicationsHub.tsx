@@ -43,8 +43,8 @@ export default function CommunicationsHub() {
   const draft = typedCommunications.filter(c => c.status === "draft");
   const totalRecipients = typedCommunications.reduce((s, c) => s + (c.recipient_count || 0), 0);
 
-  const typeColors: Record<string, string> = { announcement: "bg-blue-100 text-blue-800", sms: "bg-green-100 text-green-800", email: "bg-purple-100 text-purple-800", push: "bg-orange-100 text-orange-800" };
-  const statusColors: Record<string, string> = { sent: "bg-green-100 text-green-800", draft: "bg-gray-100 text-gray-800", pending: "bg-yellow-100 text-yellow-800", failed: "bg-red-100 text-red-800" };
+  const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { announcement: "secondary", sms: "success", email: "secondary", push: "warning" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { sent: "success", draft: "outline", pending: "warning", failed: "destructive" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -92,9 +92,9 @@ export default function CommunicationsHub() {
                   <TableRow key={comm.id}>
                     <TableCell>{format(new Date(comm.created_at), "MMM d, yyyy")}</TableCell>
                     <TableCell sx={{ fontWeight: 500, maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{comm.subject || comm.body.slice(0, 50)}</TableCell>
-                    <TableCell><Badge className={typeColors[comm.type] || ""}>{comm.type}</Badge></TableCell>
+                    <TableCell><Badge variant={typeColors[comm.type] || "outline"}>{comm.type}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{comm.recipient_count || 0}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[comm.status] || ""}>{comm.status}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[comm.status] || "outline"}>{comm.status}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

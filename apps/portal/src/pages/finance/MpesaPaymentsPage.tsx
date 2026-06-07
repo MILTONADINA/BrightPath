@@ -46,7 +46,7 @@ export default function MpesaPaymentsPage() {
   const pending = typedPayments.filter(p => p.status === "pending");
   const totalAmount = completed.reduce((s, p) => s + (p.amount || 0), 0);
 
-  const statusColors: Record<string, string> = { completed: "bg-green-100 text-green-800", paid: "bg-green-100 text-green-800", pending: "bg-yellow-100 text-yellow-800", failed: "bg-red-100 text-red-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { completed: "success", paid: "success", pending: "warning", failed: "destructive" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -96,7 +96,7 @@ export default function MpesaPaymentsPage() {
                     <TableCell>{p.phone_number || "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>KES {p.amount.toLocaleString()}</TableCell>
                     <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>{p.transaction_ref || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[p.status] || ""}>{p.status}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[p.status] || "outline"}>{p.status}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

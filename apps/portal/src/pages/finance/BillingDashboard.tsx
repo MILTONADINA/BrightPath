@@ -41,7 +41,7 @@ export default function BillingDashboard() {
   const typedActivity = (recentActivity || []) as Invoice[];
   const typedUpcoming = (upcomingDue || []) as Invoice[];
 
-  const statusColors: Record<string, string> = { paid: "bg-green-100 text-green-800", pending: "bg-yellow-100 text-yellow-800", overdue: "bg-red-100 text-red-800", cancelled: "bg-gray-100 text-gray-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { paid: "success", pending: "warning", overdue: "destructive", cancelled: "outline" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -90,7 +90,7 @@ export default function BillingDashboard() {
                     <TableRow key={inv.id}>
                       <TableCell sx={{ fontFamily: 'monospace' }}>{inv.invoice_number}</TableCell>
                       <TableCell sx={{ textAlign: 'right' }}>${inv.total_amount?.toLocaleString()}</TableCell>
-                      <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[inv.status] || ""}>{inv.status}</Badge></TableCell>
+                      <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[inv.status] || "outline"}>{inv.status}</Badge></TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

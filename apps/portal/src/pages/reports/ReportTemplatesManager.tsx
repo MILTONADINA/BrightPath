@@ -44,7 +44,7 @@ export default function ReportTemplatesManager() {
   const financeTemplates = typedTemplates.filter(t => t.report_type === "finance");
   const academicTemplates = typedTemplates.filter(t => t.report_type === "academic");
 
-  const typeColors: Record<string, string> = { finance: "bg-green-100 text-green-800", academic: "bg-blue-100 text-blue-800", attendance: "bg-purple-100 text-purple-800", enrollment: "bg-orange-100 text-orange-800", custom: "bg-gray-100 text-gray-800" };
+  const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { finance: "success", academic: "secondary", attendance: "secondary", enrollment: "warning", custom: "outline" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -91,9 +91,9 @@ export default function ReportTemplatesManager() {
                 {typedTemplates.slice(0, 15).map((t) => (
                   <TableRow key={t.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{t.name}</TableCell>
-                    <TableCell><Badge className={typeColors[t.report_type] || ""}>{t.report_type}</Badge></TableCell>
+                    <TableCell><Badge variant={typeColors[t.report_type] || "outline"}>{t.report_type}</Badge></TableCell>
                     <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.description || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={t.is_public ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}>{t.is_public ? "Yes" : "No"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={t.is_public ? "success" : "outline"}>{t.is_public ? "Yes" : "No"}</Badge></TableCell>
                     <TableCell>{format(new Date(t.created_at), "MMM d, yyyy")}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       <Button size="sm" variant="outline" onClick={() => deleteTemplate(t.id)} disabled={isDeleting} sx={{ color: 'error.main' }}>

@@ -18,12 +18,12 @@ import {
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
 
-const categoryColors: Record<string, string> = {
-  notes: "bg-blue-100 text-blue-800",
-  assignment: "bg-purple-100 text-purple-800",
-  past_paper: "bg-orange-100 text-orange-800",
-  reference: "bg-green-100 text-green-800",
-  other: "bg-gray-100 text-gray-800",
+const categoryColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
+  notes: "secondary",
+  assignment: "secondary",
+  past_paper: "warning",
+  reference: "success",
+  other: "outline",
 };
 
 const categoryLabels: Record<string, string> = {
@@ -95,7 +95,7 @@ export function MaterialsTable({
                     </div>
                   </TableCell>
                   <TableCell>
-                    <Badge className={categoryColors[material.category]}>
+                    <Badge variant={categoryColors[material.category]}>
                       {categoryLabels[material.category]}
                     </Badge>
                   </TableCell>

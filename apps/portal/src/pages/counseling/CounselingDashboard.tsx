@@ -50,9 +50,9 @@ export default function CounselingDashboard() {
   const completed = typedSessions.filter(s => s.status === "completed");
   const openCases = typedRecords.filter(r => r.status === "open" || r.status === "monitoring");
 
-  const sessionStatusColors: Record<string, string> = { scheduled: "bg-blue-100 text-blue-800", completed: "bg-green-100 text-green-800", cancelled: "bg-gray-100 text-gray-800", no_show: "bg-red-100 text-red-800" };
-  const severityColors: Record<string, string> = { low: "bg-gray-100 text-gray-800", medium: "bg-yellow-100 text-yellow-800", high: "bg-orange-100 text-orange-800", critical: "bg-red-100 text-red-800" };
-  const welfareStatusColors: Record<string, string> = { open: "bg-red-100 text-red-800", monitoring: "bg-yellow-100 text-yellow-800", resolved: "bg-green-100 text-green-800", referred: "bg-blue-100 text-blue-800" };
+  const sessionStatusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { scheduled: "secondary", completed: "success", cancelled: "outline", no_show: "destructive" };
+  const severityColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { low: "outline", medium: "warning", high: "warning", critical: "destructive" };
+  const welfareStatusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { open: "destructive", monitoring: "warning", resolved: "success", referred: "secondary" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -105,7 +105,7 @@ export default function CounselingDashboard() {
                         <TableCell>{format(new Date(s.date), "MMM d, yyyy")}</TableCell>
                         <TableCell sx={{ fontWeight: 500 }}>{s.student?.first_name} {s.student?.last_name}</TableCell>
                         <TableCell sx={{ textTransform: 'capitalize' }}>{s.type || "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={sessionStatusColors[s.status || ""] || ""}>{s.status || "-"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={sessionStatusColors[s.status || ""] || "outline"}>{s.status || "-"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -134,8 +134,8 @@ export default function CounselingDashboard() {
                         <TableCell>{format(new Date(r.reported_at), "MMM d, yyyy")}</TableCell>
                         <TableCell sx={{ fontWeight: 500 }}>{r.student?.first_name} {r.student?.last_name}</TableCell>
                         <TableCell sx={{ textTransform: 'capitalize' }}>{r.category?.replace("_", " ") || "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={severityColors[r.severity || ""] || ""}>{r.severity || "-"}</Badge></TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={welfareStatusColors[r.status || ""] || ""}>{r.status || "-"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={severityColors[r.severity || ""] || "outline"}>{r.severity || "-"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={welfareStatusColors[r.status || ""] || "outline"}>{r.status || "-"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

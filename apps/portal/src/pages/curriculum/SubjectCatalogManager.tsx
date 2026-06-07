@@ -47,7 +47,7 @@ export default function SubjectCatalogManager() {
   const coreSubjects = typedSubjects.filter(s => s.category === "core");
   const electiveSubjects = typedSubjects.filter(s => s.category === "elective");
 
-  const categoryColors: Record<string, string> = { core: "bg-blue-100 text-blue-800", elective: "bg-purple-100 text-purple-800", "co-curricular": "bg-green-100 text-green-800" };
+  const categoryColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { core: "secondary", elective: "secondary", "co-curricular": "success" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -96,8 +96,8 @@ export default function SubjectCatalogManager() {
                     <TableCell sx={{ fontWeight: 500 }}>{s.code}</TableCell>
                     <TableCell>{s.name}</TableCell>
                     <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.description || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={categoryColors[s.category || ""] || "bg-gray-100 text-gray-800"}>{s.category || "core"}</Badge></TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={s.is_active ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}>{s.is_active ? "Yes" : "No"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={categoryColors[s.category || ""] || "outline"}>{s.category || "core"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={s.is_active ? "success" : "outline"}>{s.is_active ? "Yes" : "No"}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       <Button size="sm" variant="outline" onClick={() => deleteSubject.mutate(s.id)} sx={{ color: 'error.main' }}>
                         <DeleteIcon sx={{ height: 16, width: 16 }} />

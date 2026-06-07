@@ -109,9 +109,10 @@ describe('AssignmentsService', () => {
 
       await service.create(dto as any, 'tenant-1', 'user-1');
 
+      // No `status` column exists — an unpublished create maps to is_published:false.
       expect(mockPrismaService.lms_assignments.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ status: 'draft' }),
+          data: expect.objectContaining({ is_published: false }),
         }),
       );
     });

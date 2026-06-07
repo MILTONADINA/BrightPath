@@ -91,8 +91,13 @@ export class AuthController {
   async getCurrentUserRoles(@Request() req: AuthenticatedRequest) {
     try {
       const userId = req.user.sub;
+      const tenantId = req.user.tenant_id || null;
+      // Scope to the caller's tenant (plus tenant-global rows), mirroring
+      // checkPermission — never return another tenant's role rows.
       const roles = await this.prisma.$queryRaw<Array<{ role: string }>>`
-        SELECT role FROM user_roles WHERE user_id = ${userId}
+        SELECT role FROM user_roles
+        WHERE user_id = ${userId}
+          AND (tenant_id = ${tenantId}::uuid OR tenant_id IS NULL)
       `;
       return { roles: roles.map((r) => r.role) };
     } catch (error) {

@@ -15,8 +15,8 @@ export class SecurityService {
   ) {}
 
   // ===== Sessions =====
-  executeFetchUserSessions(userId: string) {
-    return this.sessions.executeFetchUserSessions(userId);
+  executeFetchUserSessions(userId: string, callerTenantId: string) {
+    return this.sessions.executeFetchUserSessions(userId, callerTenantId);
   }
   executeTerminateSession(sessionId: string, userId: string) {
     return this.sessions.executeTerminateSession(sessionId, userId);
@@ -46,8 +46,8 @@ export class SecurityService {
     }
     return result;
   }
-  fetchAuditLogs(limit = 5) {
-    return this.sessions.fetchAuditLogs(limit);
+  fetchAuditLogs(tenantId: string, limit = 5) {
+    return this.sessions.fetchAuditLogs(tenantId, limit);
   }
   fetchLoginAttempts(userId: string, limit = 20) {
     return this.sessions.fetchLoginAttempts(userId, limit);

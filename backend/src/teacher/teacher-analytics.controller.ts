@@ -77,7 +77,11 @@ export class TeacherAnalyticsController {
     @Body() dto: GetParentsByIdsDto,
   ) {
     const tenantId = req.tenantId ?? '';
-    return this.teacherService.getParentsByIds(dto.ids, tenantId);
+    return this.teacherService.getParentsByIds(
+      dto.ids,
+      req.user?.sub ?? '',
+      tenantId,
+    );
   }
 
   @Get('students')

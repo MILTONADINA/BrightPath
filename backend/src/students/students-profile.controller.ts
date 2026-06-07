@@ -15,8 +15,8 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { IsArray, IsObject } from 'class-validator';
-import { Prisma } from '@prisma/client';
+import { IsArray } from 'class-validator';
+import { CreateCounselingSessionDto } from './dto/create-counseling-session.dto';
 import { StudentsService } from './students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -26,11 +26,6 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 class BulkImportStudentsDto {
   @IsArray()
   students!: unknown[];
-}
-
-class CreateCounselingSessionDto {
-  @IsObject()
-  data!: Record<string, unknown>;
 }
 
 @ApiTags('Students')
@@ -93,13 +88,7 @@ export class StudentsProfileController {
     @Body() dto: CreateCounselingSessionDto,
     @Request() req: { user: { sub: string } },
   ) {
-    return this.studentsService.createCounselingSession(
-      dto as unknown as Omit<
-        Prisma.counseling_sessionsUncheckedCreateInput,
-        'tenant_id'
-      >,
-      req.user.sub,
-    );
+    return this.studentsService.createCounselingSession(dto, req.user.sub);
   }
 
   @Post('bulk-import')

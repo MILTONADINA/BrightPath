@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -139,8 +140,35 @@ export class OwnerSchoolsService {
     return { success: true, staffId: staff.id };
   }
 
-  async invitePrincipal(_schoolId: string, email: string, _name: string) {
-    return Promise.resolve({ success: true, invited: email });
+  async invitePrincipal(
+    schoolId: string,
+    email: string,
+    _name: string,
+    userId: string,
+    tenantId: string,
+  ) {
+    if (!tenantId) throw new ForbiddenException('Tenant context required');
+    // The school must belong to the caller's tenant.
+    const school = await this.prisma.schools.findFirst({
+      where: { id: schoolId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!school) throw new NotFoundException('School not found');
+    // Persist a real pending principal invitation (token + 7-day expiry) instead
+    // of the former no-op stub. Email dispatch is handled by the invitations
+    // worker when SMTP is configured.
+    const invitation = await this.prisma.user_invitations.create({
+      data: {
+        tenant_id: tenantId,
+        email,
+        role: 'principal',
+        invited_by: userId || null,
+        token: randomUUID(),
+        status: 'pending',
+        expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      },
+    });
+    return { success: true, invited: email, invitationId: invitation.id };
   }
 
   async getOwnerContext(userId: string) {

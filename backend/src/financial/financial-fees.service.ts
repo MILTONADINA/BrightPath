@@ -120,14 +120,30 @@ export class FinancialFeesService {
     });
   }
 
-  async findAllInvoices(tenantId: string, query: Record<string, unknown>) {
+  async findAllInvoices(
+    tenantId: string,
+    query: Record<string, unknown>,
+    // When the caller is a parent/student (not staff), restrict the result to
+    // the linked children — otherwise omitting studentId would expose EVERY
+    // student's invoices in the tenant.
+    parentScopeUserId?: string,
+  ) {
     const where: Record<string, unknown> = { tenant_id: tenantId };
     if (query.studentId) where.student_id = query.studentId;
     if (query.status) where.status = query.status;
+    if (parentScopeUserId) {
+      const childIds = await this.childStudentIds(tenantId, parentScopeUserId);
+      // Intersect with any requested studentId; fail closed if none linked.
+      if (query.studentId) {
+        if (!childIds.includes(query.studentId as string)) return [];
+      } else {
+        where.student_id = { in: childIds };
+      }
+    }
     return this.prisma.invoices.findMany({
       where: where as {
         tenant_id: string;
-        student_id?: string;
+        student_id?: string | { in: string[] };
         status?: string;
       },
       take: 100,
@@ -137,6 +153,19 @@ export class FinancialFeesService {
         invoiceItems: true,
       },
     });
+  }
+
+  /** student_ids linked to the given guardian user (parent → their children). */
+  private async childStudentIds(
+    tenantId: string,
+    userId: string,
+  ): Promise<string[]> {
+    const links = await this.prisma.student_guardians.findMany({
+      where: { tenant_id: tenantId, guardians: { user_id: userId } },
+      select: { student_id: true },
+      take: 100,
+    });
+    return links.map((l) => l.student_id);
   }
 
   async findOneInvoice(tenantId: string, id: string) {

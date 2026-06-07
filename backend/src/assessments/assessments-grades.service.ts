@@ -111,6 +111,20 @@ export class AssessmentsGradesService {
     if (!assessment)
       throw new NotFoundException(`Assessment with ID ${id} not found`);
 
+    // Guard the state machine: a released assessment is terminal, and a draft
+    // cannot jump straight to verified/released without being published first.
+    const current = assessment.status ?? 'draft';
+    if (current !== status) {
+      const terminal = current === 'released';
+      const skipsPublish =
+        current === 'draft' && (status === 'verified' || status === 'released');
+      if (terminal || skipsPublish) {
+        throw new BadRequestException(
+          `Invalid assessment status transition: ${current} → ${status}`,
+        );
+      }
+    }
+
     const updateData: Prisma.assessmentsUpdateInput = {
       status,
       updated_at: new Date(),

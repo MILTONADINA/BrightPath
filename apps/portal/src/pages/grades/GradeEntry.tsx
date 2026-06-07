@@ -10,6 +10,7 @@ import GradeIcon from "@mui/icons-material/Grade";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -28,7 +29,7 @@ export default function GradeEntry() {
   const [subjectId, setSubjectId] = useState("");
   const [assessmentId, setAssessmentId] = useState("");
 
-  const { data: grades, isLoading, } = useClassGrades(classId, subjectId, assessmentId);
+  const { data: grades, isLoading, error } = useClassGrades(classId, subjectId, assessmentId);
   const { data: stats, } = useGradeStatistics(classId, subjectId, assessmentId);
 
   const typedGrades = (grades || []) as unknown as GradeEntry[];
@@ -89,7 +90,9 @@ export default function GradeEntry() {
           <Card>
             <CardHeader><CardTitle>Student Grades</CardTitle><CardDescription>{typedGrades.length} entries</CardDescription></CardHeader>
             <CardContent>
-              {isLoading ? (
+              {error ? (
+                <ErrorState error={error as Error} title="Failed to load grades" message="Unable to load grades for this selection. Please try again." sx={{ minHeight: '200px' }} />
+              ) : isLoading ? (
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>
               ) : typedGrades.length > 0 ? (
                 <Table>

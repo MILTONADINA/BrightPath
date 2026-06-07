@@ -30,7 +30,7 @@ describe('PaymentsService', () => {
       findFirst: jest.fn(),
       update: jest.fn(),
     },
-    payment_plans: { create: jest.fn() },
+    payment_plans: { create: jest.fn(), findMany: jest.fn() },
     payment_installments: { create: jest.fn() },
     $transaction: jest.fn((callback: any) => callback(mockPrisma)),
   };
@@ -1004,6 +1004,37 @@ describe('PaymentsService', () => {
       } catch (_) {
         /* guard */
       }
+    });
+  });
+
+  describe('payment plans', () => {
+    it('findPaymentPlans maps installments_count→installments, scoped by tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payment_plans.findMany.mockResolvedValue([
+        {
+          id: 'pp1',
+          tenant_id: tenantId,
+          student_id: 's1',
+          total_amount: 12000,
+          installments_count: 4,
+          frequency: 'monthly',
+          status: 'active',
+        },
+      ]);
+      const res = await service.findPaymentPlans(userId, 's1');
+      expect(
+        mockPrisma.payment_plans.findMany.mock.calls.at(-1)[0].where,
+      ).toEqual({ tenant_id: tenantId, student_id: 's1' });
+      expect(res[0]).toMatchObject({
+        installments: 4,
+        total_amount: 12000,
+        payment_schedule: [],
+      });
+    });
+
+    it('findPaymentPlans returns [] without a tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      expect(await service.findPaymentPlans(userId)).toEqual([]);
     });
   });
 

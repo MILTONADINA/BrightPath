@@ -37,9 +37,9 @@ describe('FinancePlatformWritesController', () => {
     expect(writes.createFeeProfile).toHaveBeenCalledWith('u-1', dto);
   });
 
-  it('deletePlan delegates by id', async () => {
-    await controller.deletePlan('plan-1');
-    expect(writes.deleteSubscriptionPlan).toHaveBeenCalledWith('plan-1');
+  it('deletePlan delegates with the actor + id', async () => {
+    await controller.deletePlan(req, 'plan-1');
+    expect(writes.deleteSubscriptionPlan).toHaveBeenCalledWith('u-1', 'plan-1');
   });
 
   it('createTenantInvoice delegates with a numeric stamp', async () => {

@@ -97,7 +97,7 @@ export function RevenueByPlanChart({ revenueByPlan }: { revenueByPlan?: RevenueP
                 <TableRow key={plan.tier}>
                   <TableCell sx={{ fontWeight: 500 }}>{plan.name}</TableCell>
                   <TableCell>{plan.count}</TableCell>
-                  <TableCell sx={{ textAlign: 'right' }}>KES {plan.revenue.toLocaleString()}</TableCell>
+                  <TableCell sx={{ textAlign: 'right' }}>KES {(plan.revenue ?? 0).toLocaleString()}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -141,7 +141,7 @@ export function RevenueByCountryChart({ revenueByCountry }: { revenueByCountry?:
                 <TableRow key={c.country}>
                   <TableCell sx={{ fontWeight: 500 }}>{c.country}</TableCell>
                   <TableCell>{c.count}</TableCell>
-                  <TableCell sx={{ textAlign: 'right' }}>KES {c.revenue.toLocaleString()}</TableCell>
+                  <TableCell sx={{ textAlign: 'right' }}>KES {(c.revenue ?? 0).toLocaleString()}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

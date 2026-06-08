@@ -1,0 +1,236 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { NotFoundException, BadRequestException } from '@nestjs/common';
+import { AssetInventoryService } from './asset-inventory.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+describe('AssetInventoryService', () => {
+  let service: AssetInventoryService;
+
+  const userId = 'user-1';
+  const tenantId = 'tenant-1';
+  const profileWithTenant = { id: userId, tenant_id: tenantId };
+  const profileNoTenant = { id: userId, tenant_id: null };
+
+  const mockPrismaService = {
+    profiles: { findUnique: jest.fn() },
+    inventory_items: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      deleteMany: jest.fn(),
+    },
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        AssetInventoryService,
+        { provide: PrismaService, useValue: mockPrismaService },
+      ],
+    }).compile();
+
+    service = module.get<AssetInventoryService>(AssetInventoryService);
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
+
+  // ====================================================================
+  // getUserTenant (tested via list)
+  // ====================================================================
+
+  describe('getUserTenant', () => {
+    it('should throw BadRequestException when user has no tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(profileNoTenant);
+
+      await expect(service.list(userId)).rejects.toThrow(BadRequestException);
+    });
+
+    it('should throw BadRequestException when profile is missing', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+
+      await expect(service.list(userId)).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  // ====================================================================
+  // list
+  // ====================================================================
+
+  describe('list', () => {
+    it('should return inventory items scoped to tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.inventory_items.findMany.mockResolvedValue([
+        { id: 'inv-1', item_name: 'Paper' },
+      ]);
+
+      const result = await service.list(userId);
+
+      expect(result).toHaveLength(1);
+      expect(mockPrismaService.inventory_items.findMany).toHaveBeenCalledWith({
+        where: { tenant_id: tenantId },
+        orderBy: { created_at: 'desc' },
+        take: 500,
+      });
+    });
+
+    it('should return an empty list when no items exist', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.inventory_items.findMany.mockResolvedValue([]);
+
+      const result = await service.list(userId);
+
+      expect(result).toEqual([]);
+    });
+  });
+
+  // ====================================================================
+  // create
+  // ====================================================================
+
+  describe('create', () => {
+    it('should create an inventory item scoped to tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.inventory_items.create.mockResolvedValue({
+        id: 'inv-new',
+        item_name: 'A4 Paper',
+      });
+
+      const result = await service.create(
+        {
+          item_name: 'A4 Paper',
+          item_code: 'INV-001',
+          category: 'Stationery',
+          quantity: 50,
+          unit: 'reams',
+          unit_price: 450,
+          reorder_level: 10,
+          location: 'Store Room 1',
+          supplier: 'Text Book Centre',
+        },
+        userId,
+      );
+
+      expect(result.item_name).toBe('A4 Paper');
+      expect(mockPrismaService.inventory_items.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: tenantId,
+          item_name: 'A4 Paper',
+          quantity: 50,
+          unit_price: 450,
+        }),
+      });
+    });
+
+    it('should default quantity to 0 when not provided', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.inventory_items.create.mockResolvedValue({
+        id: 'inv-default',
+      });
+
+      await service.create({ item_name: 'Chalk' }, userId);
+
+      const callData =
+        mockPrismaService.inventory_items.create.mock.calls[0][0].data;
+      expect(callData.quantity).toBe(0);
+      expect(callData.tenant_id).toBe(tenantId);
+    });
+  });
+
+  // ====================================================================
+  // update
+  // ====================================================================
+
+  describe('update', () => {
+    it('should update an item when it belongs to the tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.inventory_items.findFirst.mockResolvedValue({
+        id: 'inv-1',
+        tenant_id: tenantId,
+      });
+      mockPrismaService.inventory_items.update.mockResolvedValue({
+        id: 'inv-1',
+        quantity: 75,
+      });
+
+      const result = await service.update('inv-1', { quantity: 75 }, userId);
+
+      expect(result.quantity).toBe(75);
+      expect(mockPrismaService.inventory_items.update).toHaveBeenCalledWith({
+        where: { id: 'inv-1' },
+        data: expect.objectContaining({
+          quantity: 75,
+          updated_at: expect.any(Date),
+        }),
+      });
+    });
+
+    it('should throw NotFoundException when item not found', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.inventory_items.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.update('nonexistent', { quantity: 1 }, userId),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrismaService.inventory_items.update).not.toHaveBeenCalled();
+    });
+  });
+
+  // ====================================================================
+  // remove
+  // ====================================================================
+
+  describe('remove', () => {
+    it('should delete an item when it belongs to the tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.inventory_items.findFirst.mockResolvedValue({
+        id: 'inv-1',
+        tenant_id: tenantId,
+      });
+      mockPrismaService.inventory_items.deleteMany.mockResolvedValue({
+        count: 1,
+      });
+
+      await expect(service.remove('inv-1', userId)).resolves.toBeUndefined();
+      expect(mockPrismaService.inventory_items.deleteMany).toHaveBeenCalledWith(
+        {
+          where: { id: 'inv-1', tenant_id: tenantId },
+        },
+      );
+    });
+
+    it('should throw NotFoundException when item not found', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.inventory_items.findFirst.mockResolvedValue(null);
+
+      await expect(service.remove('nonexistent', userId)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(
+        mockPrismaService.inventory_items.deleteMany,
+      ).not.toHaveBeenCalled();
+    });
+  });
+});

@@ -80,8 +80,8 @@ function DataTableInner<T extends { id: string }>({
           <Table role="table" aria-label="Data table">
             <TableHeader>
               <TableRow>
-                {columns.map((column) => (
-                  <TableHead key={String(column.key)}>{column.header}</TableHead>
+                {columns.map((column, ci) => (
+                  <TableHead key={String(column.key ?? ci)}>{column.header}</TableHead>
                 ))}
               </TableRow>
             </TableHeader>
@@ -96,10 +96,10 @@ function DataTableInner<T extends { id: string }>({
                   </TableCell>
                 </TableRow>
               ) : (
-                paginatedData.map((row) => (
-                  <TableRow key={row.id} sx={{ transition: 'color 150ms, background-color 150ms', cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}>
-                    {columns.map((column) => (
-                      <TableCell key={`${row.id}-${String(column.key)}`}>
+                paginatedData.map((row, ri) => (
+                  <TableRow key={String(row.id ?? ri)} sx={{ transition: 'color 150ms, background-color 150ms', cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}>
+                    {columns.map((column, ci) => (
+                      <TableCell key={`${String(row.id ?? ri)}-${String(column.key ?? ci)}`}>
                         {column.render
                           ? column.render(row)
                           : String(row[column.key as keyof T] || "-")}

@@ -7,12 +7,15 @@ import { principalPortalService } from './dashboard';
 
 // Extend the service with approvals and broadcast methods
 Object.assign(principalPortalService, {
-  async getPendingAssessments(tenantId: string): Promise<{ id: string; name: string; type: string; max_marks: number; due_date: string | null; is_published: boolean; created_at: string; terms?: { name: string } | null }[]> {
-    const { data } = await backendApi.get<{ id: string; name: string; type: string; max_marks: number; due_date: string | null; is_published: boolean; created_at: string; terms?: { name: string } | null }[]>('/grades/assessments', { params: { tenantId, is_published: false, sort: 'created_at:desc' } }); return data || [];
+  async getPendingAssessments(_tenantId: string): Promise<{ id: string; name: string; type: string; max_marks: number; due_date: string | null; is_published: boolean; created_at: string; terms?: { name: string } | null }[]> {
+    // tenant_id is derived server-side from the JWT — never sent by the client.
+    const { data } = await backendApi.get<{ id: string; name: string; type: string; max_marks: number; due_date: string | null; is_published: boolean; created_at: string; terms?: { name: string } | null }[]>('/grades/assessments', { params: { is_published: false, sort: 'created_at:desc' } }); return data || [];
   },
 
-  async getPendingLeaveRequests(tenantId: string): Promise<{ id: string; start_date: string; end_date: string; leave_type: string; reason: string; status: string; created_at: string; staff?: { profiles?: { full_name: string } | null } | null }[]> {
-    try { const { data } = await backendApi.get<{ id: string; start_date: string; end_date: string; leave_type: string; reason: string; status: string; created_at: string; staff?: { profiles?: { full_name: string } | null } | null }[]>('/staff/leave-requests', { params: { tenantId, status: 'pending', sort: 'created_at:desc' } }); return data || []; } catch { return []; }
+  async getPendingLeaveRequests(_tenantId: string): Promise<{ id: string; start_date: string; end_date: string; leave_type: string; reason: string; status: string; created_at: string; staff?: { profiles?: { full_name: string } | null } | null }[]> {
+    // Correct route is /staff/leave/requests (the bare /staff/leave-requests path
+    // falls through to a :id route → 400). tenant_id is derived from the JWT.
+    try { const { data } = await backendApi.get<{ id: string; start_date: string; end_date: string; leave_type: string; reason: string; status: string; created_at: string; staff?: { profiles?: { full_name: string } | null } | null }[]>('/staff/leave/requests', { params: { status: 'pending' } }); return data || []; } catch { return []; }
   },
 
   async approveAssessment(tenantId: string, assessmentId: string): Promise<void> {
@@ -27,12 +30,14 @@ Object.assign(principalPortalService, {
     await backendApi.patch(`/staff/leave-requests/${requestId}/deny`, { tenantId, approverId });
   },
 
-  async getRecipientCounts(tenantId: string): Promise<{ staff: number; students: number; parents: number }> {
-    try { const { data } = await backendApi.get<{ staff: number; students: number; parents: number }>('/principal/recipient-counts', { params: { tenantId } }); return data || { staff: 0, students: 0, parents: 0 }; } catch { return { staff: 0, students: 0, parents: 0 }; }
+  async getRecipientCounts(_tenantId: string): Promise<{ staff: number; students: number; parents: number }> {
+    // tenant_id is derived server-side from the JWT — never sent by the client.
+    try { const { data } = await backendApi.get<{ staff: number; students: number; parents: number }>('/principal/recipient-counts'); return data || { staff: 0, students: 0, parents: 0 }; } catch { return { staff: 0, students: 0, parents: 0 }; }
   },
 
-  async getRecentAnnouncements(tenantId: string, limit = 10): Promise<{ id: string; title: string; content: string; target_audience: string; is_published: boolean; publish_at: string; created_at: string; priority: string | null }[]> {
-    const { data } = await backendApi.get<{ id: string; title: string; content: string; target_audience: string; is_published: boolean; publish_at: string; created_at: string; priority: string | null }[]>('/communication/announcements', { params: { tenantId, limit, sort: 'created_at:desc' } }); return data || [];
+  async getRecentAnnouncements(_tenantId: string, limit = 10): Promise<{ id: string; title: string; content: string; target_audience: string; is_published: boolean; publish_at: string; created_at: string; priority: string | null }[]> {
+    // tenant_id is derived server-side from the JWT — never sent by the client.
+    const { data } = await backendApi.get<{ id: string; title: string; content: string; target_audience: string; is_published: boolean; publish_at: string; created_at: string; priority: string | null }[]>('/communication/announcements', { params: { limit, sort: 'created_at:desc' } }); return data || [];
   },
 
   async sendAnnouncement(tenantId: string, authorId: string, title: string, content: string, targetAudience: string): Promise<string> {

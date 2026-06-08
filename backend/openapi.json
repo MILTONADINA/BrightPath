@@ -946,6 +946,36 @@
         ]
       }
     },
+    "/api/v1/notifications/sent": {
+      "get": {
+        "operationId": "NotificationsSentController_listSent",
+        "parameters": [
+          {
+            "name": "senderId",
+            "required": false,
+            "in": "query",
+            "description": "Sender id supplied by the portal (caller id)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sent notification list"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List notifications sent by the current user",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
     "/api/v1/calendar/events": {
       "post": {
         "operationId": "CalendarController_createEvent",
@@ -1100,6 +1130,37 @@
           }
         ],
         "summary": "Delete a calendar event",
+        "tags": [
+          "Calendar"
+        ]
+      },
+      "get": {
+        "operationId": "CalendarEventsReadController_getEventById",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The event"
+          },
+          "404": {
+            "description": "Event not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get a single calendar event by id",
         "tags": [
           "Calendar"
         ]
@@ -2298,6 +2359,64 @@
         ]
       }
     },
+    "/api/v1/users/{id}/roles": {
+      "get": {
+        "operationId": "UsersAdminController_getUserRoles",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get a user's roles (self-lookup)",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/api/v1/users/{id}/max-role-level": {
+      "get": {
+        "operationId": "UsersAdminController_getMaxRoleLevel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get a user's max (inverted) role level",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
     "/api/v1/users/{id}": {
       "get": {
         "operationId": "UsersAdminController_findOne",
@@ -3138,6 +3257,55 @@
           }
         ],
         "summary": "Get the current auth session for the caller",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/session-settings": {
+      "get": {
+        "operationId": "SecurityOnpremController_getSessionSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Tenant session settings"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get tenant session-policy settings",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/sessions/{userId}/details": {
+      "get": {
+        "operationId": "SecurityOnpremController_getSessionDetails",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sessions with user/tenant details"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get active sessions for a user with display details",
         "tags": [
           "Security"
         ]
@@ -9237,6 +9405,26 @@
         ]
       }
     },
+    "/api/v1/communication/templates": {
+      "get": {
+        "operationId": "CommunicationTemplatesReadController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Communication template list"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List communication templates for the caller",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
     "/api/v1/students": {
       "post": {
         "operationId": "StudentsController_create",
@@ -10007,6 +10195,38 @@
           }
         ],
         "summary": "Resolve the tenant's institution level",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/by-user/{userId}": {
+      "get": {
+        "operationId": "StaffByUserController_findByUserId",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Staff record or null"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get the staff record for an auth user id",
         "tags": [
           "Staff"
         ]
@@ -10874,46 +11094,6 @@
         "operationId": "AttendanceController_findAllRecords",
         "parameters": [
           {
-            "name": "class_id",
-            "required": false,
-            "in": "query",
-            "description": "Filter by class ID",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "date",
-            "required": false,
-            "in": "query",
-            "description": "Filter by exact date",
-            "schema": {
-              "example": "2026-03-20",
-              "type": "string"
-            }
-          },
-          {
-            "name": "startDate",
-            "required": false,
-            "in": "query",
-            "description": "Filter from date (inclusive)",
-            "schema": {
-              "example": "2026-03-01",
-              "type": "string"
-            }
-          },
-          {
-            "name": "endDate",
-            "required": false,
-            "in": "query",
-            "description": "Filter to date (inclusive)",
-            "schema": {
-              "example": "2026-03-31",
-              "type": "string"
-            }
-          },
-          {
             "name": "limit",
             "required": false,
             "in": "query",
@@ -10960,6 +11140,46 @@
             "description": "Sort field and direction (e.g., created_at:desc)",
             "schema": {
               "example": "created_at:desc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "class_id",
+            "required": false,
+            "in": "query",
+            "description": "Filter by class ID",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "required": false,
+            "in": "query",
+            "description": "Filter by exact date",
+            "schema": {
+              "example": "2026-03-20",
+              "type": "string"
+            }
+          },
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "description": "Filter from date (inclusive)",
+            "schema": {
+              "example": "2026-03-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": false,
+            "in": "query",
+            "description": "Filter to date (inclusive)",
+            "schema": {
+              "example": "2026-03-31",
               "type": "string"
             }
           }
@@ -14605,6 +14825,168 @@
         ]
       }
     },
+    "/api/v1/grades/stats": {
+      "get": {
+        "operationId": "GradesStatsController_gradeStats",
+        "parameters": [
+          {
+            "name": "termId",
+            "required": true,
+            "in": "query",
+            "description": "Term to compute per-assessment grade-entry counts for",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "[{ assessment_id, entered_count }]"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Per-assessment count of entered grades for a term",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/assessments/list": {
+      "get": {
+        "operationId": "AssessmentsListController_list",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Case-insensitive substring match on the assessment name",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Assessment list (with relations)"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List assessments for the portal grade-book grid",
+        "tags": [
+          "Grade Assessments"
+        ]
+      }
+    },
+    "/api/v1/grades/assessments/workflow": {
+      "get": {
+        "operationId": "AssessmentsListController_workflow",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Assessments with workflow status"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Assessment workflow / approval list",
+        "tags": [
+          "Grade Assessments"
+        ]
+      }
+    },
+    "/api/v1/grades/assessments/workflow-stats": {
+      "get": {
+        "operationId": "AssessmentsListController_workflowStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Workflow status totals"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Assessment workflow summary counts",
+        "tags": [
+          "Grade Assessments"
+        ]
+      }
+    },
+    "/api/v1/grades/assessments/{id}/grades": {
+      "get": {
+        "operationId": "AssessmentsListController_getGrades",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get grades for an assessment",
+        "tags": [
+          "Grade Assessments"
+        ]
+      }
+    },
+    "/api/v1/grades/assessments/{id}/scores": {
+      "get": {
+        "operationId": "AssessmentsListController_getScores",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get the bare score list for an assessment",
+        "tags": [
+          "Grade Assessments"
+        ]
+      }
+    },
     "/api/v1/grades/assessments": {
       "post": {
         "operationId": "AssessmentsController_create",
@@ -14839,35 +15221,6 @@
         ]
       }
     },
-    "/api/v1/grades/assessments/{id}/grades": {
-      "get": {
-        "operationId": "AssessmentsController_getGrades",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get grades for an assessment",
-        "tags": [
-          "Grade Assessments"
-        ]
-      }
-    },
     "/api/v1/rubrics": {
       "get": {
         "operationId": "RubricsController_listRubrics",
@@ -14895,6 +15248,72 @@
         "summary": "List grading rubrics for the tenant",
         "tags": [
           "Rubrics"
+        ]
+      }
+    },
+    "/api/v1/grades/teacher/{teacherId}/assessment-stats": {
+      "get": {
+        "operationId": "GradesTeacherStatsController_getAssessmentStats",
+        "parameters": [
+          {
+            "name": "teacherId",
+            "required": true,
+            "in": "path",
+            "description": "Teacher user/staff id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Assessment statistics summary"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Assessment statistics for a teacher dashboard",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/teacher/{teacherId}/class-performance": {
+      "get": {
+        "operationId": "GradesTeacherStatsController_getClassPerformance",
+        "parameters": [
+          {
+            "name": "teacherId",
+            "required": true,
+            "in": "path",
+            "description": "Teacher user/staff id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Per-class performance rows"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Per-class performance overview for a teacher",
+        "tags": [
+          "Grades"
         ]
       }
     },
@@ -21423,6 +21842,122 @@
         ]
       }
     },
+    "/api/v1/assets/inventory": {
+      "get": {
+        "operationId": "AssetInventoryController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List inventory items",
+        "tags": [
+          "Assets"
+        ]
+      },
+      "post": {
+        "operationId": "AssetInventoryController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInventoryItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create an inventory item",
+        "tags": [
+          "Assets"
+        ]
+      }
+    },
+    "/api/v1/assets/inventory/{id}": {
+      "patch": {
+        "operationId": "AssetInventoryController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateInventoryItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update an inventory item",
+        "tags": [
+          "Assets"
+        ]
+      },
+      "delete": {
+        "operationId": "AssetInventoryController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Delete an inventory item",
+        "tags": [
+          "Assets"
+        ]
+      }
+    },
     "/api/v1/assets": {
       "get": {
         "operationId": "AssetsController_findAll",
@@ -23891,6 +24426,93 @@
         ]
       }
     },
+    "/api/v1/organization/config/detailed": {
+      "get": {
+        "operationId": "OrganizationDetailController_getDetailedConfig",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Detailed tenant config returned successfully"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get the detailed tenant config for the caller",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
+    "/api/v1/organization/translations": {
+      "get": {
+        "operationId": "OrganizationDetailController_getTranslations",
+        "parameters": [
+          {
+            "name": "language",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Translations returned successfully"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get i18n translation overrides for a language",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
+    "/api/v1/organization/schools/{schoolId}/parents": {
+      "get": {
+        "operationId": "OrganizationDetailController_getSchoolParents",
+        "parameters": [
+          {
+            "name": "schoolId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "School parents returned successfully"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List guardians of students at a school",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
     "/api/v1/platform/stats": {
       "get": {
         "operationId": "PlatformController_getPlatformStats",
@@ -26257,6 +26879,39 @@
         ]
       }
     },
+    "/api/v1/teacher/{teacherId}/assignment-stats": {
+      "get": {
+        "operationId": "TeacherStatsController_getAssignmentStats",
+        "parameters": [
+          {
+            "name": "teacherId",
+            "required": true,
+            "in": "path",
+            "description": "Teacher user/staff id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Assignment statistics summary"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get assignment statistics for a teacher",
+        "tags": [
+          "Teacher"
+        ]
+      }
+    },
     "/api/v1/assessments": {
       "post": {
         "operationId": "AssessmentsController_create",
@@ -28507,6 +29162,425 @@
         ]
       }
     },
+    "/api/v1/timetables/entries": {
+      "post": {
+        "operationId": "TimetableEntriesCrudController_createEntry",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTimetableEntryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Entry created"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a timetable entry (class-subject-teacher-time slot)",
+        "tags": [
+          "Timetables"
+        ]
+      },
+      "get": {
+        "operationId": "TimetableEntriesCrudController_findEntries",
+        "parameters": [
+          {
+            "name": "timetableId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by timetable",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "classSectionId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by class section",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "teacherId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by teacher",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "dayOfWeek",
+            "required": false,
+            "in": "query",
+            "description": "Filter by day of week",
+            "schema": {
+              "example": "monday",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List timetable entries with optional filters",
+        "tags": [
+          "Timetables"
+        ]
+      }
+    },
+    "/api/v1/timetables/entries/bulk": {
+      "post": {
+        "operationId": "TimetableEntriesCrudController_bulkCreateEntries",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Entries created"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Bulk create timetable entries",
+        "tags": [
+          "Timetables"
+        ]
+      }
+    },
+    "/api/v1/timetables/entries/{id}": {
+      "get": {
+        "operationId": "TimetableEntriesCrudController_findEntry",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get a timetable entry by ID",
+        "tags": [
+          "Timetables"
+        ]
+      },
+      "patch": {
+        "operationId": "TimetableEntriesCrudController_updateEntry",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTimetableEntryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update a timetable entry",
+        "tags": [
+          "Timetables"
+        ]
+      },
+      "delete": {
+        "operationId": "TimetableEntriesCrudController_removeEntry",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Delete a timetable entry",
+        "tags": [
+          "Timetables"
+        ]
+      }
+    },
+    "/api/v1/timetables/teacher/{teacherId}/schedule": {
+      "get": {
+        "operationId": "TimetableEntriesController_getTeacherSchedule",
+        "parameters": [
+          {
+            "name": "teacherId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get a teacher's weekly schedule from the active timetable",
+        "tags": [
+          "Timetables"
+        ]
+      }
+    },
+    "/api/v1/timetables/class/{classSectionId}/schedule": {
+      "get": {
+        "operationId": "TimetableEntriesController_getClassSchedule",
+        "parameters": [
+          {
+            "name": "classSectionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get a class section's weekly schedule from the active timetable",
+        "tags": [
+          "Timetables"
+        ]
+      }
+    },
+    "/api/v1/timetables/check-conflict": {
+      "post": {
+        "operationId": "TimetableEntriesController_checkConflict",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckConflictDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Check if a proposed time slot conflicts with existing entries",
+        "tags": [
+          "Timetables"
+        ]
+      }
+    },
+    "/api/v1/timetables/check-slot-conflicts": {
+      "post": {
+        "operationId": "TimetableEntriesController_checkSlotConflicts",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckSlotConflictsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Check slot conflicts (returns string array of conflict descriptions)",
+        "tags": [
+          "Timetables"
+        ]
+      }
+    },
+    "/api/v1/timetables/available-slots": {
+      "get": {
+        "operationId": "TimetableEntriesController_getAvailableSlots",
+        "parameters": [
+          {
+            "name": "classId",
+            "required": true,
+            "in": "query",
+            "description": "Class ID",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "teacherId",
+            "required": true,
+            "in": "query",
+            "description": "Teacher ID",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "dayOfWeek",
+            "required": true,
+            "in": "query",
+            "description": "Day of week",
+            "schema": {
+              "example": "monday",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get available time slots for a class and teacher on a given day",
+        "tags": [
+          "Timetables"
+        ]
+      }
+    },
+    "/api/v1/timetables/assign-teacher": {
+      "post": {
+        "operationId": "TimetableEntriesController_assignTeacher",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignTeacherDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Teacher assigned"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Assign a teacher to a subject and class",
+        "tags": [
+          "Timetables"
+        ]
+      }
+    },
     "/api/v1/timetables": {
       "post": {
         "operationId": "TimetableController_create",
@@ -28777,425 +29851,6 @@
           }
         ],
         "summary": "Remove all entries from a timetable",
-        "tags": [
-          "Timetables"
-        ]
-      }
-    },
-    "/api/v1/timetables/teacher/{teacherId}/schedule": {
-      "get": {
-        "operationId": "TimetableEntriesController_getTeacherSchedule",
-        "parameters": [
-          {
-            "name": "teacherId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get a teacher's weekly schedule from the active timetable",
-        "tags": [
-          "Timetables"
-        ]
-      }
-    },
-    "/api/v1/timetables/class/{classSectionId}/schedule": {
-      "get": {
-        "operationId": "TimetableEntriesController_getClassSchedule",
-        "parameters": [
-          {
-            "name": "classSectionId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get a class section's weekly schedule from the active timetable",
-        "tags": [
-          "Timetables"
-        ]
-      }
-    },
-    "/api/v1/timetables/check-conflict": {
-      "post": {
-        "operationId": "TimetableEntriesController_checkConflict",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CheckConflictDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Check if a proposed time slot conflicts with existing entries",
-        "tags": [
-          "Timetables"
-        ]
-      }
-    },
-    "/api/v1/timetables/check-slot-conflicts": {
-      "post": {
-        "operationId": "TimetableEntriesController_checkSlotConflicts",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CheckSlotConflictsDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Check slot conflicts (returns string array of conflict descriptions)",
-        "tags": [
-          "Timetables"
-        ]
-      }
-    },
-    "/api/v1/timetables/available-slots": {
-      "get": {
-        "operationId": "TimetableEntriesController_getAvailableSlots",
-        "parameters": [
-          {
-            "name": "classId",
-            "required": true,
-            "in": "query",
-            "description": "Class ID",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "teacherId",
-            "required": true,
-            "in": "query",
-            "description": "Teacher ID",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "dayOfWeek",
-            "required": true,
-            "in": "query",
-            "description": "Day of week",
-            "schema": {
-              "example": "monday",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get available time slots for a class and teacher on a given day",
-        "tags": [
-          "Timetables"
-        ]
-      }
-    },
-    "/api/v1/timetables/assign-teacher": {
-      "post": {
-        "operationId": "TimetableEntriesController_assignTeacher",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AssignTeacherDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Teacher assigned"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Assign a teacher to a subject and class",
-        "tags": [
-          "Timetables"
-        ]
-      }
-    },
-    "/api/v1/timetables/entries": {
-      "post": {
-        "operationId": "TimetableEntriesCrudController_createEntry",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateTimetableEntryDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Entry created"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create a timetable entry (class-subject-teacher-time slot)",
-        "tags": [
-          "Timetables"
-        ]
-      },
-      "get": {
-        "operationId": "TimetableEntriesCrudController_findEntries",
-        "parameters": [
-          {
-            "name": "timetableId",
-            "required": false,
-            "in": "query",
-            "description": "Filter by timetable",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "classSectionId",
-            "required": false,
-            "in": "query",
-            "description": "Filter by class section",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "teacherId",
-            "required": false,
-            "in": "query",
-            "description": "Filter by teacher",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "dayOfWeek",
-            "required": false,
-            "in": "query",
-            "description": "Filter by day of week",
-            "schema": {
-              "example": "monday",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List timetable entries with optional filters",
-        "tags": [
-          "Timetables"
-        ]
-      }
-    },
-    "/api/v1/timetables/entries/bulk": {
-      "post": {
-        "operationId": "TimetableEntriesCrudController_bulkCreateEntries",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Entries created"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Bulk create timetable entries",
-        "tags": [
-          "Timetables"
-        ]
-      }
-    },
-    "/api/v1/timetables/entries/{id}": {
-      "get": {
-        "operationId": "TimetableEntriesCrudController_findEntry",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get a timetable entry by ID",
-        "tags": [
-          "Timetables"
-        ]
-      },
-      "patch": {
-        "operationId": "TimetableEntriesCrudController_updateEntry",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateTimetableEntryDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Update a timetable entry",
-        "tags": [
-          "Timetables"
-        ]
-      },
-      "delete": {
-        "operationId": "TimetableEntriesCrudController_removeEntry",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Delete a timetable entry",
         "tags": [
           "Timetables"
         ]
@@ -34492,6 +35147,35 @@
         ]
       }
     },
+    "/api/v1/billing/plans/{planId}/tier": {
+      "get": {
+        "operationId": "BillingPlansController_getPlanTier",
+        "parameters": [
+          {
+            "name": "planId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tier name (or null) returned"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get the tier name for a plan id",
+        "tags": [
+          "Billing"
+        ]
+      }
+    },
     "/api/v1/admin/data-health": {
       "get": {
         "operationId": "DataHealthController_getDataHealth",
@@ -34938,6 +35622,57 @@
         "summary": "Mark messages as read",
         "tags": [
           "Real-Time Messages"
+        ]
+      }
+    },
+    "/api/v1/conversations/parent-teacher/unread-count": {
+      "get": {
+        "operationId": "ConversationsParentTeacherController_unreadCount",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Unread count",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "count": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Unread parent-teacher message count",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/parent-teacher": {
+      "get": {
+        "operationId": "ConversationsParentTeacherController_listParentTeacher",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Conversation list"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List parent-teacher conversations for the caller",
+        "tags": [
+          "Conversations"
         ]
       }
     },
@@ -35419,9 +36154,9 @@
             "name": "page",
             "required": false,
             "in": "query",
-            "description": "1-indexed page number.",
+            "description": "0-indexed page number.",
             "schema": {
-              "default": 1,
+              "default": 0,
               "type": "number"
             }
           },
@@ -35465,6 +36200,363 @@
         "summary": "Browse a tenant-scoped table (paginated)",
         "tags": [
           "Admin DB Browser"
+        ]
+      }
+    },
+    "/api/v1/principal/recipient-counts": {
+      "get": {
+        "operationId": "PrincipalController_recipientCounts",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": false,
+            "in": "query",
+            "description": "Tenant id hint (ignored for isolation)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenant_id",
+            "required": false,
+            "in": "query",
+            "description": "Tenant id hint, snake_case (ignored for isolation)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": false,
+            "in": "query",
+            "description": "School/organization id hint",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recipient counts returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Broadcast recipient counts (staff/students/parents)",
+        "tags": [
+          "Principal"
+        ]
+      }
+    },
+    "/api/v1/principal/approvals/counts": {
+      "get": {
+        "operationId": "PrincipalController_approvalCounts",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": false,
+            "in": "query",
+            "description": "Tenant id hint (ignored for isolation)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenant_id",
+            "required": false,
+            "in": "query",
+            "description": "Tenant id hint, snake_case (ignored for isolation)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": false,
+            "in": "query",
+            "description": "School/organization id hint",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pending-approval counts returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Aggregated pending-approval counts",
+        "tags": [
+          "Principal"
+        ]
+      }
+    },
+    "/api/v1/principal/approvals/assessments/count": {
+      "get": {
+        "operationId": "PrincipalController_assessmentsCount",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": false,
+            "in": "query",
+            "description": "Tenant id hint (ignored for isolation)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": false,
+            "in": "query",
+            "description": "School/organization id hint",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Status filter (e.g. pending)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Assessment approval count returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Count assessments awaiting sign-off",
+        "tags": [
+          "Principal"
+        ]
+      }
+    },
+    "/api/v1/principal/approvals/expenses/count": {
+      "get": {
+        "operationId": "PrincipalController_expensesCount",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": false,
+            "in": "query",
+            "description": "Tenant id hint (ignored for isolation)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": false,
+            "in": "query",
+            "description": "School/organization id hint",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Status filter (e.g. pending)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Expense approval count returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Count pending expense claims",
+        "tags": [
+          "Principal"
+        ]
+      }
+    },
+    "/api/v1/principal/approvals/leave-requests/count": {
+      "get": {
+        "operationId": "PrincipalController_leaveRequestsCount",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": false,
+            "in": "query",
+            "description": "Tenant id hint (ignored for isolation)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": false,
+            "in": "query",
+            "description": "School/organization id hint",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Status filter (e.g. pending)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Leave-request approval count returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Count pending staff leave requests",
+        "tags": [
+          "Principal"
+        ]
+      }
+    },
+    "/api/v1/principal/system-alerts": {
+      "get": {
+        "operationId": "PrincipalController_systemAlerts",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": false,
+            "in": "query",
+            "description": "Tenant id hint (ignored for isolation)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenant_id",
+            "required": false,
+            "in": "query",
+            "description": "Tenant id hint, snake_case (ignored for isolation)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": false,
+            "in": "query",
+            "description": "School/organization id hint",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "System alerts returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Principal dashboard system alerts",
+        "tags": [
+          "Principal"
+        ]
+      }
+    },
+    "/api/v1/principal/orphaned-hods": {
+      "get": {
+        "operationId": "PrincipalController_orphanedHods",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": false,
+            "in": "query",
+            "description": "Tenant id hint (ignored for isolation)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenant_id",
+            "required": false,
+            "in": "query",
+            "description": "Tenant id hint, snake_case (ignored for isolation)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": false,
+            "in": "query",
+            "description": "School/organization id hint",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Orphaned HODs returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "HOD-role users with no active department",
+        "tags": [
+          "Principal"
         ]
       }
     }
@@ -43187,6 +44279,100 @@
           }
         }
       },
+      "CreateInventoryItemDto": {
+        "type": "object",
+        "properties": {
+          "item_name": {
+            "type": "string",
+            "description": "Item name",
+            "example": "A4 Printer Paper"
+          },
+          "item_code": {
+            "type": "string",
+            "description": "Item code",
+            "example": "INV-001"
+          },
+          "category": {
+            "type": "string",
+            "description": "Category",
+            "example": "Stationery"
+          },
+          "quantity": {
+            "type": "number",
+            "description": "Quantity on hand",
+            "example": 50
+          },
+          "unit": {
+            "type": "string",
+            "description": "Unit of measure",
+            "example": "reams"
+          },
+          "unit_price": {
+            "type": "number",
+            "description": "Unit price",
+            "example": 450
+          },
+          "reorder_level": {
+            "type": "number",
+            "description": "Reorder level",
+            "example": 10
+          },
+          "location": {
+            "type": "string",
+            "description": "Storage location",
+            "example": "Store Room 1"
+          },
+          "supplier": {
+            "type": "string",
+            "description": "Supplier",
+            "example": "Text Book Centre"
+          }
+        },
+        "required": [
+          "item_name"
+        ]
+      },
+      "UpdateInventoryItemDto": {
+        "type": "object",
+        "properties": {
+          "item_name": {
+            "type": "string",
+            "description": "Item name"
+          },
+          "item_code": {
+            "type": "string",
+            "description": "Item code"
+          },
+          "category": {
+            "type": "string",
+            "description": "Category"
+          },
+          "quantity": {
+            "type": "number",
+            "description": "Quantity on hand"
+          },
+          "unit": {
+            "type": "string",
+            "description": "Unit of measure"
+          },
+          "unit_price": {
+            "type": "number",
+            "description": "Unit price"
+          },
+          "reorder_level": {
+            "type": "number",
+            "description": "Reorder level"
+          },
+          "location": {
+            "type": "string",
+            "description": "Storage location"
+          },
+          "supplier": {
+            "type": "string",
+            "description": "Supplier"
+          }
+        }
+      },
       "CreateAssetDto": {
         "type": "object",
         "properties": {
@@ -45061,62 +46247,92 @@
           }
         }
       },
-      "CreateTimetableDto": {
+      "CreateTimetableEntryDto": {
         "type": "object",
         "properties": {
-          "name": {
+          "timetable_id": {
             "type": "string",
-            "description": "Timetable name",
-            "example": "Term 1 Timetable 2026"
-          },
-          "academic_year_id": {
-            "type": "string",
-            "description": "Academic year ID",
+            "description": "Timetable ID",
             "format": "uuid"
           },
-          "term_id": {
+          "class_section_id": {
             "type": "string",
-            "description": "Term ID",
+            "description": "Class section ID",
             "format": "uuid"
           },
-          "is_active": {
-            "type": "boolean",
-            "description": "Whether this timetable is active",
-            "default": false
-          },
-          "description": {
+          "subject_id": {
             "type": "string",
-            "description": "Description"
+            "description": "Subject ID",
+            "format": "uuid"
+          },
+          "teacher_id": {
+            "type": "string",
+            "description": "Teacher ID",
+            "format": "uuid"
+          },
+          "day_of_week": {
+            "type": "string",
+            "description": "Day of week",
+            "enum": [
+              "monday",
+              "tuesday",
+              "wednesday",
+              "thursday",
+              "friday",
+              "saturday",
+              "sunday"
+            ]
+          },
+          "start_time": {
+            "type": "string",
+            "description": "Start time (HH:MM)",
+            "example": "08:00"
+          },
+          "end_time": {
+            "type": "string",
+            "description": "End time (HH:MM)",
+            "example": "08:40"
+          },
+          "room": {
+            "type": "string",
+            "description": "Room/venue name"
           }
         },
         "required": [
-          "name"
+          "timetable_id",
+          "day_of_week",
+          "start_time",
+          "end_time"
         ]
       },
-      "UpdateTimetableDto": {
+      "UpdateTimetableEntryDto": {
         "type": "object",
         "properties": {
-          "name": {
+          "subject_id": {
             "type": "string",
-            "description": "Timetable name"
-          },
-          "academic_year_id": {
-            "type": "string",
-            "description": "Academic year ID",
+            "description": "Subject ID",
             "format": "uuid"
           },
-          "term_id": {
+          "teacher_id": {
             "type": "string",
-            "description": "Term ID",
+            "description": "Teacher ID",
             "format": "uuid"
           },
-          "is_active": {
-            "type": "boolean",
-            "description": "Active status"
-          },
-          "description": {
+          "day_of_week": {
             "type": "string",
-            "description": "Description"
+            "description": "Day of week"
+          },
+          "start_time": {
+            "type": "string",
+            "description": "Start time (HH:MM)"
+          },
+          "end_time": {
+            "type": "string",
+            "description": "End time (HH:MM)"
+          },
+          "room": {
+            "type": "string",
+            "description": "Room/venue name"
           }
         }
       },
@@ -45231,92 +46447,62 @@
           "classId"
         ]
       },
-      "CreateTimetableEntryDto": {
+      "CreateTimetableDto": {
         "type": "object",
         "properties": {
-          "timetable_id": {
+          "name": {
             "type": "string",
-            "description": "Timetable ID",
+            "description": "Timetable name",
+            "example": "Term 1 Timetable 2026"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "description": "Academic year ID",
             "format": "uuid"
           },
-          "class_section_id": {
+          "term_id": {
             "type": "string",
-            "description": "Class section ID",
+            "description": "Term ID",
             "format": "uuid"
           },
-          "subject_id": {
-            "type": "string",
-            "description": "Subject ID",
-            "format": "uuid"
+          "is_active": {
+            "type": "boolean",
+            "description": "Whether this timetable is active",
+            "default": false
           },
-          "teacher_id": {
+          "description": {
             "type": "string",
-            "description": "Teacher ID",
-            "format": "uuid"
-          },
-          "day_of_week": {
-            "type": "string",
-            "description": "Day of week",
-            "enum": [
-              "monday",
-              "tuesday",
-              "wednesday",
-              "thursday",
-              "friday",
-              "saturday",
-              "sunday"
-            ]
-          },
-          "start_time": {
-            "type": "string",
-            "description": "Start time (HH:MM)",
-            "example": "08:00"
-          },
-          "end_time": {
-            "type": "string",
-            "description": "End time (HH:MM)",
-            "example": "08:40"
-          },
-          "room": {
-            "type": "string",
-            "description": "Room/venue name"
+            "description": "Description"
           }
         },
         "required": [
-          "timetable_id",
-          "day_of_week",
-          "start_time",
-          "end_time"
+          "name"
         ]
       },
-      "UpdateTimetableEntryDto": {
+      "UpdateTimetableDto": {
         "type": "object",
         "properties": {
-          "subject_id": {
+          "name": {
             "type": "string",
-            "description": "Subject ID",
+            "description": "Timetable name"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "description": "Academic year ID",
             "format": "uuid"
           },
-          "teacher_id": {
+          "term_id": {
             "type": "string",
-            "description": "Teacher ID",
+            "description": "Term ID",
             "format": "uuid"
           },
-          "day_of_week": {
-            "type": "string",
-            "description": "Day of week"
+          "is_active": {
+            "type": "boolean",
+            "description": "Active status"
           },
-          "start_time": {
+          "description": {
             "type": "string",
-            "description": "Start time (HH:MM)"
-          },
-          "end_time": {
-            "type": "string",
-            "description": "End time (HH:MM)"
-          },
-          "room": {
-            "type": "string",
-            "description": "Room/venue name"
+            "description": "Description"
           }
         }
       },

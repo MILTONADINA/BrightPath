@@ -1,0 +1,106 @@
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  CreateInventoryItemDto,
+  UpdateInventoryItemDto,
+} from './dto/assets.dto';
+
+/**
+ * Inventory items service. Backs the portal "/admin/inventory" board via the
+ * /assets/inventory endpoints. tenant_id is always resolved from the JWT
+ * (profiles.tenant_id) — never trusted from the request body or params.
+ */
+@Injectable()
+export class AssetInventoryService {
+  constructor(private prisma: PrismaService) {}
+
+  async getUserTenant(userId: string): Promise<string> {
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+
+    if (!user?.tenant_id) {
+      throw new BadRequestException('User tenant not found');
+    }
+
+    return user.tenant_id;
+  }
+
+  async list(userId: string) {
+    const tenantId = await this.getUserTenant(userId);
+
+    return this.prisma.inventory_items.findMany({
+      where: { tenant_id: tenantId },
+      orderBy: { created_at: 'desc' },
+      take: 500,
+    });
+  }
+
+  async create(data: CreateInventoryItemDto, userId: string) {
+    const tenantId = await this.getUserTenant(userId);
+
+    return this.prisma.inventory_items.create({
+      data: {
+        tenant_id: tenantId,
+        item_name: data.item_name,
+        item_code: data.item_code,
+        category: data.category,
+        quantity: data.quantity ?? 0,
+        unit: data.unit,
+        unit_price: data.unit_price,
+        reorder_level: data.reorder_level,
+        location: data.location,
+        supplier: data.supplier,
+      },
+    });
+  }
+
+  async update(id: string, data: UpdateInventoryItemDto, userId: string) {
+    const tenantId = await this.getUserTenant(userId);
+
+    const existing = await this.prisma.inventory_items.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+
+    if (!existing) {
+      throw new NotFoundException('Inventory item not found');
+    }
+
+    return this.prisma.inventory_items.update({
+      where: { id },
+      data: {
+        item_name: data.item_name,
+        item_code: data.item_code,
+        category: data.category,
+        quantity: data.quantity,
+        unit: data.unit,
+        unit_price: data.unit_price,
+        reorder_level: data.reorder_level,
+        location: data.location,
+        supplier: data.supplier,
+        updated_at: new Date(),
+      },
+    });
+  }
+
+  async remove(id: string, userId: string): Promise<void> {
+    const tenantId = await this.getUserTenant(userId);
+
+    const existing = await this.prisma.inventory_items.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+
+    if (!existing) {
+      throw new NotFoundException('Inventory item not found');
+    }
+
+    await this.prisma.inventory_items.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
+  }
+}

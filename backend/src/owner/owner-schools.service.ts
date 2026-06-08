@@ -170,30 +170,4 @@ export class OwnerSchoolsService {
     });
     return { success: true, invited: email, invitationId: invitation.id };
   }
-
-  async getOwnerContext(userId: string) {
-    const orgUser = await this.prisma.org_users.findFirst({
-      where: { user_id: userId },
-    });
-    if (!orgUser)
-      throw new NotFoundException('No organization found for this user');
-
-    const organization = await this.prisma.organizations.findUnique({
-      where: { id: orgUser.organization_id },
-      select: { id: true, name: true, tenant_id: true },
-    });
-    if (!organization) throw new NotFoundException('Organization not found');
-
-    const school = await this.prisma.schools.findFirst({
-      where: { organization_id: organization.id },
-      select: { id: true },
-    });
-
-    return {
-      organization_id: organization.id,
-      organization_name: organization.name,
-      tenant_id: organization.tenant_id,
-      school_id: school?.id ?? null,
-    };
-  }
 }

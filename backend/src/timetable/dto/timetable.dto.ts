@@ -201,9 +201,13 @@ export class UpdateTimetableEntryDto {
 }
 
 export class TimetableEntriesQueryDto {
+  // These id filters are validated as plain strings (not @IsUUID) so the list
+  // endpoint never hard-400s on an empty or malformed filter — e.g. the admin
+  // Timetable Viewer's free-text "Enter class ID" input. The service applies a
+  // filter only when its value is a valid UUID, otherwise it is ignored.
   @ApiPropertyOptional({ description: 'Filter by timetable', format: 'uuid' })
   @IsOptional()
-  @IsUUID()
+  @IsString()
   timetableId?: string;
 
   @ApiPropertyOptional({
@@ -211,12 +215,12 @@ export class TimetableEntriesQueryDto {
     format: 'uuid',
   })
   @IsOptional()
-  @IsUUID()
+  @IsString()
   classSectionId?: string;
 
   @ApiPropertyOptional({ description: 'Filter by teacher', format: 'uuid' })
   @IsOptional()
-  @IsUUID()
+  @IsString()
   teacherId?: string;
 
   @ApiPropertyOptional({

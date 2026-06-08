@@ -3,8 +3,10 @@ import { OrganizationController } from './organization.controller';
 import { OrganizationReferenceController } from './organization-reference.controller';
 import { OrganizationOnboardingController } from './organization-onboarding.controller';
 import { OrganizationConfigController } from './organization-config.controller';
+import { OrganizationDetailController } from './organization-detail.controller';
 import { OrganizationService } from './organization.service';
 import { OrganizationConfigService } from './organization-config.service';
+import { OrganizationDetailService } from './organization-detail.service';
 import { OrganizationMetricsService } from './organization-metrics.service';
 import { OrganizationOnboardingService } from './organization-onboarding.service';
 import { OrganizationOnboardingReadService } from './organization-onboarding-read.service';
@@ -18,10 +20,12 @@ import { PrismaModule } from '../prisma/prisma.module';
     OrganizationReferenceController,
     OrganizationOnboardingController,
     OrganizationConfigController,
+    OrganizationDetailController,
   ],
   providers: [
     OrganizationService,
     OrganizationConfigService,
+    OrganizationDetailService,
     OrganizationMetricsService,
     OrganizationOnboardingService,
     OrganizationOnboardingReadService,

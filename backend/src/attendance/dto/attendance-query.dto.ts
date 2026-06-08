@@ -1,7 +1,12 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsUUID, IsDateString } from 'class-validator';
+import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
-export class AttendanceRecordsQueryDto {
+// Extends PaginationQueryDto so page/limit are whitelisted on the SAME DTO. The
+// handler must bind a single @Query() — two @Query() DTOs with
+// forbidNonWhitelisted make each reject the other's params (e.g. pagination's
+// DTO rejected class_id/date → 400).
+export class AttendanceRecordsQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ description: 'Filter by class ID', format: 'uuid' })
   @IsOptional()
   @IsUUID()

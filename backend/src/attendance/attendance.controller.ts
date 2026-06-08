@@ -24,7 +24,6 @@ import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { UpdateAttendanceRecordDto, AttendanceRecordsQueryDto } from './dto';
-import { PaginationQueryDto } from '../common/dto/pagination.dto';
 
 @ApiTags('Attendance')
 @ApiBearerAuth('supabase-jwt')
@@ -41,7 +40,6 @@ export class AttendanceController {
   findAllRecords(
     @Req() req: Request,
     @Query() query: AttendanceRecordsQueryDto,
-    @Query() pagination: PaginationQueryDto,
   ) {
     return this.attendanceService.findAllRecords(
       req.user!.sub,
@@ -49,8 +47,8 @@ export class AttendanceController {
       query.date ? new Date(query.date) : undefined,
       query.startDate ? new Date(query.startDate) : undefined,
       query.endDate ? new Date(query.endDate) : undefined,
-      pagination.page ?? 1,
-      pagination.limit ?? 25,
+      query.page ?? 1,
+      query.limit ?? 25,
     );
   }
 

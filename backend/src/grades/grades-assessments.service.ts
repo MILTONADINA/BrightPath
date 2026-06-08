@@ -134,6 +134,16 @@ export class GradesAssessmentsService {
     });
   }
 
+  // Bare score list for an assessment (portal grade-distribution widget).
+  async getAssessmentScores(id: string, tenantId: string) {
+    const rows = await this.prisma.grades.findMany({
+      where: { assessment_id: id, tenant_id: tenantId },
+      select: { marks_obtained: true },
+      take: 1000,
+    });
+    return rows.map((r) => ({ score: Number(r.marks_obtained) }));
+  }
+
   async importGrades(
     id: string,
     grades: { student_id: string; score: number }[],

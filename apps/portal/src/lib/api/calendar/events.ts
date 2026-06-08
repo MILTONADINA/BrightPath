@@ -35,10 +35,10 @@ export async function fetchCalendarEvents(filters?: { startDate?: string; endDat
 }
 
 export async function fetchEventById(id: string): Promise<CalendarEvent> {
-    const { data } = await backendApi.get('/calendar/events', { params: { eventId: id } });
-    const events = Array.isArray(data) ? data : [data];
-    const event = events.find((e: CalendarEvent) => e.id === id);
-    if (!event) throw new Error(`Event ${id} not found`); return event;
+    // Dedicated by-id route; the list endpoint rejects an `eventId` query param
+    // (forbidNonWhitelisted → 400).
+    const { data } = await backendApi.get(`/calendar/events/${id}`);
+    if (!data) throw new Error(`Event ${id} not found`); return data;
 }
 
 export async function fetchUpcomingEvents(_days = 7): Promise<CalendarEvent[]> {

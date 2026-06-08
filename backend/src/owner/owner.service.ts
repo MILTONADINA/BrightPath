@@ -4,6 +4,7 @@ import { OwnerNetworkService } from './owner-network.service';
 import { OwnerAnalyticsService } from './owner-analytics.service';
 import { OwnerDashboardService } from './owner-dashboard.service';
 import { OwnerAggregatedReportService } from './owner-aggregated-report.service';
+import { OwnerContextService } from './owner-context.service';
 
 @Injectable()
 export class OwnerService {
@@ -13,6 +14,7 @@ export class OwnerService {
     private readonly analyticsSvc: OwnerAnalyticsService,
     private readonly dashboardSvc: OwnerDashboardService,
     private readonly aggregatedReportSvc: OwnerAggregatedReportService,
+    private readonly contextSvc: OwnerContextService,
   ) {}
 
   // ========== ORGANIZATION ==========
@@ -156,7 +158,7 @@ export class OwnerService {
   // ========== OWNER CONTEXT ==========
 
   getOwnerContext(userId: string) {
-    return this.schoolsSvc.getOwnerContext(userId);
+    return this.contextSvc.getOwnerContext(userId);
   }
 
   // ========== DASHBOARD ==========

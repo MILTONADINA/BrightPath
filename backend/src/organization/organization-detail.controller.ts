@@ -1,0 +1,73 @@
+import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+  ApiQuery,
+} from '@nestjs/swagger';
+import { OrganizationDetailService } from './organization-detail.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { CurrentUser } from '../auth/current-user.decorator';
+import { SkipRoles } from '../auth/skip-roles.decorator';
+import { AuthUser } from '../auth/authenticated-request.interface';
+
+@ApiTags('Organization')
+@ApiBearerAuth('supabase-jwt')
+@Controller('organization')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class OrganizationDetailController {
+  constructor(private readonly detailService: OrganizationDetailService) {}
+
+  @SkipRoles()
+  @Get('config/detailed')
+  @ApiOperation({ summary: 'Get the detailed tenant config for the caller' })
+  @ApiResponse({
+    status: 200,
+    description: 'Detailed tenant config returned successfully',
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  getDetailedConfig(@CurrentUser() user: AuthUser) {
+    return this.detailService.getDetailedConfig(user.sub, user.tenant_id);
+  }
+
+  @SkipRoles()
+  @Get('translations')
+  @ApiOperation({ summary: 'Get i18n translation overrides for a language' })
+  @ApiQuery({ name: 'language', required: false })
+  @ApiResponse({
+    status: 200,
+    description: 'Translations returned successfully',
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  getTranslations(
+    @CurrentUser() user: AuthUser,
+    @Query('language') language?: string,
+  ) {
+    return this.detailService.getTranslations(
+      user.sub,
+      language,
+      user.tenant_id,
+    );
+  }
+
+  @SkipRoles()
+  @Get('schools/:schoolId/parents')
+  @ApiOperation({ summary: 'List guardians of students at a school' })
+  @ApiResponse({
+    status: 200,
+    description: 'School parents returned successfully',
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  getSchoolParents(
+    @CurrentUser() user: AuthUser,
+    @Param('schoolId') schoolId: string,
+  ) {
+    return this.detailService.getSchoolParents(
+      user.sub,
+      schoolId,
+      user.tenant_id,
+    );
+  }
+}

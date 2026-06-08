@@ -48,6 +48,10 @@ export class CalendarService {
     return this.eventsService.getUpcomingEvents(tenantId, userId, limit);
   }
 
+  getEventById(eventId: string, tenantId: string) {
+    return this.eventsService.getEventById(eventId, tenantId);
+  }
+
   updateEvent(
     eventId: string,
     tenantId: string,

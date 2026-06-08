@@ -891,6 +891,30 @@ describe('GradesService', () => {
     });
   });
 
+  describe('getAssessmentScores', () => {
+    it('maps grade rows to a bare numeric score list', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { marks_obtained: 80 },
+        { marks_obtained: '55.5' },
+      ]);
+
+      const result = await service.getAssessmentScores('a1', 'tenant-1');
+
+      expect(result).toEqual([{ score: 80 }, { score: 55.5 }]);
+      expect(mockPrismaService.grades.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { assessment_id: 'a1', tenant_id: 'tenant-1' },
+          select: { marks_obtained: true },
+        }),
+      );
+    });
+
+    it('returns [] when there are no grades', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      expect(await service.getAssessmentScores('a1', 'tenant-1')).toEqual([]);
+    });
+  });
+
   describe('verifyAssessmentAsHOD', () => {
     it('should set status to verified when approved', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });

@@ -22,6 +22,22 @@ interface TableDelegate {
 }
 
 /**
+ * The `tenants` table has no `tenant_id` column (a tenant *is* the tenant). Its
+ * own primary key is `id`, so we isolate by `id === <caller's tenant>`: an admin
+ * sees exactly their own tenant row. Modelled with a narrow delegate keyed on
+ * `id` rather than `tenant_id`.
+ */
+interface SelfScopedDelegate {
+  findMany(args: {
+    where: { id: string };
+    skip: number;
+    take: number;
+    orderBy: Record<string, 'asc' | 'desc'>;
+  }): Promise<Record<string, unknown>[]>;
+  count(args: { where: { id: string } }): Promise<number>;
+}
+
+/**
  * AdminTablesService — generic, tenant-scoped, paginated reader for the admin
  * database browser (GET /admin/tables/:table). Tables are whitelisted to avoid
  * exposing non-tenant-scoped or sensitive data, and every query is filtered by
@@ -36,6 +52,13 @@ export class AdminTablesService {
    */
   private readonly tables: Record<string, TableDelegate>;
 
+  /**
+   * Self-scoped browsable tables: tables WITHOUT a `tenant_id` column whose own
+   * primary key identifies the tenant. The caller only ever sees their own row,
+   * preserving tenant isolation.
+   */
+  private readonly selfScopedTables: Record<string, SelfScopedDelegate>;
+
   constructor(private readonly prisma: PrismaService) {
     this.tables = {
       students: prisma.students,
@@ -47,6 +70,9 @@ export class AdminTablesService {
       grades: prisma.grades,
       exam_sessions: prisma.exam_sessions,
       exam_timetable_entries: prisma.exam_timetable_entries,
+    };
+    this.selfScopedTables = {
+      tenants: prisma.tenants,
     };
   }
 
@@ -70,7 +96,8 @@ export class AdminTablesService {
     query: AdminTablesQueryDto,
   ): Promise<AdminTableResponse> {
     const delegate = this.tables[table];
-    if (!delegate) {
+    const selfScoped = this.selfScopedTables[table];
+    if (!delegate && !selfScoped) {
       throw new BadRequestException(`Table "${table}" is not browsable`);
     }
 
@@ -79,15 +106,21 @@ export class AdminTablesService {
 
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? 25;
-    const where = { tenant_id: tenantId };
+    const skip = (page - 1) * pageSize;
+    const orderBy = this.parseSort(query.sort);
 
+    if (selfScoped) {
+      const where = { id: tenantId };
+      const [rows, total] = await Promise.all([
+        selfScoped.findMany({ where, skip, take: pageSize, orderBy }),
+        selfScoped.count({ where }),
+      ]);
+      return { rows, total };
+    }
+
+    const where = { tenant_id: tenantId };
     const [rows, total] = await Promise.all([
-      delegate.findMany({
-        where,
-        skip: (page - 1) * pageSize,
-        take: pageSize,
-        orderBy: this.parseSort(query.sort),
-      }),
+      delegate.findMany({ where, skip, take: pageSize, orderBy }),
       delegate.count({ where }),
     ]);
 

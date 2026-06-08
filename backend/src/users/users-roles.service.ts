@@ -31,15 +31,37 @@ export class UsersRolesService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
+   * Build the tenant-isolation `where` for a per-user role lookup.
+   *
+   * Self-lookups (target === caller) return all of the caller's own role rows,
+   * including any global (null-tenant) roles. Lookups of OTHER users are scoped
+   * to the caller's tenant so an authenticated user can never read another
+   * tenant's role rows by guessing a UUID (the endpoints are @SkipRoles).
+   */
+  private scopedWhere(
+    targetUserId: string,
+    callerSub: string,
+    callerTenant?: string,
+  ) {
+    return targetUserId === callerSub
+      ? { user_id: targetUserId }
+      : { user_id: targetUserId, tenant_id: callerTenant ?? '' };
+  }
+
+  /**
    * Load the user's role rows and decorate them with HOD status.
    *
    * is_hod / department_id come from the user's active hod_assignments row (if
    * any). A row whose `role` is itself an HOD role is also treated as is_hod.
    */
-  async getUserRoles(userId: string): Promise<UserRoleView[]> {
+  async getUserRoles(
+    userId: string,
+    callerSub: string,
+    callerTenant?: string,
+  ): Promise<UserRoleView[]> {
     const [roles, activeHod] = await Promise.all([
       this.prisma.user_roles.findMany({
-        where: { user_id: userId },
+        where: this.scopedWhere(userId, callerSub, callerTenant),
         select: { role: true, tenant_id: true },
         take: 100,
       }),
@@ -70,9 +92,13 @@ export class UsersRolesService {
    * privileged). So we invert: maxLevel = 100 - min(getRoleLevel over roles),
    * floored at 0. No roles => 0. (e.g. platform_admin level 5 => 95.)
    */
-  async getMaxRoleLevel(userId: string): Promise<{ maxLevel: number }> {
+  async getMaxRoleLevel(
+    userId: string,
+    callerSub: string,
+    callerTenant?: string,
+  ): Promise<{ maxLevel: number }> {
     const roles = await this.prisma.user_roles.findMany({
-      where: { user_id: userId },
+      where: this.scopedWhere(userId, callerSub, callerTenant),
       select: { role: true },
       take: 100,
     });

@@ -200,21 +200,33 @@ describe('UsersController', () => {
   });
 
   describe('getUserRoles', () => {
-    it('should delegate to usersRolesService.getUserRoles with the path id', async () => {
+    it('delegates with the path id + the caller sub/tenant (tenant-scoping)', async () => {
       const roles = [{ role: 'teacher', tenant_id: 'tenant-1', is_hod: false }];
       mockUsersRolesService.getUserRoles.mockResolvedValue(roles);
-      const result = await controller.getUserRoles('user-1');
-      expect(mockUsersRolesService.getUserRoles).toHaveBeenCalledWith('user-1');
+      const result = await controller.getUserRoles('user-1', {
+        sub: 'caller-1',
+        tenant_id: 'tenant-1',
+      } as any);
+      expect(mockUsersRolesService.getUserRoles).toHaveBeenCalledWith(
+        'user-1',
+        'caller-1',
+        'tenant-1',
+      );
       expect(result).toEqual(roles);
     });
   });
 
   describe('getMaxRoleLevel', () => {
-    it('should delegate to usersRolesService.getMaxRoleLevel with the path id', async () => {
+    it('delegates with the path id + the caller sub/tenant (tenant-scoping)', async () => {
       mockUsersRolesService.getMaxRoleLevel.mockResolvedValue({ maxLevel: 95 });
-      const result = await controller.getMaxRoleLevel('user-1');
+      const result = await controller.getMaxRoleLevel('user-1', {
+        sub: 'caller-1',
+        tenant_id: 'tenant-1',
+      } as any);
       expect(mockUsersRolesService.getMaxRoleLevel).toHaveBeenCalledWith(
         'user-1',
+        'caller-1',
+        'tenant-1',
       );
       expect(result).toEqual({ maxLevel: 95 });
     });

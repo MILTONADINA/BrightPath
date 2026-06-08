@@ -48,7 +48,6 @@ export class UsersAdminController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   @ApiOperation({ summary: 'List all user profiles with roles for the tenant' })
   @ApiResponse({ status: 200, description: 'Profiles with roles returned' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   async getProfilesWithRoles(@CurrentUser() user: AuthenticatedUser) {
     if (!user.tenant_id) {
@@ -62,7 +61,6 @@ export class UsersAdminController {
   @ApiOperation({ summary: 'Create a new user profile' })
   @ApiResponse({ status: 201, description: 'User created' })
   @ApiResponse({ status: 400, description: 'Validation error' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   create(@CurrentUser() user: AuthenticatedUser, @Body() data: CreateUserDto) {
     const tenantId = user.tenant_id ?? '';
@@ -76,28 +74,33 @@ export class UsersAdminController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'List all users' })
   @ApiResponse({ status: 200, description: 'List of users returned' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   findAll(@CurrentUser() user: AuthenticatedUser) {
     const tenantId = user.tenant_id ?? '';
     return this.usersService.findAll(tenantId);
   }
 
-  // Self-lookups for the portal's useRoleHierarchy hook (always queries self).
-  // @SkipRoles: auth only, any role (role info not sensitive); paths deeper than
-  // ':id' so they don't shadow the single-segment routes below.
+  // Portal useRoleHierarchy self-lookups (@SkipRoles: auth-only). The caller
+  // sub/tenant are passed so the service tenant-scopes any non-self id —
+  // no cross-tenant role reads via a guessed UUID. Paths deeper than ':id'.
   @Get(':id/roles')
   @SkipRoles()
-  @ApiOperation({ summary: "Get a user's roles (self-lookup)" })
-  getUserRoles(@Param('id', ParseUUIDPipe) id: string) {
-    return this.usersRolesService.getUserRoles(id);
+  @ApiOperation({ summary: "Get a user's roles (self / same-tenant)" })
+  getUserRoles(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.usersRolesService.getUserRoles(id, user.sub, user.tenant_id);
   }
 
   @Get(':id/max-role-level')
   @SkipRoles()
   @ApiOperation({ summary: "Get a user's max (inverted) role level" })
-  getMaxRoleLevel(@Param('id', ParseUUIDPipe) id: string) {
-    return this.usersRolesService.getMaxRoleLevel(id);
+  getMaxRoleLevel(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.usersRolesService.getMaxRoleLevel(id, user.sub, user.tenant_id);
   }
 
   // NOTE: Dynamic :id routes must come AFTER static routes like 'profiles-with-roles'
@@ -106,7 +109,6 @@ export class UsersAdminController {
   @ApiOperation({ summary: 'Get a user by ID' })
   @ApiParam({ name: 'id', description: 'User UUID' })
   @ApiResponse({ status: 200, description: 'User returned' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   findOne(
     @CurrentUser() user: AuthenticatedUser,
@@ -122,7 +124,6 @@ export class UsersAdminController {
   @ApiParam({ name: 'id', description: 'User UUID' })
   @ApiResponse({ status: 200, description: 'User updated' })
   @ApiResponse({ status: 400, description: 'Validation error' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   update(
     @CurrentUser() user: AuthenticatedUser,
@@ -138,7 +139,6 @@ export class UsersAdminController {
   @ApiOperation({ summary: 'Delete a user by ID' })
   @ApiParam({ name: 'id', description: 'User UUID' })
   @ApiResponse({ status: 200, description: 'User deleted' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   remove(
     @CurrentUser() user: AuthenticatedUser,

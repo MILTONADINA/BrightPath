@@ -44,7 +44,7 @@ describe('UsersRolesService', () => {
       ]);
       mockPrismaService.hod_assignments.findFirst.mockResolvedValue(null);
 
-      const result = await service.getUserRoles('user-1');
+      const result = await service.getUserRoles('user-1', 'user-1');
 
       expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith({
         where: { user_id: 'user-1' },
@@ -75,7 +75,7 @@ describe('UsersRolesService', () => {
       mockPrismaService.user_roles.findMany.mockResolvedValue([]);
       mockPrismaService.hod_assignments.findFirst.mockResolvedValue(null);
 
-      const result = await service.getUserRoles('user-1');
+      const result = await service.getUserRoles('user-1', 'user-1');
 
       expect(result).toEqual([]);
     });
@@ -88,7 +88,7 @@ describe('UsersRolesService', () => {
         department_id: 'dept-9',
       });
 
-      const result = await service.getUserRoles('user-1');
+      const result = await service.getUserRoles('user-1', 'user-1');
 
       expect(result).toEqual([
         {
@@ -107,7 +107,7 @@ describe('UsersRolesService', () => {
       ]);
       mockPrismaService.hod_assignments.findFirst.mockResolvedValue(null);
 
-      const result = await service.getUserRoles('user-1');
+      const result = await service.getUserRoles('user-1', 'user-1');
 
       expect(result).toEqual([
         {
@@ -131,9 +131,35 @@ describe('UsersRolesService', () => {
       ]);
       mockPrismaService.hod_assignments.findFirst.mockResolvedValue(null);
 
-      const result = await service.getUserRoles('user-1');
+      const result = await service.getUserRoles('user-1', 'user-1');
 
       expect(result[0].tenant_id).toBeUndefined();
+    });
+
+    it('scopes a lookup of ANOTHER user to the caller tenant (no cross-tenant read)', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([]);
+      mockPrismaService.hod_assignments.findFirst.mockResolvedValue(null);
+
+      await service.getUserRoles('victim-2', 'caller-1', 'tenant-A');
+
+      expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith({
+        where: { user_id: 'victim-2', tenant_id: 'tenant-A' },
+        select: { role: true, tenant_id: true },
+        take: 100,
+      });
+    });
+
+    it('falls back to an unmatchable empty tenant when the caller has none', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([]);
+      mockPrismaService.hod_assignments.findFirst.mockResolvedValue(null);
+
+      await service.getUserRoles('victim-2', 'caller-1', undefined);
+
+      expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith({
+        where: { user_id: 'victim-2', tenant_id: '' },
+        select: { role: true, tenant_id: true },
+        take: 100,
+      });
     });
   });
 
@@ -144,7 +170,7 @@ describe('UsersRolesService', () => {
     it('returns maxLevel 0 when the user has no roles', async () => {
       mockPrismaService.user_roles.findMany.mockResolvedValue([]);
 
-      const result = await service.getMaxRoleLevel('user-1');
+      const result = await service.getMaxRoleLevel('user-1', 'user-1');
 
       expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith({
         where: { user_id: 'user-1' },
@@ -159,7 +185,7 @@ describe('UsersRolesService', () => {
         { role: 'platform_admin' },
       ]);
 
-      const result = await service.getMaxRoleLevel('user-1');
+      const result = await service.getMaxRoleLevel('user-1', 'user-1');
 
       expect(result).toEqual({ maxLevel: 95 });
     });
@@ -170,7 +196,7 @@ describe('UsersRolesService', () => {
         { role: 'owner' },
       ]);
 
-      const result = await service.getMaxRoleLevel('user-1');
+      const result = await service.getMaxRoleLevel('user-1', 'user-1');
 
       // min(42, 10) = 10 => 100 - 10 = 90
       expect(result).toEqual({ maxLevel: 90 });
@@ -181,7 +207,7 @@ describe('UsersRolesService', () => {
         { role: 'not_a_real_role' },
       ]);
 
-      const result = await service.getMaxRoleLevel('user-1');
+      const result = await service.getMaxRoleLevel('user-1', 'user-1');
 
       expect(result).toEqual({ maxLevel: 0 });
     });
@@ -191,8 +217,25 @@ describe('UsersRolesService', () => {
         { role: 'student' },
       ]);
 
-      const result = await service.getMaxRoleLevel('user-1');
+      const result = await service.getMaxRoleLevel('user-1', 'user-1');
 
+      expect(result).toEqual({ maxLevel: 0 });
+    });
+
+    it('tenant-scopes a lookup of ANOTHER user (no cross-tenant level read)', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([]);
+
+      const result = await service.getMaxRoleLevel(
+        'victim-2',
+        'caller-1',
+        'tenant-A',
+      );
+
+      expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith({
+        where: { user_id: 'victim-2', tenant_id: 'tenant-A' },
+        select: { role: true },
+        take: 100,
+      });
       expect(result).toEqual({ maxLevel: 0 });
     });
   });

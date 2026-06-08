@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateClinicVisitDto } from './dto/create-clinic-visit.dto';
 import { UpdateClinicVisitDto } from './dto/update-clinic-visit.dto';
+import { assertStudentInTenant } from '../counseling/counseling.helpers';
 
 export interface ClinicVisitFilters {
   studentId?: string;
@@ -43,6 +44,7 @@ export class ClinicVisitsService {
   }
 
   async create(tenantId: string, dto: CreateClinicVisitDto) {
+    await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
     const data: Prisma.clinic_visitsCreateInput = {
       tenant_id: tenantId,
       student_id: dto.student_id,
@@ -102,6 +104,8 @@ export class ClinicVisitsService {
 
   async update(tenantId: string, id: string, dto: UpdateClinicVisitDto) {
     await this.ensureExists(tenantId, id);
+    if (dto.student_id !== undefined)
+      await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
     const data: Prisma.clinic_visitsUpdateInput = { updated_at: new Date() };
     const assign = <K extends keyof UpdateClinicVisitDto>(k: K) => {
       if (dto[k] !== undefined) (data as Record<string, unknown>)[k] = dto[k];

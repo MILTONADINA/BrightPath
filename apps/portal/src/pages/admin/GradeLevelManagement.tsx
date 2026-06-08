@@ -49,7 +49,7 @@ export default function GradeLevelManagement() {
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
-        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+        <CircularProgress size={32} sx={{ color: 'primary.main' }} />
       </Box>
     );
   }

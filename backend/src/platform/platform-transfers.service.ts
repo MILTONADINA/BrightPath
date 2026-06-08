@@ -91,6 +91,25 @@ export class PlatformTransfersService {
 
     const newStatus = action === 'approve' ? 'approved' : 'rejected';
 
+    // On approval, confirm the source user actually holds a principal role at
+    // this tenant before swapping it — otherwise the "transfer" silently just
+    // grants the target a principal role with no basis.
+    if (action === 'approve') {
+      const sourceRole = await this.prisma.user_roles.findFirst({
+        where: {
+          user_id: request.from_principal_id,
+          role: { contains: 'principal' },
+          tenant_id: request.tenant_id,
+        },
+        select: { id: true },
+      });
+      if (!sourceRole) {
+        throw new BadRequestException(
+          'Source user is not currently a principal of this tenant',
+        );
+      }
+    }
+
     await this.prisma.$transaction(async (tx) => {
       await tx.principal_transfer_requests.update({
         where: { id: requestId },

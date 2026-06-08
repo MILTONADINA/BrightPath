@@ -113,7 +113,7 @@ const HomeworkTracker: React.FC = () => {
         {/* Header */}
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
           <div>
-            <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, letterSpacing: '-0.015em', display: 'flex', alignItems: 'center', gap: 1 }}>
               <DescriptionIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
               Homework Tracker
             </Box>
@@ -168,7 +168,7 @@ const HomeworkTracker: React.FC = () => {
           <CardContent sx={{ pt: 3 }}>
             <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2 }}>
               <Box sx={{ flex: 1, position: 'relative' }}>
-                <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
+                <SearchIcon sx={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
                 <Input
                   placeholder="Search homework..."
                   value={searchTerm}

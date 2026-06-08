@@ -17,10 +17,12 @@ import { ROLE_HIERARCHY, type AppRole } from '../../auth/app-roles';
  * 1. Extracts studentId from route params (`:studentId` or `:id`)
  * 2. Extracts the userId from the JWT (req.user.sub)
  * 3. Checks userRoles (attached by RolesGuard)
- * 4. If the user has 'parent' role (and no staff role), verifies the parent
+ * 4. If the user is a STUDENT accessing their OWN record (the students row
+ *    whose id == studentId has profile_id == req.user.sub), allow access
+ * 5. Else if the user has 'parent' role (and no staff role), verifies the parent
  *    is linked to the student via guardians + student_guardians tables
- * 5. If not linked, throws ForbiddenException
- * 6. Staff roles (admin, teacher, principal, etc.) are allowed through
+ * 6. If neither self nor linked, throws ForbiddenException
+ * 7. Staff roles (admin, teacher, principal, etc.) are allowed through
  *
  * Usage:
  * ```ts
@@ -74,6 +76,13 @@ export class ParentChildGuard implements CanActivate {
     }
 
     const tenantId = user.tenant_id;
+
+    // A student may always read their OWN record: the students row whose
+    // id == studentId must be owned by this auth user (profile_id == sub).
+    const isSelf = await this.isStudentSelf(user.sub, studentId, tenantId);
+    if (isSelf) {
+      return true;
+    }
 
     // Check if this parent/user is linked to the student
     const isLinked = await this.isParentLinkedToStudent(
@@ -134,6 +143,28 @@ export class ParentChildGuard implements CanActivate {
     }
 
     return undefined;
+  }
+
+  /**
+   * Check if the requesting auth user IS the student being requested.
+   * A student's auth identity maps to its `students` row via
+   * `students.profile_id` (== profiles.id == auth user id / req.user.sub).
+   * Tenant-scoped when a tenant is present, so it cannot leak across tenants.
+   */
+  private async isStudentSelf(
+    userId: string,
+    studentId: string,
+    tenantId?: string,
+  ): Promise<boolean> {
+    const student = await this.prisma.students.findFirst({
+      where: {
+        id: studentId,
+        profile_id: userId,
+        ...(tenantId ? { tenant_id: tenantId } : {}),
+      },
+      select: { id: true },
+    });
+    return student !== null;
   }
 
   /**

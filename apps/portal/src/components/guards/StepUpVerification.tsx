@@ -149,7 +149,7 @@ export function StepUpVerification({
 
         {step === "check" && (
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-            <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+            <CircularProgress size={32} sx={{ color: 'primary.main' }} />
           </Box>
         )}
 
@@ -163,7 +163,7 @@ export function StepUpVerification({
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'row', gap: 1 }}>
               <Button onClick={handleSendOTP} disabled={isLoading}>
-                {isLoading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+                {isLoading && <CircularProgress size={16} sx={{ mr: 1 }} />}
                 Send Verification Code
               </Button>
               <Button variant="outline" onClick={onCancel} disabled={isLoading}>
@@ -195,7 +195,7 @@ export function StepUpVerification({
                 onClick={handleVerifyOTP}
                 disabled={isLoading || otpCode.length !== 6}
               >
-                {isLoading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+                {isLoading && <CircularProgress size={16} sx={{ mr: 1 }} />}
                 Verify
               </Button>
               <Button variant="outline" onClick={onCancel} disabled={isLoading}>

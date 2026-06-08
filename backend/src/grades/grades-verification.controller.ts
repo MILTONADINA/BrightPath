@@ -16,6 +16,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { GradesService } from './grades.service';
+import { GradesAssessmentDetailService } from './grades-assessment-detail.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import {
   ApproveGradeDto,
@@ -35,7 +36,10 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 @Controller('grades')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GradesVerificationController {
-  constructor(private readonly gradesService: GradesService) {}
+  constructor(
+    private readonly gradesService: GradesService,
+    private readonly assessmentDetail: GradesAssessmentDetailService,
+  ) {}
 
   @Post('assessments/:id/verify-hod')
   @Roles(UserRole.HOD, UserRole.ADMIN, UserRole.PRINCIPAL)
@@ -117,6 +121,7 @@ export class GradesVerificationController {
       body.grades,
       req.user.tenant_id || '',
       req.user.sub,
+      req.userRoles,
     );
   }
 
@@ -137,7 +142,7 @@ export class GradesVerificationController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.gradesService.getAssessmentDetailWithStats(
+    return this.assessmentDetail.getAssessmentDetailWithStats(
       id,
       req.user.tenant_id || '',
     );

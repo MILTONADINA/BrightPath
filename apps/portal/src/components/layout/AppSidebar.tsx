@@ -82,9 +82,10 @@ export function AppSidebar() {
                     display: 'flex', alignItems: 'center', gap: 1.5, p: '10px 12px',
                     borderRadius: 2, fontSize: '0.875rem', fontWeight: 500,
                     transition: 'background-color 150ms, color 150ms', textDecoration: 'none',
-                    bgcolor: isActive ? 'var(--primary)' : 'transparent',
-                    color: isActive ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
-                    boxShadow: isActive ? '0 1px 2px 0 rgb(0 0 0 / 0.05)' : undefined,
+                    bgcolor: isActive ? 'primary.main' : 'transparent',
+                    color: isActive ? 'primary.contrastText' : 'text.secondary',
+                    boxShadow: isActive ? 1 : undefined,
+                    '&:hover': { bgcolor: isActive ? 'primary.main' : 'action.hover' },
                   }}
                 >
                   <item.icon sx={{ height: 20, width: 20, flexShrink: 0 }} />
@@ -136,9 +137,10 @@ export function AppSidebar() {
                   sx={{
                     position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center',
                     width: 48, height: 48, borderRadius: 2, transition: 'all 200ms', textDecoration: 'none',
-                    bgcolor: isActive ? 'var(--primary)' : 'transparent',
-                    color: isActive ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
-                    boxShadow: isActive ? '0 4px 6px -1px rgb(0 0 0 / 0.1)' : undefined,
+                    bgcolor: isActive ? 'primary.main' : 'transparent',
+                    color: isActive ? 'primary.contrastText' : 'text.secondary',
+                    boxShadow: isActive ? 3 : undefined,
+                    '&:hover': { bgcolor: isActive ? 'primary.main' : 'action.hover' },
                   }}
                 >
                   <item.icon sx={{ height: 20, width: 20 }} aria-hidden="true" />

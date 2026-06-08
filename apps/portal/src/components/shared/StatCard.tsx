@@ -22,8 +22,8 @@ export const StatCard = React.memo(function StatCard({
   icon: Icon,
   description,
   trend,
-  _iconColor = "text-primary",
-  _iconBgColor = "bg-primary/10",
+  iconColor = "primary.main",
+  iconBgColor = "action.hover",
 }: StatCardProps) {
   return (
     <Card sx={{ transition: 'all 300ms', cursor: 'pointer', '&:hover': { boxShadow: 8, transform: 'translateY(-4px)' } }}>
@@ -32,8 +32,8 @@ export const StatCard = React.memo(function StatCard({
           <Typography sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', transition: 'color 150ms' }}>
             {title}
           </Typography>
-          <Box sx={{ display: 'flex', height: '2.5rem', width: '2.5rem', alignItems: 'center', justifyContent: 'center', borderRadius: 2, transition: 'all 300ms' }}>
-            <Icon sx={{ height: '1.25rem', width: '1.25rem', transition: 'transform 300ms' }} />
+          <Box sx={{ display: 'flex', height: '2.5rem', width: '2.5rem', alignItems: 'center', justifyContent: 'center', borderRadius: 2, bgcolor: iconBgColor, transition: 'all 300ms' }}>
+            <Icon sx={{ height: '1.25rem', width: '1.25rem', color: iconColor, transition: 'transform 300ms' }} />
           </Box>
         </Box>
       </CardHeader>

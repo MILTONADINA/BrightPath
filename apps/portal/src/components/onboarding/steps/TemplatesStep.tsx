@@ -156,7 +156,7 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
             </Button>
           )}
           <Button onClick={handleSave} disabled={isSaving}>
-            {isSaving && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+            {isSaving && <CircularProgress size={16} sx={{ mr: 1 }} />}
             Save & Continue
           </Button>
         </Box>

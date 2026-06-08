@@ -596,4 +596,108 @@ describe('InvoicesService', () => {
       }
     });
   });
+
+  describe('read-cluster additions', () => {
+    it('findUnpaidByStudent filters by student + outstanding statuses', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 't-1',
+      });
+      mockPrismaService.invoices.findMany.mockResolvedValue([{ id: 'inv-1' }]);
+      const res = await service.findUnpaidByStudent('u-1', 'stu-1');
+      const where =
+        mockPrismaService.invoices.findMany.mock.calls.at(-1)[0].where;
+      expect(where).toMatchObject({
+        tenant_id: 't-1',
+        student_id: 'stu-1',
+        deleted_at: null,
+      });
+      expect(where.status.in).toEqual(['pending', 'partial', 'overdue']);
+      expect(res).toEqual([{ id: 'inv-1' }]);
+    });
+
+    it('findUnpaidByStudent returns [] without a tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+      expect(await service.findUnpaidByStudent('u-1', 'stu-1')).toEqual([]);
+    });
+
+    it('getSummaryStats aggregates into the FinanceSummaryStats shape', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 't-1',
+      });
+      // Self-contained, arg-based mocks (fresh fns — a prior test can mutate the
+      // shared mockPrismaService.invoices object — and order-independent).
+      mockPrismaService.invoices.aggregate = jest
+        .fn()
+        .mockImplementation((arg: any) =>
+          Promise.resolve(
+            arg?._sum?.total_amount
+              ? { _sum: { total_amount: 8500, amount_paid: 7000 } }
+              : { _sum: { amount_paid: 5000 } },
+          ),
+        );
+      mockPrismaService.invoices.count = jest
+        .fn()
+        .mockImplementation((arg: any) => {
+          const s = arg?.where?.status;
+          return Promise.resolve(s === 'paid' ? 10 : s === 'pending' ? 4 : 2);
+        });
+      const res = await service.getSummaryStats('u-1');
+      expect(res).toEqual({
+        totalRevenue: 5000,
+        totalPending: 1500,
+        paidCount: 10,
+        pendingCount: 4,
+        overdueCount: 2,
+        totalOutstanding: 1500,
+      });
+    });
+
+    it('getSummaryStats returns zeros without a tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+      expect((await service.getSummaryStats('u-1')).totalRevenue).toBe(0);
+    });
+
+    it('getReportByTerm aggregates a term financial report', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 't-1',
+      });
+      mockPrismaService.invoices.findMany = jest.fn().mockResolvedValue([
+        {
+          id: 'i1',
+          invoice_number: 'INV-1',
+          total_amount: 10000,
+          amount_paid: 4000,
+          status: 'partial',
+          student_id: 's1',
+          students: {
+            first_name: 'Ada',
+            last_name: 'L',
+            admission_number: 'A1',
+          },
+        },
+        {
+          id: 'i2',
+          invoice_number: 'INV-2',
+          total_amount: 5000,
+          amount_paid: 5000,
+          status: 'paid',
+          student_id: 's2',
+          students: null,
+        },
+      ]);
+      const res = await service.getReportByTerm('u-1', 'term-1');
+      expect(res.totalExpected).toBe(15000);
+      expect(res.totalCollected).toBe(9000);
+      expect(res.totalOutstanding).toBe(6000);
+      expect(res.paidCount).toBe(1);
+      expect(res.pendingCount).toBe(1); // 'partial' falls in the pending bucket
+      expect(res.invoices[0].student_name).toBe('Ada L');
+      expect(res.invoices[1].student_name).toBe('');
+    });
+
+    it('getReportByTerm returns the base shape without a tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+      expect((await service.getReportByTerm('u-1', 't')).totalExpected).toBe(0);
+    });
+  });
 });

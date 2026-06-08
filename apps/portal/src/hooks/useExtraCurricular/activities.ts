@@ -19,7 +19,9 @@ export function useActivities(filters?: { category?: string; status?: string; se
       if (filters?.status) params.append("status", filters.status);
       if (filters?.search) params.append("search", filters.search);
       const { data } = await backendApi.get(`/activities?${params}`);
-      return data.data as Activity[];
+      // backendApi unwraps the {success,data} envelope; /activities is paginated
+      // ({data,meta}) so tolerate both a bare array and the inner object.
+      return (Array.isArray(data) ? data : (data?.data ?? [])) as Activity[];
     },
   });
 }
@@ -29,7 +31,7 @@ export function useActivity(id: string) {
     queryKey: ["activity", id],
     queryFn: async () => {
       const { data } = await backendApi.get(`/activities/${id}`);
-      return data.data as Activity;
+      return (data?.data ?? data ?? null) as Activity;
     },
     enabled: !!id,
   });
@@ -94,7 +96,7 @@ export function useActivityParticipation(filters?: { activityId?: string; studen
       if (filters?.studentId) params.append("studentId", filters.studentId);
       if (filters?.status) params.append("status", filters.status);
       const { data } = await backendApi.get(`/activities/participation/list?${params}`);
-      return data.data as ActivityParticipation[];
+      return (Array.isArray(data) ? data : (data?.data ?? [])) as ActivityParticipation[];
     },
   });
 }

@@ -24,7 +24,7 @@ export default function AuditLogsDashboard() {
   const { logs, isLoading, error } = useAuditLogs();
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -43,7 +43,7 @@ export default function AuditLogsDashboard() {
   const updateActions = typedLogs.filter(l => l.action === "update");
   const deleteActions = typedLogs.filter(l => l.action === "delete");
 
-  const actionColors: Record<string, string> = { create: "bg-green-100 text-green-800", update: "bg-blue-100 text-blue-800", delete: "bg-red-100 text-red-800", login: "bg-purple-100 text-purple-800", logout: "bg-gray-100 text-gray-800" };
+  const actionColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { create: "success", update: "secondary", delete: "destructive", login: "secondary", logout: "outline" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -90,7 +90,7 @@ export default function AuditLogsDashboard() {
                 {typedLogs.slice(0, 20).map((l) => (
                   <TableRow key={l.id}>
                     <TableCell>{format(new Date(l.created_at), "MMM d, h:mm a")}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={actionColors[l.action || ""] || ""}>{l.action || "-"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={actionColors[l.action || ""] || "outline"}>{l.action || "-"}</Badge></TableCell>
                     <TableCell sx={{ fontWeight: 500 }}>{l.entity_type || "-"}</TableCell>
                     <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem', maxWidth: '100px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.entity_id || "-"}</TableCell>
                     <TableCell>{l.ip_address || "-"}</TableCell>

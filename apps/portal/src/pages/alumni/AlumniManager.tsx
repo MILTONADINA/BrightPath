@@ -30,7 +30,7 @@ export default function AlumniManager() {
   const isLoading = alumniLoading || eventsLoading;
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -48,7 +48,7 @@ export default function AlumniManager() {
   const typedEvents = (events || []) as Event[];
   const typedStats = stats || { totalAlumni: 0, activeAlumni: 0, upcomingEvents: 0, totalContributionAmount: 0 };
 
-  const statusColors: Record<string, string> = { active: "bg-green-100 text-green-800", inactive: "bg-gray-100 text-gray-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { active: "success", inactive: "outline" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -102,7 +102,7 @@ export default function AlumniManager() {
                         <TableCell>{alum.email || "-"}</TableCell>
                         <TableCell>{alum.graduation_year}</TableCell>
                         <TableCell>{alum.current_occupation || "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[alum.status || "active"] || ""}>{alum.status || "active"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[alum.status || "active"]}>{alum.status || "active"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

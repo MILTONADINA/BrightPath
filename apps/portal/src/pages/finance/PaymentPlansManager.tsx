@@ -26,7 +26,7 @@ export default function PaymentPlansManager() {
   const { plans, isLoading, error } = usePaymentPlans();
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
   // Error state
@@ -44,7 +44,7 @@ export default function PaymentPlansManager() {
   const completed = typedPlans.filter(p => p.status === "completed");
   const defaulted = typedPlans.filter(p => p.status === "defaulted");
 
-  const statusColors: Record<string, string> = { active: "bg-blue-100 text-blue-800", completed: "bg-green-100 text-green-800", defaulted: "bg-red-100 text-red-800", cancelled: "bg-gray-100 text-gray-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { active: "secondary", completed: "success", defaulted: "destructive", cancelled: "outline" };
   const freqLabels: Record<string, string> = { weekly: "Weekly", biweekly: "Bi-weekly", monthly: "Monthly" };
 
   return (
@@ -103,7 +103,7 @@ export default function PaymentPlansManager() {
                           <Box component="span" sx={{ fontSize: '0.75rem' }}>{p.installments_paid}/{p.num_installments}</Box>
                         </Box>
                       </TableCell>
-                      <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[p.status] || ""}>{p.status}</Badge></TableCell>
+                      <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[p.status] || "outline"}>{p.status}</Badge></TableCell>
                     </TableRow>
                   );
                 })}

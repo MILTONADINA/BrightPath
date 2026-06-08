@@ -39,8 +39,15 @@ export class AcademicController {
   @ApiOperation({ summary: 'Create a new academic year' })
   @ApiResponse({ status: 201, description: 'Academic year created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
-  createYear(@Body() data: CreateAcademicYearDto) {
-    return this.yearsService.create(data);
+  createYear(
+    @Body() data: CreateAcademicYearDto,
+    @Request() req: Express.Request,
+  ) {
+    // tenant_id is the caller's JWT tenant — never a body-supplied value.
+    return this.yearsService.create({
+      ...data,
+      tenant_id: req.user!.tenant_id || '',
+    });
   }
 
   @Get('years')

@@ -24,7 +24,7 @@ export default function SystemNotificationsDashboard() {
   const { notifications, isLoading, markAsRead, unreadCount, error } = useSystemNotifications();
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -43,8 +43,8 @@ export default function SystemNotificationsDashboard() {
   const _warningCount = typedNotifs.filter(n => n.notification_type === "warning").length;
   const errorCount = typedNotifs.filter(n => n.notification_type === "error").length;
 
-  const typeColors: Record<string, string> = { info: "bg-blue-100 text-blue-800", warning: "bg-yellow-100 text-yellow-800", error: "bg-red-100 text-red-800", maintenance: "bg-purple-100 text-purple-800" };
-  const priorityColors: Record<string, string> = { low: "bg-gray-100 text-gray-800", medium: "bg-blue-100 text-blue-800", high: "bg-orange-100 text-orange-800", urgent: "bg-red-100 text-red-800" };
+  const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { info: "secondary", warning: "warning", error: "destructive", maintenance: "secondary" };
+  const priorityColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { low: "outline", medium: "secondary", high: "warning", urgent: "destructive" };
   const typeIcons: Record<string, React.ReactNode> = { info: <InfoIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />, warning: <WarningIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />, error: <ErrorIcon sx={{ height: 16, width: 16, color: 'error.main' }} />, maintenance: <NotificationsIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} /> };
 
   return (
@@ -94,8 +94,8 @@ export default function SystemNotificationsDashboard() {
                     <TableCell>{format(new Date(n.created_at), "MMM d, h:mm a")}</TableCell>
                     <TableCell sx={{ fontWeight: 500, display: 'flex', alignItems: 'center', gap: 1 }}>{typeIcons[n.notification_type || "info"]} {n.title}</TableCell>
                     <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{n.message}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={typeColors[n.notification_type || "info"] || ""}>{n.notification_type || "info"}</Badge></TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={priorityColors[n.priority || "low"] || ""}>{n.priority || "low"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={typeColors[n.notification_type || "info"]}>{n.notification_type || "info"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={priorityColors[n.priority || "low"]}>{n.priority || "low"}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       {!n.is_read && <Button size="sm" variant="outline" onClick={() => markAsRead(n.id)}><CheckCircleIcon sx={{ height: 16, width: 16, mr: 0.5 }} /> Read</Button>}
                     </TableCell>

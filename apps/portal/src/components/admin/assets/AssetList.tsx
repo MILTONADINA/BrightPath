@@ -13,7 +13,8 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Button } from '@/components/ui/button';
 import { Tables } from '@/types/database.types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Box } from "@mui/material";
+import { Box, useTheme } from "@mui/material";
+import type { Theme } from "@mui/material/styles";
 
 type Asset = Tables<'assets'>;
 
@@ -22,24 +23,27 @@ interface AssetListProps {
     isLoading: boolean;
 }
 
-const statusColors: Record<string, string> = {
-    in_use: '#22c55e',
-    in_storage: '#3b82f6',
-    under_repair: '#eab308',
-    disposed: '#ef4444',
-    missing: '#6b7280',
+// Map asset status/condition to theme palette tokens; resolved to hex at render
+// time so they can be passed via the (forwarded) `style` prop on Badge.
+const statusPalette: Record<string, (t: Theme) => string> = {
+    in_use: (t) => t.palette.success.main,
+    in_storage: (t) => t.palette.info.main,
+    under_repair: (t) => t.palette.warning.main,
+    disposed: (t) => t.palette.error.main,
+    missing: (t) => t.palette.grey[500],
 };
 
-const conditionColors: Record<string, string> = {
-    new: '#10b981',
-    good: '#22c55e',
-    fair: '#eab308',
-    poor: '#f97316',
-    damaged: '#ef4444',
-    disposed: '#6b7280',
+const conditionPalette: Record<string, (t: Theme) => string> = {
+    new: (t) => t.palette.success.main,
+    good: (t) => t.palette.success.main,
+    fair: (t) => t.palette.warning.main,
+    poor: (t) => t.palette.warning.main,
+    damaged: (t) => t.palette.error.main,
+    disposed: (t) => t.palette.grey[500],
 };
 
 export function AssetList({ assets, isLoading }: AssetListProps) {
+    const theme = useTheme();
     if (isLoading) {
         return (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
@@ -83,12 +87,12 @@ export function AssetList({ assets, isLoading }: AssetListProps) {
                         </TableCell>
                         <TableCell sx={{ fontSize: '0.875rem' }}>{asset.location || '-'}</TableCell>
                         <TableCell>
-                            <Badge sx={{ backgroundColor: conditionColors[asset.condition] ?? '#6b7280', color: '#fff' }}>
+                            <Badge style={{ backgroundColor: (conditionPalette[asset.condition] ?? ((t: Theme) => t.palette.grey[500]))(theme), color: theme.palette.common.white }}>
                                 {asset.condition}
                             </Badge>
                         </TableCell>
                         <TableCell>
-                            <Badge sx={{ backgroundColor: statusColors[asset.status] ?? '#6b7280', color: '#fff' }}>
+                            <Badge style={{ backgroundColor: (statusPalette[asset.status] ?? ((t: Theme) => t.palette.grey[500]))(theme), color: theme.palette.common.white }}>
                                 {asset.status?.replace('_', ' ')}
                             </Badge>
                         </TableCell>
@@ -103,13 +107,13 @@ export function AssetList({ assets, isLoading }: AssetListProps) {
                         </TableCell>
                         <TableCell sx={{ textAlign: 'right' }}>
                             <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-                                <Button variant="ghost" size="icon">
+                                <Button variant="ghost" size="icon" aria-label={`View ${asset.asset_name}`}>
                                     <VisibilityIcon sx={{ height: 16, width: 16 }} />
                                 </Button>
-                                <Button variant="ghost" size="icon">
+                                <Button variant="ghost" size="icon" aria-label={`Edit ${asset.asset_name}`}>
                                     <EditIcon sx={{ height: 16, width: 16 }} />
                                 </Button>
-                                <Button variant="ghost" size="icon">
+                                <Button variant="ghost" size="icon" aria-label={`Delete ${asset.asset_name}`}>
                                     <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                                 </Button>
                             </Box>

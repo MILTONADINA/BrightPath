@@ -32,6 +32,9 @@ describe('TimetableService', () => {
     staff: {
       findFirst: jest.fn(),
     },
+    class_subjects: {
+      upsert: jest.fn(),
+    },
   };
 
   beforeEach(async () => {
@@ -144,6 +147,11 @@ describe('TimetableService', () => {
 
   describe('setActive', () => {
     it('should deactivate all timetables and activate the specified one', async () => {
+      // findById ownership guard must find the timetable in the tenant first.
+      mockPrismaService.timetables.findFirst.mockResolvedValue({
+        id: 'tt-1',
+        tenant_id: 'tenant-1',
+      });
       mockPrismaService.timetables.updateMany.mockResolvedValue({ count: 2 });
       mockPrismaService.timetables.update.mockResolvedValue({
         id: 'tt-1',
@@ -164,6 +172,14 @@ describe('TimetableService', () => {
           data: expect.objectContaining({ is_active: true }),
         }),
       );
+    });
+
+    it('refuses to activate a timetable from another tenant', async () => {
+      mockPrismaService.timetables.findFirst.mockResolvedValue(null);
+      await expect(service.setActive('tt-x', 'tenant-1')).rejects.toThrow(
+        'Timetable not found',
+      );
+      expect(mockPrismaService.timetables.update).not.toHaveBeenCalled();
     });
   });
 
@@ -387,6 +403,25 @@ describe('TimetableService', () => {
           }),
         }),
       );
+    });
+
+    it('rejects an impossible slot (end before start)', async () => {
+      await expect(
+        service.createEntry(
+          { start_time: '10:00', end_time: '09:00', period_number: 1 } as any,
+          'tenant-1',
+        ),
+      ).rejects.toThrow('start_time must be before end_time');
+      expect(mockPrismaService.timetable_entries.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a non-positive period_number', async () => {
+      await expect(
+        service.createEntry(
+          { start_time: '08:00', end_time: '09:00', period_number: 0 } as any,
+          'tenant-1',
+        ),
+      ).rejects.toThrow('period_number must be >= 1');
     });
   });
 
@@ -756,76 +791,51 @@ describe('TimetableService', () => {
   // ====================================================================
 
   describe('assignTeacher', () => {
-    it('should create a timetable entry for the teacher assignment', async () => {
+    it('upserts the teacher↔subject↔class assignment in class_subjects (no junk entry)', async () => {
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
-      mockPrismaService.timetables.findFirst.mockResolvedValue({
-        id: 'tt-1',
-        is_active: true,
-      });
-      mockPrismaService.timetable_entries.create.mockResolvedValue({
-        id: 'entry-new',
+      mockPrismaService.class_subjects.upsert.mockResolvedValue({
+        id: 'cls-1',
+        teacher_id: 'user-1',
       });
 
-      const result = await service.assignTeacher('tenant-1', {
-        userId: 'user-1',
-        subjectId: 'sub-1',
-        classId: 'cs-1',
-      });
+      const result = await service.assignTeacher(
+        'tenant-1',
+        { userId: 'user-1', subjectId: 'sub-1', classId: 'cs-1' },
+        null,
+      );
 
-      expect(result.id).toBe('entry-new');
-      expect(mockPrismaService.timetable_entries.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({
+      expect(result.teacher_id).toBe('user-1');
+      // teacher_id is the public_users id (data.userId), not the staff row id
+      expect(mockPrismaService.class_subjects.upsert).toHaveBeenCalledWith({
+        where: {
+          class_section_id_subject_id: {
+            class_section_id: 'cs-1',
+            subject_id: 'sub-1',
+          },
+        },
+        update: { teacher_id: 'user-1' },
+        create: {
           tenant_id: 'tenant-1',
-          teacher_id: 'staff-1',
-          subject_id: 'sub-1',
           class_section_id: 'cs-1',
-        }),
+          subject_id: 'sub-1',
+          teacher_id: 'user-1',
+        },
       });
+      // Must NOT pollute timetable_entries with a placeholder row.
+      expect(mockPrismaService.timetable_entries.create).not.toHaveBeenCalled();
     });
 
-    it('should throw NotFoundException when staff not found', async () => {
+    it('throws NotFoundException when the staff member is not in the tenant', async () => {
       mockPrismaService.staff.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.assignTeacher('tenant-1', {
-          userId: 'user-1',
-          subjectId: 'sub-1',
-          classId: 'cs-1',
-        }),
+        service.assignTeacher(
+          'tenant-1',
+          { userId: 'user-1', subjectId: 'sub-1', classId: 'cs-1' },
+          null,
+        ),
       ).rejects.toThrow(NotFoundException);
-    });
-
-    it('should throw NotFoundException when no active timetable and no timetableId', async () => {
-      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
-      mockPrismaService.timetables.findFirst.mockResolvedValue(null);
-
-      await expect(
-        service.assignTeacher('tenant-1', {
-          userId: 'user-1',
-          subjectId: 'sub-1',
-          classId: 'cs-1',
-        }),
-      ).rejects.toThrow(NotFoundException);
-    });
-
-    it('should use provided timetableId over active timetable', async () => {
-      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
-      mockPrismaService.timetable_entries.create.mockResolvedValue({
-        id: 'entry-custom',
-      });
-
-      await service.assignTeacher('tenant-1', {
-        userId: 'user-1',
-        subjectId: 'sub-1',
-        classId: 'cs-1',
-        timetableId: 'tt-custom',
-      });
-
-      expect(mockPrismaService.timetable_entries.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ timetable_id: 'tt-custom' }),
-      });
-      // Should not call findActive since timetableId was provided
-      expect(mockPrismaService.timetables.findFirst).not.toHaveBeenCalled();
+      expect(mockPrismaService.class_subjects.upsert).not.toHaveBeenCalled();
     });
   });
 

@@ -18,16 +18,16 @@ export default function PlanManagement() {
     queryFn: () => fetchAllPlans(),
   });
 
-  const getTierColor = (tier: string) => {
+  const getTierColor = (tier: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
     switch (tier) {
       case "free":
-        return "bg-gray-100 text-gray-800";
+        return "outline";
       case "basic":
-        return "bg-blue-100 text-blue-800";
+        return "secondary";
       case "standard":
-        return "bg-purple-100 text-purple-800";
+        return "secondary";
       default:
-        return "bg-yellow-100 text-yellow-800";
+        return "warning";
     }
   };
 
@@ -45,7 +45,7 @@ export default function PlanManagement() {
               <CardHeader>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <AttachMoneyIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
-                  <Badge className={getTierColor(plan.tier)}>{plan.tier}</Badge>
+                  <Badge variant={getTierColor(plan.tier)}>{plan.tier}</Badge>
                 </Box>
                 <CardTitle sx={{ mt: 2 }}>{plan.name}</CardTitle>
                 <CardDescription>{plan.description}</CardDescription>

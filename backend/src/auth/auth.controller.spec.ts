@@ -521,34 +521,48 @@ describe('AuthController', () => {
   });
 
   describe('lookupEmailByUsername', () => {
-    it('should always return same response regardless of whether username exists', async () => {
+    it('returns the resolved email when the username exists', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([{ email: 'test@example.com' }]);
 
       const result = await controller.lookupEmailByUsername({
         username: 'alice',
       });
 
-      expect(result.message).toContain('If this username exists');
+      expect(result.email).toBe('test@example.com');
     });
 
-    it('should return same response when username does not exist', async () => {
+    it('returns email:null when the username does not exist', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([]);
 
       const result = await controller.lookupEmailByUsername({
         username: 'nonexistent',
       });
 
-      expect(result.message).toContain('If this username exists');
+      expect(result.email).toBeNull();
     });
 
-    it('should return same response on DB error', async () => {
+    it('returns email:null on DB error', async () => {
       mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
 
       const result = await controller.lookupEmailByUsername({
         username: 'alice',
       });
 
-      expect(result.message).toContain('If this username exists');
+      expect(result.email).toBeNull();
+    });
+  });
+
+  describe('resolveUsername', () => {
+    it('resolves a username to its email (GET alias)', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ email: 'bob@example.com' }]);
+      const result = await controller.resolveUsername('bob');
+      expect(result.email).toBe('bob@example.com');
+    });
+
+    it('returns email:null on DB error', async () => {
+      mockPrisma.$queryRaw.mockRejectedValue(new Error('boom'));
+      const result = await controller.resolveUsername('bob');
+      expect(result.email).toBeNull();
     });
   });
 

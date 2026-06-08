@@ -18,7 +18,7 @@ export default function StudentDetails() {
     <DashboardLayout>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)} aria-label="Back">
             <ArrowBackIcon sx={{ height: 16, width: 16 }} />
           </Button>
           <div>

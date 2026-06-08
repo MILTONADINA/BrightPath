@@ -26,7 +26,7 @@ export default function TenantsManager() {
   const { tenants, isLoading, deleteTenant, error } = useTenants();
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -44,8 +44,8 @@ export default function TenantsManager() {
   const activeTenants = typedTenants.filter(t => t.active);
   const tierCounts = typedTenants.reduce((acc: Record<string, number>, t) => { acc[t.tier || "free"] = (acc[t.tier || "free"] || 0) + 1; return acc; }, {});
 
-  const tierColors: Record<string, string> = { free: "bg-gray-100 text-gray-800", gold: "bg-yellow-100 text-yellow-800", silver: "bg-gray-200 text-gray-800", platinum: "bg-purple-100 text-purple-800", diamond: "bg-blue-100 text-blue-800", custom: "bg-green-100 text-green-800" };
-  const levelColors: Record<string, string> = { primary: "bg-blue-100 text-blue-800", secondary: "bg-green-100 text-green-800", tvet: "bg-orange-100 text-orange-800", university: "bg-purple-100 text-purple-800" };
+  const tierColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { free: "outline", gold: "warning", silver: "outline", platinum: "secondary", diamond: "secondary", custom: "success" };
+  const levelColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { primary: "secondary", secondary: "success", tvet: "warning", university: "secondary" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -93,14 +93,15 @@ export default function TenantsManager() {
                   <TableRow key={t.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{t.name}</TableCell>
                     <TableCell>{t.subdomain || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={tierColors[t.tier || "free"] || ""}>{t.tier || "free"}</Badge></TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={levelColors[t.institution_level || ""] || ""}>{t.institution_level || "-"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={tierColors[t.tier || "free"] || "outline"}>{t.tier || "free"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={levelColors[t.institution_level || ""] || "outline"}>{t.institution_level || "-"}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{t.active ? <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main', display: 'inline' }} /> : <CancelIcon sx={{ height: 20, width: 20, color: 'error.main', display: 'inline' }} />}</TableCell>
                     <TableCell>{format(new Date(t.created_at), "MMM d, yyyy")}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       <Tooltip title="Delete Tenant">
                         <IconButton
                           size="small"
+                          aria-label={`Delete ${t.name}`}
                           onClick={() => deleteTenant.mutate(t.id)}
                           color="error"
                         >

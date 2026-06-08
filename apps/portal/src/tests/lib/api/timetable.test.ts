@@ -114,25 +114,26 @@ describe('Timetable API Service', () => {
   // ============ Fetch Functions ============
 
   describe('fetchTimetableEntries', () => {
-    it('calls GET /timetable/entries with no filters', async () => {
+    it('calls GET /timetables/entries with no filters', async () => {
       mockGet.mockResolvedValueOnce({ data: [] });
       const result = await fetchTimetableEntries();
-      expect(mockGet).toHaveBeenCalledWith('/timetable/entries', { params: {} });
+      expect(mockGet).toHaveBeenCalledWith('/timetables/entries', { params: {} });
       expect(result).toEqual([]);
     });
 
     it('passes classId and teacherId params', async () => {
       mockGet.mockResolvedValueOnce({ data: [{ id: 'e1' }] });
       await fetchTimetableEntries({ classId: 'c1', teacherId: 't1' });
-      expect(mockGet).toHaveBeenCalledWith('/timetable/entries', {
-        params: { classId: 'c1', teacherId: 't1' },
+      // Source maps classId -> classSectionId to match backend DTO whitelist.
+      expect(mockGet).toHaveBeenCalledWith('/timetables/entries', {
+        params: { classSectionId: 'c1', teacherId: 't1' },
       });
     });
 
     it('converts numeric dayOfWeek to name', async () => {
       mockGet.mockResolvedValueOnce({ data: [] });
       await fetchTimetableEntries({ dayOfWeek: 1 });
-      expect(mockGet).toHaveBeenCalledWith('/timetable/entries', {
+      expect(mockGet).toHaveBeenCalledWith('/timetables/entries', {
         params: { dayOfWeek: 'monday' },
       });
     });
@@ -140,63 +141,63 @@ describe('Timetable API Service', () => {
     it('passes string dayOfWeek as-is', async () => {
       mockGet.mockResolvedValueOnce({ data: [] });
       await fetchTimetableEntries({ dayOfWeek: 'tuesday' });
-      expect(mockGet).toHaveBeenCalledWith('/timetable/entries', {
+      expect(mockGet).toHaveBeenCalledWith('/timetables/entries', {
         params: { dayOfWeek: 'tuesday' },
       });
     });
   });
 
   describe('fetchClassTimetable', () => {
-    it('calls GET /timetable/class/:classId', async () => {
+    it('calls GET /timetables/class/:classId/schedule', async () => {
       mockGet.mockResolvedValueOnce({ data: [{ id: 'e1' }] });
       const result = await fetchClassTimetable('c1');
-      expect(mockGet).toHaveBeenCalledWith('/timetable/class/c1');
+      expect(mockGet).toHaveBeenCalledWith('/timetables/class/c1/schedule');
       expect(result).toEqual([{ id: 'e1' }]);
     });
   });
 
   describe('fetchTeacherTimetable', () => {
-    it('calls GET /timetable/teacher/:userId', async () => {
+    it('calls GET /timetables/teacher/:userId/schedule', async () => {
       mockGet.mockResolvedValueOnce({ data: [] });
       await fetchTeacherTimetable('u1');
-      expect(mockGet).toHaveBeenCalledWith('/timetable/teacher/u1');
+      expect(mockGet).toHaveBeenCalledWith('/timetables/teacher/u1/schedule');
     });
   });
 
   describe('fetchStudentTimetable', () => {
-    it('calls GET /timetable/student/:studentId', async () => {
+    it('calls GET /timetables/student/:studentId', async () => {
       mockGet.mockResolvedValueOnce({ data: [] });
       await fetchStudentTimetable('st1');
-      expect(mockGet).toHaveBeenCalledWith('/timetable/student/st1');
+      expect(mockGet).toHaveBeenCalledWith('/timetables/student/st1');
     });
   });
 
   // ============ Mutation Functions ============
 
   describe('createTimetableEntry', () => {
-    it('calls POST /timetable/entries with string day_of_week', async () => {
+    it('calls POST /timetables/entries with string day_of_week', async () => {
       const entry = { timetable_id: 't1', subject_id: 's1', teacher_id: 'te1', room: 'R1', day_of_week: 'monday', period_number: 1, start_time: '08:00', end_time: '08:40' };
       mockPost.mockResolvedValueOnce({ data: { id: 'e1', ...entry } });
       const result = await createTimetableEntry(entry);
-      expect(mockPost).toHaveBeenCalledWith('/timetable/entries', expect.objectContaining({ day_of_week: 'monday' }));
+      expect(mockPost).toHaveBeenCalledWith('/timetables/entries', expect.objectContaining({ day_of_week: 'monday' }));
       expect(result.id).toBe('e1');
     });
   });
 
   describe('updateTimetableEntry', () => {
-    it('calls PATCH /timetable/entries/:id', async () => {
+    it('calls PATCH /timetables/entries/:id', async () => {
       mockPatch.mockResolvedValueOnce({ data: { id: 'e1', room: 'R2' } });
       const result = await updateTimetableEntry('e1', { room: 'R2' });
-      expect(mockPatch).toHaveBeenCalledWith('/timetable/entries/e1', expect.objectContaining({ room: 'R2' }));
+      expect(mockPatch).toHaveBeenCalledWith('/timetables/entries/e1', expect.objectContaining({ room: 'R2' }));
       expect(result.room).toBe('R2');
     });
   });
 
   describe('deleteTimetableEntry', () => {
-    it('calls DELETE /timetable/entries/:id', async () => {
+    it('calls DELETE /timetables/entries/:id', async () => {
       mockDelete.mockResolvedValueOnce({});
       await deleteTimetableEntry('e1');
-      expect(mockDelete).toHaveBeenCalledWith('/timetable/entries/e1');
+      expect(mockDelete).toHaveBeenCalledWith('/timetables/entries/e1');
     });
   });
 
@@ -207,16 +208,16 @@ describe('Timetable API Service', () => {
       ];
       mockPost.mockResolvedValueOnce({ data: [{ id: 'e1' }] });
       const result = await bulkCreateTimetableEntries(entries);
-      expect(mockPost).toHaveBeenCalledWith('/timetable/entries/bulk', expect.any(Array));
+      expect(mockPost).toHaveBeenCalledWith('/timetables/entries/bulk', expect.any(Array));
       expect(result).toEqual([{ id: 'e1' }]);
     });
   });
 
   describe('clearClassTimetable', () => {
-    it('calls DELETE /timetable/class/:classId/clear', async () => {
+    it('calls DELETE /timetables/class/:classId/clear', async () => {
       mockDelete.mockResolvedValueOnce({});
       await clearClassTimetable('c1');
-      expect(mockDelete).toHaveBeenCalledWith('/timetable/class/c1/clear');
+      expect(mockDelete).toHaveBeenCalledWith('/timetables/class/c1/clear');
     });
   });
 
@@ -226,7 +227,7 @@ describe('Timetable API Service', () => {
       const result = await checkTimetableConflict({
         classId: 'c1', dayOfWeek: 'monday', startTime: '08:00', endTime: '08:40',
       });
-      expect(mockPost).toHaveBeenCalledWith('/timetable/check-conflict', expect.any(Object));
+      expect(mockPost).toHaveBeenCalledWith('/timetables/check-conflict', expect.any(Object));
       expect(result).toBe(true);
     });
 
@@ -240,18 +241,18 @@ describe('Timetable API Service', () => {
   });
 
   describe('getTimetableStats', () => {
-    it('calls GET /timetable/stats with optional classId', async () => {
+    it('calls GET /timetables/stats with optional classId', async () => {
       const stats = { totalEntries: 30, byDay: { monday: 6 }, uniqueSubjects: 8 };
       mockGet.mockResolvedValueOnce({ data: stats });
       const result = await getTimetableStats('c1');
-      expect(mockGet).toHaveBeenCalledWith('/timetable/stats', { params: { classId: 'c1' } });
+      expect(mockGet).toHaveBeenCalledWith('/timetables/stats', { params: { classId: 'c1' } });
       expect(result).toEqual(stats);
     });
 
     it('passes undefined params when no classId', async () => {
       mockGet.mockResolvedValueOnce({ data: { totalEntries: 0, byDay: {}, uniqueSubjects: 0 } });
       await getTimetableStats();
-      expect(mockGet).toHaveBeenCalledWith('/timetable/stats', { params: undefined });
+      expect(mockGet).toHaveBeenCalledWith('/timetables/stats', { params: undefined });
     });
   });
 
@@ -291,10 +292,10 @@ describe('Timetable API Service', () => {
   });
 
   describe('fetchTeacherSubjects', () => {
-    it('calls GET /timetable/teacher/:userId/subjects', async () => {
+    it('calls GET /teacher/subjects (caller-scoped)', async () => {
       mockGet.mockResolvedValueOnce({ data: [{ id: 's1', name: 'Math' }] });
       const result = await fetchTeacherSubjects('u1');
-      expect(mockGet).toHaveBeenCalledWith('/timetable/teacher/u1/subjects');
+      expect(mockGet).toHaveBeenCalledWith('/teacher/subjects');
       expect(result).toEqual([{ id: 's1', name: 'Math' }]);
     });
   });
@@ -303,7 +304,7 @@ describe('Timetable API Service', () => {
     it('returns timetable id', async () => {
       mockGet.mockResolvedValueOnce({ data: { id: 'tt1' } });
       const result = await getActiveTimetableId('t1');
-      expect(mockGet).toHaveBeenCalledWith('/timetable/active');
+      expect(mockGet).toHaveBeenCalledWith('/timetables/active');
       expect(result).toBe('tt1');
     });
 
@@ -318,7 +319,7 @@ describe('Timetable API Service', () => {
     it('calls POST /timetable/assign-teacher', async () => {
       mockPost.mockResolvedValueOnce({ data: { id: 'e1' } });
       const result = await assignTeacherToSubject('u1', 's1', 'c1', 't1', 'tt1');
-      expect(mockPost).toHaveBeenCalledWith('/timetable/assign-teacher', {
+      expect(mockPost).toHaveBeenCalledWith('/timetables/assign-teacher', {
         userId: 'u1', subjectId: 's1', classId: 'c1', timetableId: 'tt1',
       });
       expect(result).toEqual({ id: 'e1' });
@@ -351,7 +352,7 @@ describe('Timetable API Service', () => {
         tenantId: 't1', class_section_id: 'cs1', day_of_week: 'monday',
         start_time: '08:00', end_time: '08:40',
       });
-      expect(mockPost).toHaveBeenCalledWith('/timetable/check-slot-conflicts', expect.any(Object));
+      expect(mockPost).toHaveBeenCalledWith('/timetables/check-slot-conflicts', expect.any(Object));
       expect(result).toEqual(['Teacher conflict']);
     });
   });
@@ -362,7 +363,7 @@ describe('Timetable API Service', () => {
     it('converts numeric dayOfWeek and calls GET', async () => {
       mockGet.mockResolvedValueOnce({ data: [{ start: '08:00', end: '08:40', name: 'Period 1' }] });
       const result = await fetchAvailableSlots('t1', 'c1', 'te1', 1);
-      expect(mockGet).toHaveBeenCalledWith('/timetable/available-slots', {
+      expect(mockGet).toHaveBeenCalledWith('/timetables/available-slots', {
         params: { classId: 'c1', teacherId: 'te1', dayOfWeek: 'monday' },
       });
       expect(result).toHaveLength(1);
@@ -371,7 +372,7 @@ describe('Timetable API Service', () => {
     it('lowercases string dayOfWeek', async () => {
       mockGet.mockResolvedValueOnce({ data: [] });
       await fetchAvailableSlots('t1', 'c1', 'te1', 'Friday');
-      expect(mockGet).toHaveBeenCalledWith('/timetable/available-slots', {
+      expect(mockGet).toHaveBeenCalledWith('/timetables/available-slots', {
         params: expect.objectContaining({ dayOfWeek: 'friday' }),
       });
     });

@@ -25,12 +25,12 @@ import { useNavigate } from "react-router-dom";
 
 import Box from "@mui/material/Box";
 
-const statusColors: Record<string, string> = {
-  pending: "bg-yellow-100 text-yellow-800",
-  approved: "bg-blue-100 text-blue-800",
-  in_progress: "bg-green-100 text-green-800",
-  completed: "bg-gray-100 text-gray-800",
-  cancelled: "bg-red-100 text-red-800",
+const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
+  pending: "warning",
+  approved: "secondary",
+  in_progress: "success",
+  completed: "outline",
+  cancelled: "destructive",
 };
 
 export default function IndustryAttachments() {
@@ -101,7 +101,7 @@ export default function IndustryAttachments() {
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
-        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+        <CircularProgress size={32} sx={{ color: 'primary.main' }} />
       </Box>
     );
   }
@@ -127,7 +127,7 @@ export default function IndustryAttachments() {
       {/* Actions Bar */}
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
         <Box sx={{ position: 'relative', flex: 1, maxWidth: '24rem' }}>
-          <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
+          <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
           <Input
             placeholder="Search by student or company..."
             value={searchQuery}
@@ -186,14 +186,14 @@ export default function IndustryAttachments() {
               : 0;
 
             return (
-              <Card key={attachment.id} className="hover:shadow-md transition-shadow">
+              <Card key={attachment.id} sx={{ transition: 'box-shadow .2s', '&:hover': { boxShadow: 3 } }}>
                 <CardHeader sx={{ pb: 1 }}>
                   <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <BusinessIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
                       <CardTitle sx={{ fontSize: '1rem' }}>{attachment.company_name}</CardTitle>
                     </Box>
-                    <Badge className={statusColors[attachment.status] || "bg-gray-100"}>
+                    <Badge variant={statusColors[attachment.status] || "outline"}>
                       {attachment.status?.replace("_", " ")}
                     </Badge>
                   </Box>

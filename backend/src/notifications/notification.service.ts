@@ -75,8 +75,9 @@ export class NotificationService implements OnModuleInit {
       type?: 'info' | 'warning' | 'error' | 'success';
       metadata?: Record<string, unknown>;
     }>,
+    tenantId?: string,
   ) {
-    return this.triggers.createBulkNotifications(notifications);
+    return this.triggers.createBulkNotifications(notifications, tenantId);
   }
   fanOutGradeRelease(
     tenantId: string,

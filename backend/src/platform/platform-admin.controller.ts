@@ -40,12 +40,14 @@ export class PlatformAdminController {
   @ApiOperation({ summary: 'Update a support ticket' })
   @Roles(UserRole.PLATFORM_ADMIN)
   updateSupportTicket(
+    @Req() req: Request,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateSupportTicketDto,
   ) {
     return this.platformService.updateSupportTicket(
       id,
       data as unknown as Record<string, unknown>,
+      req.user?.sub,
     );
   }
 
@@ -74,12 +76,14 @@ export class PlatformAdminController {
   @ApiOperation({ summary: 'Update a scheduled job' })
   @Roles(UserRole.PLATFORM_ADMIN)
   updateScheduledJob(
+    @Req() req: Request,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateScheduledJobDto,
   ) {
     return this.platformService.updateScheduledJob(
       id,
       data as unknown as Record<string, unknown>,
+      req.user?.sub,
     );
   }
 

@@ -121,10 +121,16 @@ export class TeacherParentsService {
     return Array.from(allParents.values());
   }
 
-  async getParentsByIds(ids: string[], tenantId: string) {
+  async getParentsByIds(ids: string[], userId: string, tenantId: string) {
     if (!ids.length) return [];
+    // A teacher may only resolve guardians reachable through their OWN classes,
+    // not any guardian id in the tenant. Intersect the request with that set.
+    const allowed = await this.getAllParents(userId, tenantId);
+    const allowedIds = new Set(allowed.map((p) => p.id));
+    const scopedIds = ids.filter((id) => allowedIds.has(id));
+    if (!scopedIds.length) return [];
     return this.prisma.guardians.findMany({
-      where: { id: { in: ids }, tenant_id: tenantId },
+      where: { id: { in: scopedIds }, tenant_id: tenantId },
       select: {
         id: true,
         user_id: true,

@@ -23,6 +23,7 @@ import { type CareerAssessment } from '@/lib/api/institution';
 import { backendApi } from '@/lib/backend-api';
 import { CareerSessionDialog } from '@/components/secondary/CareerSessionDialog';
 import Box from "@mui/material/Box";
+import { alpha } from "@mui/material/styles";
 
 // Hook to fetch all career counseling sessions
 function useCareerSessions() {
@@ -58,17 +59,17 @@ function useCareerCounselingStats() {
 
 // Career clusters (static reference data)
 const careerClusters = [
-  { name: 'Science, Technology, Engineering & Math', code: 'STEM', icon: GpsFixedIcon, color: 'bg-blue-500',
+  { name: 'Science, Technology, Engineering & Math', code: 'STEM', icon: GpsFixedIcon, color: '#3b82f6',
     careers: ['Engineer', 'Scientist', 'IT Specialist', 'Data Analyst', 'Doctor'] },
-  { name: 'Business, Finance & Marketing', code: 'BUSINESS', icon: WorkIcon, color: 'bg-green-500',
+  { name: 'Business, Finance & Marketing', code: 'BUSINESS', icon: WorkIcon, color: '#22c55e',
     careers: ['Accountant', 'Banker', 'Entrepreneur', 'Marketing Manager', 'Economist'] },
-  { name: 'Arts, Media & Communications', code: 'ARTS', icon: FavoriteIcon, color: 'bg-purple-500',
+  { name: 'Arts, Media & Communications', code: 'ARTS', icon: FavoriteIcon, color: '#a855f7',
     careers: ['Journalist', 'Graphic Designer', 'Actor', 'Musician', 'Content Creator'] },
-  { name: 'Health & Social Services', code: 'HEALTH', icon: PeopleIcon, color: 'bg-red-500',
+  { name: 'Health & Social Services', code: 'HEALTH', icon: PeopleIcon, color: '#ef4444',
     careers: ['Nurse', 'Psychologist', 'Social Worker', 'Pharmacist', 'Therapist'] },
-  { name: 'Law, Public Safety & Government', code: 'LAW', icon: AssignmentTurnedInIcon, color: 'bg-orange-500',
+  { name: 'Law, Public Safety & Government', code: 'LAW', icon: AssignmentTurnedInIcon, color: '#f97316',
     careers: ['Lawyer', 'Police Officer', 'Judge', 'Diplomat', 'Civil Servant'] },
-  { name: 'Agriculture & Environment', code: 'AGRI', icon: ExploreIcon, color: 'bg-emerald-500',
+  { name: 'Agriculture & Environment', code: 'AGRI', icon: ExploreIcon, color: '#10b981',
     careers: ['Farmer', 'Veterinarian', 'Environmentalist', 'Food Scientist', 'Forester'] },
 ];
 
@@ -93,7 +94,7 @@ const CareerCounseling: React.FC = () => {
       {/* Header */}
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
         <div>
-          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
             <ExploreIcon sx={{ height: 32, width: 32, color: 'warning.main' }} />
             Career Counseling
           </Box>
@@ -168,13 +169,13 @@ const CareerCounseling: React.FC = () => {
                 <CardContent>
                   <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', lg: 'repeat(3, 1fr)' }, gap: 2 }}>
                     {careerClusters.map((cluster) => (
-                      <Box key={cluster.code} className="hover:shadow-md transition-shadow" sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', overflow: 'hidden' }}>
-                        <div className={`${cluster.color} p-3 text-white`}>
+                      <Box key={cluster.code} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', overflow: 'hidden', transition: 'box-shadow .2s', '&:hover': { boxShadow: 3 } }}>
+                        <Box sx={{ bgcolor: cluster.color, p: 1.5, color: 'common.white' }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                             <cluster.icon sx={{ height: 20, width: 20 }} />
                             <Box component="span" sx={{ fontWeight: 700 }}>{cluster.code}</Box>
                           </Box>
-                        </div>
+                        </Box>
                         <Box sx={{ p: 2 }}>
                           <Box component="h3" sx={{ fontWeight: 500, fontSize: '0.875rem', mb: 1 }}>{cluster.name}</Box>
                           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
@@ -195,7 +196,7 @@ const CareerCounseling: React.FC = () => {
 
             <TabsContent value="sessions" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Box sx={{ position: 'relative' }}>
-                <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
+                <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
                 <Input placeholder="Search sessions..." value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)} sx={{ pl: 5 }} />
               </Box>
@@ -258,7 +259,7 @@ const CareerCounseling: React.FC = () => {
                       { title: 'Entrepreneurship Toolkit', description: 'Resources for aspiring entrepreneurs', type: 'Tool' },
                     ].map((resource) => (
                       <Box key={resource.title} sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px', display: 'flex', alignItems: 'flex-start', gap: 2 }}>
-                        <Box className="bg-primary/10" sx={{ width: '40px', height: '40px', borderRadius: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <Box sx={{ bgcolor: (t) => alpha(t.palette.primary.main, 0.1), width: '40px', height: '40px', borderRadius: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                           <AssignmentTurnedInIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
                         </Box>
                         <Box sx={{ flex: 1 }}>

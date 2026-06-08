@@ -32,7 +32,7 @@ export default function AuditLogViewer() {
   const { logs, isLoading, error } = useAuditLogs({ action: actionFilter, entity_type: entityFilter });
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
   if (error) {
@@ -50,7 +50,7 @@ export default function AuditLogViewer() {
   const entities = Array.from(new Set(typedLogs.map(l => l.entity_type)));
 
   const actionIcons: Record<string, JSX.Element> = { create: <AddIcon sx={{ height: 16, width: 16, color: 'success.main' }} />, update: <EditIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />, delete: <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />, login: <PersonIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} /> };
-  const actionColors: Record<string, string> = { create: "bg-green-100 text-green-800", update: "bg-blue-100 text-blue-800", delete: "bg-red-100 text-red-800", login: "bg-purple-100 text-purple-800", logout: "bg-gray-100 text-gray-800" };
+  const actionColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { create: "success", update: "secondary", delete: "destructive", login: "secondary", logout: "outline" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -89,16 +89,16 @@ export default function AuditLogViewer() {
 
       <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-          <Label>Action</Label>
+          <Label htmlFor="action-filter">Action</Label>
           <Select value={actionFilter || "all"} onValueChange={(v) => setActionFilter(v === "all" ? undefined : v)}>
-            <SelectTrigger sx={{ width: '150px' }}><SelectValue placeholder="All actions" /></SelectTrigger>
+            <SelectTrigger id="action-filter" aria-label="Filter by action" sx={{ width: '150px' }}><SelectValue placeholder="All actions" /></SelectTrigger>
             <SelectContent><SelectItem value="all">All Actions</SelectItem>{actions.map(a => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent>
           </Select>
         </Box>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-          <Label>Entity Type</Label>
+          <Label htmlFor="entity-filter">Entity Type</Label>
           <Select value={entityFilter || "all"} onValueChange={(v) => setEntityFilter(v === "all" ? undefined : v)}>
-            <SelectTrigger sx={{ width: '180px' }}><SelectValue placeholder="All entities" /></SelectTrigger>
+            <SelectTrigger id="entity-filter" aria-label="Filter by entity type" sx={{ width: '180px' }}><SelectValue placeholder="All entities" /></SelectTrigger>
             <SelectContent><SelectItem value="all">All Entities</SelectItem>{entities.map(e => <SelectItem key={e} value={e}>{e}</SelectItem>)}</SelectContent>
           </Select>
         </Box>
@@ -114,7 +114,7 @@ export default function AuditLogViewer() {
                 {typedLogs.map((log) => (
                   <TableRow key={log.id}>
                     <TableCell sx={{ fontSize: '0.875rem' }}>{format(new Date(log.created_at), "MMM d, yyyy HH:mm:ss")}</TableCell>
-                    <TableCell><Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>{actionIcons[log.action] || <HistoryIcon sx={{ height: 16, width: 16 }} />}<Badge className={actionColors[log.action] || ""}>{log.action}</Badge></Box></TableCell>
+                    <TableCell><Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>{actionIcons[log.action] || <HistoryIcon sx={{ height: 16, width: 16 }} />}<Badge variant={actionColors[log.action] || "outline"}>{log.action}</Badge></Box></TableCell>
                     <TableCell><Box component="span" sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{log.entity_type}</Box>{log.entity_id && <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary', ml: 0.5 }}>({log.entity_id.slice(0, 8)}...)</Box>}</TableCell>
                     <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{log.user_id?.slice(0, 8)}...</TableCell>
                     <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{log.ip_address || "-"}</TableCell>

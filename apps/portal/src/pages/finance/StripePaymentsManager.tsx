@@ -39,7 +39,7 @@ export default function StripePaymentsManager() {
     });
   };
 
-  const statusColors: Record<string, string> = { pending: "bg-yellow-100 text-yellow-800", completed: "bg-green-100 text-green-800", failed: "bg-red-100 text-red-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { pending: "warning", completed: "success", failed: "destructive" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -60,7 +60,7 @@ export default function StripePaymentsManager() {
           </CardHeader>
           <CardContent>
             {paymentId && paymentStatus ? (
-              <Badge className={statusColors[paymentStatus.status] || ""}>{paymentStatus.status}</Badge>
+              <Badge variant={statusColors[paymentStatus.status] || "outline"}>{paymentStatus.status}</Badge>
             ) : (<Box sx={{ color: 'text.secondary' }}>Not started</Box>)}
           </CardContent>
         </Card>
@@ -108,7 +108,7 @@ export default function StripePaymentsManager() {
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><CircularProgress sx={{ height: 16, width: 16 }} /> Checking status...</Box>
             ) : paymentStatus ? (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <p><strong>Status:</strong> <Badge className={statusColors[paymentStatus.status] || ""}>{paymentStatus.status}</Badge></p>
+                <p><strong>Status:</strong> <Badge variant={statusColors[paymentStatus.status] || "outline"}>{paymentStatus.status}</Badge></p>
                 <p><strong>Amount:</strong> {paymentStatus.amount?.toLocaleString()}</p>
                 <p><strong>Reference:</strong> {paymentStatus.payment_reference || "-"}</p>
               </Box>

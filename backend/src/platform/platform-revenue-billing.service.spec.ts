@@ -1,0 +1,179 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { PlatformRevenueBillingService } from './platform-revenue-billing.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+describe('PlatformRevenueBillingService', () => {
+  let service: PlatformRevenueBillingService;
+  let prisma: {
+    tenants: { findMany: jest.Mock };
+    payments: { groupBy: jest.Mock };
+    invoices: { findMany: jest.Mock };
+  };
+
+  beforeEach(async () => {
+    prisma = {
+      tenants: { findMany: jest.fn() },
+      payments: { groupBy: jest.fn() },
+      invoices: { findMany: jest.fn() },
+    };
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        PlatformRevenueBillingService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile();
+
+    service = module.get(PlatformRevenueBillingService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  describe('getTopTenants', () => {
+    it('ranks tenants by completed payments', async () => {
+      prisma.payments.groupBy.mockResolvedValue([
+        { tenant_id: 't1', _sum: { amount: 500 } },
+        { tenant_id: 't2', _sum: { amount: 200 } },
+      ]);
+      prisma.tenants.findMany.mockResolvedValue([
+        {
+          id: 't1',
+          name: 'Acme',
+          created_at: new Date('2026-01-01T00:00:00Z'),
+          tenant_subscription: { plan_catalog: { display_name: 'Pro' } },
+        },
+        {
+          id: 't2',
+          name: 'Beta',
+          created_at: new Date('2026-02-01T00:00:00Z'),
+          tenant_subscription: null,
+        },
+      ]);
+
+      const result = await service.getTopTenants();
+
+      expect(result).toEqual([
+        {
+          tenant_id: 't1',
+          tenant_name: 'Acme',
+          revenue: 500,
+          plan: 'Pro',
+          joined_date: '2026-01-01T00:00:00.000Z',
+        },
+        {
+          tenant_id: 't2',
+          tenant_name: 'Beta',
+          revenue: 200,
+          plan: '',
+          joined_date: '2026-02-01T00:00:00.000Z',
+        },
+      ]);
+    });
+
+    it('returns empty when there are no payments', async () => {
+      prisma.payments.groupBy.mockResolvedValue([]);
+      expect(await service.getTopTenants()).toEqual([]);
+      expect(prisma.tenants.findMany).not.toHaveBeenCalled();
+    });
+
+    it('handles a missing tenant row and null sum', async () => {
+      prisma.payments.groupBy.mockResolvedValue([
+        { tenant_id: 't9', _sum: { amount: null } },
+      ]);
+      prisma.tenants.findMany.mockResolvedValue([]);
+      const result = await service.getTopTenants();
+      expect(result).toEqual([
+        {
+          tenant_id: 't9',
+          tenant_name: '',
+          revenue: 0,
+          plan: '',
+          joined_date: '',
+        },
+      ]);
+    });
+  });
+
+  describe('getOutstanding', () => {
+    it('rolls up unpaid invoices per tenant with days overdue', async () => {
+      const due = new Date(Date.now() - 1000 * 60 * 60 * 24 * 3);
+      const olderDue = new Date(Date.now() - 1000 * 60 * 60 * 24 * 10);
+      prisma.invoices.findMany.mockResolvedValue([
+        {
+          tenant_id: 't1',
+          balance: 100,
+          total_amount: 100,
+          amount_paid: 0,
+          due_date: due,
+          tenants: { name: 'Acme' },
+        },
+        {
+          tenant_id: 't1',
+          balance: 50,
+          total_amount: 50,
+          amount_paid: 0,
+          due_date: olderDue,
+          tenants: { name: 'Acme' },
+        },
+      ]);
+
+      const result = await service.getOutstanding();
+
+      expect(result).toHaveLength(1);
+      expect(result[0]).toMatchObject({
+        tenant_id: 't1',
+        tenant_name: 'Acme',
+        amount: 150,
+        invoice_count: 2,
+      });
+      expect(result[0].days_overdue).toBeGreaterThanOrEqual(10);
+    });
+
+    it('computes outstanding from total minus paid when balance is null', async () => {
+      prisma.invoices.findMany.mockResolvedValue([
+        {
+          tenant_id: 't1',
+          balance: null,
+          total_amount: 200,
+          amount_paid: 120,
+          due_date: new Date(),
+          tenants: null,
+        },
+      ]);
+      const result = await service.getOutstanding();
+      expect(result[0].amount).toBe(80);
+      expect(result[0].tenant_name).toBe('');
+    });
+
+    it('skips fully-paid invoices and clamps overdue to 0 for future dates', async () => {
+      const future = new Date(Date.now() + 1000 * 60 * 60 * 24 * 5);
+      prisma.invoices.findMany.mockResolvedValue([
+        {
+          tenant_id: 't1',
+          balance: 0,
+          total_amount: 100,
+          amount_paid: 100,
+          due_date: future,
+          tenants: { name: 'Paid' },
+        },
+        {
+          tenant_id: 't2',
+          balance: 40,
+          total_amount: 40,
+          amount_paid: 0,
+          due_date: future,
+          tenants: { name: 'Future' },
+        },
+      ]);
+      const result = await service.getOutstanding();
+      expect(result).toHaveLength(1);
+      expect(result[0].tenant_id).toBe('t2');
+      expect(result[0].days_overdue).toBe(0);
+    });
+
+    it('returns empty when no unpaid invoices', async () => {
+      prisma.invoices.findMany.mockResolvedValue([]);
+      expect(await service.getOutstanding()).toEqual([]);
+    });
+  });
+});

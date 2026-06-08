@@ -9,6 +9,7 @@ import PlaceIcon from "@mui/icons-material/Place";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Box from "@mui/material/Box";
+import { alpha } from "@mui/material/styles";
 
 export interface TimetableSlot {
   id: string;
@@ -38,7 +39,7 @@ export function ClassBanner({ currentPeriod, nextPeriod }: ClassBannerProps) {
   return (
     <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' }, display: 'grid', gap: 2 }}>
       {currentPeriod && (
-        <Card className="border-2 bg-primary/5" sx={{ borderColor: 'primary.main' }}>
+        <Card sx={{ border: 2, borderColor: 'primary.main', bgcolor: (t) => alpha(t.palette.primary.main, 0.05) }}>
           <CardHeader sx={{ pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 1 }}>
               <AccessTimeIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />

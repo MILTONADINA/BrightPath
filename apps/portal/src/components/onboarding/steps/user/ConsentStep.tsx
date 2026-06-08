@@ -271,7 +271,7 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
                                 !dataProcessingAccepted
                             }
                         >
-                            {isSaving && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+                            {isSaving && <CircularProgress size={16} sx={{ mr: 1 }} />}
                             Accept & Continue
                         </Button>
                     </Box>

@@ -170,7 +170,7 @@ const ExamTimetable = () => {
       </Box>
 
       <Card>
-        <CardHeader className="space-y-0" sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+        <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
           <div>
             <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
@@ -178,7 +178,7 @@ const ExamTimetable = () => {
             </CardTitle>
             <CardDescription>{currentTerm.name}</CardDescription>
           </div>
-          <Badge variant="secondary" className="text-lg">
+          <Badge variant="secondary" sx={{ fontSize: '1.125rem' }}>
             {examSlots?.length || 0}
           </Badge>
         </CardHeader>

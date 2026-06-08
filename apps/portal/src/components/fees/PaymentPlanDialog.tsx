@@ -144,6 +144,7 @@ export function CreatePaymentPlanDialog({
                     type="button"
                     variant="ghost"
                     size="icon"
+                    aria-label={`Delete installment ${index + 1}`}
                     onClick={() => removeInstallment(index)}
                   >
                     <DeleteIcon sx={{ height: 16, width: 16 }} />

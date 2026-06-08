@@ -108,7 +108,7 @@ export default function WebhookManager() {
     return (
       <DashboardLayout>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
-          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+          <CircularProgress size={32} />
         </Box>
       </DashboardLayout>
     );
@@ -230,6 +230,7 @@ export default function WebhookManager() {
                             <span>
                               <IconButton
                                 size="small"
+                                aria-label={`Test ${webhook.name}`}
                                 onClick={() => handleTest(webhook)}
                                 disabled={testing === webhook.id}
                               >
@@ -251,6 +252,7 @@ export default function WebhookManager() {
                           <Tooltip title="Delete Webhook">
                             <IconButton
                               size="small"
+                              aria-label={`Delete ${webhook.name}`}
                               onClick={() => handleDelete(webhook.id)}
                               color="error"
                             >

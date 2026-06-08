@@ -67,7 +67,7 @@ export default function TenantDirectory() {
   });
 
   if (isLoading) {
-    return <DashboardLayout><Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} /></Box></DashboardLayout>;
+    return <DashboardLayout><Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} /></Box></DashboardLayout>;
   }
 
   return (
@@ -125,7 +125,7 @@ export default function TenantDirectory() {
                   <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{formatDistanceToNow(new Date(tenant.created_at), { addSuffix: true })}</TableCell>
                   <TableCell sx={{ textAlign: 'right' }}>
                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild><Button variant="ghost" size="sm"><MoreHorizIcon sx={{ height: 16, width: 16 }} /></Button></DropdownMenuTrigger>
+                      <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" aria-label={`More actions for ${tenant.name}`}><MoreHorizIcon sx={{ height: 16, width: 16 }} /></Button></DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
                         <DropdownMenuSeparator />

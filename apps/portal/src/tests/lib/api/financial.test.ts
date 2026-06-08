@@ -277,10 +277,22 @@ describe('Financial API Service', () => {
   });
 
   describe('fetchPayments', () => {
-    it('should get payments with optional params', async () => {
+    it('should get payments with only backend-whitelisted params', async () => {
       mockGet.mockResolvedValue({ data: [] });
-      await fetchPayments({ status: 'completed', limit: 5 });
-      expect(mockGet).toHaveBeenCalledWith('/finance/payments', { params: { status: 'completed', limit: 5 } });
+      // method/status/student_id are forwarded; unsupported keys are dropped so
+      // the forbidNonWhitelisted ValidationPipe does not 400 the request.
+      await fetchPayments({ status: 'completed', method: 'mpesa' });
+      expect(mockGet).toHaveBeenCalledWith('/finance/payments', {
+        params: { status: 'completed', method: 'mpesa' },
+      });
+    });
+
+    it('maps a camelCase studentId alias to student_id', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchPayments({ studentId: 's1' });
+      expect(mockGet).toHaveBeenCalledWith('/finance/payments', {
+        params: { student_id: 's1' },
+      });
     });
   });
 
@@ -300,12 +312,17 @@ describe('Financial API Service', () => {
   });
 
   describe('fetchPaymentsForExport', () => {
-    it('should get payments export with params', async () => {
-      mockGet.mockResolvedValue({ data: [] });
-      await fetchPaymentsForExport({ fromDate: '2026-01-01', toDate: '2026-12-31' });
-      expect(mockGet).toHaveBeenCalledWith('/finance/payments/export', {
-        params: { fromDate: '2026-01-01', toDate: '2026-12-31' },
-      });
+    it('sources payments from the list endpoint (no dedicated export route)', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'p1' }] });
+      const rows = await fetchPaymentsForExport({ fromDate: '2026-01-01', toDate: '2026-12-31' });
+      expect(mockGet).toHaveBeenCalledWith('/finance/payments');
+      expect(rows).toEqual([{ id: 'p1' }]);
+    });
+
+    it('degrades to an empty list when the request fails', async () => {
+      mockGet.mockRejectedValue(new Error('boom'));
+      const rows = await fetchPaymentsForExport();
+      expect(rows).toEqual([]);
     });
   });
 

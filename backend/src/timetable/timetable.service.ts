@@ -93,6 +93,10 @@ export class TimetableService {
   }
 
   async setActive(id: string, tenantId: string) {
+    // Verify the timetable belongs to the caller's tenant before activating it
+    // (findById throws NotFound on a cross-tenant id) — the bare update below is
+    // keyed only by id and would otherwise activate another tenant's row.
+    await this.findById(id, tenantId);
     await this.prisma.timetables.updateMany({
       where: { tenant_id: tenantId, is_active: true },
       data: { is_active: false },

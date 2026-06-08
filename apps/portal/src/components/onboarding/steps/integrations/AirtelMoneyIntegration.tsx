@@ -236,11 +236,11 @@ export function AirtelMoneyIntegration({
                             onClick={() => handleSubmit(testConnection)()}
                             disabled={isTestingConnection || isLoading}
                         >
-                            {isTestingConnection && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+                            {isTestingConnection && <CircularProgress size={16} sx={{ mr: 1 }} />}
                             Test Connection
                         </Button>
                         <Button type="submit" disabled={isLoading || isTestingConnection}>
-                            {isLoading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+                            {isLoading && <CircularProgress size={16} sx={{ mr: 1 }} />}
                             Save Configuration
                         </Button>
                     </Box>

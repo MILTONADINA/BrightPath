@@ -74,7 +74,7 @@ export function PrincipalTransferSection() {
       <Card>
         <CardContent sx={{ pt: 3 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
-            <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'text.secondary' }} />
+            <CircularProgress size={32} sx={{ color: 'text.secondary' }} />
           </Box>
         </CardContent>
       </Card>
@@ -141,7 +141,7 @@ export function PrincipalTransferSection() {
                 >
                   {cancelMutation.isPending ? (
                     <>
-                      <CircularProgress sx={{ height: 16, width: 16, mr: 1, animation: 'spin 1s linear infinite' }} />
+                      <CircularProgress size={16} sx={{ mr: 1 }} />
                       Cancelling...
                     </>
                   ) : (
@@ -190,7 +190,7 @@ export function PrincipalTransferSection() {
                 >
                   {createMutation.isPending ? (
                     <>
-                      <CircularProgress sx={{ height: 16, width: 16, mr: 1, animation: 'spin 1s linear infinite' }} />
+                      <CircularProgress size={16} sx={{ mr: 1 }} />
                       Submitting...
                     </>
                   ) : (

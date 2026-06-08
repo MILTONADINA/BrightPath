@@ -125,7 +125,7 @@ export default function LicenseContractManagement() {
     return (
       <DashboardLayout>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
-          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+          <CircularProgress size={32} />
         </Box>
       </DashboardLayout>
     );
@@ -237,6 +237,7 @@ export default function LicenseContractManagement() {
                         <IconButton
                           size="small"
                           onClick={() => { setEditing(contract); setDialogOpen(true); }}
+                          aria-label={`Edit contract ${contract.contract_number}`}
                         >
                           <EditIcon fontSize="small" />
                         </IconButton>

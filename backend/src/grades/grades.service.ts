@@ -81,6 +81,13 @@ export class GradesService {
   publishBulk(ids: string[], tenantId: string, userId: string) {
     return this.crud.publishBulk(ids, tenantId, userId);
   }
+  publishByAssessments(
+    assessmentIds: string[],
+    tenantId: string,
+    userId: string,
+  ) {
+    return this.grading.publishByAssessments(assessmentIds, tenantId, userId);
+  }
   remove(id: string, tenantId: string) {
     return this.crud.remove(id, tenantId);
   }
@@ -103,7 +110,6 @@ export class GradesService {
       assessmentId,
     );
   }
-
   // ---- ASSESSMENTS ----
   createAssessment(data: CreateAssessmentDto, userId: string) {
     return this.assessments.createAssessment(data, userId);
@@ -135,9 +141,6 @@ export class GradesService {
   }
   getAssessmentGrades(id: string, tenantId: string) {
     return this.assessments.getAssessmentGrades(id, tenantId);
-  }
-  getAssessmentDetailWithStats(id: string, tenantId: string) {
-    return this.assessments.getAssessmentDetailWithStats(id, tenantId);
   }
   verifyAssessmentAsHOD(
     id: string,
@@ -180,10 +183,10 @@ export class GradesService {
     grades: { student_id: string; score: number }[],
     tenantId: string,
     userId: string,
+    roles?: string[],
   ) {
-    return this.assessments.importGrades(id, grades, tenantId, userId);
+    return this.assessments.importGrades(id, grades, tenantId, userId, roles);
   }
-
   // ---- REPORTS ----
   generateReportCard(studentId: string, termId: string, tenantId: string) {
     return this.reports.generateReportCard(studentId, termId, tenantId);

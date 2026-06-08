@@ -37,7 +37,7 @@ export default function PaymentGatewaysPage() {
   const { transactions } = usePaymentTransactions();
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
   const typedGateways = (gateways || []) as Gateway[];
@@ -46,8 +46,8 @@ export default function PaymentGatewaysPage() {
   const completed = typedTransactions.filter(t => t.status === "completed");
   const totalRevenue = completed.reduce((sum, t) => sum + t.amount, 0);
 
-  const statusColors: Record<string, string> = { completed: "bg-green-100 text-green-800", pending: "bg-yellow-100 text-yellow-800", processing: "bg-blue-100 text-blue-800", failed: "bg-red-100 text-red-800", refunded: "bg-gray-100 text-gray-800" };
-  const providerColors: Record<string, string> = { mpesa: "bg-green-100 text-green-800", stripe: "bg-purple-100 text-purple-800", paypal: "bg-blue-100 text-blue-800", flutterwave: "bg-orange-100 text-orange-800", paystack: "bg-teal-100 text-teal-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { completed: "success", pending: "warning", processing: "secondary", failed: "destructive", refunded: "outline" };
+  const providerColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { mpesa: "success", stripe: "secondary", paypal: "secondary", flutterwave: "warning", paystack: "success" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -97,7 +97,7 @@ export default function PaymentGatewaysPage() {
                   <TableRow key={gw.id}>
                     <TableCell>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Badge className={providerColors[gw.provider] || ""}>{gw.provider.toUpperCase()}</Badge>
+                        <Badge variant={providerColors[gw.provider] || "outline"}>{gw.provider.toUpperCase()}</Badge>
                         {isComingSoon && <Badge variant="outline">Coming soon</Badge>}
                       </Box>
                     </TableCell>
@@ -135,7 +135,7 @@ export default function PaymentGatewaysPage() {
                   <TableRow key={tx.id}>
                     <TableCell>{format(new Date(tx.created_at), "MMM d, HH:mm")}</TableCell>
                     <TableCell>{tx.payment_method || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[tx.status] || ""}>{tx.status}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[tx.status] || "outline"}>{tx.status}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>{tx.currency} {tx.amount.toLocaleString()}</TableCell>
                   </TableRow>
                 ))}

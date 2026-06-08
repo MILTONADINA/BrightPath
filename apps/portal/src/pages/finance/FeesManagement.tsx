@@ -58,7 +58,7 @@ const FeesManagement = () => {
             </TabsList>
 
             <Box sx={{ position: 'relative', width: '256px' }}>
-              <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
+              <SearchIcon sx={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
               <Input
                 placeholder="Search..."
                 value={searchQuery}

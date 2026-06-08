@@ -81,7 +81,7 @@ const MealsNaps: React.FC = () => {
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Header */}
         <div>
-          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
             <RestaurantIcon sx={{ height: 32, width: 32, color: 'warning.main' }} />
             Meals & Naps
           </Box>
@@ -137,12 +137,18 @@ const MealsNaps: React.FC = () => {
                     {mealTypes.map(meal => {
                       const logged = getMealStatus(meal.value);
                       return (
-                        <div 
+                        <Box
                           key={meal.value}
-                          className={`p-4 rounded-lg border-2 ${logged ? 'border-green-300 bg-green-50' : 'border-gray-200'}`}
+                          sx={{
+                            p: 2,
+                            borderRadius: '8px',
+                            border: 2,
+                            borderColor: logged ? 'success.light' : 'divider',
+                            bgcolor: logged ? 'success.light' : 'transparent',
+                          }}
                         >
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                            <meal.icon className={`h-5 w-5 ${logged ? 'text-green-600' : 'text-gray-400'}`} />
+                            <meal.icon sx={{ height: 20, width: 20, color: logged ? 'success.main' : 'text.disabled' }} />
                             <Box component="span" sx={{ fontWeight: 500 }}>{meal.label}</Box>
                           </Box>
                           <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{meal.time}</Box>
@@ -153,7 +159,7 @@ const MealsNaps: React.FC = () => {
                           ) : (
                             <Badge sx={{ mt: 1 }} variant="secondary">Not logged</Badge>
                           )}
-                        </div>
+                        </Box>
                       );
                     })}
                   </Box>

@@ -1,0 +1,118 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { NotFoundException } from '@nestjs/common';
+import { CommunicationsComposeService } from './communications-compose.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+const TENANT = 't-1';
+const row = (over: Record<string, unknown> = {}) => ({
+  id: 'c-1',
+  tenant_id: TENANT,
+  subject: 'S',
+  body: 'B',
+  type: 'email',
+  sender_id: 's-1',
+  priority: null,
+  status: 'draft',
+  scheduled_at: null,
+  sent_at: null,
+  created_at: new Date('2026-06-05T09:00:00.000Z'),
+  updated_at: new Date('2026-06-05T09:00:00.000Z'),
+  ...over,
+});
+
+describe('CommunicationsComposeService', () => {
+  let service: CommunicationsComposeService;
+  let prisma: {
+    communications: {
+      findMany: jest.Mock;
+      findFirst: jest.Mock;
+      create: jest.Mock;
+      update: jest.Mock;
+    };
+    communication_recipients: { groupBy: jest.Mock; updateMany: jest.Mock };
+    profiles: { findMany: jest.Mock };
+  };
+
+  beforeEach(async () => {
+    prisma = {
+      communications: {
+        findMany: jest.fn().mockResolvedValue([row()]),
+        findFirst: jest.fn().mockResolvedValue({ id: 'c-1' }),
+        create: jest.fn().mockResolvedValue(row()),
+        update: jest.fn().mockResolvedValue(row({ status: 'sent' })),
+      },
+      communication_recipients: {
+        groupBy: jest.fn().mockResolvedValue([]),
+        updateMany: jest.fn().mockResolvedValue({ count: 2 }),
+      },
+      profiles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { id: 's-1', full_name: 'Ada', avatar_url: null },
+          ]),
+      },
+    };
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        CommunicationsComposeService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile();
+    service = module.get(CommunicationsComposeService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('list composes sender + counts and clamps the limit', async () => {
+    const res = await service.list(TENANT, 9999);
+    expect(prisma.communications.findMany.mock.calls[0][0].take).toBe(100);
+    expect(res[0].profiles).toEqual({ full_name: 'Ada', avatar_url: null });
+    expect(res[0]._count).toEqual({ recipients: 0, sent: 0, failed: 0 });
+  });
+
+  it('list floors the limit to at least 1', async () => {
+    await service.list(TENANT, 0);
+    expect(prisma.communications.findMany.mock.calls[0][0].take).toBe(1);
+  });
+
+  it('createDraft persists status draft + caller sender', async () => {
+    await service.createDraft(TENANT, 's-1', { type: 'email', body: 'Hi' });
+    const data = prisma.communications.create.mock.calls[0][0].data;
+    expect(data).toMatchObject({
+      tenant_id: TENANT,
+      type: 'email',
+      subject: '',
+      body: 'Hi',
+      sender_id: 's-1',
+      status: 'draft',
+    });
+  });
+
+  it('createDraft nulls the sender when absent', async () => {
+    await service.createDraft(TENANT, '', { type: 'email', body: 'Hi' });
+    expect(
+      prisma.communications.create.mock.calls[0][0].data.sender_id,
+    ).toBeNull();
+  });
+
+  it('send stamps sent + marks pending recipients sent', async () => {
+    const res = await service.send(TENANT, 'c-1');
+    expect(prisma.communications.update.mock.calls[0][0].data.status).toBe(
+      'sent',
+    );
+    expect(prisma.communication_recipients.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ delivery_status: 'pending' }),
+      }),
+    );
+    expect(res).toEqual({ id: 'c-1' });
+  });
+
+  it('send throws NotFound for an unknown communication', async () => {
+    prisma.communications.findFirst.mockResolvedValueOnce(null);
+    await expect(service.send(TENANT, 'x')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+});

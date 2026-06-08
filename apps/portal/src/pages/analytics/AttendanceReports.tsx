@@ -58,7 +58,7 @@ export default function AttendanceReports() {
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
-        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+        <CircularProgress size={32} sx={{ color: 'primary.main' }} />
       </Box>
     );
   }
@@ -162,7 +162,7 @@ export default function AttendanceReports() {
           <CardContent>
             {trendsLoading ? (
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '200px' }}>
-                <CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+                <CircularProgress size={24} sx={{ color: 'primary.main' }} />
               </Box>
             ) : trendData && trendData.some((d) => d.present > 0 || d.absent > 0) ? (
               <ResponsiveContainer width="100%" height={200}>

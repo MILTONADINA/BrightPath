@@ -1,0 +1,80 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Delete,
+  Body,
+  Param,
+  Req,
+  UseGuards,
+  ParseUUIDPipe,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiParam,
+} from '@nestjs/swagger';
+import { Request } from 'express';
+import { FinanceOrgMgmtService } from './finance-org-mgmt.service';
+import { BillingContactDto } from './dto/billing-contact.dto';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+
+@ApiTags('Finance')
+@ApiBearerAuth('supabase-jwt')
+@Controller('finance/organizations')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class FinanceOrgMgmtController {
+  constructor(private readonly orgs: FinanceOrgMgmtService) {}
+
+  private sub(req: Request): string {
+    return req.user?.sub ?? '';
+  }
+
+  @Get(':orgId/billing-contact')
+  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.PLATFORM_ADMIN)
+  @ApiOperation({ summary: 'Get an organization billing contact' })
+  @ApiParam({ name: 'orgId', format: 'uuid' })
+  getBillingContact(
+    @Req() req: Request,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+  ) {
+    return this.orgs.getBillingContact(this.sub(req), orgId);
+  }
+
+  @Post(':orgId/billing-contact')
+  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.PLATFORM_ADMIN)
+  @ApiOperation({ summary: 'Set an organization billing contact' })
+  @ApiParam({ name: 'orgId', format: 'uuid' })
+  setBillingContact(
+    @Req() req: Request,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Body() dto: BillingContactDto,
+  ) {
+    return this.orgs.setBillingContact(this.sub(req), orgId, dto);
+  }
+
+  @Get(':orgId/available-tenants')
+  @Roles(UserRole.PLATFORM_ADMIN)
+  @ApiOperation({ summary: 'Tenants available to add to the organization' })
+  @ApiParam({ name: 'orgId', format: 'uuid' })
+  availableTenants(@Param('orgId', ParseUUIDPipe) orgId: string) {
+    return this.orgs.availableTenants(orgId);
+  }
+
+  @Delete(':orgId/institutions/:tenantId')
+  @Roles(UserRole.PLATFORM_ADMIN)
+  @ApiOperation({
+    summary: 'Remove a tenant (institution) from an organization',
+  })
+  @ApiParam({ name: 'orgId', format: 'uuid' })
+  @ApiParam({ name: 'tenantId', format: 'uuid' })
+  removeInstitution(
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
+  ) {
+    return this.orgs.removeInstitution(orgId, tenantId);
+  }
+}

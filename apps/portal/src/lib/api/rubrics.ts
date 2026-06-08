@@ -36,10 +36,16 @@ export async function fetchRubrics(
   _tenantId?: string,
   activeOnly?: boolean
 ): Promise<GradingRubric[]> {
-  const { data } = await backendApi.get<GradingRubric[]>('/rubrics', {
-    params: { activeOnly },
-  });
-  return data;
+  try {
+    // NOTE: the backend has no /rubrics controller yet. Degrade to an empty
+    // list so the page renders its empty state instead of crashing on 404.
+    const { data } = await backendApi.get<GradingRubric[] | { data: GradingRubric[] }>('/rubrics', {
+      params: { activeOnly },
+    });
+    return Array.isArray(data) ? data : (data?.data ?? []);
+  } catch {
+    return [];
+  }
 }
 
 export async function fetchRubricDetails(rubricId: string): Promise<RubricWithDetails> {

@@ -48,7 +48,7 @@ export default function AssignmentSubmissions() {
     }
   };
 
-  const statusColors: Record<string, string> = { submitted: "bg-blue-100 text-blue-800", graded: "bg-green-100 text-green-800", late: "bg-yellow-100 text-yellow-800", missing: "bg-red-100 text-red-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { submitted: "secondary", graded: "success", late: "warning", missing: "destructive" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -60,7 +60,7 @@ export default function AssignmentSubmissions() {
       </Box>
 
       {assignmentId && isLoading && (
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>
       )}
 
       {assignmentId && !isLoading && (
@@ -107,7 +107,7 @@ export default function AssignmentSubmissions() {
                       <TableRow key={sub.id}>
                         <TableCell sx={{ fontWeight: 500 }}>{sub.student_name}</TableCell>
                         <TableCell>{format(new Date(sub.submitted_at), "MMM d, yyyy HH:mm")}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[sub.status] || ""}>{sub.status}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[sub.status] || "outline"}>{sub.status}</Badge></TableCell>
                         <TableCell sx={{ textAlign: 'center', fontWeight: 700 }}>{sub.score !== null && sub.score !== undefined ? `${sub.score}/${sub.max_score || 100}` : "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'right' }}><Button size="sm" variant="ghost" onClick={() => { setGradeDialog({ show: true, submission: sub }); setGradeInput({ score: sub.score || 0, feedback: sub.feedback || "" }); }}><GradeIcon sx={{ height: 16, width: 16, mr: 0.5 }} />Grade</Button></TableCell>
                       </TableRow>

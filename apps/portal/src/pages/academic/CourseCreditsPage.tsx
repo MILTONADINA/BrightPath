@@ -33,7 +33,7 @@ export default function CourseCreditsPage() {
   const isLoading = enrLoading || gpaLoading || transcriptLoading;
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
   // Error state
@@ -53,8 +53,8 @@ export default function CourseCreditsPage() {
   const totalCredits = completed.reduce((s, e) => s + (e.course?.credit_hours || 0), 0);
   const cumulativeGPA = typedGPA.find(g => g.gpa_type === "cumulative");
 
-  const statusColors: Record<string, string> = { enrolled: "bg-blue-100 text-blue-800", completed: "bg-green-100 text-green-800", failed: "bg-red-100 text-red-800", dropped: "bg-gray-100 text-gray-800", withdrawn: "bg-yellow-100 text-yellow-800" };
-  const transcriptStatusColors: Record<string, string> = { pending: "bg-yellow-100 text-yellow-800", processing: "bg-blue-100 text-blue-800", ready: "bg-green-100 text-green-800", delivered: "bg-gray-100 text-gray-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { enrolled: "secondary", completed: "success", failed: "destructive", dropped: "outline", withdrawn: "warning" };
+  const transcriptStatusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { pending: "warning", processing: "secondary", ready: "success", delivered: "outline" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -108,7 +108,7 @@ export default function CourseCreditsPage() {
                         <TableCell>{e.course?.name || "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{e.course?.credit_hours || 0}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{e.letter_grade || "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[e.enrollment_status || ""] || ""}>{e.enrollment_status || "-"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[e.enrollment_status || ""]}>{e.enrollment_status || "-"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -167,7 +167,7 @@ export default function CourseCreditsPage() {
                         <TableCell sx={{ fontWeight: 500, textTransform: 'capitalize' }}>{t.transcript_type || "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{t.copies_requested || 1}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>${t.fee_amount || 0}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={transcriptStatusColors[t.status || ""] || ""}>{t.status || "-"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={transcriptStatusColors[t.status || ""]}>{t.status || "-"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

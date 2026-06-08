@@ -109,7 +109,7 @@ export function SuspendDialog({ open, onOpenChange, tenant, onSuspend, isPending
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button variant="destructive" onClick={onSuspend} disabled={isPending}>
-            {isPending && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+            {isPending && <CircularProgress size={16} sx={{ mr: 1 }} />}
             Suspend
           </Button>
         </DialogFooter>

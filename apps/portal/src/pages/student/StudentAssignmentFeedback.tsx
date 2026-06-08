@@ -34,8 +34,8 @@ export function StudentAssignmentFeedback({
   ) {
     return (
       <>
-        <Card className="border-green-200">
-          <CardHeader className="rounded-t-lg" sx={{ bgcolor: 'success.light' }}>
+        <Card sx={{ borderColor: 'success.light' }}>
+          <CardHeader sx={{ bgcolor: 'success.light', borderTopLeftRadius: 1, borderTopRightRadius: 1 }}>
             <CardTitle sx={{ fontSize: '1.125rem', display: 'flex', alignItems: 'center', gap: 1 }}>
               <EmojiEventsIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
               {submission.status === "graded"
@@ -46,7 +46,7 @@ export function StudentAssignmentFeedback({
           <CardContent sx={{ pt: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
             {submission.score !== null && (
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                <Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'green.600' }}>
+                <Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'success.main' }}>
                   {submission.score}/{assignment.total_points}
                 </Box>
                 {submission.grade && (
@@ -62,7 +62,7 @@ export function StudentAssignmentFeedback({
                   <ChatIcon sx={{ height: 16, width: 16 }} />
                   Teacher Feedback
                 </Box>
-                <Box sx={{ bgcolor: 'action.hover', p: 2, borderRadius: '8px', whiteSpace: 'pre-wrap' }}>
+                <Box sx={{ bgcolor: 'action.hover', p: 2, borderRadius: 1, whiteSpace: 'pre-wrap' }}>
                   {submission.feedback}
                 </Box>
               </div>

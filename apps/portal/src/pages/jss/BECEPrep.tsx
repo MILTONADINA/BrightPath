@@ -72,12 +72,12 @@ const BECEPrep: React.FC = () => {
     return colors[subject] || 'bg-gray-500';
   };
 
-  const getDifficultyBadge = (level: string) => {
+  const getDifficultyBadge = (level: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
     switch (level) {
-      case 'easy': return 'bg-green-100 text-green-800';
-      case 'medium': return 'bg-yellow-100 text-yellow-800';
-      case 'hard': return 'bg-red-100 text-red-800';
-      default: return 'bg-gray-100 text-gray-800';
+      case 'easy': return 'success';
+      case 'medium': return 'warning';
+      case 'hard': return 'destructive';
+      default: return 'outline';
     }
   };
 
@@ -222,7 +222,7 @@ const BECEPrep: React.FC = () => {
                         </div>
                       )}
                       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1 }}>
-                        <Badge className={getDifficultyBadge(module.difficulty_level)}>
+                        <Badge variant={getDifficultyBadge(module.difficulty_level)}>
                           {module.difficulty_level}
                         </Badge>
                         <Button size="sm">

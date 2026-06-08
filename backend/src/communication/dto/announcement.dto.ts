@@ -1,5 +1,20 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsOptional, IsNotEmpty, MaxLength } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsNotEmpty,
+  MaxLength,
+  IsIn,
+} from 'class-validator';
+
+const TARGET_AUDIENCES = [
+  'all',
+  'students',
+  'parents',
+  'teachers',
+  'staff',
+  'class',
+] as const;
 
 export class CreateAnnouncementDto {
   @ApiProperty({ description: 'Announcement title', maxLength: 255 })
@@ -16,11 +31,10 @@ export class CreateAnnouncementDto {
   @ApiPropertyOptional({
     description: 'Target audience',
     example: 'all',
-    maxLength: 100,
+    enum: TARGET_AUDIENCES,
   })
   @IsOptional()
-  @IsString()
-  @MaxLength(100)
+  @IsIn(TARGET_AUDIENCES)
   target_audience?: string;
 
   @ApiPropertyOptional({ description: 'Expiry date (ISO string)' })
@@ -41,10 +55,12 @@ export class UpdateAnnouncementDto {
   @IsString()
   content?: string;
 
-  @ApiPropertyOptional({ description: 'Target audience', maxLength: 100 })
+  @ApiPropertyOptional({
+    description: 'Target audience',
+    enum: TARGET_AUDIENCES,
+  })
   @IsOptional()
-  @IsString()
-  @MaxLength(100)
+  @IsIn(TARGET_AUDIENCES)
   target_audience?: string;
 
   @ApiPropertyOptional({ description: 'Expiry date (ISO string)' })

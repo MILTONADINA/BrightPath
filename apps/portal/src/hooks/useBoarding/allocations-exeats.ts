@@ -19,7 +19,9 @@ export function useBedAllocations(filters?: { roomId?: string; studentId?: strin
       if (filters?.studentId) params.append("studentId", filters.studentId);
       if (filters?.status) params.append("status", filters.status);
       const { data } = await backendApi.get(`/boarding/allocations?${params}`);
-      return data.data as BedAllocation[];
+      // backendApi already unwraps the {success,data} envelope; tolerate a bare
+      // array or a paginated {data,meta} so the query never returns undefined.
+      return (Array.isArray(data) ? data : (data?.data ?? [])) as BedAllocation[];
     },
   });
 }
@@ -104,7 +106,7 @@ export function useExeatRequests(filters?: { studentId?: string; status?: string
       if (filters?.fromDate) params.append("fromDate", filters.fromDate);
       if (filters?.toDate) params.append("toDate", filters.toDate);
       const { data } = await backendApi.get(`/boarding/exeats?${params}`);
-      return data.data as ExeatRequest[];
+      return (Array.isArray(data) ? data : (data?.data ?? [])) as ExeatRequest[];
     },
   });
 }

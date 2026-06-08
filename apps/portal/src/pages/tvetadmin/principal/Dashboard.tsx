@@ -32,12 +32,12 @@ export default function TVETPrincipalDashboard() {
   const { data: attachmentStats, } = useAttachmentStats(tenantId);
 
   const statCards = [
-    { label: "Trainees", value: stats?.students || 0, icon: SchoolIcon, color: "text-blue-600" },
-    { label: "Instructors", value: stats?.instructors || 0, icon: PeopleIcon, color: "text-green-600" },
-    { label: "Trade Departments", value: stats?.trades || 0, icon: BuildIcon, color: "text-orange-600" },
-    { label: "Industry Partners", value: stats?.partners || 0, icon: BusinessIcon, color: "text-purple-600" },
-    { label: "Active Attachments", value: stats?.activeAttachments || 0, icon: WorkIcon, color: "text-cyan-600" },
-    { label: "Competency Units", value: stats?.competencyUnits || 0, icon: EmojiEventsIcon, color: "text-pink-600" },
+    { label: "Trainees", value: stats?.students || 0, icon: SchoolIcon, color: "info.main" },
+    { label: "Instructors", value: stats?.instructors || 0, icon: PeopleIcon, color: "success.main" },
+    { label: "Trade Departments", value: stats?.trades || 0, icon: BuildIcon, color: "warning.main" },
+    { label: "Industry Partners", value: stats?.partners || 0, icon: BusinessIcon, color: "secondary.main" },
+    { label: "Active Attachments", value: stats?.activeAttachments || 0, icon: WorkIcon, color: "info.dark" },
+    { label: "Competency Units", value: stats?.competencyUnits || 0, icon: EmojiEventsIcon, color: "error.light" },
   ];
 
   return (
@@ -45,7 +45,7 @@ export default function TVETPrincipalDashboard() {
       {/* Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>TVET Principal Dashboard</Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, letterSpacing: '-0.015em' }}>TVET Principal Dashboard</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
             Technical and Vocational Education Training overview
           </Box>
@@ -68,7 +68,7 @@ export default function TVETPrincipalDashboard() {
           <Card key={stat.label}>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
-              <stat.icon className={`h-4 w-4 ${stat.color}`} />
+              <stat.icon sx={{ fontSize: 16, color: stat.color }} />
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
@@ -104,7 +104,7 @@ export default function TVETPrincipalDashboard() {
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     {trades.map((trade: Trade) => (
                       <Box
-                        key={trade.id} className="hover:bg-muted/50" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                        key={trade.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px', '&:hover': { bgcolor: 'action.hover' } }}>
                         <div>
                           <Box component="p" sx={{ fontWeight: 500 }}>{trade.name}</Box>
                           <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{trade.code}</Box>
@@ -189,7 +189,7 @@ export default function TVETPrincipalDashboard() {
                 <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
                   {partners.map((partner: Partner) => (
                     <Box
-                      key={partner.id} className="hover:shadow-md transition-shadow" sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                      key={partner.id} sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px', transition: 'box-shadow .2s', '&:hover': { boxShadow: 3 } }}>
                       <Box component="h4" sx={{ fontWeight: 500 }}>{partner.company_name}</Box>
                       <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{partner.industry_sector}</Box>
                       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 1 }}>

@@ -19,12 +19,12 @@ const activityIconMap: Record<string, typeof AutoAwesomeIcon> = {
   language: TimelineIcon,
 };
 
-function getEngagementColor(level: string) {
+function getEngagementColor(level: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" {
   switch (level) {
-    case 'high': return 'bg-green-100 text-green-800';
-    case 'moderate': return 'bg-yellow-100 text-yellow-800';
-    case 'low': return 'bg-orange-100 text-orange-800';
-    default: return 'bg-gray-100 text-gray-800';
+    case 'high': return 'success';
+    case 'moderate': return 'warning';
+    case 'low': return 'warning';
+    default: return 'outline';
   }
 }
 
@@ -63,7 +63,7 @@ export function ActivityCards({ assessments, isLoading }: ActivityCardsProps) {
                 {getActivityIcon(activity.activity_type)}
                 <CardTitle sx={{ fontSize: '1.125rem' }}>{activity.activity_name}</CardTitle>
               </Box>
-              <Badge className={getEngagementColor(activity.engagement_level)}>
+              <Badge variant={getEngagementColor(activity.engagement_level)}>
                 {activity.engagement_level} engagement
               </Badge>
             </Box>

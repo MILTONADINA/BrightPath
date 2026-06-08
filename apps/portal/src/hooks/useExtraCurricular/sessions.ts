@@ -20,7 +20,9 @@ export function useActivitySessions(filters?: { activityId?: string; fromDate?: 
       if (filters?.toDate) params.append("toDate", filters.toDate);
       if (filters?.upcoming) params.append("upcoming", "true");
       const { data } = await backendApi.get(`/activities/sessions/list?${params}`);
-      return data.data as ActivitySession[];
+      // backendApi unwraps the {success,data} envelope; tolerate bare array
+      // or paginated {data,meta} so the query never returns undefined.
+      return (Array.isArray(data) ? data : (data?.data ?? [])) as ActivitySession[];
     },
   });
 }

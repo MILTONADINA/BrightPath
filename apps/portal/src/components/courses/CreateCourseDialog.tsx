@@ -62,8 +62,9 @@ export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogPro
   const { data: programs } = useQuery({
     queryKey: ["programs"],
     queryFn: async () => {
-      const response = await backendApi.get('/programs');
-      return response.data || [];
+      const response = await backendApi.get('/academic/programs');
+      const b = response.data;
+      return Array.isArray(b) ? b : ((b as { data?: unknown[] })?.data ?? []);
     },
   });
 
@@ -77,7 +78,7 @@ export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogPro
 
   const createCourseMutation = useMutation({
     mutationFn: async (values: FormData) => {
-      await backendApi.post('/courses', {
+      await backendApi.post('/academic/courses', {
         code: values.code,
         name: values.name,
         program_id: values.program_id,

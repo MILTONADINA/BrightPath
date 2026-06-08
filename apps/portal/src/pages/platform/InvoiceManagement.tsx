@@ -106,7 +106,7 @@ export default function InvoiceManagement() {
     return (
       <DashboardLayout>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
-          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+          <CircularProgress size={32} />
         </Box>
       </DashboardLayout>
     );
@@ -231,19 +231,20 @@ export default function InvoiceManagement() {
                           <IconButton
                             size="small"
                             onClick={() => { setSelectedInvoice(invoice); setEditDialogOpen(true); }}
+                            aria-label={`Edit invoice ${invoice.invoice_number}`}
                           >
                             <EditIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>
                         {invoice.status !== "paid" && (
                           <Tooltip title="Resend Invoice">
-                            <IconButton size="small" onClick={() => resendInvoice(invoice)}>
+                            <IconButton size="small" onClick={() => resendInvoice(invoice)} aria-label={`Resend invoice ${invoice.invoice_number}`}>
                               <SendIcon fontSize="small" />
                             </IconButton>
                           </Tooltip>
                         )}
                         <Tooltip title="Download Invoice">
-                          <IconButton size="small">
+                          <IconButton size="small" aria-label={`Download invoice ${invoice.invoice_number}`}>
                             <DownloadIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>

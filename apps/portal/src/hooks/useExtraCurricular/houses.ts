@@ -186,7 +186,8 @@ export function useActivitiesStats() {
     queryKey: ["activities-stats"],
     queryFn: async () => {
       const { data } = await backendApi.get("/activities/stats/overview");
-      return data.data as ActivitiesStats;
+      // backendApi unwraps the {success,data} envelope.
+      return (data?.data ?? data ?? null) as ActivitiesStats;
     },
   });
 }

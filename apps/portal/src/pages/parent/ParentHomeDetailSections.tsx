@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
+import { alpha } from "@mui/material/styles";
 
 interface FeeSummary {
   totalOwed: number;
@@ -101,9 +102,9 @@ export function ParentHomeDetailSections({
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: 1, borderColor: 'divider' }}>
               <Box component="span" sx={{ fontWeight: 500 }}>Balance Due</Box>
-              <span className={`font-bold text-lg ${feeSummary && feeSummary.balance > 0 ? "text-destructive" : "text-success"}`}>
+              <Box component="span" sx={{ fontWeight: 700, fontSize: '1.125rem', color: feeSummary && feeSummary.balance > 0 ? 'error.main' : 'success.main' }}>
                 {formatCurrency(feeSummary?.balance || 0)}
-              </span>
+              </Box>
             </Box>
             {feeSummary && feeSummary.invoices.length > 0 && (
               <Button
@@ -178,15 +179,15 @@ export function ParentHomeDetailSections({
         <CardContent>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2 }}>
-              <Box className="bg-success/10" sx={{ textAlign: 'center', p: 2, borderRadius: '8px' }}>
+              <Box sx={{ textAlign: 'center', p: 2, borderRadius: '8px', bgcolor: (t) => alpha(t.palette.success.main, 0.1) }}>
                 <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{attendanceSummary?.present || 0}</Box>
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Present</Box>
               </Box>
-              <Box className="bg-destructive/10" sx={{ textAlign: 'center', p: 2, borderRadius: '8px' }}>
+              <Box sx={{ textAlign: 'center', p: 2, borderRadius: '8px', bgcolor: (t) => alpha(t.palette.error.main, 0.1) }}>
                 <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>{attendanceSummary?.absent || 0}</Box>
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Absent</Box>
               </Box>
-              <Box className="bg-warning/10" sx={{ textAlign: 'center', p: 2, borderRadius: '8px' }}>
+              <Box sx={{ textAlign: 'center', p: 2, borderRadius: '8px', bgcolor: (t) => alpha(t.palette.warning.main, 0.1) }}>
                 <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>{attendanceSummary?.late || 0}</Box>
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Late</Box>
               </Box>

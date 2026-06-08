@@ -40,7 +40,7 @@ export default function NetworkManagement() {
       {/* Networks Grid */}
       <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
         {networks?.map((network) => (
-          <Card key={network.id} className="hover:border-primary" sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }}>
+          <Card key={network.id} sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms', '&:hover': { borderColor: 'primary.main' } }}>
             <CardHeader>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <BusinessIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />

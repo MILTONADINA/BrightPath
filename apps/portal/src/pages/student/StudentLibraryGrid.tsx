@@ -19,6 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Box from "@mui/material/Box";
+import { alpha } from "@mui/material/styles";
 import type { BookWithDetails } from "./hooks/useStudentLibrary";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -27,11 +28,11 @@ function getResourceIcon(resourceType?: string | null) {
   switch (resourceType) {
     case "pdf":
     case "ebook":
-      return <DescriptionIcon sx={{ height: 16, width: 16 }} />;
+      return <DescriptionIcon sx={{ fontSize: 16 }} />;
     case "video":
-      return <VideocamIcon sx={{ height: 16, width: 16 }} />;
+      return <VideocamIcon sx={{ fontSize: 16 }} />;
     default:
-      return <InsertDriveFileIcon sx={{ height: 16, width: 16 }} />;
+      return <InsertDriveFileIcon sx={{ fontSize: 16 }} />;
   }
 }
 
@@ -61,7 +62,7 @@ export function PhysicalBookGrid({
           {books.map((book) => (
             <Card
               key={book.id}
-              className="hover:shadow-md transition-shadow" sx={{ cursor: 'pointer' }}
+              sx={{ cursor: 'pointer', transition: 'box-shadow .2s', '&:hover': { boxShadow: 3 } }}
               onClick={() => onBookClick(book)}
             >
               <CardHeader sx={{ pb: 1 }}>
@@ -75,13 +76,13 @@ export function PhysicalBookGrid({
                   </Box>
                 ) : (
                   <Box sx={{ width: '100%', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 1.5 }}>
-                    <MenuBookIcon className="text-primary/40" sx={{ height: 48, width: 48 }} />
+                    <MenuBookIcon sx={{ fontSize: 48, color: (t) => alpha(t.palette.primary.main, 0.4) }} />
                   </Box>
                 )}
-                <CardTitle className="line-clamp-2" sx={{ fontSize: '1rem' }}>
+                <CardTitle sx={{ fontSize: '1rem', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                   {book.title}
                 </CardTitle>
-                <CardDescription className="line-clamp-1">
+                <CardDescription sx={{ display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                   {book.author ||
                     book.authors?.join(", ") ||
                     "Unknown Author"}
@@ -107,7 +108,7 @@ export function PhysicalBookGrid({
       ) : (
         <Card>
           <CardContent sx={{ py: 6, textAlign: 'center' }}>
-            <MenuBookIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+            <MenuBookIcon sx={{ fontSize: 48, mx: 'auto', mb: 2, opacity: 0.5, display: 'block' }} />
             <Box component="p" sx={{ color: 'text.secondary' }}>
               {searchQuery || categoryFilter !== "all"
                 ? "No books match your search"
@@ -136,7 +137,7 @@ export function DigitalResourceGrid({
       {resources.map((resource) => (
         <Card
           key={resource.id}
-          className="hover:shadow-md transition-shadow"
+          sx={{ transition: 'box-shadow .2s', '&:hover': { boxShadow: 3 } }}
         >
           <CardHeader>
             <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
@@ -144,10 +145,10 @@ export function DigitalResourceGrid({
                 {getResourceIcon(resource.resource_type)}
               </Box>
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <CardTitle className="line-clamp-2" sx={{ fontSize: '1rem' }}>
+                <CardTitle sx={{ fontSize: '1rem', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                   {resource.title}
                 </CardTitle>
-                <CardDescription className="line-clamp-1">
+                <CardDescription sx={{ display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                   {resource.author ||
                     resource.authors?.join(", ") ||
                     "Unknown Author"}
@@ -161,7 +162,7 @@ export function DigitalResourceGrid({
                 {resource.resource_type?.toUpperCase() || "DOCUMENT"}
               </Badge>
               <Button size="sm" onClick={() => onOpenResource(resource)}>
-                <OpenInNewIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
+                <OpenInNewIcon sx={{ fontSize: 16, mr: 0.5 }} />
                 Open
               </Button>
             </Box>
@@ -172,7 +173,7 @@ export function DigitalResourceGrid({
   ) : (
     <Card>
       <CardContent sx={{ py: 6, textAlign: 'center' }}>
-        <DescriptionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+        <DescriptionIcon sx={{ fontSize: 48, mx: 'auto', mb: 2, opacity: 0.5, display: 'block' }} />
         <Box component="p" sx={{ color: 'text.secondary' }}>
           No digital resources available
         </Box>

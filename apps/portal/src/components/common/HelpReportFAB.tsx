@@ -144,7 +144,7 @@ export function HelpReportFAB() {
               disabled={isSubmitting || !category || !description.trim()}
               sx={{ width: '100%' }}
             >
-              {isSubmitting && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+              {isSubmitting && <CircularProgress size={16} sx={{ mr: 1 }} />}
               Submit Ticket
             </Button>
           </Box>

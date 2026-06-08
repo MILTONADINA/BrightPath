@@ -22,26 +22,40 @@ import { ECDDailySchedule } from './ECDDailySchedule';
 
 import Box from "@mui/material/Box";
 
+// Tailwind is not in this build — map the stored Tailwind tokens to MUI palette values.
+const iconTextColor: Record<string, string> = {
+  'text-blue-500': 'info.main',
+  'text-green-500': 'success.main',
+  'text-orange-500': 'warning.main',
+  'text-purple-500': 'secondary.main',
+};
+const iconBgColor: Record<string, string> = {
+  'bg-blue-50': 'info.light',
+  'bg-green-50': 'success.light',
+  'bg-orange-50': 'warning.light',
+  'bg-purple-50': 'secondary.light',
+};
+const activityIconBg: Record<string, string> = {
+  milestone: 'warning.light',
+  meal: 'warning.light',
+  toilet: 'success.light',
+  report: 'info.light',
+};
+
 const ECDDashboard: React.FC = () => {
   const { profile } = useAuth();
   const tenantId = profile?.tenant_id;
   const today = format(new Date(), 'yyyy-MM-dd');
 
-  // Use existing hooks for ECD data
   const { data: children, isLoading: childrenLoading, error: childrenError } = useECDChildren();
-  
-  // Fetch actual attendance from API
   const { data: attendanceStats, isLoading: attendanceLoading, error: attendanceError } = useECDAttendanceToday(today);
-  
   const classStats = {
     totalChildren: attendanceStats?.total || children?.length || 0,
     presentToday: attendanceStats?.present || 0,
     data: children
   };
 
-  // Fetch today's daily reports status
   const { data: fetchData } = useDailyReportStats(tenantId ?? undefined, today);
-  
   const reportStats = {
       completed: fetchData?.completed || 0,
       pending: (classStats?.totalChildren || 0) - (fetchData?.completed || 0)
@@ -54,13 +68,11 @@ const ECDDashboard: React.FC = () => {
     { title: 'Nap Time', value: '1:00 - 2:30 PM', icon: DarkModeIcon, color: 'text-purple-500', bgColor: 'bg-purple-50' },
   ];
 
-  // Fetch schedule from API
   const { data: scheduleData, isLoading: scheduleLoading, error: scheduleError } = useECDSchedule(today);
 
   const isLoading = childrenLoading || attendanceLoading || scheduleLoading;
   const error = childrenError || attendanceError || scheduleError;
 
-  // Quick actions
   const quickActions = [
     { label: 'Mark Attendance', href: '/attendance/mark', icon: PeopleIcon },
     { label: 'Log Meals', href: '/preprimary/meals', icon: RestaurantIcon },
@@ -80,7 +92,6 @@ const ECDDashboard: React.FC = () => {
   ];
   const dailySchedule = scheduleData?.length ? scheduleData : defaultSchedule;
 
-  // Loading state
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
@@ -89,7 +100,6 @@ const ECDDashboard: React.FC = () => {
     );
   }
 
-  // Error state
   if (error) {
     return (
       <ErrorState
@@ -102,18 +112,17 @@ const ECDDashboard: React.FC = () => {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-        {/* Header */}
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
           <div>
-            <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
-              <ChildCareIcon className="text-pink-500" sx={{ height: 32, width: 32 }} />
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+              <ChildCareIcon sx={{ height: 32, width: 32, color: 'secondary.main' }} />
               ECD Dashboard
             </Box>
             <Box component="p" sx={{ color: 'text.secondary' }}>
               Early Childhood Development • {format(new Date(), 'EEEE, MMMM d, yyyy')}
             </Box>
           </div>
-          <Box sx={{ mt: { md: 0 } ,  mt: 2, display: 'flex', gap: 1 }}>
+          <Box sx={{ mt: { xs: 2, md: 0 }, display: 'flex', gap: 1 }}>
             <Button variant="outline" asChild>
               <Link to="/preprimary/daily-reports">
                 <AssignmentIcon sx={{ mr: 1, height: 16, width: 16 }} />
@@ -135,9 +144,9 @@ const ECDDashboard: React.FC = () => {
             <Card key={stat.title}>
               <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
                 <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.title}</CardTitle>
-                <div className={`p-2 rounded-lg ${stat.bgColor}`}>
-                  <stat.icon className={`h-4 w-4 ${stat.color}`} />
-                </div>
+                <Box sx={{ p: 1, borderRadius: '8px', bgcolor: iconBgColor[stat.bgColor] }}>
+                  <stat.icon sx={{ height: 16, width: 16, color: iconTextColor[stat.color] }} />
+                </Box>
               </CardHeader>
               <CardContent>
                 <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stat.value}</Box>
@@ -205,7 +214,7 @@ const ECDDashboard: React.FC = () => {
                     <Box component="h4" sx={{ fontWeight: 500 }}>Problem Solving</Box>
                     <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Sorting, matching, puzzles</Box>
                     <Box sx={{ mt: 1, height: '8px', bgcolor: 'blue.200', borderRadius: '9999px' }}>
-                      <Box className="w-3/4" sx={{ height: '8px', bgcolor: 'blue.500', borderRadius: '9999px' }}></Box>
+                      <Box sx={{ width: '75%', height: '8px', bgcolor: 'blue.500', borderRadius: '9999px' }}></Box>
                     </Box>
                     <Box component="p" sx={{ fontSize: '0.75rem', mt: 0.5 }}>75% class progress</Box>
                   </Box>
@@ -213,7 +222,7 @@ const ECDDashboard: React.FC = () => {
                     <Box component="h4" sx={{ fontWeight: 500 }}>Number Recognition</Box>
                     <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Counting 1-10</Box>
                     <Box sx={{ mt: 1, height: '8px', bgcolor: 'blue.200', borderRadius: '9999px' }}>
-                      <Box className="w-1/2" sx={{ height: '8px', bgcolor: 'blue.500', borderRadius: '9999px' }}></Box>
+                      <Box sx={{ width: '50%', height: '8px', bgcolor: 'blue.500', borderRadius: '9999px' }}></Box>
                     </Box>
                     <Box component="p" sx={{ fontSize: '0.75rem', mt: 0.5 }}>50% class progress</Box>
                   </Box>
@@ -221,7 +230,7 @@ const ECDDashboard: React.FC = () => {
                     <Box component="h4" sx={{ fontWeight: 500 }}>Memory</Box>
                     <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Recall and sequencing</Box>
                     <Box sx={{ mt: 1, height: '8px', bgcolor: 'blue.200', borderRadius: '9999px' }}>
-                      <Box className="w-2/3" sx={{ height: '8px', bgcolor: 'blue.500', borderRadius: '9999px' }}></Box>
+                      <Box sx={{ width: '66.6667%', height: '8px', bgcolor: 'blue.500', borderRadius: '9999px' }}></Box>
                     </Box>
                     <Box component="p" sx={{ fontSize: '0.75rem', mt: 0.5 }}>67% class progress</Box>
                   </Box>
@@ -250,7 +259,7 @@ const ECDDashboard: React.FC = () => {
         <Card>
           <CardHeader>
             <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <FavoriteIcon className="text-pink-500" sx={{ height: 20, width: 20 }} />
+              <FavoriteIcon sx={{ height: 20, width: 20, color: 'secondary.main' }} />
               Recent Activity
             </CardTitle>
           </CardHeader>
@@ -263,16 +272,12 @@ const ECDDashboard: React.FC = () => {
                 { child: 'Blessing A.', activity: 'Daily report sent to parents', time: '2 hours ago', type: 'report' }
               ].map((activity) => (
                 <Box key={`${activity.child}-${activity.time}`} sx={{ display: 'flex', alignItems: 'flex-start', gap: 2, p: 1.5, bgcolor: 'gray.50', borderRadius: '8px' }}>
-                  <div className={`p-2 rounded-full ${
-                    activity.type === 'milestone' ? 'bg-yellow-100' :
-                    activity.type === 'meal' ? 'bg-orange-100' :
-                    activity.type === 'toilet' ? 'bg-green-100' : 'bg-blue-100'
-                  }`}>
+                  <Box sx={{ p: 1, borderRadius: '9999px', bgcolor: activityIconBg[activity.type] }}>
                     {activity.type === 'milestone' ? <StarIcon sx={{ height: 16, width: 16, color: 'warning.main' }} /> :
                      activity.type === 'meal' ? <RestaurantIcon sx={{ height: 16, width: 16, color: 'warning.main' }} /> :
                      activity.type === 'toilet' ? <ChildCareIcon sx={{ height: 16, width: 16, color: 'success.main' }} /> :
                      <AssignmentIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />}
-                  </div>
+                  </Box>
                   <Box sx={{ flex: 1 }}>
                     <Box component="p" sx={{ fontWeight: 500 }}>{activity.child}</Box>
                     <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{activity.activity}</Box>

@@ -201,7 +201,7 @@ export default function EmailWhitelistManagement() {
                     disabled={addEmailMutation.isPending}
                     sx={{ minHeight: '44px', flex: 1 }}
                   >
-                    {addEmailMutation.isPending && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+                    {addEmailMutation.isPending && <CircularProgress size={16} sx={{ mr: 1 }} />}
                     Add Email
                   </Button>
                 </DialogFooter>
@@ -220,7 +220,7 @@ export default function EmailWhitelistManagement() {
           <CardContent>
             {isLoading ? (
               <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-                <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+                <CircularProgress size={32} />
               </Box>
             ) : whitelistedEmails && whitelistedEmails.length > 0 ? (
               <Box sx={{ overflowX: 'auto' }}>
@@ -268,6 +268,7 @@ export default function EmailWhitelistManagement() {
                             onClick={() => deleteEmailMutation.mutate(email.id)}
                             disabled={deleteEmailMutation.isPending}
                             sx={{ minHeight: '36px', minWidth: '36px' }}
+                            aria-label={`Delete ${email.email}`}
                           >
                             <DeleteIcon sx={{ height: 16, width: 16 }} />
                           </Button>

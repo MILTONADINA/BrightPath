@@ -39,7 +39,7 @@ vi.mock('@/hooks/useRiskAnalytics', () => ({
   }),
 }));
 
-vi.mock('@/components/layout/PageHeader', () => ({
+vi.mock('@/components/shared/PageHeader', () => ({
   PageHeader: ({ title, actions }: any) => (
     <div data-testid="page-header">{title}{actions}</div>
   ),

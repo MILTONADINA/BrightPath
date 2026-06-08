@@ -85,6 +85,7 @@ export function TermsTable({ terms, academicYears, onEdit, onDelete, onCreate }:
                   variant="ghost"
                   size="icon"
                   onClick={() => onEdit(term)}
+                  aria-label={`Edit ${term.name}`}
                   sx={{ height: { md: 36 }, width: { md: 36 } }}
                 >
                   <EditIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
@@ -93,6 +94,7 @@ export function TermsTable({ terms, academicYears, onEdit, onDelete, onCreate }:
                   variant="ghost"
                   size="icon"
                   onClick={() => onDelete(term.id)}
+                  aria-label={`Delete ${term.name}`}
                   sx={{ height: { md: 36 }, width: { md: 36 } }}
                 >
                   <DeleteIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />

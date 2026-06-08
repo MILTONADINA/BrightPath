@@ -26,7 +26,7 @@ export default function EnrollmentsDashboard() {
   const { data: enrollments, isLoading, error, } = useStudentEnrollments(profile?.id || "");
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -45,7 +45,7 @@ export default function EnrollmentsDashboard() {
   const completed = typedEnrollments.filter(e => e.status === "completed");
   const withdrawn = typedEnrollments.filter(e => e.status === "withdrawn");
 
-  const statusColors: Record<string, string> = { active: "bg-green-100 text-green-800", pending: "bg-yellow-100 text-yellow-800", completed: "bg-blue-100 text-blue-800", withdrawn: "bg-red-100 text-red-800", transferred: "bg-purple-100 text-purple-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { active: "success", pending: "warning", completed: "secondary", withdrawn: "destructive", transferred: "secondary" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -95,7 +95,7 @@ export default function EnrollmentsDashboard() {
                     <TableCell sx={{ fontWeight: 500 }}>{e.students?.profiles?.full_name || e.students?.admission_number || e.student_id}</TableCell>
                     <TableCell>{e.class_sections?.name || "-"}</TableCell>
                     <TableCell>{e.academic_years?.name || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[e.status || ""] || ""}>{e.status || "active"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[e.status || ""] || "outline"}>{e.status || "active"}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

@@ -115,7 +115,7 @@ export function SyncStatusPanel() {
           {isOnline ? (
             isSyncing ? (
               <>
-                <CircularProgress sx={{ height: 16, width: 16, mr: 1, animation: 'spin 1s linear infinite' }} />
+                <CircularProgress size={16} sx={{ mr: 1 }} />
                 Syncing...
               </>
             ) : (
@@ -143,7 +143,7 @@ export function SyncStatusPanel() {
             {isOnline ? (
               isSyncing ? (
                 <>
-                  <CircularProgress sx={{ height: 20, width: 20, animation: 'spin 1s linear infinite' }} />
+                  <CircularProgress size={20} />
                   Syncing Changes
                 </>
               ) : (

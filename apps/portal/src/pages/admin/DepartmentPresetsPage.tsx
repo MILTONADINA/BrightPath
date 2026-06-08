@@ -22,7 +22,7 @@ export default function DepartmentPresetsPage() {
   const { data: presets, isLoading, error, } = useDepartmentPresets();
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -40,7 +40,7 @@ export default function DepartmentPresetsPage() {
   const academicPresets = typedPresets.filter(p => p.type === "academic");
   const adminPresets = typedPresets.filter(p => p.type === "administrative");
 
-  const typeColors: Record<string, string> = { academic: "bg-blue-100 text-blue-800", administrative: "bg-purple-100 text-purple-800" };
+  const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { academic: "secondary", administrative: "secondary" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -81,7 +81,7 @@ export default function DepartmentPresetsPage() {
                   <TableRow key={p.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{p.name}</TableCell>
                     <TableCell sx={{ fontFamily: 'monospace' }}>{p.code}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={typeColors[p.type || ""] || ""}>{p.type || "-"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={typeColors[p.type || ""] || "outline"}>{p.type || "-"}</Badge></TableCell>
                     <TableCell>{(p.tags || []).slice(0, 2).map((t) => <Badge key={t} variant="outline" sx={{ mr: 0.5 }}>{t}</Badge>)}</TableCell>
                     <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'text.secondary' }}>{p.description || "-"}</TableCell>
                   </TableRow>

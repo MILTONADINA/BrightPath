@@ -241,7 +241,7 @@ export function MessageComposer({
 
         {isChecking && (
           <Alert>
-            <CircularProgress sx={{ height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+            <CircularProgress size={16} />
             <AlertDescription>Checking consent status...</AlertDescription>
           </Alert>
         )}
@@ -290,7 +290,7 @@ export function MessageComposer({
           type="submit"
           disabled={isSending || !consentStatus?.canSend}
         >
-          {isSending && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+          {isSending && <CircularProgress size={16} sx={{ mr: 1 }} />}
           Send Message
         </Button>
       </Box>

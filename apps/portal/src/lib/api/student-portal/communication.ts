@@ -22,25 +22,28 @@ Object.assign(core, {
     sent_at?: string;
     profiles?: { full_name: string } | null;
   }[]> {
+    // The backend paginates announcements as { data, meta } — unwrap the array.
     const { data } = await backendApi.get<{
-      id: string;
-      subject: string;
-      body: string;
-      type: string;
-      priority?: string;
-      created_at: string;
-      sent_at?: string;
-      profiles?: { full_name: string } | null;
-    }[]>('/communication/announcements', {
+      data: {
+        id: string;
+        subject: string;
+        body: string;
+        type: string;
+        priority?: string;
+        created_at: string;
+        sent_at?: string;
+        profiles?: { full_name: string } | null;
+      }[];
+    }>('/communication/announcements', {
       params: { type: 'announcement', limit: 50 }
     });
-    return data;
+    return data?.data ?? [];
   },
 
   /**
    * Get messages for a student
    */
-  async getStudentMessages(profileId: string, _tenantId: string): Promise<{
+  async getStudentMessages(_profileId: string, _tenantId: string): Promise<{
     id: string;
     subject: string;
     body: string;
@@ -48,17 +51,23 @@ Object.assign(core, {
     read_at?: string;
     sender?: { full_name: string } | null;
   }[]> {
-    const { data } = await backendApi.get<{
-      id: string;
-      subject: string;
-      body: string;
-      created_at: string;
-      read_at?: string;
-      sender?: { full_name: string } | null;
-    }[]>('/communication/messages/inbox', {
-      params: { recipientId: profileId, limit: 50 }
+    // The backend derives the recipient from the JWT; GET /communication/messages
+    // is the inbox route (the /inbox suffix never existed). Tolerate both a bare
+    // array and a { data, meta } envelope.
+    const { data } = await backendApi.get<
+      | {
+          id: string;
+          subject: string;
+          body: string;
+          created_at: string;
+          read_at?: string;
+          sender?: { full_name: string } | null;
+        }[]
+      | { data: { id: string; subject: string; body: string; created_at: string; read_at?: string; sender?: { full_name: string } | null }[] }
+    >('/communication/messages', {
+      params: { limit: 50 }
     });
-    return data;
+    return Array.isArray(data) ? data : (data?.data ?? []);
   },
 
   /**

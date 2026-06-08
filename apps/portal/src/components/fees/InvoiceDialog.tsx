@@ -70,11 +70,9 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
     if (!formData.student_id || !formData.term_id || items.length === 0) {
       return;
     }
-
     const formattedItems: InvoiceItemInput[] = items.map(item => ({
       description: item.description,
       amount: item.amount,
@@ -94,7 +92,6 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
       total_amount: totalAmount,
     }, {
       onSuccess: async () => {
-        // Reset form
         setFormData({
           student_id: "",
           term_id: "",
@@ -245,6 +242,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                       type="button"
                       variant="ghost"
                       size="icon"
+                      aria-label="Delete item"
                       onClick={() => removeItem(index)}
                     >
                       <DeleteIcon sx={{ height: 16, width: 16 }} />
@@ -275,7 +273,6 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
               />
             </Box>
 
-            {/* Notification Options */}
             <InvoiceNotificationOptions
               sendNotification={sendNotification}
               onSendNotificationChange={setSendNotification}

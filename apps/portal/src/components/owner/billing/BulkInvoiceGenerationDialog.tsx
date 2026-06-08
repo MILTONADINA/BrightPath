@@ -132,7 +132,7 @@ export function BulkInvoiceGenerationDialog({
 
             {isLoading ? (
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', p: 4 }}>
-                <CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite' }} />
+                <CircularProgress size={24} />
               </Box>
             ) : (
               <ScrollArea sx={{ height: '300px', border: 1, borderColor: 'divider', borderRadius: 1, p: 2 }}>
@@ -171,7 +171,7 @@ export function BulkInvoiceGenerationDialog({
               disabled={generateBulkInvoices.isPending || selectedInstances.length === 0}
               sx={{ flex: 1 }}
             >
-              {generateBulkInvoices.isPending && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+              {generateBulkInvoices.isPending && <CircularProgress size={16} sx={{ mr: 1 }} />}
               {generateBulkInvoices.isPending 
                 ? `Generating ${selectedInstances.length} Invoices...` 
                 : `Generate ${selectedInstances.length} Invoices`}

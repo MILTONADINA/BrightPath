@@ -4,9 +4,16 @@ import { MessagesService } from './messages.service';
 import { AnnouncementsService } from './announcements.service';
 import { NotificationService } from '../notifications/notification.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { CommunicationBroadcastDispatchService } from './communication-broadcast-dispatch.service';
 
 describe('CommunicationService', () => {
   let service: CommunicationService;
+
+  const mockBroadcastDispatch = {
+    dispatch: jest
+      .fn()
+      .mockResolvedValue({ id: 'b-1', status: 'sent', recipientCount: 3 }),
+  };
 
   const mockMessagesService = {
     findAll: jest.fn(),
@@ -55,6 +62,10 @@ describe('CommunicationService', () => {
         {
           provide: PrismaService,
           useValue: mockPrismaService,
+        },
+        {
+          provide: CommunicationBroadcastDispatchService,
+          useValue: mockBroadcastDispatch,
         },
       ],
     }).compile();
@@ -355,16 +366,16 @@ describe('CommunicationService', () => {
   // sendBroadcast
   // =========================================================================
   describe('sendBroadcast', () => {
-    it('should return queued broadcast placeholder', () => {
-      const result = service.sendBroadcast({
+    it('delegates to the broadcast dispatch service (real delivery)', async () => {
+      const input = {
         tenant_id: 'tenant-1',
         sender_id: 'user-1',
         message: 'Hello everyone',
         recipient_type: 'all',
-      });
-
-      expect(result.status).toBe('queued');
-      expect(result.id).toContain('broadcast-');
+      };
+      const result = await service.sendBroadcast(input);
+      expect(mockBroadcastDispatch.dispatch).toHaveBeenCalledWith(input);
+      expect(result).toEqual({ id: 'b-1', status: 'sent', recipientCount: 3 });
     });
   });
 

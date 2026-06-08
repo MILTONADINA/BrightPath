@@ -16,13 +16,10 @@ export interface ActivityItem {
   type: string;
   description: string;
   timestamp: string;
-  // Icon and Color will be handled by the UI based on type
   score?: string;
   amount?: string;
   metadata?: Record<string, unknown>;
 }
-
-// ... existing code ...
 
 export interface Student {
   id: string;
@@ -103,17 +100,13 @@ export async function fetchStudents(params: StudentsListParams = {}): Promise<{
   };
 }
 
-/**
- * Fetch single student by ID
- */
+/** Fetch single student by ID */
 export async function fetchStudentById(id: string): Promise<Student> {
   const { data } = await backendApi.get<Student>(`/students/${id}`);
   return data;
 }
 
-/**
- * Create new student
- */
+/** Create new student */
 export async function createStudent(input: CreateStudentInput): Promise<Student> {
   const { data } = await backendApi.post<Student>('/students', input);
   return data;
@@ -127,24 +120,18 @@ export async function updateStudent(id: string, input: UpdateStudentInput): Prom
   return data;
 }
 
-/**
- * Soft delete student
- */
+/** Soft delete student */
 export async function deleteStudent(id: string): Promise<void> {
   await backendApi.delete(`/students/${id}`);
 }
 
-/**
- * Get student statistics
- */
+/** Get student statistics */
 export async function getStudentStats(_organizationId?: string): Promise<{ total: number }> {
   const { data } = await backendApi.get<{ total: number }>('/students/stats');
   return data;
 }
 
-/**
- * Bulk import students
- */
+/** Bulk import students */
 export async function bulkImportStudents(students: CreateStudentInput[]): Promise<Student[]> {
   const { data } = await backendApi.post<Student[]>('/students/bulk', { students });
   return data;
@@ -182,12 +169,31 @@ export async function fetchStudentsBasicList(): Promise<Array<{
   admission_number: string;
   full_name: string;
 }>> {
-  const { data } = await backendApi.get<Array<{
+  // There is no /students/basic-list endpoint (it would be captured by the
+  // /students/:id route and 400 on the UUID pipe). Derive the lightweight list
+  // from the paginated /students endpoint instead.
+  interface RawStudent {
     id: string;
-    admission_number: string;
-    full_name: string;
-  }>>('/students/basic-list');
-  return data || [];
+    admission_number?: string;
+    first_name?: string;
+    last_name?: string;
+    full_name?: string;
+  }
+  const { data } = await backendApi.get<RawStudent[] | { data?: RawStudent[] }>(
+    '/students',
+    { params: { limit: 100 } },
+  );
+  const rows: RawStudent[] = Array.isArray(data)
+    ? data
+    : Array.isArray((data as { data?: RawStudent[] })?.data)
+      ? (data as { data: RawStudent[] }).data
+      : [];
+  return rows.map((s) => ({
+    id: s.id,
+    admission_number: s.admission_number ?? '',
+    full_name:
+      s.full_name ?? `${s.first_name ?? ''} ${s.last_name ?? ''}`.trim(),
+  }));
 }
 
 // ============================================================================
@@ -284,5 +290,3 @@ export async function importStudentsViaEdgeFunction(
   );
   return data;
 }
-
-// ============================================================================

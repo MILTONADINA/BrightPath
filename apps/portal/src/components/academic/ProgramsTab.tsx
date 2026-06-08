@@ -150,6 +150,7 @@ export function ProgramsTab() {
                           size="icon"
                           onClick={() => handleEdit(program)}
                           sx={{ height: { md: 36 }, width: { md: 36 } }}
+                          aria-label={`Edit ${program.name}`}
                         >
                           <EditIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                         </Button>
@@ -158,6 +159,7 @@ export function ProgramsTab() {
                           size="icon"
                           onClick={() => handleDelete(program.id)}
                           sx={{ height: { md: 36 }, width: { md: 36 } }}
+                          aria-label={`Delete ${program.name}`}
                         >
                           <DeleteIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                         </Button>

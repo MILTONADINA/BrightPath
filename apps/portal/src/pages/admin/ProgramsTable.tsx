@@ -95,12 +95,13 @@ export function ProgramsTable({ programs, enrollmentCounts, onEdit, onDelete, on
             </TableCell>
             <TableCell sx={{ textAlign: 'right' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 1 }}>
-                <Button size="sm" variant="ghost" onClick={() => onEdit(program)}>
+                <Button size="sm" variant="ghost" aria-label={`Edit ${program.program_name}`} onClick={() => onEdit(program)}>
                   <EditIcon sx={{ height: 16, width: 16 }} />
                 </Button>
                 <Button
                   size="sm"
                   variant="ghost"
+                  aria-label={`Delete ${program.program_name}`}
                   sx={{ color: 'error.main', '&:hover': { color: 'error.dark' } }}
                   onClick={() => onDelete(program)}
                 >

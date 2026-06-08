@@ -122,11 +122,13 @@ export function usePayments(options?: { status?: string, method?: string }) {
          
          const params: Record<string, string> = {};
          if (options?.status) params.status = options.status;
-         if (options?.method) params.paymentMethod = options.method;
-         
-         // fetchPaymentsAPI expects camelCase params
-         const data = await fetchPaymentsAPI(params);
-         return data || [];
+         // Backend reads @Query('method') — match the param name exactly.
+         if (options?.method) params.method = options.method;
+
+         const b = await fetchPaymentsAPI(params);
+         // The list endpoint may return a bare array or a paginated
+         // { data, meta } envelope — normalise to an array.
+         return Array.isArray(b) ? b : (b?.data ?? []);
      },
      enabled: !!profile?.tenant_id
   });

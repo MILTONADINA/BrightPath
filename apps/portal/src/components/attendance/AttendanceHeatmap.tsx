@@ -127,7 +127,7 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
       <CardContent>
         {isLoading ? (
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
-            <CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite', color: 'text.secondary' }} />
+            <CircularProgress size={24} sx={{ color: 'text.secondary' }} />
           </Box>
         ) : (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>

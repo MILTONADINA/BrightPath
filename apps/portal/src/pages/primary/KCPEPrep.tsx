@@ -51,14 +51,14 @@ const KCPEPrep: React.FC = () => {
 
   const getSubjectColor = (subject: string) => {
     const colors: Record<string, string> = {
-      mathematics: 'bg-blue-500',
-      english: 'bg-green-500',
-      kiswahili: 'bg-purple-500',
-      science: 'bg-orange-500',
-      social_studies: 'bg-pink-500',
-      religious_education: 'bg-yellow-500'
+      mathematics: '#3b82f6',
+      english: '#22c55e',
+      kiswahili: '#a855f7',
+      science: '#f97316',
+      social_studies: '#ec4899',
+      religious_education: '#eab308'
     };
-    return colors[subject] || 'bg-gray-500';
+    return colors[subject] || '#6b7280';
   };
 
   const getProgressStatus = (moduleId: string) => {
@@ -71,7 +71,7 @@ const KCPEPrep: React.FC = () => {
       {/* Header */}
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
         <div>
-          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, letterSpacing: '-0.015em', display: 'flex', alignItems: 'center', gap: 1 }}>
             <MenuBookIcon sx={{ height: 32, width: 32, color: 'success.main' }} />
             KCPE Preparation
           </Box>
@@ -184,7 +184,7 @@ const KCPEPrep: React.FC = () => {
                 const status = getProgressStatus(module.id);
                 return (
                   <Card key={module.id} sx={{ overflow: 'hidden' }}>
-                    <div className={`h-2 ${getSubjectColor(module.subject)}`} />
+                    <Box sx={{ height: 8, bgcolor: getSubjectColor(module.subject) }} />
                     <CardHeader sx={{ pb: 1 }}>
                       <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                         <div>

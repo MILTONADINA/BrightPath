@@ -20,6 +20,7 @@ import { format } from 'date-fns';
 import { ErrorState } from "@/components/shared/ErrorState";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import Box from "@mui/material/Box";
+import { alpha } from "@mui/material/styles";
 import { SecondaryUniversityTab } from './SecondaryUniversityTab';
 
 const SecondaryPrincipalDashboard: React.FC = () => {
@@ -50,33 +51,33 @@ const SecondaryPrincipalDashboard: React.FC = () => {
 
   // Stats cards
   const statsCards = [
-    { 
-      title: 'Total Students', 
+    {
+      title: 'Total Students',
       value: schoolStats?.totalStudents || 0,
       icon: PeopleIcon,
-      color: 'text-blue-500',
-      bgColor: 'bg-blue-50'
+      color: '#3b82f6',
+      bgColor: '#eff6ff'
     },
-    { 
-      title: 'Teaching Staff', 
+    {
+      title: 'Teaching Staff',
       value: schoolStats?.totalStaff || 0,
       icon: SchoolIcon,
-      color: 'text-green-500',
-      bgColor: 'bg-green-50'
+      color: '#22c55e',
+      bgColor: '#f0fdf4'
     },
-    { 
-      title: 'Mean Grade', 
+    {
+      title: 'Mean Grade',
       value: '-',
       icon: EmojiEventsIcon,
-      color: 'text-purple-500',
-      bgColor: 'bg-purple-50'
+      color: '#a855f7',
+      bgColor: '#faf5ff'
     },
-    { 
-      title: 'Uni. Admissions', 
+    {
+      title: 'Uni. Admissions',
       value: '0%',
       icon: BusinessIcon,
-      color: 'text-orange-500',
-      bgColor: 'bg-orange-50'
+      color: '#f97316',
+      bgColor: '#fff7ed'
     }
   ];
 
@@ -120,7 +121,7 @@ const SecondaryPrincipalDashboard: React.FC = () => {
       {/* Header */}
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
         <div>
-          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
             <SchoolIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
             Secondary School Dashboard
           </Box>
@@ -128,7 +129,7 @@ const SecondaryPrincipalDashboard: React.FC = () => {
             Principal Overview • {format(new Date(), 'EEEE, MMMM d, yyyy')}
           </Box>
         </div>
-        <Box sx={{ mt: { md: 0 } ,  mt: 2, display: 'flex', gap: 1 }}>
+        <Box sx={{ mt: { xs: 2, md: 0 }, display: 'flex', gap: 1 }}>
           <Button variant="outline" asChild>
             <Link to="/secondary/kcse">
               <GpsFixedIcon sx={{ mr: 1, height: 16, width: 16 }} />
@@ -150,9 +151,9 @@ const SecondaryPrincipalDashboard: React.FC = () => {
           <Card key={stat.title}>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.title}</CardTitle>
-              <div className={`p-2 rounded-lg ${stat.bgColor}`}>
-                <stat.icon className={`h-4 w-4 ${stat.color}`} />
-              </div>
+              <Box sx={{ p: 1, borderRadius: 2, bgcolor: stat.bgColor }}>
+                <stat.icon sx={{ fontSize: 16, color: stat.color }} />
+              </Box>
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stat.value}</Box>
@@ -181,8 +182,8 @@ const SecondaryPrincipalDashboard: React.FC = () => {
             <CardContent>
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' }, gap: 2 }}>
                 {subjectCombinations.map((combo) => (
-                  <Box 
-                    key={combo.code} className="border-2 hover:border-primary/50" sx={{  transition: 'color 150ms, background-color 150ms' ,  p: 2, borderRadius: '8px'  }}>
+                  <Box
+                    key={combo.code} sx={{ border: 2, borderColor: 'divider', '&:hover': { borderColor: (t) => alpha(t.palette.primary.main, 0.5) }, transition: 'color 150ms, background-color 150ms, border-color 150ms', p: 2, borderRadius: '8px' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
                       <Box component="span" sx={{ fontWeight: 700, fontSize: '1.125rem' }}>{combo.name}</Box>
                       <Badge>{combo.code}</Badge>

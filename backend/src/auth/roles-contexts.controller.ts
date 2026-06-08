@@ -9,6 +9,8 @@ import {
   UseGuards,
   Request,
   ParseUUIDPipe,
+  ForbiddenException,
+  NotFoundException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from './supabase.guard';
@@ -41,9 +43,12 @@ export class RolesContextsController {
   @ApiOperation({ summary: 'Get all role contexts for the tenant' })
   @Roles(UserRole.ADMIN)
   async getAllContexts(@Request() req: AuthenticatedRequest) {
+    // Fail closed: a caller with no tenant context must not list every tenant's
+    // role rows.
     const tenantId = req.user.tenant_id;
+    if (!tenantId) throw new ForbiddenException('No tenant context');
     return this.prisma.user_roles.findMany({
-      where: tenantId ? { tenant_id: tenantId } : undefined,
+      where: { tenant_id: tenantId },
       orderBy: { created_at: 'desc' },
       take: 200,
     });
@@ -59,10 +64,18 @@ export class RolesContextsController {
     @Request() req: AuthenticatedRequest,
     @Body() data: CreateRoleContextDto,
   ) {
+    // The tenant is ALWAYS the caller's JWT tenant — never a client-supplied
+    // body value (that would let an admin plant a role in another tenant).
+    const tenantId = req.user.tenant_id;
+    if (!tenantId) throw new ForbiddenException('No tenant context');
+    // tenant_id comes ONLY from the JWT; ignore any body-supplied tenant_id.
     return this.prisma.user_roles.create({
       data: {
-        ...data,
-        tenant_id: req.user.tenant_id || data.tenant_id,
+        user_id: data.user_id,
+        role: data.role,
+        department: data.department ?? null,
+        title: data.title ?? null,
+        tenant_id: tenantId,
       },
     });
   }
@@ -74,13 +87,22 @@ export class RolesContextsController {
   @ApiOperation({ summary: 'Update a role context' })
   @Roles(UserRole.ADMIN)
   async updateRoleContext(
+    @Request() req: AuthenticatedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateRoleContextDto,
   ) {
-    return this.prisma.user_roles.update({
-      where: { id },
-      data: data,
+    // Scope the mutation to the caller's tenant. (id, tenant_id) is not a
+    // compound unique, so use updateMany and treat count===0 as not-found —
+    // this prevents rewriting another tenant's role row by id.
+    const tenantId = req.user.tenant_id;
+    if (!tenantId) throw new ForbiddenException('No tenant context');
+    // UpdateRoleContextDto carries no tenant_id, so `data` is safe to pass as-is.
+    const res = await this.prisma.user_roles.updateMany({
+      where: { id, tenant_id: tenantId },
+      data: { ...data },
     });
+    if (res.count === 0) throw new NotFoundException('Role context not found');
+    return this.prisma.user_roles.findUnique({ where: { id } });
   }
 
   /**
@@ -89,9 +111,16 @@ export class RolesContextsController {
   @Delete('contexts/:id')
   @ApiOperation({ summary: 'Delete a role context' })
   @Roles(UserRole.ADMIN)
-  async deleteRoleContext(@Param('id', ParseUUIDPipe) id: string) {
-    return this.prisma.user_roles.delete({
-      where: { id },
+  async deleteRoleContext(
+    @Request() req: AuthenticatedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    const tenantId = req.user.tenant_id;
+    if (!tenantId) throw new ForbiddenException('No tenant context');
+    const res = await this.prisma.user_roles.deleteMany({
+      where: { id, tenant_id: tenantId },
     });
+    if (res.count === 0) throw new NotFoundException('Role context not found');
+    return { success: true };
   }
 }

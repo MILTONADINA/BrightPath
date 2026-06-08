@@ -36,7 +36,7 @@ export function PhysicalBooksSearch({
       <CardContent sx={{ pt: 3 }}>
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2 }}>
           <Box sx={{ position: 'relative', flex: 1 }}>
-            <SearchIcon className="top-1/2 transform -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
+            <SearchIcon sx={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', left: 12, fontSize: 16, color: 'text.secondary' }} />
             <Input
               placeholder="Search by title, author, or ISBN..."
               value={searchQuery}
@@ -86,7 +86,7 @@ export function DigitalResourcesSearch({
       <CardContent sx={{ pt: 3 }}>
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2 }}>
           <Box sx={{ position: 'relative', flex: 1 }}>
-            <SearchIcon className="top-1/2 transform -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
+            <SearchIcon sx={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', left: 12, fontSize: 16, color: 'text.secondary' }} />
             <Input
               placeholder="Search digital resources..."
               value={searchQuery}

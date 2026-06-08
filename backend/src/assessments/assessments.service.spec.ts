@@ -221,7 +221,11 @@ describe('AssessmentsService', () => {
   });
 
   it('updateStatus should set workflow_status for verified status', async () => {
-    mockPrisma.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+    // published → verified is a valid transition (draft → verified is blocked).
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'published',
+    });
     mockPrisma.assessments.update.mockResolvedValue({
       id: 'a1',
       status: 'verified',
@@ -235,6 +239,27 @@ describe('AssessmentsService', () => {
         }),
       }),
     );
+  });
+
+  it('updateStatus rejects an invalid transition (draft → released)', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'draft',
+    });
+    await expect(
+      service.updateStatus('a1', tenantId, 'released', 'u1'),
+    ).rejects.toThrow('Invalid assessment status transition');
+    expect(mockPrisma.assessments.update).not.toHaveBeenCalled();
+  });
+
+  it('updateStatus rejects changing a released (terminal) assessment', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'released',
+    });
+    await expect(
+      service.updateStatus('a1', tenantId, 'draft', 'u1'),
+    ).rejects.toThrow('Invalid assessment status transition');
   });
 
   it('updateStatus should not set workflow_status for draft status', async () => {

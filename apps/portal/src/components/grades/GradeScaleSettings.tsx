@@ -166,6 +166,7 @@ export function GradeScaleSettings() {
                     variant="ghost"
                     size="icon"
                     onClick={() => removeGrade(index)}
+                    aria-label={`Delete grade ${item.grade || index + 1}`}
                   >
                     <DeleteIcon sx={{ height: 16, width: 16 }} />
                   </Button>

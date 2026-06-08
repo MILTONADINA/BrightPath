@@ -24,7 +24,7 @@ export default function AssignmentsDashboard() {
   const { data: assignments, isLoading, error, } = useTeacherAssignments();
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -44,7 +44,7 @@ export default function AssignmentsDashboard() {
   const _closed = typedAssignments.filter(a => a.status === "closed");
   const totalSubmissions = typedAssignments.reduce((s, a) => s + (a.submission_count || 0), 0);
 
-  const statusColors: Record<string, string> = { published: "bg-green-100 text-green-800", draft: "bg-gray-100 text-gray-800", closed: "bg-blue-100 text-blue-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { published: "success", draft: "outline", closed: "secondary" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -95,7 +95,7 @@ export default function AssignmentsDashboard() {
                     <TableCell>{a.class?.name || "-"}</TableCell>
                     <TableCell>{a.due_date ? format(new Date(a.due_date), "MMM d, yyyy") : "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{a.submission_count || 0} / {a.graded_count || 0} graded</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[a.status || ""] || ""}>{a.status || "draft"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[a.status || ""] || "outline"}>{a.status || "draft"}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

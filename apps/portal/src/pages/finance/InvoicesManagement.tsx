@@ -89,7 +89,7 @@ export default function InvoicesManagement() {
               <CardTitle>Search</CardTitle>
             </Box>
             <Box sx={{ position: 'relative', mt: 2 }}>
-              <SearchIcon className="top-1/2 transform -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
+              <SearchIcon sx={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
               <Input
                 placeholder="Search by student name, invoice number..."
                 value={searchQuery}

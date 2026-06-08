@@ -77,14 +77,22 @@ describe('EntitlementsController', () => {
   // getEntitlementsForTenant
   // =========================================================================
   describe('getEntitlementsForTenant', () => {
-    it('should return entitlements for specific tenant', async () => {
+    it('returns entitlements for the caller own tenant', async () => {
       getSvc().getTenantEntitlements = jest.fn().mockResolvedValue([]);
+      const req = { user: { tenant_id: 'my-tenant' } } as any;
 
-      await controller.getEntitlementsForTenant('other-tenant');
+      await controller.getEntitlementsForTenant(req, 'my-tenant');
 
-      expect(getSvc().getTenantEntitlements).toHaveBeenCalledWith(
-        'other-tenant',
-      );
+      expect(getSvc().getTenantEntitlements).toHaveBeenCalledWith('my-tenant');
+    });
+
+    it('rejects reading another tenant entitlements', async () => {
+      getSvc().getTenantEntitlements = jest.fn();
+      const req = { user: { tenant_id: 'my-tenant' } } as any;
+      await expect(
+        controller.getEntitlementsForTenant(req, 'other-tenant'),
+      ).rejects.toThrow('Cannot access another tenant');
+      expect(getSvc().getTenantEntitlements).not.toHaveBeenCalled();
     });
   });
 

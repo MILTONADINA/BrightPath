@@ -45,12 +45,12 @@ interface _TranscriptRequest {
   created_at: string;
 }
 
-const statusColors: Record<string, string> = {
-  pending: "bg-yellow-100 text-yellow-800",
-  processing: "bg-blue-100 text-blue-800",
-  ready: "bg-green-100 text-green-800",
-  delivered: "bg-gray-100 text-gray-800",
-  cancelled: "bg-red-100 text-red-800",
+const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
+  pending: "warning",
+  processing: "secondary",
+  ready: "success",
+  delivered: "outline",
+  cancelled: "destructive",
 };
 
 const typeLabels: Record<string, string> = {
@@ -104,7 +104,7 @@ export default function TranscriptRequests() {
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
-        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+        <CircularProgress size={32} sx={{ color: 'primary.main' }} />
       </Box>
     );
   }
@@ -220,7 +220,7 @@ export default function TranscriptRequests() {
                         </Badge>
                       </TableCell>
                       <TableCell sx={{ textAlign: 'center' }}>
-                        <Badge className={statusColors[request.status]}>
+                        <Badge variant={statusColors[request.status]}>
                           {request.status}
                         </Badge>
                       </TableCell>

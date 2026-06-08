@@ -25,7 +25,7 @@ export default function SecurityEventsDashboard() {
   const { events, isLoading, resolveEvent, error } = useSecurityEvents();
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -44,7 +44,7 @@ export default function SecurityEventsDashboard() {
   const criticalEvents = typedEvents.filter(e => e.severity === "critical");
   const warningEvents = typedEvents.filter(e => e.severity === "warning");
 
-  const severityColors: Record<string, string> = { critical: "bg-red-100 text-red-800", warning: "bg-orange-100 text-orange-800", info: "bg-blue-100 text-blue-800" };
+  const severityColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { critical: "destructive", warning: "warning", info: "secondary" };
   const severityIcons: Record<string, React.ReactNode> = { critical: <ErrorIcon sx={{ height: 16, width: 16, color: 'error.main' }} />, warning: <WarningIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />, info: <SecurityIcon sx={{ height: 16, width: 16, color: 'primary.main' }} /> };
 
   return (
@@ -97,7 +97,7 @@ export default function SecurityEventsDashboard() {
                     <TableCell sx={{ textAlign: 'center' }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
                         {severityIcons[e.severity || "info"]}
-                        <Badge className={severityColors[e.severity || "info"] || ""}>{e.severity || "info"}</Badge>
+                        <Badge variant={severityColors[e.severity || "info"] || "outline"}>{e.severity || "info"}</Badge>
                       </Box>
                     </TableCell>
                     <TableCell sx={{ textAlign: 'center', fontSize: '0.75rem' }}>{e.ip_address || "-"}</TableCell>

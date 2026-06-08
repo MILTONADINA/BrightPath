@@ -108,7 +108,7 @@ const StaffManagement = () => {
                 <Box component="p" sx={{ fontWeight: 600, mb: 0.5 }}>
                   Login Credentials (if invitations sent):
                 </Box>
-                <Box component="pre" sx={{ maxHeight: 160 }} sx={{ whiteSpace: 'pre-wrap', bgcolor: 'grey.100', p: 1, borderRadius: 1, fontSize: '0.75rem', overflowY: 'auto' }}>
+                <Box component="pre" sx={{ maxHeight: 160, whiteSpace: 'pre-wrap', bgcolor: 'grey.100', p: 1, borderRadius: 1, fontSize: '0.75rem', overflowY: 'auto' }}>
                   {credentialsList}
                 </Box>
               </Box>
@@ -189,7 +189,7 @@ const StaffManagement = () => {
 
             {filterRole !== "pending" && (
               <Box sx={{ position: 'relative', width: '256px' }}>
-                <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
+                <SearchIcon sx={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
                 <Input
                   placeholder="Search staff..."
                   value={searchQuery}

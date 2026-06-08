@@ -161,7 +161,7 @@ export default function NetworkWizard() {
                   )}
                 />
                 <Button type="submit" disabled={isLoading}>
-                  {isLoading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+                  {isLoading && <CircularProgress size={16} sx={{ mr: 1 }} />}
                   Continue
                 </Button>
               </Box>

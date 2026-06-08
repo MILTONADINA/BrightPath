@@ -30,7 +30,7 @@ describe('PaymentsService', () => {
       findFirst: jest.fn(),
       update: jest.fn(),
     },
-    payment_plans: { create: jest.fn() },
+    payment_plans: { create: jest.fn(), findMany: jest.fn() },
     payment_installments: { create: jest.fn() },
     $transaction: jest.fn((callback: any) => callback(mockPrisma)),
   };
@@ -1004,6 +1004,72 @@ describe('PaymentsService', () => {
       } catch (_) {
         /* guard */
       }
+    });
+  });
+
+  describe('payment plans', () => {
+    it('findPaymentPlans maps installments_count→installments, scoped by tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payment_plans.findMany.mockResolvedValue([
+        {
+          id: 'pp1',
+          tenant_id: tenantId,
+          student_id: 's1',
+          total_amount: 12000,
+          installments_count: 4,
+          frequency: 'monthly',
+          status: 'active',
+        },
+      ]);
+      const res = await service.findPaymentPlans(userId, 's1');
+      expect(
+        mockPrisma.payment_plans.findMany.mock.calls.at(-1)[0].where,
+      ).toEqual({ tenant_id: tenantId, student_id: 's1' });
+      expect(res[0]).toMatchObject({
+        installments: 4,
+        total_amount: 12000,
+        payment_schedule: [],
+      });
+    });
+
+    it('findPaymentPlans returns [] without a tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      expect(await service.findPaymentPlans(userId)).toEqual([]);
+    });
+  });
+
+  describe('read-cluster additions', () => {
+    it('findByInvoice queries payments by invoice_id', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+      mockPrisma.payments.findMany.mockResolvedValue([{ id: 'p-1' }]);
+      const res = await service.findByInvoice('u-1', 'inv-1');
+      expect(
+        mockPrisma.payments.findMany.mock.calls.at(-1)[0].where,
+      ).toMatchObject({
+        tenant_id: 't-1',
+        invoice_id: 'inv-1',
+      });
+      expect(res).toEqual([{ id: 'p-1' }]);
+    });
+
+    it('findByInvoice returns [] without a tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(null);
+      expect(await service.findByInvoice('u-1', 'inv-1')).toEqual([]);
+    });
+
+    it('findByInvoiceIds dedupes + queries invoice_id IN', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+      mockPrisma.payments.findMany.mockResolvedValue([]);
+      await service.findByInvoiceIds('u-1', ['a', 'a', 'b', '']);
+      expect(
+        mockPrisma.payments.findMany.mock.calls.at(-1)[0].where.invoice_id.in,
+      ).toEqual(['a', 'b']);
+    });
+
+    it('findByInvoiceIds short-circuits an empty list (no tenant lookup)', async () => {
+      const res = await service.findByInvoiceIds('u-1', []);
+      expect(res).toEqual([]);
+      expect(mockPrisma.payments.findMany).not.toHaveBeenCalled();
     });
   });
 });

@@ -246,8 +246,16 @@ export async function trackOnboardingEvent(
 }
 
 export async function fetchEngagementMetrics(days: number = 30): Promise<EngagementMetrics[]> {
-    const { data } = await backendApi.get<EngagementMetrics[]>('/analytics/engagement/metrics', { params: { days } });
-    return data;
+    const { data } = await backendApi.get<EngagementMetrics[] | { data?: EngagementMetrics[] }>(
+        '/analytics/engagement/metrics',
+        { params: { days } },
+    );
+    // The backend may return a summary object (or a paginated envelope) rather
+    // than a per-day array — always hand back an array so consumers can safely
+    // call .filter / .reduce.
+    if (Array.isArray(data)) return data;
+    const inner = (data as { data?: EngagementMetrics[] })?.data;
+    return Array.isArray(inner) ? inner : [];
 }
 
 // ============================================

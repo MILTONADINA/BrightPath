@@ -57,7 +57,8 @@ export function useLibraryBooks(filters?: {
       if (filters?.search) params.append("search", filters.search);
       
       const { data } = await backendApi.get(`/library/books?${params}`);
-      return data.data as LibraryBook[];
+      // Endpoint returns a raw array; tolerate a paginated {data,meta} shape too.
+      return (Array.isArray(data) ? data : (data?.data ?? [])) as LibraryBook[];
     },
   });
 }
@@ -188,7 +189,8 @@ export function useLibraryBorrowings(filters?: {
       if (filters?.status) params.append("status", filters.status);
       
       const { data } = await backendApi.get(`/library/borrowings?${params}`);
-      return data.data as LibraryBorrowing[];
+      // Endpoint returns a raw array; tolerate a paginated {data,meta} shape too.
+      return (Array.isArray(data) ? data : (data?.data ?? [])) as LibraryBorrowing[];
     },
   });
 }
@@ -281,7 +283,8 @@ export function useLibraryStats() {
     queryKey: ["library-stats"],
     queryFn: async () => {
       const { data } = await backendApi.get("/library/stats");
-      return data.data as LibraryStats;
+      // Stats is returned as a plain object; unwrap a paginated/nested shape if present.
+      return ((data && typeof data === "object" && "data" in data ? data.data : data) ?? null) as LibraryStats;
     },
   });
 }

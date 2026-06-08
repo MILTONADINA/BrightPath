@@ -47,6 +47,7 @@ export const SearchInput = React.memo(function SearchInput({
         <Button
           variant="ghost"
           size="icon"
+          aria-label="Clear search"
           sx={{ position: 'absolute', right: 4, top: '50%', transform: 'translateY(-50%)', height: 24, width: 24 }}
           onClick={() => {
             setLocalValue("");

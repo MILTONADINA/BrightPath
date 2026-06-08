@@ -35,7 +35,7 @@ export default function BorrowingHistory() {
   });
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -54,7 +54,7 @@ export default function BorrowingHistory() {
   const returned = typedHistory.filter(h => h.status === "returned");
   const overdue = typedHistory.filter(h => h.status === "overdue");
 
-  const statusColors: Record<string, string> = { borrowed: "bg-blue-100 text-blue-800", returned: "bg-green-100 text-green-800", overdue: "bg-red-100 text-red-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { borrowed: "secondary", returned: "success", overdue: "destructive" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -126,7 +126,7 @@ export default function BorrowingHistory() {
                     <TableCell>{format(new Date(record.borrowed_at), "MMM d, yyyy")}</TableCell>
                     <TableCell>{format(new Date(record.due_date), "MMM d, yyyy")}</TableCell>
                     <TableCell>{record.returned_at ? format(new Date(record.returned_at), "MMM d, yyyy") : "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[record.status] || ""}>{record.status}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[record.status] || "outline"}>{record.status}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

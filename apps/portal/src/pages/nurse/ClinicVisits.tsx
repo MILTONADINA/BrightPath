@@ -33,11 +33,11 @@ export default function ClinicVisits() {
     });
 
     const handleAddVisit = () => {
-        if (!newVisit.student_id || !newVisit.reason) return;
+        if (!newVisit.student_id || !newVisit.complaint) return;
 
         createMutation.mutate({
             student_id: newVisit.student_id,
-            reason: newVisit.reason,
+            complaint: newVisit.complaint,
             treatment: newVisit.treatment,
             status: newVisit.status || "observation",
             visit_date: new Date().toISOString().split('T')[0],
@@ -69,7 +69,7 @@ export default function ClinicVisits() {
 
         return (
             studentName.toLowerCase().includes(searchLower) ||
-            visit.reason.toLowerCase().includes(searchLower)
+            (visit.complaint ?? "").toLowerCase().includes(searchLower)
         );
     });
 
@@ -115,7 +115,7 @@ export default function ClinicVisits() {
                                     <Label>Reason for Visit</Label>
                                     <Input
                                         placeholder="Symptoms or complaint"
-                                        onChange={(e) => setNewVisit({ ...newVisit, reason: e.target.value })}
+                                        onChange={(e) => setNewVisit({ ...newVisit, complaint: e.target.value })}
                                     />
                                 </Box>
                                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -185,7 +185,7 @@ export default function ClinicVisits() {
                                             <TableCell sx={{ fontWeight: 500 }}>
                                                 {student ? student.profiles?.full_name : "Unknown Student"}
                                             </TableCell>
-                                            <TableCell>{visit.reason}</TableCell>
+                                            <TableCell>{visit.complaint}</TableCell>
                                             <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={visit.treatment}>
                                                 {visit.treatment || '-'}
                                             </TableCell>

@@ -226,6 +226,7 @@ const ResearchProjects = () => {
                         <Button
                           size="sm"
                           variant="ghost"
+                          aria-label={`Edit ${project.title}`}
                           onClick={() => openEditDialog(project)}
                         >
                           <EditIcon sx={{ height: 16, width: 16 }} />
@@ -233,6 +234,7 @@ const ResearchProjects = () => {
                         <Button
                           size="sm"
                           variant="ghost"
+                          aria-label={`Delete ${project.title}`}
                           sx={{ color: 'error.main', '&:hover': { color: 'error.dark' } }}
                           onClick={() => {
                             setSelectedProject(project);

@@ -1,0 +1,54 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { AnalyticsActivityController } from './analytics-activity.controller';
+import { ActivityFeedService } from './activity-feed.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+describe('AnalyticsActivityController', () => {
+  let controller: AnalyticsActivityController;
+
+  const mockService = { getTenantFeed: jest.fn() };
+  const mockUser = { userId: 'user-1' };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [AnalyticsActivityController],
+      providers: [{ provide: ActivityFeedService, useValue: mockService }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+
+    controller = module.get<AnalyticsActivityController>(
+      AnalyticsActivityController,
+    );
+    jest.clearAllMocks();
+  });
+
+  it('is defined', () => {
+    expect(controller).toBeDefined();
+  });
+
+  it('delegates to the service with provided limit/offset', async () => {
+    const feed = [{ id: 'log-1' }];
+    mockService.getTenantFeed.mockResolvedValue(feed);
+
+    const result = await controller.getActivityFeed(mockUser, {
+      limit: 5,
+      offset: 10,
+    });
+
+    expect(mockService.getTenantFeed).toHaveBeenCalledWith('user-1', 5, 10);
+    expect(result).toBe(feed);
+  });
+
+  it('applies defaults when query params are absent', async () => {
+    mockService.getTenantFeed.mockResolvedValue([]);
+
+    await controller.getActivityFeed(mockUser, {});
+
+    expect(mockService.getTenantFeed).toHaveBeenCalledWith('user-1', 20, 0);
+  });
+});

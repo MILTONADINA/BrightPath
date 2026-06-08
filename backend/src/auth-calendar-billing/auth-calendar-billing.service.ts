@@ -1,0 +1,151 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+
+/**
+ * Shape returned by GET /calendar/settings — matches the portal
+ * `CalendarSettings` interface exactly.
+ */
+export interface CalendarSettingsResult {
+  id: string;
+  tenant_id: string;
+  country_code: string;
+  weekend_days: number[];
+  work_week_start: number;
+  academic_year_start_month: number;
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * Shape returned by GET /billing/tenant-plans/active — matches the portal
+ * `PlanInstance` interface (settings/core.ts) exactly.
+ */
+export interface ActivePlanInstanceResult {
+  id: string;
+  tenant_id: string;
+  status: string;
+  cadence: string;
+  monthly_price: number;
+  annual_price?: number;
+  start_date: string;
+  end_date?: string;
+  template_snapshot?: Record<string, unknown>;
+  template?: { name?: string };
+}
+
+/**
+ * Read service backing auth-context, calendar-settings and active-plan lookups.
+ * All reads are scoped by the tenant resolved from the JWT (never the body).
+ */
+@Injectable()
+export class AuthCalendarBillingService {
+  private readonly logger = new Logger(AuthCalendarBillingService.name);
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** Resolve the caller's tenant id from their profile row. */
+  async getTenantId(userId: string): Promise<string | null> {
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    return profile?.tenant_id ?? null;
+  }
+
+  /**
+   * Calendar settings for the tenant. There is no dedicated calendar_settings
+   * table, so settings are derived from the tenant's country and any overrides
+   * stored in tenants.settings.calendar. Returns null when the tenant cannot
+   * be resolved so the portal falls back to its own defaults.
+   */
+  async getCalendarSettings(
+    tenantId: string | null,
+  ): Promise<CalendarSettingsResult | null> {
+    if (!tenantId) return null;
+    const tenant = await this.prisma.tenants.findUnique({
+      where: { id: tenantId },
+      select: {
+        id: true,
+        country_code: true,
+        settings: true,
+        created_at: true,
+        updated_at: true,
+      },
+    });
+    if (!tenant) return null;
+
+    const cal = this.extractCalendarOverrides(tenant.settings);
+    return {
+      id: tenant.id,
+      tenant_id: tenant.id,
+      country_code: tenant.country_code,
+      weekend_days: cal.weekend_days ?? [0, 6],
+      work_week_start: cal.work_week_start ?? 1,
+      academic_year_start_month: cal.academic_year_start_month ?? 1,
+      created_at: tenant.created_at.toISOString(),
+      updated_at: tenant.updated_at.toISOString(),
+    };
+  }
+
+  /** Pull calendar overrides out of the tenants.settings JSON blob. */
+  private extractCalendarOverrides(settings: unknown): {
+    weekend_days?: number[];
+    work_week_start?: number;
+    academic_year_start_month?: number;
+  } {
+    if (!settings || typeof settings !== 'object') return {};
+    const cal = (settings as Record<string, unknown>).calendar;
+    if (!cal || typeof cal !== 'object') return {};
+    const c = cal as Record<string, unknown>;
+    return {
+      weekend_days: Array.isArray(c.weekend_days)
+        ? (c.weekend_days as number[])
+        : undefined,
+      work_week_start:
+        typeof c.work_week_start === 'number' ? c.work_week_start : undefined,
+      academic_year_start_month:
+        typeof c.academic_year_start_month === 'number'
+          ? c.academic_year_start_month
+          : undefined,
+    };
+  }
+
+  /**
+   * The tenant's active plan instance, mapped to the portal PlanInstance shape.
+   * Pricing/name are pulled from the linked plan_definitions row. Returns null
+   * when the tenant is unknown or has no active plan instance.
+   */
+  async getActivePlanInstance(
+    tenantId: string | null,
+  ): Promise<ActivePlanInstanceResult | null> {
+    if (!tenantId) return null;
+    const instance = await this.prisma.plan_instances.findFirst({
+      where: { tenant_id: tenantId, status: 'active' },
+      orderBy: { started_at: 'desc' },
+    });
+    if (!instance) return null;
+
+    const definition = instance.plan_definition_id
+      ? await this.prisma.plan_definitions.findUnique({
+          where: { id: instance.plan_definition_id },
+          select: { name: true, monthly_price: true, yearly_price: true },
+        })
+      : null;
+
+    return {
+      id: instance.id,
+      tenant_id: instance.tenant_id,
+      status: instance.status ?? 'active',
+      cadence: instance.billing_cycle ?? 'monthly',
+      monthly_price: definition ? Number(definition.monthly_price) : 0,
+      annual_price: definition ? Number(definition.yearly_price) : undefined,
+      start_date: (instance.started_at ?? instance.created_at ?? new Date())
+        .toISOString()
+        .slice(0, 10),
+      end_date: instance.expires_at
+        ? instance.expires_at.toISOString().slice(0, 10)
+        : undefined,
+      template: definition?.name ? { name: definition.name } : undefined,
+    };
+  }
+}

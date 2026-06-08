@@ -18,8 +18,27 @@ export class NotificationTriggersService {
       type?: 'info' | 'warning' | 'error' | 'success';
       metadata?: Record<string, unknown>;
     }>,
+    tenantId?: string,
   ): Promise<void> {
-    const promises = notifications.map((n) =>
+    let items = notifications;
+    // When a tenant is supplied (authenticated bulk endpoint), force it onto
+    // every notification and drop any recipient that is not a member of this
+    // tenant — closes cross-tenant tenant_id spoofing + foreign delivery.
+    if (tenantId) {
+      const userIds = [...new Set(notifications.map((n) => n.user_id))];
+      const members = userIds.length
+        ? await this.prisma.profiles.findMany({
+            where: { id: { in: userIds }, tenant_id: tenantId },
+            select: { id: true },
+            take: userIds.length,
+          })
+        : [];
+      const valid = new Set(members.map((m) => m.id));
+      items = notifications
+        .filter((n) => valid.has(n.user_id))
+        .map((n) => ({ ...n, tenant_id: tenantId }));
+    }
+    const promises = items.map((n) =>
       this.delivery.sendNotification({
         tenantId: n.tenant_id,
         userId: n.user_id,

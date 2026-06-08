@@ -1,0 +1,68 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { Request } from 'express';
+import { FinanceGatewaySettingsController } from './finance-gateway-settings.controller';
+import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+const req = { user: { sub: 'u-1' } } as unknown as Request;
+
+describe('FinanceGatewaySettingsController', () => {
+  let controller: FinanceGatewaySettingsController;
+  let svc: jest.Mocked<FinanceGatewaySettingsService>;
+
+  beforeEach(async () => {
+    svc = {
+      get: jest.fn().mockResolvedValue(null),
+      upsert: jest.fn().mockResolvedValue({ success: true }),
+      test: jest.fn().mockResolvedValue({ success: false }),
+      configureGateway: jest.fn().mockResolvedValue({ success: true }),
+    } as unknown as jest.Mocked<FinanceGatewaySettingsService>;
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [FinanceGatewaySettingsController],
+      providers: [{ provide: FinanceGatewaySettingsService, useValue: svc }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(FinanceGatewaySettingsController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('mpesa get/set/test delegate with the gateway key', async () => {
+    await controller.getMpesa(req);
+    expect(svc.get).toHaveBeenCalledWith('u-1', 'mpesa');
+    await controller.setMpesa(req, { consumer_key: 'ck' } as any);
+    expect(svc.upsert).toHaveBeenCalledWith('u-1', 'mpesa', {
+      consumer_key: 'ck',
+    });
+    await controller.testMpesa(req);
+    expect(svc.test).toHaveBeenCalledWith('u-1', 'mpesa');
+  });
+
+  it('stripe get/set/test delegate with the gateway key', async () => {
+    await controller.getStripe(req);
+    expect(svc.get).toHaveBeenCalledWith('u-1', 'stripe');
+    await controller.setStripe(req, { secret_key: 'sk' } as any);
+    expect(svc.upsert).toHaveBeenCalledWith('u-1', 'stripe', {
+      secret_key: 'sk',
+    });
+    await controller.testStripe(req);
+    expect(svc.test).toHaveBeenCalledWith('u-1', 'stripe');
+  });
+
+  it('configure delegates by gateway id', async () => {
+    await controller.configure(req, 'g-1', { apiKey: 'x' });
+    expect(svc.configureGateway).toHaveBeenCalledWith('u-1', 'g-1', {
+      apiKey: 'x',
+    });
+  });
+
+  it('falls back to empty sub when JWT has none', async () => {
+    await controller.getMpesa({ user: {} } as unknown as Request);
+    expect(svc.get).toHaveBeenCalledWith('', 'mpesa');
+  });
+});

@@ -1,13 +1,18 @@
 # Endpoint Coverage Map
 
-> **Last Updated:** 2026-01-16
+> **Last Updated:** 2026-06-07
 > **Status:** ✅ All Major Endpoints Implemented
 
-> **Note:** This document is a **partial snapshot** from January 2026. The actual backend now has
-> **905+ endpoints across 72 controllers** (as of April 2026). Notable additions not reflected
-> below include the **Refund API** (7 endpoints added in Loop 10) and numerous other controllers
-> added during subsequent development loops. Do not use this map as a complete inventory —
-> refer to the Swagger/OpenAPI spec served by the backend for the authoritative endpoint list.
+> **Note:** This document is a **partial snapshot** from January 2026. The actual backend now
+> exposes **856 documented paths** (see `backend/openapi.json`, regenerated 2026-06-07).
+> Notable additions not reflected below include the **Refund API** (Loop 10) and the
+> **2026-06-07 portal-crawl gap-fill**: 39 endpoints an authenticated browser crawl found the
+> portal calling but the backend lacked — security on-prem (stats/visitors/gate-passes/incidents/
+> api-keys/settings/session), platform insights (dashboard metrics/audit search/MRR), organization
+> (schools-with-counts/country-preset/config), staff HOD (assignments/eligible/presets), grades
+> rubrics + assessment detail, analytics/teacher activity feeds, reports templates, and the new
+> AuthCalendarBilling + ExamsMessages modules. Do not use this map as a complete inventory —
+> refer to the Swagger/OpenAPI spec (`backend/openapi.json`) for the authoritative endpoint list.
 
 ---
 

@@ -115,6 +115,31 @@ export class InvoicesQueryService {
     });
   }
 
+  /** Outstanding invoices for one student (payment-matching / parent fee views). */
+  async findUnpaidByStudent(userId: string, studentId: string) {
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!user?.tenant_id) return [];
+
+    return this.prisma.invoices.findMany({
+      where: {
+        tenant_id: user.tenant_id,
+        student_id: studentId,
+        deleted_at: null,
+        status: { in: OUTSTANDING_INVOICE_STATUSES },
+      },
+      take: 100,
+      include: {
+        students: {
+          select: { first_name: true, last_name: true, admission_number: true },
+        },
+      },
+      orderBy: { due_date: 'asc' },
+    });
+  }
+
   async getStats(userId: string) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },

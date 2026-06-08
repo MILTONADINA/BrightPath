@@ -1,0 +1,81 @@
+import {
+  Controller,
+  Get,
+  Param,
+  Query,
+  Req,
+  UseGuards,
+  ParseUUIDPipe,
+  ForbiddenException,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiParam,
+  ApiQuery,
+} from '@nestjs/swagger';
+import { Request } from 'express';
+import { CounselingSessionsService } from './counseling-sessions.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
+import { AuditService } from '../audit/audit.service';
+import { COUNSELING_ROLES, auditCounseling } from './counseling.access';
+
+/** Counseling read/aggregate endpoints (statistics, history, upcoming). */
+@ApiTags('Counseling')
+@ApiBearerAuth('supabase-jwt')
+@Controller('counseling')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class CounselingQueriesController {
+  constructor(
+    private readonly service: CounselingSessionsService,
+    private readonly auditService: AuditService,
+  ) {}
+
+  private tenantOrThrow(req: Request): string {
+    const tenantId = req.user?.tenant_id;
+    if (!tenantId) throw new ForbiddenException('Missing tenant context');
+    return tenantId;
+  }
+
+  @Get('statistics')
+  @Roles(...COUNSELING_ROLES)
+  @ApiOperation({ summary: 'Aggregate counseling statistics' })
+  @ApiQuery({ name: 'counselorId', required: false })
+  statistics(@Req() req: Request, @Query('counselorId') counselorId?: string) {
+    return this.service.getStatistics(this.tenantOrThrow(req), counselorId);
+  }
+
+  @Get('students/:studentId/history')
+  @Roles(...COUNSELING_ROLES)
+  @ApiOperation({ summary: "A student's counseling history" })
+  @ApiParam({ name: 'studentId', description: 'Student UUID' })
+  history(
+    @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Req() req: Request,
+  ) {
+    const tenantId = this.tenantOrThrow(req);
+    auditCounseling(
+      this.auditService,
+      req,
+      'READ',
+      'student-history',
+      studentId,
+    );
+    return this.service.findByStudent(tenantId, studentId);
+  }
+
+  @Get('counselors/:counselorId/upcoming')
+  @Roles(...COUNSELING_ROLES)
+  @ApiOperation({ summary: 'Upcoming scheduled sessions for a counselor' })
+  @ApiParam({ name: 'counselorId', description: 'Counselor (staff) UUID' })
+  upcoming(
+    @Param('counselorId', ParseUUIDPipe) counselorId: string,
+    @Req() req: Request,
+  ) {
+    const tenantId = this.tenantOrThrow(req);
+    return this.service.upcomingForCounselor(tenantId, counselorId);
+  }
+}

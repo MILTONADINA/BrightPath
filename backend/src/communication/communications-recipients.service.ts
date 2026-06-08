@@ -1,0 +1,133 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { RecipientItemDto } from './dto/communications.dto';
+
+/**
+ * Recipient candidate lists (students/parents/staff) for the audience selector,
+ * and attaching chosen recipients to a draft. communication_recipients.recipient_id
+ * FKs to profiles, so an id that is not a tenant profile is stored as null with
+ * its recipient_type preserved (never a FK error). All tenant-scoped on RLS.
+ */
+@Injectable()
+export class CommunicationsRecipientsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async candidates(tenantId: string, type: string) {
+    if (type === 'students') return this.students(tenantId);
+    if (type === 'parents') return this.parents(tenantId);
+    if (type === 'staff') return this.staff(tenantId);
+    return [];
+  }
+
+  private async students(tenantId: string) {
+    const rows = await this.prisma.students.findMany({
+      where: { tenant_id: tenantId },
+      select: {
+        id: true,
+        profile_id: true,
+        first_name: true,
+        last_name: true,
+        admission_number: true,
+      },
+      orderBy: [{ last_name: 'asc' }, { first_name: 'asc' }],
+      take: 1000,
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      recipient_id: r.profile_id,
+      first_name: r.first_name,
+      last_name: r.last_name,
+      full_name: `${r.first_name} ${r.last_name}`,
+      admission_number: r.admission_number,
+    }));
+  }
+
+  private async parents(tenantId: string) {
+    const rows = await this.prisma.guardians.findMany({
+      where: { tenant_id: tenantId },
+      select: {
+        id: true,
+        user_id: true,
+        first_name: true,
+        last_name: true,
+        email: true,
+        phone_primary: true,
+      },
+      orderBy: [{ last_name: 'asc' }, { first_name: 'asc' }],
+      take: 1000,
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      recipient_id: r.user_id,
+      first_name: r.first_name,
+      last_name: r.last_name,
+      full_name: `${r.first_name} ${r.last_name}`,
+      email: r.email,
+      phone: r.phone_primary,
+    }));
+  }
+
+  private async staff(tenantId: string) {
+    const rows = await this.prisma.staff.findMany({
+      where: { tenant_id: tenantId },
+      select: { id: true, user_id: true, profile_id: true, staff_number: true },
+      take: 1000,
+    });
+    const profileIds = rows
+      .map((r) => r.profile_id ?? r.user_id)
+      .filter((v): v is string => !!v);
+    const profiles = profileIds.length
+      ? await this.prisma.profiles.findMany({
+          where: { id: { in: profileIds } },
+          select: { id: true, full_name: true },
+          take: profileIds.length,
+        })
+      : [];
+    const nameById = new Map(profiles.map((p) => [p.id, p.full_name]));
+    return rows.map((r) => {
+      const pid = r.profile_id ?? r.user_id;
+      return {
+        id: r.id,
+        recipient_id: pid,
+        full_name: pid ? (nameById.get(pid) ?? null) : null,
+        staff_number: r.staff_number,
+      };
+    });
+  }
+
+  async attach(
+    tenantId: string,
+    communicationId: string,
+    recipients: RecipientItemDto[],
+  ) {
+    const exists = await this.prisma.communications.findFirst({
+      where: { id: communicationId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!exists)
+      throw new NotFoundException(`Communication ${communicationId} not found`);
+    if (recipients.length === 0) return { added: 0 };
+
+    const ids = [...new Set(recipients.map((r) => r.recipient_id))];
+    // Tenant-scope the validation: a profile id from another tenant must NOT be
+    // accepted as a recipient_id — it falls through to null (design intent),
+    // never linking a foreign profile into this tenant's communication.
+    const validProfiles = await this.prisma.profiles.findMany({
+      where: { id: { in: ids }, tenant_id: tenantId },
+      select: { id: true },
+      take: ids.length,
+    });
+    const valid = new Set(validProfiles.map((p) => p.id));
+
+    const result = await this.prisma.communication_recipients.createMany({
+      data: recipients.map((r) => ({
+        tenant_id: tenantId,
+        communication_id: communicationId,
+        recipient_id: valid.has(r.recipient_id) ? r.recipient_id : null,
+        recipient_type: r.recipient_type,
+        delivery_status: 'pending',
+      })),
+    });
+    return { added: result.count };
+  }
+}

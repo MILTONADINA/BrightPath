@@ -303,7 +303,8 @@ describe('Staff API Service', () => {
       const dept = { id: 'h1', department_id: 'd1', department_name: 'Science', staff_count: 10, course_count: 5 };
       mockGet.mockResolvedValueOnce({ data: dept });
       const result = await fetchUserHODDepartment('u1');
-      expect(mockGet).toHaveBeenCalledWith('/staff/u1/hod-department');
+      // Backend resolves the current HOD's department from the JWT.
+      expect(mockGet).toHaveBeenCalledWith('/hod/department');
       expect(result).toEqual(dept);
     });
 
@@ -315,16 +316,22 @@ describe('Staff API Service', () => {
   });
 
   describe('getSchoolInstitutionLevel', () => {
-    it('returns institution level', async () => {
-      mockGet.mockResolvedValueOnce({ data: { level: 'secondary' } });
-      const result = await getSchoolInstitutionLevel();
-      expect(mockGet).toHaveBeenCalledWith('/staff/institution-level');
+    it('returns institution level from the school basic `type` field', async () => {
+      mockGet.mockResolvedValueOnce({ data: { type: 'secondary' } });
+      const result = await getSchoolInstitutionLevel('school1');
+      expect(mockGet).toHaveBeenCalledWith('/organization/schools/school1/basic');
       expect(result).toBe('secondary');
+    });
+
+    it('returns null without a schoolId (no request made)', async () => {
+      const result = await getSchoolInstitutionLevel();
+      expect(result).toBeNull();
+      expect(mockGet).not.toHaveBeenCalled();
     });
 
     it('returns null on error', async () => {
       mockGet.mockRejectedValueOnce(new Error('fail'));
-      const result = await getSchoolInstitutionLevel();
+      const result = await getSchoolInstitutionLevel('school1');
       expect(result).toBeNull();
     });
   });

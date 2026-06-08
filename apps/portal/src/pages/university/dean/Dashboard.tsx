@@ -37,11 +37,11 @@ export default function DeanDashboard() {
   const pendingApprovals: unknown[] = [];
 
   const statCards = [
-    { label: "Departments", value: facultyStats?.departments || 0, icon: MenuBookIcon, color: "text-blue-600" },
-    { label: "Programs", value: 0, icon: DescriptionIcon, color: "text-green-600" },
-    { label: "Active Courses", value: facultyStats?.courses || 0, icon: SchoolIcon, color: "text-purple-600" },
-    { label: "Students", value: facultyStats?.students || 0, icon: PeopleIcon, color: "text-orange-600" },
-    { label: "Academic Staff", value: facultyStats?.lecturers || 0, icon: PeopleIcon, color: "text-cyan-600" },
+    { label: "Departments", value: facultyStats?.departments || 0, icon: MenuBookIcon, color: "#2563eb" },
+    { label: "Programs", value: 0, icon: DescriptionIcon, color: "#16a34a" },
+    { label: "Active Courses", value: facultyStats?.courses || 0, icon: SchoolIcon, color: "#9333ea" },
+    { label: "Students", value: facultyStats?.students || 0, icon: PeopleIcon, color: "#ea580c" },
+    { label: "Academic Staff", value: facultyStats?.lecturers || 0, icon: PeopleIcon, color: "#0891b2" },
   ];
 
   return (
@@ -49,7 +49,7 @@ export default function DeanDashboard() {
       {/* Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Dean Dashboard</Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Dean Dashboard</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
             Faculty of Science & Technology overview
           </Box>
@@ -72,7 +72,7 @@ export default function DeanDashboard() {
           <Card key={stat.label}>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
-              <stat.icon className={`h-4 w-4 ${stat.color}`} />
+              <stat.icon sx={{ fontSize: 16, color: stat.color }} />
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
@@ -108,7 +108,7 @@ export default function DeanDashboard() {
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     {departments.map((dept) => (
                       <Box
-                        key={dept.id} className="hover:bg-muted/50" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px', cursor: 'pointer' }}>
+                        key={dept.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px', cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                           <Avatar sx={{ height: 40, width: 40 }}>
                             <AvatarFallback>{dept.code.slice(0, 2)}</AvatarFallback>
@@ -180,7 +180,7 @@ export default function DeanDashboard() {
                     </thead>
                     <tbody>
                       {courseSections.map((section: CourseSection) => (
-                        <tr key={section.id} className="hover:bg-muted/50" sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                        <tr key={section.id} sx={{ borderBottom: 1, borderColor: 'divider', '&:hover': { bgcolor: 'action.hover' } }}>
                           <td sx={{ py: 1, px: 2 }}>
                             <Box component="p" sx={{ fontWeight: 500 }}>{section.university_courses?.name || "N/A"}</Box>
                             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{section.university_courses?.code}</Box>

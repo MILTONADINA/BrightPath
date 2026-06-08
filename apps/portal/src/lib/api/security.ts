@@ -5,7 +5,20 @@
  * All endpoints are authenticated via JWT - tenant context is derived from token.
  */
 
+import axios from 'axios';
 import { backendApi } from './backendApi';
+
+/**
+ * The on-prem security module (visitor logs, gate passes, incidents) is not yet
+ * implemented on the backend. Treat 404 as an empty result so the dashboard
+ * renders its empty states instead of surfacing a hard error.
+ */
+function emptyOn404<T>(error: unknown, fallback: T): T {
+  if (axios.isAxiosError(error) && error.response?.status === 404) {
+    return fallback;
+  }
+  throw error;
+}
 
 // ============================================
 // Types
@@ -69,8 +82,13 @@ export interface SecurityStats {
 // ============================================
 
 export async function fetchSecurityStats(_tenantId?: string): Promise<SecurityStats> {
-  const { data } = await backendApi.get<SecurityStats>('/security/stats');
-  return data;
+  const empty: SecurityStats = { todayCheckIns: 0, onSite: 0, pendingPasses: 0, incidents: 0 };
+  try {
+    const { data } = await backendApi.get<SecurityStats>('/security/stats');
+    return data ?? empty;
+  } catch (error) {
+    return emptyOn404(error, empty);
+  }
 }
 
 // ============================================
@@ -82,15 +100,23 @@ export async function fetchVisitorLogs(
   searchTerm?: string,
   limit = 50
 ): Promise<VisitorLog[]> {
-  const { data } = await backendApi.get<VisitorLog[]>('/security/visitors', {
-    params: { search: searchTerm, limit },
-  });
-  return data;
+  try {
+    const { data } = await backendApi.get<VisitorLog[]>('/security/visitors', {
+      params: { search: searchTerm, limit },
+    });
+    return Array.isArray(data) ? data : [];
+  } catch (error) {
+    return emptyOn404(error, []);
+  }
 }
 
 export async function fetchCurrentVisitors(_tenantId?: string): Promise<VisitorLog[]> {
-  const { data } = await backendApi.get<VisitorLog[]>('/security/visitors/current');
-  return data;
+  try {
+    const { data } = await backendApi.get<VisitorLog[]>('/security/visitors/current');
+    return Array.isArray(data) ? data : [];
+  } catch (error) {
+    return emptyOn404(error, []);
+  }
 }
 
 export interface CheckInVisitorInput {
@@ -124,10 +150,14 @@ export async function fetchGatePasses(
   _tenantId?: string,
   status?: GatePass['status']
 ): Promise<GatePass[]> {
-  const { data } = await backendApi.get<GatePass[]>('/security/gate-passes', {
-    params: { status },
-  });
-  return data;
+  try {
+    const { data } = await backendApi.get<GatePass[]>('/security/gate-passes', {
+      params: { status },
+    });
+    return Array.isArray(data) ? data : [];
+  } catch (error) {
+    return emptyOn404(error, []);
+  }
 }
 
 export async function processGatePass(
@@ -146,10 +176,14 @@ export async function fetchSecurityIncidents(
   _tenantId?: string,
   limit = 30
 ): Promise<SecurityIncident[]> {
-  const { data } = await backendApi.get<SecurityIncident[]>('/security/incidents', {
-    params: { limit },
-  });
-  return data;
+  try {
+    const { data } = await backendApi.get<SecurityIncident[]>('/security/incidents', {
+      params: { limit },
+    });
+    return Array.isArray(data) ? data : [];
+  } catch (error) {
+    return emptyOn404(error, []);
+  }
 }
 
 export async function createSecurityIncident(

@@ -80,6 +80,7 @@ export function PasswordSettings() {
                 type="button"
                 variant="ghost"
                 size="sm"
+                aria-label={showPasswords.current ? "Hide password" : "Show password"}
                 sx={{ position: 'absolute', right: 0, top: 0, height: '100%', px: 1.5, py: 1, touchAction: 'manipulation', '&:hover': { bgcolor: 'transparent' } }}
                 onClick={() => setShowPasswords({ ...showPasswords, current: !showPasswords.current })}
               >
@@ -102,6 +103,7 @@ export function PasswordSettings() {
                 type="button"
                 variant="ghost"
                 size="sm"
+                aria-label={showPasswords.new ? "Hide password" : "Show password"}
                 sx={{ position: 'absolute', right: 0, top: 0, height: '100%', px: 1.5, py: 1, touchAction: 'manipulation', '&:hover': { bgcolor: 'transparent' } }}
                 onClick={() => setShowPasswords({ ...showPasswords, new: !showPasswords.new })}
               >
@@ -124,6 +126,7 @@ export function PasswordSettings() {
                 type="button"
                 variant="ghost"
                 size="sm"
+                aria-label={showPasswords.confirm ? "Hide password" : "Show password"}
                 sx={{ position: 'absolute', right: 0, top: 0, height: '100%', px: 1.5, py: 1, touchAction: 'manipulation', '&:hover': { bgcolor: 'transparent' } }}
                 onClick={() => setShowPasswords({ ...showPasswords, confirm: !showPasswords.confirm })}
               >

@@ -33,7 +33,7 @@ export default function TransportFleet() {
   const { data: stats, error: statsError } = useTransportStats();
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
   // Error state
@@ -52,7 +52,7 @@ export default function TransportFleet() {
   const typedRoutes = (routes || []) as unknown as Route[];
   const typedStats = (stats || { totalVehicles: 0, activeVehicles: 0, totalDrivers: 0, activeDrivers: 0, totalRoutes: 0, activeRoutes: 0, studentsUsingTransport: 0 }) as TransportStats;
 
-  const statusColors: Record<string, string> = { active: "bg-green-100 text-green-800", inactive: "bg-gray-100 text-gray-800", maintenance: "bg-yellow-100 text-yellow-800", "on_leave": "bg-orange-100 text-orange-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { active: "success", inactive: "outline", maintenance: "warning", "on_leave": "warning" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -105,7 +105,7 @@ export default function TransportFleet() {
                         <TableCell sx={{ fontFamily: 'monospace', fontWeight: 500 }}>{v.registration_number}</TableCell>
                         <TableCell>{v.make} {v.model}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{v.capacity}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[v.status] || ""}>{v.status}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[v.status] || "outline"}>{v.status}</Badge></TableCell>
                         <TableCell>{v.insurance_expiry ? format(new Date(v.insurance_expiry), "MMM d, yyyy") : "-"}</TableCell>
                       </TableRow>
                     ))}
@@ -136,7 +136,7 @@ export default function TransportFleet() {
                         <TableCell>{d.phone || "-"}</TableCell>
                         <TableCell sx={{ fontFamily: 'monospace' }}>{d.license_number || "-"}</TableCell>
                         <TableCell>{d.license_expiry ? format(new Date(d.license_expiry), "MMM d, yyyy") : "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[d.status] || ""}>{d.status}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[d.status] || "outline"}>{d.status}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

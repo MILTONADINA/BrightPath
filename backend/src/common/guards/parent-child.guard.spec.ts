@@ -8,7 +8,10 @@ import { PrismaService } from '../../prisma/prisma.service';
 
 describe('ParentChildGuard', () => {
   let guard: ParentChildGuard;
-  let prisma: { guardians: { findFirst: jest.Mock } };
+  let prisma: {
+    guardians: { findFirst: jest.Mock };
+    students: { findFirst: jest.Mock };
+  };
 
   const createMockContext = (
     overrides: {
@@ -40,6 +43,11 @@ describe('ParentChildGuard', () => {
     prisma = {
       guardians: {
         findFirst: jest.fn(),
+      },
+      students: {
+        // Default: requester is NOT the student (not self) -> falls through
+        // to the guardian link check, preserving existing parent-flow tests.
+        findFirst: jest.fn().mockResolvedValue(null),
       },
     };
 
@@ -254,6 +262,65 @@ describe('ParentChildGuard', () => {
     await expect(guard.canActivate(context)).rejects.toThrow(
       ForbiddenException,
     );
+  });
+
+  // ============ STUDENT-SELF ACCESS ============
+
+  it('should allow a student to access their OWN records (profile_id == sub)', async () => {
+    // The students row id === requested studentId is owned by this auth user.
+    prisma.students.findFirst.mockResolvedValue({ id: 'student-self-1' });
+
+    const context = createMockContext({
+      user: { sub: 'student-auth-1', tenant_id: 'tenant-1' },
+      userRoles: ['student'],
+      params: { studentId: 'student-self-1' },
+    });
+
+    const result = await guard.canActivate(context);
+    expect(result).toBe(true);
+    // Self-ownership resolves first; the guardian link is never consulted.
+    expect(prisma.students.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: 'student-self-1',
+        profile_id: 'student-auth-1',
+        tenant_id: 'tenant-1',
+      },
+      select: { id: true },
+    });
+    expect(prisma.guardians.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("should deny a student requesting a DIFFERENT student's records", async () => {
+    // Not self (no owned row) and not a guardian -> denied.
+    prisma.students.findFirst.mockResolvedValue(null);
+    prisma.guardians.findFirst.mockResolvedValue(null);
+
+    const context = createMockContext({
+      user: { sub: 'student-auth-1', tenant_id: 'tenant-1' },
+      userRoles: ['student'],
+      params: { studentId: 'other-student-9' },
+    });
+
+    await expect(guard.canActivate(context)).rejects.toThrow(
+      ForbiddenException,
+    );
+  });
+
+  it('should self-check without tenant_id when tenant is absent', async () => {
+    prisma.students.findFirst.mockResolvedValue({ id: 'student-self-1' });
+
+    const context = createMockContext({
+      user: { sub: 'student-auth-1' },
+      userRoles: ['student'],
+      params: { studentId: 'student-self-1' },
+    });
+
+    const result = await guard.canActivate(context);
+    expect(result).toBe(true);
+    expect(prisma.students.findFirst).toHaveBeenCalledWith({
+      where: { id: 'student-self-1', profile_id: 'student-auth-1' },
+      select: { id: true },
+    });
   });
 
   it('should prefer params.studentId over params.id', async () => {

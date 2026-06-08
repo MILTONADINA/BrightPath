@@ -129,11 +129,11 @@ describe('api/students', () => {
     expect(result[0].full_name).toBe('Alice');
   });
 
-  it('fetchStudentsBasicList calls GET /students/basic-list', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 's1', admission_number: 'A001', full_name: 'Alice' }] });
+  it('fetchStudentsBasicList derives the list from GET /students', async () => {
+    mockGet.mockResolvedValue({ data: { data: [{ id: 's1', admission_number: 'A001', first_name: 'Alice', last_name: 'Doe' }] } });
     const result = await fetchStudentsBasicList();
-    expect(mockGet).toHaveBeenCalledWith('/students/basic-list');
-    expect(result[0].full_name).toBe('Alice');
+    expect(mockGet).toHaveBeenCalledWith('/students', { params: { limit: 100 } });
+    expect(result[0].full_name).toBe('Alice Doe');
   });
 
   // ---- Dashboard ----

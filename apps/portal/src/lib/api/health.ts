@@ -26,6 +26,7 @@ export interface ClinicVisit {
   return_to_class: boolean;
   attended_by?: string;
   notes?: string;
+  status: 'observation' | 'discharged' | 'admitted' | 'referred';
   created_at: string;
   updated_at: string;
 }
@@ -64,7 +65,7 @@ export async function recordClinicVisit(input: {
   attended_by?: string;
   notes?: string;
 }): Promise<ClinicVisit> {
-  const { data } = await backendApi.post<ClinicVisit>('/health/clinic-visits', input);
+  const { data } = await backendApi.post<ClinicVisit>('/clinic-visits', input);
   return data;
 }
 
@@ -72,7 +73,7 @@ export async function updateClinicVisit(
   id: string,
   input: Partial<ClinicVisit>
 ): Promise<ClinicVisit> {
-  const { data } = await backendApi.patch<ClinicVisit>(`/health/clinic-visits/${id}`, input);
+  const { data } = await backendApi.patch<ClinicVisit>(`/clinic-visits/${id}`, input);
   return data;
 }
 
@@ -82,13 +83,13 @@ export async function fetchClinicVisits(params: {
   endDate?: string;
   attendedBy?: string;
 }): Promise<ClinicVisit[]> {
-  const { data } = await backendApi.get<ClinicVisit[]>('/health/clinic-visits', { params });
+  const { data } = await backendApi.get<ClinicVisit[]>('/clinic-visits', { params });
   return data;
 }
 
 export async function getStudentClinicHistory(studentId: string): Promise<ClinicVisit[]> {
   const { data } = await backendApi.get<ClinicVisit[]>(
-    `/health/students/${studentId}/clinic-history`
+    `/clinic-visits/student/${studentId}`
   );
   return data;
 }
@@ -105,7 +106,7 @@ export async function getClinicStatistics(
     totalVisits: number;
     byComplaint: Record<string, number>;
     referrals: number;
-  }>('/health/clinic-visits/statistics', { params: { startDate, endDate } });
+  }>('/clinic-visits/statistics', { params: { startDate, endDate } });
   return data;
 }
 
@@ -123,19 +124,19 @@ export async function recordImmunization(input: {
   batch_number?: string;
   side_effects?: string;
 }): Promise<ImmunizationRecord> {
-  const { data } = await backendApi.post<ImmunizationRecord>('/health/immunizations', input);
+  const { data } = await backendApi.post<ImmunizationRecord>('/immunizations', input);
   return data;
 }
 
 export async function verifyImmunization(id: string): Promise<void> {
-  await backendApi.post(`/health/immunizations/${id}/verify`);
+  await backendApi.post(`/immunizations/${id}/verify`);
 }
 
 export async function fetchImmunizationRecords(
   studentId: string
 ): Promise<ImmunizationRecord[]> {
   const { data } = await backendApi.get<ImmunizationRecord[]>(
-    `/health/students/${studentId}/immunizations`
+    `/immunizations/student/${studentId}`
   );
   return data;
 }
@@ -157,7 +158,7 @@ export async function getUpcomingVaccinations(
       next_dose_date: string;
       student_name?: string;
     }>
-  >('/health/immunizations/upcoming', { params: { daysAhead } });
+  >('/immunizations/upcoming', { params: { daysAhead } });
   return data;
 }
 
@@ -166,7 +167,7 @@ export async function getImmunizationCoverage(
 ): Promise<Record<string, { total: number; vaccinated: number; rate: number }>> {
   const { data } = await backendApi.get<
     Record<string, { total: number; vaccinated: number; rate: number }>
-  >('/health/immunizations/coverage', {
+  >('/immunizations/coverage', {
     params: { vaccines: vaccineNames?.join(',') },
   });
   return data;
@@ -205,7 +206,7 @@ export interface MedicalRecord {
 }
 
 export async function fetchMedicalRecords(_tenantId?: string): Promise<MedicalRecord[]> {
-  const { data } = await backendApi.get<MedicalRecord[]>('/health/medical-records');
+  const { data } = await backendApi.get<MedicalRecord[]>('/medical-records');
   return data;
 }
 
@@ -213,7 +214,7 @@ export async function fetchMedicalRecordByStudent(
   studentId: string
 ): Promise<MedicalRecord | null> {
   const { data } = await backendApi.get<MedicalRecord | null>(
-    `/health/students/${studentId}/medical-record`
+    `/medical-records/student/${studentId}`
   );
   return data;
 }
@@ -222,7 +223,7 @@ export async function createMedicalRecord(
   input: Record<string, unknown>,
   _tenantId?: string
 ): Promise<MedicalRecord> {
-  const { data } = await backendApi.post<MedicalRecord>('/health/medical-records', input);
+  const { data } = await backendApi.post<MedicalRecord>('/medical-records', input);
   return data;
 }
 
@@ -231,14 +232,14 @@ export async function updateMedicalRecord(
   updates: Record<string, unknown>
 ): Promise<MedicalRecord> {
   const { data } = await backendApi.patch<MedicalRecord>(
-    `/health/students/${studentId}/medical-record`,
+    `/medical-records/student/${studentId}`,
     updates
   );
   return data;
 }
 
 export async function deleteMedicalRecord(studentId: string): Promise<void> {
-  await backendApi.delete(`/health/students/${studentId}/medical-record`);
+  await backendApi.delete(`/medical-records/student/${studentId}`);
 }
 
 // ============= TENANT-SCOPED CLINIC VISITS (for hooks) =============
@@ -246,7 +247,7 @@ export async function deleteMedicalRecord(studentId: string): Promise<void> {
 export async function fetchClinicVisitsForTenant(
   _tenantId?: string
 ): Promise<ClinicVisit[]> {
-  const { data } = await backendApi.get<ClinicVisit[]>('/health/clinic-visits');
+  const { data } = await backendApi.get<ClinicVisit[]>('/clinic-visits');
   return data;
 }
 
@@ -255,15 +256,28 @@ export async function createClinicVisitWithTenant(
     student_id: string;
     visit_date?: string;
     visit_time?: string;
-    reason?: string;
     complaint?: string;
+    /** @deprecated UI alias for `complaint`. */
+    reason?: string;
     treatment?: string;
-    status?: string;
+    status?: 'observation' | 'discharged' | 'admitted' | 'referred';
     notes?: string;
   },
   _tenantId?: string,
   _attendedBy?: string
 ): Promise<ClinicVisit> {
-  const { data } = await backendApi.post<ClinicVisit>('/health/clinic-visits', input);
+  // Map to the canonical CreateClinicVisitDto whitelist (the backend runs
+  // forbidNonWhitelisted): `reason` is the UI label for `complaint`, and only
+  // DTO-recognised keys are forwarded. tenant_id/attended_by are derived server-side.
+  const payload: Record<string, unknown> = {
+    student_id: input.student_id,
+    complaint: input.complaint ?? input.reason ?? '',
+  };
+  if (input.status) payload.status = input.status;
+  if (input.treatment) payload.treatment = input.treatment;
+  if (input.visit_date) payload.visit_date = input.visit_date;
+  if (input.visit_time) payload.visit_time = input.visit_time;
+  if (input.notes) payload.notes = input.notes;
+  const { data } = await backendApi.post<ClinicVisit>('/clinic-visits', payload);
   return data;
 }

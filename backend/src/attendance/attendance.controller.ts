@@ -21,6 +21,7 @@ import { Request } from 'express';
 import { AttendanceService } from './attendance.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { UpdateAttendanceRecordDto, AttendanceRecordsQueryDto } from './dto';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
@@ -50,6 +51,24 @@ export class AttendanceController {
       query.endDate ? new Date(query.endDate) : undefined,
       pagination.page ?? 1,
       pagination.limit ?? 25,
+    );
+  }
+
+  @Get('student/:studentId/records')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
+  @UseGuards(ParentChildGuard)
+  @ApiOperation({ summary: "A student's attendance records over a date range" })
+  findStudentRecords(
+    @Req() req: Request,
+    @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Query('fromDate') fromDate?: string,
+    @Query('toDate') toDate?: string,
+  ) {
+    return this.attendanceService.findStudentRecords(
+      req.user!.sub,
+      studentId,
+      fromDate ? new Date(fromDate) : undefined,
+      toDate ? new Date(toDate) : undefined,
     );
   }
 

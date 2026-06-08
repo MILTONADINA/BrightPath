@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -6,10 +10,26 @@ import { Prisma } from '@prisma/client';
 export class TimetableEntriesService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** Reject impossible slots (end before start, non-positive period). */
+  private assertValidSlot(data: Prisma.timetable_entriesUncheckedCreateInput) {
+    const toMin = (t: unknown): number | null => {
+      if (typeof t !== 'string') return null;
+      const [h, m] = t.split(':').map(Number);
+      return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null;
+    };
+    const s = toMin(data.start_time);
+    const e = toMin(data.end_time);
+    if (s != null && e != null && s >= e)
+      throw new BadRequestException('start_time must be before end_time');
+    if (data.period_number != null && Number(data.period_number) < 1)
+      throw new BadRequestException('period_number must be >= 1');
+  }
+
   async createEntry(
     data: Prisma.timetable_entriesUncheckedCreateInput,
     tenantId: string,
   ) {
+    this.assertValidSlot(data);
     return this.prisma.timetable_entries.create({
       data: { ...data, tenant_id: tenantId },
       include: {

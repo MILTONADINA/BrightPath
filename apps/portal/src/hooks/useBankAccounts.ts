@@ -15,7 +15,7 @@ export function useBankAccounts() {
     queryKey: ["bank-accounts", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-      return financialApi.fetchBankAccounts(profile.tenant_id);
+      return financialApi.fetchBankAccounts();
     },
     enabled: !!profile?.tenant_id,
   });
@@ -27,10 +27,14 @@ export function useBankTransactions(accountId?: string, limit = 50) {
   return useQuery({
     queryKey: ["bank-transactions", profile?.tenant_id, accountId, limit],
     queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-      return financialApi.fetchBankTransactions(profile.tenant_id, accountId, limit);
+      // Transactions are scoped to a specific bank account on the backend
+      // (GET /finance/bank-accounts/:id/transactions). Without a selected
+      // account there is no "all transactions" route, so return empty rather
+      // than calling /:tenantId/transactions (404 / non-UUID).
+      if (!accountId) return [];
+      return financialApi.fetchBankTransactions(accountId, limit);
     },
-    enabled: !!profile?.tenant_id,
+    enabled: !!profile?.tenant_id && !!accountId,
   });
 }
 
@@ -44,7 +48,7 @@ export function useSyncBankAccount() {
 
       await requirePermission(profile.id, "update", "bank_accounts", accountId);
 
-      const result = await financialApi.syncBankAccount(accountId, profile.tenant_id);
+      const result = await financialApi.syncBankAccount(accountId);
 
       await logAuditEvent({
         userId: profile.id,

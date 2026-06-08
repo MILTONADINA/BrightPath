@@ -21,7 +21,7 @@ export default function BackendHealthDashboard() {
   const { isHealthy, isDegraded, isOffline, status, latency, databaseConnected, isChecking, refetch } = useBackendHealth({ deep: true });
   const { quality, averageLatency, latencyHistory } = useConnectionQuality();
 
-  const statusColors: Record<string, string> = { ok: "bg-green-100 text-green-800", degraded: "bg-yellow-100 text-yellow-800", offline: "bg-red-100 text-red-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { ok: "success", degraded: "warning", offline: "destructive" };
   const qualityColors: Record<string, string> = { excellent: "text-green-600", good: "text-blue-600", fair: "text-yellow-600", poor: "text-orange-600", offline: "text-red-600" };
 
   return (
@@ -35,7 +35,7 @@ export default function BackendHealthDashboard() {
             <MonitorHeartIcon sx={{ height: 16, width: 16, color: isHealthy ? 'success.main' : isOffline ? 'error.main' : 'warning.main' }} />
           </CardHeader>
           <CardContent>
-            <Badge className={statusColors[status.status] || ""}>{status.status.toUpperCase()}</Badge>
+            <Badge variant={statusColors[status.status] || "outline"}>{status.status.toUpperCase()}</Badge>
           </CardContent>
         </Card>
         <Card>

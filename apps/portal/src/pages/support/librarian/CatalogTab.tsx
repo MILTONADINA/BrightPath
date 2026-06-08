@@ -32,7 +32,7 @@ export function CatalogTab({ catalog, catalogLoading, searchTerm, onSearchTermCh
             <CardDescription>Search and manage library collection</CardDescription>
           </div>
           <Box sx={{ position: 'relative' }}>
-            <SearchIcon className="top-2.5" sx={{ position: 'absolute', left: 8, height: 16, width: 16, color: 'text.secondary' }} />
+            <SearchIcon sx={{ position: 'absolute', top: 10, left: 8, fontSize: 16, color: 'text.secondary' }} />
             <Input
               placeholder="Search by title, author, ISBN..."
               value={searchTerm}
@@ -49,7 +49,7 @@ export function CatalogTab({ catalog, catalogLoading, searchTerm, onSearchTermCh
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             {catalog.map((book: LibraryBook) => (
               <Box
-                key={book.id} className="hover:bg-muted/50" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                key={book.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px', '&:hover': { bgcolor: 'action.hover' } }}>
                 <Box sx={{ flex: 1 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Box component="h4" sx={{ fontWeight: 500 }}>{book.title}</Box>

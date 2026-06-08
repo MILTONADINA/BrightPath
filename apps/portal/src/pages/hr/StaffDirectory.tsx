@@ -25,7 +25,7 @@ export default function StaffDirectory() {
   const { data: stats, error: statsError } = useStaffStats();
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -44,7 +44,7 @@ export default function StaffDirectory() {
   const activeStaff = typedStaff.filter(s => s.status === "active");
   const teachers = typedStaff.filter(s => s.role === "teacher");
 
-  const statusColors: Record<string, string> = { active: "bg-green-100 text-green-800", inactive: "bg-gray-100 text-gray-800", on_leave: "bg-yellow-100 text-yellow-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { active: "success", inactive: "outline", on_leave: "warning" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -94,7 +94,7 @@ export default function StaffDirectory() {
                     <TableCell>{member.email}</TableCell>
                     <TableCell><Badge variant="outline">{member.role}</Badge></TableCell>
                     <TableCell>{member.department || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[member.status] || ""}>{member.status}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[member.status] || "outline"}>{member.status}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

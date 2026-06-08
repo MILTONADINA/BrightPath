@@ -31,7 +31,7 @@ export default function StudentServicesPage() {
   const isLoading = certificatesLoading || achievementsLoading || sessionsLoading;
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -50,7 +50,7 @@ export default function StudentServicesPage() {
   const typedAch = (achievements || []) as Achievement[];
   const typedSess = (sessions || []) as CounselingSession[];
 
-  const statusColors: Record<string, string> = { scheduled: "bg-blue-100 text-blue-800", completed: "bg-green-100 text-green-800", cancelled: "bg-red-100 text-red-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { scheduled: "secondary", completed: "success", cancelled: "destructive" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -141,7 +141,7 @@ export default function StudentServicesPage() {
                         <TableCell sx={{ fontWeight: 500 }}>{s.student?.first_name} {s.student?.last_name}</TableCell>
                         <TableCell>{s.session_type || "-"}</TableCell>
                         <TableCell>{s.session_date ? format(new Date(s.session_date), "MMM d, yyyy") : "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[s.status || ""] || ""}>{s.status || "-"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[s.status || ""] || "outline"}>{s.status || "-"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

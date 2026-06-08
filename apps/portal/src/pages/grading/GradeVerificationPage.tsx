@@ -28,7 +28,7 @@ export default function GradeVerificationPage() {
   const releaseGrades = useReleaseGrades();
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -47,7 +47,7 @@ export default function GradeVerificationPage() {
   const verified = typedAssessments.filter(a => a.status === "verified");
   const released = typedAssessments.filter(a => a.status === "released");
 
-  const statusColors: Record<string, string> = { draft: "bg-gray-100 text-gray-800", submitted: "bg-yellow-100 text-yellow-800", verified: "bg-blue-100 text-blue-800", released: "bg-green-100 text-green-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { draft: "outline", submitted: "warning", verified: "secondary", released: "success" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -94,7 +94,7 @@ export default function GradeVerificationPage() {
                 {typedAssessments.filter(a => a.status !== "draft").slice(0, 15).map((a) => (
                   <TableRow key={a.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{a.name || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[a.status || ""] || ""}>{a.status || "-"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[a.status || ""] || "outline"}>{a.status || "-"}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'center', display: 'flex', gap: 0.5, justifyContent: 'center' }}>
                       {a.status === "submitted" && (
                         <Button size="sm" variant="outline" onClick={() => verifyHOD.mutate(a.id)}>

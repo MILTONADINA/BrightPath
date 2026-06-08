@@ -165,6 +165,7 @@ export function ClassSectionsTab() {
                           size="icon"
                           onClick={() => handleEdit(cls)}
                           sx={{ height: { md: 36 }, width: { md: 36 } }}
+                          aria-label={`Edit ${cls.name}`}
                         >
                           <EditIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                         </Button>
@@ -173,6 +174,7 @@ export function ClassSectionsTab() {
                           size="icon"
                           onClick={() => handleDelete(cls.id)}
                           sx={{ height: { md: 36 }, width: { md: 36 } }}
+                          aria-label={`Delete ${cls.name}`}
                         >
                           <DeleteIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                         </Button>

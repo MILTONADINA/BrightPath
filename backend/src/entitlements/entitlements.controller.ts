@@ -8,6 +8,7 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
+  ForbiddenException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -51,8 +52,13 @@ export class EntitlementsController {
   @Get('tenant/:tenantId')
   @ApiOperation({ summary: 'Get entitlements for a specific tenant' })
   async getEntitlementsForTenant(
+    @Req() req: Request,
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
   ): Promise<Entitlement[]> {
+    // A tenant ADMIN/OWNER may only read their OWN tenant's entitlements.
+    if (req.user?.tenant_id !== tenantId) {
+      throw new ForbiddenException('Cannot access another tenant');
+    }
     return this.entitlementsService.getTenantEntitlements(tenantId);
   }
 
@@ -76,10 +82,6 @@ export class EntitlementsController {
       increment ? parseInt(increment, 10) : 1,
     );
   }
-
-  /**
-   * Increment usage counter
-   */
   @Post('quota/increment')
   @ApiOperation({ summary: 'Increment a usage counter' })
   async incrementUsage(

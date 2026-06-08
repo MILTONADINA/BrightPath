@@ -1,5 +1,16 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsOptional, IsBoolean, MaxLength } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsBoolean,
+  MaxLength,
+  IsIn,
+  IsNumber,
+  Min,
+} from 'class-validator';
+
+const TENANT_STATUSES = ['trial', 'active', 'suspended', 'cancelled'];
+const TENANT_TIERS = ['trial', 'basic', 'standard', 'premium', 'enterprise'];
 
 export class UpdateTenantDto {
   @ApiPropertyOptional({ description: 'Tenant name', maxLength: 255 })
@@ -14,16 +25,14 @@ export class UpdateTenantDto {
   @MaxLength(255)
   domain?: string;
 
-  @ApiPropertyOptional({ description: 'Status', maxLength: 50 })
+  @ApiPropertyOptional({ description: 'Status', enum: TENANT_STATUSES })
   @IsOptional()
-  @IsString()
-  @MaxLength(50)
+  @IsIn(TENANT_STATUSES)
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Subscription tier', maxLength: 50 })
+  @ApiPropertyOptional({ description: 'Subscription tier', enum: TENANT_TIERS })
   @IsOptional()
-  @IsString()
-  @MaxLength(50)
+  @IsIn(TENANT_TIERS)
   subscription_tier?: string;
 
   @ApiPropertyOptional({ description: 'Country code', maxLength: 10 })
@@ -55,10 +64,14 @@ export class UpsertSubscriptionPlanDto {
 
   @ApiPropertyOptional({ description: 'Monthly price in cents' })
   @IsOptional()
+  @IsNumber()
+  @Min(0)
   monthly_price?: number;
 
   @ApiPropertyOptional({ description: 'Yearly price in cents' })
   @IsOptional()
+  @IsNumber()
+  @Min(0)
   yearly_price?: number;
 }
 

@@ -257,11 +257,24 @@ describe('api/activities', () => {
     expect(result[0].action).toBe('graded');
   });
 
-  it('fetchActivitiesByType calls GET /activities with category param', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'a1', activity_type: 'sport' }] });
-    await fetchActivitiesByType('sport', 10);
-    expect(mockGet).toHaveBeenCalledWith('/activities', {
-      params: { category: 'sport', limit: 10 },
+  it('fetchActivitiesByType reads the activity feed and filters by action', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        { id: 'a1', action: 'sport' },
+        { id: 'a2', action: 'login' },
+      ],
     });
+    const result = await fetchActivitiesByType('sport', 10);
+    expect(mockGet).toHaveBeenCalledWith('/analytics/activity-feed', expect.any(Object));
+    expect(result).toHaveLength(1);
+    expect(result[0].action).toBe('sport');
+  });
+
+  it('fetchActivitiesByType returns the full feed for "all"', async () => {
+    mockGet.mockResolvedValue({
+      data: [{ id: 'a1', action: 'sport' }, { id: 'a2', action: 'login' }],
+    });
+    const result = await fetchActivitiesByType('all', 10);
+    expect(result).toHaveLength(2);
   });
 });

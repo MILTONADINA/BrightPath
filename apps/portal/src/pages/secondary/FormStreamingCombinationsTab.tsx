@@ -4,14 +4,14 @@ import { Badge } from '@/components/ui/badge';
 import { type SubjectCombination } from '@/lib/api/institution';
 import Box from "@mui/material/Box";
 
-function getStreamColor(streamType?: string) {
-  const colors: Record<string, string> = {
-    science: 'bg-blue-500',
-    arts: 'bg-purple-500',
-    commerce: 'bg-green-500',
-    technical: 'bg-orange-500'
+function getStreamColor(streamType?: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" {
+  const colors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
+    science: 'secondary',
+    arts: 'secondary',
+    commerce: 'success',
+    technical: 'warning'
   };
-  return colors[streamType || ''] || 'bg-gray-500';
+  return colors[streamType || ''] || 'outline';
 }
 
 export function FormStreamingCombinationsTab({ combinations }: { combinations?: SubjectCombination[] }) {
@@ -35,7 +35,7 @@ export function FormStreamingCombinationsTab({ combinations }: { combinations?: 
                 <CardTitle sx={{ fontSize: '1.125rem' }}>{combo.name}</CardTitle>
                 <CardDescription>{combo.code}</CardDescription>
               </div>
-              <Badge className={getStreamColor(combo.stream_type)}>
+              <Badge variant={getStreamColor(combo.stream_type)}>
                 {combo.stream_type}
               </Badge>
             </Box>

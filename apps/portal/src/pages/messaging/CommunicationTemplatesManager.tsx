@@ -26,7 +26,7 @@ export default function CommunicationTemplatesManager() {
   const { templates, pendingApprovals, isLoading, error } = useCommunicationTemplates();
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -45,7 +45,7 @@ export default function CommunicationTemplatesManager() {
   const active = typedTemplates.filter(t => t.is_active);
   const requiresApproval = typedTemplates.filter(t => t.requires_approval);
 
-  const typeColors: Record<string, string> = { sms: "bg-blue-100 text-blue-800", email: "bg-purple-100 text-purple-800", whatsapp: "bg-green-100 text-green-800", notification: "bg-orange-100 text-orange-800" };
+  const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { sms: "secondary", email: "secondary", whatsapp: "success", notification: "warning" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -96,7 +96,7 @@ export default function CommunicationTemplatesManager() {
                     {typedTemplates.slice(0, 15).map((t) => (
                       <TableRow key={t.id}>
                         <TableCell sx={{ fontWeight: 500 }}>{t.template_name}</TableCell>
-                        <TableCell><Badge className={typeColors[t.template_type || ""] || ""}>{t.template_type || "generic"}</Badge></TableCell>
+                        <TableCell><Badge variant={typeColors[t.template_type || ""] || "outline"}>{t.template_type || "generic"}</Badge></TableCell>
                         <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.subject_template || "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge sx={t.requires_approval ? { bgcolor: 'warning.light', color: 'warning.dark' } : { bgcolor: 'grey.100', color: 'text.secondary' }}>{t.requires_approval ? "Yes" : "No"}</Badge></TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge sx={t.is_active ? { bgcolor: 'success.light', color: 'success.dark' } : { bgcolor: 'grey.100', color: 'text.secondary' }}>{t.is_active ? "Yes" : "No"}</Badge></TableCell>

@@ -157,6 +157,7 @@ export function CommunicationsTab() {
                           variant="ghost"
                           size="icon"
                           onClick={() => setViewingCommunication(communication)}
+                          aria-label="View"
                         >
                           <VisibilityIcon sx={{ height: 16, width: 16 }} />
                         </Button>
@@ -166,6 +167,7 @@ export function CommunicationsTab() {
                             size="icon"
                             onClick={() => handleSend(communication.id)}
                             disabled={sendMutation.isPending}
+                            aria-label="Send"
                           >
                             <SendIcon sx={{ height: 16, width: 16 }} />
                           </Button>

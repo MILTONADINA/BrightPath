@@ -12,14 +12,12 @@ export const useStudents = (params: StudentsListParams = {}) => {
   return useQuery({
     queryKey: ['students', params],
     queryFn: async () => {
+      // Return the students array directly. Every consumer treats the result
+      // as an array (.map/.find/.filter/.length); the previous { data, meta }
+      // wrapper made `students.map` crash ("students?.map is not a function")
+      // on every dialog/dropdown that renders the list. `meta.total` was unused.
       const result = await fetchStudents(params);
-      // Map response to match what Students.tsx expects ({ data: [], meta: {} })
-      return {
-        data: result.students,
-        meta: {
-          total: result.total
-        }
-      };
+      return result.students;
     },
     // Remove enabled check or verify if organizationId/tenantId is required. 
     // fetchStudents handles empty params safely.

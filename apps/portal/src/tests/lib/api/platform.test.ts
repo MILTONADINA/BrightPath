@@ -789,19 +789,78 @@ describe('Platform API', () => {
 
   describe('fetchPlanCatalog', () => {
     it('should get plan catalog', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'p1' }] });
+      mockGet.mockResolvedValue({
+        data: [
+          {
+            id: 'p1',
+            name: 'Starter',
+            description: 'Entry tier',
+            tier: 'starter',
+            status: 'active',
+            pricing: { monthly: 10, annual: 100 },
+            created_at: '2026-01-01',
+            updated_at: '2026-01-02',
+          },
+        ],
+      });
       const res = await fetchPlanCatalog();
-      expect(mockGet).toHaveBeenCalledWith('/platform/plan-catalog');
-      expect(res).toEqual([{ id: 'p1' }]);
+      expect(mockGet).toHaveBeenCalledWith('/platform/plans');
+      expect(res).toEqual([
+        {
+          id: 'p1',
+          tier_name: 'starter',
+          display_name: 'Starter',
+          description: 'Entry tier',
+          monthly_price: 10,
+          annual_price: 100,
+          trial_days: 0,
+          is_active: true,
+          sort_order: 0,
+          metadata: null,
+          created_at: '2026-01-01',
+          updated_at: '2026-01-02',
+        },
+      ]);
     });
   });
 
   describe('fetchPlanFeatures', () => {
     it('should get plan features', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'f1' }] });
+      mockGet.mockResolvedValue({
+        data: [
+          {
+            id: 'p1',
+            features: { messaging: true, exports: false },
+            parameters: { messaging: 50 },
+            created_at: '2026-01-01',
+            updated_at: '2026-01-02',
+          },
+        ],
+      });
       const res = await fetchPlanFeatures();
-      expect(mockGet).toHaveBeenCalledWith('/platform/plan-features');
-      expect(res).toEqual([{ id: 'f1' }]);
+      expect(mockGet).toHaveBeenCalledWith('/platform/plans');
+      expect(res).toEqual([
+        {
+          id: 'p1:messaging',
+          plan_id: 'p1',
+          feature_key: 'messaging',
+          is_enabled: true,
+          limit_value: 50,
+          metadata: null,
+          created_at: '2026-01-01',
+          updated_at: '2026-01-02',
+        },
+        {
+          id: 'p1:exports',
+          plan_id: 'p1',
+          feature_key: 'exports',
+          is_enabled: false,
+          limit_value: null,
+          metadata: null,
+          created_at: '2026-01-01',
+          updated_at: '2026-01-02',
+        },
+      ]);
     });
   });
 
@@ -809,7 +868,7 @@ describe('Platform API', () => {
     it('should delete plan', async () => {
       mockDelete.mockResolvedValue({ data: undefined });
       await deletePlanCatalogItem('p1');
-      expect(mockDelete).toHaveBeenCalledWith('/platform/plan-catalog/p1');
+      expect(mockDelete).toHaveBeenCalledWith('/finance/subscription-plans/p1');
     });
   });
 

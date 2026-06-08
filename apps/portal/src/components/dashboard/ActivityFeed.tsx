@@ -72,6 +72,7 @@ export const ActivityFeed = React.memo(function ActivityFeed() {
               size="icon"
               onClick={() => refetch()}
               disabled={isLoading}
+              aria-label="Refresh"
               sx={{ height: { sm: 40 }, width: { sm: 40 }, minHeight: { sm: '40px' }, minWidth: { sm: '40px' } }}
             >
               <RefreshIcon sx={{ height: { xs: 24, sm: 16 }, width: { xs: 24, sm: 16 }, animation: isLoading ? 'spin 1s linear infinite' : 'none' }} />

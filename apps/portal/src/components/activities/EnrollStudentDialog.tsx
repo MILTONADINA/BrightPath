@@ -177,7 +177,7 @@ export function EnrollStudentDialog({
                         <ScrollArea sx={{ height: '200px', border: 1, borderColor: 'divider', borderRadius: 1, p: 1 }}>
                             {studentsLoading ? (
                                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
-                                    <CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite', color: 'text.secondary' }} />
+                                    <CircularProgress size={24} sx={{ color: 'text.secondary' }} />
                                 </Box>
                             ) : filteredStudents.length === 0 ? (
                                 <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'text.secondary' }}>
@@ -267,7 +267,7 @@ export function EnrollStudentDialog({
                         disabled={enrollMutation.isPending || selectedStudents.length === 0}
                     >
                         {enrollMutation.isPending && (
-                            <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+                            <CircularProgress size={16} sx={{ mr: 1 }} />
                         )}
                         Enroll {selectedStudents.length > 0 ? `(${selectedStudents.length})` : ''}
                     </Button>

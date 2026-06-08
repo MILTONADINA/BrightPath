@@ -26,7 +26,7 @@ export function ResponsiveTable({ children, className }: ResponsiveTableProps) {
             width: 16,
             zIndex: 10,
             display: { xs: "block", md: "none" },
-            background: "linear-gradient(to right, var(--background, #fff), transparent)",
+            background: "linear-gradient(to right, var(--mui-palette-background-default, #fff), transparent)",
           }}
         />
         <Box
@@ -38,7 +38,7 @@ export function ResponsiveTable({ children, className }: ResponsiveTableProps) {
             width: 16,
             zIndex: 10,
             display: { xs: "block", md: "none" },
-            background: "linear-gradient(to left, var(--background, #fff), transparent)",
+            background: "linear-gradient(to left, var(--mui-palette-background-default, #fff), transparent)",
           }}
         />
       </Box>

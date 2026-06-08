@@ -27,7 +27,7 @@ export default function ParentStudentLinksPage() {
   const deleteLink = useDeleteParentStudentLink();
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -45,7 +45,7 @@ export default function ParentStudentLinksPage() {
   const primaryLinks = typedLinks.filter(l => l.is_primary);
   const canPayLinks = typedLinks.filter(l => l.can_make_payments);
 
-  const relationshipColors: Record<string, string> = { mother: "bg-pink-100 text-pink-800", father: "bg-blue-100 text-blue-800", guardian: "bg-green-100 text-green-800", other: "bg-gray-100 text-gray-800" };
+  const relationshipColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { mother: "secondary", father: "secondary", guardian: "success", other: "outline" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -92,7 +92,7 @@ export default function ParentStudentLinksPage() {
                 {typedLinks.map((l) => (
                   <TableRow key={l.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{l.students?.first_name} {l.students?.last_name} ({l.students?.admission_number})</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={relationshipColors[l.relationship || ""] || ""}>{l.relationship || "-"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={relationshipColors[l.relationship || ""] || "outline"}>{l.relationship || "-"}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{l.is_primary ? "✓" : "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{l.can_view_grades ? "✓" : "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{l.can_view_fees ? "✓" : "-"}</TableCell>

@@ -27,15 +27,14 @@ export function PlanSettings() {
   const { currentUsage: usage } = useUsageTracking();
   const typedUsage = usage as UsageData | null | undefined;
 
-  // Fetch current plan instance
+  // Fetch current plan instance. When the tenant has no active plan (or the
+  // endpoint is unavailable) we return null and let the render fall back to the
+  // "Free Plan" defaults below — throwing here put the query into a retrying
+  // error state and left the page stuck/blank.
   const { data: planInstance, isLoading: planLoading } = useQuery({
     queryKey: ["current-plan", profile?.tenant_id],
     queryFn: async () => {
-      const data = await fetchActivePlanInstance();
-      if (!data) {
-        throw new Error('No active plan found for this tenant.');
-      }
-      return data;
+      return (await fetchActivePlanInstance()) ?? null;
     },
     enabled: !!profile?.tenant_id,
   });

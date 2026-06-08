@@ -29,7 +29,7 @@ export default function LeaveManagementDashboard() {
   const rejectLeave = useRejectLeave();
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
   // Error state
@@ -48,8 +48,8 @@ export default function LeaveManagementDashboard() {
   const rejected = typedRequests.filter(r => r.status === "rejected");
   const totalDays = typedRequests.reduce((s, r) => s + (r.days_requested || 0), 0);
 
-  const statusColors: Record<string, string> = { pending: "bg-yellow-100 text-yellow-800", approved: "bg-green-100 text-green-800", rejected: "bg-red-100 text-red-800", cancelled: "bg-gray-100 text-gray-800" };
-  const typeColors: Record<string, string> = { annual: "bg-blue-100 text-blue-800", sick: "bg-red-100 text-red-800", maternity: "bg-pink-100 text-pink-800", paternity: "bg-cyan-100 text-cyan-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { pending: "warning", approved: "success", rejected: "destructive", cancelled: "outline" };
+  const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { annual: "secondary", sick: "destructive", maternity: "secondary", paternity: "secondary" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -96,11 +96,11 @@ export default function LeaveManagementDashboard() {
                 {typedRequests.slice(0, 20).map((r) => (
                   <TableRow key={r.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{r.staff?.profiles?.full_name || r.staff_id}</TableCell>
-                    <TableCell><Badge className={typeColors[r.leave_type] || ""}>{r.leave_type}</Badge></TableCell>
+                    <TableCell><Badge variant={typeColors[r.leave_type] || "outline"}>{r.leave_type}</Badge></TableCell>
                     <TableCell>{format(new Date(r.start_date), "MMM d")} - {format(new Date(r.end_date), "MMM d")}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{r.days_requested}</TableCell>
                     <TableCell>{r.reason.slice(0, 30)}{r.reason.length > 30 ? "..." : ""}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[r.status] || ""}>{r.status}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[r.status] || "outline"}>{r.status}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       {r.status === "pending" && (
                         <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'center' }}>

@@ -52,7 +52,7 @@ export default function NotificationPreferencesPage() {
   }, [prefs]);
 
   if (isLoading || !localPrefs) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
   const handleChannelChange = (channel: keyof Omit<NotificationPreferences, "categories">, value: boolean) => {
@@ -123,7 +123,7 @@ export default function NotificationPreferencesPage() {
       </Card>
 
       <Button onClick={handleSave} disabled={updatePrefs.isPending}>
-        {updatePrefs.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}
+        {updatePrefs.isPending ? <CircularProgress size={16} sx={{ mr: 1 }} /> : null}
         Save Preferences
       </Button>
     </Box>

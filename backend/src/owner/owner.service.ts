@@ -124,8 +124,20 @@ export class OwnerService {
     return this.schoolsSvc.assignPrincipal(schoolId, userId, tenantId);
   }
 
-  invitePrincipal(schoolId: string, email: string, name: string) {
-    return this.schoolsSvc.invitePrincipal(schoolId, email, name);
+  invitePrincipal(
+    schoolId: string,
+    email: string,
+    name: string,
+    userId: string,
+    tenantId: string,
+  ) {
+    return this.schoolsSvc.invitePrincipal(
+      schoolId,
+      email,
+      name,
+      userId,
+      tenantId,
+    );
   }
 
   // ========== ANALYTICS ==========

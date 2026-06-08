@@ -91,14 +91,14 @@ describe('CalendarController', () => {
         tenant_id: null,
       });
       await expect(
-        controller.getEvents({ id: 'user-1' }, {} as any),
+        controller.getEvents({ sub: 'user-1' }, {} as any),
       ).rejects.toThrow(UnauthorizedException);
     });
 
     it('should throw UnauthorizedException when profile not found', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValueOnce(null);
       await expect(
-        controller.getEvents({ id: 'user-1' }, {} as any),
+        controller.getEvents({ sub: 'user-1' }, {} as any),
       ).rejects.toThrow(UnauthorizedException);
     });
   });

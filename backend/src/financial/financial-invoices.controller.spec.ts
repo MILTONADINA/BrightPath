@@ -10,7 +10,10 @@ describe('FinancialInvoicesController', () => {
   let financial: Record<string, jest.Mock>;
 
   const req = (overrides: Record<string, unknown> = {}) =>
-    ({ user: { sub: 'user-1', tenant_id: 'tenant-1', ...overrides } }) as any;
+    ({
+      user: { sub: 'user-1', tenant_id: 'tenant-1', ...overrides },
+      userRoles: ['admin'],
+    }) as any;
 
   beforeEach(async () => {
     financial = {
@@ -68,29 +71,37 @@ describe('FinancialInvoicesController', () => {
   });
 
   describe('findAllInvoices', () => {
-    it('passes student/status filters when present', () => {
+    it('staff: passes filters with no parent scope', () => {
       financial.findAllInvoices.mockReturnValue([]);
       controller.findAllInvoices(req(), 'stu-1', 'unpaid');
-      expect(financial.findAllInvoices).toHaveBeenCalledWith('tenant-1', {
-        studentId: 'stu-1',
-        status: 'unpaid',
-      });
+      expect(financial.findAllInvoices).toHaveBeenCalledWith(
+        'tenant-1',
+        { studentId: 'stu-1', status: 'unpaid' },
+        undefined,
+      );
     });
 
-    it('passes undefined filters when not provided', () => {
+    it('staff: passes undefined filters when not provided', () => {
       controller.findAllInvoices(req());
-      expect(financial.findAllInvoices).toHaveBeenCalledWith('tenant-1', {
-        studentId: undefined,
-        status: undefined,
-      });
+      expect(financial.findAllInvoices).toHaveBeenCalledWith(
+        'tenant-1',
+        { studentId: undefined, status: undefined },
+        undefined,
+      );
     });
 
-    it('passes only studentId when status omitted', () => {
-      controller.findAllInvoices(req(), 'stu-1');
-      expect(financial.findAllInvoices).toHaveBeenCalledWith('tenant-1', {
-        studentId: 'stu-1',
-        status: undefined,
-      });
+    it('parent: scopes to the caller (passes parentScopeUserId)', () => {
+      financial.findAllInvoices.mockReturnValue([]);
+      const parentReq = {
+        user: { sub: 'parent-1', tenant_id: 'tenant-1' },
+        userRoles: ['parent'],
+      } as any;
+      controller.findAllInvoices(parentReq);
+      expect(financial.findAllInvoices).toHaveBeenCalledWith(
+        'tenant-1',
+        { studentId: undefined, status: undefined },
+        'parent-1',
+      );
     });
   });
 

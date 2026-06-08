@@ -15,7 +15,16 @@ export interface ReconciliationRecord {
   invoices?: { invoice_number?: string; total_amount?: number };
 }
 
-export interface FinanceReportData { totalRevenue: number; totalExpenses: number; outstandingFees: number; collectionRate: number; }
+// Matches the backend GET /finance/summary (invoicesService.getStats) shape.
+export interface FinanceReportData {
+  totalInvoiced: number;
+  totalCollected: number;
+  totalPending: number;
+  totalInvoices: number;
+  paidCount: number;
+  pendingCount: number;
+  overdueCount: number;
+}
 
 export interface PaymentSummary { id: string; amount: number; payment_date: string; payment_method?: string; status: string; student_id?: string; }
 
@@ -26,7 +35,7 @@ export interface InvoiceSummary { id: string; invoice_number: string; total_amou
 // ============================================================================
 
 export interface RecentInvoice {
-  id: string; invoice_number: string; total_amount: number; status: string;
+  id: string; invoice_number: string; total_amount: number; amount_paid?: number | null; status: string;
   due_date: string | null; created_at: string;
   students?: { first_name: string; last_name: string } | null;
 }
@@ -35,6 +44,7 @@ export interface RecentPayment {
   id: string; amount: number; payment_date: string; payment_method: string | null;
   status: string; receipt_number: string | null;
   students?: { first_name: string; last_name: string } | null;
+  invoices?: { invoice_number: string } | null;
 }
 
 export async function fetchRecentInvoices(_tenantId?: string, limit = 10): Promise<RecentInvoice[]> {

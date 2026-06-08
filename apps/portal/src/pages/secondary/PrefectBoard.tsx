@@ -90,14 +90,14 @@ const PrefectBoard: React.FC = () => {
     }
   });
 
-  const getCategoryColor = (category: string) => {
-    const colors: Record<string, string> = {
-      school: 'bg-blue-100 text-blue-800',
-      house: 'bg-purple-100 text-purple-800',
-      class: 'bg-green-100 text-green-800',
-      department: 'bg-orange-100 text-orange-800'
+  const getCategoryColor = (category: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
+    const colors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
+      school: 'secondary',
+      house: 'secondary',
+      class: 'success',
+      department: 'warning'
     };
-    return colors[category] || 'bg-gray-100 text-gray-800';
+    return colors[category] || 'outline';
   };
 
   const getPositionIcon = (position: string) => {
@@ -112,7 +112,7 @@ const PrefectBoard: React.FC = () => {
       {/* Header */}
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
         <div>
-          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
             <EmojiEventsIcon sx={{ height: 32, width: 32, color: 'warning.main' }} />
             Prefect Board
           </Box>
@@ -184,7 +184,7 @@ const PrefectBoard: React.FC = () => {
                     <CardContent>
                       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                          <Badge className={getCategoryColor(prefect.category)}>{prefect.category}</Badge>
+                          <Badge variant={getCategoryColor(prefect.category)}>{prefect.category}</Badge>
                           {prefect.house_name && <Badge variant="outline">{prefect.house_name}</Badge>}
                         </Box>
                         {prefect.responsibilities?.length > 0 && (

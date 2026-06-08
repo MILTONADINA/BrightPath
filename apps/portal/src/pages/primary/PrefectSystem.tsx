@@ -42,14 +42,14 @@ const PrefectSystem: React.FC = () => {
 
   // Prefect positions template
   const prefectPositions = [
-    { title: 'Head Boy', icon: EmojiEventsIcon, color: 'text-yellow-600', bgColor: 'bg-yellow-50' },
-    { title: 'Head Girl', icon: EmojiEventsIcon, color: 'text-pink-600', bgColor: 'bg-pink-50' },
-    { title: 'Deputy Head Boy', icon: SecurityIcon, color: 'text-blue-600', bgColor: 'bg-blue-50' },
-    { title: 'Deputy Head Girl', icon: SecurityIcon, color: 'text-purple-600', bgColor: 'bg-purple-50' },
-    { title: 'Time Keeper', icon: StarIcon, color: 'text-green-600', bgColor: 'bg-green-50' },
-    { title: 'Dining Prefect', icon: StarIcon, color: 'text-orange-600', bgColor: 'bg-orange-50' },
-    { title: 'Health Prefect', icon: StarIcon, color: 'text-red-600', bgColor: 'bg-red-50' },
-    { title: 'Sports Captain', icon: StarIcon, color: 'text-indigo-600', bgColor: 'bg-indigo-50' }
+    { title: 'Head Boy', icon: EmojiEventsIcon, color: '#ca8a04', bgColor: '#fefce8' },
+    { title: 'Head Girl', icon: EmojiEventsIcon, color: '#db2777', bgColor: '#fdf2f8' },
+    { title: 'Deputy Head Boy', icon: SecurityIcon, color: '#2563eb', bgColor: '#eff6ff' },
+    { title: 'Deputy Head Girl', icon: SecurityIcon, color: '#9333ea', bgColor: '#faf5ff' },
+    { title: 'Time Keeper', icon: StarIcon, color: '#16a34a', bgColor: '#f0fdf4' },
+    { title: 'Dining Prefect', icon: StarIcon, color: '#ea580c', bgColor: '#fff7ed' },
+    { title: 'Health Prefect', icon: StarIcon, color: '#dc2626', bgColor: '#fef2f2' },
+    { title: 'Sports Captain', icon: StarIcon, color: '#4f46e5', bgColor: '#eef2ff' }
   ];
 
   // Filter prefects
@@ -64,7 +64,7 @@ const PrefectSystem: React.FC = () => {
       {/* Header */}
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
         <div>
-          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, letterSpacing: '-0.015em', display: 'flex', alignItems: 'center', gap: 1 }}>
             <EmojiEventsIcon sx={{ height: 32, width: 32, color: 'warning.main' }} />
             Prefect System
           </Box>
@@ -134,12 +134,19 @@ const PrefectSystem: React.FC = () => {
             {prefectPositions.map((position, _index) => {
               const holder = prefects?.find(p => p.position === position.title);
               return (
-                <div 
-                  key={position.title} 
-                  className={`p-4 rounded-lg border-2 ${position.bgColor} ${holder ? 'border-current' : 'border-dashed border-gray-300'}`}
+                <Box
+                  key={position.title}
+                  sx={{
+                    p: 2,
+                    borderRadius: '8px',
+                    borderWidth: 2,
+                    borderStyle: holder ? 'solid' : 'dashed',
+                    borderColor: holder ? position.color : '#d1d5db',
+                    bgcolor: position.bgColor,
+                  }}
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                    <position.icon className={`h-5 w-5 ${position.color}`} />
+                    <position.icon sx={{ height: 20, width: 20, color: position.color }} />
                     <Box component="span" sx={{ fontWeight: 500, fontSize: '0.875rem' }}>{position.title}</Box>
                   </Box>
                   {holder ? (
@@ -156,7 +163,7 @@ const PrefectSystem: React.FC = () => {
                       Position vacant
                     </Box>
                   )}
-                </div>
+                </Box>
               );
             })}
           </Box>
@@ -165,7 +172,7 @@ const PrefectSystem: React.FC = () => {
 
       {/* Search */}
       <Box sx={{ position: 'relative' }}>
-        <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
+        <SearchIcon sx={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
         <Input
           placeholder="Search prefects..."
           value={searchTerm}

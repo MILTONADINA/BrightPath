@@ -1,0 +1,54 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { Request } from 'express';
+import { FinancePlatformWritesController } from './finance-platform-writes.controller';
+import { FinancePlatformWritesService } from './finance-platform-writes.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+const req = { user: { sub: 'u-1' } } as unknown as Request;
+
+describe('FinancePlatformWritesController', () => {
+  let controller: FinancePlatformWritesController;
+  let writes: jest.Mocked<FinancePlatformWritesService>;
+
+  beforeEach(async () => {
+    writes = {
+      createFeeProfile: jest.fn().mockResolvedValue({ id: 'fp' }),
+      deleteSubscriptionPlan: jest.fn().mockResolvedValue({ success: true }),
+      createTenantInvoice: jest.fn().mockResolvedValue({ invoiceId: 'si' }),
+    } as unknown as jest.Mocked<FinancePlatformWritesService>;
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [FinancePlatformWritesController],
+      providers: [{ provide: FinancePlatformWritesService, useValue: writes }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(FinancePlatformWritesController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('createFeeProfile delegates with the caller sub', async () => {
+    const dto = { name: 'T', amount: 100 };
+    await controller.createFeeProfile(req, dto);
+    expect(writes.createFeeProfile).toHaveBeenCalledWith('u-1', dto);
+  });
+
+  it('deletePlan delegates with the actor + id', async () => {
+    await controller.deletePlan(req, 'plan-1');
+    expect(writes.deleteSubscriptionPlan).toHaveBeenCalledWith('u-1', 'plan-1');
+  });
+
+  it('createTenantInvoice delegates with a numeric stamp', async () => {
+    const dto = { amount: 100, description: 'June', due_date: '2026-07-15' };
+    await controller.createTenantInvoice('tenant-9', dto);
+    expect(writes.createTenantInvoice).toHaveBeenCalledWith(
+      'tenant-9',
+      dto,
+      expect.any(Number),
+    );
+  });
+});

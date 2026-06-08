@@ -19,7 +19,7 @@ vi.mock('@/lib/api/financial', () => ({
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
-    profile: { id: 'user-1', tenant_id: 'tenant-1' },
+    profile: { id: 'user-1', tenant_id: 'tenant-1', organization_id: 'org-default' },
     user: { id: 'user-1' },
   }),
 }));
@@ -74,10 +74,11 @@ describe('useOrganizationBillingContact', () => {
       await waitFor(() => expect(result.current.isLoading).toBe(false));
 
       expect(result.current.contact).toEqual(mockContact);
-      expect(mockFetchOrganizationBillingContact).toHaveBeenCalledWith('org-1', 'tenant-1');
+      // Backend resolves billing contact by organization id (single arg).
+      expect(mockFetchOrganizationBillingContact).toHaveBeenCalledWith('org-1');
     });
 
-    it('falls back to profile tenant_id when organizationId is undefined', async () => {
+    it('falls back to the profile organization id when organizationId is undefined', async () => {
       mockFetchOrganizationBillingContact.mockResolvedValue(null);
 
       const { result } = renderHook(
@@ -87,7 +88,8 @@ describe('useOrganizationBillingContact', () => {
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-      expect(mockFetchOrganizationBillingContact).toHaveBeenCalledWith(undefined, 'tenant-1');
+      // Resolves org id from profile.organization_id when the page passes none.
+      expect(mockFetchOrganizationBillingContact).toHaveBeenCalledWith('org-default');
     });
 
     it('returns undefined contact when API returns null', async () => {
@@ -115,14 +117,18 @@ describe('useOrganizationBillingContact', () => {
 
       await act(async () => {
         await result.current.upsertContact.mutateAsync({
-          organization_id: 'org-1',
-          contact_email: 'new@school.com',
+          billing_contact_name: 'John Doe',
+          billing_email: 'new@school.com',
+          billing_phone: '+254700000000',
         });
       });
 
-      expect(mockUpsertOrganizationBillingContact).toHaveBeenCalledWith({
-        organization_id: 'org-1',
-        contact_email: 'new@school.com',
+      // Hook maps the form fields onto the backend's {name,email,phone} body
+      // and targets the resolved org id.
+      expect(mockUpsertOrganizationBillingContact).toHaveBeenCalledWith('org-1', {
+        name: 'John Doe',
+        email: 'new@school.com',
+        phone: '+254700000000',
       });
       expect(toast.success).toHaveBeenCalledWith('Billing contact updated');
     });
@@ -139,8 +145,8 @@ describe('useOrganizationBillingContact', () => {
       await act(async () => {
         try {
           await result.current.upsertContact.mutateAsync({
-            organization_id: 'org-1',
-            contact_email: 'bad@school.com',
+            billing_contact_name: 'Bad',
+            billing_email: 'bad@school.com',
           });
         } catch {
           // expected

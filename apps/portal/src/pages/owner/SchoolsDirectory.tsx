@@ -106,16 +106,16 @@ const SchoolsDirectory = () => {
       header: "Actions",
       cell: ({ row }: { row: { original: SchoolDirectoryItem } }) => (
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="ghost" size="sm" onClick={() => openEditDialog(row.original)}>
+          <Button aria-label={`Edit ${row.original.name}`} variant="ghost" size="sm" onClick={() => openEditDialog(row.original)}>
             <EditIcon sx={{ height: 16, width: 16 }} />
           </Button>
           {(row.original.status || "active") === "active" ? (
-            <Button variant="ghost" size="sm" onClick={() => openSuspendDialog(row.original)}
+            <Button aria-label={`Suspend ${row.original.name}`} variant="ghost" size="sm" onClick={() => openSuspendDialog(row.original)}
               sx={{ color: 'error.main', '&:hover': { color: 'error.dark' } }}>
               <BlockIcon sx={{ height: 16, width: 16 }} />
             </Button>
           ) : (
-            <Button variant="ghost" size="sm" onClick={() => openSuspendDialog(row.original)}
+            <Button aria-label={`Reactivate ${row.original.name}`} variant="ghost" size="sm" onClick={() => openSuspendDialog(row.original)}
               sx={{ color: 'success.main', '&:hover': { color: 'success.dark' } }}>
               <CheckCircleIcon sx={{ height: 16, width: 16 }} />
             </Button>

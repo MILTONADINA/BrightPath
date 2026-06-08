@@ -11,7 +11,8 @@ export function useBoardingStats() {
     queryKey: ["boarding-stats"],
     queryFn: async () => {
       const { data } = await backendApi.get("/boarding/stats");
-      return data.data as BoardingStats;
+      // backendApi already unwraps the {success,data} envelope.
+      return (data?.data ?? data ?? null) as BoardingStats;
     },
   });
 }
@@ -24,7 +25,7 @@ export function useUniversityHostels(filters?: { type?: string; status?: string 
       if (filters?.type) params.append("type", filters.type);
       if (filters?.status) params.append("status", filters.status);
       const { data } = await backendApi.get(`/boarding/hostels?${params}`);
-      return data.data as UniversityHostel[];
+      return (Array.isArray(data) ? data : (data?.data ?? [])) as UniversityHostel[];
     },
   });
 }
@@ -38,7 +39,7 @@ export function useMessBills(filters?: { studentId?: string; period?: string; st
       if (filters?.period) params.append("period", filters.period);
       if (filters?.status) params.append("status", filters.status);
       const { data } = await backendApi.get(`/boarding/mess-bills?${params}`);
-      return data.data as MessBill[];
+      return (Array.isArray(data) ? data : (data?.data ?? [])) as MessBill[];
     },
   });
 }

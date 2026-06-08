@@ -261,10 +261,17 @@ export interface ExamSlot {
 }
 
 export async function fetchExamSlots(termId: string): Promise<ExamSlot[]> {
-  const { data } = await backendApi.get<ExamSlot[]>('/exams/timetable/slots', {
-    params: { term_id: termId },
-  });
-  return data;
+  try {
+    // NOTE: no backend route exists for term-scoped exam slots yet
+    // (backend exam timetable is session-scoped at /exams/sessions/:id/timetable).
+    // Degrade to an empty timetable rather than crashing the page.
+    const { data } = await backendApi.get<ExamSlot[] | { data: ExamSlot[] }>('/exams/timetable/slots', {
+      params: { term_id: termId },
+    });
+    return Array.isArray(data) ? data : (data?.data ?? []);
+  } catch {
+    return [];
+  }
 }
 
 export async function saveExamSlot(

@@ -8,7 +8,9 @@ import {
   UseGuards,
   Request,
   ParseUUIDPipe,
+  BadRequestException,
 } from '@nestjs/common';
+import { isUUID } from 'class-validator';
 import { Throttle } from '@nestjs/throttler';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
@@ -18,7 +20,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { ReconcileWithReceiptDto } from './dto/reconcile-with-receipt.dto';
-import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { PaymentsQueryDto } from './dto/payments-query.dto';
 
 interface AuthenticatedRequest {
   user: { sub: string; tenant_id?: string };
@@ -61,12 +63,14 @@ export class FinancePaymentsController {
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   findAllPayments(
     @Request() req: AuthenticatedRequest,
-    @Query() _pagination: PaginationQueryDto,
-    @Query('student_id') studentId?: string,
-    @Query('status') status?: string,
-    @Query('method') method?: string,
+    @Query() query: PaymentsQueryDto,
   ) {
-    return this.paymentService.findAll(req.user.sub, studentId, status, method);
+    return this.paymentService.findAll(
+      req.user.sub,
+      query.student_id,
+      query.status,
+      query.method,
+    );
   }
 
   // Specific routes MUST come before :id to avoid matching 'recent' as an ID
@@ -85,6 +89,38 @@ export class FinancePaymentsController {
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   getUnmatchedPayments(@Request() req: AuthenticatedRequest) {
     return this.paymentService.findUnmatched(req.user.sub);
+  }
+
+  // Static routes declared before payments/:id so the literal segments aren't
+  // captured by the :id param route (which would hit ParseUUIDPipe → 400).
+  @Get('payments/by-invoices')
+  @ApiOperation({
+    summary: 'Payments across a comma-separated invoiceIds list',
+  })
+  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
+  getPaymentsByInvoices(
+    @Request() req: AuthenticatedRequest,
+    @Query('invoiceIds') invoiceIds?: string,
+  ) {
+    const ids = (invoiceIds ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    // Reject malformed ids with a clean 400 instead of leaking a Prisma 500.
+    if (ids.some((id) => !isUUID(id))) {
+      throw new BadRequestException('invoiceIds must be a list of UUIDs');
+    }
+    return this.paymentService.findByInvoiceIds(req.user.sub, ids);
+  }
+
+  @Get('invoices/:id/payments')
+  @ApiOperation({ summary: 'Payments recorded against an invoice' })
+  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
+  getInvoicePayments(
+    @Request() req: AuthenticatedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.paymentService.findByInvoice(req.user.sub, id);
   }
 
   @Get('payments/:id')

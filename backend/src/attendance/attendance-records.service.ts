@@ -118,6 +118,38 @@ export class AttendanceRecordsService {
     };
   }
 
+  /** A single student's attendance records over an optional date range. */
+  async findStudentRecords(
+    userId: string,
+    studentId: string,
+    fromDate?: Date,
+    toDate?: Date,
+  ) {
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!user?.tenant_id)
+      throw new ForbiddenException('User not found or no tenant associated');
+    // Per-student daily attendance lives in `attendance` (status per student),
+    // not `attendance_records` (per-class roster header).
+    const where: Prisma.attendanceWhereInput = {
+      tenant_id: user.tenant_id,
+      student_id: studentId,
+    };
+    if (fromDate || toDate) {
+      where.date = {
+        ...(fromDate ? { gte: fromDate } : {}),
+        ...(toDate ? { lte: toDate } : {}),
+      };
+    }
+    return this.prisma.attendance.findMany({
+      where,
+      take: 366,
+      orderBy: { date: 'desc' },
+    });
+  }
+
   async updateRecord(
     id: string,
     data: Prisma.attendance_recordsUncheckedUpdateInput,

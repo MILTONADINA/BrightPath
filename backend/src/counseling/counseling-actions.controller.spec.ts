@@ -1,0 +1,84 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
+import { Request } from 'express';
+import { CounselingActionsController } from './counseling-actions.controller';
+import { CounselingSessionActionsService } from './counseling-session-actions.service';
+import { AuditService } from '../audit/audit.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+const req = (over: Record<string, unknown> = {}) =>
+  ({ user: { tenant_id: 't-1', sub: 'u-1' }, ...over }) as unknown as Request;
+
+describe('CounselingActionsController', () => {
+  let controller: CounselingActionsController;
+  let service: jest.Mocked<CounselingSessionActionsService>;
+  let audit: { log: jest.Mock };
+
+  beforeEach(async () => {
+    service = {
+      complete: jest.fn().mockResolvedValue({ id: 's-1' }),
+      cancel: jest.fn().mockResolvedValue({ id: 's-1' }),
+      scheduleFollowUp: jest.fn().mockResolvedValue({ id: 's-1' }),
+    } as unknown as jest.Mocked<CounselingSessionActionsService>;
+    audit = { log: jest.fn() };
+
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [CounselingActionsController],
+      providers: [
+        { provide: CounselingSessionActionsService, useValue: service },
+        { provide: AuditService, useValue: audit },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(CounselingActionsController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('complete delegates + audits', async () => {
+    await controller.complete('s-1', { summary: 'S' }, req());
+    expect(service.complete).toHaveBeenCalledWith('t-1', 's-1', {
+      summary: 'S',
+    });
+    expect(audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        resourceId: 's-1',
+        changes: { scope: 'complete' },
+      }),
+    );
+  });
+
+  it('cancel delegates + audits', async () => {
+    await controller.cancel('s-1', {}, req());
+    expect(service.cancel).toHaveBeenCalledWith('t-1', 's-1');
+    expect(audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({ changes: { scope: 'cancel' } }),
+    );
+  });
+
+  it('followUp passes the date through', async () => {
+    await controller.followUp('s-1', { followUpDate: '2026-07-01' }, req());
+    expect(service.scheduleFollowUp).toHaveBeenCalledWith(
+      't-1',
+      's-1',
+      '2026-07-01',
+    );
+  });
+
+  it('throws Forbidden without tenant context', () => {
+    expect(() => controller.complete('s-1', {}, req({ user: {} }))).toThrow(
+      ForbiddenException,
+    );
+    expect(() => controller.cancel('s-1', {}, req({ user: {} }))).toThrow(
+      ForbiddenException,
+    );
+    expect(() =>
+      controller.followUp('s-1', { followUpDate: 'x' }, req({ user: {} })),
+    ).toThrow(ForbiddenException);
+  });
+});

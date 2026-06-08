@@ -25,7 +25,7 @@ export default function AutomationWorkflowsPage() {
   const { workflows, isLoading, toggleWorkflow, deleteWorkflow, error } = useAutomationWorkflows();
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -43,7 +43,7 @@ export default function AutomationWorkflowsPage() {
   const activeWorkflows = typedWorkflows.filter(w => w.is_active);
   const totalExecutions = typedWorkflows.reduce((s, w) => s + (w.execution_count || 0), 0);
 
-  const triggerColors: Record<string, string> = { schedule: "bg-blue-100 text-blue-800", event: "bg-green-100 text-green-800", webhook: "bg-purple-100 text-purple-800", manual: "bg-gray-100 text-gray-800" };
+  const triggerColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { schedule: "secondary", event: "success", webhook: "secondary", manual: "outline" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -91,7 +91,7 @@ export default function AutomationWorkflowsPage() {
                   <TableRow key={w.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{w.name}</TableCell>
                     <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{w.description || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={triggerColors[w.trigger_type || ""] || ""}>{w.trigger_type || "-"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={triggerColors[w.trigger_type || ""] || "outline"}>{w.trigger_type || "-"}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{w.execution_count || 0}</TableCell>
                     <TableCell>{w.last_executed_at ? format(new Date(w.last_executed_at), "MMM d, h:mm a") : "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>

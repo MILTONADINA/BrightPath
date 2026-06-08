@@ -231,6 +231,7 @@ export function InvoicesTab() {
                           <Button
                             variant="ghost"
                             size="icon"
+                            aria-label={`View invoice ${invoice.invoice_number}`}
                             onClick={() => navigate(`/fees/invoice/${invoice.id}`)}
                             sx={{ height: { md: 36 }, width: { md: 36 } }}
                           >
@@ -239,6 +240,7 @@ export function InvoicesTab() {
                           <Button
                             variant="ghost"
                             size="icon"
+                            aria-label={`Delete invoice ${invoice.invoice_number}`}
                             onClick={() => handleDelete(invoice.id)}
                             sx={{ height: { md: 36 }, width: { md: 36 } }}
                           >

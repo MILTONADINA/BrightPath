@@ -84,7 +84,7 @@ export function PlatformPaymentSettings() {
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', p: 4 }}>
-        <CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite' }} />
+        <CircularProgress size={24} />
       </Box>
     );
   }
@@ -206,7 +206,7 @@ export function PlatformPaymentSettings() {
                 <Button variant="outline" onClick={handleTestStripe} disabled={testingStripe || isSaving}>
                   {testingStripe ? (
                     <>
-                      <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+                      <CircularProgress size={16} sx={{ mr: 1 }} />
                       Testing...
                     </>
                   ) : (
@@ -216,7 +216,7 @@ export function PlatformPaymentSettings() {
                 <Button onClick={handleSave} disabled={isSaving || testingStripe}>
                   {isSaving ? (
                     <>
-                      <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+                      <CircularProgress size={16} sx={{ mr: 1 }} />
                       Saving...
                     </>
                   ) : (

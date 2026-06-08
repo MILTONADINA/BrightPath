@@ -40,12 +40,23 @@ export async function getPaymentById(id: string): Promise<Payment | null> {
 
 export async function fetchPayments(params?: {
   status?: string;
-  paymentMethod?: string;
-  fromDate?: string;
-  toDate?: string;
-  limit?: number;
+  // Backend reads @Query('method') / @Query('student_id'); send those names.
+  method?: string;
+  student_id?: string;
+  // Legacy/optional filters accepted for caller compatibility. The backend
+  // payments-list DTO only honors status / method / student_id, so map the
+  // common camelCase studentId alias and drop the rest before sending to avoid
+  // a forbidNonWhitelisted 400.
+  studentId?: string;
+  startDate?: string;
+  endDate?: string;
 }) {
-  const { data } = await backendApi.get('/finance/payments', { params });
+  const query: Record<string, string> = {};
+  if (params?.status) query.status = params.status;
+  if (params?.method) query.method = params.method;
+  const studentId = params?.student_id ?? params?.studentId;
+  if (studentId) query.student_id = studentId;
+  const { data } = await backendApi.get('/finance/payments', { params: query });
   return data;
 }
 
@@ -54,9 +65,17 @@ export async function recordPaymentFromHook(input: RecordPaymentInput) {
   return data;
 }
 
-export async function fetchPaymentsForExport(params?: { fromDate?: string; toDate?: string }) {
-  const { data } = await backendApi.get('/finance/payments/export', { params });
-  return data;
+export async function fetchPaymentsForExport(_params?: { fromDate?: string; toDate?: string }) {
+  // There is no dedicated /finance/payments/export route on the backend
+  // (that path collides with payments/:id → 400). The payments sheet is a
+  // supplementary part of the report, so source it from the payments list
+  // endpoint and degrade to an empty list rather than failing the export.
+  try {
+    const { data } = await backendApi.get('/finance/payments');
+    return Array.isArray(data) ? data : ((data as { data?: unknown[] })?.data ?? []);
+  } catch {
+    return [];
+  }
 }
 
 export async function fetchPaymentById(id: string) {

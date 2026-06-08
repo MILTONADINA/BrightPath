@@ -1,0 +1,123 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { UpdateCommunicationSettingsDto } from './dto/comm-settings.dto';
+
+const GLOBAL = '__global__';
+type Row = Prisma.communication_settingsGetPayload<Record<string, never>>;
+
+/**
+ * Communication settings stored as one row per channel (is_enabled) plus a
+ * reserved `__global__` row whose `settings` jsonb holds tenant-wide flags
+ * (require_approval, default_channel). The service aggregates these rows into
+ * the single object both portal clients consume and maps either input
+ * vocabulary (enable_sms / sms_enabled) onto the right channel row. Tenant is
+ * always the caller's, never the body.
+ */
+@Injectable()
+export class CommunicationSettingsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async getSettings(tenantId: string) {
+    const rows = await this.prisma.communication_settings.findMany({
+      where: { tenant_id: tenantId },
+      take: 50,
+    });
+    return CommunicationSettingsService.aggregate(tenantId, rows);
+  }
+
+  async saveSettings(tenantId: string, dto: UpdateCommunicationSettingsDto) {
+    const channels: Array<[string, boolean | undefined]> = [
+      ['sms', dto.enable_sms ?? dto.sms_enabled],
+      ['email', dto.enable_email ?? dto.email_enabled],
+      ['whatsapp', dto.enable_whatsapp ?? dto.whatsapp_enabled],
+      ['push', dto.push_enabled],
+    ];
+    for (const [channel, enabled] of channels) {
+      if (enabled !== undefined)
+        await this.upsertChannel(tenantId, channel, enabled);
+    }
+    if (
+      dto.require_approval !== undefined ||
+      dto.default_channel !== undefined
+    ) {
+      await this.upsertGlobal(tenantId, {
+        ...(dto.require_approval !== undefined
+          ? { require_approval: dto.require_approval }
+          : {}),
+        ...(dto.default_channel !== undefined
+          ? { default_channel: dto.default_channel }
+          : {}),
+      });
+    }
+    return this.getSettings(tenantId);
+  }
+
+  private async upsertChannel(
+    tenantId: string,
+    channel: string,
+    isEnabled: boolean,
+  ) {
+    const existing = await this.prisma.communication_settings.findFirst({
+      where: { tenant_id: tenantId, channel },
+      select: { id: true },
+    });
+    if (existing) {
+      await this.prisma.communication_settings.update({
+        where: { id: existing.id },
+        data: { is_enabled: isEnabled, updated_at: new Date() },
+      });
+    } else {
+      await this.prisma.communication_settings.create({
+        data: { tenant_id: tenantId, channel, is_enabled: isEnabled },
+      });
+    }
+  }
+
+  private async upsertGlobal(tenantId: string, patch: Record<string, unknown>) {
+    const existing = await this.prisma.communication_settings.findFirst({
+      where: { tenant_id: tenantId, channel: GLOBAL },
+    });
+    if (existing) {
+      const merged = { ...((existing.settings as object) ?? {}), ...patch };
+      await this.prisma.communication_settings.update({
+        where: { id: existing.id },
+        data: {
+          settings: merged as Prisma.InputJsonValue,
+          updated_at: new Date(),
+        },
+      });
+    } else {
+      await this.prisma.communication_settings.create({
+        data: {
+          tenant_id: tenantId,
+          channel: GLOBAL,
+          settings: patch as Prisma.InputJsonValue,
+        },
+      });
+    }
+  }
+
+  private static aggregate(tenantId: string, rows: Row[]) {
+    const byChannel = new Map(rows.map((r) => [r.channel, r]));
+    const on = (c: string) => byChannel.get(c)?.is_enabled ?? false;
+    const global =
+      (byChannel.get(GLOBAL)?.settings as Record<string, unknown>) ?? {};
+    const stamp = rows.find((r) => r.channel !== GLOBAL) ?? rows[0];
+    return {
+      id: stamp?.id ?? null,
+      tenant_id: tenantId,
+      enable_sms: on('sms'),
+      sms_enabled: on('sms'),
+      enable_email: on('email'),
+      email_enabled: on('email'),
+      enable_whatsapp: on('whatsapp'),
+      whatsapp_enabled: on('whatsapp'),
+      push_enabled: on('push'),
+      require_approval: Boolean(global.require_approval ?? false),
+      default_channel: (global.default_channel as string) ?? 'email',
+      created_at: stamp?.created_at?.toISOString() ?? null,
+      updated_at: stamp?.updated_at?.toISOString() ?? null,
+    };
+  }
+}

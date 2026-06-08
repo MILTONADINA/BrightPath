@@ -3,6 +3,8 @@ import { GradesWorkflowController } from './grades-workflow.controller';
 import { GradesReportsController } from './grades-reports.controller';
 import { GradesVerificationController } from './grades-verification.controller';
 import { GradesService } from './grades.service';
+import { GradesOwnershipService } from './grades-ownership.service';
+import { GradesAssessmentDetailService } from './grades-assessment-detail.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
@@ -26,6 +28,9 @@ describe('GradesWorkflowController', () => {
     releaseGrades: jest.fn(),
     rejectAssessment: jest.fn(),
     importGrades: jest.fn(),
+  };
+
+  const mockAssessmentDetailService = {
     getAssessmentDetailWithStats: jest.fn(),
   };
 
@@ -38,7 +43,20 @@ describe('GradesWorkflowController', () => {
         GradesReportsController,
         GradesVerificationController,
       ],
-      providers: [{ provide: GradesService, useValue: mockGradesService }],
+      providers: [
+        { provide: GradesService, useValue: mockGradesService },
+        {
+          provide: GradesOwnershipService,
+          useValue: {
+            assertCanMutate: jest.fn(),
+            assertCanMutateMany: jest.fn(),
+          },
+        },
+        {
+          provide: GradesAssessmentDetailService,
+          useValue: mockAssessmentDetailService,
+        },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -76,9 +94,9 @@ describe('GradesWorkflowController', () => {
 
   it('should be defined', () => expect(controller).toBeDefined());
 
-  it('publish should call service', () => {
+  it('publish should call service', async () => {
     mockGradesService.publish.mockReturnValue({ published: true });
-    controller.publish('g-1', mockReq);
+    await controller.publish('g-1', mockReq);
     expect(mockGradesService.publish).toHaveBeenCalledWith(
       'g-1',
       'tenant-1',
@@ -86,9 +104,9 @@ describe('GradesWorkflowController', () => {
     );
   });
 
-  it('publishBulk should call service', () => {
+  it('publishBulk should call service', async () => {
     mockGradesService.publishBulk.mockReturnValue({ published: 3 });
-    controller.publishBulk({ ids: ['g-1', 'g-2'] } as any, mockReq);
+    await controller.publishBulk({ ids: ['g-1', 'g-2'] } as any, mockReq);
     expect(mockGradesService.publishBulk).toHaveBeenCalledWith(
       ['g-1', 'g-2'],
       'tenant-1',
@@ -196,15 +214,17 @@ describe('GradesWorkflowController', () => {
       [],
       'tenant-1',
       'user-1',
+      mockReq.userRoles,
     );
   });
 
-  it('getAssessmentDetail should call service', () => {
-    mockGradesService.getAssessmentDetailWithStats.mockReturnValue({});
-    controller.getAssessmentDetail('a-1', mockReq);
-    expect(mockGradesService.getAssessmentDetailWithStats).toHaveBeenCalledWith(
-      'a-1',
-      'tenant-1',
+  it('getAssessmentDetail should call the detail service', () => {
+    mockAssessmentDetailService.getAssessmentDetailWithStats.mockReturnValue(
+      {},
     );
+    controller.getAssessmentDetail('a-1', mockReq);
+    expect(
+      mockAssessmentDetailService.getAssessmentDetailWithStats,
+    ).toHaveBeenCalledWith('a-1', 'tenant-1');
   });
 });

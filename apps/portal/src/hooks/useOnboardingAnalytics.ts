@@ -59,7 +59,7 @@ export function useEngagementMetrics(days: number = 30) {
 export function useActiveUserMetrics() {
   const { data: engagementData } = useEngagementMetrics(30);
 
-  if (!engagementData) {
+  if (!Array.isArray(engagementData) || engagementData.length === 0) {
     return { dau: 0, wau: 0, mau: 0 };
   }
 

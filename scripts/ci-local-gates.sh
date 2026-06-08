@@ -49,5 +49,11 @@ sys.exit(1 if v else 0)
 PY
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[6] Backend compiles (tsc build — ts-jest is transpile-only, so unit"
+echo "    tests do NOT catch type errors that break 'nest build'/deploy)"
+if ( cd backend && npx tsc --noEmit -p tsconfig.build.json ) 2>&1 | grep -q "error TS"; then
+  echo "FAIL: backend tsc errors:"; ( cd backend && npx tsc --noEmit -p tsconfig.build.json 2>&1 | grep "error TS" | head -20 ); fail=1
+else echo "PASS"; fi
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

@@ -42,10 +42,10 @@ const severityIcons: Record<string, React.ElementType> = {
   critical: ErrorIcon,
 };
 
-const severityColors: Record<string, string> = {
-  info: "bg-blue-100 text-blue-800",
-  warning: "bg-yellow-100 text-yellow-800",
-  critical: "bg-red-100 text-red-800",
+const severityColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
+  info: "secondary",
+  warning: "warning",
+  critical: "destructive",
 };
 
 export default function SecurityEvents() {
@@ -73,7 +73,7 @@ export default function SecurityEvents() {
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
-        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+        <CircularProgress size={32} sx={{ color: 'primary.main' }} />
       </Box>
     );
   }
@@ -106,7 +106,7 @@ export default function SecurityEvents() {
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.total}</Box>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-red-500">
+        <Card sx={{ borderLeft: 4, borderLeftColor: 'error.main' }}>
           <CardHeader sx={{ pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'error.main' }}>Critical</CardTitle>
           </CardHeader>
@@ -114,7 +114,7 @@ export default function SecurityEvents() {
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{stats.critical}</Box>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-yellow-500">
+        <Card sx={{ borderLeft: 4, borderLeftColor: 'warning.main' }}>
           <CardHeader sx={{ pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'warning.main' }}>Warnings</CardTitle>
           </CardHeader>
@@ -122,7 +122,7 @@ export default function SecurityEvents() {
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{stats.warning}</Box>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-green-500">
+        <Card sx={{ borderLeft: 4, borderLeftColor: 'success.main' }}>
           <CardHeader sx={{ pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>Resolved</CardTitle>
           </CardHeader>
@@ -201,15 +201,17 @@ export default function SecurityEvents() {
                           <TableCell>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                               <SeverityIcon
-                                className={`h-4 w-4 ${
-                                  event.severity === "critical"
-                                    ? "text-red-500"
-                                    : event.severity === "warning"
-                                    ? "text-yellow-500"
-                                    : "text-blue-500"
-                                }`}
+                                sx={{
+                                  fontSize: 16,
+                                  color:
+                                    event.severity === "critical"
+                                      ? "error.main"
+                                      : event.severity === "warning"
+                                      ? "warning.main"
+                                      : "info.main",
+                                }}
                               />
-                              <Badge className={severityColors[event.severity]}>
+                              <Badge variant={severityColors[event.severity]}>
                                 {event.severity}
                               </Badge>
                             </Box>

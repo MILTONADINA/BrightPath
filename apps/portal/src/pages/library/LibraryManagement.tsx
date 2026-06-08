@@ -103,8 +103,8 @@ export default function LibraryManagement() {
                   onChange={(e) => setNewBook({ ...newBook, copies_total: parseInt(e.target.value) })}
                 />
               </div>
-              <Button onClick={() => addBookMutation.mutate(newBook)} sx={{ width: '100%' }}>
-                Add Book
+              <Button onClick={() => addBookMutation.mutate(newBook)} disabled={addBookMutation.isPending} sx={{ width: '100%' }}>
+                {addBookMutation.isPending ? "Adding..." : "Add Book"}
               </Button>
             </Box>
           </DialogContent>

@@ -19,9 +19,11 @@ import {
 } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { UsersService } from './users.service';
+import { UsersRolesService } from './users-roles.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { SkipRoles } from '../auth/skip-roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { CreateUserDto, UpdateUserDto } from './dto/create-user.dto';
 
@@ -35,7 +37,10 @@ interface AuthenticatedUser {
 @Controller('users')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class UsersAdminController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly usersRolesService: UsersRolesService,
+  ) {}
 
   // ==================== Admin User Management ====================
 
@@ -78,8 +83,24 @@ export class UsersAdminController {
     return this.usersService.findAll(tenantId);
   }
 
-  // NOTE: Dynamic :id routes must come AFTER static routes like 'accessibility' and 'profiles-with-roles'
+  // Self-lookups for the portal's useRoleHierarchy hook (always queries self).
+  // @SkipRoles: auth only, any role (role info not sensitive); paths deeper than
+  // ':id' so they don't shadow the single-segment routes below.
+  @Get(':id/roles')
+  @SkipRoles()
+  @ApiOperation({ summary: "Get a user's roles (self-lookup)" })
+  getUserRoles(@Param('id', ParseUUIDPipe) id: string) {
+    return this.usersRolesService.getUserRoles(id);
+  }
 
+  @Get(':id/max-role-level')
+  @SkipRoles()
+  @ApiOperation({ summary: "Get a user's max (inverted) role level" })
+  getMaxRoleLevel(@Param('id', ParseUUIDPipe) id: string) {
+    return this.usersRolesService.getMaxRoleLevel(id);
+  }
+
+  // NOTE: Dynamic :id routes must come AFTER static routes like 'profiles-with-roles'
   @Get(':id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   @ApiOperation({ summary: 'Get a user by ID' })

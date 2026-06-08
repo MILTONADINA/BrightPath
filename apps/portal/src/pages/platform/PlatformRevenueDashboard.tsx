@@ -212,7 +212,7 @@ export default function PlatformRevenueDashboard() {
                     <TableCell>{tenant.country}</TableCell>
                     <TableCell sx={{ textTransform: 'capitalize' }}>{tenant.level}</TableCell>
                     <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>
-                      KES {tenant.monthlyRevenue.toLocaleString()}
+                      KES {(tenant.monthlyRevenue ?? 0).toLocaleString()}
                     </TableCell>
                   </TableRow>
                 ))}

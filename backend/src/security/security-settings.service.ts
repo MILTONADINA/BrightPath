@@ -79,7 +79,7 @@ export class SecuritySettingsService {
       tenant_id: session.tenant_id ?? '',
       access_token: session.session_token,
       expires_at: session.expires_at.toISOString(),
-      created_at: (session.created_at ?? new Date()).toISOString(),
+      created_at: (session.started_at ?? new Date()).toISOString(),
     };
   }
 }

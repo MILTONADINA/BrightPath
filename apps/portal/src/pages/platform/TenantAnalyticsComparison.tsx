@@ -99,7 +99,7 @@ export default function TenantAnalyticsComparison() {
               <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>KES {avgRevenue.toLocaleString()}</Box>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>KES {(avgRevenue ?? 0).toLocaleString()}</Box>
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>monthly</Box>
             </CardContent>
           </Card>

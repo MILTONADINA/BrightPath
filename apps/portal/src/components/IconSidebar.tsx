@@ -181,7 +181,6 @@ export function IconSidebar({ isExpanded }: IconSidebarProps) {
               sx={{ textDecoration: 'none' }}
               aria-label={item.title}
             >
-            {({ isActive: _navActive }) => (
             <Box
               component="span"
               sx={{
@@ -201,7 +200,6 @@ export function IconSidebar({ isExpanded }: IconSidebarProps) {
               <Icon sx={{ fontSize: 20, flexShrink: 0 }} />
               {isExpanded && <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</Box>}
             </Box>
-            )}
             </Box>
           );
 

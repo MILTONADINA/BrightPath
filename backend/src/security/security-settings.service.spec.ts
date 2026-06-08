@@ -116,7 +116,7 @@ describe('SecuritySettingsService', () => {
         tenant_id: 't-1',
         session_token: 'tok',
         expires_at: new Date('2026-12-31T00:00:00Z'),
-        created_at: new Date('2026-01-01T00:00:00Z'),
+        started_at: new Date('2026-01-01T00:00:00Z'),
       });
       const result = await service.getCurrentSession('u-1');
       expect(result).toEqual({
@@ -136,7 +136,7 @@ describe('SecuritySettingsService', () => {
         tenant_id: null,
         session_token: 'tok',
         expires_at: new Date('2026-12-31T00:00:00Z'),
-        created_at: null,
+        started_at: null,
       });
       const result = await service.getCurrentSession('u-1');
       expect(result?.tenant_id).toBe('');

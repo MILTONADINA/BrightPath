@@ -42,6 +42,7 @@ describe('ClinicVisitsService', () => {
       update: jest.Mock;
       delete: jest.Mock;
     };
+    students: { findFirst: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -53,6 +54,9 @@ describe('ClinicVisitsService', () => {
         update: jest.fn(),
         delete: jest.fn(),
       },
+      // Tenant-membership guard (assertStudentInTenant) — default to a present
+      // student so happy-path create/update tests pass; overridden per-test.
+      students: { findFirst: jest.fn().mockResolvedValue({ id: 'stu-1' }) },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -162,6 +166,18 @@ describe('ClinicVisitsService', () => {
         '1970-01-01T23:59:59.000Z',
       );
     });
+
+    it('throws NotFound and never inserts when the student is foreign/absent', async () => {
+      prisma.students.findFirst.mockResolvedValue(null);
+      await expect(
+        service.create(TENANT, { student_id: 'foreign-stu', complaint: 'x' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-stu', tenant_id: TENANT },
+        select: { id: true },
+      });
+      expect(prisma.clinic_visits.create).not.toHaveBeenCalled();
+    });
   });
 
   describe('findAll', () => {
@@ -233,6 +249,40 @@ describe('ClinicVisitsService', () => {
       expect(data.status).toBe('discharged');
       expect(data.visit_date).toBeUndefined();
       expect(data.visit_time).toBeUndefined();
+    });
+
+    it('throws NotFound and never updates when reassigning to a foreign student', async () => {
+      prisma.clinic_visits.findFirst.mockResolvedValue({ id: 'cv-1' });
+      prisma.students.findFirst.mockResolvedValue(null);
+      await expect(
+        service.update(TENANT, 'cv-1', { student_id: 'foreign-stu' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-stu', tenant_id: TENANT },
+        select: { id: true },
+      });
+      expect(prisma.clinic_visits.update).not.toHaveBeenCalled();
+    });
+
+    it('verifies tenant membership before reassigning student_id', async () => {
+      prisma.clinic_visits.findFirst.mockResolvedValue({ id: 'cv-1' });
+      prisma.students.findFirst.mockResolvedValue({ id: 'stu-2' });
+      prisma.clinic_visits.update.mockResolvedValue(
+        dbRow({ student_id: 'stu-2' }),
+      );
+      await service.update(TENANT, 'cv-1', { student_id: 'stu-2' });
+      expect(prisma.students.findFirst).toHaveBeenCalledTimes(1);
+      const data = prisma.clinic_visits.update.mock.calls[0][0].data;
+      expect(data.student_id).toBe('stu-2');
+    });
+
+    it('skips the student-membership check when student_id is not patched', async () => {
+      prisma.clinic_visits.findFirst.mockResolvedValue({ id: 'cv-1' });
+      prisma.clinic_visits.update.mockResolvedValue(
+        dbRow({ status: 'discharged' }),
+      );
+      await service.update(TENANT, 'cv-1', { status: VisitStatus.DISCHARGED });
+      expect(prisma.students.findFirst).not.toHaveBeenCalled();
     });
 
     it('assigns only provided fields + visit_date/time', async () => {

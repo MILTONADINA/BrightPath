@@ -33,7 +33,7 @@ describe('ImmunizationsService', () => {
       findFirst: jest.Mock;
       update: jest.Mock;
     };
-    students: { count: jest.Mock };
+    students: { count: jest.Mock; findFirst: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -44,7 +44,7 @@ describe('ImmunizationsService', () => {
         findFirst: jest.fn(),
         update: jest.fn(),
       },
-      students: { count: jest.fn() },
+      students: { count: jest.fn(), findFirst: jest.fn() },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -58,7 +58,20 @@ describe('ImmunizationsService', () => {
   afterEach(() => jest.clearAllMocks());
 
   describe('create', () => {
+    it('throws NotFound when the student is not in the tenant', async () => {
+      prisma.students.findFirst.mockResolvedValue(null);
+      await expect(
+        service.create(TENANT, {
+          student_id: 'stu-foreign',
+          vaccine_name: 'MMR',
+          administration_date: '2026-06-04',
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.immunization_records.create).not.toHaveBeenCalled();
+    });
+
     it('sets tenant_id, parses dates, defaults verified false', async () => {
+      prisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
       prisma.immunization_records.create.mockResolvedValue(row());
       const res = await service.create(TENANT, {
         student_id: 'stu-1',
@@ -82,6 +95,7 @@ describe('ImmunizationsService', () => {
     });
 
     it('leaves next_dose_date null when omitted', async () => {
+      prisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
       prisma.immunization_records.create.mockResolvedValue(
         row({ next_dose_date: null }),
       );
@@ -97,6 +111,7 @@ describe('ImmunizationsService', () => {
     });
 
     it('tolerates null timestamps without throwing', async () => {
+      prisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
       prisma.immunization_records.create.mockResolvedValue(
         row({ created_at: null, updated_at: null }),
       );

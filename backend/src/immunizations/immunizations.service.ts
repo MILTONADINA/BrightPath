@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateImmunizationDto } from './dto/create-immunization.dto';
+import { assertStudentInTenant } from '../counseling/counseling.helpers';
 
 type Row = Prisma.immunization_recordsGetPayload<Record<string, never>>;
 
@@ -29,6 +30,7 @@ export class ImmunizationsService {
   }
 
   async create(tenantId: string, dto: CreateImmunizationDto) {
+    await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
     const row = await this.prisma.immunization_records.create({
       data: {
         tenant_id: tenantId,

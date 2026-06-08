@@ -17,7 +17,7 @@ export const Toast = React.forwardRef<HTMLDivElement, ToastProps & { children?: 
   // variant/open/onOpenChange are toast-control props (not valid DOM attributes);
   // destructure them out so they aren't spread onto the <div> (React warns
   // "Unknown event handler property `onOpenChange`" otherwise).
-  ({ children, variant, open, onOpenChange, ...props }, ref) => (
+  ({ children, variant, open: _open, onOpenChange: _onOpenChange, ...props }, ref) => (
     <div ref={ref} data-variant={variant} {...props}>
       {children}
     </div>

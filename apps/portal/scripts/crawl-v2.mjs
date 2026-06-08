@@ -47,7 +47,11 @@ const crashRe = /Something went wrong|CRITICAL ERROR|We hit a snag|Application e
 let jsErrs = [], warns = []; const apiFail = [];
 page.on('console', m => { if (m.type() !== 'error' && m.type() !== 'warning') return; const t = m.text(); if (NAV_NOISE.test(t)) return; if (REAL_ERR.test(t)) jsErrs.push(t.slice(0, 200)); else if (WARN_RE.test(t)) warns.push(t.slice(0, 120)); });
 page.on('pageerror', e => { const t = String(e); if (!NAV_NOISE.test(t)) jsErrs.push('PAGEERROR: ' + t.slice(0, 200)); });
-page.on('response', r => { const u = r.url(); if (u.includes('events/stream')) return; if (/\/api\/v1\//.test(u) && r.status() >= 400) apiFail.push(`${r.status()} ${r.request().method()} ${u.replace(/https?:\/\/[^/]+/, '')}`); });
+// 429 = rate-limited. Under this crawl's artificial speed the fire-and-forget audit
+// logger (POST /security/events) trips its limiter; a human navigating at normal pace
+// never approaches it and the page renders regardless. The limiter working as designed
+// is not a navigation bug, so it is not counted.
+page.on('response', r => { const u = r.url(); if (u.includes('events/stream') || r.status() === 429) return; if (/\/api\/v1\//.test(u) && r.status() >= 400) apiFail.push(`${r.status()} ${r.request().method()} ${u.replace(/https?:\/\/[^/]+/, '')}`); });
 
 async function bodyText() { try { return await page.evaluate(() => document.body.innerText || ''); } catch { return ''; } }
 

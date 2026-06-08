@@ -14,7 +14,14 @@ export type ToastActionElement = React.ReactElement;
 
 // Toast component for compatibility with toaster.tsx
 export const Toast = React.forwardRef<HTMLDivElement, ToastProps & { children?: React.ReactNode }>(
-  ({ children, ...props }, ref) => <div ref={ref} {...props}>{children}</div>
+  // variant/open/onOpenChange are toast-control props (not valid DOM attributes);
+  // destructure them out so they aren't spread onto the <div> (React warns
+  // "Unknown event handler property `onOpenChange`" otherwise).
+  ({ children, variant, open, onOpenChange, ...props }, ref) => (
+    <div ref={ref} data-variant={variant} {...props}>
+      {children}
+    </div>
+  )
 );
 Toast.displayName = "Toast";
 

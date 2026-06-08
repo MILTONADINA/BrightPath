@@ -10,10 +10,14 @@ import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule],
+  // Order matters: the entries controllers expose STATIC `timetables/entries`
+  // routes that must be registered BEFORE TimetableController's catch-all
+  // `@Get(':id')` — otherwise Express matches `/timetables/entries` against
+  // `:id` and ParseUUIDPipe 400s ("uuid is expected").
   controllers: [
-    TimetableController,
-    TimetableEntriesController,
     TimetableEntriesCrudController,
+    TimetableEntriesController,
+    TimetableController,
   ],
   providers: [
     TimetableService,

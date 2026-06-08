@@ -40,8 +40,13 @@ describe('AdminTablesQueryDto', () => {
     expect(await validate(dto)).toHaveLength(0);
   });
 
-  it('fails when page is below the minimum', async () => {
+  it('accepts page=0 (0-indexed first page)', async () => {
     const dto = plainToInstance(AdminTablesQueryDto, { page: '0' });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('fails when page is below the minimum (negative)', async () => {
+    const dto = plainToInstance(AdminTablesQueryDto, { page: '-1' });
     expect((await validate(dto)).length).toBeGreaterThan(0);
   });
 

@@ -625,6 +625,18 @@ describe('TeacherService', () => {
         subject_id: 'subj-9',
       });
     });
+
+    it('returns [] (not 404) when the user has no staff/teacher record', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+
+      const result = await service.getTeacherSubjects('user-1', 'tenant-1');
+
+      expect(result).toEqual([]);
+      // Must not even attempt to load timetable entries without a staff id.
+      expect(
+        mockPrismaService.timetable_entries.findMany,
+      ).not.toHaveBeenCalled();
+    });
   });
 
   describe('getTeacherCourses', () => {

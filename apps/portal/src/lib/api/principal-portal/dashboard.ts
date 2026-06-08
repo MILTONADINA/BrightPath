@@ -18,8 +18,10 @@ export const principalPortalService = {
     }
   },
 
-  async getRecentCommunications(tenantId: string, limit = 5): Promise<{ id: string; subject: string | null; channel: string | null; status: string | null; created_at: string; metadata: unknown }[]> {
-    try { const { data } = await backendApi.get<{ id: string; subject: string | null; channel: string | null; status: string | null; created_at: string; metadata: unknown }[]>('/notifications', { params: { tenantId, limit, sort: 'created_at:desc' } }); return data || []; } catch { return []; }
+  async getRecentCommunications(_tenantId: string, limit = 5): Promise<{ id: string; subject: string | null; channel: string | null; status: string | null; created_at: string; metadata: unknown }[]> {
+    // tenant_id is derived server-side from the JWT. `sort` is not whitelisted by
+    // the notifications DTO (forbidNonWhitelisted → 400), so only `limit` is sent.
+    try { const { data } = await backendApi.get<{ id: string; subject: string | null; channel: string | null; status: string | null; created_at: string; metadata: unknown }[]>('/notifications', { params: { limit } }); return data || []; } catch { return []; }
   },
 
   async getUpcomingEvents(_schoolId: string, limit = 3): Promise<{ id: string; title: string; start_date: string; end_date: string; event_type: string | null }[]> {
@@ -31,28 +33,45 @@ export const principalPortalService = {
     } catch { return []; }
   },
 
-  async getSystemAlerts(tenantId: string): Promise<{ type: string; message: string; action?: string }[]> {
-    try { const { data } = await backendApi.get<{ type: string; message: string; action?: string }[]>('/principal/system-alerts', { params: { tenantId } }); return data || []; } catch { return []; }
+  async getSystemAlerts(_tenantId: string): Promise<{ type: string; message: string; action?: string }[]> {
+    // tenant_id is derived server-side from the JWT — never sent by the client.
+    try { const { data } = await backendApi.get<{ type: string; message: string; action?: string }[]>('/principal/system-alerts'); return data || []; } catch { return []; }
   },
 
-  async getOverdueFees(tenantId: string): Promise<{ count: number; total: number }> {
-    try { const { data } = await backendApi.get<{ count: number; total: number }>('/finance/overdue-fees', { params: { tenantId } }); return data || { count: 0, total: 0 }; } catch { return { count: 0, total: 0 }; }
+  async getOverdueFees(_tenantId: string): Promise<{ count: number; total: number }> {
+    // tenant_id is derived server-side from the JWT — never sent by the client.
+    try { const { data } = await backendApi.get<{ count: number; total: number }>('/finance/overdue-fees'); return data || { count: 0, total: 0 }; } catch { return { count: 0, total: 0 }; }
   },
 
-  async getCurrentTerm(tenantId: string): Promise<{ id: string; name: string; start_date: string; end_date: string } | null> {
-    const { data } = await backendApi.get<{ id: string; name: string; start_date: string; end_date: string } | null>('/academic/terms/current', { params: { tenantId } }); return data;
+  async getCurrentTerm(_tenantId: string): Promise<{ id: string; name: string; start_date: string; end_date: string } | null> {
+    // There is no `/academic/terms/current` route; `current` would be parsed as a
+    // term :id (uuid) → 400. Fetch the tenant's terms (tenant-scoped from the JWT)
+    // and pick the one flagged `is_current` (falling back to the date-spanning term).
+    try {
+      const { data } = await backendApi.get<{ id: string; name: string; start_date: string; end_date: string; is_current?: boolean }[]>('/academic/terms');
+      const terms = data || [];
+      const now = Date.now();
+      const current =
+        terms.find((t) => t.is_current) ??
+        terms.find((t) => new Date(t.start_date).getTime() <= now && new Date(t.end_date).getTime() >= now) ??
+        null;
+      return current ? { id: current.id, name: current.name, start_date: current.start_date, end_date: current.end_date } : null;
+    } catch { return null; }
   },
 
-  async getTermAssessmentsForRelease(tenantId: string, termId: string): Promise<{ id: string; name: string; type: string; max_marks: number; due_date: string | null; is_published: boolean; created_at: string; terms?: { id: string; name: string } | null }[]> {
-    const { data } = await backendApi.get<{ id: string; name: string; type: string; max_marks: number; due_date: string | null; is_published: boolean; created_at: string; terms?: { id: string; name: string } | null }[]>('/grades/assessments', { params: { tenantId, termId, sort: 'name:asc' } }); return data || [];
+  async getTermAssessmentsForRelease(_tenantId: string, termId: string): Promise<{ id: string; name: string; type: string; max_marks: number; due_date: string | null; is_published: boolean; created_at: string; terms?: { id: string; name: string } | null }[]> {
+    // tenant_id is derived server-side from the JWT — never sent by the client.
+    const { data } = await backendApi.get<{ id: string; name: string; type: string; max_marks: number; due_date: string | null; is_published: boolean; created_at: string; terms?: { id: string; name: string } | null }[]>('/grades/assessments', { params: { termId, sort: 'name:asc' } }); return data || [];
   },
 
-  async getGradeStats(tenantId: string, termId: string): Promise<{ assessment_id: string; entered_count: number }[]> {
-    try { const { data } = await backendApi.get<{ assessment_id: string; entered_count: number }[]>('/grades/stats', { params: { tenantId, termId } }); return data || []; } catch { return []; }
+  async getGradeStats(_tenantId: string, termId: string): Promise<{ assessment_id: string; entered_count: number }[]> {
+    // tenant_id is derived server-side from the JWT — never sent by the client.
+    try { const { data } = await backendApi.get<{ assessment_id: string; entered_count: number }[]>('/grades/stats', { params: { termId } }); return data || []; } catch { return []; }
   },
 
-  async getTotalActiveStudents(tenantId: string): Promise<number> {
-    const { data } = await backendApi.get<{ count: number }>('/students/count', { params: { tenantId, enrollment_status: 'active' } }); return data?.count || 0;
+  async getTotalActiveStudents(_tenantId: string): Promise<number> {
+    // tenant_id is derived server-side from the JWT — never sent by the client.
+    const { data } = await backendApi.get<{ count: number }>('/students/count', { params: { enrollment_status: 'active' } }); return data?.count || 0;
   },
 
   async publishAssessments(tenantId: string, assessmentIds: string[]): Promise<void> {

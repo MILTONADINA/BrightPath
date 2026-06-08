@@ -61,16 +61,14 @@ describe('api/principal-portal (principalPortalService)', () => {
 
   // ---- getRecentCommunications ----
 
-  it('getRecentCommunications calls GET /notifications with params', async () => {
+  it('getRecentCommunications calls GET /notifications with limit only (no tenantId/sort)', async () => {
     mockGet.mockResolvedValue({
       data: [
         { id: 'n1', subject: 'Fee Notice', channel: 'email', status: 'sent', created_at: '2026-01-10', metadata: null },
       ],
     });
     const result = await principalPortalService.getRecentCommunications('tenant1');
-    expect(mockGet).toHaveBeenCalledWith('/notifications', expect.objectContaining({
-      params: expect.objectContaining({ tenantId: 'tenant1', limit: 5 }),
-    }));
+    expect(mockGet).toHaveBeenCalledWith('/notifications', { params: { limit: 5 } });
     expect(result[0].subject).toBe('Fee Notice');
   });
 
@@ -105,14 +103,12 @@ describe('api/principal-portal (principalPortalService)', () => {
 
   // ---- getSystemAlerts ----
 
-  it('getSystemAlerts calls GET /principal/system-alerts', async () => {
+  it('getSystemAlerts calls GET /principal/system-alerts (no tenantId)', async () => {
     mockGet.mockResolvedValue({
       data: [{ type: 'warning', message: 'Low storage', action: '/settings' }],
     });
     const result = await principalPortalService.getSystemAlerts('tenant1');
-    expect(mockGet).toHaveBeenCalledWith('/principal/system-alerts', {
-      params: { tenantId: 'tenant1' },
-    });
+    expect(mockGet).toHaveBeenCalledWith('/principal/system-alerts');
     expect(result[0].type).toBe('warning');
   });
 
@@ -124,12 +120,10 @@ describe('api/principal-portal (principalPortalService)', () => {
 
   // ---- getOverdueFees ----
 
-  it('getOverdueFees calls GET /finance/overdue-fees', async () => {
+  it('getOverdueFees calls GET /finance/overdue-fees (no tenantId)', async () => {
     mockGet.mockResolvedValue({ data: { count: 10, total: 25000 } });
     const result = await principalPortalService.getOverdueFees('tenant1');
-    expect(mockGet).toHaveBeenCalledWith('/finance/overdue-fees', {
-      params: { tenantId: 'tenant1' },
-    });
+    expect(mockGet).toHaveBeenCalledWith('/finance/overdue-fees');
     expect(result.count).toBe(10);
     expect(result.total).toBe(25000);
   });
@@ -142,24 +136,42 @@ describe('api/principal-portal (principalPortalService)', () => {
 
   // ---- getCurrentTerm ----
 
-  it('getCurrentTerm calls GET /academic/terms/current', async () => {
+  it('getCurrentTerm calls GET /academic/terms and picks the is_current term', async () => {
     mockGet.mockResolvedValue({
-      data: { id: 'term1', name: 'Term 1', start_date: '2026-01-10', end_date: '2026-04-05' },
+      data: [
+        { id: 'term0', name: 'Term 0', start_date: '2025-09-01', end_date: '2025-12-20', is_current: false },
+        { id: 'term1', name: 'Term 1', start_date: '2026-01-10', end_date: '2026-04-05', is_current: true },
+      ],
     });
     const result = await principalPortalService.getCurrentTerm('tenant1');
-    expect(mockGet).toHaveBeenCalledWith('/academic/terms/current', {
-      params: { tenantId: 'tenant1' },
-    });
+    expect(mockGet).toHaveBeenCalledWith('/academic/terms');
+    expect(result?.id).toBe('term1');
     expect(result?.name).toBe('Term 1');
+  });
+
+  it('getCurrentTerm returns null when no term is current and none span today', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        { id: 'term0', name: 'Term 0', start_date: '2025-09-01', end_date: '2025-12-20', is_current: false },
+      ],
+    });
+    const result = await principalPortalService.getCurrentTerm('tenant1');
+    expect(result).toBeNull();
+  });
+
+  it('getCurrentTerm returns null on error', async () => {
+    mockGet.mockRejectedValue(new Error('boom'));
+    const result = await principalPortalService.getCurrentTerm('tenant1');
+    expect(result).toBeNull();
   });
 
   // ---- getTotalActiveStudents ----
 
-  it('getTotalActiveStudents returns count from /students/count', async () => {
+  it('getTotalActiveStudents returns count from /students/count (no tenantId)', async () => {
     mockGet.mockResolvedValue({ data: { count: 450 } });
     const result = await principalPortalService.getTotalActiveStudents('tenant1');
     expect(mockGet).toHaveBeenCalledWith('/students/count', {
-      params: { tenantId: 'tenant1', enrollment_status: 'active' },
+      params: { enrollment_status: 'active' },
     });
     expect(result).toBe(450);
   });

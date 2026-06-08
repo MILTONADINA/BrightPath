@@ -104,9 +104,10 @@ export class AdminTablesService {
     const tenantId = await this.resolveTenant(userId);
     if (!tenantId) return { rows: [], total: 0 };
 
-    const page = query.page ?? 1;
+    // `page` is 0-indexed (matches the data-grid caller): offset = page*pageSize.
+    const page = query.page ?? 0;
     const pageSize = query.pageSize ?? 25;
-    const skip = (page - 1) * pageSize;
+    const skip = page * pageSize;
     const orderBy = this.parseSort(query.sort);
 
     if (selfScoped) {

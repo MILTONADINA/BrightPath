@@ -10,6 +10,16 @@ import { Prisma } from '@prisma/client';
 export class TimetableEntriesService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** True only for a canonical UUID string (used to gate optional id filters). */
+  private isUuid(value?: string): value is string {
+    return (
+      typeof value === 'string' &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        value,
+      )
+    );
+  }
+
   /** Reject impossible slots (end before start, non-positive period). */
   private assertValidSlot(data: Prisma.timetable_entriesUncheckedCreateInput) {
     const toMin = (t: unknown): number | null => {
@@ -51,11 +61,14 @@ export class TimetableEntriesService {
   ) {
     const where: Prisma.timetable_entriesWhereInput = { tenant_id: tenantId };
 
-    if (filters?.timetableId) where.timetable_id = filters.timetableId;
-    if (filters?.classSectionId)
-      where.class_section_id = filters.classSectionId;
-    if (filters?.teacherId) where.teacher_id = filters.teacherId;
-    if (filters?.dayOfWeek) where.day_of_week = filters.dayOfWeek;
+    // id filters arrive as free-text (the DTO no longer enforces @IsUUID so the
+    // endpoint can't hard-400). Apply an id filter only when it is a valid UUID;
+    // a blank/garbage value is simply ignored (returns the unfiltered list).
+    const { timetableId, classSectionId, teacherId, dayOfWeek } = filters ?? {};
+    if (this.isUuid(timetableId)) where.timetable_id = timetableId;
+    if (this.isUuid(classSectionId)) where.class_section_id = classSectionId;
+    if (this.isUuid(teacherId)) where.teacher_id = teacherId;
+    if (dayOfWeek) where.day_of_week = dayOfWeek;
 
     return this.prisma.timetable_entries.findMany({
       where,

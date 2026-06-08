@@ -441,13 +441,17 @@ describe('TimetableService', () => {
       );
     });
 
-    it('should apply all filters when provided', async () => {
+    it('should apply all filters when provided (valid UUIDs)', async () => {
       mockPrismaService.timetable_entries.findMany.mockResolvedValue([]);
 
+      const ttId = '11111111-1111-4111-8111-111111111111';
+      const csId = '22222222-2222-4222-8222-222222222222';
+      const teachId = '33333333-3333-4333-8333-333333333333';
+
       await service.findEntries('tenant-1', {
-        timetableId: 'tt-1',
-        classSectionId: 'cs-1',
-        teacherId: 'teach-1',
+        timetableId: ttId,
+        classSectionId: csId,
+        teacherId: teachId,
         dayOfWeek: 'tuesday',
       });
 
@@ -455,13 +459,35 @@ describe('TimetableService', () => {
         expect.objectContaining({
           where: expect.objectContaining({
             tenant_id: 'tenant-1',
-            timetable_id: 'tt-1',
-            class_section_id: 'cs-1',
-            teacher_id: 'teach-1',
+            timetable_id: ttId,
+            class_section_id: csId,
+            teacher_id: teachId,
             day_of_week: 'tuesday',
           }),
         }),
       );
+    });
+
+    it('ignores non-UUID / blank id filters (no hard 400) but keeps dayOfWeek', async () => {
+      mockPrismaService.timetable_entries.findMany.mockResolvedValue([]);
+
+      await service.findEntries('tenant-1', {
+        timetableId: 'form1a', // not a UUID → ignored
+        classSectionId: '', // blank → ignored
+        teacherId: undefined,
+        dayOfWeek: 'monday',
+      });
+
+      const callArg =
+        mockPrismaService.timetable_entries.findMany.mock.calls[0][0];
+      // Only tenant scope + the valid dayOfWeek filter survive.
+      expect(callArg.where).toEqual({
+        tenant_id: 'tenant-1',
+        day_of_week: 'monday',
+      });
+      expect(callArg.where).not.toHaveProperty('timetable_id');
+      expect(callArg.where).not.toHaveProperty('class_section_id');
+      expect(callArg.where).not.toHaveProperty('teacher_id');
     });
   });
 

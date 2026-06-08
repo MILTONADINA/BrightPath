@@ -9,7 +9,7 @@ import fs from 'fs';
 const BASE = 'http://localhost:8080';
 const EMAIL = 'admin@brightpathdemo.school';
 const PASSWORD = 'BrowserQA!2026';
-const IDS = { student: '74231011-be41-49ba-b58d-4c8cf33378a2', class: '4f114e32-0b7a-48c3-baef-b812379914ee', subject: '7a70cb33-faff-4b67-a51b-fdde777b97d0' };
+const IDS = { student: '74231011-be41-49ba-b58d-4c8cf33378a2', class: '4f114e32-0b7a-48c3-baef-b812379914ee', subject: '7a70cb33-faff-4b67-a51b-fdde777b97d0', assessment: 'aab722d1-045f-4062-a6c9-f05831ce89d2' };
 
 // Real JS errors worth flagging (not warnings, not network aborts).
 const REAL_ERR = /TypeError|ReferenceError|is not a function|Cannot read|is not defined|is not iterable|Maximum update depth|Rendered (more|fewer) hooks|Invalid hook call|Objects are not valid as a React child/i;
@@ -20,6 +20,8 @@ const UNSAFE = /delete|remove|save|submit|confirm|\bpay\b|send|suspend|archive|d
 const SAFE = /^(add|new|create|view|details?|manage|edit|filter|export|refresh|settings|configure|open|expand|show|more|preview|generate|download|search|select|assign|invite|upload|import|customi|advanced|history|tab|next|previous|all|active|pending|completed)/i;
 
 function fillParams(route) {
+  // Assessment-detail routes use an assessment id for :id, not a student id.
+  if (/assessment/i.test(route)) route = route.replace(/:id\??/g, IDS.assessment);
   return (route.replace(/:studentId\??/g, IDS.student).replace(/:classSectionId\??/g, IDS.class)
     .replace(/:sectionId\??/g, IDS.class).replace(/:classId\??/g, IDS.class).replace(/:subjectId\??/g, IDS.subject)
     .replace(/:id\??/g, IDS.student).replace(/:[A-Za-z]+\?/g, '').replace(/:[A-Za-z]+/g, IDS.student).replace(/\/+$/, '')) || '/';

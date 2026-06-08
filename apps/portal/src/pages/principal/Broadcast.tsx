@@ -56,7 +56,7 @@ const Broadcast = () => {
   });
 
   // Get recent announcements
-  const { data: recentAnnouncements, isLoading: announcementsLoading } = useQuery({
+  const { data: recentAnnouncementsRaw, isLoading: announcementsLoading } = useQuery({
     queryKey: ["recent-announcements", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
@@ -64,6 +64,11 @@ const Broadcast = () => {
     },
     enabled: !!profile?.tenant_id,
   });
+  // Never let the page crash on a non-array (e.g. if the fetch returned an
+  // error envelope instead of an array): `.map` must always have an array.
+  const recentAnnouncements = Array.isArray(recentAnnouncementsRaw)
+    ? recentAnnouncementsRaw
+    : [];
 
   // Send announcement mutation
   const sendAnnouncementMutation = useMutation({

@@ -5,6 +5,7 @@ import { GradesReadsService } from './grades-reads.service';
 import { GradesTranscriptService } from './grades-transcript.service';
 import { GradesUpsertService } from './grades-upsert.service';
 import { GradesAssessmentsService } from './grades-assessments.service';
+import { GradesAssessmentsListService } from './grades-assessments-list.service';
 import { GradesAssessmentDetailService } from './grades-assessment-detail.service';
 import { GradesAssessmentsWorkflowService } from './grades-assessments-workflow.service';
 import { GradesReportsService } from './grades-reports.service';
@@ -23,6 +24,8 @@ import { GradesReportsController } from './grades-reports.controller';
 import { GradesVerificationController } from './grades-verification.controller';
 import { PrismaModule } from '../prisma/prisma.module';
 import { AssessmentsController } from './assessments/assessments.controller';
+import { AssessmentsListController } from './assessments/assessments-list.controller';
+import { GradesStatsController } from './grades-stats.controller';
 import { RubricsController } from './rubrics.controller';
 import { RubricsService } from './rubrics.service';
 
@@ -35,6 +38,8 @@ import { RubricsService } from './rubrics.service';
     GradesWorkflowController,
     GradesReportsController,
     GradesVerificationController,
+    GradesStatsController,
+    AssessmentsListController,
     AssessmentsController,
     RubricsController,
     GradesTeacherStatsController,
@@ -51,6 +56,7 @@ import { RubricsService } from './rubrics.service';
     GradesTranscriptService,
     GradesUpsertService,
     GradesAssessmentsService,
+    GradesAssessmentsListService,
     GradesAssessmentDetailService,
     GradesAssessmentsWorkflowService,
     GradesReportsService,

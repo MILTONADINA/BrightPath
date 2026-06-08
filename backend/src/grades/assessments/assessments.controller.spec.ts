@@ -128,28 +128,8 @@ describe('AssessmentsController', () => {
     });
   });
 
-  describe('getGrades', () => {
-    it('should return grades for assessment', async () => {
-      (mockGradesService as any).getAssessmentGrades = jest
-        .fn()
-        .mockResolvedValue([{ id: 'g1' }]);
-      const result = await controller.getGrades('a1', req);
-      expect(result).toHaveLength(1);
-    });
-  });
-
-  describe('getScores', () => {
-    it('should return the bare score list for an assessment', async () => {
-      (mockGradesService as any).getAssessmentScores = jest
-        .fn()
-        .mockResolvedValue([{ score: 80 }, { score: 55 }]);
-      const result = await controller.getScores('a1', req);
-      expect(result).toEqual([{ score: 80 }, { score: 55 }]);
-      expect(
-        (mockGradesService as any).getAssessmentScores,
-      ).toHaveBeenCalledWith('a1', expect.anything());
-    });
-  });
+  // getGrades / getScores moved to AssessmentsListController — see
+  // assessments-list.controller.spec.ts.
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
@@ -227,16 +207,6 @@ describe('AssessmentsController', () => {
           {} as any,
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
         ),
-      );
-    } catch (_) {}
-  });
-
-  it('getGrades — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getGrades('param1', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
       );
     } catch (_) {}
   });

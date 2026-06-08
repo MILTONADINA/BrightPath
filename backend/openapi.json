@@ -24939,6 +24939,196 @@
         ]
       }
     },
+    "/api/v1/platform/dashboard/tenants": {
+      "get": {
+        "operationId": "PlatformRevenueController_getDashboardTenants",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Filter tenants by name (substring).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tenant list with plan + counts"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List tenants for the platform dashboard",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
+    "/api/v1/platform/dashboard/payment-issues": {
+      "get": {
+        "operationId": "PlatformRevenueController_getPaymentIssues",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Count + flagged tenants"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List tenants with payment/subscription issues",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
+    "/api/v1/platform/revenue/monthly": {
+      "get": {
+        "operationId": "PlatformRevenueController_getMonthlyRevenue",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Per-month revenue buckets"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Monthly completed-payment revenue series",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
+    "/api/v1/platform/revenue/by-plan": {
+      "get": {
+        "operationId": "PlatformRevenueController_getRevenueByPlan",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Per-plan revenue breakdown"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Revenue + subscribers grouped by plan",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
+    "/api/v1/platform/revenue/by-country": {
+      "get": {
+        "operationId": "PlatformRevenueController_getRevenueByCountry",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Per-country revenue breakdown"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Revenue + tenants grouped by country",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
+    "/api/v1/platform/revenue/top-tenants": {
+      "get": {
+        "operationId": "PlatformRevenueController_getTopTenants",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Top tenants ranked by revenue"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Top-paying tenants by completed payments",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
+    "/api/v1/platform/revenue/outstanding": {
+      "get": {
+        "operationId": "PlatformRevenueController_getOutstanding",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Outstanding balances per tenant"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Outstanding (unpaid) invoices per tenant",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
+    "/api/v1/platform/audit-logs/actions": {
+      "get": {
+        "operationId": "PlatformRevenueController_getAuditActions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Distinct action strings"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Distinct audit-log actions (filter dropdown)",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
+    "/api/v1/platform/audit-logs/entity-types": {
+      "get": {
+        "operationId": "PlatformRevenueController_getAuditEntityTypes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Distinct entity-type strings"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Distinct audit-log entity types (filter dropdown)",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
     "/api/v1/teacher/profile": {
       "get": {
         "operationId": "TeacherController_getStaffRecord",

@@ -295,8 +295,9 @@ describe('AttendanceController', () => {
           date: '2024-01-15',
           startDate: '2024-01-01',
           endDate: '2024-01-31',
+          page: 2,
+          limit: 10,
         } as any,
-        { page: 2, limit: 10 } as any,
       );
       expect(getSvc().findAllRecords).toHaveBeenCalledWith(
         'u1',
@@ -456,8 +457,9 @@ describe('AttendanceController', () => {
           date: '2024-01-01',
           startDate: '2024-01-01',
           endDate: '2024-12-31',
+          page: 2,
+          limit: 10,
         } as any,
-        { page: 2, limit: 10 } as any,
       );
       expect(getSvc().findAllRecords).toHaveBeenCalledWith(
         'u1',
@@ -492,7 +494,6 @@ describe('AttendanceController', () => {
       getSvc().findAllRecords = jest.fn().mockResolvedValue([]);
       controller.findAllRecords(
         { user: { sub: 'u1' } } as any,
-        {} as any,
         { page: null, limit: null } as any,
       );
       expect(getSvc().findAllRecords).toHaveBeenCalledWith(

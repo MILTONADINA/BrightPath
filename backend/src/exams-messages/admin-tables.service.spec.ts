@@ -9,6 +9,7 @@ describe('AdminTablesService', () => {
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
     students: { findMany: jest.fn(), count: jest.fn() },
+    tenants: { findMany: jest.fn(), count: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -91,5 +92,31 @@ describe('AdminTablesService', () => {
     expect(mockPrisma.students.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ orderBy: { created_at: 'desc' } }),
     );
+  });
+
+  it("browses the self-scoped tenants table by the caller's own tenant id", async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'ten-1' });
+    mockPrisma.tenants.findMany.mockResolvedValue([{ id: 'ten-1', name: 'A' }]);
+    mockPrisma.tenants.count.mockResolvedValue(1);
+
+    const result = await service.getTable('user-1', 'tenants', {});
+
+    expect(mockPrisma.tenants.findMany).toHaveBeenCalledWith({
+      where: { id: 'ten-1' },
+      skip: 0,
+      take: 25,
+      orderBy: { created_at: 'desc' },
+    });
+    expect(mockPrisma.tenants.count).toHaveBeenCalledWith({
+      where: { id: 'ten-1' },
+    });
+    expect(result).toEqual({ rows: [{ id: 'ten-1', name: 'A' }], total: 1 });
+  });
+
+  it('returns empty for the tenants table when the caller has no tenant', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+    const result = await service.getTable('user-1', 'tenants', {});
+    expect(result).toEqual({ rows: [], total: 0 });
+    expect(mockPrisma.tenants.findMany).not.toHaveBeenCalled();
   });
 });

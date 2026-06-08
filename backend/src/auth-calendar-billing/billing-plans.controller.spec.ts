@@ -6,12 +6,17 @@ import { RolesGuard } from '../auth/roles.guard';
 
 describe('BillingPlansController', () => {
   let controller: BillingPlansController;
-  let service: { getTenantId: jest.Mock; getActivePlanInstance: jest.Mock };
+  let service: {
+    getTenantId: jest.Mock;
+    getActivePlanInstance: jest.Mock;
+    getPlanTier: jest.Mock;
+  };
 
   beforeEach(async () => {
     service = {
       getTenantId: jest.fn(),
       getActivePlanInstance: jest.fn(),
+      getPlanTier: jest.fn(),
     };
     const module: TestingModule = await Test.createTestingModule({
       controllers: [BillingPlansController],
@@ -44,5 +49,12 @@ describe('BillingPlansController', () => {
     service.getActivePlanInstance.mockResolvedValue(null);
     const result = await controller.getActivePlan({ sub: 'u-1' });
     expect(result).toBeNull();
+  });
+
+  it('returns the plan tier for a plan id', async () => {
+    service.getPlanTier.mockResolvedValue({ tier_name: 'professional' });
+    const result = await controller.getPlanTier('p-1');
+    expect(result).toEqual({ tier_name: 'professional' });
+    expect(service.getPlanTier).toHaveBeenCalledWith('p-1');
   });
 });

@@ -53,6 +53,19 @@ export class AuthCalendarBillingService {
   }
 
   /**
+   * Tier name for a plan id. Called globally by the portal entitlements context
+   * for the tenant's active plan, so it stays unrestricted (any authenticated
+   * user) and returns null for an unknown plan rather than throwing.
+   */
+  async getPlanTier(planId: string): Promise<{ tier_name: string } | null> {
+    const plan = await this.prisma.plan_catalog.findUnique({
+      where: { id: planId },
+      select: { name: true },
+    });
+    return plan ? { tier_name: plan.name } : null;
+  }
+
+  /**
    * Calendar settings for the tenant. There is no dedicated calendar_settings
    * table, so settings are derived from the tenant's country and any overrides
    * stored in tenants.settings.calendar. Returns null when the tenant cannot

@@ -7,3 +7,7 @@
 .diagnose-report.json
 .fixmanifest.json
 .playwright-mcp/
+.crawl-deep-report.json
+.crawl-v2-report.json
+.crawl-clean-report.json
+.crawl-diag2-report.json

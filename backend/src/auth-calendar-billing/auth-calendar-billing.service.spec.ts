@@ -54,7 +54,9 @@ describe('AuthCalendarBillingService', () => {
 
   describe('getPlanTier', () => {
     it('returns the tier name from the plan', async () => {
-      prisma.plan_catalog.findUnique.mockResolvedValue({ name: 'professional' });
+      prisma.plan_catalog.findUnique.mockResolvedValue({
+        name: 'professional',
+      });
       expect(await service.getPlanTier('p-1')).toEqual({
         tier_name: 'professional',
       });

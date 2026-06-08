@@ -1,0 +1,84 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  HttpCode,
+  UseGuards,
+  Request,
+  ParseUUIDPipe,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { AssetInventoryService } from './asset-inventory.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import {
+  CreateInventoryItemDto,
+  UpdateInventoryItemDto,
+} from './dto/assets.dto';
+
+/**
+ * Inventory items controller backing the portal "/admin/inventory" board.
+ *
+ * MUST be registered BEFORE AssetsController in AssetsModule so that
+ * GET/POST /assets/inventory match here instead of being shadowed by
+ * AssetsController's @Get(':id')/@Patch(':id') (ParseUUIDPipe → 400) — same
+ * precedent as AssetCategoriesController.
+ */
+@ApiTags('Assets')
+@ApiBearerAuth('supabase-jwt')
+@Controller('assets')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class AssetInventoryController {
+  constructor(private readonly inventoryService: AssetInventoryService) {}
+
+  @Get('inventory')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'List inventory items' })
+  list(@Request() req: { user: { sub: string } }) {
+    return this.inventoryService.list(req.user.sub);
+  }
+
+  @Post('inventory')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Create an inventory item' })
+  create(
+    @Body() data: CreateInventoryItemDto,
+    @Request() req: { user: { sub: string } },
+  ) {
+    return this.inventoryService.create(data, req.user.sub);
+  }
+
+  @Patch('inventory/:id')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Update an inventory item' })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: UpdateInventoryItemDto,
+    @Request() req: { user: { sub: string } },
+  ) {
+    return this.inventoryService.update(id, data, req.user.sub);
+  }
+
+  @Delete('inventory/:id')
+  @Roles(UserRole.ADMIN)
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Delete an inventory item' })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: { user: { sub: string } },
+  ) {
+    return this.inventoryService.remove(id, req.user.sub);
+  }
+}
